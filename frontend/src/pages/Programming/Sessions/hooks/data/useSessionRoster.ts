@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { getSessionRoster } from '../../sessions.api';
+import { getSessionRoster } from '../../api/sessions.api';
 import type { SessionRosterMember } from '../../types';
 
 /**

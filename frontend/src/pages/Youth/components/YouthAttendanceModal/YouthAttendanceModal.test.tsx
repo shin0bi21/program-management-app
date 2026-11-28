@@ -16,7 +16,7 @@ const sessionNoteApi = vi.hoisted(() => ({
 }));
 
 vi.mock('./youthAttendance.api', () => api);
-vi.mock('../../../Programming/Sessions/sessions.api', () => sessionNoteApi);
+vi.mock('../../../Programming/Sessions/api/sessions.api', () => sessionNoteApi);
 
 const programCycle = {
   cycleId: 'cycle-1',

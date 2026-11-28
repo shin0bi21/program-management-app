@@ -13,7 +13,13 @@ const api = vi.hoisted(() => ({
   updateSessionAttachment: vi.fn(),
 }));
 
-vi.mock('../../../../sessions.api', () => api);
+vi.mock('../api/sessionAttachments.api', () => ({
+  createSessionAttachment: api.createSessionAttachment,
+  updateSessionAttachment: api.updateSessionAttachment,
+}));
+vi.mock('../../../../api/sessions.api', () => ({
+  getSessionRoster: api.getSessionRoster,
+}));
 
 const queryKey = ['sessions'] as const;
 const session = makeProgramSession();

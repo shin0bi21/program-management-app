@@ -1,9 +1,8 @@
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, type ReactElement } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import HoursModal from '../Hours/components/HoursModal/HoursModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
@@ -35,8 +34,6 @@ const HOURS_QUERY_KEY = ['hours'] as const;
  * @example <Tasks /> // staff task route
  */
 export default function Tasks(): ReactElement {
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
   // Permissions.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:tasks');
@@ -87,13 +84,12 @@ export default function Tasks(): ReactElement {
       today={today}
       controls={preferences.table}
       selection={selection}
-      onMessageChange={setViewError}
     />
   );
 
   const taskCalendar = (
     <TaskCalendar
-      key={JSON.stringify(preferences.appliedFilters)}
+      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
       staff={staffRows}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
@@ -101,7 +97,6 @@ export default function Tasks(): ReactElement {
       actions={actions}
       selection={selection}
       calendarCacheRef={calendarCacheRef}
-      onMessageChange={setViewError}
     />
   );
 
@@ -135,7 +130,6 @@ export default function Tasks(): ReactElement {
           message: 'Unable to load cycles.',
           details: 'Cycle date bounds could not be loaded.',
         } : null,
-        viewError,
       ]}
       dashboard={<>
         <TaskOverviewDashboardCard

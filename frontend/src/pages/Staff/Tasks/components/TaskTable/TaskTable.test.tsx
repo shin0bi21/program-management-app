@@ -35,7 +35,6 @@ const baseProps = {
     selectedTaskId: null,
     selectTask: vi.fn(),
   },
-  onMessageChange: vi.fn(),
 };
 
 describe('TaskTable', () => {

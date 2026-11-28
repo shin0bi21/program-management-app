@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { RequestOptions } from '../../../../../../http/client';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 
@@ -23,7 +23,6 @@ export interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem
   loadErrorMessage: string;
   deleteItem: (sessionId: string, itemId: string) => Promise<unknown>;
   deleteConfirmation: (item: TItem) => DeleteConfirmationCopy;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem> {
@@ -44,7 +43,7 @@ export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardIte
 /**
  * Owns a selected session's dashboard-card item query and ID-based editor, viewer, and delete targets.
  * Saved items resolve from the current session and complete query result; drafts stay with modals.
- * @param options - Current saved session, resource endpoints, copy, and page-message reporter.
+ * @param options - Current saved session, resource endpoints, and delete confirmation copy.
  * @example useSessionDashboardItems({ queryKey: ['sessions'], resourceKey: 'notes', ... })
  */
 export default function useSessionDashboardItems<TItem extends SessionDashboardItem>({
@@ -55,7 +54,6 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   loadErrorMessage,
   deleteItem,
   deleteConfirmation,
-  onMessageChange,
 }: SessionDashboardItemsOptions<TItem>): SessionDashboardItemsWorkflow<TItem> {
   const client = useQueryClient();
   const currentSessionId = useRef(session?.id);
@@ -77,7 +75,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   const isEditorAvailable = editId === null || editItem !== null;
   const editorTarget = session?.id === editorSessionId && isEditorAvailable ? session : null;
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(onMessageChange, query.error ? loadErrorMessage : null, retryAction);
+  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, retryAction);
 
   useEffect(() => {
     setEditorSessionId(null);

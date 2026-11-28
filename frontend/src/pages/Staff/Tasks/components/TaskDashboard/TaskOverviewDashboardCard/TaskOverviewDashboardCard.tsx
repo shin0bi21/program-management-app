@@ -6,7 +6,7 @@ import Modal from '../../../../../../common/components/Modal/Modal';
 import { getDate } from '../../../../../../common/utils/date';
 import type { StaffReference } from '../../../../../../common/features/referenceData/referenceData.api';
 import type { Task } from '../../../types';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
 import './TaskOverviewDashboardCard.css';
@@ -14,7 +14,6 @@ import './TaskOverviewDashboardCard.css';
 interface TaskOverviewDashboardCardProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 interface TaskDueListProps {
@@ -28,17 +27,17 @@ interface TaskDueListProps {
 /**
  * Queries the selected staff overview and owns its report for the current local date.
  * Keeps an unselected card without loading tasks when no staff member is supplied.
- * @param props - Shared staff context, query namespace, and optional page-message reporter.
+ * @param props - Shared staff context and query namespace.
  * @example <TaskOverviewDashboardCard queryKey={['tasks']} staff={staff} />
  */
 export default function TaskOverviewDashboardCard({
-  queryKey, staff, onMessageChange,
+  queryKey, staff,
 }: TaskOverviewDashboardCardProps): ReactElement {
   const staffId = staff?.id ?? null;
   const overviewData = useTaskOverviewData(queryKey, staffId);
   const { tasks, loading, error, retry: onRetry } = overviewData;
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: onRetry }), [onRetry]);
-  usePageMessageReporter(onMessageChange, error, retryAction);
+  usePageMessageReporter(undefined, error, retryAction);
 
   const today = getDate();
   const [openStaffId, setOpenStaffId] = useState<string | null>(null);

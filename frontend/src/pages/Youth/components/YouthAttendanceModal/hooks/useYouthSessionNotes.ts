@@ -1,6 +1,6 @@
 import type { SessionAttendance } from '../../../../../common/features/Attendance/attendance.api';
 import { useState } from 'react';
-import { unlinkSessionNoteYouth } from '../../../../Programming/Sessions/sessions.api';
+import { unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
 

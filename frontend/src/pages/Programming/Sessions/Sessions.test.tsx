@@ -5,14 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
 import type { Program } from '../Programs/types';
-import type { SavedSessionPreferences } from './hooks/useSessionControls';
+import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
 import type { SessionRosterMember } from './types';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
 import { makeProgramSession } from '../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getSessionReferenceData } from './sessions.api';
+import { getSessionReferenceData } from './api/sessions.api';
 import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
 import type SessionAttendanceDashboardCard from './components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard';
@@ -81,7 +81,7 @@ vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
   },
 }));
 vi.mock('../../../common/features/referenceData/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
-vi.mock('./sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSession: vi.fn(), setSession: vi.fn() }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSession: vi.fn(), setSession: vi.fn() }));
 const auth = vi.hoisted(() => ({ role: 'admin', permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
@@ -110,7 +110,10 @@ describe('Sessions', () => {
     });
     auth.role = 'admin';
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
-    preferences.value = { view: 'table', programIds: [], cycleIds: [], sessionTypes: [], statuses: [] };
+    preferences.value = {
+      view: 'table',
+      filters: { search: '', programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
+    };
     preferences.getPreference.mockImplementation(async () => preferences.value);
     preferences.setPreference.mockImplementation(async (_key: string, value: SavedSessionPreferences) => {
       preferences.value = value;
@@ -138,7 +141,7 @@ describe('Sessions', () => {
     expect(screen.queryByTestId('session-attendance')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
     expect(children.calendar?.canWrite).toBe(false);
-    expect(children.calendar?.filters.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
+    expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
   it.each([

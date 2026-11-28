@@ -43,7 +43,7 @@ contracts linked from the frontend overview for reporting inputs and lifecycle.
    ```
 
 2. Check the listed paths, then remove `--dry-run` to generate the files.
-3. Compose required page-wide reference lookups in `hooks/data/use<Domain>Data.ts`, including their loading and error states. Remove the outline if the page does not need shared references.
+3. Compose required page-wide reference lookups in `hooks/data/use<Domain>ReferenceData.ts`, including their loading and error states. Remove the outline if the page does not need shared references.
 4. Pass required reference context down to views and dashboard cards. Descendant data hooks own their ordinary query results and consume supplied references instead of repeating page reference queries.
 5. Add table, calendar, dashboard, or modal presets only as needed.
 6. Connect generated components to their parent and register the route; presets do neither.
@@ -74,8 +74,8 @@ pages/Youth/Placements/
   Placements.tsx
   Placements.test.tsx
   hooks/data/
-    usePlacementsData.ts
-    usePlacementsData.test.ts
+    usePlacementsReferenceData.ts
+    usePlacementsReferenceData.test.ts
   components/PlacementCalendar/
     PlacementCalendar.tsx
     PlacementCalendar.test.tsx

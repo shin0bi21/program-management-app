@@ -1,7 +1,7 @@
 import { useState, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister, type UseFormSetValue } from 'react-hook-form';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { createSessionAttachment, updateSessionAttachment } from '../../../../../sessions.api';
+import { createSessionAttachment, updateSessionAttachment } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../../../common/hooks/useSubmitStatus';
 import useSubmitLock from '../../../../../../../../common/hooks/useSubmitLock';

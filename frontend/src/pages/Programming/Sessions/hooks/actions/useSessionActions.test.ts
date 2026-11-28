@@ -7,7 +7,7 @@ import type { Session } from '../../../../../common/features/programming/session
 import useSessionActions from './useSessionActions';
 
 const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn() }));
-vi.mock('../../sessions.api', () => ({ deleteSession: api.deleteSession, setSession: api.setSession }));
+vi.mock('../../api/sessions.api', () => ({ deleteSession: api.deleteSession, setSession: api.setSession }));
 
 /**
  * Mounts session actions with an isolated query cache and calendar callbacks.

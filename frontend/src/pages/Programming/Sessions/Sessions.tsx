@@ -1,9 +1,8 @@
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import { SESSION_TABLE_KEYS } from './types';
 import SessionModal from './components/SessionModal/SessionModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
@@ -14,9 +13,9 @@ import SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import SessionTable from './components/SessionTable/SessionTable';
 import useSessionTable from './components/SessionTable/hooks/useSessionTable';
 import useSessionActions from './hooks/actions/useSessionActions';
-import useSessionData from './hooks/data/useSessionData';
+import useSessionReferenceData from './hooks/data/useSessionReferenceData';
+import useSessionPreferences from './hooks/preferences/useSessionPreferences';
 import useSessionSelection from './hooks/selection/useSessionSelection';
-import { useSessionControls } from './hooks/useSessionControls';
 import './Sessions.css';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
@@ -27,22 +26,23 @@ const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
  * @example <Sessions /> // programming sessions route
  */
 export default function Sessions(): ReactElement {
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
   // Permissions.
-  const { permissions, role } = useAuth();
+  const { permissions } = useAuth();
   const canReadAttendance = permissions.includes('read:attendance');
   const canWriteAttendance = permissions.includes('write:attendance');
   const canWriteSessions = permissions.includes('write:sessions');
 
   // Reference data and saved preferences.
-  const data = useSessionData();
-  const controls = useSessionControls(role, data, SESSION_TABLE_KEYS);
+  const referenceData = useSessionReferenceData();
+  const { sessionOptions, cycles } = referenceData;
+  const programs = sessionOptions.data?.programs ?? [];
+  const sessionTypes = sessionOptions.data?.sessionTypes ?? [];
+  const preferences = useSessionPreferences(referenceData, SESSION_TABLE_KEYS);
 
   // Selection and actions.
   const selection = useSessionSelection({
-    programs: data.programs,
-    programsReady: !data.referencesLoading && !data.referencesError,
+    programs,
+    programsReady: !sessionOptions.isLoading && !sessionOptions.error,
   });
   const actions = useSessionActions({
     onSessionRemoved: selection.removeSelectedSession,
@@ -72,25 +72,25 @@ export default function Sessions(): ReactElement {
   const table = <SessionTable
     queryKey={SESSION_TABLE_QUERY_KEY}
     columns={columns}
-    filters={controls.appliedFilters}
-    controls={controls.table}
+    filters={preferences.appliedFilters}
+    dateRange={preferences.dateRange}
+    controls={preferences.table}
     selection={selection}
-    onMessageChange={setViewError}
   />;
 
-  const cycleState = <p className="page-empty">{data.cyclesError ? 'Cycles unavailable.' : 'No cycles available.'}</p>;
-  const hasCycleBounds = Boolean(controls.appliedFilters.dateRange) && !data.cyclesError;
+  const cycleState = <p className="page-empty">{cycles.error ? 'Cycles unavailable.' : 'No cycles available.'}</p>;
+  const hasCycleBounds = Boolean(preferences.dateRange) && !cycles.error;
   const calendar = !hasCycleBounds
     ? cycleState
     : <SessionCalendar
-      key={JSON.stringify([controls.appliedFilters, actions.calendarRevision])}
-      programs={data.programs}
-      filters={controls.appliedFilters}
+      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange, actions.calendarRevision])}
+      programs={programs}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
       canWrite={canWriteSessions}
       actions={actions}
       selection={selection}
       calendarCacheRef={actions.calendarCacheRef}
-      onMessageChange={setViewError}
     />;
 
   // Render.
@@ -99,9 +99,9 @@ export default function Sessions(): ReactElement {
       <PageContainer
         title="Sessions"
         className="sessions-page"
-        data-view={controls.view}
-        ariaLabel={controls.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-        controls={controls}
+        data-view={preferences.view}
+        ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
+        controls={preferences}
         loadingSpinner
         actions={
           canWriteSessions ? (
@@ -116,11 +116,13 @@ export default function Sessions(): ReactElement {
         }}
         columns={columns}
         messages={[
-          controls.error,
+          preferences.error,
           actions.moveError,
-          data.referencesError,
-          data.cyclesError,
-          viewError,
+          sessionOptions.error ? { message: 'Unable to load session options.' } : null,
+          cycles.error ? {
+            message: 'Unable to load cycles.',
+            details: 'Cycle date bounds could not be loaded.',
+          } : null,
         ]}
         dashboard={dashboard}
         table={hasCycleBounds ? table : cycleState}
@@ -137,8 +139,8 @@ export default function Sessions(): ReactElement {
       {actions.sessionModal.target && <SessionModal
         key={actions.sessionModal.target.mode === 'edit' ? actions.sessionModal.target.session.id : 'new'}
         target={actions.sessionModal.target}
-        programs={data.programs}
-        sessionTypes={data.sessionTypes}
+        programs={programs}
+        sessionTypes={sessionTypes}
         pending={actions.sessionModal.target.mode === 'edit' && actions.isSessionPending(actions.sessionModal.target.session.id)}
         onClose={actions.sessionModal.close}
         onSave={actions.sessionModal.save}

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
-import type { AttendanceYouth } from '../../sessions.api';
+import type { AttendanceYouth } from './api/sessionAttendance.api';
 
 interface OpenAttendancePickerProps {
   youth: readonly AttendanceYouth[];

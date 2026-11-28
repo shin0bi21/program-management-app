@@ -1,14 +1,15 @@
 import { useEffect, type ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { SessionPreferences } from '../../hooks/preferences/useSessionPreferences';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
-import type { SessionControls } from '../../hooks/useSessionControls';
 import {
   SESSION_TABLE_KEYS,
-  type SessionListFilters,
+  type SessionFilters,
   type SessionSortKey,
 } from '../../types';
 import { useSessionTableData } from './hooks/useSessionTableData';
@@ -16,28 +17,28 @@ import { useSessionTableData } from './hooks/useSessionTableData';
 interface SessionTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Session>[];
-  filters: SessionListFilters;
-  controls: Pick<SessionControls['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  filters: SessionFilters;
+  dateRange: DateRange | undefined;
+  controls: Pick<SessionPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<SessionSelection, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
  * Displays paginated session records and reports view failures.
- * @example <SessionTable filters={filters} {...viewProps} />
+ * @example <SessionTable filters={filters} dateRange={dateRange} {...viewProps} />
  */
 export default function SessionTable({
   queryKey,
   columns,
   filters,
+  dateRange,
   controls,
   selection,
-  onMessageChange,
 }: SessionTableProps): ReactElement {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
-  const query = useSessionTableData(queryKey, filters, controls.sorting, true);
+  const query = useSessionTableData(queryKey, filters, dateRange, controls.sorting, true);
   usePageMessageReporter(
-    onMessageChange,
+    undefined,
     query.error || query.nextPageError,
     { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
     tableRefreshMessage(query.refreshNotice),
@@ -48,10 +49,10 @@ export default function SessionTable({
   }, [loadedSelection, syncSelectedSession]);
 
   const hasFilters = Boolean(filters.search)
-    || Boolean(filters.cycleIds?.length)
-    || Boolean(filters.programIds?.length)
-    || Boolean(filters.sessionTypes?.length)
-    || Boolean(filters.statuses?.length);
+    || filters.cycleIds.length > 0
+    || filters.programIds.length > 0
+    || filters.sessionTypes.length > 0
+    || filters.statuses.length > 0;
 
   return <Table
     enableColumnResizing

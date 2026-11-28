@@ -1,8 +1,9 @@
-import { getSessions } from '../../../sessions.api';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
-import type { SessionListFilters, SessionSortKey } from '../../../types';
-import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
+import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { DateRange } from '../../../../../../common/utils/dateRange';
+import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
+import type { SessionFilters, SessionSortKey } from '../../../types';
+import { getSessionsTableData } from '../api/sessionTable.api';
 
 type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
 
@@ -10,38 +11,26 @@ type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
  * Loads complete paginated session rows.
  * @param queryKey - List-only session query prefix.
  * @param filters - Applied page filters.
+ * @param dateRange - Date bounds derived from cycles.
  * @param sorting - Server-compatible table order.
  * @param enabled - Whether the query is allowed to run.
- * @example useSessionTableData(['sessions', 'table'], filters, sorting)
+ * @example useSessionTableData(['sessions', 'table'], filters, dateRange, sorting)
  */
 export function useSessionTableData(
   queryKey: readonly unknown[],
-  {
-    dateRange,
-    programIds = [],
-    cycleIds,
-    sessionTypes = [],
-    statuses = [],
-    search,
-  }: SessionListFilters,
+  filters: SessionFilters,
+  dateRange: DateRange | undefined,
   sorting: ListSort<SessionSortKey>,
   enabled = true,
 ): SessionTableData {
-  const filters = {
-    dateRange,
-    programIds,
-    cycleIds,
-    sessionTypes,
-    statuses,
-    search,
-  };
-
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
-    queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => getSessions(filters, { signal }, {
-      ...sorting, cursor: pageParam ?? undefined,
-    }),
+    queryKey: [...queryKey, filters, dateRange, sorting],
+    queryFn: ({ signal, pageParam }) => getSessionsTableData(
+      { filters, dateRange },
+      { signal },
+      { ...sorting, cursor: pageParam ?? undefined },
+    ),
     errorMessage: 'Could not load sessions',
     enabled,
   });
