@@ -113,6 +113,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       // TODO: Replace the example field and wire validation, the save command, and recovery.
       // Represent mutually exclusive add/edit targets with a discriminated state plus null for closed.
       // Apply entry-context defaults/locks; align optional/derived fields with API validation.
+      // Import option-lookup APIs directly in this hook instead of passing loader props through the modal.
       // Load only selector choices not already supplied; forward inputs and cancellation.
       // Do not fetch an already-loaded edit record again to initialize the draft.
       // Block same-tick duplicate submit and all dismissal paths while locked.

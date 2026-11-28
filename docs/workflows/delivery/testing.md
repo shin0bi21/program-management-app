@@ -87,6 +87,10 @@ Follow [Test Ownership](#test-ownership) and the focused
 - Pure policy: cover representative inputs, invalid values, and meaningful
   boundaries. Cover every finite permission or capability case whose omission
   changes access, available actions, or persisted values.
+- **Route & view boundaries:**
+  - Route suites: verify permissions, readiness, and cross-view wiring only. Do not re-test `use<Domain>Actions` workflows, preference/selection rules, or shared `Table`/`Modal`/`Item` UI mechanics.
+  - Modal suites: keep remote option-query assertions in `use<Domain>Modal.test.ts`; keep `<Domain>Modal.test.tsx` on rendered controls and status UI.
+  - Subcomponents: give interactive subcomponents (e.g., `HoursBreakdownCard`) their own colocated tests.
 - Concurrent workflows: exercise out-of-order completion, repeated edits,
   rollback, reset during loading, and deletion followed by a late response when
   those transitions can occur.
