@@ -13,8 +13,8 @@ defaults, allowed values, role rules, and option sources together.
 ### Shape Saved Page Preferences
 
 - Save filter selections and submitted search together under `filters`. Save
-  `view` and `sorting` as sibling fields when the page supports them. Hours
-  and Tasks both use `{ filters, view, sorting }`.
+  `view` and `sorting` as sibling fields when the page supports them. Hours,
+  Tasks, and Sessions all use `{ filters, view, sorting }`.
 - Shape `filters` from the page's request filter contract. Persist selected
   cycle IDs and derive date ranges from the current cycles at read time.
 - Expose only category selections to `FilterCard`. Keep search in the saved
@@ -116,7 +116,7 @@ Return these groups from the page preference or control hook, without flat alias
 - Keep `appliedFilters` derived rather than separately stored or cached. Preserve domain field names and preference keys; do not add fields for controls a page does not have.
 - Filter category `values` remain array-valued selections for `FilterCard`. Search is part of `appliedFilters`, not that category map. Clearing filter categories preserves search; clearing search preserves category selections.
 - Derive `dateRange` from saved cycles in the hook and retain stable identity
-  for calendar period building. Hours and Tasks expose the range separately
+  for calendar period building. Hours, Tasks, and Sessions expose the range separately
   from `appliedFilters` so views can use it to bound requests or calendar display.
 
 ### Apply Search

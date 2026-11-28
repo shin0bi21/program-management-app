@@ -10,7 +10,12 @@ const api = vi.hoisted(() => ({
   downloadSessionAttachment: vi.fn(),
   getSessionAttachmentFile: vi.fn(),
 }));
-vi.mock('../../../../sessions.api', () => api);
+vi.mock('../api/sessionAttachments.api', () => ({
+  getSessionAttachmentFile: api.getSessionAttachmentFile,
+}));
+vi.mock('../utils/sessionAttachmentDownload', () => ({
+  downloadSessionAttachment: api.downloadSessionAttachment,
+}));
 vi.mock('@panzoom/panzoom', () => ({
   default: vi.fn(() => ({
     destroy: vi.fn(),

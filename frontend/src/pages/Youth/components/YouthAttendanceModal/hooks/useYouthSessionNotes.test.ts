@@ -2,12 +2,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { unlinkSessionNoteYouth } from '../../../../Programming/Sessions/sessions.api';
+import { unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionAttendance } from '../../../../../common/features/Attendance/attendance.api';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
-vi.mock('../../../../Programming/Sessions/sessions.api', () => ({
+vi.mock('../../../../Programming/Sessions/api/sessions.api', () => ({
   unlinkSessionNoteYouth: vi.fn(),
 }));
 

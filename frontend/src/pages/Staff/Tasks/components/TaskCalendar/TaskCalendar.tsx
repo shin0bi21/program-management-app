@@ -3,7 +3,7 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   CalendarCellContext,
@@ -37,7 +37,6 @@ interface TaskCalendarProps {
   actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
   selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
@@ -52,14 +51,13 @@ export default function TaskCalendar({
   actions,
   selection,
   calendarCacheRef,
-  onMessageChange,
 }: TaskCalendarProps): ReactElement {
   const { isTaskPending, add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
 
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(onMessageChange, calendar.error, retryAction);
+  usePageMessageReporter(undefined, calendar.error, retryAction);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;

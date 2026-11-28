@@ -56,6 +56,8 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### API Adapters
 
 - Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
+- Place page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<domain>.api.ts`; colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`.
+- Accept `opts?: RequestOptions` uniformly for cancellation and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
 - Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).
 - Detach a departing caller from shared re-login without cancelling authentication for other callers.
@@ -75,12 +77,12 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 1. Load filtered ranges through [useDataBuffer](../../frontend/src/common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer.ts), which owns reads, retries, and cancellation.
 2. Keep range membership and calendar layout separate from the complete backend record.
 3. Forward its signal through the API adapter; do not duplicate ranges in an imperative query cache.
-4. Key the calendar by applied filters so changes start a fresh buffer.
+4. Key the calendar by applied filters and derived date bounds (`[appliedFilters, dateRange]`) so filter or cycle changes start a fresh buffer.
 5. Keep browser-local scroll position separate through `positionStorageKey`.
 
 ### Page Data Flow
 
-- **Reference data (`hooks/data/use<Domain>Data.ts`):**
+- **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
   - Call once in the route; pass directly to preferences.
   - Reuse `ReferenceDataQuery<T>` per lookup.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
@@ -92,20 +94,27 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
   - Return `<Domain>Preferences` and `<Domain>Selection`.
   - Pass `controls={preferences.table}` and `selection={selection}` directly to views; narrow with `Pick` instead of re-declaring flat props.
-- **View behavior:** Keep each view's query, calendar buffer, lookup maps, and defaults inside that view.
+- **View behavior:** Keep each view's API adapter, query, calendar buffer, lookup maps, and defaults inside that view.
 
 ```text
 <Page>/
   types.ts
+  api/<domain>.api.ts
   hooks/
     actions/use<Domain>Actions.ts
-    data/use<Domain>Data.ts
+    data/use<Domain>ReferenceData.ts
     preferences/use<Domain>Preferences.ts
     selection/use<Domain>Selection.ts
   components/
-    <Domain>Table/hooks/use<Domain>TableData.ts
-    <Domain>Calendar/hooks/use<Domain>CalendarData.ts
-    <DashboardCard>/hooks/use<Card>Data.ts
+    <Domain>Table/
+      api/<domain>Table.api.ts
+      hooks/use<Domain>TableData.ts
+    <Domain>Calendar/
+      api/<domain>Calendar.api.ts
+      hooks/use<Domain>CalendarData.ts
+    <DashboardCard>/
+      api/<card>.api.ts
+      hooks/use<Card>Data.ts
 ```
 
 Create only the hooks the page needs. Table and calendar data hooks belong to
@@ -147,6 +156,7 @@ query results and targeted invalidation to refresh their server data.
 ## Handle Request Failures
 
 - Follow the [error-handling policy](../backend/errors.md#error-semantics-and-user-messages) for contextual messages and recovery using typed HTTP status and validation details.
+- Descendant views and dashboard cards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
 - Keep rejected requests distinct from successful empty results.
 - For a missing selected record, use `This <record name> is no longer available.`
 - For an existing record with no children, show its normal empty state.

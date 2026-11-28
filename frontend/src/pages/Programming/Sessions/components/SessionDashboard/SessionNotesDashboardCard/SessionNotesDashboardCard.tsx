@@ -9,9 +9,8 @@ import SessionNoteDetails from '../../SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNoteRow/SessionNoteRow';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
-import { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { deleteSessionNote, getSessionNotes } from '../../../sessions.api';
+import { deleteSessionNote, getSessionNotes } from '../../../api/sessions.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 import './SessionNotesDashboardCard.css';
 
@@ -19,14 +18,12 @@ interface SessionNotesDashboardCardProps {
   queryKey: readonly unknown[];
   session: Session | null;
   canWrite: boolean;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 export default function SessionNotesDashboardCard({
   queryKey,
   session,
   canWrite,
-  onMessageChange,
 }: SessionNotesDashboardCardProps): ReactElement {
   const {
     query,
@@ -53,7 +50,6 @@ export default function SessionNotesDashboardCard({
       message: 'Delete this session note? This cannot be undone.',
       successMessage: 'Session note successfully deleted.',
     }),
-    onMessageChange,
   });
 
   const notes = query.data ?? [];

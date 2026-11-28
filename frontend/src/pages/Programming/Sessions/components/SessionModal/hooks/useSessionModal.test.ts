@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Program } from '../../../../Programs/types';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
-import type { SetSessionInput } from '../../../sessions.api';
+import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import useSessionModal from './useSessionModal';
 

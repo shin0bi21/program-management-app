@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { SessionAttendanceResult } from '../../sessions.api';
+import type { SessionAttendanceResult } from './api/sessionAttendance.api';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { Session } from '../../../../../common/features/programming/sessions/types';

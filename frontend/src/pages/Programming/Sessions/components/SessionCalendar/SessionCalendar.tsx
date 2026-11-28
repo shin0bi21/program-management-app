@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { useDataBuffer } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type {
@@ -11,49 +11,49 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../Programs/types';
-import { intersectDateRanges } from '../../../../../common/utils/dateRange';
-import { getSessions } from '../../sessions.api';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
-import type { SessionActions, SessionCalendarCache, SessionListFilters } from '../../types';
+import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
+import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
 
 const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
-  filters: SessionListFilters;
+  filters: SessionFilters;
+  dateRange?: DateRange;
   programs: Program[];
   canWrite: boolean;
   actions: Pick<SessionActions, 'isSessionPending' | 'add' | 'edit' | 'delete' | 'move'>;
   selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
   calendarCacheRef: MutableRefObject<SessionCalendarCache>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
  * Displays complete sessions through a date-range buffer.
- * @example <SessionCalendar filters={filters} {...viewProps} />
+ * @example <SessionCalendar filters={filters} dateRange={dateRange} {...viewProps} />
  */
 export default function SessionCalendar({
   filters,
+  dateRange,
   programs,
   canWrite,
   actions,
   selection,
   calendarCacheRef,
-  onMessageChange,
 }: SessionCalendarProps): ReactElement {
-  const { cycleIds, programIds, dateRange } = filters;
+  const { cycleIds, programIds } = filters;
   const { isSessionPending, add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
-    const dates = intersectDateRanges({ start: start.key, end: end.key }, filters.dateRange);
-    if (!dates) return {};
-
-    const requestFilters = { ...filters, ...dates };
-    const sessions = await getSessions(requestFilters, { signal });
+    const sessions = await getSessionsCalendarData(
+      { filters, dateRange },
+      { start: start.key, end: end.key },
+      { signal },
+    );
 
     signal.throwIfAborted();
     const data: Record<string, Record<string, Session[]>> = {};
@@ -64,7 +64,7 @@ export default function SessionCalendar({
     }
 
     return data;
-  }, [filters]);
+  }, [filters, dateRange]);
 
   const calendar = useDataBuffer({
     load: loadRange,
@@ -80,12 +80,12 @@ export default function SessionCalendar({
   const { upsertItem, removeItem } = calendar;
 
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(onMessageChange, calendar.error, retryAction);
+  usePageMessageReporter(undefined, calendar.error, retryAction);
 
   useEffect(() => {
     calendarCacheRef.current = {
       upsert: session => {
-        const outsideSelectedCycles = cycleIds?.length && !cycleIds.includes(session.cycleId);
+        const outsideSelectedCycles = cycleIds.length > 0 && !cycleIds.includes(session.cycleId);
 
         if (outsideSelectedCycles) {
           removeItem(session.id);
@@ -106,7 +106,7 @@ export default function SessionCalendar({
   }, [calendarCacheRef, cycleIds, removeItem, upsertItem]);
 
   const visiblePrograms = useMemo(() => {
-    if (!programIds?.length) return programs;
+    if (!programIds.length) return programs;
 
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);

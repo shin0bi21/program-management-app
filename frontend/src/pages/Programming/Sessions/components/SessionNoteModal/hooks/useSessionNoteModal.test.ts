@@ -7,11 +7,11 @@ import {
   createSessionNote,
   getSessionRoster,
   updateSessionNote,
-} from '../../../sessions.api';
+} from '../../../api/sessions.api';
 import type { SessionNote } from '../../../types';
 import useSessionNoteModal from './useSessionNoteModal';
 
-vi.mock('../../../sessions.api', () => ({
+vi.mock('../../../api/sessions.api', () => ({
   createSessionNote: vi.fn(),
   getSessionRoster: vi.fn(),
   updateSessionNote: vi.fn(),

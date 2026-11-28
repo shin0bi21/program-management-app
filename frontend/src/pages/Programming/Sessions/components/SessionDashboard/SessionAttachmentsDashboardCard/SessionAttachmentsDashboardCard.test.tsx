@@ -16,7 +16,7 @@ const childProps = vi.hoisted(() => ({
   viewer: null as Record<string, unknown> | null,
 }));
 
-vi.mock('../../../sessions.api', () => api);
+vi.mock('./api/sessionAttachments.api', () => api);
 vi.mock('./SessionAttachmentModal/SessionAttachmentModal', () => ({
   default: (props: Record<string, unknown>) => {
     childProps.editor = props;

@@ -6,23 +6,20 @@ import type { Session } from '../../../../../../common/features/programming/sess
 import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';
 import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
-import { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { deleteSessionAttachment, getSessionAttachments } from '../../../sessions.api';
+import { deleteSessionAttachment, getSessionAttachments } from './api/sessionAttachments.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 
 interface SessionAttachmentsDashboardCardProps {
   queryKey: readonly unknown[];
   session: Session | null;
   canWrite: boolean;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 export default function SessionAttachmentsDashboardCard({
   queryKey,
   session,
   canWrite,
-  onMessageChange,
 }: SessionAttachmentsDashboardCardProps): ReactElement {
   const {
     query,
@@ -49,7 +46,6 @@ export default function SessionAttachmentsDashboardCard({
       message: `Delete “${attachment.title}”? This cannot be undone.`,
       successMessage: 'Attachment successfully deleted.',
     }),
-    onMessageChange,
   });
 
   return <>
