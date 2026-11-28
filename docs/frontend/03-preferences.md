@@ -21,8 +21,9 @@ defaults, allowed values, role rules, and option sources together.
   `filters` object and pass it to `SearchInput` through the search controls.
   Clear all empties the category selections and preserves search. Clearing
   search preserves the category selections.
-- Use `Partial<FeaturePreferences>` directly for fixtures representing
-  incomplete saved records.
+- **Contract names:**
+  - `Saved<Domain>Preferences`: persisted DB JSON shape (`Partial<Saved<Domain>Preferences>` for incomplete test fixtures).
+  - `<Domain>Preferences`: live controls returned by `use<Domain>Preferences`.
 
 ### Declare Fields
 
@@ -105,7 +106,8 @@ Return these groups from the page preference or control hook, without flat alias
 | `table` | `sorting`, `setSorting`, `columnWidths`, `setColumnWidths`, `hiddenColumns`, `setHiddenColumns` |
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
-- Pass the result as `controls` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
+- Pass the hook result as `controls` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
+- Pass `controls={preferences.table}` to table views; narrow with `Pick<DomainPreferences['table'], ...>` instead of re-declaring sorting/layout props.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
 - Persist submitted search with `preferenceText()` through `usePreferences`.

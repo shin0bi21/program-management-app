@@ -38,14 +38,15 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 
 ## Place Types and Utilities
 
-- Keep pure transforms, constants, date arithmetic, and library adapters in utilities.
-- Keep endpoint-only request, filter, pagination, and payload types in the API adapter.
-- Keep component-, hook-, and page-only types beside their owner.
-- Define each shared contract once at its owner.
-- Put actions shared by a page's table and calendar in the page's `types.ts`.
-- Declare the reference-data result beside the page hook that supplies it.
-- Import the owner's type in consumer props and hook options. Use `Pick` if
-  the consumer receives only part of the object.
+- **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
+- **API adapters:** Endpoint-only request, filter, pagination, and payload types. Extract shared response item shapes (e.g., `HoursBreakdownItem`) once and reuse them across API types and cards.
+- **Local types:** Keep component-, hook-, and page-only types beside their owner.
+- **One canonical contract per page hook** (no parallel `*Result` duplicates):
+  - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
+  - `<Domain>References`, `<Domain>Preferences`, and `<Domain>Selection` beside their hooks.
+  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from live controls.
+- **Downstream narrowing:** Pass `controls`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
+- **Stable hook deps:** Destructure picked callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
 
 See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.
 
@@ -72,8 +73,9 @@ Do not create hooks merely to rename state or forward props.
 
 - Mount each modal interaction's content on open and unmount it on close or
   successful completion. This includes forms, viewers, reports, details, and confirmations.
-- Keep the open target with the page or interaction owner. A form's draft,
-  validation, feedback, and submission lock belong to its mounted instance.
+- **Open target & confirmation:** Own in `use<Domain>Actions` (or interaction owner) so routes stay layout composition.
+- **Mounted draft:** Keep form draft, validation, feedback, and submit lock inside the mounted modal instance.
+- **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
 - Use React Hook Form for modal form values and submission. Register native
   inputs, and connect custom controls with `Controller` or `setValue` when
   their changes also coordinate related fields. Keep domain validation and
