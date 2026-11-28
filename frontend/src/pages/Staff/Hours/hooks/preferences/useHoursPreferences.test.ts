@@ -1,12 +1,12 @@
 import { act, renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useHoursPreferences, { type StoredHoursPreferences } from './useHoursPreferences';
+import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getPreference, setPreference } from '../../../../../common/features/Preferences/preferences.api';
+import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
 
-vi.mock('../../../../../common/features/Preferences/preferences.api', () => ({
+vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => ({
   getPreference: vi.fn(),
   setPreference: vi.fn(),
 }));
@@ -21,8 +21,11 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: StoredHoursPreferences | null } = {
+const savedPreference: { preference: Partial<SavedHoursPreferences> | null } = {
   preference: null,
+};
+const defaultFilters: SavedHoursPreferences['filters'] = {
+  search: '', staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
 };
 
 const cycles = [
@@ -57,8 +60,12 @@ describe('useHoursPreferences', () => {
 
   it('waits for dependencies and restores saved Hours controls', async () => {
     savedPreference.preference = {
-      view: 'table', staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
-      types: ['task'], cycleIds: ['cycle-2'],
+      view: 'table',
+      filters: {
+        ...defaultFilters,
+        staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
+        types: ['task'], cycleIds: ['cycle-2'],
+      },
       sorting: { key: 'hours', direction: 'asc' },
     };
     const { result, rerender } = renderHook(
@@ -73,6 +80,7 @@ describe('useHoursPreferences', () => {
     rerender({ loading: false });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
+    expect(result.current.filters.definitions.some(filter => filter.id === 'staffIds')).toBe(true);
     expect(result.current.filters.values).toEqual(expect.objectContaining({
       staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
       types: ['task'], cycleIds: ['cycle-2'],
@@ -80,24 +88,30 @@ describe('useHoursPreferences', () => {
     expect(result.current.table.sorting).toEqual({ key: 'hours', direction: 'asc' });
   });
 
-  it('retains readable staff selections and removes unavailable IDs', async () => {
-    savedPreference.preference = {
-      view: 'calendar', staffIds: ['staff-1', 'staff-2'], programIds: [], categories: [], cycleIds: ['cycle-1'],
-    };
+  it('resets flat filters while preserving saved view and sorting', async () => {
+    const sorting = { key: 'hours', direction: 'asc' } as const;
+    vi.mocked(getPreference).mockResolvedValue({
+      search: 'old search', cycleIds: ['cycle-1'], view: 'table', sorting,
+    });
     const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.filters.definitions.some(filter => filter.id === 'staffIds')).toBe(true);
-    expect(result.current.appliedFilters.staffIds).toEqual(['staff-1']);
+    expect(result.current.appliedFilters).toMatchObject(defaultFilters);
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', {
+      filters: defaultFilters, view: 'table', sorting,
+    }));
   });
 
-  it('repairs options and cycles independently while retaining staff edits made during the outage', async () => {
+  it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {
     savedPreference.preference = {
-      staffIds: ['removed-staff'],
-      programIds: ['removed-program'],
-      categories: ['planning_prep'],
-      types: ['session'],
-      cycleIds: ['removed-cycle'],
+      filters: {
+        ...defaultFilters,
+        staffIds: ['removed-staff'],
+        programIds: ['removed-program'],
+        categories: ['planning_prep'],
+        types: ['session'],
+        cycleIds: ['removed-cycle'],
+      },
     };
     const { result, rerender } = renderHook(
       ({ optionsError, cyclesError }) => useHoursPreferences({
@@ -115,7 +129,6 @@ describe('useHoursPreferences', () => {
       staffIds: ['removed-staff'], programIds: ['removed-program'],
       categories: ['planning_prep'], types: ['session'], cycleIds: ['removed-cycle'],
     });
-    act(() => result.current.setView('table'));
 
     rerender({ optionsError: false, cyclesError: true });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
@@ -125,25 +138,25 @@ describe('useHoursPreferences', () => {
 
     rerender({ optionsError: false, cyclesError: false });
     await waitFor(() => expect(result.current.appliedFilters.cycleIds).toEqual([]));
-    expect(result.current.view).toBe('table');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', expect.objectContaining({
-      view: 'table', staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
-    })));
   });
 
-  it('applies and saves search and sorting changes', async () => {
+  it('saves cycle selections and derives the request date range', async () => {
+    const sorting = { key: 'hours', direction: 'asc' } as const;
+    savedPreference.preference = { filters: { ...defaultFilters, search: 'workshop' }, sorting };
     const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
     await waitFor(() => expect(result.current.ready).toBe(true));
 
-    act(() => result.current.search.apply('workshop'));
-    expect(result.current.appliedFilters.search).toBe('workshop');
+    act(() => result.current.filters.apply({ cycleIds: ['cycle-1'] }));
 
-    act(() => result.current.table.setSorting({ key: 'hours', direction: 'asc' }));
-    expect(result.current.table.sorting).toEqual({ key: 'hours', direction: 'asc' });
-
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', expect.objectContaining({
+    expect(result.current.appliedFilters).toMatchObject({
       search: 'workshop',
-      sorting: { key: 'hours', direction: 'asc' },
-    })));
+      cycleIds: ['cycle-1'],
+    });
+    expect(result.current.dateRange).toEqual({ start: cycles[0].startsOn, end: cycles[0].endsOn });
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', {
+      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
+      sorting,
+      view: 'calendar',
+    }));
   });
 });

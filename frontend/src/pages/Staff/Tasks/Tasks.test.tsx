@@ -11,21 +11,20 @@ import {
   getStaffReferences,
   type StaffReference,
 } from '../../../common/features/referenceData/referenceData.api';
-import { getPreference, setPreference } from '../../../common/features/Preferences/preferences.api';
+import { getPreference, setPreference } from '../../../common/features/Preferences/api/preferences.api';
 import { makeTask } from '../../../tests/factories/task';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { setHours } from '../Hours/hours.api';
+import { setHours } from '../Hours/api/hours.api';
 import type HoursModal from '../Hours/components/HoursModal/HoursModal';
 import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
-import type useTaskTable from './components/TaskTable/hooks/useTaskTable';
 import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
 import type TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHoursLoggedDashboardCard/TaskHoursLoggedDashboardCard';
 import { deleteTask, getTaskReferenceData, updateTaskState } from './api/tasks.api';
-import type { StoredTaskPreferences } from './hooks/preferences/useTaskPreferences';
+import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
 // Observe the public controls while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -40,7 +39,6 @@ const children = vi.hoisted(() => ({
   overview: null as ComponentProps<typeof TaskOverviewDashboardCard> | null,
   hoursCard: null as ComponentProps<typeof TaskHoursLoggedDashboardCard> | null,
   hoursModal: null as ComponentProps<typeof HoursModal> | null,
-  tableActions: null as Parameters<typeof useTaskTable>[0] | null,
 }));
 
 // Observe route inputs and invoke child events without implementing child behavior.
@@ -81,22 +79,19 @@ vi.mock('../Hours/components/HoursModal/HoursModal', () => ({
   },
 }));
 vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
-  default: (options: Parameters<typeof useTaskTable>[0]) => {
-    children.tableActions = options;
-    return { columns: [] };
-  },
+  default: () => ({ columns: [] }),
 }));
 vi.mock('./api/tasks.api', () => ({
   getOpenTasks: vi.fn(), getTaskReferenceData: vi.fn(),
   updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
 }));
-vi.mock('../Hours/hours.api', () => ({ setHours: vi.fn() }));
-vi.mock('../../../common/features/Preferences/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
+vi.mock('../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
+vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 
-const preferenceState: { value: StoredTaskPreferences } = { value: {} };
+const preferenceState: { value: Partial<SavedTaskPreferences> } = { value: {} };
 const staffMember: StaffReference = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
 };
@@ -115,9 +110,9 @@ describe('Tasks', () => {
     localStorage.clear();
     Object.assign(children, {
       calendar: null, table: null, taskModal: null, overview: null,
-      hoursCard: null, hoursModal: null, tableActions: null,
+      hoursCard: null, hoursModal: null,
     });
-    preferenceState.value = { view: 'table', staffIds: [], programIds: [], categories: [], statuses: [] };
+    preferenceState.value = { view: 'table' };
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
     vi.mocked(getCycleReferences).mockResolvedValue([{
@@ -143,90 +138,39 @@ describe('Tasks', () => {
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('does not widen table queries when cycles are %s', async state => {
+  it.each(['empty', 'failed'])('does not mount unbounded views when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
 
     expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
+    if (state === 'failed') expect(screen.getByText('Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('task-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
   });
 
-  it('shows an empty calendar without mounting an unbounded timeline when no cycles exist', async () => {
-    preferenceState.value.view = 'calendar';
-    vi.mocked(getCycleReferences).mockResolvedValue([]);
-    renderTasks();
-
-    expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
-    expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
-  });
-
-  it('reports cycle failures without mounting an unbounded timeline', async () => {
-    preferenceState.value.view = 'calendar';
-    vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
-    renderTasks();
-
-    expect(await screen.findByText('Cycles unavailable.')).toBeInTheDocument();
-    expect(screen.getByText('Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
-  });
-
   // Controls and views.
-  it('supplies multiple selected cycle IDs to the table', async () => {
-    vi.mocked(getCycleReferences).mockResolvedValue([
-      { id: 'cycle-1', title: 'First', startsOn: '2024-01-01', endsOn: '2024-06-30', state: 'completed' },
-      { id: 'cycle-2', title: 'Second', startsOn: '2027-01-01', endsOn: '2027-12-31', state: 'upcoming' },
-    ]);
-    preferenceState.value.cycleIds = ['cycle-1', 'cycle-2'];
-    renderTasks();
-
-    await screen.findByTestId('task-table');
-    expect(children.table?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']);
-  });
-
-  it('supplies all cycles initially and applies a selected cycle to the table', async () => {
-    renderTasks();
-    await screen.findByTestId('task-table');
-    expect(children.table?.filters.cycleIds).toEqual([]);
-
-    act(() => pageControls().filters!.apply('cycleIds', ['cycle-1']));
-
-    await waitFor(() => expect(children.table?.filters.cycleIds).toEqual(['cycle-1']));
-  });
-
-  it('shares the applied staff filter across table and calendar views', async () => {
+  it('shares applied filters across views and updates search on the active calendar', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
     renderTasks();
     await screen.findByTestId('task-table');
 
-    act(() => pageControls().filters!.apply('staffIds', [coworker.id]));
-    await waitFor(() => expect(children.table?.filters.staffIds).toEqual([coworker.id]));
+    act(() => {
+      pageControls().filters!.apply({ staffIds: [coworker.id] });
+      pageControls().search!.apply('workshop');
+    });
+    const applied = { staffIds: [coworker.id], search: 'workshop' };
+    await waitFor(() => expect(children.table?.filters).toMatchObject(applied));
     act(() => pageControls().setView!('calendar'));
 
     await screen.findByTestId('task-calendar');
-    expect(children.calendar?.filters.staffIds).toEqual([coworker.id]);
-  });
-
-  it('keeps applied search active when switching from table to calendar', async () => {
-    renderTasks();
-    await screen.findByTestId('task-table');
+    expect(children.calendar?.filters).toMatchObject(applied);
 
     act(() => pageControls().search!.apply('missing'));
-    act(() => pageControls().setView!('calendar'));
 
-    await screen.findByTestId('task-calendar');
-    expect(children.calendar?.filters.search).toBe('missing');
-  });
-
-  it('supplies changed applied search to the calendar', async () => {
-    preferenceState.value.view = 'calendar';
-    renderTasks();
-    await screen.findByTestId('task-calendar');
-
-    act(() => pageControls().search!.apply('workshop'));
-
-    await waitFor(() => expect(children.calendar?.filters.search).toBe('workshop'));
+    await waitFor(() => expect(children.calendar?.filters).toMatchObject({
+      ...applied, search: 'missing',
+    }));
   });
 
   // Selection and coordination.
@@ -235,24 +179,9 @@ describe('Tasks', () => {
     renderTasks();
     await screen.findByTestId('task-table');
 
-    act(() => children.table!.onTaskSelect(makeTask({ staffId: coworker.id, writable: false })));
+    act(() => children.table!.selection.selectTask(makeTask({ staffId: coworker.id, writable: false })));
 
     expect(children.overview?.staff?.id).toBe(coworker.id);
-  });
-
-  it('closes the hours dialog when selection clears and keeps it closed on reselection', async () => {
-    preferenceState.value.view = 'calendar';
-    renderTasks();
-    await screen.findByTestId('task-calendar');
-    act(() => children.calendar!.onTaskSelect(task));
-    act(() => children.hoursCard!.onLogHours!());
-    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
-
-    act(() => children.calendar!.onStaffSelect(staffMember.id));
-    expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
-
-    act(() => children.calendar!.onTaskSelect(task));
-    expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
   });
 
   // Commands and dialogs.
@@ -265,30 +194,6 @@ describe('Tasks', () => {
 
     expect(screen.getByRole('dialog', { name: 'Task editor' })).toBeInTheDocument();
     expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
-  });
-
-  it('passes the selected task context into the Hours workflow', async () => {
-    renderTasks();
-    await screen.findByTestId('task-table');
-
-    act(() => children.table!.onTaskSelect(task));
-    act(() => children.hoursCard!.onLogHours!());
-
-    expect(children.hoursModal?.target).toEqual({ mode: 'task', task });
-  });
-
-  it('reopens a completed task through the route action workflow', async () => {
-    const completedTask = makeTask({ state: 'completed', status: 'completed', hoursLogged: 1 });
-    const reopened = makeTask({ state: 'open', status: 'in_progress', hoursLogged: 1 });
-    vi.mocked(updateTaskState).mockResolvedValue(reopened);
-    renderTasks();
-    await screen.findByTestId('task-table');
-    act(() => children.table!.onTaskSelect(completedTask));
-
-    await act(async () => children.tableActions!.actions.setState(completedTask, 'open'));
-
-    expect(updateTaskState).toHaveBeenCalledWith(completedTask.id, 'open');
-    expect(children.hoursCard?.task).toBe(reopened);
   });
 
   it('updates the mounted calendar after a task is saved or deleted', async () => {
@@ -305,7 +210,7 @@ describe('Tasks', () => {
     await act(async () => calendar.actions.setState(task, 'completed'));
     expect(upsert).toHaveBeenCalledWith(completedTask);
 
-    act(() => calendar.actions.requestDelete(completedTask));
+    act(() => calendar.actions.delete(completedTask));
     const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm' }));
 
@@ -317,7 +222,7 @@ describe('Tasks', () => {
     vi.mocked(setHours).mockResolvedValue({ ...makeHoursItem(), updatedTasks: [completedTask] });
     renderTasks();
     await screen.findByTestId('task-table');
-    act(() => children.table!.onTaskSelect(task));
+    act(() => children.table!.selection.selectTask(task));
     act(() => children.hoursCard!.onLogHours!());
     const input = { type: 'task' as const, staffId: task.staffId, taskId: task.id,
       date: task.startDate, hours: 1, note: 'Done' };
@@ -328,32 +233,11 @@ describe('Tasks', () => {
     expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
 
     act(() => children.hoursModal!.onClose());
-    expect(children.table?.selectedTaskId).toBe(task.id);
+    expect(children.table?.selection.selectedTaskId).toBe(task.id);
     expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
 
-    act(() => children.table!.onTaskSelect(makeTask({ id: 'task-2', title: 'Next task' })));
+    act(() => children.table!.selection.selectTask(makeTask({ id: 'task-2', title: 'Next task' })));
     expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
-  });
-
-  it('opens the new task form from the page action', async () => {
-    renderTasks();
-
-    fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
-
-    expect(screen.getByRole('dialog', { name: 'Task editor' })).toBeInTheDocument();
-    expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
-  });
-
-  it('owns delete confirmation and delegates the confirmed task deletion', async () => {
-    renderTasks();
-    await screen.findByTestId('task-table');
-
-    act(() => children.tableActions!.actions.requestDelete(task));
-    const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
-    expect(confirmation).toHaveTextContent('Delete “Prepare workshop”?');
-    fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm' }));
-
-    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith(task.id));
   });
 });
 

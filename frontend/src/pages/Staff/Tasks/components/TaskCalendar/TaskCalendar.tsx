@@ -14,7 +14,8 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
-import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TasksFilters } from '../../types';
+import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
+import type { Task, TaskActions, TaskCalendarCache, TasksFilters } from '../../types';
 import {
   canCancelTask,
   canCompleteTask,
@@ -33,14 +34,9 @@ interface TaskCalendarProps {
   filters: TasksFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  selectedStaffId: string | null;
-  selectedTaskId: string | null;
-  actions: TaskActions;
+  actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
+  selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
-
-  onTaskSelect: (task: Task) => void;
-  onStaffSelect: (staffId: string) => void;
-  onAddTask: (context: AddTaskFormContext) => void;
   onMessageChange?: PageMessageChangeHandler;
 }
 
@@ -53,16 +49,12 @@ export default function TaskCalendar({
   filters,
   dateRange,
   canWrite,
-  selectedStaffId,
-  selectedTaskId,
   actions,
+  selection,
   calendarCacheRef,
-
-  onTaskSelect,
-  onStaffSelect,
-  onAddTask,
   onMessageChange,
 }: TaskCalendarProps): ReactElement {
+  const { isTaskPending, add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
 
@@ -80,18 +72,18 @@ export default function TaskCalendar({
    * @example buildItem(context) // task item with permitted actions
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
-    const actionsAvailable = canWrite && task.writable && !actions.isTaskPending(task.id);
+    const actionsAvailable = canWrite && task.writable && !isTaskPending(task.id);
 
     return (
       <TaskItem
         calendar={itemCalendar}
         task={task}
-        selected={task.id === selectedTaskId}
-        onComplete={actionsAvailable && canCompleteTask(task) ? () => void actions.setState(task, 'completed') : undefined}
-        onCancel={actionsAvailable && canCancelTask(task) ? () => void actions.setState(task, 'cancelled') : undefined}
-        onReopen={actionsAvailable && canReopenTask(task) ? () => void actions.setState(task, 'open') : undefined}
-        onEdit={actionsAvailable && canEditTask(task) ? () => actions.edit(task) : undefined}
-        onDelete={actionsAvailable && canDeleteTask(task) ? () => actions.requestDelete(task) : undefined}
+        selected={task.id === selection.selectedTaskId}
+        onComplete={actionsAvailable && canCompleteTask(task) ? () => void setState(task, 'completed') : undefined}
+        onCancel={actionsAvailable && canCancelTask(task) ? () => void setState(task, 'cancelled') : undefined}
+        onReopen={actionsAvailable && canReopenTask(task) ? () => void setState(task, 'open') : undefined}
+        onEdit={actionsAvailable && canEditTask(task) ? () => edit(task) : undefined}
+        onDelete={actionsAvailable && canDeleteTask(task) ? () => deleteTask(task) : undefined}
       />
     );
   }
@@ -102,7 +94,7 @@ export default function TaskCalendar({
    */
   function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
     const canAdjustDates = canWrite && task.writable && canEditTask(task);
-    const taskPending = actions.isTaskPending(task.id);
+    const taskPending = isTaskPending(task.id);
 
     return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates };
   }
@@ -112,7 +104,7 @@ export default function TaskCalendar({
    * @example canMoveTask(context) // false for reassignment after hours are logged
    */
   function canMoveTask({ item: task, row, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const canWriteDestination = task.writable && !actions.isTaskPending(task.id) && destinationRow.writable;
+    const canWriteDestination = task.writable && !isTaskPending(task.id) && destinationRow.writable;
     const canUseDestination = row.id === destinationRow.id || canReassignTask(task);
 
     return canWriteDestination && canUseDestination;
@@ -123,9 +115,9 @@ export default function TaskCalendar({
    * @example moveTask(context) // reports a move to the page action owner
    */
   async function moveTask({ item: task, nextRange, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const updatedTask = await actions.setTaskRange(task, nextRange, 'move', destinationRow.id);
+    const updatedTask = await setTaskRange(task, nextRange, 'move', destinationRow.id);
 
-    if (updatedTask) onTaskSelect(updatedTask);
+    if (updatedTask) selection.selectTask(updatedTask);
   }
 
   /**
@@ -133,9 +125,9 @@ export default function TaskCalendar({
    * @example resizeTask(context) // reports a resize to the page action owner
    */
   async function resizeTask({ item: task, nextRange }: ItemResizeContext<StaffReference, Task>) {
-    const updatedTask = await actions.setTaskRange(task, nextRange, 'resize');
+    const updatedTask = await setTaskRange(task, nextRange, 'resize');
 
-    if (updatedTask) onTaskSelect(updatedTask);
+    if (updatedTask) selection.selectTask(updatedTask);
   }
 
   /**
@@ -145,7 +137,7 @@ export default function TaskCalendar({
   function addTask({ row, period }: CalendarCellContext<StaffReference, Task>) {
     if (!row.writable) return;
 
-    onAddTask({ startDate: period.key, dueDate: period.key, staffId: row.id });
+    add({ startDate: period.key, dueDate: period.key, staffId: row.id });
   }
 
   if (calendar.error) {
@@ -165,8 +157,8 @@ export default function TaskCalendar({
       rowHeader="Staff"
       getRowId={getStaffId}
       renderRow={renderStaffRow}
-      selectedRowId={selectedStaffId}
-      onRowSelect={row => onStaffSelect(row.id)}
+      selectedRowId={selection.selectedStaffId}
+      onRowSelect={row => selection.selectStaff(row.id)}
 
       items={calendar.items}
       getItemId={getTaskId}
@@ -174,7 +166,7 @@ export default function TaskCalendar({
       buildItem={buildItem}
 
       getItemCapabilities={getItemCapabilities}
-      onItemActivate={({ data: task }) => onTaskSelect(task)}
+      onItemActivate={({ data: task }) => selection.selectTask(task)}
       onItemMove={canWrite ? moveTask : undefined}
       canItemMove={canMoveTask}
       onItemResize={canWrite ? resizeTask : undefined}

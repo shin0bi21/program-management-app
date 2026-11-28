@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
-import createPreferenceFilters from '../../../../common/features/Preferences/createPreferenceFilters';
 import type { ProgramReference } from '../../../../common/features/referenceData/referenceData.api';
-import usePreferences from '../../../../common/features/Preferences/usePreferences';
-import useTableLayout from '../../../../common/features/Preferences/useTableLayout';
+import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
+import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
 import {
   preferenceOptions,
   preferenceIds,
@@ -36,7 +35,7 @@ export function useLeadPreferences(
   tableKeys: readonly LeadSortKey[],
 ) {
   const layout = useTableLayout({ key: preferenceKey, tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: preferenceKey,
     waiting: programsLoading,
     fields: {
@@ -73,20 +72,20 @@ export function useLeadPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
-    filters: createPreferenceFilters({
+    filters: {
       values: {
         statuses: preferences.statuses,
         programIds: preferences.programIds,
         submitterRoles: preferences.submitterRoles,
       },
       definitions: filterCategories,
-      updatePreferences,
-    }),
+      apply: applyPreferences,
+    },
     table: {
       sorting: preferences.sorting,
-      setSorting: (sorting: ListSort<LeadSortKey>) => updatePreferences({ sorting }),
+      setSorting: (sorting: ListSort<LeadSortKey>) => applyPreferences({ sorting }),
       columnWidths: layout.columnWidths,
       setColumnWidths: layout.setColumnWidths,
       hiddenColumns: layout.hiddenColumns,

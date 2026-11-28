@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import createPreferenceFilters from '../../../../common/features/Preferences/createPreferenceFilters';
 import type { ProgramReference, SchoolReference } from '../../../../common/features/referenceData/referenceData.api';
 import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
-import usePreferences from '../../../../common/features/Preferences/usePreferences';
-import useTableLayout from '../../../../common/features/Preferences/useTableLayout';
+import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
+import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
 import {
   preferenceIds,
   preferenceText,
@@ -47,7 +46,7 @@ export function useYouthControls({
   tableKeys,
 }: UseYouthControlsOptions) {
   const layout = useTableLayout({ key: 'youth-profile-filters', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'youth-profile-filters',
     waiting: programsLoading || cyclesLoading || schoolsLoading || role === null,
     fields: {
@@ -97,20 +96,20 @@ export function useYouthControls({
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
-    filters: createPreferenceFilters({
+    filters: {
       values: {
         programIds: preferences.programIds,
         cycleIds: preferences.cycleIds,
         schoolIds: preferences.schoolIds,
       },
       definitions: filterCategories,
-      updatePreferences,
-    }),
+      apply: applyPreferences,
+    },
     table: {
       sorting: preferences.sorting,
-      setSorting: (sorting: ListSort<YouthSortKey>) => updatePreferences({ sorting }),
+      setSorting: (sorting: ListSort<YouthSortKey>) => applyPreferences({ sorting }),
       columnWidths: layout.columnWidths,
       setColumnWidths: layout.setColumnWidths,
       hiddenColumns: layout.hiddenColumns,

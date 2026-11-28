@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import HoursModal from '../Hours/components/HoursModal/HoursModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
@@ -20,14 +19,10 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import { getOpenTasks } from './api/tasks.api';
 import {
   TASK_TABLE_KEYS,
-  type AddTaskFormContext,
   type Task,
-  type TaskActions,
   type TaskCalendarCache,
-  type TaskModalState,
 } from './types';
 
 // Page-owned cache contracts.
@@ -77,67 +72,21 @@ export default function Tasks(): ReactElement {
     taskQueryKey: TASK_QUERY_KEY,
     taskTableQueryKey: TASK_TABLE_QUERY_KEY,
     hoursQueryKey: HOURS_QUERY_KEY,
+    selectedTask: selection.selectedTask,
     onTaskRemoved: removeTaskFromViews,
     onTaskSynced: syncTaskViews,
   });
-  const { deleteTask: deleteTaskAction, isTaskPending, setState, setTaskRange } = actions;
-
-  // Hours modal.
-  const [hoursModalOpen, setHoursModalOpen] = useState(false);
-  const closeHoursModal = () => setHoursModalOpen(false);
-
-  useEffect(() => {
-    if (!selection.selectedTaskId) setHoursModalOpen(false);
-  }, [selection.selectedTaskId]);
-
-  // Task modal.
-  const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
-  const openAddTaskModal = (context: AddTaskFormContext) => {
-    setTaskModalState({ mode: 'add', context });
-  };
-  const openEditTaskModal = useCallback((task: Task) => {
-    setTaskModalState({ mode: 'edit', task });
-  }, []);
-  const closeTaskModal = () => setTaskModalState(null);
-
-  // Confirmation modal.
-  const [confirmationState, setConfirmationState] = useState<ConfirmAction | null>(null);
-
-  const openDeleteConfirmation = useCallback((task: Task) => setConfirmationState({
-    title: 'Delete Task',
-    message: `Delete “${task.title}”? Tasks with logged time cannot be deleted.`,
-    confirmVariant: 'danger',
-    successMessage: 'Task deleted',
-    onConfirm: () => deleteTaskAction(task),
-  }), [deleteTaskAction]);
-
-  const closeConfirmation = () => setConfirmationState(null);
-
-  const taskActions = useMemo<TaskActions>(() => ({
-    isTaskPending,
-    setState,
-    setTaskRange,
-    edit: openEditTaskModal,
-    requestDelete: openDeleteConfirmation,
-  }), [isTaskPending, openDeleteConfirmation, openEditTaskModal, setState, setTaskRange]);
-  const table = useTaskTable({ canWrite, actions: taskActions });
+  const table = useTaskTable({ canWrite, actions });
 
   // View configuration.
-  const hoursModalTask = hoursModalOpen ? selection.selectedTask : null;
-
   const taskTable = (
     <TaskTable
       queryKey={TASK_TABLE_QUERY_KEY}
       columns={table.columns}
-      hiddenColumnKeys={preferences.table.hiddenColumns}
       filters={preferences.appliedFilters}
       today={today}
-      sorting={preferences.table.sorting}
-      columnWidths={preferences.table.columnWidths}
-      selectedTaskId={selection.selectedTaskId}
-      onTaskSelect={selection.selectTask}
-      onSortingChange={preferences.table.setSorting}
-      onColumnWidthsChange={preferences.table.setColumnWidths}
+      controls={preferences.table}
+      selection={selection}
       onMessageChange={setViewError}
     />
   );
@@ -149,13 +98,9 @@ export default function Tasks(): ReactElement {
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       canWrite={canWrite}
-      selectedStaffId={selection.selectedStaffId}
-      selectedTaskId={selection.selectedTaskId}
-      actions={taskActions}
+      actions={actions}
+      selection={selection}
       calendarCacheRef={calendarCacheRef}
-      onTaskSelect={selection.selectTask}
-      onStaffSelect={selection.selectStaff}
-      onAddTask={openAddTaskModal}
       onMessageChange={setViewError}
     />
   );
@@ -172,9 +117,7 @@ export default function Tasks(): ReactElement {
       loadingLabel="Loading saved task preferences…"
 
       actions={canWrite ? <Button
-        onClick={() => {
-          openAddTaskModal({});
-        }}
+        onClick={() => actions.add({})}
       >+ Add</Button> : undefined}
 
       search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
@@ -202,37 +145,36 @@ export default function Tasks(): ReactElement {
         <TaskHoursLoggedDashboardCard
           task={selection.selectedTask}
           canWrite={canWrite}
-          onLogHours={() => setHoursModalOpen(true)}
+          onLogHours={actions.hoursModal.open}
         />
       </>}
       table={hasCycleBounds ? taskTable : viewUnavailable}
       calendar={hasCycleBounds ? taskCalendar : viewUnavailable}
     />
 
-    {canWrite && taskModalState && <TaskModal
-      key={taskModalState.mode === 'edit' ? taskModalState.task.id : 'new'}
-      target={taskModalState}
+    {canWrite && actions.taskModal.target && <TaskModal
+      key={actions.taskModal.target.mode === 'edit' ? actions.taskModal.target.task.id : 'new'}
+      target={actions.taskModal.target}
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={categories}
-      onSaved={task => actions.syncTask(task, taskModalState.mode === 'add' ? 'create' : 'update')}
-      onClose={closeTaskModal}
+      onSaved={actions.taskModal.onSaved}
+      onClose={actions.taskModal.close}
     />}
 
-    {hoursModalTask && <HoursModal
-      target={{ mode: 'task', task: hoursModalTask }}
+    {actions.hoursModal.target && <HoursModal
+      target={{ mode: 'task', task: actions.hoursModal.target }}
       canCompleteTask={canWrite}
       staff={staffRows}
       programs={programs.data ?? []}
       categories={categories}
-      loadTasks={getOpenTasks}
-      onSave={actions.logHours}
-      onClose={closeHoursModal}
+      onSave={actions.hoursModal.save}
+      onClose={actions.hoursModal.close}
     />}
 
     <ConfirmModal
-      action={confirmationState}
-      onClose={closeConfirmation}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
   </>;
 }

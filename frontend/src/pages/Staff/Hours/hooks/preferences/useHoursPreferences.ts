@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 
-import createPreferenceFilters from '../../../../../common/features/Preferences/createPreferenceFilters';
 import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
-import usePreferences from '../../../../../common/features/Preferences/usePreferences';
-import useTableLayout from '../../../../../common/features/Preferences/useTableLayout';
+import type { DateRange } from '../../../../../common/utils/dateRange';
+import usePreferences from '../../../../../common/features/Preferences/hooks/usePreferences';
+import useTableLayout from '../../../../../common/features/Preferences/hooks/useTableLayout';
 import {
+  normalizePreferences,
   preferenceOption,
   preferenceOptions,
   preferenceIds,
@@ -18,36 +19,31 @@ import {
   type HoursFilters,
   type HoursSortKey,
 } from '../../types';
-import type { PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { HoursReferences } from '../data/useHoursReferenceData';
 
 type HoursView = 'calendar' | 'table';
 
-interface HoursPreferences extends Omit<HoursFilters, 'dateRange' | 'cycleIds'> {
+export interface SavedHoursPreferences {
+  filters: HoursFilters;
   view: HoursView;
-  cycleIds: NonNullable<HoursFilters['cycleIds']>;
   sorting: ListSort<HoursSortKey>;
 }
 
-export type StoredHoursPreferences = Partial<HoursPreferences>;
-
-type HoursFilterValues = Pick<HoursPreferences, 'staffIds' | 'programIds' | 'categories' | 'types' | 'cycleIds'>;
-
-type HoursTableControls = ReturnType<typeof useTableLayout> & {
-  sorting: ListSort<HoursSortKey>;
-  setSorting: (sorting: ListSort<HoursSortKey>) => void;
-};
-
-interface HoursPreferencesResult {
+export interface HoursPreferences {
   ready: boolean;
   error: string | null;
   appliedFilters: HoursFilters;
+  dateRange: DateRange | undefined;
   view: HoursView;
   setView: (view: HoursView) => void;
   search: PageSearchControls;
-  filters: ReturnType<typeof createPreferenceFilters<HoursFilterValues>>;
-  table: HoursTableControls;
+  filters: PageFilterControls<Omit<HoursFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<HoursSortKey>;
+    setSorting: (sorting: ListSort<HoursSortKey>) => void;
+  };
 }
 
 /**
@@ -59,7 +55,7 @@ interface HoursPreferencesResult {
 export default function useHoursPreferences(
   references: HoursReferences,
   tableKeys: readonly HoursSortKey[],
-): HoursPreferencesResult {
+): HoursPreferences {
   const { hoursOptions, staff, programs, cycles } = references;
   const categories = hoursOptions.data?.categories;
   const types = hoursOptions.data?.types;
@@ -87,25 +83,19 @@ export default function useHoursPreferences(
     : null;
 
   // Saved controls.
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences<SavedHoursPreferences>({
     key: 'hours-filters',
     waiting: loadingDependencies,
     fields: {
+      filters: value => normalizePreferences<HoursFilters>({
+        search: preferenceText(),
+        staffIds: preferenceIds(availableStaffIds),
+        programIds: preferenceIds(availableProgramIds),
+        categories: preferenceOptions<HoursCategory>(HOURS_CATEGORIES, [], availableCategories),
+        types: preferenceOptions<Hours['type']>(['task', 'session', 'regular'], [], availableTypes),
+        cycleIds: preferenceIds(availableCycleIds),
+      }, value),
       view: preferenceOption(['calendar', 'table'] as const, 'calendar'),
-      search: preferenceText(),
-      staffIds: preferenceIds(availableStaffIds),
-      programIds: preferenceIds(availableProgramIds),
-      categories: preferenceOptions<HoursCategory>(
-        HOURS_CATEGORIES,
-        [],
-        availableCategories,
-      ),
-      types: preferenceOptions<Hours['type']>(
-        ['task', 'session', 'regular'],
-        [],
-        availableTypes,
-      ),
-      cycleIds: preferenceIds(availableCycleIds),
       sorting: preferenceSorting(tableKeys, { key: 'date', direction: 'desc' }),
     },
   });
@@ -142,42 +132,37 @@ export default function useHoursPreferences(
     },
   ], [categories, cycles.data, programs.data, staff.data, types]);
 
-  const filterValues: HoursFilterValues = {
-    staffIds: preferences.staffIds,
-    programIds: preferences.programIds,
-    categories: preferences.categories,
-    types: preferences.types,
-    cycleIds: preferences.cycleIds,
-  };
-  const filterControls = createPreferenceFilters({
-    values: filterValues,
-    definitions: filterDefinitions,
-    updatePreferences,
-  });
-  const dateRange = useMemo(() => getCycleDateRange(cycles.data ?? [], preferences.cycleIds), [cycles.data, preferences.cycleIds]);
+  const appliedFilters = preferences.filters;
+  const { search: appliedSearch, ...filterValues } = appliedFilters;
+  const dateRange = useMemo(
+    () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
+    [cycles.data, appliedFilters.cycleIds],
+  );
 
-  const appliedFilters: HoursFilters = {
-    ...filterValues,
-    dateRange,
-    search: preferences.search,
+  /**
+   * Applies the supplied filter fields using the latest saved-control values.
+   * @example applyFilters({ cycleIds: [] }) // clears cycle choices and preserves search
+   */
+  const applyFilters = (patch: Partial<HoursFilters>): void => {
+    applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
 
   // View, search, and table controls.
   const setView = (view: HoursView) => {
-    updatePreferences({ view });
+    applyPreferences({ view });
   };
   const search = {
-    appliedValue: preferences.search,
-    apply: (search: string) => updatePreferences({ search }),
+    appliedValue: appliedSearch,
+    apply: (value: string) => applyFilters({ search: value }),
   };
   const layout = useTableLayout({ key: 'hours-filters', tableKeys });
-  const updateSorting = (sorting: ListSort<HoursSortKey>) => {
-    updatePreferences({ sorting });
+  const setSorting = (sorting: ListSort<HoursSortKey>) => {
+    applyPreferences({ sorting });
   };
 
   const table = {
     sorting: preferences.sorting,
-    setSorting: updateSorting,
+    setSorting,
     columnWidths: layout.columnWidths,
     setColumnWidths: layout.setColumnWidths,
     hiddenColumns: layout.hiddenColumns,
@@ -188,10 +173,11 @@ export default function useHoursPreferences(
     ready,
     error,
     appliedFilters,
+    dateRange,
     view: preferences.view,
     setView,
     search,
-    filters: filterControls,
+    filters: { values: filterValues, definitions: filterDefinitions, apply: applyFilters },
     table,
   };
 }

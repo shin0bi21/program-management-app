@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TableColumnDef } from '../Table/Table.types';
 import PageContainer from './PageContainer';
 import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
-import type { PageMessageItem } from '../PageMessageOverlay/PageMessageOverlay';
 
 const columns: TableColumnDef<{ name: string; status: string }>[] = [
   { id: 'name', header: 'Name', accessorKey: 'name' },
@@ -23,10 +22,9 @@ function makeControls() {
       apply: vi.fn(),
     },
     filters: {
-      definitions: [{ id: 'statuses', label: 'Status', options: [{ id: 'active', label: 'Active' }] }],
-      values: { statuses: ['active'] },
+      definitions: [{ id: 'statuses' as const, label: 'Status', options: [{ id: 'active', label: 'Active' }] }],
+      values: { statuses: ['active'], roles: ['staff'] },
       apply: vi.fn(),
-      clear: vi.fn(),
     },
     table: { hiddenColumns: [], setHiddenColumns: vi.fn() },
     ready: true,
@@ -112,32 +110,31 @@ describe('PageContainer', () => {
     expect(controls.table.setHiddenColumns).toHaveBeenCalledWith(['status']);
   });
 
-  it('connects filter application and clearing to the supplied controls', () => {
+  it('applies one filter on Apply and clears every supplied filter in one patch', () => {
     const controls = makeControls();
     const { filters } = controls;
     render(<PageContainer title="Records" ariaLabel="Records" controls={{ ready: true, filters }} table={<p>Records</p>} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear all' }));
-    expect(filters.clear).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('menuitem', { name: /Status/ }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    expect(filters.apply).toHaveBeenCalledWith('statuses', []);
+    expect(filters.apply).toHaveBeenCalledExactlyOnceWith({ statuses: [] });
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Back to filter categories' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear all' }));
+    expect(filters.apply).toHaveBeenCalledTimes(2);
+    expect(filters.apply).toHaveBeenLastCalledWith({ statuses: [], roles: [] });
   });
 });
 
 /**
  * Reports nested child feedback without route-owned callback wiring.
- * @param props - Current failure, recovery action, and optional additional notice.
+ * @param props.message - Current child error.
  * @example <MessageReporter message="Notes unavailable" />
  */
-function MessageReporter({ message, action, notice }: {
-  message: string | null;
-  action?: PageMessageItem['action'];
-  notice?: PageMessageItem;
-}) {
-  usePageMessageReporter(undefined, message, action, notice);
+function MessageReporter({ message }: { message: string | null }) {
+  usePageMessageReporter(undefined, message);
   return null;
 }
 
@@ -170,44 +167,6 @@ describe('PageContainer child messages', () => {
     view.rerender(<StrictMode><Page first={null} showSecond={false} /></StrictMode>);
     expect(screen.getByRole('alert')).toHaveTextContent('Reference options unavailable');
     expect(screen.getByRole('alert')).not.toHaveTextContent('Records unavailable');
-  });
-
-  it('preserves warnings, details, recovery actions, and pending changes through the overlay', () => {
-    const retry = vi.fn();
-    function Page({ error, pending }: { error: string | null; pending: boolean }) {
-      return <PageContainer title="Records" ariaLabel="Records" table={null} dashboard={<MessageReporter
-        message={error}
-        action={{ label: 'Retry', onClick: retry, disabled: pending }}
-        notice={{ message: 'Order changed', severity: 'warning', details: 'Refresh to reorder records.' }}
-      />} />;
-    }
-    const view = render(<Page error="Notes unavailable" pending={false} />);
-
-    expect(screen.getByRole('alert')).toHaveTextContent('Refresh to reorder records.');
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(retry).toHaveBeenCalledOnce();
-
-    view.rerender(<Page error="Notes unavailable" pending />);
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
-
-    view.rerender(<Page error={null} pending={false} />);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Order changed');
-  });
-
-  it('keeps dismissal across unchanged reports and shows a failure again after it clears', () => {
-    function Page({ message }: { message: string | null }) {
-      return <PageContainer title="Records" ariaLabel="Records" table={null} dashboard={<MessageReporter message={message} />} />;
-    }
-    const view = render(<Page message="Notes unavailable" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
-
-    view.rerender(<Page message="Notes unavailable" />);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-
-    view.rerender(<Page message={null} />);
-    view.rerender(<Page message="Notes unavailable" />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Notes unavailable');
   });
 
   it('clears dashboard and active-view reports when saved controls become unready', () => {

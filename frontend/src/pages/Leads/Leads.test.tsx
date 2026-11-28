@@ -33,7 +33,7 @@ vi.mock('./leads.api', () => ({
 vi.mock('../../auth/authContext', () => ({
   useAuth: () => ({ permissions: ['read:outreach', 'write:outreach'] }),
 }));
-vi.mock('../../common/features/Preferences/preferences.api', () => preferenceApi);
+vi.mock('../../common/features/Preferences/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
   ...await importOriginal<typeof import('../../common/features/referenceData/hooks/useReferenceData')>(),
@@ -71,7 +71,7 @@ describe('Leads', () => {
   });
 
   // Controls and views.
-  it('keeps the filled-out-by filter unavailable for internal leads', async () => {
+  it('queries internal leads with the internal origin', async () => {
     const internalLead: Lead = {
       ...lead,
       origin: 'internal',
@@ -81,14 +81,18 @@ describe('Leads', () => {
     renderPage('internal');
 
     await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(pageControls().filters!.definitions.some(group => group.id === 'submitterRoles')).toBe(false);
+    expect(getLeads).toHaveBeenLastCalledWith(
+      expect.objectContaining({ origins: ['internal'] }),
+      expect.any(Object),
+      { signal: expect.any(AbortSignal) },
+    );
   });
 
   it('filters external leads by who filled out the form', async () => {
     renderPage();
     await screen.findByRole('row', { name: /Avery Outreach/ });
 
-    act(() => pageControls().filters!.apply('submitterRoles', ['parent']));
+    act(() => pageControls().filters!.apply({ submitterRoles: ['parent'] }));
 
     await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),

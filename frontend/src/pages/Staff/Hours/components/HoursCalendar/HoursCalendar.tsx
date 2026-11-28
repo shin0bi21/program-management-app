@@ -1,4 +1,5 @@
 import { getDate } from '../../../../../common/utils/date';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
@@ -12,6 +13,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
   HoursActions,
   HoursFilters,
@@ -29,12 +31,11 @@ const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 interface HoursCalendarProps {
   staff: StaffReference[];
   filters: HoursFilters;
+  dateRange?: DateRange;
   canWrite: boolean;
-  selectedStaffId?: string;
   calendarIndexRef: MutableRefObject<HoursCalendarIndex | null>;
-  actions: HoursActions;
-
-  onStaffSelect: (staffId: string) => void;
+  actions: Pick<HoursActions, 'isItemPending' | 'add' | 'edit' | 'move' | 'delete'>;
+  selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
 
 /**
@@ -44,15 +45,15 @@ interface HoursCalendarProps {
 export default function HoursCalendar({
   staff,
   filters,
+  dateRange,
   canWrite,
-  selectedStaffId,
   calendarIndexRef,
   actions,
-
-  onStaffSelect,
+  selection,
 }: HoursCalendarProps): ReactElement {
-  const { staffIds, dateRange } = filters;
-  const calendar = useHoursCalendarData(filters, calendarIndexRef);
+  const { isItemPending, add, edit, move, delete: deleteHours } = actions;
+  const { staffIds } = filters;
+  const calendar = useHoursCalendarData(filters, dateRange, calendarIndexRef);
 
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
   usePageMessageReporter(undefined, calendar.error, retryAction);
@@ -69,17 +70,17 @@ export default function HoursCalendar({
     calendar: itemCalendar,
   }: BuildItemContext<StaffReference, Hours>) => {
     const entry = data;
-    const canModifyEntry = canWrite && row.writable && !actions.isItemPending(entry.id);
+    const canModifyEntry = canWrite && row.writable && !isItemPending(entry.id);
 
     return (
       <HoursCalendarItem
         calendar={itemCalendar}
         item={entry}
-        onEdit={canModifyEntry ? () => actions.edit(entry) : undefined}
-        onDelete={canModifyEntry ? () => actions.requestDelete(entry) : undefined}
+        onEdit={canModifyEntry ? () => edit(entry) : undefined}
+        onDelete={canModifyEntry ? () => deleteHours(entry) : undefined}
       />
     );
-  }, [actions, canWrite]);
+  }, [canWrite, deleteHours, edit, isItemPending]);
 
   /**
    * Allows dragging only writable entries without session-owned placement or pending changes.
@@ -87,7 +88,7 @@ export default function HoursCalendar({
    */
   function getItemCapabilities({ row, data }: ItemCapabilityContext<StaffReference, Hours>) {
     const entry = data;
-    const draggable = canWrite && row.writable && !entry.sessionId && !actions.isItemPending(entry.id);
+    const draggable = canWrite && row.writable && !entry.sessionId && !isItemPending(entry.id);
 
     return { draggable };
   }
@@ -97,7 +98,7 @@ export default function HoursCalendar({
    * @example moveHours(context) // saves context.nextRange.start
    */
   function moveHours({ item, nextRange }: ItemMoveContext<StaffReference, Hours>) {
-    return actions.move(item, nextRange.start);
+    return move(item, nextRange.start);
   }
 
   /**
@@ -110,9 +111,9 @@ export default function HoursCalendar({
     const target = { staffId: row.id, date: period.key };
 
     return [
-      { id: 'session', label: 'Session Hours', onSelect: () => actions.add({ ...target, type: 'session' }) },
-      { id: 'task', label: 'Task Hours', onSelect: () => actions.add({ ...target, type: 'task' }) },
-      { id: 'regular', label: 'Regular Hours', onSelect: () => actions.add({ ...target, type: 'regular' }) },
+      { id: 'session', label: 'Session Hours', onSelect: () => add({ ...target, type: 'session' }) },
+      { id: 'task', label: 'Task Hours', onSelect: () => add({ ...target, type: 'task' }) },
+      { id: 'regular', label: 'Regular Hours', onSelect: () => add({ ...target, type: 'regular' }) },
     ];
   }
 
@@ -134,8 +135,8 @@ export default function HoursCalendar({
       rowHeader="Name"
       getRowId={getStaffId}
       renderRow={renderStaffRow}
-      selectedRowId={selectedStaffId}
-      onRowSelect={row => onStaffSelect(row.id)}
+      selectedRowId={selection.selectedStaff?.id}
+      onRowSelect={row => selection.selectStaff(row.id)}
 
       items={calendar.items}
       getItemId={getHoursItemId}

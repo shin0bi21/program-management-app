@@ -1,14 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useCallback, useMemo, useRef, type ReactElement } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import HoursModal from './components/HoursModal/HoursModal';
-import type { HoursFormTarget } from './components/HoursModal/hooks/useHoursModal';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
-import HoursPayPeriodDashboardCard from './components/HoursDashboard/HoursPayPeriodDashboardCard/HoursPayPeriodDashboardCard';
-import HoursCycleSummaryDashboardCard from './components/HoursDashboard/HoursCycleSummaryDashboardCard/HoursCycleSummaryDashboardCard';
+import HoursPayPeriodSummary from './components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary';
+import HoursCycleSummary from './components/HoursDashboard/HoursCycleSummary/HoursCycleSummary';
 import HoursTable from './components/HoursTable/HoursTable';
 
 import { useAuth } from '../../../auth/authContext';
@@ -19,8 +17,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { getOpenTasks } from '../Tasks/api/tasks.api';
-import { HOURS_TABLE_KEYS, type AddHoursFormContext, type Hours, type HoursActions, type HoursCalendarIndex } from './types';
+import { HOURS_TABLE_KEYS, type Hours, type HoursCalendarIndex } from './types';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -48,7 +45,6 @@ export default function HoursPage(): ReactElement {
   );
   const preferences = useHoursPreferences(referenceData, HOURS_TABLE_KEYS);
 
-  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
   const calendarIndexRef = useRef<HoursCalendarIndex | null>(null);
 
   const syncHoursView = useCallback((item: Hours) => {
@@ -57,9 +53,6 @@ export default function HoursPage(): ReactElement {
 
   const removeHoursFromViews = useCallback((itemId: Hours['id']) => {
     calendarIndexRef.current?.remove(itemId);
-    setHoursModalTarget(current => (
-      current?.mode === 'edit' && current.item.id === itemId ? null : current
-    ));
   }, []);
 
   // Selection and actions.
@@ -72,53 +65,14 @@ export default function HoursPage(): ReactElement {
     hoursQueryKey: HOURS_QUERY_KEY,
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
     taskQueryKey: TASK_QUERY_KEY,
-    filters: preferences.appliedFilters,
     onItemChanged: syncHoursView,
     onItemRemoved: removeHoursFromViews,
   });
 
-  const editedItem = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item : undefined;
-
-  // Hours modal.
-  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
-    setHoursModalTarget({ mode: 'add', context });
-  }, []);
-
-  const openEditHoursModal = useCallback((target: Hours) => {
-    setHoursModalTarget({ mode: 'edit', item: target });
-  }, []);
-
-  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
-
-  const submitHours = (input: Partial<Hours>, completeTask: boolean) => (
-    actions.saveHours(input, editedItem, completeTask)
-  );
-
-  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
-  const { deleteHours, isItemPending, moveHours } = actions;
-  const requestDelete = useCallback((target: Hours) => {
-    setConfirmation({
-      title: 'Delete logged hours',
-      message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
-      confirmVariant: 'danger',
-      onConfirm: () => deleteHours(target),
-    });
-  }, [deleteHours]);
-  const closeConfirmation = () => setConfirmation(null);
-
-  // Table configuration.
-  const hoursActions = useMemo<HoursActions>(() => ({
-    isItemPending,
-    add: openAddHoursModal,
-    edit: openEditHoursModal,
-    move: moveHours,
-    requestDelete,
-  }), [isItemPending, moveHours, openAddHoursModal, openEditHoursModal, requestDelete]);
-
   const table = useHoursTable({
     canWrite,
     staff: staff.data,
-    actions: hoursActions
+    actions,
   });
 
   // View configuration.
@@ -126,32 +80,28 @@ export default function HoursPage(): ReactElement {
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
       columns={table.columns}
-      hiddenColumnKeys={preferences.table.hiddenColumns}
       filters={preferences.appliedFilters}
-      sorting={preferences.table.sorting}
-      columnWidths={preferences.table.columnWidths}
-      selectedRowId={selection.selectedRowId}
-      onRowSelect={selection.selectRow}
-      onSortingChange={preferences.table.setSorting}
-      onColumnWidthsChange={preferences.table.setColumnWidths}
+      dateRange={preferences.dateRange}
+      controls={preferences.table}
+      selection={selection}
     />
   );
 
   const hoursCalendar = (
     <HoursCalendar
-      key={JSON.stringify(preferences.appliedFilters)}
+      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
       staff={staffRows}
       filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
       canWrite={canWrite}
-      selectedStaffId={selection.selectedStaff?.id}
       calendarIndexRef={calendarIndexRef}
-      actions={hoursActions}
-      onStaffSelect={selection.selectStaff}
+      actions={actions}
+      selection={selection}
     />
   );
 
   const viewUnavailable = cycles.error ? <p>Cycles unavailable.</p> : <p>No cycles available.</p>;
-  const hasCycleBounds = Boolean(preferences.appliedFilters.dateRange) && !cycles.error;
+  const hasCycleBounds = Boolean(preferences.dateRange) && !cycles.error;
   const optionsError = hoursOptions.error || staff.error || programs.error;
 
   // Render.
@@ -166,9 +116,9 @@ export default function HoursPage(): ReactElement {
         triggerLabel="+ Add"
         ariaLabel="Add hours"
         items={[
-          { id: 'session', label: 'Session Hours', onClick: () => openAddHoursModal({ type: 'session' }) },
-          { id: 'task', label: 'Task Hours', onClick: () => openAddHoursModal({ type: 'task' }) },
-          { id: 'regular', label: 'Regular Hours', onClick: () => openAddHoursModal({ type: 'regular' }) },
+          { id: 'session', label: 'Session Hours', onClick: () => actions.add({ type: 'session' }) },
+          { id: 'task', label: 'Task Hours', onClick: () => actions.add({ type: 'task' }) },
+          { id: 'regular', label: 'Regular Hours', onClick: () => actions.add({ type: 'regular' }) },
         ]}
       /> : undefined}
 
@@ -187,11 +137,11 @@ export default function HoursPage(): ReactElement {
         actions.moveError,
       ]}
       dashboard={<>
-        <HoursPayPeriodDashboardCard
+        <HoursPayPeriodSummary
           queryKey={HOURS_QUERY_KEY}
           staff={selection.selectedStaff}
         />
-        <HoursCycleSummaryDashboardCard
+        <HoursCycleSummary
           queryKey={HOURS_QUERY_KEY}
           staff={selection.selectedStaff}
           cycles={cycles.data ?? []}
@@ -202,19 +152,18 @@ export default function HoursPage(): ReactElement {
     />
 
     <HoursModal
-      target={hoursModalTarget}
+      target={actions.modal.target}
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={hoursOptions.data?.categories ?? []}
-      loadTasks={getOpenTasks}
-      onClose={closeHoursModal}
-      onSave={submitHours}
+      onClose={actions.modal.close}
+      onSave={actions.modal.save}
       canCompleteTask={canCompleteTask}
     />
 
     <ConfirmModal
-      action={confirmation}
-      onClose={closeConfirmation}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
   </>;
 }

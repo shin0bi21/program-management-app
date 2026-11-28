@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getPreference, setPreference, type PreferenceKey } from './preferences.api';
-import { normalizePreferences, type PreferenceFields } from './preferences';
+import { getPreference, setPreference, type PreferenceKey } from '../api/preferences.api';
+import { normalizePreferences, type PreferenceFields } from '../preferences';
 
 interface SaveQueue<T> {
   key: PreferenceKey;
@@ -16,6 +16,8 @@ interface UsePreferencesOptions<T extends object> {
   fields: PreferenceFields<T>;
   waiting?: boolean;
 }
+
+type PreferencePatch<T> = Partial<T> | ((current: T) => Partial<T>);
 
 export default function usePreferences<T extends object>({ key, fields, waiting = false }: UsePreferencesOptions<T>) {
   const queryClient = useQueryClient();
@@ -69,8 +71,9 @@ export default function usePreferences<T extends object>({ key, fields, waiting 
     }, 250);
   }, [flush, key, queryClient, queryKey, queue]);
 
-  const updatePreferences = useCallback((patch: Partial<T>) => {
+  const applyPreferences = useCallback((change: PreferencePatch<T>) => {
     const current = normalizePreferences(fields, queryClient.getQueryData(queryKey));
+    const patch = typeof change === 'function' ? change(current) : change;
     save(normalizePreferences(fields, { ...current, ...patch }));
   }, [fields, queryClient, queryKey, save]);
 
@@ -102,5 +105,5 @@ export default function usePreferences<T extends object>({ key, fields, waiting 
 
   const loadError = ready ? restoration.error : null;
   const saveError = saveErrors[key] ?? null;
-  return { preferences, updatePreferences, ready, error: saveError ?? loadError, loadError, saveError };
+  return { preferences, applyPreferences, ready, error: saveError ?? loadError, loadError, saveError };
 }
