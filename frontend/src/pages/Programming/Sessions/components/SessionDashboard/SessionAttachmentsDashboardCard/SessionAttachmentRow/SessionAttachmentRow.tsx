@@ -1,20 +1,23 @@
+import type { ReactElement } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../../common/components/Button/Button';
 import type { SessionAttachment } from '../../../../types';
 import './SessionAttachmentRow.css';
 
+interface SessionAttachmentRowProps {
+  attachment: SessionAttachment;
+  onView: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}
+
 export default function SessionAttachmentRow({
   attachment,
   onView,
   onEdit,
   onDelete,
-}: {
-  attachment: SessionAttachment;
-  onView: () => void;
-  onEdit?: () => void;
-  onDelete?: () => void;
-}) {
+}: SessionAttachmentRowProps): ReactElement {
   return (
     <article className="session-attachment-row">
       <strong>{attachment.title}</strong>

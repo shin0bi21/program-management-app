@@ -21,6 +21,6 @@ export const sessionNoteCategoryOptions: Array<{
   name: sessionNoteCategoryLabels[value],
 }));
 
-export const getSessionNoteCategoryLabel = (category: SessionNoteCategory) => (
+export const getSessionNoteCategoryLabel = (category: SessionNoteCategory): string => (
   sessionNoteCategoryLabels[category]
 );

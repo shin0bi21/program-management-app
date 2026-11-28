@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
@@ -7,21 +8,49 @@ import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
 import { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { useSessionAttachments } from './hooks/useSessionAttachments';
+import { deleteSessionAttachment, getSessionAttachments } from '../../../sessions.api';
+import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
+
+interface SessionAttachmentsDashboardCardProps {
+  queryKey: readonly unknown[];
+  session: Session | null;
+  canWrite: boolean;
+  onMessageChange?: PageMessageChangeHandler;
+}
 
 export default function SessionAttachmentsDashboardCard({
   queryKey,
   session,
   canWrite,
   onMessageChange,
-}: {
-  queryKey: readonly unknown[];
-  session: Session | null;
-  canWrite: boolean;
-  onMessageChange?: PageMessageChangeHandler;
-}) {
-  const workflow = useSessionAttachments({ queryKey, session, onMessageChange });
-  const { query, attachmentTarget, editAttachment, detailAttachment, confirmAction, loadAttachments, openAdd, openEdit, closeEditor, setDetailAttachment, requestDelete, setConfirmAction } = workflow;
+}: SessionAttachmentsDashboardCardProps): ReactElement {
+  const {
+    query,
+    editorTarget,
+    editItem,
+    detailItem,
+    confirmAction,
+    reload,
+    openAdd,
+    openEdit,
+    closeEditor,
+    setDetailItem,
+    requestDelete,
+    closeConfirmation,
+  } = useSessionDashboardItems({
+    queryKey,
+    resourceKey: 'attachments',
+    session,
+    load: getSessionAttachments,
+    loadErrorMessage: 'Could not load session attachments.',
+    deleteItem: deleteSessionAttachment,
+    deleteConfirmation: attachment => ({
+      title: 'Delete Attachment',
+      message: `Delete “${attachment.title}”? This cannot be undone.`,
+      successMessage: 'Attachment successfully deleted.',
+    }),
+    onMessageChange,
+  });
 
   return <>
     <DashboardCard
@@ -35,13 +64,13 @@ export default function SessionAttachmentsDashboardCard({
         : query.data?.length ? <div className="session-attachment-list">{query.data.map(attachment => <SessionAttachmentRow
           key={attachment.id}
           attachment={attachment}
-          onView={() => setDetailAttachment(attachment)}
+          onView={() => setDetailItem(attachment)}
           onEdit={canWrite ? () => openEdit(attachment) : undefined}
           onDelete={canWrite ? () => requestDelete(attachment) : undefined}
         />)}</div> : <p className="dashboard-card__empty">No attachments.</p> : undefined}
     </DashboardCard>
-    <SessionAttachmentModal queryKey={queryKey} session={attachmentTarget} attachment={editAttachment} onClose={closeEditor} onSaved={loadAttachments} />
-    <SessionAttachmentViewerModal session={session} attachment={detailAttachment} onClose={() => setDetailAttachment(null)} />
-    <ConfirmModal action={confirmAction} onClose={() => setConfirmAction(null)} />
+    <SessionAttachmentModal queryKey={queryKey} session={editorTarget} attachment={editItem} onClose={closeEditor} onSaved={reload} />
+    <SessionAttachmentViewerModal session={session} attachment={detailItem} onClose={() => setDetailItem(null)} />
+    <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
   </>;
 }

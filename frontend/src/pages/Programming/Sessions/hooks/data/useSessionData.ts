@@ -1,9 +1,26 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../../http/errors';
 import { referenceDataKeys, useCycleReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { Program } from '../../../Programs/types';
+import type { SessionType } from '../../types';
 import { getSessionReferenceData } from '../../sessions.api';
 
-export default function useSessionData() {
+export interface SessionData {
+  programs: Program[];
+  sessionTypes: SessionType[];
+  referencesLoading: boolean;
+  referencesError: string;
+  cycles: ProgramCycle[];
+  cyclesLoading: boolean;
+  cyclesError: string;
+}
+
+/**
+ * Loads shared session scheduling references and cycles for page controls and dialogs.
+ * @example const data = useSessionData()
+ */
+export default function useSessionData(): SessionData {
   const references = useQuery({
     queryKey: referenceDataKeys.sessionScheduling,
     queryFn: ({ signal }) => getSessionReferenceData({ signal }),

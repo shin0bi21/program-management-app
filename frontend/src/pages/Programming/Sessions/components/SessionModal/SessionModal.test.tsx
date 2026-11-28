@@ -21,7 +21,7 @@ describe('SessionModal', () => {
 
   it('disables Save without a selected program when adding a session', async () => {
     const user = userEvent.setup();
-    renderWithQueryClient(<SessionModal programs={[]} sessionTypes={sessionTypes} onClose={vi.fn()} onSave={vi.fn()} onSaved={vi.fn()} />);
+    renderWithQueryClient(<SessionModal target={{ mode: 'add', context: {} }} programs={[]} sessionTypes={sessionTypes} onClose={vi.fn()} onSave={vi.fn()} onSaved={vi.fn()} />);
 
     await user.click(screen.getByRole('button', { name: 'Type' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Regular' }));
@@ -35,9 +35,9 @@ describe('SessionModal', () => {
     const user = userEvent.setup();
     renderWithQueryClient(
       <SessionModal
+        target={{ mode: 'edit', session }}
         programs={[]}
         sessionTypes={sessionTypes}
-        session={session}
         onClose={vi.fn()}
         onSave={onSave}
         onSaved={onSaved}

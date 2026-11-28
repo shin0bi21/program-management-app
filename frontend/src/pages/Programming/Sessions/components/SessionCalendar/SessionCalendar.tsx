@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
@@ -14,7 +14,8 @@ import type { Program } from '../../../Programs/types';
 import { intersectDateRanges } from '../../../../../common/utils/dateRange';
 import { getSessions } from '../../sessions.api';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
-import type { SessionCalendarCache, SessionListFilters } from '../../types';
+import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
+import type { SessionActions, SessionCalendarCache, SessionListFilters } from '../../types';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
 
@@ -23,18 +24,10 @@ const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 interface SessionCalendarProps {
   filters: SessionListFilters;
   programs: Program[];
-  selectedProgramId?: string | null;
-  selectedSessionId: string;
+  canWrite: boolean;
+  actions: Pick<SessionActions, 'isSessionPending' | 'add' | 'edit' | 'delete' | 'move'>;
+  selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
   calendarCacheRef: MutableRefObject<SessionCalendarCache>;
-  pendingSessionIds?: string[];
-
-  onProgramSelect?: (program: Program, source?: 'row' | 'item') => void;
-  onSessionSelect: (session: Session) => void;
-  onSelectedSessionLoaded?: (session: Session) => void;
-  onSessionMove?: (session: Session, date: string) => Promise<Session | null>;
-  onAddSession?: (program: Program, date: string) => void;
-  onSessionEdit?: (session: Session) => void;
-  onSessionDelete?: (session: Session) => void;
   onMessageChange?: PageMessageChangeHandler;
 }
 
@@ -45,21 +38,15 @@ interface SessionCalendarProps {
 export default function SessionCalendar({
   filters,
   programs,
-  selectedProgramId,
-  selectedSessionId,
+  canWrite,
+  actions,
+  selection,
   calendarCacheRef,
-  pendingSessionIds = [],
-
-  onProgramSelect,
-  onSelectedSessionLoaded,
-  onSessionSelect,
-  onSessionMove,
-  onAddSession,
-  onSessionEdit,
-  onSessionDelete,
   onMessageChange,
-}: SessionCalendarProps) {
+}: SessionCalendarProps): ReactElement {
   const { cycleIds, programIds, dateRange } = filters;
+  const { isSessionPending, add, edit, delete: remove, move } = actions;
+  const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const dates = intersectDateRanges({ start: start.key, end: end.key }, filters.dateRange);
@@ -87,8 +74,8 @@ export default function SessionCalendar({
   });
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
-    if (loadedSelection) onSelectedSessionLoaded?.(loadedSelection);
-  }, [loadedSelection, onSelectedSessionLoaded]);
+    if (loadedSelection) syncSelectedSession(loadedSelection);
+  }, [loadedSelection, syncSelectedSession]);
 
   const { upsertItem, removeItem } = calendar;
 
@@ -129,15 +116,15 @@ export default function SessionCalendar({
    * @example buildItem(context) // session item for its program row
    */
   function buildItem({ data: session, calendar: itemCalendar }: BuildItemContext<Program, Session>) {
-    const isPending = pendingSessionIds.includes(session.id);
+    const isPending = isSessionPending(session.id);
 
     return (
       <SessionItem
         calendar={itemCalendar}
         session={session}
         selected={session.id === selectedSessionId}
-        onEdit={onSessionEdit && !isPending ? () => onSessionEdit(session) : undefined}
-        onDelete={onSessionDelete && !isPending ? () => onSessionDelete(session) : undefined}
+        onEdit={canWrite && !isPending ? () => edit(session) : undefined}
+        onDelete={canWrite && !isPending ? () => remove(session) : undefined}
       />
     );
   }
@@ -147,10 +134,10 @@ export default function SessionCalendar({
    * @example getItemCapabilities(context) // draggable flag and resizing disabled
    */
   function getItemCapabilities({ data: session }: ItemCapabilityContext<Program, Session>) {
-    const draggable = Boolean(onSessionMove)
+    const draggable = canWrite
       && !session.cancelledAt
       && session.movable
-      && !pendingSessionIds.includes(session.id);
+      && !isSessionPending(session.id);
 
     return { draggable, resizable: false };
   }
@@ -160,7 +147,7 @@ export default function SessionCalendar({
    * @example moveSession(context) // saves the new start day
    */
   async function moveSession({ item: session, nextRange }: ItemMoveContext<Program, Session>) {
-    await onSessionMove?.(session, nextRange.start);
+    await move(session, nextRange.start);
   }
 
   if (calendar.error) {
@@ -182,7 +169,7 @@ export default function SessionCalendar({
         getRowId={getProgramId}
         renderRow={renderProgramRow}
         selectedRowId={selectedProgramId}
-        onRowSelect={onProgramSelect}
+        onRowSelect={selectProgram}
 
         items={calendar.items}
         getItemId={getSessionId}
@@ -190,11 +177,11 @@ export default function SessionCalendar({
         buildItem={buildItem}
 
         getItemCapabilities={getItemCapabilities}
-        onItemActivate={({ data: session }) => onSessionSelect(session)}
-        onItemMove={onSessionMove ? moveSession : undefined}
+        onItemActivate={({ data: session }) => selectSession(session)}
+        onItemMove={canWrite ? moveSession : undefined}
         canItemMove={canMoveWithinProgram}
 
-        onCellActivate={onAddSession ? ({ row, period }) => onAddSession(row, period.key) : undefined}
+        onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
       />
     </div>
   );

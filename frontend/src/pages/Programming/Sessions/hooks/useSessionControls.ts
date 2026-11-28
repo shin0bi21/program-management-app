@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../common/features/programming/cycles/cycleDateRange';
-import type { Program } from '../../Programs/types';
+import type { PageFilterControls, PageSearchControls } from '../../../../common/components/PageContainer/PageContainer.types';
 import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
 import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
 import {
@@ -10,59 +10,74 @@ import {
   preferenceIds,
   preferenceSorting,
 } from '../../../../common/features/Preferences/preferences';
-import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
-import type { SessionSortKey, SessionType, SessionListFilters, SessionStatusFilter } from '../types';
+import type { SessionSortKey, SessionListFilters, SessionStatusFilter } from '../types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
+import type { SessionData } from './data/useSessionData';
 
 type SessionView = 'calendar' | 'table';
 
-export interface SessionPreference {
-  search?: string;
+export interface SavedSessionPreferences {
+  search: string;
   view: SessionView;
   programIds: string[];
   cycleIds: string[];
   sessionTypes: string[];
   statuses: SessionStatusFilter[];
-  sorting?: ListSort<SessionSortKey>;
+  sorting: ListSort<SessionSortKey>;
 }
 
-interface UseSessionControlsOptions {
-  role: string | null;
-  programs: Program[];
-  programsLoading: boolean;
-  programsError?: string | null;
-  cycles: ProgramCycle[];
-  cyclesLoading: boolean;
-  cyclesError?: string | null;
-  sessionTypes: SessionType[];
-  sessionTypesLoading: boolean;
-  sessionTypesError?: string | null;
-  tableKeys: readonly SessionSortKey[];
+type SessionFilterValues = Pick<SavedSessionPreferences, 'programIds' | 'cycleIds' | 'sessionTypes' | 'statuses'>;
+
+export interface SessionControls {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: SessionListFilters;
+  view: SessionView;
+  setView: (view: SessionView) => void;
+  search: PageSearchControls;
+  filters: PageFilterControls<SessionFilterValues>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<SessionSortKey>;
+    setSorting: (sorting: ListSort<SessionSortKey>) => void;
+  };
 }
 
 const DEFAULT_SORTING: ListSort<SessionSortKey> = { key: 'date', direction: 'desc' };
 
 /**
  * Restores saved session controls and supplies applied request filters with derived cycle bounds.
- * @param options - Role, reference choices, dependency status, and supported table keys.
+ * @param role - Current authenticated role; null waits for auth settlement.
+ * @param data - Reference choices and loading/error status from the session data hook.
+ * @param tableKeys - Supported sorting and layout columns.
  * @example search.apply('workshop') saves search alongside the existing session filters.
  */
-export function useSessionControls({
-  role, programs, programsLoading, programsError, cycles, cyclesLoading, cyclesError,
-  sessionTypes: sessionTypeOptions, sessionTypesLoading, sessionTypesError, tableKeys,
-}: UseSessionControlsOptions) {
+export function useSessionControls(
+  role: string | null,
+  data: SessionData,
+  tableKeys: readonly SessionSortKey[],
+): SessionControls {
+  const {
+    programs,
+    sessionTypes: sessionTypeOptions,
+    referencesLoading,
+    referencesError,
+    cycles,
+    cyclesLoading,
+    cyclesError,
+  } = data;
+
   // Search and filters.
   const layout = useTableLayout({ key: 'session-filters', tableKeys });
-  const { preferences, applyPreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences<SavedSessionPreferences>({
     key: 'session-filters',
-    waiting: role === null || programsLoading || cyclesLoading || sessionTypesLoading,
+    waiting: role === null || referencesLoading || cyclesLoading,
     fields: {
       search: preferenceText(),
       view: preferenceOption(['calendar', 'table'] as const, 'calendar'),
-      programIds: preferenceIds(programsLoading || programsError ? undefined : programs.map(program => program.id)),
+      programIds: preferenceIds(referencesLoading || referencesError ? undefined : programs.map(program => program.id)),
       cycleIds: preferenceIds(cyclesLoading || cyclesError ? undefined : cycles.map(cycle => cycle.id)),
-      sessionTypes: preferenceIds(sessionTypesLoading || sessionTypesError ? undefined : sessionTypeOptions.map(type => type.id)),
-      statuses: preferenceOptions(['upcoming', 'completed'] as const),
+      sessionTypes: preferenceIds(referencesLoading || referencesError ? undefined : sessionTypeOptions.map(type => type.id)),
+      statuses: preferenceOptions<SessionStatusFilter>(['upcoming', 'completed']),
       sorting: preferenceSorting(tableKeys, DEFAULT_SORTING),
     },
   });

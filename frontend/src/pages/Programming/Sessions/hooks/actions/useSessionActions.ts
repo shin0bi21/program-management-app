@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
@@ -7,7 +7,14 @@ import { deleteSession, setSession, type SessionAttendanceResult, type SetSessio
 import type { ProgramCycleAssignment } from '../../../Programs/types';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
-import type { SessionCalendarCache } from '../../types';
+import type {
+  AddSessionFormContext,
+  SessionActions,
+  SessionAttendanceTarget,
+  SessionCalendarCache,
+  SessionModalState,
+  SessionRosterMember,
+} from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -19,33 +26,19 @@ interface SessionActionsOptions {
   onSessionSynced?: (session: Session) => void;
 }
 
-interface SessionActions {
-  confirmAction: ConfirmAction | null;
-  moveError: string | null;
-  pendingSessionIds: string[];
-  saveSession: typeof setSession;
-  moveSession: (session: Session, date: string) => Promise<Session | null>;
-  calendarRevision: number;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache>;
-  syncSession: (session: Session) => void;
-  syncUpdatedSession: (session: Session) => void;
-  syncAttendance: (result: SessionAttendanceResult) => void;
-  refreshCreatedSessions: () => Promise<void>;
-  requestDelete: (session: Session) => void;
-  closeConfirmation: () => void;
-}
-
 /**
- * Reconciles saved session rows and refreshes related attendance/program summaries.
+ * Coordinates session mutations, modals, confirmations, and cache reconciliation.
  * @param options.onSessionRemoved - Clears selected/open context after a confirmed deletion.
  * @param options.onSessionSynced - Receives authoritative rows for selected-page context.
- * @example actions.moveSession(session, date) // replaces the saved row in loaded views
+ * @example actions.move(session, date) // replaces the saved row in loaded views
  */
 export default function useSessionActions({
   onSessionRemoved,
   onSessionSynced,
 }: SessionActionsOptions): SessionActions {
   const queryClient = useQueryClient();
+  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalState>(null);
+  const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [calendarRevision, setCalendarRevision] = useState(0);
   const calendarCacheRef = useRef<SessionCalendarCache>(EMPTY_CALENDAR_CACHE);
@@ -53,20 +46,19 @@ export default function useSessionActions({
   const pendingSessions = useRef(new Set<string>());
   const [pendingSessionIds, setPendingSessionIds] = useState<string[]>([]);
 
-  /**
-   * Refreshes related cycle summaries and loaded attendance after session changes.
-   * @example refreshProgramOverviews()
-   */
+  // Pending state.
+  const isSessionPending = useCallback(
+    (sessionId: Session['id']) => pendingSessionIds.includes(sessionId),
+    [pendingSessionIds],
+  );
+
+  // Cache reconciliation helpers.
   const refreshProgramOverviews = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
     void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
     void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
   }, [queryClient]);
 
-  /**
-   * Publishes the supplied authoritative session into loaded table, calendar and selected context.
-   * @example syncSession(savedSession)
-   */
   const syncSession = useCallback((session: Session) => {
     replaceInfiniteListRow(queryClient, SESSION_TABLE_QUERY_KEY, session);
     calendarCacheRef.current.upsert(session);
@@ -74,18 +66,10 @@ export default function useSessionActions({
     refreshProgramOverviews();
   }, [onSessionSynced, queryClient, refreshProgramOverviews]);
 
-  /**
-   * Publishes the supplied program-cycle assignment rows into loaded lists.
-   * @example syncAssignments(result.updatedProgramCycles)
-   */
   const syncAssignments = useCallback((assignments: readonly ProgramCycleAssignment[] = []) => {
     updateProgramCycleAssignments(queryClient, assignments);
   }, [queryClient]);
 
-  /**
-   * Reconciles a saved session and refreshes its roster and affected Hours queries.
-   * @example syncUpdatedSession(savedSession)
-   */
   const syncUpdatedSession = useCallback((session: Session) => {
     syncSession(session);
     void queryClient.invalidateQueries({ queryKey: ['sessions', session.id, 'roster'] });
@@ -93,26 +77,29 @@ export default function useSessionActions({
     void queryClient.invalidateQueries({ queryKey: ['hours-sessions'] });
   }, [queryClient, syncSession]);
 
-  /**
-   * Publishes saved roster data and affected session, Youth and assignment rows.
-   * @example syncAttendance(result)
-   */
-  const syncAttendance = useCallback((result: SessionAttendanceResult) => {
-    syncSession(result.session);
-    queryClient.setQueryData(['sessions', result.session.id, 'roster'], result.roster);
-    for (const youth of result.updatedYouth ?? []) {
-      replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
-    }
-    if (result.updatedProgramCycle) {
-      syncAssignments([result.updatedProgramCycle]);
-    }
-  }, [queryClient, syncAssignments, syncSession]);
+  const refreshCreatedSessions = useCallback(async () => {
+    // Creation cannot establish membership in every filtered collection or buffered range.
+    await queryClient.invalidateQueries({ queryKey: SESSION_TABLE_QUERY_KEY });
+    refreshProgramOverviews();
+    setCalendarRevision(revision => revision + 1);
+  }, [queryClient, refreshProgramOverviews]);
 
-  /**
-   * Saves session fields and lets the caller display any API failure.
-   * @example await saveSession({ id: session.id, date: '2026-11-20' })
-   */
-  const saveSession = useCallback(async (input: SetSessionInput) => {
+  // Add and edit modal workflow.
+  const add = useCallback((context: AddSessionFormContext = {}) => {
+    setSessionModalTarget({ mode: 'add', context });
+  }, []);
+
+  const edit = useCallback((session: Session) => {
+    if (!pendingSessions.current.has(session.id)) {
+      setSessionModalTarget({ mode: 'edit', session });
+    }
+  }, []);
+
+  const closeSessionModal = useCallback(() => {
+    setSessionModalTarget(null);
+  }, []);
+
+  const saveSession = useCallback(async (input: SetSessionInput): Promise<Session> => {
     if (!('id' in input)) return setSession(input);
     if (pendingSessions.current.has(input.id)) throw new Error('Session is being updated. Try again.');
 
@@ -126,11 +113,37 @@ export default function useSessionActions({
     }
   }, []);
 
-  /**
-   * Saves a calendar drop, reloads table membership after a cycle change, and reports failures.
-   * @example await moveSession(session, '2026-11-20')
-   */
-  const moveSession = useCallback(async (session: Session, date: string) => {
+  const onSessionSaved = useCallback((session: Session) => {
+    if (sessionModalTarget?.mode === 'edit') {
+      syncUpdatedSession(session);
+      return;
+    }
+
+    return refreshCreatedSessions();
+  }, [refreshCreatedSessions, sessionModalTarget?.mode, syncUpdatedSession]);
+
+  // Attendance modal workflow.
+  const openAttendanceModal = useCallback((session: Session, roster: SessionRosterMember[]) => {
+    setAttendanceTarget({ session, roster });
+  }, []);
+
+  const closeAttendanceModal = useCallback(() => {
+    setAttendanceTarget(null);
+  }, []);
+
+  const syncAttendance = useCallback((result: SessionAttendanceResult) => {
+    syncSession(result.session);
+    queryClient.setQueryData(['sessions', result.session.id, 'roster'], result.roster);
+    for (const youth of result.updatedYouth ?? []) {
+      replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
+    }
+    if (result.updatedProgramCycle) {
+      syncAssignments([result.updatedProgramCycle]);
+    }
+  }, [queryClient, syncAssignments, syncSession]);
+
+  // Calendar move workflow.
+  const move = useCallback(async (session: Session, date: string): Promise<Session | null> => {
     if (pendingSessions.current.has(session.id)) return null;
     setMoveError(null);
 
@@ -152,22 +165,8 @@ export default function useSessionActions({
     }
   }, [queryClient, saveSession, syncUpdatedSession]);
 
-  /**
-   * Reloads collection membership and refreshes program summaries after creation.
-   * @example await refreshCreatedSessions()
-   */
-  const refreshCreatedSessions = useCallback(async () => {
-    // Creation cannot establish membership in every filtered collection or buffered range.
-    await queryClient.invalidateQueries({ queryKey: SESSION_TABLE_QUERY_KEY });
-    refreshProgramOverviews();
-    setCalendarRevision(revision => revision + 1);
-  }, [queryClient, refreshProgramOverviews]);
-
-  /**
-   * Opens a confirmation capturing the supplied session and its deletion reconciliation.
-   * @example requestDelete(session)
-   */
-  const requestDelete = useCallback((session: Session) => setConfirmAction({
+  // Delete confirmation workflow.
+  const remove = useCallback((session: Session) => setConfirmAction({
     title: 'Delete Session',
     message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
     confirmVariant: 'danger',
@@ -192,25 +191,32 @@ export default function useSessionActions({
     },
   }), [onSessionRemoved, queryClient, refreshProgramOverviews, syncAssignments]);
 
-  /**
-   * Clears the confirmation target and unmounts its feedback.
-   * @example closeConfirmation()
-   */
   const closeConfirmation = useCallback(() => setConfirmAction(null), []);
 
   return {
-    confirmAction,
+    isSessionPending,
+    add,
+    edit,
+    delete: remove,
+    move,
+    sessionModal: {
+      target: sessionModalTarget,
+      close: closeSessionModal,
+      save: saveSession,
+      onSaved: onSessionSaved,
+    },
+    attendanceModal: {
+      target: attendanceTarget,
+      open: openAttendanceModal,
+      close: closeAttendanceModal,
+      onSaved: syncAttendance,
+    },
+    confirmation: {
+      action: confirmAction,
+      close: closeConfirmation,
+    },
     moveError,
-    pendingSessionIds,
-    saveSession,
-    moveSession,
     calendarRevision,
     calendarCacheRef,
-    syncSession,
-    syncUpdatedSession,
-    syncAttendance,
-    refreshCreatedSessions,
-    requestDelete,
-    closeConfirmation,
   };
 }

@@ -1,29 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
+import type { SessionControls } from '../../hooks/useSessionControls';
 import {
   SESSION_TABLE_KEYS,
   type SessionListFilters,
   type SessionSortKey,
 } from '../../types';
-import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import { useSessionTableData } from './hooks/useSessionTableData';
 
 interface SessionTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Session>[];
-  hiddenColumnKeys: string[];
   filters: SessionListFilters;
-  sorting: ListSort<SessionSortKey>;
-  columnWidths: Record<string, number>;
-  selectedSessionId: string;
-  onSessionSelect: (session: Session) => void;
-  onSelectedSessionLoaded?: (session: Session) => void;
-  onSortingChange: (sorting: ListSort<SessionSortKey>) => void;
-  onColumnWidthsChange: (widths: Record<string, number>) => void;
+  controls: Pick<SessionControls['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  selection: Pick<SessionSelection, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
   onMessageChange?: PageMessageChangeHandler;
 }
 
@@ -32,15 +27,25 @@ interface SessionTableProps {
  * @example <SessionTable filters={filters} {...viewProps} />
  */
 export default function SessionTable({
-  queryKey, columns, hiddenColumnKeys, filters, sorting, columnWidths, selectedSessionId,
-  onSelectedSessionLoaded, onSessionSelect, onSortingChange, onColumnWidthsChange, onMessageChange,
-}: SessionTableProps) {
-  const query = useSessionTableData(queryKey, filters, sorting, true);
-  usePageMessageReporter(onMessageChange, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
-  const loadedSelection = query.sessions.find(session => session.id === selectedSessionId);
+  queryKey,
+  columns,
+  filters,
+  controls,
+  selection,
+  onMessageChange,
+}: SessionTableProps): ReactElement {
+  const { selectedSessionId, selectSession, syncSelectedSession } = selection;
+  const query = useSessionTableData(queryKey, filters, controls.sorting, true);
+  usePageMessageReporter(
+    onMessageChange,
+    query.error || query.nextPageError,
+    { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
+    tableRefreshMessage(query.refreshNotice),
+  );
+  const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
   useEffect(() => {
-    if (loadedSelection) onSelectedSessionLoaded?.(loadedSelection);
-  }, [loadedSelection, onSelectedSessionLoaded]);
+    if (loadedSelection) syncSelectedSession(loadedSelection);
+  }, [loadedSelection, syncSelectedSession]);
 
   const hasFilters = Boolean(filters.search)
     || Boolean(filters.cycleIds?.length)
@@ -52,21 +57,21 @@ export default function SessionTable({
     enableColumnResizing
     ariaLabel="Sessions"
     columns={columns}
-    hiddenColumnKeys={hiddenColumnKeys}
-    data={query.sessions}
+    hiddenColumnKeys={controls.hiddenColumns}
+    data={query.rows}
     loading={query.loading}
     refreshing={query.refreshing}
-    unavailable={query.error && !query.sessions.length ? { title: 'Sessions unavailable', onRetry: query.retry } : undefined}
+    unavailable={query.error && !query.rows.length ? { title: 'Sessions unavailable', onRetry: query.retry } : undefined}
     emptyMessage={hasFilters ? 'No sessions match your search and filters' : 'No sessions yet'}
     keyExtractor={session => session.id}
     selectedKey={selectedSessionId || null}
     scrollToSelected={Boolean(selectedSessionId)}
-    onRowSelect={onSessionSelect}
-    sorting={sorting}
+    onRowSelect={selectSession}
+    sorting={controls.sorting}
     sortableColumns={SESSION_TABLE_KEYS}
-    onSortingChange={next => onSortingChange(next as ListSort<SessionSortKey>)}
-    columnWidths={columnWidths}
-    onColumnWidthsChange={onColumnWidthsChange}
+    onSortingChange={next => controls.setSorting(next as ListSort<SessionSortKey>)}
+    columnWidths={controls.columnWidths}
+    onColumnWidthsChange={controls.setColumnWidths}
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}
     nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}

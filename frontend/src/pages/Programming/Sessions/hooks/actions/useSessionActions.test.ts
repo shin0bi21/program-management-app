@@ -29,7 +29,7 @@ function renderActions() {
 describe('useSessionActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('reconciles a move into another cycle and locks duplicate drops', async () => {
+  it('reconciles a move into another cycle and locks duplicate drops or edits', async () => {
     const session = makeProgramSession();
     const saved = makeProgramSession({
       ...session, title: 'Changed after the client read', cycle: 'Winter', cycleId: 'cycle-2',
@@ -39,20 +39,22 @@ describe('useSessionActions', () => {
     let finish!: (value: Session) => void;
     api.setSession.mockReturnValue(new Promise<Session>(resolve => { finish = resolve; }));
 
-    let first!: ReturnType<typeof result.current.moveSession>;
+    let first!: ReturnType<typeof result.current.move>;
     await act(async () => {
-      first = result.current.moveSession(session, '2027-01-12');
-      await result.current.moveSession(session, '2027-01-13');
+      first = result.current.move(session, '2027-01-12');
+      await result.current.move(session, '2027-01-13');
+      result.current.edit(session);
     });
     expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ id: session.id, date: '2027-01-12' });
-    expect(result.current.pendingSessionIds).toEqual([session.id]);
+    expect(result.current.isSessionPending(session.id)).toBe(true);
+    expect(result.current.sessionModal.target).toBeNull();
 
     await act(async () => { finish(saved); await first; });
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
-    expect(result.current.pendingSessionIds).toEqual([]);
+    expect(result.current.isSessionPending(session.id)).toBe(false);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
@@ -66,7 +68,7 @@ describe('useSessionActions', () => {
     const { result, invalidate } = renderActions();
     api.setSession.mockResolvedValue(saved);
 
-    await act(async () => { await result.current.moveSession(session, saved.date); });
+    await act(async () => { await result.current.move(session, saved.date); });
 
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
   });
@@ -75,10 +77,10 @@ describe('useSessionActions', () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
     api.setSession.mockRejectedValueOnce(new Error('Session has already started'));
 
-    await act(async () => { expect(await result.current.moveSession(makeProgramSession(), '2027-01-12')).toBeNull(); });
+    await act(async () => { expect(await result.current.move(makeProgramSession(), '2027-01-12')).toBeNull(); });
 
     expect(result.current.moveError).toBe('Session has already started');
-    expect(result.current.pendingSessionIds).toEqual([]);
+    expect(result.current.isSessionPending('session-1')).toBe(false);
     expect(calendar.upsert).not.toHaveBeenCalled();
     expect(onSessionSynced).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
@@ -89,8 +91,8 @@ describe('useSessionActions', () => {
     const { result, invalidate, calendar, onSessionRemoved } = renderActions();
     api.deleteSession.mockResolvedValue({ id: session.id });
 
-    act(() => result.current.requestDelete(session));
-    await act(() => result.current.confirmAction!.onConfirm());
+    act(() => result.current.delete(session));
+    await act(() => result.current.confirmation.action!.onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
@@ -100,33 +102,54 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('updates the attendance roster and refreshes related summaries', () => {
+  it('updates the attendance roster and manages the attendance modal target', () => {
     const { result, client, invalidate } = renderActions();
     const session = makeProgramSession({ title: 'Saved attendance session' });
     const roster = [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Lee', status: 'present' as const, notes: null }];
-    act(() => result.current.syncAttendance({ session, roster }));
+
+    act(() => result.current.attendanceModal.open(session, roster));
+    expect(result.current.attendanceModal.target).toEqual({ session, roster });
+
+    act(() => result.current.attendanceModal.onSaved({ session, roster }));
 
     expect(client.getQueryData(['sessions', session.id, 'roster'])).toBe(roster);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(result.current.calendarRevision).toBe(0);
+
+    act(() => result.current.attendanceModal.close());
+    expect(result.current.attendanceModal.target).toBeNull();
   });
 
-  it('invalidates the exact session collections and replaces the calendar only after creation', async () => {
-    const { result, invalidate } = renderActions();
+  it('dispatches create refresh vs edit sync from the active session modal mode', async () => {
+    const session = makeProgramSession();
+    const { result, invalidate, calendar, onSessionSynced } = renderActions();
 
-    await act(() => result.current.refreshCreatedSessions());
-
+    act(() => result.current.add({ programId: 'program-1' }));
+    expect(result.current.sessionModal.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
+    await act(async () => { await result.current.sessionModal.onSaved(session); });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
+
+    invalidate.mockClear();
+    act(() => result.current.edit(session));
+    expect(result.current.sessionModal.target).toEqual({ mode: 'edit', session });
+    await act(async () => { await result.current.sessionModal.onSaved(session); });
+    expect(calendar.upsert).toHaveBeenCalledWith(session);
+    expect(onSessionSynced).toHaveBeenCalledWith(session);
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
+    expect(result.current.calendarRevision).toBe(1);
+
+    act(() => result.current.sessionModal.close());
+    expect(result.current.sessionModal.target).toBeNull();
   });
 
   it('preserves selection and calendar state when deletion fails', async () => {
     const { result, onSessionRemoved, calendar, invalidate } = renderActions();
     api.deleteSession.mockRejectedValueOnce(new Error('Delete failed'));
 
-    act(() => result.current.requestDelete(makeProgramSession()));
-    await act(async () => { await expect(result.current.confirmAction!.onConfirm()).rejects.toThrow('Delete failed'); });
+    act(() => result.current.delete(makeProgramSession()));
+    await act(async () => { await expect(result.current.confirmation.action!.onConfirm()).rejects.toThrow('Delete failed'); });
 
     expect(onSessionRemoved).not.toHaveBeenCalled();
     expect(calendar.remove).not.toHaveBeenCalled();

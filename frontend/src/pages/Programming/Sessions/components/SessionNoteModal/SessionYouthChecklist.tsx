@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
 import type { SessionRosterMember } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
@@ -10,6 +11,7 @@ interface SessionYouthChecklistProps {
   loading: boolean;
   error?: string;
   disabled: boolean;
+  className?: string;
   onToggle: (youthId: string) => void;
 }
 
@@ -20,10 +22,11 @@ export default function SessionYouthChecklist({
   loading,
   error,
   disabled,
+  className = 'session-note-youth',
   onToggle,
-}: SessionYouthChecklistProps) {
+}: SessionYouthChecklistProps): ReactElement {
   return (
-    <FormFieldGroup label="Link youth" className="session-note-youth" disabled={disabled}>
+    <FormFieldGroup label="Link youth" className={className} disabled={disabled}>
       {loading ? (
         <p>Loading youth…</p>
       ) : error ? (
