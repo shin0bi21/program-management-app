@@ -22,7 +22,7 @@ import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodSummary from './components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary';
 import type HoursCycleSummary from './components/HoursDashboard/HoursCycleSummary/HoursCycleSummary';
 import { deleteHours, getHoursReferenceData, setHours } from './api/hours.api';
-import type { HoursPreferences } from './hooks/preferences/useHoursPreferences';
+import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
 
 // Observe the public controls while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -77,14 +77,13 @@ vi.mock('./api/hours.api', () => ({
   setHours: vi.fn(),
   deleteHours: vi.fn(),
 }));
-vi.mock('../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
 vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
 
-const preferenceState: { value: Partial<HoursPreferences> } = { value: {} };
+const preferenceState: { value: Partial<SavedHoursPreferences> } = { value: {} };
 const auth: AuthContextValue = {
   isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
   loading: false, login: vi.fn(), logout: vi.fn(),
@@ -155,15 +154,15 @@ describe('Hours', () => {
     act(() => pageControls().setView!('table'));
     await screen.findByTestId('hours-table');
     const selectedEntry = makeHoursItem({ staffId: coworker.id });
-    act(() => children.table!.onRowSelect(selectedEntry));
-    expect(children.table?.selectedRowId).toBe(selectedEntry.id);
+    act(() => children.table!.selection.selectRow(selectedEntry));
+    expect(children.table?.selection.selectedRowId).toBe(selectedEntry.id);
 
     act(() => pageControls().search!.apply('missing'));
     await waitFor(() => expect(children.table?.filters.search).toBe('missing'));
     act(() => pageControls().setView!('calendar'));
 
     await screen.findByTestId('hours-calendar');
-    expect(children.calendar?.selectedStaffId).toBe(coworker.id);
+    expect(children.calendar?.selection.selectedStaff?.id).toBe(coworker.id);
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
   });
 
@@ -190,15 +189,15 @@ describe('Hours', () => {
     vi.mocked(getStaffReferences).mockResolvedValue([{ ...coworker, writable: true }, staffMember]);
     renderHours();
     await screen.findByTestId('hours-calendar');
-    expect(children.calendar?.selectedStaffId).toBe(staffMember.id);
+    expect(children.calendar?.selection.selectedStaff?.id).toBe(staffMember.id);
 
-    act(() => children.calendar!.onStaffSelect(coworker.id));
+    act(() => children.calendar!.selection.selectStaff(coworker.id));
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
     expect(children.cycleSummary?.staff?.id).toBe(coworker.id);
     act(() => pageControls().setView!('table'));
     await screen.findByTestId('hours-table');
 
-    act(() => children.table!.onRowSelect(entry));
+    act(() => children.table!.selection.selectRow(entry));
     expect(children.payPeriod?.staff?.id).toBe(staffMember.id);
     expect(children.cycleSummary?.staff?.id).toBe(staffMember.id);
   });

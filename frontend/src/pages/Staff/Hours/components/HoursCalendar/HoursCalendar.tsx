@@ -13,6 +13,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
   HoursActions,
   HoursFilters,
@@ -32,11 +33,9 @@ interface HoursCalendarProps {
   filters: HoursFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  selectedStaffId?: string;
   calendarIndexRef: MutableRefObject<HoursCalendarIndex | null>;
   actions: Pick<HoursActions, 'isItemPending' | 'add' | 'edit' | 'move' | 'delete'>;
-
-  onStaffSelect: (staffId: string) => void;
+  selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
 
 /**
@@ -48,11 +47,9 @@ export default function HoursCalendar({
   filters,
   dateRange,
   canWrite,
-  selectedStaffId,
   calendarIndexRef,
   actions,
-
-  onStaffSelect,
+  selection,
 }: HoursCalendarProps): ReactElement {
   const { isItemPending, add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
@@ -138,8 +135,8 @@ export default function HoursCalendar({
       rowHeader="Name"
       getRowId={getStaffId}
       renderRow={renderStaffRow}
-      selectedRowId={selectedStaffId}
-      onRowSelect={row => onStaffSelect(row.id)}
+      selectedRowId={selection.selectedStaff?.id}
+      onRowSelect={row => selection.selectStaff(row.id)}
 
       items={calendar.items}
       getItemId={getHoursItemId}

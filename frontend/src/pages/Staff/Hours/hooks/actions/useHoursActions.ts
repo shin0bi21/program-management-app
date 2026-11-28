@@ -39,9 +39,8 @@ export default function useHoursActions({
   onItemRemoved,
 }: UseHoursActionsOptions): HoursActions {
   const queryClient = useQueryClient();
-  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
-  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
+
+  // Pending item locks.
   const [pendingItemIds, setPendingItemIds] = useState<ReadonlySet<Hours['id']>>(() => new Set());
   const pendingItemIdsRef = useRef(new Set<Hours['id']>());
 
@@ -62,6 +61,7 @@ export default function useHoursActions({
     [pendingItemIds],
   );
 
+  // Cache reconciliation.
   const refreshOverview = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
@@ -88,20 +88,35 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, onItemChanged, queryClient, refreshOverview, syncTasks]);
 
-  const saveHours = useCallback(async (input: Partial<Hours>, itemId?: Hours['id'], completeTask = false) => {
-    if (itemId && !startItemAction(itemId)) return;
+  // Modal workflow (add, edit, save).
+  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
+  const editedItemId = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item.id : undefined;
+
+  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
+    setHoursModalTarget({ mode: 'add', context });
+  }, []);
+
+  const openEditHoursModal = useCallback((target: Hours) => {
+    setHoursModalTarget({ mode: 'edit', item: target });
+  }, []);
+
+  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
+
+  const saveHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
+    if (editedItemId && !startItemAction(editedItemId)) return;
 
     try {
-      const saved = itemId
-        ? await setHours(input, itemId)
+      const saved = editedItemId
+        ? await setHours(input, editedItemId)
         : await setHours(input, undefined, completeTask);
-      syncHours(saved, itemId ? 'update' : 'create');
+      syncHours(saved, editedItemId ? 'update' : 'create');
     } finally {
-      if (itemId) {
-        finishItemAction(itemId);
-      }
+      if (editedItemId) finishItemAction(editedItemId);
     }
-  }, [finishItemAction, startItemAction, syncHours]);
+  }, [editedItemId, finishItemAction, startItemAction, syncHours]);
+
+  // Placement workflow (drag-and-drop move).
+  const [moveError, setMoveError] = useState<string | null>(null);
 
   const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
     if (!startItemAction(item.id)) return;
@@ -121,6 +136,9 @@ export default function useHoursActions({
     }
   }, [finishItemAction, onItemChanged, startItemAction, syncHours]);
 
+  // Delete workflow (confirmation and removal).
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
+
   const deleteHoursAction = useCallback(async (target: Hours) => {
     if (!startItemAction(target.id)) return;
 
@@ -137,23 +155,6 @@ export default function useHoursActions({
       finishItemAction(target.id);
     }
   }, [finishItemAction, hoursTableQueryKey, onItemRemoved, queryClient, refreshOverview, startItemAction, syncTasks]);
-
-  const editedItemId = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item.id : undefined;
-
-  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
-    setHoursModalTarget({ mode: 'add', context });
-  }, []);
-
-  const openEditHoursModal = useCallback((target: Hours) => {
-    setHoursModalTarget({ mode: 'edit', item: target });
-  }, []);
-
-  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
-
-  const submitHours = useCallback(
-    (input: Partial<Hours>, completeTask: boolean) => saveHours(input, editedItemId, completeTask),
-    [editedItemId, saveHours],
-  );
 
   const requestDelete = useCallback((target: Hours) => {
     setConfirmation({
@@ -175,7 +176,7 @@ export default function useHoursActions({
     modal: {
       target: hoursModalTarget,
       close: closeHoursModal,
-      save: submitHours,
+      save: saveHours,
     },
     confirmation: {
       action: confirmation,

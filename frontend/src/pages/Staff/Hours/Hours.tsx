@@ -17,7 +17,6 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { getOpenTasks } from '../Tasks/api/tasks.api';
 import { HOURS_TABLE_KEYS, type Hours, type HoursCalendarIndex } from './types';
 
 // Page-owned cache contracts.
@@ -81,15 +80,10 @@ export default function HoursPage(): ReactElement {
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
       columns={table.columns}
-      hiddenColumnKeys={preferences.table.hiddenColumns}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      sorting={preferences.table.sorting}
-      columnWidths={preferences.table.columnWidths}
-      selectedRowId={selection.selectedRowId}
-      onRowSelect={selection.selectRow}
-      onSortingChange={preferences.table.setSorting}
-      onColumnWidthsChange={preferences.table.setColumnWidths}
+      controls={preferences.table}
+      selection={selection}
     />
   );
 
@@ -100,10 +94,9 @@ export default function HoursPage(): ReactElement {
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       canWrite={canWrite}
-      selectedStaffId={selection.selectedStaff?.id}
       calendarIndexRef={calendarIndexRef}
       actions={actions}
-      onStaffSelect={selection.selectStaff}
+      selection={selection}
     />
   );
 
@@ -163,7 +156,6 @@ export default function HoursPage(): ReactElement {
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={hoursOptions.data?.categories ?? []}
-      loadTasks={getOpenTasks}
       onClose={actions.modal.close}
       onSave={actions.modal.save}
       canCompleteTask={canCompleteTask}

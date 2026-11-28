@@ -1,7 +1,7 @@
 import { act, renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useHoursPreferences, { type HoursPreferences } from './useHoursPreferences';
+import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
@@ -21,10 +21,10 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<HoursPreferences> | null } = {
+const savedPreference: { preference: Partial<SavedHoursPreferences> | null } = {
   preference: null,
 };
-const defaultFilters: HoursPreferences['filters'] = {
+const defaultFilters: SavedHoursPreferences['filters'] = {
   search: '', staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
 };
 

@@ -5,14 +5,14 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
+import { getOpenTasks } from '../../../Tasks/api/tasks.api';
 import { getHoursSessions } from '../../api/hours.api';
 import { getUser } from '../../../../../auth/storage';
 import HoursModal from './HoursModal';
 
+vi.mock('../../../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
 vi.mock('../../api/hours.api', () => ({ getHoursSessions: vi.fn() }));
 vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
-
-const loadTasks = vi.fn();
 
 const staff = [
   { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true },
@@ -35,7 +35,6 @@ function renderModal(overrides: Partial<ComponentProps<typeof HoursModal>> = {})
     staff,
     programs,
     categories,
-    loadTasks,
     onSave: vi.fn().mockResolvedValue(undefined),
     onClose: vi.fn(),
     ...overrides,
@@ -53,7 +52,7 @@ describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getUser).mockReturnValue({ id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', email: 'zoe@example.com' });
-    loadTasks.mockResolvedValue([]);
+    vi.mocked(getOpenTasks).mockResolvedValue([]);
     vi.mocked(getHoursSessions).mockResolvedValue([]);
   });
 
@@ -78,7 +77,7 @@ describe('HoursModal', () => {
   });
 
   it('selects an assigned task through the rendered control', async () => {
-    loadTasks.mockResolvedValue([task]);
+    vi.mocked(getOpenTasks).mockResolvedValue([task]);
     renderModal({ target: { mode: 'add', context: { type: 'task', date: '2026-08-18' } } });
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Task' })).toBeEnabled());
