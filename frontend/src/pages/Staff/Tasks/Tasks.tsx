@@ -20,7 +20,6 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import { getOpenTasks } from './api/tasks.api';
 import {
   TASK_TABLE_KEYS,
   type AddTaskFormContext,
@@ -225,7 +224,6 @@ export default function Tasks(): ReactElement {
       staff={staffRows}
       programs={programs.data ?? []}
       categories={categories}
-      loadTasks={getOpenTasks}
       onSave={actions.logHours}
       onClose={closeHoursModal}
     />}

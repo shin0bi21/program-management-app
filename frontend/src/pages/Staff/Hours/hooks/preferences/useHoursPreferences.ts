@@ -25,20 +25,13 @@ import type { HoursReferences } from '../data/useHoursReferenceData';
 
 type HoursView = 'calendar' | 'table';
 
-export interface HoursPreferences {
+export interface SavedHoursPreferences {
   filters: HoursFilters;
   view: HoursView;
   sorting: ListSort<HoursSortKey>;
 }
 
-type HoursFilterValues = Omit<HoursPreferences['filters'], 'search'>;
-
-type HoursTableControls = ReturnType<typeof useTableLayout> & {
-  sorting: ListSort<HoursSortKey>;
-  setSorting: (sorting: ListSort<HoursSortKey>) => void;
-};
-
-interface HoursPreferencesResult {
+export interface HoursPreferences {
   ready: boolean;
   error: string | null;
   appliedFilters: HoursFilters;
@@ -46,8 +39,11 @@ interface HoursPreferencesResult {
   view: HoursView;
   setView: (view: HoursView) => void;
   search: PageSearchControls;
-  filters: PageFilterControls<HoursFilterValues>;
-  table: HoursTableControls;
+  filters: PageFilterControls<Omit<HoursFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<HoursSortKey>;
+    setSorting: (sorting: ListSort<HoursSortKey>) => void;
+  };
 }
 
 /**
@@ -59,7 +55,7 @@ interface HoursPreferencesResult {
 export default function useHoursPreferences(
   references: HoursReferences,
   tableKeys: readonly HoursSortKey[],
-): HoursPreferencesResult {
+): HoursPreferences {
   const { hoursOptions, staff, programs, cycles } = references;
   const categories = hoursOptions.data?.categories;
   const types = hoursOptions.data?.types;
@@ -87,11 +83,11 @@ export default function useHoursPreferences(
     : null;
 
   // Saved controls.
-  const { preferences, updatePreferences, ready, error } = usePreferences<HoursPreferences>({
+  const { preferences, updatePreferences, ready, error } = usePreferences<SavedHoursPreferences>({
     key: 'hours-filters',
     waiting: loadingDependencies,
     fields: {
-      filters: value => normalizePreferences<HoursPreferences['filters']>({
+      filters: value => normalizePreferences<HoursFilters>({
         search: preferenceText(),
         staffIds: preferenceIds(availableStaffIds),
         programIds: preferenceIds(availableProgramIds),
@@ -147,7 +143,7 @@ export default function useHoursPreferences(
    * Updates the supplied filter fields using the latest saved-control values.
    * @example updateFilters({ cycleIds: [] }) // clears cycle choices and preserves search
    */
-  const updateFilters = (patch: Partial<HoursPreferences['filters']>): void => {
+  const updateFilters = (patch: Partial<HoursFilters>): void => {
     updatePreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
 

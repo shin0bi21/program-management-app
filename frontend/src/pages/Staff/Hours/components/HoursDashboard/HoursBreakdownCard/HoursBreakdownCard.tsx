@@ -2,13 +2,14 @@ import { useEffect, useState, type ReactElement } from 'react';
 
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
+import type { HoursBreakdownItem } from '../../../api/hours.api';
 import './HoursBreakdownCard.css';
 
 interface HoursBreakdownData {
   total: number;
   title: string;
   subtitle: string;
-  breakdown: Array<{ label: string; hours: number }>;
+  breakdown: HoursBreakdownItem[];
 }
 
 type HoursBreakdownCardProps = {
