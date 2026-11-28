@@ -91,6 +91,7 @@ describe('useHoursModal', () => {
     });
 
     await waitFor(() => expect(result.current.taskOptions).toEqual([task]));
+    expect(loadTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
     act(() => {
       result.current.setValue('taskId', task.id);
       result.current.setValue('hours', '1');
@@ -116,6 +117,7 @@ describe('useHoursModal', () => {
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'task' } }, onSave });
 
     await waitFor(() => expect(result.current.taskOptions).toEqual([task]));
+    expect(loadTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
     act(() => {
       result.current.setValue('taskId', task.id);
       result.current.setValue('hours', '1');
@@ -139,6 +141,7 @@ describe('useHoursModal', () => {
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } }, onSave });
 
     await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
+    expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', expect.any(AbortSignal));
     act(() => {
       result.current.selectSession('session-1');
       result.current.setValue('hours', '1');

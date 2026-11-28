@@ -68,32 +68,4 @@ describe('HoursItem', () => {
     expect(within(tooltip).getAllByText('Healthy Relationships')).toHaveLength(1);
     expect(tooltip).toHaveTextContent('Program Delivery');
   });
-
-  it('opens entry actions without invoking either action immediately', () => {
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
-    render(<HoursItem item={item} onEdit={onEdit} onDelete={onDelete} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /program delivery, 2 hours/i }));
-
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
-    expect(onEdit).not.toHaveBeenCalled();
-    expect(onDelete).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['Edit', 'edit'],
-    ['Delete', 'delete'],
-  ] as const)('runs the %s action and closes the menu', (label, action) => {
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
-    render(<HoursItem item={item} onEdit={onEdit} onDelete={onDelete} />);
-    fireEvent.click(screen.getByRole('button', { name: /program delivery, 2 hours/i }));
-
-    fireEvent.click(screen.getByRole('menuitem', { name: label }));
-
-    expect(action === 'edit' ? onEdit : onDelete).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  });
 });

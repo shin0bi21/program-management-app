@@ -116,7 +116,7 @@ function renderCalendar({
           isItemPending: () => false,
           add: onAdd,
           edit: onEdit,
-          requestDelete: onDelete,
+          delete: onDelete,
           move: onMove,
         }}
         selectedStaffId="staff-1"

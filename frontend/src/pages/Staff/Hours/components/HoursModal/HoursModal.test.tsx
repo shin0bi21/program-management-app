@@ -81,10 +81,6 @@ describe('HoursModal', () => {
     loadTasks.mockResolvedValue([task]);
     renderModal({ target: { mode: 'add', context: { type: 'task', date: '2026-08-18' } } });
 
-    await waitFor(() => expect(loadTasks).toHaveBeenCalledWith(
-      'staff-1',
-      { signal: expect.any(AbortSignal) },
-    ));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Task' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Task' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Prepare workshop' }));
@@ -105,9 +101,6 @@ describe('HoursModal', () => {
     renderModal({ target: { mode: 'add', context: { type: 'session' } } });
 
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2099-01-01' } });
-    await waitFor(() => expect(getHoursSessions).toHaveBeenCalledWith(
-      'staff-1', '2099-01-01', expect.any(AbortSignal),
-    ));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Session' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Session' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Leadership' }));
