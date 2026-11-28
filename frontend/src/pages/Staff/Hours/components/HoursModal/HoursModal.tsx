@@ -5,7 +5,7 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 import { getSubmitStatusMessage } from '../../../../../common/hooks/useSubmitStatus';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
-import type { HoursReferenceData } from '../../hours.api';
+import type { HoursReferenceData } from '../../api/hours.api';
 import type { HoursCategory } from '../../types';
 import useHoursModal, { type HoursFormTarget, type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
@@ -39,15 +39,14 @@ function HoursForm({
   staff,
   programs,
   target,
-  loadTasks,
   onClose,
   onSave,
   canCompleteTask = false,
   categories,
 }: HoursFormProps) {
-  const workflow = useHoursModal({ target, loadTasks, onSave, canCompleteTask });
+  const workflow = useHoursModal({ target, onSave, canCompleteTask });
   const { draft } = workflow;
-  const submissionComplete = workflow.submitting || workflow.submitStatus === 'success';
+  const submissionComplete = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
   const isTaskEntry = draft.type === 'task';
   const isSessionEntry = draft.type === 'session';
   const isRegularEntry = draft.type === 'regular';

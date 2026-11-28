@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../common/features/programming/cycles/cycleDateRange';
-import createPreferenceFilters from '../../../../common/features/Preferences/createPreferenceFilters';
 import type { Program } from '../../Programs/types';
-import usePreferences from '../../../../common/features/Preferences/usePreferences';
-import useTableLayout from '../../../../common/features/Preferences/useTableLayout';
+import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
+import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
 import {
   preferenceText,
   preferenceOption,
@@ -54,7 +53,7 @@ export function useSessionControls({
 }: UseSessionControlsOptions) {
   // Search and filters.
   const layout = useTableLayout({ key: 'session-filters', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'session-filters',
     waiting: role === null || programsLoading || cyclesLoading || sessionTypesLoading,
     fields: {
@@ -86,8 +85,8 @@ export function useSessionControls({
     search,
   };
 
-  const setView = (view: SessionView) => updatePreferences({ view });
-  const setSorting = (sorting: ListSort<SessionSortKey>) => updatePreferences({ sorting });
+  const setView = (view: SessionView) => applyPreferences({ view });
+  const setSorting = (sorting: ListSort<SessionSortKey>) => applyPreferences({ sorting });
 
   return {
     ready,
@@ -97,13 +96,13 @@ export function useSessionControls({
     setView,
     search: {
       appliedValue: search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
-    filters: createPreferenceFilters({
+    filters: {
       values: { programIds, cycleIds, sessionTypes, statuses },
       definitions: filterCategories,
-      updatePreferences,
-    }),
+      apply: applyPreferences,
+    },
     table: {
       sorting,
       setSorting,

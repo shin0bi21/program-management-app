@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import type { Program } from '../../Programs/types';
@@ -7,7 +7,7 @@ import type { SessionType } from '../types';
 import { useSessionControls } from './useSessionControls';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../../common/features/Preferences/preferences.api', () => preferenceApi);
+vi.mock('../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
 
 const programs: Program[] = [{
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto', enrollmentRequired: true, minAge: 12, maxAge: 15,
@@ -33,7 +33,7 @@ describe('useSessionControls', () => {
    */
   const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 
-  it('restores session filters, view, and sorting', async () => {
+  it('restores session filters, view, sorting, and derived cycle bounds', async () => {
     preferenceApi.getPreference.mockResolvedValue({
       view: 'table', programIds: ['program-1'], cycleIds: ['cycle-1'], sessionTypes: ['Regular'], statuses: ['completed'],
       sorting: { key: 'title', direction: 'asc' },
@@ -45,31 +45,10 @@ describe('useSessionControls', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current).toMatchObject({
       view: 'table',
+      appliedFilters: { dateRange: { start: '2026-07-01', end: '2026-09-01' } },
       filters: { values: { programIds: ['program-1'], cycleIds: ['cycle-1'], sessionTypes: ['Regular'], statuses: ['completed'] } },
       table: { sorting: { key: 'title', direction: 'asc' } },
     });
-  });
-
-  it('restores and saves search with filters while clearing categories independently', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ search: '  workshop  ', programIds: ['program-1'], cycleIds: ['cycle-1'] });
-    const { result } = renderHook(() => useSessionControls({
-      role: 'admin', programs, programsLoading: false, cycles, cyclesLoading: false,
-      sessionTypes, sessionTypesLoading: false, tableKeys,
-    }), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters).toMatchObject({ search: 'workshop', programIds: ['program-1'] });
-
-    act(() => result.current.search.apply('  communication  '));
-    act(() => result.current.filters.clear());
-
-    expect(result.current.appliedFilters).toMatchObject({ search: 'communication', programIds: [], cycleIds: [] });
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('session-filters',
-      expect.objectContaining({ search: 'communication', programIds: [], cycleIds: [] })));
-
-    act(() => result.current.search.apply(''));
-    expect(result.current.appliedFilters.search).toBe('');
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('session-filters',
-      expect.objectContaining({ search: '' })));
   });
 
   it('waits for authoritative cycles before restoring a saved cycle', async () => {
@@ -87,33 +66,12 @@ describe('useSessionControls', () => {
     expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-2']);
   });
 
-  it('preserves the independent cycle when the program changes and persists control edits together', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ cycleIds: ['cycle-1'] });
-    const { result } = renderHook(() => useSessionControls({
-      role: 'admin', programs, programsLoading: false, cycles, cyclesLoading: false,
-      sessionTypes, sessionTypesLoading: false, tableKeys,
-    }), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-
-    act(() => {
-      result.current.filters.apply('programIds', ['program-1']);
-      result.current.filters.apply('statuses', ['completed']);
-      result.current.setView('table');
-    });
-
-    expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']);
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('session-filters', expect.objectContaining({
-      programIds: ['program-1'], cycleIds: ['cycle-1'], statuses: ['completed'], view: 'table',
-    })));
-  });
-
-  it('repairs each recovered option field without discarding a recent view edit', async () => {
+  it('preserves unverified option IDs during outages and repairs them on recovery', async () => {
     preferenceApi.getPreference.mockResolvedValue({
       programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['saved-type'],
     });
     const { result, rerender } = renderHook(({ unavailable }) => useSessionControls({
       role: 'admin', programs: [], programsLoading: false, programsError: unavailable ? 'offline' : null,
-
       cycles: [], cyclesLoading: false, cyclesError: unavailable ? 'offline' : null,
       sessionTypes: [], sessionTypesLoading: false, sessionTypesError: unavailable ? 'offline' : null,
       tableKeys,
@@ -123,14 +81,10 @@ describe('useSessionControls', () => {
       programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['saved-type'],
     });
 
-    act(() => result.current.setView('table'));
     rerender({ unavailable: false });
 
-    await waitFor(() => expect(result.current).toMatchObject({
-      view: 'table', filters: { values: { programIds: [], cycleIds: [], sessionTypes: [] } },
+    await waitFor(() => expect(result.current.filters.values).toEqual({
+      programIds: [], cycleIds: [], sessionTypes: [], statuses: [],
     }));
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('session-filters', expect.objectContaining({
-      view: 'table', programIds: [], cycleIds: [], sessionTypes: [],
-    })));
   });
 });

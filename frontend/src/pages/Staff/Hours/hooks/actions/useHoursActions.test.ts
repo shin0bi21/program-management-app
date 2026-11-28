@@ -4,17 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteHours,
   setHours,
-} from '../../hours.api';
+} from '../../api/hours.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import {
   createQueryClientWrapper,
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
-import type { HoursFilters } from '../../types';
 import useHoursActions from './useHoursActions';
 
-vi.mock('../../hours.api', () => ({
+vi.mock('../../api/hours.api', () => ({
   deleteHours: vi.fn(),
   setHours: vi.fn(),
 }));
@@ -31,7 +30,7 @@ function deferred<T>() {
 }
 
 /** Renders actions with a fresh account cache and page callbacks. @example renderActions() // isolated mutation owner */
-function renderActions(filters: Partial<HoursFilters> = {}) {
+function renderActions() {
   const client = createTestQueryClient();
   const onItemChanged = vi.fn();
   const onItemRemoved = vi.fn();
@@ -39,7 +38,6 @@ function renderActions(filters: Partial<HoursFilters> = {}) {
     hoursQueryKey: ['hours'],
     hoursTableQueryKey: ['hours', 'table'],
     taskQueryKey: ['tasks'],
-    filters: { staffIds: [], categories: [], programIds: [], types: [], search: '', ...filters },
     onItemChanged,
     onItemRemoved,
   }), { wrapper: createQueryClientWrapper(client) });
@@ -57,14 +55,25 @@ describe('useHoursActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('refreshes creation membership and replaces saved rows after editing', async () => {
-    vi.mocked(setHours).mockResolvedValue(saved);
+    const edited = { ...entry, hours: 3, note: 'Updated planning' };
+    vi.mocked(setHours)
+      .mockResolvedValueOnce(saved)
+      .mockResolvedValueOnce({ ...edited, updatedTasks: [updatedTask] });
     const rendered = renderActions();
+    const tableKey = ['hours', 'table', 'default'] as const;
+    rendered.client.setQueryData(tableKey, {
+      pages: [{ rows: [entry], nextCursor: null }],
+      pageParams: [null],
+    });
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const input = {
       type: 'task' as const, staffId: 'staff-1', taskId: 'task-1', date: '2026-08-19', hours: 2, note: 'Planning',
     };
 
-    await act(async () => rendered.result.current.saveHours(input));
+    act(() => rendered.result.current.add({ type: 'task' }));
+    expect(rendered.result.current.modal.target).toEqual({ mode: 'add', context: { type: 'task' } });
+
+    await act(async () => rendered.result.current.modal.save(input, false));
     expect(setHours).toHaveBeenLastCalledWith(input, undefined, false);
     expect(rendered.onItemChanged).toHaveBeenLastCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
@@ -72,34 +81,37 @@ describe('useHoursActions', () => {
     ]);
     invalidate.mockClear();
 
-    await act(async () => rendered.result.current.saveHours(input, entry));
+    act(() => rendered.result.current.edit(entry));
+    expect(rendered.result.current.modal.target).toEqual({ mode: 'edit', item: entry });
 
-    expect(setHours).toHaveBeenLastCalledWith(input, 'entry-1');
-    expect(rendered.onItemChanged).toHaveBeenLastCalledWith(entry);
+    await act(async () => rendered.result.current.modal.save({ ...input, hours: 3, note: 'Updated planning' }, false));
+
+    expect(setHours).toHaveBeenLastCalledWith({ ...input, hours: 3, note: 'Updated planning' }, 'entry-1');
+    expect(rendered.onItemChanged).toHaveBeenLastCalledWith(edited);
+    expect(rendered.client.getQueryData(tableKey)).toEqual({
+      pages: [{ rows: [edited], nextCursor: null }],
+      pageParams: [null],
+    });
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['tasks', 'overview'], ['tasks', 'hours-options'], ['hours', 'dashboard'],
     ]);
   });
 
-  it('reloads the filtered table when a saved edit leaves its selection', async () => {
-    const previous = makeHoursItem({ category: 'meeting' });
-    vi.mocked(setHours).mockResolvedValue({ ...previous, category: 'planning_prep' });
-    const rendered = renderActions({ categories: ['meeting'] });
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-
-    await act(async () => rendered.result.current.saveHours({ category: 'planning_prep' }, previous));
-
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours', 'table'] });
-  });
-
-  it('notifies the page after deletion and refreshes related summaries', async () => {
+  it('notifies the page after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
     vi.mocked(deleteHours).mockResolvedValue({ message: 'deleted', updatedTasks: [updatedTask] });
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
-    await act(async () => rendered.result.current.deleteHours(entry));
+    act(() => {
+      rendered.result.current.edit(entry);
+      rendered.result.current.delete(entry);
+    });
+    expect(rendered.result.current.confirmation.action?.title).toBe('Delete logged hours');
+
+    await act(async () => rendered.result.current.confirmation.action!.onConfirm());
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
+    expect(rendered.result.current.modal.target).toBeNull();
     expect(rendered.onItemRemoved).toHaveBeenCalledWith('entry-1');
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'], ['tasks', 'overview'], ['tasks', 'hours-options'],
@@ -120,13 +132,15 @@ describe('useHoursActions', () => {
       note: 'Updated planning',
     };
 
+    act(() => rendered.result.current.edit(item));
+
     let moving!: Promise<void>;
     act(() => {
-      moving = rendered.result.current.moveHours(item, '2026-08-19');
+      moving = rendered.result.current.move(item, '2026-08-19');
     });
 
     expect(rendered.result.current.isItemPending(item.id)).toBe(true);
-    await act(async () => rendered.result.current.saveHours(input, item));
+    await act(async () => rendered.result.current.modal.save(input, false));
     expect(setHours).toHaveBeenCalledExactlyOnceWith({ date: '2026-08-19' }, 'entry-1');
 
     await act(async () => {
@@ -143,7 +157,7 @@ describe('useHoursActions', () => {
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const stale = { ...entry, date: '2026-08-18', note: 'Stale note' };
 
-    await act(async () => rendered.result.current.moveHours(stale, saved.date));
+    await act(async () => rendered.result.current.move(stale, saved.date));
 
     expect(rendered.onItemChanged.mock.calls).toEqual([
       [{ ...stale, date: saved.date }],
@@ -159,7 +173,7 @@ describe('useHoursActions', () => {
     const rendered = renderActions();
     const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
 
-    await act(async () => rendered.result.current.moveHours(item, '2026-08-19'));
+    await act(async () => rendered.result.current.move(item, '2026-08-19'));
 
     expect(rendered.onItemChanged.mock.calls).toEqual([
       [{ ...item, date: '2026-08-19' }],
@@ -186,11 +200,16 @@ describe('useHoursActions', () => {
       note: 'Planning',
     };
 
+    act(() => {
+      rendered.result.current.edit(item);
+      rendered.result.current.delete(item);
+    });
+
     await act(async () => {
-      await expect(rendered.result.current.saveHours(input, item)).rejects.toThrow('save failed');
+      await expect(rendered.result.current.modal.save(input, false)).rejects.toThrow('save failed');
     });
     await act(async () => {
-      await expect(rendered.result.current.deleteHours(item)).rejects.toThrow('delete failed');
+      await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
     });
 
     expect(rendered.onItemChanged).not.toHaveBeenCalled();

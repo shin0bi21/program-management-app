@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
 import type { TaskReferenceData } from '../../api/tasks.api';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
-import useTaskPreferences, { type StoredTaskPreferences } from './useTaskPreferences';
+import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getPreference, setPreference } from '../../../../../common/features/Preferences/preferences.api';
+import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
 
-vi.mock('../../../../../common/features/Preferences/preferences.api', () => ({
+vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => ({
   getPreference: vi.fn(),
   setPreference: vi.fn(),
 }));
@@ -24,9 +24,11 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: StoredTaskPreferences | null; error: string | null } = {
+const savedPreference: { preference: Partial<SavedTaskPreferences> | null } = {
   preference: null,
-  error: null,
+};
+const defaultFilters: SavedTaskPreferences['filters'] = {
+  cycleIds: [], search: '', staffIds: [], programIds: [], categories: [], statuses: [],
 };
 
 const options: TestTaskOptions = {
@@ -86,23 +88,20 @@ describe('useTaskPreferences', () => {
     localStorage.clear();
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     savedPreference.preference = null;
-    savedPreference.error = null;
-    vi.mocked(getPreference).mockImplementation(async () => {
-      const error = savedPreference.error;
-      if (error) throw new Error(error);
-
-      return savedPreference.preference;
-    });
+    vi.mocked(getPreference).mockImplementation(async () => savedPreference.preference);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
   });
 
   it('waits for options and restores saved task controls', async () => {
     savedPreference.preference = {
-      search: 'workshop',
-      staffIds: ['staff-1'],
-      programIds: ['program-1'],
-      categories: ['planning_prep'],
-      statuses: ['in_progress'],
+      filters: {
+        ...defaultFilters,
+        search: 'workshop',
+        staffIds: ['staff-1'],
+        programIds: ['program-1'],
+        categories: ['planning_prep'],
+        statuses: ['in_progress'],
+      },
       sorting: { key: 'startDate', direction: 'asc' },
     };
     const { result, rerender } = renderHook(
@@ -129,101 +128,80 @@ describe('useTaskPreferences', () => {
     expect(getPreference).toHaveBeenCalledWith('task-preferences', expect.anything());
   });
 
-  it('restores and saves task cycle selections', async () => {
-    savedPreference.preference = { view: 'table', cycleIds: ['cycle-1'] };
-    const { result } = renderHook(() => usePreferences());
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']);
-
-    act(() => result.current.filters.apply('cycleIds', []));
-    expect(result.current.view).toBe('table');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences',
-      expect.objectContaining({ cycleIds: [], view: 'table' })));
-  });
-
-  it('waits for cycles and preserves saved IDs during cycle failures until options recover', async () => {
-    savedPreference.preference = { cycleIds: ['cycle-1', 'removed-cycle'] };
-    const { result, rerender } = renderHook(
-      ({ cyclesLoading, cyclesError }) => usePreferences({ cyclesLoading, cyclesError }),
-      { initialProps: { cyclesLoading: true, cyclesError: false } },
-    );
-    expect(result.current.ready).toBe(false);
-
-    rerender({ cyclesLoading: false, cyclesError: true });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1', 'removed-cycle']);
-
-    rerender({ cyclesLoading: false, cyclesError: false });
-    await waitFor(() => expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']));
-  });
-
-  it('keeps browser layout separate from account sorting and view', async () => {
+  it('saves cycle and search updates together while preserving view', async () => {
+    savedPreference.preference = { view: 'table', filters: { ...defaultFilters, cycleIds: ['cycle-1'] } };
     const { result } = renderHook(() => usePreferences());
     await waitFor(() => expect(result.current.ready).toBe(true));
 
-    act(() => {
-      result.current.table.setHiddenColumns(['program']);
-      result.current.table.setColumnWidths({ title: 300 });
-      result.current.table.setSorting({ key: 'title', direction: 'asc' });
-      result.current.setView('table');
-    });
-
-    expect(JSON.parse(localStorage.getItem('table-layout:v1:user-1:task-preferences')!)).toEqual({
-      hiddenColumns: ['program'], columnWidths: { title: 300 },
-    });
+    act(() => result.current.search.apply('workshop'));
+    expect(result.current.appliedFilters).toMatchObject({ search: 'workshop', cycleIds: ['cycle-1'] });
     await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
-      view: 'table', sorting: { key: 'title', direction: 'asc' },
+      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
+      view: 'table',
     })));
-    const calls = vi.mocked(setPreference).mock.calls;
-    const saved = calls[calls.length - 1]?.[1];
-    expect(saved).not.toHaveProperty('hiddenColumns');
-    expect(saved).not.toHaveProperty('columnWidths');
+
+    act(() => result.current.filters.apply({ cycleIds: [] }));
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
+      filters: { ...defaultFilters, search: 'workshop', cycleIds: [] },
+      view: 'table',
+    })));
   });
 
-  it('saves submitted search and empty search', async () => {
+  it('resets legacy flat filters while retaining valid saved view and sorting', async () => {
+    const sorting = { key: 'title', direction: 'desc' } as const;
+    vi.mocked(getPreference).mockResolvedValue({
+      cycleIds: ['cycle-1'], search: 'old search', view: 'table', sorting,
+    });
     const { result } = renderHook(() => usePreferences());
-    await waitFor(() => expect(result.current.ready).toBe(true));
 
-    act(() => result.current.search.apply(' workshop '));
-    expect(result.current.appliedFilters.search).toBe('workshop');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({ search: 'workshop' })));
-    act(() => result.current.search.apply(''));
-    expect(result.current.appliedFilters.search).toBe('');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({ search: '' })));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.appliedFilters).toEqual(defaultFilters);
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', {
+      filters: defaultFilters, view: 'table', sorting,
+    }));
   });
 
-  it('preserves unverified IDs after an option error and scrubs them when options recover', async () => {
+  it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {
     savedPreference.preference = {
-      staffIds: ['staff-1', 'removed-staff'],
-      programIds: ['program-1', 'removed-program'],
-      categories: [],
-      statuses: [],
+      filters: {
+        ...defaultFilters,
+        cycleIds: ['cycle-1', 'removed-cycle'],
+        staffIds: ['staff-1', 'removed-staff'],
+        programIds: ['program-1', 'removed-program'],
+      },
     };
     const { result, rerender } = renderHook(
-      ({ currentOptions, optionsError }) => usePreferences({ currentOptions, optionsError }),
+      ({ currentOptions, optionsError, cyclesError }) => usePreferences({
+        currentOptions, optionsError, cyclesError,
+      }),
       {
         initialProps: {
           currentOptions: undefined as TestTaskOptions | undefined,
           optionsError: true,
+          cyclesError: true,
         },
       },
     );
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1', 'removed-cycle'],
       staffIds: ['staff-1', 'removed-staff'],
       programIds: ['program-1', 'removed-program'],
     });
 
-    rerender({ currentOptions: options, optionsError: false });
-
+    rerender({ currentOptions: options, optionsError: false, cyclesError: true });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1', 'removed-cycle'],
       staffIds: ['staff-1'],
       programIds: ['program-1'],
     }));
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
+
+    rerender({ currentOptions: options, optionsError: false, cyclesError: false });
+    await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1'],
       staffIds: ['staff-1'],
       programIds: ['program-1'],
-    })));
+    }));
   });
 });

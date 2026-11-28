@@ -1,5 +1,6 @@
+import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../common/utils/dateRange';
-import type { HoursCategory } from '../Hours/types';
+import type { Hours, HoursCategory } from '../Hours/types';
 
 // Domain values and types.
 type TaskState = 'open' | 'completed' | 'cancelled';
@@ -51,8 +52,11 @@ export const TASK_TABLE_KEYS = [
 export type TaskSortKey = typeof TASK_TABLE_KEYS[number];
 
 // Page state and actions.
-export type TaskActions = {
+export interface TaskActions {
   isTaskPending: (taskId: Task['id']) => boolean;
+  add: (context: AddTaskFormContext) => void;
+  edit: (task: Task) => void;
+  delete: (task: Task) => void;
   setState: (task: Task, state: Task['state']) => Promise<void>;
   setTaskRange: (
     task: Task,
@@ -60,13 +64,27 @@ export type TaskActions = {
     action: 'move' | 'resize',
     staffId?: Task['staffId'],
   ) => Promise<Task | null>;
-  edit: (task: Task) => void;
-  requestDelete: (task: Task) => void;
-};
+  taskModal: {
+    target: TaskModalState;
+    close: () => void;
+    onSaved: (task: Task) => void;
+  };
+  hoursModal: {
+    target: Task | null;
+    open: () => void;
+    close: () => void;
+    save: (input: Partial<Hours>, completeTask?: boolean) => Promise<void>;
+  };
+  confirmation: {
+    action: ConfirmAction | null;
+    close: () => void;
+  };
+  actionError: string;
+}
 
 export interface TaskCalendarCache {
   upsert: (task: Task) => void;
-  remove: (taskId: string) => void;
+  remove: (taskId: Task['id']) => void;
 }
 
 export type AddTaskFormContext = Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>;

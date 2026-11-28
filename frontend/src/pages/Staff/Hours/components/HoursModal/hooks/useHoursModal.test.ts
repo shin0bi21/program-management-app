@@ -4,20 +4,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeTask } from '../../../../../../tests/factories/task';
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import { getHoursSessions } from '../../../hours.api';
+import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
+import { getHoursSessions } from '../../../api/hours.api';
 import useHoursModal, { type UseHoursModalOptions } from './useHoursModal';
 import { getDate } from '../../../../../../common/utils/date';
 
-vi.mock('../../../hours.api', () => ({ getHoursSessions: vi.fn() }));
-
-const loadTasks = vi.fn();
+vi.mock('../../../../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
+vi.mock('../../../api/hours.api', () => ({ getHoursSessions: vi.fn() }));
 
 const addContext = { staffId: 'staff-1', date: '2026-08-19' };
 
 function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
   const options: UseHoursModalOptions = {
     target: { mode: 'add', context: addContext },
-    loadTasks,
     onSave: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   };
@@ -31,7 +30,7 @@ function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
 describe('useHoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    loadTasks.mockResolvedValue([]);
+    vi.mocked(getOpenTasks).mockResolvedValue([]);
     vi.mocked(getHoursSessions).mockResolvedValue([]);
   });
 
@@ -79,7 +78,7 @@ describe('useHoursModal', () => {
 
   it('loads only open task options and submits the task command', async () => {
     const task = makeTask();
-    loadTasks.mockResolvedValue([
+    vi.mocked(getOpenTasks).mockResolvedValue([
       task,
       makeTask({ id: 'task-complete', state: 'completed', status: 'completed', statusLabel: 'Completed' }),
     ]);
@@ -91,6 +90,7 @@ describe('useHoursModal', () => {
     });
 
     await waitFor(() => expect(result.current.taskOptions).toEqual([task]));
+    expect(getOpenTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
     act(() => {
       result.current.setValue('taskId', task.id);
       result.current.setValue('hours', '1');
@@ -111,11 +111,12 @@ describe('useHoursModal', () => {
 
   it('does not send task completion without task-write capability', async () => {
     const task = makeTask();
-    loadTasks.mockResolvedValue([task]);
+    vi.mocked(getOpenTasks).mockResolvedValue([task]);
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'task' } }, onSave });
 
     await waitFor(() => expect(result.current.taskOptions).toEqual([task]));
+    expect(getOpenTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
     act(() => {
       result.current.setValue('taskId', task.id);
       result.current.setValue('hours', '1');
@@ -139,6 +140,7 @@ describe('useHoursModal', () => {
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } }, onSave });
 
     await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
+    expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', expect.any(AbortSignal));
     act(() => {
       result.current.selectSession('session-1');
       result.current.setValue('hours', '1');

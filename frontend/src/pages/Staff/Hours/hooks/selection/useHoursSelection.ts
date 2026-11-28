@@ -8,7 +8,7 @@ interface UseHoursSelectionOptions {
   currentUserId?: Hours['staffId'];
 }
 
-interface HoursSelectionResult {
+export interface HoursSelection {
   selectedRowId: Hours['id'] | null;
   selectedStaff: StaffReference | null;
   selectRow: (row: Hours) => void;
@@ -23,7 +23,7 @@ interface HoursSelectionResult {
 export default function useHoursSelection({
   staff,
   currentUserId,
-}: UseHoursSelectionOptions): HoursSelectionResult {
+}: UseHoursSelectionOptions): HoursSelection {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 

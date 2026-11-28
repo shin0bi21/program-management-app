@@ -11,7 +11,7 @@ import HoursTypeLabel from '../../HoursTypeLabel/HoursTypeLabel';
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  actions: HoursActions;
+  actions: Pick<HoursActions, 'isItemPending' | 'edit' | 'delete'>;
 }
 
 interface HoursTableResult {
@@ -28,6 +28,7 @@ export default function useHoursTable({
   staff,
   actions,
 }: UseHoursTableOptions): HoursTableResult {
+  const { isItemPending, edit, delete: deleteHours } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 
   const columns = useMemo<TableColumnDef<Hours>[]>(() => {
@@ -37,12 +38,12 @@ export default function useHoursTable({
      * @example An entry belonging to a read-only staffMember returns null.
      */
     function renderActionsMenu(row: Hours) {
-      if (!staffById.get(row.staffId)?.writable || actions.isItemPending(row.id)) return null;
+      if (!staffById.get(row.staffId)?.writable || isItemPending(row.id)) return null;
       return <ActionsMenu
         ariaLabel={`Actions for ${row.taskTitle ?? row.categoryLabel} on ${row.date}`}
         items={[
-          { id: 'edit', label: 'Edit', onClick: () => actions.edit(row) },
-          { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => actions.requestDelete(row) },
+          { id: 'edit', label: 'Edit', onClick: () => edit(row) },
+          { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => deleteHours(row) },
         ]}
       />;
     }
@@ -81,7 +82,7 @@ export default function useHoursTable({
     }
 
     return tableColumns;
-  }, [actions, canWrite, staffById]);
+  }, [canWrite, deleteHours, edit, isItemPending, staffById]);
 
   return { columns };
 }

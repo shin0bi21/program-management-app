@@ -38,6 +38,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} /> displays the table integration prompt.
      */
     export default function ${name}(): ReactElement {
+      // TODO: Accept narrowed Pick slices of page controls, selection, and actions instead of re-declaring flat props.
       const table = ${hookName}();
 
       return (

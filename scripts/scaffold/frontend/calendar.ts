@@ -43,6 +43,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
      * @example <${name} data={data} /> shows the ${title} calendar setup prompt.
      */
     export default function ${name}({ data }: ${name}Props): ReactElement {
+      // Accept narrowed Pick slices of page selection and actions; destructure picked callbacks for stable memo/callback deps.
       // Define domain types, constants, and pure identity/range helpers outside the component.
 
       // Own the range adapter/useDataBuffer here, or extract a private hooks/use${name}Data.

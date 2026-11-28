@@ -37,76 +37,43 @@ describe('TaskOverviewDashboardCard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows a staff member overview and opens its report', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-08-11T12:00:00'));
-    const overdueTask = {
-      ...baseTask, id: 'task-2', title: 'Submit report', dueDate: '2026-08-09',
-      status: 'overdue' as const, statusLabel: 'Overdue',
-    };
-    const upcomingTask = {
-      ...baseTask, id: 'task-3', title: 'Future workshop', startDate: '2026-08-13', dueDate: '2026-08-14',
-      status: 'upcoming' as const, statusLabel: 'Upcoming',
-    };
-    vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData, tasks: [baseTask, overdueTask, upcomingTask] });
-    render(<TaskOverviewDashboardCard {...cardProps} />);
-    expect(useTaskOverviewData).toHaveBeenCalledWith(cardProps.queryKey, staff.id);
-
-    expect(screen.getByText('Assigned').nextSibling).toHaveTextContent('3');
-    expect(screen.getByText('Upcoming').nextSibling).toHaveTextContent('1');
-    expect(screen.getByText('In Progress').nextSibling).toHaveTextContent('1');
-    expect(screen.getByText('Overdue').nextSibling).toHaveTextContent('1');
-    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
-
-    const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
-    expect(within(dialog).getByText('Assigned').nextSibling).toHaveTextContent('3');
-    expect(within(dialog).getByRole('heading', { name: 'Overdue' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Submit report')).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { name: 'Upcoming' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { name: 'In Progress' })).toBeInTheDocument();
-    expect(within(dialog).getByText('Prepare workshop')).toBeInTheDocument();
-    expect(within(dialog).getByText('Future workshop')).toBeInTheDocument();
-  });
-
-  it('excludes closed tasks and sorts in progress tasks by due date', () => {
+  it('shows open task counts, excludes closed tasks, and sorts the breakdown report by due date', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-11T12:00:00'));
     const tasks = [
       { ...baseTask, id: 'later', title: 'Later', dueDate: '2026-08-20' },
-      {
-        ...baseTask,
-        id: 'overdue',
-        title: 'Overdue',
-        dueDate: '2026-08-09',
-        status: 'overdue' as const,
-        statusLabel: 'Overdue',
-      },
+      { ...baseTask, id: 'overdue', title: 'Overdue', dueDate: '2026-08-09', status: 'overdue' as const, statusLabel: 'Overdue' },
       { ...baseTask, id: 'soon', title: 'Soon', dueDate: '2026-08-12' },
       {
-        ...baseTask,
-        id: 'closed',
-        title: 'Closed',
-        dueDate: '2026-08-01',
-        state: 'completed' as const,
-        status: 'completed' as const,
-        statusLabel: 'Completed',
+        ...baseTask, id: 'upcoming', title: 'Future workshop', startDate: '2026-08-13', dueDate: '2026-08-14',
+        status: 'upcoming' as const, statusLabel: 'Upcoming',
+      },
+      {
+        ...baseTask, id: 'closed', title: 'Closed', dueDate: '2026-08-01',
+        state: 'completed' as const, status: 'completed' as const, statusLabel: 'Completed',
       },
     ];
     vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData, tasks });
     render(<TaskOverviewDashboardCard {...cardProps} />);
+    expect(useTaskOverviewData).toHaveBeenCalledWith(cardProps.queryKey, staff.id);
 
-    expect(screen.getByText('Assigned').nextSibling).toHaveTextContent('3');
+    expect(screen.getByText('Assigned').nextSibling).toHaveTextContent('4');
+    expect(screen.getByText('Upcoming').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('In Progress').nextSibling).toHaveTextContent('2');
     expect(screen.getByText('Overdue').nextSibling).toHaveTextContent('1');
     fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
+    expect(within(dialog).getByText('Assigned').nextSibling).toHaveTextContent('4');
     expect(within(dialog).queryByText('Closed')).not.toBeInTheDocument();
     const inProgressSection = within(dialog).getByRole('heading', { name: 'In Progress' }).closest('section')!;
     const overdueSection = within(dialog).getByRole('heading', { name: 'Overdue' }).closest('section')!;
+    const upcomingSection = within(dialog).getByRole('heading', { name: 'Upcoming' }).closest('section')!;
     expect(within(inProgressSection).getAllByRole('listitem').map(item => item.textContent)).toEqual([
       'SoonAug 12', 'LaterAug 20',
     ]);
     expect(within(overdueSection).getAllByRole('listitem').map(item => item.textContent)).toEqual(['OverdueAug 9']);
+    expect(within(upcomingSection).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Future workshopAug 14']);
   });
   it('disables the report when its query fails and retries the overview', () => {
     const { rerender } = render(<TaskOverviewDashboardCard {...cardProps} />);

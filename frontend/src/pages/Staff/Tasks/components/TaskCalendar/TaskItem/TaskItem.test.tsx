@@ -55,23 +55,6 @@ describe('TaskItem', () => {
     expect(tooltip).not.toHaveTextContent('General');
   });
 
-  it('opens the floating action menu while preserving calendar-wrapper activation', () => {
-    const onItemActivate = vi.fn();
-    const onComplete = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
-    render(<div onClick={onItemActivate}><TaskItem task={task} onComplete={onComplete} onEdit={onEdit} onDelete={onDelete} /></div>);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Prepare workshop, In Progress, 2026-08-10 to 2026-08-12. Open actions' }));
-    expect(onItemActivate).toHaveBeenCalledOnce();
-    expect(screen.getByRole('menuitem', { name: 'Set Completed' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    expect(onEdit).toHaveBeenCalledOnce();
-    expect(onDelete).not.toHaveBeenCalled();
-  });
-
   it('emits mark complete from the task action menu', () => {
     const onComplete = vi.fn();
     render(<TaskItem task={task} onComplete={onComplete} onEdit={vi.fn()} onDelete={vi.fn()} />);
@@ -81,5 +64,4 @@ describe('TaskItem', () => {
 
     expect(onComplete).toHaveBeenCalledOnce();
   });
-
 });

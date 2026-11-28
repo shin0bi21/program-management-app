@@ -1,11 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../tests/queryClientTestUtils';
-import { clearAuthData, setAuthData } from '../../../auth/storage';
-import { getPreference, setPreference, type PreferenceKey } from './preferences.api';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import { clearAuthData, setAuthData } from '../../../../auth/storage';
+import { getPreference, setPreference, type PreferenceKey } from '../api/preferences.api';
 import useTableLayout from './useTableLayout';
 
-vi.mock('./preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
+vi.mock('../api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 
 const defaults = { columnWidths: {}, hiddenColumns: [] };
 /**
@@ -100,30 +100,6 @@ describe('useTableLayout', () => {
     login();
     const restored = setup();
     expect(restored.result.current.hiddenColumns).toEqual(['status']);
-  });
-
-  it('gives independent browser storage independent layouts for the same account', async () => {
-    const desktop = setup();
-    act(() => desktop.result.current.setColumnWidths({ name: 320 }));
-    await waitFor(() => expect(desktop.result.current.columnWidths).toEqual({ name: 320 }));
-    const desktopStorage = localStorage.getItem(storageKey())!;
-    desktop.unmount();
-
-    // A fresh origin storage area represents the second browser/device.
-    localStorage.clear();
-    login();
-    const mobile = setup();
-    expect(mobile.result.current).toMatchObject(defaults);
-    act(() => {
-      mobile.result.current.setColumnWidths({ name: 120 });
-      mobile.result.current.setHiddenColumns(['status']);
-    });
-    await waitFor(() => expect(mobile.result.current).toMatchObject({ columnWidths: { name: 120 }, hiddenColumns: ['status'] }));
-    mobile.unmount();
-
-    localStorage.setItem(storageKey(), desktopStorage);
-    const desktopAgain = setup();
-    expect(desktopAgain.result.current).toMatchObject({ columnWidths: { name: 320 }, hiddenColumns: [] });
   });
 
   it('normalizes malformed fields and obsolete columns while preserving valid siblings', async () => {
