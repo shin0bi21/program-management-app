@@ -2,76 +2,63 @@ import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
-import { getBoundedDate, type DateRange } from '../../../../../common/utils/dateRange';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import {
   deleteHours,
   setHours,
   type HoursMutationResult,
 } from '../../api/hours.api';
+import type { HoursFormTarget } from '../../components/HoursModal/hooks/useHoursModal';
 
 import type { Task } from '../../../Tasks/types';
 
 import type {
-  HoursFilters,
+  AddHoursFormContext,
   Hours,
   HoursActions,
 } from '../../types';
-
-const HOURS_SEARCH_FIELDS = [
-  'firstName', 'lastName', 'program', 'cycle', 'category', 'taskTitle', 'sessionTitle', 'note', 'date',
-] as const satisfies readonly (keyof Hours)[];
 
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
   hoursTableQueryKey: readonly unknown[];
   taskQueryKey: readonly unknown[];
-  filters: HoursFilters;
-  dateRange?: DateRange;
   onItemChanged?: (item: Hours) => void;
   onItemRemoved?: (itemId: Hours['id']) => void;
 }
 
-interface HoursActionsResult {
-  moveError: string | null;
-  isItemPending: HoursActions['isItemPending'];
-  saveHours: (input: Partial<Hours>, previous?: Hours, completeTask?: boolean) => Promise<void>;
-  moveHours: HoursActions['move'];
-  deleteHours: (target: Hours) => Promise<void>;
-}
-
 /**
- * Saves Hours rows into loaded views and refreshes their related summaries.
- * @param options - Query prefixes, applied filters and date bounds, and callbacks for reconciling changed or deleted entries.
- * @example actions.moveHours(item, date) // reports a preview followed by the saved or restored entry
+ * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
+ * @param options - Query prefixes and callbacks for reconciling changed or deleted entries.
+ * @example actions.move(item, date) // reports a preview followed by the saved or restored entry
  */
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
   taskQueryKey,
-  filters,
-  dateRange,
   onItemChanged,
   onItemRemoved,
-}: UseHoursActionsOptions): HoursActionsResult {
+}: UseHoursActionsOptions): HoursActions {
   const queryClient = useQueryClient();
+  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
-  const [pendingItemIds, setPendingItemIds] = useState<ReadonlySet<string>>(() => new Set());
-  const pendingItemIdsRef = useRef(new Set<string>());
+  const [pendingItemIds, setPendingItemIds] = useState<ReadonlySet<Hours['id']>>(() => new Set());
+  const pendingItemIdsRef = useRef(new Set<Hours['id']>());
 
-  const startItemAction = useCallback((itemId: string) => {
+  const startItemAction = useCallback((itemId: Hours['id']) => {
     if (pendingItemIdsRef.current.has(itemId)) return false;
     pendingItemIdsRef.current.add(itemId);
     setPendingItemIds(new Set(pendingItemIdsRef.current));
     return true;
   }, []);
 
-  const finishItemAction = useCallback((itemId: string) => {
+  const finishItemAction = useCallback((itemId: Hours['id']) => {
     pendingItemIdsRef.current.delete(itemId);
     setPendingItemIds(new Set(pendingItemIdsRef.current));
   }, []);
 
   const isItemPending = useCallback(
-    (itemId: string) => pendingItemIds.has(itemId),
+    (itemId: Hours['id']) => pendingItemIds.has(itemId),
     [pendingItemIds],
   );
 
@@ -89,9 +76,9 @@ export default function useHoursActions({
     void queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] });
   }, [queryClient, taskQueryKey]);
 
-  const syncHours = useCallback((saved: HoursMutationResult, previous?: Hours) => {
+  const syncHours = useCallback((saved: HoursMutationResult, operation: 'create' | 'update' = 'update') => {
     const { updatedTasks, ...entry } = saved;
-    if (!previous || changesTableMembership(previous, entry, filters, dateRange)) {
+    if (operation === 'create') {
       void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
     } else {
       replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
@@ -99,17 +86,16 @@ export default function useHoursActions({
     onItemChanged?.(entry);
     syncTasks(updatedTasks);
     refreshOverview();
-  }, [dateRange, filters, hoursTableQueryKey, onItemChanged, queryClient, refreshOverview, syncTasks]);
+  }, [hoursTableQueryKey, onItemChanged, queryClient, refreshOverview, syncTasks]);
 
-  const saveHours = useCallback(async (input: Partial<Hours>, previous?: Hours, completeTask = false) => {
-    const itemId = previous?.id;
+  const saveHours = useCallback(async (input: Partial<Hours>, itemId?: Hours['id'], completeTask = false) => {
     if (itemId && !startItemAction(itemId)) return;
 
     try {
       const saved = itemId
         ? await setHours(input, itemId)
         : await setHours(input, undefined, completeTask);
-      syncHours(saved, previous);
+      syncHours(saved, itemId ? 'update' : 'create');
     } finally {
       if (itemId) {
         finishItemAction(itemId);
@@ -126,7 +112,7 @@ export default function useHoursActions({
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated, previous);
+      syncHours(updated);
     } catch {
       onItemChanged?.(previous);
       setMoveError('Unable to move logged hours. The hours were returned to their original day.');
@@ -141,6 +127,9 @@ export default function useHoursActions({
     try {
       const deleted = await deleteHours(target.id);
       removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
+      setHoursModalTarget(current => (
+        current?.mode === 'edit' && current.item.id === target.id ? null : current
+      ));
       onItemRemoved?.(target.id);
       refreshOverview();
       syncTasks(deleted.updatedTasks);
@@ -149,37 +138,49 @@ export default function useHoursActions({
     }
   }, [finishItemAction, hoursTableQueryKey, onItemRemoved, queryClient, refreshOverview, startItemAction, syncTasks]);
 
+  const editedItemId = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item.id : undefined;
+
+  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
+    setHoursModalTarget({ mode: 'add', context });
+  }, []);
+
+  const openEditHoursModal = useCallback((target: Hours) => {
+    setHoursModalTarget({ mode: 'edit', item: target });
+  }, []);
+
+  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
+
+  const submitHours = useCallback(
+    (input: Partial<Hours>, completeTask: boolean) => saveHours(input, editedItemId, completeTask),
+    [editedItemId, saveHours],
+  );
+
+  const requestDelete = useCallback((target: Hours) => {
+    setConfirmation({
+      title: 'Delete logged hours',
+      message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
+      confirmVariant: 'danger',
+      onConfirm: () => deleteHoursAction(target),
+    });
+  }, [deleteHoursAction]);
+
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
+
   return {
-    moveError,
     isItemPending,
-    saveHours,
-    moveHours,
-    deleteHours: deleteHoursAction,
+    add: openAddHoursModal,
+    edit: openEditHoursModal,
+    move: moveHours,
+    delete: requestDelete,
+    modal: {
+      target: hoursModalTarget,
+      close: closeHoursModal,
+      save: submitHours,
+    },
+    confirmation: {
+      action: confirmation,
+      close: closeConfirmation,
+    },
+    moveError,
   };
-}
-
-/**
- * Checks whether a saved edit needs the table to fetch its membership again.
- * @example changesTableMembership(before, saved, filters, dateRange) // true when the edit leaves the selected category
- */
-function changesTableMembership(before: Hours, saved: Hours, filters: HoursFilters, dateRange?: DateRange): boolean {
-  const beforeMatches = matchesTableFilters(before, filters, dateRange);
-  const savedMatches = matchesTableFilters(saved, filters, dateRange);
-  if (beforeMatches !== savedMatches) return true;
-
-  return savedMatches && Boolean(filters.search.trim())
-    && HOURS_SEARCH_FIELDS.some(field => before[field] !== saved[field]);
-}
-
-/**
- * Applies the exact selections while leaving text matching to the server.
- * @example matchesTableFilters(row, filters, dateRange) // false when the row falls outside the date bounds
- */
-function matchesTableFilters(row: Hours, filters: HoursFilters, dateRange?: DateRange): boolean {
-  return getBoundedDate(row.date, dateRange) === row.date
-    && (!filters.staffIds.length || filters.staffIds.includes(row.staffId))
-    && (!filters.categories.length || filters.categories.includes(row.category))
-    && (!filters.programIds.length || filters.programIds.includes(row.programId ?? 'general'))
-    && (!filters.types.length || filters.types.includes(row.type))
-    && (!filters.cycleIds?.length || filters.cycleIds.includes(row.cycleId));
 }

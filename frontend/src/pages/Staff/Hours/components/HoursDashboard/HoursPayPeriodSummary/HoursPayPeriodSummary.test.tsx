@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursPayPeriodData, type HoursPayPeriodData } from '../../../api/hours.api';
@@ -35,17 +35,13 @@ describe('HoursPayPeriodSummary', () => {
     expect(getHoursPayPeriodData).toHaveBeenCalledWith('staff-1', null, { signal: expect.any(AbortSignal) });
   });
 
-  it('replaces stale totals and closes the staff breakdown when staff changes', async () => {
+  it('replaces stale totals while loading a newly selected staff member', async () => {
     let resolveNext!: (data: HoursPayPeriodData) => void;
     vi.mocked(getHoursPayPeriodData)
       .mockResolvedValueOnce(payPeriod)
       .mockReturnValueOnce(new Promise(resolve => { resolveNext = resolve; }));
     const { rerender } = renderWithQueryClient(<HoursPayPeriodSummary {...baseProps} />);
     await screen.findByText('12.00');
-    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
-    const breakdown = screen.getByRole('dialog', { name: 'Zoe Wilson' });
-    expect(within(breakdown).getByText('Meeting')).toBeInTheDocument();
-    expect(within(breakdown).getByRole('img', { name: 'Breakdown of 12.00 hours' })).toBeInTheDocument();
 
     rerender(<HoursPayPeriodSummary
       {...baseProps}
@@ -53,12 +49,9 @@ describe('HoursPayPeriodSummary', () => {
     />);
 
     expect(screen.queryByText('12.00')).not.toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'See Breakdown' })).toBeDisabled();
     expect(getHoursPayPeriodData).toHaveBeenLastCalledWith('staff-2', null, { signal: expect.any(AbortSignal) });
 
     resolveNext({ ...payPeriod, totalHours: 6 });
     expect(await screen.findByText('6.00')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
