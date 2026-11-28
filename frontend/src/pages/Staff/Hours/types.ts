@@ -78,5 +78,5 @@ export interface HoursFilters {
 
 export interface HoursCalendarIndex {
   upsert: (item: Hours) => void;
-  remove: (itemId: string) => void;
+  remove: (itemId: Hours['id']) => void;
 }

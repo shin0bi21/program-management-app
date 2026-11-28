@@ -39,15 +39,14 @@ function HoursForm({
   staff,
   programs,
   target,
-  loadTasks,
   onClose,
   onSave,
   canCompleteTask = false,
   categories,
 }: HoursFormProps) {
-  const workflow = useHoursModal({ target, loadTasks, onSave, canCompleteTask });
+  const workflow = useHoursModal({ target, onSave, canCompleteTask });
   const { draft } = workflow;
-  const submissionComplete = workflow.submitting || workflow.submitStatus === 'success';
+  const submissionComplete = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
   const isTaskEntry = draft.type === 'task';
   const isSessionEntry = draft.type === 'session';
   const isRegularEntry = draft.type === 'regular';

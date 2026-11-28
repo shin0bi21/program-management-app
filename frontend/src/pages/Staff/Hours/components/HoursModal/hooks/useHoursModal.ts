@@ -6,7 +6,7 @@ import { useSubmitStatus, type SubmitStatus } from '../../../../../../common/hoo
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
-import type { RequestOptions } from '../../../../../../http/client';
+import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
 import type { Task } from '../../../../Tasks/types';
 import { getHoursSessions } from '../../../api/hours.api';
 import type {
@@ -15,14 +15,13 @@ import type {
   Hours,
 } from '../../../types';
 
-type HoursDraft = AddHoursFormContext & {
+type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
   taskId: string;
   completeTask: boolean;
   sessionId: string;
   programId: string;
   category: HoursCategory | '';
   hours: string;
-  note: Hours['note'];
 };
 
 export type HoursFormTarget =
@@ -30,15 +29,11 @@ export type HoursFormTarget =
   | { mode: 'edit'; item: Hours }
   | { mode: 'task'; task: Pick<Task, 'id' | 'staffId' | 'title'> };
 
-export type UseHoursModalOptions = {
+export interface UseHoursModalOptions {
   target: HoursFormTarget;
-  loadTasks: (
-    staffId: Hours['staffId'],
-    opts?: RequestOptions,
-  ) => Promise<readonly Task[]>;
   onSave: (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
   canCompleteTask?: boolean;
-};
+}
 
 interface HoursModalResult {
   draft: HoursDraft;
@@ -52,7 +47,6 @@ interface HoursModalResult {
   sessionsLoading: boolean;
   sessionsError: string | undefined;
   submitStatus: SubmitStatus;
-  submitting: boolean;
   error: string;
   selectStaff: (staffId: HoursDraft['staffId']) => void;
   selectSession: (sessionId: HoursDraft['sessionId']) => void;
@@ -62,11 +56,11 @@ interface HoursModalResult {
 
 /**
  * Owns one mounted Hours draft, its selector choices and save feedback.
- * @param options - Form target, task lookup, and save callback. Add targets default to the signed-in staff member and today's date.
+ * @param options - Form target, task completion capability, and save callback. Add targets default to the signed-in staff member and today's date.
  * @example useHoursModal({ ...options, target: { mode: 'edit', item } }) // initializes the edit draft once
  */
 export default function useHoursModal(options: UseHoursModalOptions): HoursModalResult {
-  const { target, loadTasks, onSave, canCompleteTask = false } = options;
+  const { target, onSave, canCompleteTask = false } = options;
   const item = target.mode === 'edit' ? target.item : undefined;
   const task = target.mode === 'task' ? target.task : undefined;
   const context = target.mode === 'add' ? target.context : undefined;
@@ -89,13 +83,12 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const draft = watch();
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
   const taskLocked = Boolean(task);
-  const submitting = submitStatus === 'submitting';
   const submitLock = useSubmitLock();
 
   // Source-specific remote options.
   const taskQuery = useQuery({
     queryKey: ['tasks', 'hours-options', draft.staffId],
-    queryFn: ({ signal }) => loadTasks(draft.staffId, { signal }),
+    queryFn: ({ signal }) => getOpenTasks(draft.staffId, { signal }),
     enabled: draft.type === 'task' && Boolean(draft.staffId) && !taskLocked,
   });
   const taskOptions = task
@@ -199,7 +192,6 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
     sessionsLoading: sessionQuery.isLoading,
     sessionsError: sessionQuery.error ? 'Unable to load sessions' : undefined,
     submitStatus,
-    submitting,
     error,
     selectStaff,
     selectSession,

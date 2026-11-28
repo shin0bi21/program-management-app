@@ -20,17 +20,22 @@ export interface HoursReferenceData {
   types: Array<{ id: Hours['type']; name: string }>;
 }
 
+export interface HoursBreakdownItem {
+  label: string;
+  hours: number;
+}
+
 export interface HoursPayPeriodData {
   periodStart: string;
   periodEnd: string;
   totalHours: number;
-  breakdown: Array<{ label: string; hours: number }>;
+  breakdown: HoursBreakdownItem[];
 }
 
 export interface HoursCycleSummaryData {
   periodCount: number;
   averageHours: number;
-  breakdown: Array<{ label: string; hours: number }>;
+  breakdown: HoursBreakdownItem[];
 }
 
 interface HoursQueryInput {

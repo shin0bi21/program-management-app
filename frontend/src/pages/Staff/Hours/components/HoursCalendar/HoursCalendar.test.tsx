@@ -119,9 +119,8 @@ function renderCalendar({
           delete: onDelete,
           move: onMove,
         }}
-        selectedStaffId="staff-1"
         calendarIndexRef={calendarIndexRef}
-        onStaffSelect={onStaffSelect}
+        selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
       />
   );
   return {
