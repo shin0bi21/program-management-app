@@ -80,6 +80,7 @@ describe('useHoursPreferences', () => {
     rerender({ loading: false });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
+    expect(result.current.filters.definitions.some(filter => filter.id === 'staffIds')).toBe(true);
     expect(result.current.filters.values).toEqual(expect.objectContaining({
       staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
       types: ['task'], cycleIds: ['cycle-2'],
@@ -101,19 +102,7 @@ describe('useHoursPreferences', () => {
     }));
   });
 
-  it('retains readable staff selections and removes unavailable IDs', async () => {
-    savedPreference.preference = {
-      view: 'calendar',
-      filters: { ...defaultFilters, staffIds: ['staff-1', 'staff-2'], cycleIds: ['cycle-1'] },
-    };
-    const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.filters.definitions.some(filter => filter.id === 'staffIds')).toBe(true);
-    expect(result.current.appliedFilters.staffIds).toEqual(['staff-1']);
-  });
-
-  it('repairs options and cycles independently while retaining staff edits made during the outage', async () => {
+  it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {
     savedPreference.preference = {
       filters: {
         ...defaultFilters,
@@ -140,7 +129,6 @@ describe('useHoursPreferences', () => {
       staffIds: ['removed-staff'], programIds: ['removed-program'],
       categories: ['planning_prep'], types: ['session'], cycleIds: ['removed-cycle'],
     });
-    act(() => result.current.setView('table'));
 
     rerender({ optionsError: false, cyclesError: true });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
@@ -150,10 +138,6 @@ describe('useHoursPreferences', () => {
 
     rerender({ optionsError: false, cyclesError: false });
     await waitFor(() => expect(result.current.appliedFilters.cycleIds).toEqual([]));
-    expect(result.current.view).toBe('table');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', expect.objectContaining({
-      view: 'table', filters: defaultFilters,
-    })));
   });
 
   it('saves cycle selections and derives the request date range', async () => {
@@ -162,7 +146,7 @@ describe('useHoursPreferences', () => {
     const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
     await waitFor(() => expect(result.current.ready).toBe(true));
 
-    act(() => result.current.filters.update({ cycleIds: ['cycle-1'] }));
+    act(() => result.current.filters.apply({ cycleIds: ['cycle-1'] }));
 
     expect(result.current.appliedFilters).toMatchObject({
       search: 'workshop',

@@ -83,7 +83,7 @@ export default function useHoursPreferences(
     : null;
 
   // Saved controls.
-  const { preferences, updatePreferences, ready, error } = usePreferences<SavedHoursPreferences>({
+  const { preferences, applyPreferences, ready, error } = usePreferences<SavedHoursPreferences>({
     key: 'hours-filters',
     waiting: loadingDependencies,
     fields: {
@@ -140,29 +140,29 @@ export default function useHoursPreferences(
   );
 
   /**
-   * Updates the supplied filter fields using the latest saved-control values.
-   * @example updateFilters({ cycleIds: [] }) // clears cycle choices and preserves search
+   * Applies the supplied filter fields using the latest saved-control values.
+   * @example applyFilters({ cycleIds: [] }) // clears cycle choices and preserves search
    */
-  const updateFilters = (patch: Partial<HoursFilters>): void => {
-    updatePreferences(current => ({ filters: { ...current.filters, ...patch } }));
+  const applyFilters = (patch: Partial<HoursFilters>): void => {
+    applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
 
   // View, search, and table controls.
   const setView = (view: HoursView) => {
-    updatePreferences({ view });
+    applyPreferences({ view });
   };
   const search = {
     appliedValue: appliedSearch,
-    apply: (value: string) => updateFilters({ search: value }),
+    apply: (value: string) => applyFilters({ search: value }),
   };
   const layout = useTableLayout({ key: 'hours-filters', tableKeys });
-  const updateSorting = (sorting: ListSort<HoursSortKey>) => {
-    updatePreferences({ sorting });
+  const setSorting = (sorting: ListSort<HoursSortKey>) => {
+    applyPreferences({ sorting });
   };
 
   const table = {
     sorting: preferences.sorting,
-    setSorting: updateSorting,
+    setSorting,
     columnWidths: layout.columnWidths,
     setColumnWidths: layout.setColumnWidths,
     hiddenColumns: layout.hiddenColumns,
@@ -177,7 +177,7 @@ export default function useHoursPreferences(
     view: preferences.view,
     setView,
     search,
-    filters: { values: filterValues, definitions: filterDefinitions, update: updateFilters },
+    filters: { values: filterValues, definitions: filterDefinitions, apply: applyFilters },
     table,
   };
 }
