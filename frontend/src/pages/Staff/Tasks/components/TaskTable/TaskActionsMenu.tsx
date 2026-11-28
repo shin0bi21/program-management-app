@@ -9,10 +9,10 @@ import {
   canReopenTask,
 } from '../../utils/taskCapabilities';
 
-type TaskActionsMenuProps = {
+interface TaskActionsMenuProps {
   task: Task;
-  actions: TaskActions;
-};
+  actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'>;
+}
 
 /**
  * Displays permitted lifecycle, edit, and delete commands for an available task.
@@ -23,7 +23,7 @@ export default function TaskActionsMenu({
   task,
   actions,
 }: TaskActionsMenuProps): ReactElement | null {
-  const { isTaskPending, setState, edit, requestDelete } = actions;
+  const { isTaskPending, setState, edit, delete: deleteTask } = actions;
   if (!task.writable || isTaskPending(task.id)) return null;
 
   return <ActionsMenu
@@ -33,7 +33,7 @@ export default function TaskActionsMenu({
       ...(canCancelTask(task) ? [{ id: 'cancel', label: 'Set Cancelled', onClick: () => void setState(task, 'cancelled') }] : []),
       ...(canReopenTask(task) ? [{ id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') }] : []),
       ...(canEditTask(task) ? [{ id: 'edit', label: 'Edit', onClick: () => edit(task) }] : []),
-      ...(canDeleteTask(task) ? [{ id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => requestDelete(task) }] : []),
+      ...(canDeleteTask(task) ? [{ id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => deleteTask(task) }] : []),
     ]}
   />;
 }

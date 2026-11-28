@@ -7,14 +7,14 @@ interface UseTaskSelectionOptions {
   staff: StaffReference[];
 }
 
-interface TaskSelectionResult {
-  selectedStaffId: string | null;
+export interface TaskSelection {
+  selectedStaffId: Task['staffId'] | null;
   selectedStaff: StaffReference | null;
-  selectedTaskId: string | null;
+  selectedTaskId: Task['id'] | null;
   selectedTask: Task | null;
   selectTask: (task: Task) => void;
-  selectStaff: (staffId: string) => void;
-  removeSelectedTask: (taskId: string) => void;
+  selectStaff: (staffId: Task['staffId']) => void;
+  removeSelectedTask: (taskId: Task['id']) => void;
   onTaskSynced: (task: Task) => void;
 }
 
@@ -25,7 +25,7 @@ interface TaskSelectionResult {
  */
 export default function useTaskSelection({
   staff,
-}: UseTaskSelectionOptions): TaskSelectionResult {
+}: UseTaskSelectionOptions): TaskSelection {
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const selectedStaffId = selectedTask?.staffId ?? staffId;

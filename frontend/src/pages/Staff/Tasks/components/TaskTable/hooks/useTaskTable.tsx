@@ -8,7 +8,7 @@ import TaskActionsMenu from '../TaskActionsMenu';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: TaskActions;
+  actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'>;
 }
 
 interface TaskTableResult {
@@ -24,6 +24,12 @@ export default function useTaskTable({
   canWrite,
   actions,
 }: UseTaskTableOptions): TaskTableResult {
+  const { isTaskPending, setState, edit, delete: deleteTask } = actions;
+  const menuActions = useMemo(
+    () => ({ isTaskPending, setState, edit, delete: deleteTask }),
+    [deleteTask, edit, isTaskPending, setState],
+  );
+
   const columns = useMemo<TableColumnDef<Task>[]>(() => [
     {
       id: 'firstName',
@@ -79,9 +85,9 @@ export default function useTaskTable({
       size: 40,
       enableResizing: false,
       enableHiding: false,
-      cell: ({ row }) => <TaskActionsMenu task={row.original} actions={actions} />,
+      cell: ({ row }) => <TaskActionsMenu task={row.original} actions={menuActions} />,
     } satisfies TableColumnDef<Task>] : []),
-  ], [actions, canWrite]);
+  ], [canWrite, menuActions]);
 
   return { columns };
 }

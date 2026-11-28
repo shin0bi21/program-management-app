@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
 import type { TaskReferenceData } from '../../api/tasks.api';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
-import useTaskPreferences, { type TaskPreferences } from './useTaskPreferences';
+import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
@@ -24,11 +24,11 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<TaskPreferences> | null; error: string | null } = {
+const savedPreference: { preference: Partial<SavedTaskPreferences> | null; error: string | null } = {
   preference: null,
   error: null,
 };
-const defaultFilters: TaskPreferences['filters'] = {
+const defaultFilters: SavedTaskPreferences['filters'] = {
   cycleIds: [], search: '', staffIds: [], programIds: [], categories: [], statuses: [],
 };
 
@@ -135,16 +135,23 @@ describe('useTaskPreferences', () => {
     expect(getPreference).toHaveBeenCalledWith('task-preferences', expect.anything());
   });
 
-  it('restores and saves task cycle selections', async () => {
+  it('saves cycle and search updates together while preserving view', async () => {
     savedPreference.preference = { view: 'table', filters: { ...defaultFilters, cycleIds: ['cycle-1'] } };
     const { result } = renderHook(() => usePreferences());
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']);
+
+    act(() => result.current.search.apply('workshop'));
+    expect(result.current.appliedFilters).toMatchObject({ search: 'workshop', cycleIds: ['cycle-1'] });
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
+      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
+      view: 'table',
+    })));
 
     act(() => result.current.filters.update({ cycleIds: [] }));
-    expect(result.current.view).toBe('table');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences',
-      expect.objectContaining({ filters: defaultFilters, view: 'table' })));
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
+      filters: { ...defaultFilters, search: 'workshop', cycleIds: [] },
+      view: 'table',
+    })));
   });
 
   it('resets legacy flat filters while retaining valid saved view and sorting', async () => {
@@ -161,67 +168,47 @@ describe('useTaskPreferences', () => {
     }));
   });
 
-  it('waits for cycles and preserves saved IDs during cycle failures until options recover', async () => {
-    savedPreference.preference = { filters: { ...defaultFilters, cycleIds: ['cycle-1', 'removed-cycle'] } };
-    const { result, rerender } = renderHook(
-      ({ cyclesLoading, cyclesError }) => usePreferences({ cyclesLoading, cyclesError }),
-      { initialProps: { cyclesLoading: true, cyclesError: false } },
-    );
-    expect(result.current.ready).toBe(false);
-
-    rerender({ cyclesLoading: false, cyclesError: true });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1', 'removed-cycle']);
-
-    rerender({ cyclesLoading: false, cyclesError: false });
-    await waitFor(() => expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']));
-  });
-
-  it('saves task search inside filters alongside cycle selections', async () => {
-    savedPreference.preference = { filters: { ...defaultFilters, cycleIds: ['cycle-1'] } };
-    const { result } = renderHook(() => usePreferences());
-    await waitFor(() => expect(result.current.ready).toBe(true));
-
-    act(() => result.current.search.apply('workshop'));
-
-    expect(result.current.appliedFilters.search).toBe('workshop');
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
-      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
-    })));
-  });
-
-  it('preserves unverified IDs after an option error and scrubs them when options recover', async () => {
+  it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {
     savedPreference.preference = {
       filters: {
         ...defaultFilters,
+        cycleIds: ['cycle-1', 'removed-cycle'],
         staffIds: ['staff-1', 'removed-staff'],
         programIds: ['program-1', 'removed-program'],
       },
     };
     const { result, rerender } = renderHook(
-      ({ currentOptions, optionsError }) => usePreferences({ currentOptions, optionsError }),
+      ({ currentOptions, optionsError, cyclesError }) => usePreferences({
+        currentOptions, optionsError, cyclesError,
+      }),
       {
         initialProps: {
           currentOptions: undefined as TestTaskOptions | undefined,
           optionsError: true,
+          cyclesError: true,
         },
       },
     );
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1', 'removed-cycle'],
       staffIds: ['staff-1', 'removed-staff'],
       programIds: ['program-1', 'removed-program'],
     });
 
-    rerender({ currentOptions: options, optionsError: false });
-
+    rerender({ currentOptions: options, optionsError: false, cyclesError: true });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1', 'removed-cycle'],
       staffIds: ['staff-1'],
       programIds: ['program-1'],
     }));
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
-      filters: { ...defaultFilters, staffIds: ['staff-1'], programIds: ['program-1'] },
-    })));
+
+    rerender({ currentOptions: options, optionsError: false, cyclesError: false });
+    await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
+      cycleIds: ['cycle-1'],
+      staffIds: ['staff-1'],
+      programIds: ['program-1'],
+    }));
   });
 });

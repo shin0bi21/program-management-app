@@ -22,10 +22,19 @@ vi.mock('../../../../../common/components/Table/Table', () => ({
 const baseProps = {
   queryKey: ['tasks', 'table'] as const,
   today: '2026-08-11',
-  columns: [], hiddenColumnKeys: [],
+  columns: [],
   filters: { cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [], search: '' },
-  sorting: { key: 'dueDate' as const, direction: 'asc' as const }, columnWidths: {}, selectedTaskId: null,
-  onTaskSelect: vi.fn(), onSortingChange: vi.fn(), onColumnWidthsChange: vi.fn(),
+  controls: {
+    hiddenColumns: [],
+    sorting: { key: 'dueDate' as const, direction: 'asc' as const },
+    setSorting: vi.fn(),
+    columnWidths: {},
+    setColumnWidths: vi.fn(),
+  },
+  selection: {
+    selectedTaskId: null,
+    selectTask: vi.fn(),
+  },
   onMessageChange: vi.fn(),
 };
 

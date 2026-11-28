@@ -25,20 +25,13 @@ import {
 
 type TasksView = 'calendar' | 'table';
 
-export interface TaskPreferences {
+export interface SavedTaskPreferences {
   filters: TasksFilters;
   view: TasksView;
   sorting: ListSort<TaskSortKey>;
 }
 
-type TaskFilterValues = Omit<TaskPreferences['filters'], 'search'>;
-
-type TaskTableControls = ReturnType<typeof useTableLayout> & {
-  sorting: ListSort<TaskSortKey>;
-  setSorting: (sorting: ListSort<TaskSortKey>) => void;
-};
-
-interface TaskPreferencesResult {
+export interface TaskPreferences {
   ready: boolean;
   error: string | null;
   appliedFilters: TasksFilters;
@@ -46,8 +39,11 @@ interface TaskPreferencesResult {
   view: TasksView;
   setView: (view: TasksView) => void;
   search: PageSearchControls;
-  filters: PageFilterControls<TaskFilterValues>;
-  table: TaskTableControls;
+  filters: PageFilterControls<Omit<TasksFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<TaskSortKey>;
+    setSorting: (sorting: ListSort<TaskSortKey>) => void;
+  };
 }
 
 /**
@@ -59,11 +55,11 @@ interface TaskPreferencesResult {
 export default function useTaskPreferences(
   referenceData: TaskReferences,
   tableKeys: readonly TaskSortKey[],
-): TaskPreferencesResult {
+): TaskPreferences {
   const { taskOptions, staff, programs, cycles } = referenceData;
   const options = taskOptions.isLoading || taskOptions.error ? undefined : taskOptions.data;
   const layout = useTableLayout({ key: 'task-preferences', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences<TaskPreferences>({
+  const { preferences, updatePreferences, ready, error } = usePreferences<SavedTaskPreferences>({
     key: 'task-preferences',
     waiting: taskOptions.isLoading || cycles.isLoading || staff.isLoading || programs.isLoading,
     fields: {
