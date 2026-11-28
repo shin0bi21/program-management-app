@@ -80,23 +80,28 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 
 ### Page Data Flow
 
-- **Reference data.** Call the page's reference hook once and pass its result
-  directly to preferences. Reuse `ReferenceDataQuery<T>` for each lookup's
-  data, loading, and error fields. See
-  [Hours reference data](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts)
-  and [Hours preferences](../../frontend/src/pages/Staff/Hours/hooks/preferences/useHoursPreferences.ts).
-- **Actions.** Compose one `actions` object in the page. Pass it to both
-  views and use the same type in each. See
-  [Hours actions contract](../../frontend/src/pages/Staff/Hours/types.ts) and
-  [Hours page composition](../../frontend/src/pages/Staff/Hours/Hours.tsx).
-- **Page context.** Keep applied controls and shared selection in the page.
-  Pass the values each view or card needs.
-- **View behavior.** Keep the view's query, calendar buffer, and interactions
-  with the view. Derive lookup maps and defaults where they are used.
+- **Reference data (`hooks/data/use<Domain>Data.ts`):**
+  - Call once in the route; pass directly to preferences.
+  - Reuse `ReferenceDataQuery<T>` per lookup.
+  - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
+- **Actions (`hooks/actions/use<Domain>Actions.ts`):**
+  - Own mutations, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
+  - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
+  - Wire `actions.modal` and `actions.confirmation` in the route so the page stays layout composition.
+  - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
+- **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
+  - Return `<Domain>Preferences` and `<Domain>Selection`.
+  - Pass `controls={preferences.table}` and `selection={selection}` directly to views; narrow with `Pick` instead of re-declaring flat props.
+- **View behavior:** Keep each view's query, calendar buffer, lookup maps, and defaults inside that view.
 
 ```text
 <Page>/
-  hooks/data/use<Domain>Data.ts
+  types.ts
+  hooks/
+    actions/use<Domain>Actions.ts
+    data/use<Domain>Data.ts
+    preferences/use<Domain>Preferences.ts
+    selection/use<Domain>Selection.ts
   components/
     <Domain>Table/hooks/use<Domain>TableData.ts
     <Domain>Calendar/hooks/use<Domain>CalendarData.ts

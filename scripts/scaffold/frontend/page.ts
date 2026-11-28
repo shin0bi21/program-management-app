@@ -49,7 +49,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
      */
     export default function ${name}(): ReactElement {
       const pageData = ${hookName}();
-      // TODO: Set up page controls, selection, actions, and messages as needed.
+      // TODO: Compose page hooks (preferences, selection, actions) and pass their contracts directly so the route stays layout composition.
       // TODO: Pass domain context to dashboard cards and body views that need it.
       return <PageContainer
         title="${name}"
