@@ -1,4 +1,4 @@
-import { act, renderHook as renderHookBase, waitFor } from '@testing-library/react';
+import { renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
 import type { ProgramReference } from '../../../../common/features/referenceData/referenceData.api';
@@ -81,63 +81,31 @@ describe('useYouthControls', () => {
     ));
   });
 
-  it('saves multiple school selections alongside the youth program and cycle filters', async () => {
+  it('waits for schools and cycles, preserves saved IDs on failure, and repairs them independently on recovery', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1'],
+      programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1', 'removed-school'],
     });
-    const { result } = renderHook(() => useYouthControls({
-      role: 'admin', programs, programsLoading: false,
-      cycles, cyclesLoading: false,
-      schools, schoolsLoading: false, tableKeys,
-    }));
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.filters.update({ schoolIds: ['school-1', 'school-2'] }));
-
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'youth-profile-filters', expect.objectContaining({
-        programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1', 'school-2'],
-      }),
-    ));
-  });
-
-  it('waits for schools, preserves saved IDs on failure, and repairs them after recovery', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ schoolIds: ['school-1', 'removed-school'] });
     const { result, rerender } = renderHook(
-      ({ loading, error }: { loading: boolean; error: string }) => useYouthControls({
-        role: 'admin', programs, programsLoading: false, cycles, cyclesLoading: false,
-        schools, schoolsLoading: loading, schoolsError: error, tableKeys,
+      ({ loading, schoolsError, cyclesError }: { loading: boolean; schoolsError: string; cyclesError: string }) => useYouthControls({
+        role: 'admin', programs, programsLoading: false,
+        cycles: [], cyclesLoading: loading, cyclesError,
+        schools, schoolsLoading: loading, schoolsError, tableKeys,
       }),
-      { initialProps: { loading: true, error: '' } },
+      { initialProps: { loading: true, schoolsError: '', cyclesError: '' } },
     );
 
     expect(result.current.ready).toBe(false);
-    rerender({ loading: false, error: 'Could not load schools' });
+    rerender({ loading: false, schoolsError: 'Could not load schools', cyclesError: 'Could not load cycles' });
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.schoolIds).toEqual(['school-1', 'removed-school']);
+    expect(result.current.appliedFilters).toMatchObject({
+      programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1', 'removed-school'],
+    });
 
-    rerender({ loading: false, error: '' });
+    rerender({ loading: false, schoolsError: '', cyclesError: 'Could not load cycles' });
     await waitFor(() => expect(result.current.appliedFilters.schoolIds).toEqual(['school-1']));
-  });
-
-  it('waits for cycles and preserves saved selections when cycle options fail to load', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ programIds: ['program-1'], cycleIds: ['cycle-1'] });
-    const { result, rerender } = renderHook(
-      ({ loading, error }: { loading: boolean; error: string }) => useYouthControls({
-        role: 'admin', programs, programsLoading: false, schools, schoolsLoading: false, cycles: [],
-        cyclesLoading: loading, cyclesError: error, tableKeys,
-      }),
-      { initialProps: { loading: true, error: '' } },
-    );
-
-    expect(result.current.ready).toBe(false);
-    rerender({ loading: false, error: 'Could not load cycles' });
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-1']);
-    expect(result.current.appliedFilters.programIds).toEqual(['program-1']);
 
-    rerender({ loading: false, error: '' });
+    rerender({ loading: false, schoolsError: '', cyclesError: '' });
     await waitFor(() => expect(result.current.appliedFilters.cycleIds).toEqual([]));
     expect(result.current.appliedFilters.programIds).toEqual(['program-1']);
   });

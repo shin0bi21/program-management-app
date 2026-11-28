@@ -22,7 +22,7 @@ export function useAccountControls(
   tableKeys: readonly UserSortKey[],
 ) {
   const layout = useTableLayout({ key: 'account-filters', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'account-filters',
     waiting: false,
     fields: {
@@ -59,7 +59,7 @@ export function useAccountControls(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: {
@@ -67,11 +67,11 @@ export function useAccountControls(
         roles: preferences.roles,
       },
       definitions: filterCategories,
-      update: updatePreferences,
+      apply: applyPreferences,
     },
     table: {
       sorting: preferences.sorting,
-      setSorting: (sorting: ListSort<UserSortKey>) => updatePreferences({ sorting }),
+      setSorting: (sorting: ListSort<UserSortKey>) => applyPreferences({ sorting }),
       columnWidths: layout.columnWidths,
       setColumnWidths: layout.setColumnWidths,
       hiddenColumns: layout.hiddenColumns,

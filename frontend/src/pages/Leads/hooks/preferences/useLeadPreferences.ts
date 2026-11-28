@@ -35,7 +35,7 @@ export function useLeadPreferences(
   tableKeys: readonly LeadSortKey[],
 ) {
   const layout = useTableLayout({ key: preferenceKey, tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: preferenceKey,
     waiting: programsLoading,
     fields: {
@@ -72,7 +72,7 @@ export function useLeadPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: {
@@ -81,11 +81,11 @@ export function useLeadPreferences(
         submitterRoles: preferences.submitterRoles,
       },
       definitions: filterCategories,
-      update: updatePreferences,
+      apply: applyPreferences,
     },
     table: {
       sorting: preferences.sorting,
-      setSorting: (sorting: ListSort<LeadSortKey>) => updatePreferences({ sorting }),
+      setSorting: (sorting: ListSort<LeadSortKey>) => applyPreferences({ sorting }),
       columnWidths: layout.columnWidths,
       setColumnWidths: layout.setColumnWidths,
       hiddenColumns: layout.hiddenColumns,

@@ -46,8 +46,8 @@ describe('useAccountControls', () => {
     });
 
     act(() => {
-      result.current.filters.update({ statuses: ['inactive'] });
-      result.current.filters.update({ roles: ['youth'] });
+      result.current.filters.apply({ statuses: ['inactive'] });
+      result.current.filters.apply({ roles: ['youth'] });
       result.current.table.setSorting({ key: 'status', direction: 'asc' });
     });
 

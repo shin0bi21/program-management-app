@@ -43,7 +43,7 @@ defaults, allowed values, role rules, and option sources together.
 
 - Use `normalizePreferences` inside the `filters` field rule to validate each
   nested field and supply defaults when the group is missing or malformed.
-- Read `preferences` and submit partial changes with `updatePreferences`.
+- Read `preferences` and submit partial changes with `applyPreferences`.
 - Do not mirror persisted fields in local state or add restoration, save-merging, or option-recovery effects.
 
 See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/preferences/useHoursPreferences.ts) for a complete caller.
@@ -102,7 +102,7 @@ Return these groups from the page preference or control hook, without flat alias
 | Group | Members |
 |---|---|
 | `search` | `appliedValue`, `apply(search)` |
-| `filters` | `values`, `definitions`, `update(patch)` |
+| `filters` | `values`, `definitions`, `apply(patch)` |
 | `table` | `sorting`, `setSorting`, `columnWidths`, `setColumnWidths`, `hiddenColumns`, `setHiddenColumns` |
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
@@ -121,14 +121,14 @@ Return these groups from the page preference or control hook, without flat alias
 
 ### Apply Search
 
-1. Keep the draft inside `SearchInput`; page hooks expose only the applied search and its update callback.
+1. Keep the draft inside `SearchInput`; page hooks expose only the applied search and its apply callback.
 2. Save the submitted text on Search or Enter; `SearchInput` trims it before invoking the callback. Do not debounce or defer it.
 3. On Clear, `SearchInput` applies an empty string through the same submit handler, using `onApply` or falling back to `onChange` for live filtering.
 
 ### Define Filters
 
-1. Supply filter `values`, `definitions`, and an `update` callback in the page
-   controls. For nested filters, pass a function to `updatePreferences` so it
+1. Supply filter `values`, `definitions`, and an `apply` callback in the page
+   controls. For nested filters, pass a function to `applyPreferences` so it
    merges the filter patch with the latest saved-control values.
 2. Match definition IDs to persisted fields and `values` keys. `PageContainer`
    sends a patch for the selected category on Apply or Clear, and one patch for
