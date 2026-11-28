@@ -16,8 +16,8 @@ import type TaskItem from './TaskItem/TaskItem';
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
 type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>,
-  'staff' | 'canWrite' | 'selectedTaskId'
->> & { staffIds?: string[] };
+  'staff' | 'canWrite'
+>> & { staffIds?: string[]; selectedTaskId?: Task['id'] | null };
 
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
 
@@ -227,7 +227,7 @@ describe('TaskCalendar', () => {
     const rendered = renderCalendar();
     const periods = buildInitialDayPeriods('2026-08-10', 3);
     calendarState.props?.onCellActivate?.({ row: staffMember, rowIndex: 0, period: periods[1], items: [] });
-    expect(rendered.onAddTask).toHaveBeenCalledWith({
+    expect(rendered.actions.add).toHaveBeenCalledWith({
       startDate: periods[1].key, dueDate: periods[1].key, staffId: 'staff-1',
     });
   });
@@ -253,26 +253,29 @@ function renderCalendar({
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
-  const actions: TaskActions = {
+  const actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
     isTaskPending: vi.fn(() => false),
-    requestDelete: vi.fn(),
+    add: vi.fn(),
+    edit: vi.fn(),
+    delete: vi.fn(),
     setState: vi.fn().mockResolvedValue(undefined),
     setTaskRange: vi.fn().mockResolvedValue(null),
-    edit: vi.fn(),
   };
   const calendarCacheRef: MutableRefObject<TaskCalendarCache | null> = { current: null };
-  const callbacks = {
-    onTaskSelect: vi.fn(), onStaffSelect: vi.fn(), onAddTask: vi.fn(),
-  };
+  const onTaskSelect = vi.fn();
+  const onStaffSelect = vi.fn();
   const rendered = render(<TaskCalendar
     staff={staff}
     filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses: [] }}
     canWrite={canWrite}
-    selectedStaffId="staff-1"
-    selectedTaskId={selectedTaskId}
     actions={actions}
+    selection={{
+      selectedStaffId: 'staff-1',
+      selectedTaskId,
+      selectTask: onTaskSelect,
+      selectStaff: onStaffSelect,
+    }}
     calendarCacheRef={calendarCacheRef}
-    {...callbacks}
   />);
-  return { ...rendered, actions, calendarCacheRef, ...callbacks };
+  return { ...rendered, actions, calendarCacheRef, onTaskSelect, onStaffSelect };
 }

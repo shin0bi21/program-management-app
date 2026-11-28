@@ -1,7 +1,8 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import { setHours } from '../../../Hours/api/hours.api';
 import type { Hours } from '../../../Hours/types';
 import {
@@ -9,38 +10,34 @@ import {
   updateTaskPlacement,
   updateTaskState,
 } from '../../api/tasks.api';
-import type { Task, TaskActions } from '../../types';
+import type { AddTaskFormContext, Task, TaskActions, TaskModalState } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
   taskTableQueryKey: readonly unknown[];
   hoursQueryKey: readonly unknown[];
+  selectedTask?: Task | null;
   onTaskSynced?: (task: Task) => void;
   onTaskRemoved?: (taskId: Task['id']) => void;
 }
 
-type TaskActionsResult = Pick<TaskActions, 'isTaskPending' | 'setState' | 'setTaskRange'> & {
-  actionError: string;
-  syncTask: (task: Task, operation?: 'create' | 'update') => void;
-  deleteTask: (task: Task) => Promise<void>;
-  logHours: (input: Partial<Hours>, completeTask?: boolean) => Promise<void>;
-};
-
 /**
- * Reconciles task actions and Hours logged from Tasks.
- * @param options - Query prefixes and callbacks that notify the page of saved and deleted tasks.
- * @example actions.logHours(input) // saves Hours and refreshes affected task and Hours views
+ * Coordinates task modal/confirmation workflows, mutations, and cache reconciliation.
+ * @param options - Query prefixes, selected task context, and callbacks that notify the page of saved and deleted tasks.
+ * @example actions.hoursModal.save(input) // saves Hours and refreshes affected task and Hours views
  */
 export default function useTaskActions({
   taskQueryKey,
   taskTableQueryKey,
   hoursQueryKey,
+  selectedTask = null,
   onTaskRemoved,
   onTaskSynced,
-}: UseTaskActionsOptions): TaskActionsResult {
-  // Action state and shared cache dependency.
+}: UseTaskActionsOptions): TaskActions {
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState('');
+
+  // Pending task locks.
   const pendingTaskIdsRef = useRef(new Set<Task['id']>());
   const [pendingTaskIds, setPendingTaskIds] = useState<ReadonlySet<Task['id']>>(() => new Set());
 
@@ -84,21 +81,66 @@ export default function useTaskActions({
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
-  // User-triggered task actions.
-  const deleteTaskAction = useCallback(async (task: Task) => {
-    if (!startTaskAction(task.id)) return;
+  // Task modal workflow (add, edit, save).
+  const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
+
+  const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
+    setTaskModalState({ mode: 'add', context });
+  }, []);
+
+  const openEditTaskModal = useCallback((task: Task) => {
+    setTaskModalState({ mode: 'edit', task });
+  }, []);
+
+  const closeTaskModal = useCallback(() => setTaskModalState(null), []);
+
+  const handleTaskSaved = useCallback((task: Task) => {
+    syncTask(task, taskModalState?.mode === 'add' ? 'create' : 'update');
+  }, [syncTask, taskModalState?.mode]);
+
+  // Hours logging workflow.
+  const [hoursModalOpen, setHoursModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedTask?.id) setHoursModalOpen(false);
+  }, [selectedTask?.id]);
+
+  const openHoursModal = useCallback(() => setHoursModalOpen(true), []);
+  const closeHoursModal = useCallback(() => setHoursModalOpen(false), []);
+
+  const logHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
+    const taskId = input.type === 'task' ? input.taskId : undefined;
+
+    if (taskId && !startTaskAction(taskId)) throw new Error('Task is being updated. Try again.');
 
     try {
-      await deleteTask(task.id);
+      const saved = await setHours(input, undefined, completeTask);
+      const { updatedTasks } = saved;
 
-      removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-      onTaskRemoved?.(task.id);
-      refreshTaskOverview();
+      setActionError('');
+
+      if (input.type === 'task') {
+        if (updatedTasks?.length) {
+          updatedTasks.forEach(task => syncTask(task));
+        } else {
+          // A committed save must not invite duplicate submission if its task projection is unavailable.
+          setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
+        }
+      } else {
+        refreshTaskOverview();
+      }
+
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
+        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['tasks', 'hours-options'] }),
+      ]);
     } finally {
-      finishTaskAction(task.id);
+      if (taskId) finishTaskAction(taskId);
     }
-  }, [finishTaskAction, onTaskRemoved, queryClient, refreshTaskOverview, startTaskAction, taskTableQueryKey]);
+  }, [finishTaskAction, hoursQueryKey, queryClient, refreshTaskOverview, startTaskAction, syncTask]);
 
+  // Placement and status workflows.
   const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
     task,
     nextRange,
@@ -143,45 +185,58 @@ export default function useTaskActions({
     }
   }, [finishTaskAction, startTaskAction, syncTask]);
 
-  const logHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
-    const taskId = input.type === 'task' ? input.taskId : undefined;
+  // Delete workflow (confirmation and removal).
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
-    if (taskId && !startTaskAction(taskId)) throw new Error('Task is being updated. Try again.');
+  const deleteTaskAction = useCallback(async (task: Task) => {
+    if (!startTaskAction(task.id)) return;
 
     try {
-      const saved = await setHours(input, undefined, completeTask);
-      const { updatedTasks } = saved;
+      await deleteTask(task.id);
 
-      setActionError('');
-
-      if (input.type === 'task') {
-        if (updatedTasks?.length) {
-          updatedTasks.forEach(task => syncTask(task));
-        } else {
-          // A committed save must not invite duplicate submission if its task projection is unavailable.
-          setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-        }
-      } else {
-        refreshTaskOverview();
-      }
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
-        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', 'hours-options'] }),
-      ]);
+      removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
+      setTaskModalState(current => (
+        current?.mode === 'edit' && current.task.id === task.id ? null : current
+      ));
+      onTaskRemoved?.(task.id);
+      refreshTaskOverview();
     } finally {
-      if (taskId) finishTaskAction(taskId);
+      finishTaskAction(task.id);
     }
-  }, [finishTaskAction, hoursQueryKey, queryClient, refreshTaskOverview, startTaskAction, syncTask]);
+  }, [finishTaskAction, onTaskRemoved, queryClient, refreshTaskOverview, startTaskAction, taskTableQueryKey]);
+
+  const requestDelete = useCallback((task: Task) => setConfirmation({
+    title: 'Delete Task',
+    message: `Delete “${task.title}”? Tasks with logged time cannot be deleted.`,
+    confirmVariant: 'danger',
+    successMessage: 'Task deleted',
+    onConfirm: () => deleteTaskAction(task),
+  }), [deleteTaskAction]);
+
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
   return {
-    actionError,
     isTaskPending,
-    syncTask,
-    deleteTask: deleteTaskAction,
-    setTaskRange,
+    add: openAddTaskModal,
+    edit: openEditTaskModal,
+    delete: requestDelete,
     setState,
-    logHours,
+    setTaskRange,
+    taskModal: {
+      target: taskModalState,
+      close: closeTaskModal,
+      onSaved: handleTaskSaved,
+    },
+    hoursModal: {
+      target: hoursModalOpen ? selectedTask : null,
+      open: openHoursModal,
+      close: closeHoursModal,
+      save: logHours,
+    },
+    confirmation: {
+      action: confirmation,
+      close: closeConfirmation,
+    },
+    actionError,
   };
 }

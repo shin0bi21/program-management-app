@@ -21,9 +21,8 @@ function renderTable(canWrite: boolean) {
   const actions = {
     isTaskPending: vi.fn(() => false),
     setState: vi.fn().mockResolvedValue(undefined),
-    setTaskRange: vi.fn().mockResolvedValue(null),
     edit: vi.fn(),
-    requestDelete: vi.fn(),
+    delete: vi.fn(),
   };
   const rendered = renderHook(() => useTaskTable({
     canWrite,

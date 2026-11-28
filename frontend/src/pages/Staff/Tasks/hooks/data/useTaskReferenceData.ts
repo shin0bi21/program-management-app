@@ -9,12 +9,12 @@ import {
 import { getTaskReferenceData, type TaskReferenceData } from '../../api/tasks.api';
 import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
 
-export type TaskReferences = {
+export interface TaskReferences {
   cycles: ReferenceDataQuery<CycleReference[]>;
   taskOptions: ReferenceDataQuery<TaskReferenceData>;
   staff: ReferenceDataQuery<StaffReference[]>;
   programs: ReferenceDataQuery<ProgramReference[]>;
-};
+}
 
 /**
  * Supplies shared staff, program, cycle, and task choices.
