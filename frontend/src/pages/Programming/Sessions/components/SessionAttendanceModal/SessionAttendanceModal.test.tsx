@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   getAttendanceYouth: vi.fn(),
 }));
 
-vi.mock('../../sessions.api', () => api);
+vi.mock('./api/sessionAttendance.api', () => api);
 
 const session = makeProgramSession({
   date: '2026-07-28', startTime: '17:00',

@@ -1,18 +1,17 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-import type { DateRange } from '../../../common/utils/dateRange';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../common/features/programming/sessions/types';
-import type { SessionAttendanceResult, SetSessionInput } from './sessions.api';
+import type { SetSessionInput } from './api/sessions.api';
+import type { SessionAttendanceResult } from './components/SessionAttendanceModal/api/sessionAttendance.api';
 
 // Applied controls shared by session collection views.
-export interface SessionListFilters {
-  dateRange?: DateRange;
-  programIds?: string[];
-  cycleIds?: string[];
-  sessionTypes?: string[];
-  statuses?: SessionStatusFilter[];
-  search?: string;
+export interface SessionFilters {
+  programIds: string[];
+  cycleIds: string[];
+  sessionTypes: Session['sessionType'][];
+  statuses: SessionStatusFilter[];
+  search: string;
 }
 
 export type SessionStatusFilter = 'upcoming' | 'completed';

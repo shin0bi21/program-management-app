@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   updateSessionNote: vi.fn(),
 }));
 
-vi.mock('../../../sessions.api', () => api);
+vi.mock('../../../api/sessions.api', () => api);
 
 const session = makeProgramSession();
 

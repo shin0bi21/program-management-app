@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
-import { getSessionRoster } from '../../../sessions.api';
+import { getSessionRoster } from '../../../api/sessions.api';
 import type { SessionRosterMember } from '../../../types';
 import SessionAttendanceDashboardCard from './SessionAttendanceDashboardCard';
 
-vi.mock('../../../sessions.api', () => ({ getSessionRoster: vi.fn() }));
+vi.mock('../../../api/sessions.api', () => ({ getSessionRoster: vi.fn() }));
 
 const session = makeProgramSession();
 const roster: SessionRosterMember[] = (['present', 'present', 'present', 'late', 'absent', null] as const).map((status, index) => ({

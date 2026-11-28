@@ -8,7 +8,7 @@ import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
 import type { Task } from '../../../../Tasks/types';
-import { getHoursSessions } from '../../../api/hours.api';
+import { getHoursSessions } from '../api/hoursModal.api';
 import type {
   AddHoursFormContext,
   HoursCategory,
@@ -97,7 +97,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
 
   const sessionQuery = useQuery({
     queryKey: ['hours-sessions', draft.staffId, draft.date],
-    queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, signal),
+    queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, { signal }),
     enabled: draft.type === 'session' && Boolean(draft.staffId) && Boolean(draft.date),
   });
   const sessionOptions = sessionQuery.data ?? [];

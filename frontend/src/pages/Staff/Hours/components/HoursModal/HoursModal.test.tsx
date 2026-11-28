@@ -6,12 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
 import { getOpenTasks } from '../../../Tasks/api/tasks.api';
-import { getHoursSessions } from '../../api/hours.api';
+import { getHoursSessions } from './api/hoursModal.api';
 import { getUser } from '../../../../../auth/storage';
 import HoursModal from './HoursModal';
 
 vi.mock('../../../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
-vi.mock('../../api/hours.api', () => ({ getHoursSessions: vi.fn() }));
+vi.mock('./api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
 
 const staff = [

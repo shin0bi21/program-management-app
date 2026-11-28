@@ -1,16 +1,18 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSessionAttachment, updateSessionAttachment } from '../../../../../sessions.api';
+import { createSessionAttachment, updateSessionAttachment } from '../../api/sessionAttachments.api';
 import type { SessionAttachment } from '../../../../../types';
 import { makeProgramSession } from '../../../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../../tests/queryClientTestUtils';
 import { useSessionAttachmentModal } from './useSessionAttachmentModal';
 
-vi.mock('../../../../../sessions.api', () => ({
+vi.mock('../../api/sessionAttachments.api', () => ({
   createSessionAttachment: vi.fn(),
-  getSessionRoster: vi.fn().mockResolvedValue([]),
   updateSessionAttachment: vi.fn(),
+}));
+vi.mock('../../../../../api/sessions.api', () => ({
+  getSessionRoster: vi.fn().mockResolvedValue([]),
 }));
 
 describe('useSessionAttachmentModal', () => {

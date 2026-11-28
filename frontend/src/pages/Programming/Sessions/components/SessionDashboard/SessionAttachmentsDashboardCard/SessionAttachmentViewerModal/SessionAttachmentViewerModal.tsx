@@ -1,10 +1,8 @@
 import type { ReactElement } from 'react';
 import ViewFileModal from '../../../../../../../common/features/ViewFileModal/ViewFileModal';
 import useViewFileModal from '../../../../../../../common/features/ViewFileModal/hooks/useViewFileModal';
-import {
-  downloadSessionAttachment,
-  getSessionAttachmentFile,
-} from '../../../../sessions.api';
+import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
+import { downloadSessionAttachment } from '../utils/sessionAttachmentDownload';
 import type { Session } from '../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment } from '../../../../types';
 

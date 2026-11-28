@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAttendanceYouth,
   setSessionAttendance,
-} from '../../../sessions.api';
+} from '../api/sessionAttendance.api';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import {
   createQueryClientWrapper,
@@ -15,7 +15,7 @@ import type { SessionRosterMember } from '../../../types';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
 
-vi.mock('../../../sessions.api', () => ({
+vi.mock('../api/sessionAttendance.api', () => ({
   getAttendanceYouth: vi.fn(),
   setSessionAttendance: vi.fn(),
 }));

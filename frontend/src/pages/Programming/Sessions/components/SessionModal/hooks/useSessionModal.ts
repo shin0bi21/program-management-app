@@ -4,7 +4,7 @@ import type { Program } from '../../../../Programs/types';
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
-import type { setSession } from '../../../sessions.api';
+import type { setSession } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type { SessionModalState } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';

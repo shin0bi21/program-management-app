@@ -29,7 +29,7 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 2. Lift it to the nearest common owner only when it coordinates children, shares resources, or must survive a child's unmount.
 3. Pass parent-coordinated behavior through props.
 
-The page owns `hooks/data/use<Domain>Data` for shared reference
+The page owns `hooks/data/use<Domain>ReferenceData` for shared reference
 lookups. Table, calendar, and dashboard query hooks stay with their consuming
 components. Follow the [page data flow contract](02-state-and-data.md#page-data-flow)
 for the target structure and downward data flow.
@@ -39,7 +39,7 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 ## Place Types and Utilities
 
 - **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
-- **API adapters:** Endpoint-only request, filter, pagination, and payload types. Extract shared response item shapes (e.g., `HoursBreakdownItem`) once and reuse them across API types and cards.
+- **API adapters:** Place page-shared endpoints and filter serializers in `api/<domain>.api.ts`. Colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).

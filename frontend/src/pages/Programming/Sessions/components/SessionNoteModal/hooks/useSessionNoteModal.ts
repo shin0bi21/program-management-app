@@ -4,7 +4,7 @@ import { useForm, type UseFormRegisterReturn, type UseFormSetValue } from 'react
 import {
   createSessionNote,
   updateSessionNote,
-} from '../../../sessions.api';
+} from '../../../api/sessions.api';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';

@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
-import { deleteSession, setSession, type SessionAttendanceResult, type SetSessionInput } from '../../sessions.api';
+import { deleteSession, setSession, type SetSessionInput } from '../../api/sessions.api';
+import type { SessionAttendanceResult } from '../../components/SessionAttendanceModal/api/sessionAttendance.api';
 import type { ProgramCycleAssignment } from '../../../Programs/types';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { Session } from '../../../../../common/features/programming/sessions/types';

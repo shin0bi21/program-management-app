@@ -5,12 +5,12 @@ import { makeTask } from '../../../../../../tests/factories/task';
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
-import { getHoursSessions } from '../../../api/hours.api';
+import { getHoursSessions } from '../api/hoursModal.api';
 import useHoursModal, { type UseHoursModalOptions } from './useHoursModal';
 import { getDate } from '../../../../../../common/utils/date';
 
 vi.mock('../../../../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
-vi.mock('../../../api/hours.api', () => ({ getHoursSessions: vi.fn() }));
+vi.mock('../api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 
 const addContext = { staffId: 'staff-1', date: '2026-08-19' };
 
@@ -140,7 +140,7 @@ describe('useHoursModal', () => {
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } }, onSave });
 
     await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
-    expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', expect.any(AbortSignal));
+    expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', { signal: expect.any(AbortSignal) });
     act(() => {
       result.current.selectSession('session-1');
       result.current.setValue('hours', '1');

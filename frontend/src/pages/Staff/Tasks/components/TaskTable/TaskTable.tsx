@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef, ListSort } from '../../../../../common/components/Table/Table.types';
 import type { TaskPreferences } from '../../hooks/preferences/useTaskPreferences';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
@@ -15,19 +15,18 @@ interface TaskTableProps {
   today: string;
   controls: Pick<TaskPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
  * Displays complete filtered task rows.
- * @param props - table controls, selection, and page-message reporting.
+ * @param props - Table controls and row selection.
  * @example <TaskTable {...tableProps} />
  */
 export default function TaskTable({
-  queryKey, columns, filters, today, controls, selection, onMessageChange,
+  queryKey, columns, filters, today, controls, selection,
 }: TaskTableProps): ReactElement {
   const query = useTaskTableData(queryKey, filters, controls.sorting, today);
-  usePageMessageReporter(onMessageChange, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
+  usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
   const hasFilters = filters.staffIds.length > 0
     || filters.programIds.length > 0
     || filters.categories.length > 0

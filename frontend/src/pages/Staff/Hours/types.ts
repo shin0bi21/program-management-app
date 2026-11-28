@@ -1,4 +1,3 @@
-
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { HoursFormTarget, UseHoursModalOptions } from './components/HoursModal/hooks/useHoursModal';
 
@@ -79,4 +78,9 @@ export interface HoursFilters {
 export interface HoursCalendarIndex {
   upsert: (item: Hours) => void;
   remove: (itemId: Hours['id']) => void;
+}
+
+export interface HoursBreakdownItem {
+  label: string;
+  hours: number;
 }

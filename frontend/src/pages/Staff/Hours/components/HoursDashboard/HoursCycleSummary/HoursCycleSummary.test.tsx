@@ -1,11 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getHoursCycleSummaryData } from '../../../api/hours.api';
+import { getHoursCycleSummaryData } from './api/hoursCycleSummary.api';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursCycleSummary from './HoursCycleSummary';
 
-vi.mock('../../../api/hours.api', () => ({ getHoursCycleSummaryData: vi.fn() }));
+vi.mock('./api/hoursCycleSummary.api', () => ({ getHoursCycleSummaryData: vi.fn() }));
 
 const staff = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,

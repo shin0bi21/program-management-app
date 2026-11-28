@@ -24,25 +24,25 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
   const directory = context.componentOwner(owner, name, 'Calendar', 'Calendar');
   const title = name.replace(/Calendar$/, '');
   const pageName = basename(dirname(owner));
-  const pageDataImport = context.relativeImport(directory, join(dirname(owner), `hooks/data/use${pageName}Data`));
+  const referenceDataImport = context.relativeImport(directory, join(dirname(owner), `hooks/data/use${pageName}ReferenceData`));
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
     import type { ReactElement } from 'react';
-    import type { ${pageName}Data } from '${pageDataImport}';
+    import type { ${pageName}References } from '${referenceDataImport}';
 
     interface ${name}Props {
-      data: ${pageName}Data;
+      references: ${pageName}References;
     }
 
     /**
      * Displays a placeholder for the ${title} calendar until its domain data is connected.
-     * @param props.data - Reference context supplied by the page.
-     * @example <${name} data={data} /> shows the ${title} calendar setup prompt.
+     * @param props.references - Reference context supplied by the page.
+     * @example <${name} references={references} /> shows the ${title} calendar setup prompt.
      */
-    export default function ${name}({ data }: ${name}Props): ReactElement {
+    export default function ${name}({ references }: ${name}Props): ReactElement {
       // Accept narrowed Pick slices of page selection and actions; destructure picked callbacks for stable memo/callback deps.
       // Define domain types, constants, and pure identity/range helpers outside the component.
 
@@ -68,7 +68,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
       // Calendar JSX: group layout/periods, rows/selection, items/rendering,
       // item interactions, and cell actions, in that order with blank lines between groups.
       return (
-        <section aria-label="${title} calendar" data-loading={data.loading || undefined}>
+        <section aria-label="${title} calendar" data-loading={references.loading || undefined}>
           TODO: Connect ${title} range data to TimelineCalendar.
         </section>
       );

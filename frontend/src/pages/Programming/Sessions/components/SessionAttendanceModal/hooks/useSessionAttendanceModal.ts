@@ -8,7 +8,7 @@ import {
   type SessionAttendanceResult,
   type SessionAttendanceRecord,
   type AttendanceYouth,
-} from '../../../sessions.api';
+} from '../api/sessionAttendance.api';
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';

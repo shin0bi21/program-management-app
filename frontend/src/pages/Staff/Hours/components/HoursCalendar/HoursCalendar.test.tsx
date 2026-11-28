@@ -13,7 +13,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import {
   getHoursCalendarData,
-} from '../../api/hours.api';
+} from './api/hoursCalendar.api';
 import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
 import type { Hours, HoursFilters } from '../../types';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
@@ -52,7 +52,7 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
   },
 }));
 
-vi.mock('../../api/hours.api', () => ({
+vi.mock('./api/hoursCalendar.api', () => ({
   getHoursCalendarData: vi.fn(),
 }));
 
