@@ -24,9 +24,8 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<SavedTaskPreferences> | null; error: string | null } = {
+const savedPreference: { preference: Partial<SavedTaskPreferences> | null } = {
   preference: null,
-  error: null,
 };
 const defaultFilters: SavedTaskPreferences['filters'] = {
   cycleIds: [], search: '', staffIds: [], programIds: [], categories: [], statuses: [],
@@ -89,13 +88,7 @@ describe('useTaskPreferences', () => {
     localStorage.clear();
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     savedPreference.preference = null;
-    savedPreference.error = null;
-    vi.mocked(getPreference).mockImplementation(async () => {
-      const error = savedPreference.error;
-      if (error) throw new Error(error);
-
-      return savedPreference.preference;
-    });
+    vi.mocked(getPreference).mockImplementation(async () => savedPreference.preference);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
   });
 
@@ -147,7 +140,7 @@ describe('useTaskPreferences', () => {
       view: 'table',
     })));
 
-    act(() => result.current.filters.update({ cycleIds: [] }));
+    act(() => result.current.filters.apply({ cycleIds: [] }));
     await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
       filters: { ...defaultFilters, search: 'workshop', cycleIds: [] },
       view: 'table',

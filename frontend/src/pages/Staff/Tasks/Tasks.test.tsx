@@ -156,7 +156,7 @@ describe('Tasks', () => {
     await screen.findByTestId('task-table');
 
     act(() => {
-      pageControls().filters!.update({ staffIds: [coworker.id] });
+      pageControls().filters!.apply({ staffIds: [coworker.id] });
       pageControls().search!.apply('workshop');
     });
     const applied = { staffIds: [coworker.id], search: 'workshop' };

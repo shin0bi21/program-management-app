@@ -76,7 +76,7 @@ describe('useLeadPreferences', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters.programIds).toEqual(['removed-program']);
 
-    act(() => result.current.filters.update({ statuses: ['contacted'] }));
+    act(() => result.current.filters.apply({ statuses: ['contacted'] }));
     rerender({ error: null });
 
     await waitFor(() => expect(result.current.appliedFilters.programIds).toEqual([]));

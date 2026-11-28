@@ -53,7 +53,7 @@ export function useSessionControls({
 }: UseSessionControlsOptions) {
   // Search and filters.
   const layout = useTableLayout({ key: 'session-filters', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'session-filters',
     waiting: role === null || programsLoading || cyclesLoading || sessionTypesLoading,
     fields: {
@@ -85,8 +85,8 @@ export function useSessionControls({
     search,
   };
 
-  const setView = (view: SessionView) => updatePreferences({ view });
-  const setSorting = (sorting: ListSort<SessionSortKey>) => updatePreferences({ sorting });
+  const setView = (view: SessionView) => applyPreferences({ view });
+  const setSorting = (sorting: ListSort<SessionSortKey>) => applyPreferences({ sorting });
 
   return {
     ready,
@@ -96,12 +96,12 @@ export function useSessionControls({
     setView,
     search: {
       appliedValue: search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: { programIds, cycleIds, sessionTypes, statuses },
       definitions: filterCategories,
-      update: updatePreferences,
+      apply: applyPreferences,
     },
     table: {
       sorting,

@@ -10,7 +10,7 @@ export interface PageSearchControls {
 export interface PageFilterControls<Values extends FilterCardValues = FilterCardValues> {
   definitions: (Omit<FilterCardCategory, 'id'> & { id: Extract<keyof NoInfer<Values>, string> })[];
   values: Values;
-  update: (patch: Partial<NoInfer<Values>>) => void;
+  apply: (patch: Partial<NoInfer<Values>>) => void;
 }
 
 interface PageControlGroups<Values extends FilterCardValues> {

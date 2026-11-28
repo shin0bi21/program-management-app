@@ -92,7 +92,7 @@ describe('Leads', () => {
     renderPage();
     await screen.findByRole('row', { name: /Avery Outreach/ });
 
-    act(() => pageControls().filters!.update({ submitterRoles: ['parent'] }));
+    act(() => pageControls().filters!.apply({ submitterRoles: ['parent'] }));
 
     await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),

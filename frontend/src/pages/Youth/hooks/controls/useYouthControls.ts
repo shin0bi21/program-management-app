@@ -46,7 +46,7 @@ export function useYouthControls({
   tableKeys,
 }: UseYouthControlsOptions) {
   const layout = useTableLayout({ key: 'youth-profile-filters', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+  const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'youth-profile-filters',
     waiting: programsLoading || cyclesLoading || schoolsLoading || role === null,
     fields: {
@@ -96,7 +96,7 @@ export function useYouthControls({
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: (search: string) => updatePreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: {
@@ -105,11 +105,11 @@ export function useYouthControls({
         schoolIds: preferences.schoolIds,
       },
       definitions: filterCategories,
-      update: updatePreferences,
+      apply: applyPreferences,
     },
     table: {
       sorting: preferences.sorting,
-      setSorting: (sorting: ListSort<YouthSortKey>) => updatePreferences({ sorting }),
+      setSorting: (sorting: ListSort<YouthSortKey>) => applyPreferences({ sorting }),
       columnWidths: layout.columnWidths,
       setColumnWidths: layout.setColumnWidths,
       hiddenColumns: layout.hiddenColumns,

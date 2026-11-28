@@ -59,7 +59,7 @@ export default function useTaskPreferences(
   const { taskOptions, staff, programs, cycles } = referenceData;
   const options = taskOptions.isLoading || taskOptions.error ? undefined : taskOptions.data;
   const layout = useTableLayout({ key: 'task-preferences', tableKeys });
-  const { preferences, updatePreferences, ready, error } = usePreferences<SavedTaskPreferences>({
+  const { preferences, applyPreferences, ready, error } = usePreferences<SavedTaskPreferences>({
     key: 'task-preferences',
     waiting: taskOptions.isLoading || cycles.isLoading || staff.isLoading || programs.isLoading,
     fields: {
@@ -86,7 +86,7 @@ export default function useTaskPreferences(
 
   // View preference.
   const setView = (view: TasksView) => {
-    updatePreferences({ view });
+    applyPreferences({ view });
   };
 
   // Filter preferences.
@@ -109,11 +109,11 @@ export default function useTaskPreferences(
   const appliedFilters = preferences.filters;
   const { search, ...filterValues } = appliedFilters;
   /**
-   * Updates the supplied filter fields using the latest saved-control values.
-   * @example updateFilters({ cycleIds: [] }) // clears cycle choices and preserves search
+   * Applies the supplied filter fields using the latest saved-control values.
+   * @example applyFilters({ cycleIds: [] }) // clears cycle choices and preserves search
    */
-  const updateFilters = (patch: Partial<TasksFilters>): void => {
-    updatePreferences(current => ({ filters: { ...current.filters, ...patch } }));
+  const applyFilters = (patch: Partial<TasksFilters>): void => {
+    applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
   const dateRange = useMemo(
     () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
@@ -122,7 +122,7 @@ export default function useTaskPreferences(
 
   // Table sorting.
   const setSorting = (sorting: ListSort<TaskSortKey>) => {
-    updatePreferences({ sorting });
+    applyPreferences({ sorting });
   };
 
   return {
@@ -136,13 +136,13 @@ export default function useTaskPreferences(
 
     search: {
       appliedValue: search,
-      apply: (value: string) => updateFilters({ search: value }),
+      apply: (value: string) => applyFilters({ search: value }),
     },
 
     filters: {
       values: filterValues,
       definitions: filterDefinitions,
-      update: updateFilters,
+      apply: applyFilters,
     },
 
     table: {

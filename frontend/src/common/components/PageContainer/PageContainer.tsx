@@ -83,7 +83,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
    * @example applyFilter('statuses', ['active'])
    */
   const applyFilter = (id: string, selected: string[]): void => {
-    filters?.update({ [id]: selected } as Partial<Filters>);
+    filters?.apply({ [id]: selected } as Partial<Filters>);
   };
 
   /**
@@ -96,7 +96,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
     const cleared: FilterCardValues = Object.fromEntries(
       Object.keys(filters.values).map(id => [id, []]),
     );
-    filters.update(cleared as Partial<Filters>);
+    filters.apply(cleared as Partial<Filters>);
   };
 
   return (

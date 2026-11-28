@@ -74,7 +74,7 @@ describe('usePreferences', () => {
     expect(result.current.ready).toBe(true);
     expect(result.current.loadError).toBe('offline');
     expect(put).not.toHaveBeenCalled();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
     expect(result.current.preferences.view).toBe('table');
     expect(put).toHaveBeenCalledWith('task-preferences', expect.objectContaining({ view: 'table' }));
@@ -86,7 +86,7 @@ describe('usePreferences', () => {
     await tick(260);
     expect(result.current.ready).toBe(true);
     expect(put).not.toHaveBeenCalled();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
     expect(put).toHaveBeenCalledTimes(1);
   });
@@ -95,9 +95,9 @@ describe('usePreferences', () => {
     const { result } = setup();
     await tick();
     act(() => {
-      result.current.updatePreferences({ statuses: ['inactive'] });
-      result.current.updatePreferences({ search: 'retained' });
-      result.current.updatePreferences({ view: 'table' });
+      result.current.applyPreferences({ statuses: ['inactive'] });
+      result.current.applyPreferences({ search: 'retained' });
+      result.current.applyPreferences({ view: 'table' });
     });
     await tick(250);
     expect(put).toHaveBeenCalledTimes(1);
@@ -118,8 +118,8 @@ describe('usePreferences', () => {
     await tick();
 
     act(() => {
-      result.current.updatePreferences(current => ({ filters: { ...current.filters, search: 'updated' } }));
-      result.current.updatePreferences(current => ({ filters: { ...current.filters, programIds: [] } }));
+      result.current.applyPreferences(current => ({ filters: { ...current.filters, search: 'updated' } }));
+      result.current.applyPreferences(current => ({ filters: { ...current.filters, programIds: [] } }));
     });
 
     await tick(250);
@@ -133,7 +133,7 @@ describe('usePreferences', () => {
     const { result, rerender } = setup({ available: undefined });
     await tick();
     expect(result.current.preferences.programIds).toEqual(['program-1', 'removed']);
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     rerender({ available: ['program-1'] });
     await tick(260);
     expect(put).toHaveBeenLastCalledWith('task-preferences', { ...initial, view: 'table' });
@@ -143,7 +143,7 @@ describe('usePreferences', () => {
   it('does not restore an old selection after the user clears it during an option outage', async () => {
     const { result, rerender } = setup({ available: undefined });
     await tick();
-    act(() => result.current.updatePreferences({ programIds: [] }));
+    act(() => result.current.applyPreferences({ programIds: [] }));
     rerender({ available: ['program-1'] });
     await tick(260);
     expect(result.current.preferences.programIds).toEqual([]);
@@ -164,9 +164,9 @@ describe('usePreferences', () => {
     put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
-    act(() => result.current.updatePreferences({ statuses: ['active'] }));
+    act(() => result.current.applyPreferences({ statuses: ['active'] }));
     await tick(250);
     expect(put).toHaveBeenCalledTimes(1);
     await act(async () => finish(initial));
@@ -179,9 +179,9 @@ describe('usePreferences', () => {
     put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
-    act(() => result.current.updatePreferences({ statuses: ['active'] }));
+    act(() => result.current.applyPreferences({ statuses: ['active'] }));
     await act(async () => finish(initial));
     await tick(249);
     expect(put).toHaveBeenCalledTimes(1);
@@ -194,15 +194,15 @@ describe('usePreferences', () => {
     put.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));
     const { result } = setup();
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
-    act(() => result.current.updatePreferences({ statuses: ['active'] }));
+    act(() => result.current.applyPreferences({ statuses: ['active'] }));
     await act(async () => fail(new Error('obsolete')));
     expect(result.current.saveError).toBeNull();
     put.mockRejectedValueOnce(new Error('offline'));
     await tick(250);
     expect(result.current.saveError).toBe('offline');
-    act(() => result.current.updatePreferences({ statuses: [] }));
+    act(() => result.current.applyPreferences({ statuses: [] }));
     await tick(250);
     expect(result.current.saveError).toBeNull();
   });
@@ -211,7 +211,7 @@ describe('usePreferences', () => {
     let finish!: (value: unknown) => void;
     get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await act(async () => finish(initial));
     await tick(260);
     expect(result.current.preferences.view).toBe('table');
@@ -220,7 +220,7 @@ describe('usePreferences', () => {
   it('flushes a debounced edit on unmount', async () => {
     const { result, unmount } = setup();
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     unmount();
     expect(put).toHaveBeenCalledWith('task-preferences', { ...initial, view: 'table' });
   });
@@ -229,12 +229,12 @@ describe('usePreferences', () => {
     get.mockImplementation(async key => key === 'task-preferences' ? initial : { ...initial, programIds: [] });
     const { result, rerender } = setup({ key: 'task-preferences' });
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     rerender({ key: 'hours-filters' });
     await tick();
     expect(put).toHaveBeenCalledWith('task-preferences', { ...initial, view: 'table' });
     expect(result.current.preferences).toEqual({ ...initial, programIds: [] });
-    act(() => result.current.updatePreferences({ statuses: ['active'] }));
+    act(() => result.current.applyPreferences({ statuses: ['active'] }));
     await tick(250);
     expect(put).toHaveBeenLastCalledWith('hours-filters', { ...initial, programIds: [], statuses: ['active'] });
   });
@@ -244,13 +244,13 @@ describe('usePreferences', () => {
     put.mockImplementationOnce(() => new Promise((_resolve, reject) => { failPrevious = reject; }));
     const { result, rerender } = setup({ key: 'task-preferences' });
     await tick();
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
 
     rerender({ key: 'hours-filters' });
     await tick();
     put.mockRejectedValueOnce(new Error('Current save failed'));
-    act(() => result.current.updatePreferences({ view: 'table' }));
+    act(() => result.current.applyPreferences({ view: 'table' }));
     await tick(250);
     expect(result.current.saveError).toBe('Current save failed');
 
