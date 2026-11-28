@@ -4,18 +4,29 @@ import type { SessionListFilters, SessionSortKey } from '../../../types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 
+type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
+
 /**
  * Loads complete paginated session rows.
+ * @param queryKey - List-only session query prefix.
+ * @param filters - Applied page filters.
+ * @param sorting - Server-compatible table order.
+ * @param enabled - Whether the query is allowed to run.
  * @example useSessionTableData(['sessions', 'table'], filters, sorting)
  */
-export function useSessionTableData(queryKey: readonly unknown[], {
-  dateRange,
-  programIds = [],
-  cycleIds,
-  sessionTypes = [],
-  statuses = [],
-  search,
-}: SessionListFilters, sorting: ListSort<SessionSortKey>, enabled = true) {
+export function useSessionTableData(
+  queryKey: readonly unknown[],
+  {
+    dateRange,
+    programIds = [],
+    cycleIds,
+    sessionTypes = [],
+    statuses = [],
+    search,
+  }: SessionListFilters,
+  sorting: ListSort<SessionSortKey>,
+  enabled = true,
+): SessionTableData {
   const filters = {
     dateRange,
     programIds,
@@ -24,7 +35,8 @@ export function useSessionTableData(queryKey: readonly unknown[], {
     statuses,
     search,
   };
-  const query = useInfiniteListQuery<Session>({
+
+  return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessions(filters, { signal }, {
@@ -33,34 +45,23 @@ export function useSessionTableData(queryKey: readonly unknown[], {
     errorMessage: 'Could not load sessions',
     enabled,
   });
-
-  return {
-    sessions: query.rows,
-    loading: query.loading,
-    refreshing: query.refreshing,
-    error: query.error,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage: query.loadingNextPage,
-    nextPageError: query.nextPageError,
-    retryNextPage: query.retryNextPage,
-    loadNextPage: query.loadNextPage,
-    retry: query.retry,
-    ...(query.refreshNotice ? { refreshNotice: query.refreshNotice } : {}),
-  };
 }
 
-/**
- * Supplies server-compatible date, time, or label strings for the selected session order.
- * @example getSessionSortValue(session, 'date') // saved date string
- */
-export function getSessionSortValue(session: Session, key: SessionSortKey) {
-  return {
-    program: session.program.toLowerCase(),
-    cycle: session.cycle.toLowerCase(),
-    title: session.title.toLowerCase(),
-    date: session.date,
-    time: session.startTime,
-    type: session.sessionType.toLowerCase(),
-    status: session.state,
-  }[key];
+function getSessionSortValue(session: Session, key: SessionSortKey): string {
+  switch (key) {
+    case 'program':
+      return session.program.toLowerCase();
+    case 'cycle':
+      return session.cycle.toLowerCase();
+    case 'title':
+      return session.title.toLowerCase();
+    case 'date':
+      return session.date;
+    case 'time':
+      return session.startTime;
+    case 'type':
+      return session.sessionType.toLowerCase();
+    case 'status':
+      return session.state;
+  }
 }

@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
@@ -7,19 +7,24 @@ import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 
+interface SessionAttendanceDashboardCardProps {
+  session: Session | null;
+  canWrite: boolean;
+  onManage: (session: Session, roster: SessionRosterMember[]) => void;
+  onMessageChange?: PageMessageChangeHandler;
+}
+
 /**
  * Loads attendance for the selected session and supplies that roster to its Manage action.
  * @param props - Selected session, write access, loaded-roster callback, and page message reporter.
  * @example <SessionAttendanceDashboardCard session={session} canWrite onManage={openAttendance} />
  */
 export default function SessionAttendanceDashboardCard({
-  session, canWrite, onManage, onMessageChange,
-}: {
-  session: Session | null;
-  canWrite: boolean;
-  onManage: (session: Session, roster: SessionRosterMember[]) => void;
-  onMessageChange?: PageMessageChangeHandler;
-}) {
+  session,
+  canWrite,
+  onManage,
+  onMessageChange,
+}: SessionAttendanceDashboardCardProps): ReactElement {
   const query = useSessionRoster(session?.id);
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
   usePageMessageReporter(onMessageChange, query.error ? 'Could not load session attendance.' : null, retryAction);

@@ -1,11 +1,39 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
-import { createSessionAttachment, getSessionRoster, updateSessionAttachment } from '../../../../../sessions.api';
+import { useState, type BaseSyntheticEvent } from 'react';
+import { useForm, type UseFormRegister, type UseFormSetValue } from 'react-hook-form';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { createSessionAttachment, updateSessionAttachment } from '../../../../../sessions.api';
+import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../../../common/hooks/useSubmitStatus';
 import useSubmitLock from '../../../../../../../../common/hooks/useSubmitLock';
 import type { Session } from '../../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment, SessionRosterMember } from '../../../../../types';
+
+interface SessionAttachmentDraft {
+  title: string;
+  file?: FileList;
+  description: string;
+  selectedYouthIds: string[];
+}
+
+interface SessionAttachmentModalOptions {
+  queryKey: readonly unknown[];
+  session: Session;
+  attachment: SessionAttachment | null;
+  onSaved: () => void | Promise<void>;
+}
+
+interface SessionAttachmentModalWorkflow {
+  roster: SessionRosterMember[];
+  rosterQuery: UseQueryResult<SessionRosterMember[]>;
+  selectedYouthIds: string[];
+  register: UseFormRegister<SessionAttachmentDraft>;
+  setValue: UseFormSetValue<SessionAttachmentDraft>;
+  submitStatus: SubmitStatus;
+  statusMessage: string;
+  submissionComplete: boolean;
+  toggleYouth: (youthId: string) => void;
+  submit: (event?: BaseSyntheticEvent) => Promise<void>;
+}
 
 /**
  * Owns attachment upload or metadata-edit drafts and prevents duplicate pending saves.
@@ -13,18 +41,13 @@ import type { SessionAttachment, SessionRosterMember } from '../../../../../type
  * @param options - Current saved session and attachment, roster query scope, and save refresh action.
  * @example useSessionAttachmentModal({ queryKey: ['sessions'], session, attachment, onSaved })
  */
-export function useSessionAttachmentModal({ queryKey, session, attachment, onSaved }: {
-  queryKey: readonly unknown[];
-  session: Session;
-  attachment: SessionAttachment | null;
-  onSaved: () => void | Promise<void>;
-}) {
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<{
-    title: string;
-    file?: FileList;
-    description: string;
-    selectedYouthIds: string[];
-  }>({
+export function useSessionAttachmentModal({
+  queryKey,
+  session,
+  attachment,
+  onSaved,
+}: SessionAttachmentModalOptions): SessionAttachmentModalWorkflow {
+  const { register, watch, getValues, setValue, handleSubmit } = useForm<SessionAttachmentDraft>({
     defaultValues: {
       title: attachment?.title ?? '',
       description: attachment?.description ?? '',
@@ -35,10 +58,7 @@ export function useSessionAttachmentModal({ queryKey, session, attachment, onSav
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const [statusMessage, setStatusMessage] = useState('');
   const { tryLock, unlock } = useSubmitLock();
-  const rosterQuery = useQuery<SessionRosterMember[]>({
-    queryKey: [...queryKey, session.id, 'roster'],
-    queryFn: ({ signal }) => getSessionRoster(session.id, { signal }),
-  });
+  const rosterQuery = useSessionRoster(session.id, queryKey);
 
   const toggleYouth = (youthId: string) => {
     const ids = getValues('selectedYouthIds');

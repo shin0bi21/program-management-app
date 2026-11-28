@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { SessionNote } from '../../types';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
@@ -22,7 +23,7 @@ export default function SessionNoteRow<TNote extends SessionNote>({
   onDelete,
   deleteActionLabel,
   deleteActionIcon,
-}: SessionNoteRowProps<TNote>) {
+}: SessionNoteRowProps<TNote>): ReactElement {
   return (
     <NoteRow
       ariaLabel="session note"

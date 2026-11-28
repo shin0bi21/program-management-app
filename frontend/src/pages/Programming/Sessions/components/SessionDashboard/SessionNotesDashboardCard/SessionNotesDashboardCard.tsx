@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
@@ -10,29 +11,58 @@ import SessionNoteRow from '../../SessionNoteRow/SessionNoteRow';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { useSessionNotes } from './hooks/useSessionNotes';
+import { deleteSessionNote, getSessionNotes } from '../../../sessions.api';
+import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 import './SessionNotesDashboardCard.css';
+
+interface SessionNotesDashboardCardProps {
+  queryKey: readonly unknown[];
+  session: Session | null;
+  canWrite: boolean;
+  onMessageChange?: PageMessageChangeHandler;
+}
 
 export default function SessionNotesDashboardCard({
   queryKey,
   session,
   canWrite,
   onMessageChange,
-}: {
-  queryKey: readonly unknown[];
-  session: Session | null;
-  canWrite: boolean;
-  onMessageChange?: PageMessageChangeHandler;
-}) {
-  const workflow = useSessionNotes({ queryKey, session, onMessageChange });
-  const { query, noteTarget, editNote, detailNote, confirmAction, loadNotes, openAdd, openEdit, closeEditor, setDetailNote, requestDelete, setConfirmAction } = workflow;
+}: SessionNotesDashboardCardProps): ReactElement {
+  const {
+    query,
+    editorTarget,
+    editItem,
+    detailItem,
+    confirmAction,
+    reload,
+    openAdd,
+    openEdit,
+    closeEditor,
+    setDetailItem,
+    requestDelete,
+    closeConfirmation,
+  } = useSessionDashboardItems({
+    queryKey,
+    resourceKey: 'notes',
+    session,
+    load: getSessionNotes,
+    loadErrorMessage: 'Could not load session notes.',
+    deleteItem: deleteSessionNote,
+    deleteConfirmation: () => ({
+      title: 'Delete Note',
+      message: 'Delete this session note? This cannot be undone.',
+      successMessage: 'Session note successfully deleted.',
+    }),
+    onMessageChange,
+  });
+
   const notes = query.data ?? [];
-  const detailNoteIndex = detailNote
-    ? notes.findIndex(note => note.id === detailNote.id)
+  const detailNoteIndex = detailItem
+    ? notes.findIndex(note => note.id === detailItem.id)
     : -1;
   const showDetailNavigation = notes.length > 1 && detailNoteIndex >= 0;
-  const showPreviousNote = () => setDetailNote(notes[detailNoteIndex - 1] ?? detailNote);
-  const showNextNote = () => setDetailNote(notes[detailNoteIndex + 1] ?? detailNote);
+  const showPreviousNote = () => setDetailItem(notes[detailNoteIndex - 1] ?? detailItem);
+  const showNextNote = () => setDetailItem(notes[detailNoteIndex + 1] ?? detailItem);
 
   return <>
     <DashboardCard
@@ -47,15 +77,15 @@ export default function SessionNotesDashboardCard({
           key={note.id}
           note={note}
           date={note.createdAt}
-          onView={setDetailNote}
+          onView={setDetailItem}
           onEdit={canWrite ? openEdit : undefined}
           onDelete={canWrite ? requestDelete : undefined}
         />)}</div> : <p className="dashboard-card__empty">No notes.</p> : undefined}
     </DashboardCard>
-    <SessionNoteModal session={noteTarget} note={editNote} onClose={closeEditor} onSaved={loadNotes} />
+    <SessionNoteModal session={editorTarget} note={editItem} onClose={closeEditor} onSaved={reload} />
     <Modal
-      isOpen={detailNote !== null}
-      onClose={() => setDetailNote(null)}
+      isOpen={detailItem !== null}
+      onClose={() => setDetailItem(null)}
       title="Session Note"
       footer={<>
         {showDetailNavigation && (
@@ -83,11 +113,11 @@ export default function SessionNotesDashboardCard({
             </Button>
           </div>
         )}
-        <Button variant="secondary" onClick={() => setDetailNote(null)}>Close</Button>
+        <Button variant="secondary" onClick={() => setDetailItem(null)}>Close</Button>
       </>}
     >
-      {detailNote && <SessionNoteDetails note={detailNote} />}
+      {detailItem && <SessionNoteDetails note={detailItem} />}
     </Modal>
-    <ConfirmModal action={confirmAction} onClose={() => setConfirmAction(null)} />
+    <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
   </>;
 }

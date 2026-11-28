@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { SessionNoteCategory } from '../../types';
 import NoteModal from '../../../../../common/features/Notes/NoteModal/NoteModal';
 import { sessionNoteCategoryOptions } from '../../utils/sessionNoteCategories';
@@ -10,12 +11,16 @@ type SessionNoteModalProps = Omit<UseSessionNoteModalOptions, 'session'> & {
   onClose: () => void;
 };
 
+interface SessionNoteFormProps extends UseSessionNoteModalOptions {
+  onClose: () => void;
+}
+
 /**
  * Mounts a note editor while its supplied session target is open.
  * @param props - Saved note/session, optional youth context, and completion actions.
  * @example <SessionNoteModal session={session} note={note} onClose={close} onSaved={refresh} />
  */
-export default function SessionNoteModal({ session, ...props }: SessionNoteModalProps) {
+export default function SessionNoteModal({ session, ...props }: SessionNoteModalProps): ReactElement | null {
   if (!session) return null;
 
   const targetKey = `${session.id}:${props.note?.id ?? 'new'}:${props.youthId ?? ''}`;
@@ -34,7 +39,7 @@ function SessionNoteForm({
   hideYouthSelection = false,
   onClose,
   onSaved,
-}: UseSessionNoteModalOptions & { onClose: () => void }) {
+}: SessionNoteFormProps): ReactElement {
   const workflow = useSessionNoteModal({
     session,
     note,

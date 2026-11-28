@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { SessionNote } from '../../types';
 import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';
 import { getSessionNoteCategoryLabel } from '../../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 
+interface SessionNoteDetailsProps {
+  note: SessionNote;
+  context?: ReactNode;
+}
+
 export default function SessionNoteDetails({
   note,
   context,
-}: {
-  note: SessionNote;
-  context?: ReactNode;
-}) {
+}: SessionNoteDetailsProps): ReactElement {
   return (
     <NoteDetails
       categoryLabel={<NoteCategoryLabel category={note.category} label={getSessionNoteCategoryLabel(note.category)} />}

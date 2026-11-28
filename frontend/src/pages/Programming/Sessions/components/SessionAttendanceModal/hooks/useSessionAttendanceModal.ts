@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
@@ -18,10 +18,36 @@ import { getErrorMessage } from '../../../../../../http/errors';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
 
+interface SessionAttendanceDraft {
+  selectedYouthIds: string[];
+  selections: Record<string, AttendanceStatus | ''>;
+}
+
 interface UseSessionAttendanceModalOptions {
   session: Session;
   roster: SessionRosterMember[];
   onSaved: (result: SessionAttendanceResult) => void | Promise<void>;
+}
+
+interface SessionAttendanceModalWorkflow {
+  roster: SessionRosterMember[];
+  selectedYouthIds: string[];
+  hasAttendanceChanges: boolean;
+  selections: Record<string, AttendanceStatus | ''>;
+  youth: AttendanceYouth[];
+  isOpenRoster: boolean;
+  attendanceLoading: boolean;
+  attendanceUnavailable: boolean;
+  controlsDisabled: boolean;
+  submitDisabled: boolean;
+  youthUnavailable: boolean;
+  youthError: string | null;
+  submitStatus: SubmitStatus;
+  statusMessage: string | undefined;
+  submissionComplete: boolean;
+  toggleOpenAttendee: (youthId: string) => void;
+  updateAttendanceStatus: (youthId: string, status: AttendanceStatus | '') => void;
+  submit: (event?: BaseSyntheticEvent) => Promise<void>;
 }
 
 /**
@@ -36,9 +62,9 @@ export default function useSessionAttendanceModal({
   session,
   roster,
   onSaved,
-}: UseSessionAttendanceModalOptions) {
+}: UseSessionAttendanceModalOptions): SessionAttendanceModalWorkflow {
   const { tryLock, unlock } = useSubmitLock();
-  const { watch, getValues, setValue, handleSubmit } = useForm<{ selectedYouthIds: string[]; selections: Record<string, AttendanceStatus | ''> }>({
+  const { watch, getValues, setValue, handleSubmit } = useForm<SessionAttendanceDraft>({
     defaultValues: {
       selectedYouthIds: roster.map(member => member.youthId),
       selections: Object.fromEntries(roster.map(member => [member.youthId, member.status ?? ''])),

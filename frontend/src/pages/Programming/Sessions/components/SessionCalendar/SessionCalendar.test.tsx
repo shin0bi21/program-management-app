@@ -34,24 +34,31 @@ const period = buildDayPeriod('2026-08-10');
  * Mounts the session calendar with domain filters and optional write actions.
  * @example renderCalendar({ programIds: ['program-1'] }, false) // read-only filtered calendar
  */
-function renderCalendar(filters: SessionListFilters = {}, editable = true) {
-  const callbacks = {
-    onSessionSelect: vi.fn(), onSessionEdit: vi.fn(), onSessionDelete: vi.fn(),
-    onAddSession: vi.fn(), onProgramSelect: vi.fn(),
+function renderCalendar(filters: SessionListFilters = {}, canWrite = true) {
+  const actions = {
+    isSessionPending: vi.fn(() => false),
+    add: vi.fn(),
+    edit: vi.fn(),
+    delete: vi.fn(),
+    move: vi.fn().mockResolvedValue(null),
+  };
+  const selection = {
+    selectedProgramId: programs[0].id,
+    selectedSessionId: session.id,
+    selectProgram: vi.fn(),
+    selectSession: vi.fn(),
+    syncSelectedSession: vi.fn(),
   };
   const calendarCacheRef = { current: { upsert: vi.fn(), remove: vi.fn() } as SessionCalendarCache };
   const rendered = render(<SessionCalendar
     calendarCacheRef={calendarCacheRef}
     filters={filters}
     programs={programs}
-    selectedSessionId={session.id}
-    selectedProgramId={programs[0].id}
-    {...callbacks}
-    onAddSession={editable ? callbacks.onAddSession : undefined}
-    onSessionEdit={editable ? callbacks.onSessionEdit : undefined}
-    onSessionDelete={editable ? callbacks.onSessionDelete : undefined}
+    canWrite={canWrite}
+    actions={actions}
+    selection={selection}
   />);
-  return { ...rendered, ...callbacks, calendarCacheRef };
+  return { ...rendered, actions, selection, calendarCacheRef };
 }
 
 /**
@@ -101,25 +108,25 @@ describe('SessionCalendar', () => {
 
     expect(calendar.rows).toEqual([programs[0]]);
     calendar.onCellActivate!({ row: programs[0], rowIndex: 0, period, items: [] });
-    expect(rendered.onAddSession).toHaveBeenCalledWith(programs[0], period.key);
+    expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
     calendar.onRowSelect!(programs[0]);
     calendar.onItemActivate!({ row: programs[0], data: session, range: calendar.getItemRange(session) });
     item.props.onEdit!();
     item.props.onDelete!();
 
-    expect(rendered.onProgramSelect).toHaveBeenCalledWith(programs[0]);
-    expect(rendered.onSessionSelect).toHaveBeenCalledWith(session);
-    expect(rendered.onSessionEdit).toHaveBeenCalledWith(session);
-    expect(rendered.onSessionDelete).toHaveBeenCalledWith(session);
+    expect(rendered.selection.selectProgram).toHaveBeenCalledWith(programs[0]);
+    expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
+    expect(rendered.actions.edit).toHaveBeenCalledWith(session);
+    expect(rendered.actions.delete).toHaveBeenCalledWith(session);
     expect(calendar.getItemCapabilities!({ row: programs[0], data: session, range: calendar.getItemRange(session) }))
       .toEqual({ draggable: false, resizable: false });
-    expect(calendar.onItemMove).toBeUndefined();
   });
 
   it('omits write actions for a read-only consumer', () => {
     renderCalendar({}, false);
     const item = buildSessionItem();
     expect(calendarState.props!.onCellActivate).toBeUndefined();
+    expect(calendarState.props!.onItemMove).toBeUndefined();
     expect(item.props.onEdit).toBeUndefined();
     expect(item.props.onDelete).toBeUndefined();
   });
@@ -127,12 +134,10 @@ describe('SessionCalendar', () => {
   it('allows eligible sessions to move only within the same program', async () => {
     const future = makeProgramSession({ movable: true, date: '2099-08-10', startTime: '17:00', endTime: '19:00' });
     const updated = { ...future, date: '2099-08-11' };
-    const calendarCacheRef = { current: { upsert: vi.fn(), remove: vi.fn() } as SessionCalendarCache };
-    const move = vi.fn().mockResolvedValue(updated);
     api.getSessions.mockResolvedValue([future]);
     const day = buildDayPeriod('2099-08-10');
-    render(<SessionCalendar calendarCacheRef={calendarCacheRef} filters={{}} programs={programs}
-      selectedSessionId={future.id} onSessionSelect={vi.fn()} onSessionMove={move} />);
+    const rendered = renderCalendar({});
+    rendered.actions.move.mockResolvedValue(updated);
     act(() => calendarState.props!.onInitialPeriods!([day]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([future]));
     const calendar = calendarState.props!;
@@ -145,7 +150,7 @@ describe('SessionCalendar', () => {
     expect(calendar.canItemMove!(drop)).toBe(true);
     expect(calendar.canItemMove!({ ...drop, destinationRow: programs[1] })).toBe(false);
     await act(async () => { await calendar.onItemMove!(drop); });
-    expect(move).toHaveBeenCalledWith(future, '2099-08-11');
+    expect(rendered.actions.move).toHaveBeenCalledWith(future, '2099-08-11');
   });
 
   it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {
