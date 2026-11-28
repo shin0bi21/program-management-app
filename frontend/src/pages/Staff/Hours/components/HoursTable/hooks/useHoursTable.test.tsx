@@ -11,12 +11,10 @@ const writable = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
 };
 const row = makeHoursItem({ id: 'entry-1', taskId: 'task-1', taskTitle: 'Prepare workshop' });
-const defaultActions: HoursActions = {
+const defaultActions: Pick<HoursActions, 'isItemPending' | 'edit' | 'delete'> = {
   isItemPending: () => false,
-  add: vi.fn(),
   edit: vi.fn(),
-  move: vi.fn().mockResolvedValue(undefined),
-  requestDelete: vi.fn(),
+  delete: vi.fn(),
 };
 
 function renderCell(column: ColumnDef<Hours>, item: Hours) {
@@ -41,7 +39,7 @@ describe('useHoursTable', () => {
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
       staff: [writable],
-      actions: { ...defaultActions, edit: onEdit, requestDelete: onDelete },
+      actions: { ...defaultActions, edit: onEdit, delete: onDelete },
     }));
     const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);

@@ -1,4 +1,7 @@
 
+import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
+import type { HoursFormTarget, UseHoursModalOptions } from './components/HoursModal/hooks/useHoursModal';
+
 export const HOURS_CATEGORIES = [
   'program_delivery',
   'planning_prep',
@@ -46,13 +49,23 @@ export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
-export type HoursActions = {
+export interface HoursActions {
   isItemPending: (itemId: Hours['id']) => boolean;
-  add: (context: AddHoursFormContext) => void;
+  add: (context: Partial<AddHoursFormContext>) => void;
   edit: (item: Hours) => void;
   move: (item: Hours, date: Hours['date']) => Promise<void>;
-  requestDelete: (item: Hours) => void;
-};
+  delete: (item: Hours) => void;
+  modal: {
+    target: HoursFormTarget | null;
+    close: () => void;
+    save: UseHoursModalOptions['onSave'];
+  };
+  confirmation: {
+    action: ConfirmAction | null;
+    close: () => void;
+  };
+  moveError: string | null;
+}
 
 export interface HoursFilters {
   staffIds: Hours['staffId'][];
