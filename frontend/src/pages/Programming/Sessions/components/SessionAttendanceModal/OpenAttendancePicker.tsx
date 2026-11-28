@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import type { AttendanceYouth } from '../../sessions.api';
 
@@ -24,7 +25,7 @@ export default function OpenAttendancePicker({
   unavailable,
   disabled,
   onToggle,
-}: OpenAttendancePickerProps) {
+}: OpenAttendancePickerProps): ReactElement | null {
   if (loading) return <p className="page-empty">Loading youth…</p>;
   if (unavailable) return null;
   if (youth.length === 0) return <p className="page-empty">No youth profiles available.</p>;

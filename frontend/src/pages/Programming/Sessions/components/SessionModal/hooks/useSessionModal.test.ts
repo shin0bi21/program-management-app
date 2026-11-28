@@ -21,7 +21,7 @@ describe('single session creation', () => {
 
   it('does not create a session without a selected program', async () => {
     const onSaved = vi.fn();
-    const { result } = renderHook(() => useSessionModal({ programs: [], onSave, onSaved }));
+    const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: {} }, programs: [], onSave, onSaved }));
     act(() => {
       result.current.setValue('title', 'Workshop');
       result.current.setValue('sessionType', 'Regular');
@@ -36,7 +36,7 @@ describe('single session creation', () => {
   it('preserves the edited draft when incoming context refreshes', async () => {
     const onSaved = vi.fn();
     const { result, rerender } = renderHook(
-      ({ programId, date }) => useSessionModal({ programs, programId, date, onSave, onSaved }),
+      ({ programId, date }) => useSessionModal({ target: { mode: 'add', context: { programId, date } }, programs, onSave, onSaved }),
       { initialProps: { programId: 'p1', date: '2026-11-04' } },
     );
     act(() => {
@@ -59,7 +59,7 @@ describe('single session creation', () => {
 
   it('uses program times and preserves a supplied calendar date when changing programs', async () => {
     const onSaved = vi.fn();
-    const { result } = renderHook(() => useSessionModal({ programs, programId: 'p1', date: '2026-11-04', onSave, onSaved }));
+    const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1', date: '2026-11-04' } }, programs, onSave, onSaved }));
     expect(result.current.draft).toMatchObject({ date: '2026-11-04', startTime: '17:30', endTime: '19:30' });
     act(() => result.current.selectProgram('p2'));
     expect(result.current.draft).toMatchObject({ date: '2026-11-04', startTime: '16:00', endTime: '18:00' });
@@ -78,7 +78,7 @@ describe('single session creation', () => {
 
   it('shows cycle resolution errors from the server without retrying another assignment', async () => {
     onSave.mockRejectedValueOnce(new Error('No assigned cycle covers this session date.'));
-    const { result } = renderHook(() => useSessionModal({ programs, programId: 'p1', onSave, onSaved: vi.fn() }));
+    const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1' } }, programs, onSave, onSaved: vi.fn() }));
     act(() => { result.current.setValue('title', 'Art'); result.current.setValue('sessionType', 'Regular'); });
     await act(() => result.current.submit());
     expect(result.current.status).toBe('error');
@@ -89,7 +89,7 @@ describe('single session creation', () => {
   it('locks duplicate submissions, retains success if refresh fails, and permits retry after API failure', async () => {
     onSave.mockRejectedValueOnce(new Error('Try again')).mockResolvedValueOnce(makeProgramSession());
     const onSaved = vi.fn().mockRejectedValue(new Error('Refresh failed'));
-    const { result } = renderHook(() => useSessionModal({ programs, programId: 'p1', onSave, onSaved }));
+    const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1' } }, programs, onSave, onSaved }));
     act(() => { result.current.setValue('title', 'Art'); result.current.setValue('sessionType', 'Regular'); });
     await act(() => result.current.submit());
     expect(result.current.status).toBe('error');

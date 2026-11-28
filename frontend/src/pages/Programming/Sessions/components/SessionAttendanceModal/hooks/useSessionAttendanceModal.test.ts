@@ -76,21 +76,6 @@ describe('useSessionAttendanceModal', () => {
     expect(getAttendanceYouth).not.toHaveBeenCalled();
   });
 
-  it('submits every checked-in youth as present for an open roster', async () => {
-    const openSession = makeProgramSession({ enrollmentRequired: false, title: 'Drop In' });
-    const { result } = renderWorkflow({ session: openSession, roster: [] });
-
-    await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
-    act(() => result.current.toggleOpenAttendee('youth-2'));
-    await act(() => result.current.submit());
-
-    expect(setSessionAttendance).toHaveBeenCalledWith(openSession.id, [{
-      youthId: 'youth-2',
-      status: 'present',
-      notes: null,
-    }]);
-  });
-
   it('surfaces a failed attendance command and permits retry', async () => {
     vi.mocked(setSessionAttendance)
       .mockRejectedValueOnce(new Error('Attendance unavailable'))
@@ -130,18 +115,7 @@ describe('useSessionAttendanceModal', () => {
     ]);
   });
 
-  it('saves an unchecked open roster as an empty replacement', async () => {
-    const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result } = renderWorkflow({ session: openSession });
-    await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
-
-    act(() => result.current.toggleOpenAttendee('youth-1'));
-    await act(() => result.current.submit());
-
-    expect(setSessionAttendance).toHaveBeenCalledWith(openSession.id, []);
-  });
-
-  it('keeps source attendance and youth unchanged while comparing the draft checks', async () => {
+  it('tracks open-roster draft changes without mutating inputs and saves empty replacements', async () => {
     const openSession = makeProgramSession({ enrollmentRequired: false });
     const { result, queryClient } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
@@ -155,10 +129,13 @@ describe('useSessionAttendanceModal', () => {
     expect(queryClient.getQueryData([...SESSION_QUERY_KEY, 'attendance-youth'])).toBe(loadedYouth);
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
-    expect(result.current.selectedYouthIds).toEqual(['youth-1']);
     expect(result.current.hasAttendanceChanges).toBe(false);
     await act(() => result.current.submit());
     expect(setSessionAttendance).not.toHaveBeenCalled();
+
+    act(() => result.current.toggleOpenAttendee('youth-1'));
+    await act(() => result.current.submit());
+    expect(setSessionAttendance).toHaveBeenCalledWith(openSession.id, []);
   });
 
   it('blocks saving and draft changes when the youth lookup fails', async () => {

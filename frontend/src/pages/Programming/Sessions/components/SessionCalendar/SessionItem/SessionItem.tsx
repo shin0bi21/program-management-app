@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
@@ -8,6 +9,14 @@ import { formatSessionTime } from '../../../utils/sessionSchedule';
 import './SessionItem.css';
 
 const statusLabels = { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' } as const;
+
+interface SessionItemProps<TRow, TItemData> {
+  calendar?: ItemCalendarProps<TRow, TItemData>;
+  session: Session;
+  selected?: boolean;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}
 
 /**
  * Displays a session title with type/status badges in details and a full schedule in its accessible name.
@@ -21,13 +30,7 @@ export default function SessionItem<TRow, TItemData>({
   selected = false,
   onEdit,
   onDelete,
-}: {
-  calendar?: ItemCalendarProps<TRow, TItemData>;
-  session: Session;
-  selected?: boolean;
-  onEdit?: () => void;
-  onDelete?: () => void;
-}) {
+}: SessionItemProps<TRow, TItemData>): ReactElement {
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);

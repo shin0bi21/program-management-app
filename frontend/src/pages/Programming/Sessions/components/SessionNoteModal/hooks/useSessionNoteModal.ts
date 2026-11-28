@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
+import { useState, type BaseSyntheticEvent } from 'react';
+import { useForm, type UseFormRegisterReturn, type UseFormSetValue } from 'react-hook-form';
 
 import {
   createSessionNote,
-  getSessionRoster,
   updateSessionNote,
 } from '../../../sessions.api';
+import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type {
@@ -31,6 +30,21 @@ export interface UseSessionNoteModalOptions {
   onSaved: () => void | Promise<void>;
 }
 
+interface SessionNoteModalWorkflow {
+  draft: SessionNoteDraft;
+  roster: SessionRosterMember[];
+  rosterLoading: boolean;
+  rosterError: string | undefined;
+  submitStatus: SubmitStatus;
+  statusMessage: string | undefined;
+  submissionComplete: boolean;
+  updateCategory: (category: SessionNoteCategory) => void;
+  detailsField: UseFormRegisterReturn<'details'>;
+  setValue: UseFormSetValue<SessionNoteDraft>;
+  toggleYouth: (youthId: string) => void;
+  submit: (event?: BaseSyntheticEvent) => Promise<void>;
+}
+
 /**
  * Owns one mounted note draft from supplied values and loads optional youth choices.
  * @param options - Saved session/note, optional youth context, and completion action.
@@ -42,7 +56,7 @@ export default function useSessionNoteModal({
   youthId,
   hideYouthSelection = false,
   onSaved,
-}: UseSessionNoteModalOptions) {
+}: UseSessionNoteModalOptions): SessionNoteModalWorkflow {
   const { register, watch, getValues, setValue, handleSubmit } = useForm<SessionNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
@@ -54,11 +68,7 @@ export default function useSessionNoteModal({
   const submitLock = useSubmitLock();
 
   // Youth links are optional, so roster loading does not block note submission.
-  const rosterQuery = useQuery<SessionRosterMember[]>({
-    queryKey: ['sessions', session.id, 'roster'],
-    queryFn: ({ signal }) => getSessionRoster(session.id, { signal }),
-    enabled: !hideYouthSelection,
-  });
+  const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
 
   const updateCategory = (category: SessionNoteCategory) => {
     setValue('category', category);

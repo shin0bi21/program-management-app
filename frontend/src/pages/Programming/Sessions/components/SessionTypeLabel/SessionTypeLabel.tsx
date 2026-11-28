@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import Label from '../../../../../common/components/Label/Label';
 import './SessionTypeLabel.css';
 
@@ -14,7 +15,7 @@ const modifiersByName: Record<string, string> = {
 export default function SessionTypeLabel({
   name,
   appearance = 'table',
-}: SessionTypeLabelProps) {
+}: SessionTypeLabelProps): ReactElement {
   const modifier = modifiersByName[name] ?? 'regular';
 
   return (

@@ -6,13 +6,14 @@ import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatu
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { setSession } from '../../../sessions.api';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { SessionModalState } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';
 
+export type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
+
 export interface SessionModalOptions {
+  target: ActiveSessionModalTarget;
   programs: Program[];
-  session?: Session;
-  programId?: string;
-  date?: string;
   pending?: boolean;
   onSave: typeof setSession;
   onSaved: (session: Session) => void | Promise<void>;
@@ -32,20 +33,21 @@ interface SessionModalWorkflow {
 
 /**
  * Initializes one session draft from a saved session or the selected program's defaults.
- * @param options - Page-owned programs, optional edit session/calendar context, and save callbacks.
- * @example useSessionModal({ programs, session, onSave, onSaved }) // edits the supplied session without another read
+ * @param options - Page-owned programs, active add/edit modal target, and save callbacks.
+ * @example useSessionModal({ target: { mode: 'edit', session }, programs, onSave, onSaved })
  */
 export default function useSessionModal({
+  target,
   programs,
-  session,
-  programId,
-  date,
   pending = false,
   onSave,
   onSaved,
 }: SessionModalOptions): SessionModalWorkflow {
+  const session = target.mode === 'edit' ? target.session : undefined;
+  const contextDate = target.mode === 'add' ? target.context.date : undefined;
+
   const { register, watch, setValue, handleSubmit } = useForm({
-    defaultValues: createSessionDraft({ programs, session, programId, date }),
+    defaultValues: createSessionDraft(target, programs),
   });
   const draft = watch();
   const program = programs.find(candidate => candidate.id === draft.programId);
@@ -59,7 +61,7 @@ export default function useSessionModal({
     if (!nextProgram) return;
 
     setValue('programId', id);
-    setValue('date', date ?? nextSessionDate(nextProgram));
+    setValue('date', contextDate ?? nextSessionDate(nextProgram));
     setValue('startTime', nextProgram.defaultStartTime);
     setValue('endTime', nextProgram.defaultEndTime);
   };
@@ -121,17 +123,17 @@ export default function useSessionModal({
 
 /**
  * Builds the initial form values from a saved session or calendar and program defaults.
- * @param options - Available programs and the context that opened the editor.
- * @example createSessionDraft({ programs, session }) // pre-fills the saved session
+ * @param target - Active add/edit modal target.
+ * @param programs - Available programs supplying default schedule times.
+ * @example createSessionDraft({ mode: 'edit', session }, programs)
  */
-function createSessionDraft({
-  programs,
-  session,
-  programId,
-  date,
-}: Pick<SessionModalOptions, 'programs' | 'session' | 'programId' | 'date'>) {
+function createSessionDraft(target: ActiveSessionModalTarget, programs: Program[]) {
+  const session = target.mode === 'edit' ? target.session : undefined;
+  const programId = target.mode === 'add' ? target.context.programId : undefined;
+  const date = target.mode === 'add' ? target.context.date : undefined;
   const program = programs.find(candidate => candidate.id === (session?.programId ?? programId));
   const sessionType: Session['sessionType'] | '' = session?.sessionType ?? '';
+
   return {
     programId: session?.programId ?? programId ?? '',
     sessionType,

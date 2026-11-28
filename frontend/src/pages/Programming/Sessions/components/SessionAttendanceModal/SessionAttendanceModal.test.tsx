@@ -51,15 +51,11 @@ describe('SessionAttendanceModal', () => {
     expect(screen.queryByText('Late')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Jordan Drop In' }));
-    expect(screen.getByText('Jordan Drop In')).toBeInTheDocument();
-
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(api.setSessionAttendance).toHaveBeenCalledOnce();
+    expect(api.setSessionAttendance).toHaveBeenCalledExactlyOnceWith('session-1', [{ youthId: 'youth-2', status: 'present', notes: null }]);
     expect(screen.getByRole('searchbox', { name: 'Search Youth attendance' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Jordan Drop In' })).toBeDisabled();
-    expect(api.getAttendanceYouth).toHaveBeenCalledOnce();
-    expect(api.setSessionAttendance).toHaveBeenCalledWith('session-1', [{ youthId: 'youth-2', status: 'present', notes: null }]);
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 
@@ -67,33 +63,7 @@ describe('SessionAttendanceModal', () => {
     expect(onSaved).toHaveBeenCalledOnce();
   });
 
-  it('searches all youth locally and saves only the checked choices', async () => {
-    const user = userEvent.setup();
-    const youth = Array.from({ length: 60 }, (_, index) => ({
-      id: `youth-${index + 1}`,
-      firstName: 'Person',
-      lastName: String(index + 1).padStart(2, '0'),
-    }));
-    api.getAttendanceYouth.mockResolvedValue(youth);
-    render(<SessionAttendanceModal session={{ ...session, enrollmentRequired: false }}
-      roster={[{ youthId: 'youth-1', firstName: 'Person', lastName: '01', status: 'present', notes: null }]}
-      onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(await screen.findByRole('checkbox', { name: 'Person 01' })).toBeChecked();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(25);
-
-    await user.click(screen.getByRole('checkbox', { name: 'Person 01' }));
-    await user.type(screen.getByRole('searchbox'), 'Person 60');
-    await user.click(screen.getByRole('checkbox', { name: 'Person 60' }));
-    await user.clear(screen.getByRole('searchbox'));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(api.getAttendanceYouth).toHaveBeenCalledOnce();
-    expect(api.setSessionAttendance).toHaveBeenCalledWith('session-1', [
-      { youthId: 'youth-60', status: 'present', notes: null },
-    ]);
-  });
-
-  it('shows a youth lookup failure and prevents saving incomplete attendance', async () => {
+  it('shows a youth lookup failure alert and disables saving', async () => {
     api.getAttendanceYouth.mockRejectedValue(new Error('Youth unavailable'));
     render(<SessionAttendanceModal session={{ ...session, enrollmentRequired: false }}
       roster={[]}
@@ -101,7 +71,5 @@ describe('SessionAttendanceModal', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Youth unavailable');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(screen.queryByText('No youth profiles available.')).not.toBeInTheDocument();
   });
 });

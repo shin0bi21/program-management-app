@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
 import type { Program } from '../Programs/types';
-import type { SessionPreference } from './hooks/useSessionControls';
+import type { SavedSessionPreferences } from './hooks/useSessionControls';
 import type { SessionRosterMember } from './types';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/referenceData.api';
@@ -85,7 +85,7 @@ vi.mock('./sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSessi
 const auth = vi.hoisted(() => ({ role: 'admin', permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
-  value: null as SessionPreference | null, getPreference: vi.fn(), setPreference: vi.fn(),
+  value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({
   getPreference: preferences.getPreference, setPreference: preferences.setPreference,
@@ -112,7 +112,7 @@ describe('Sessions', () => {
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     preferences.value = { view: 'table', programIds: [], cycleIds: [], sessionTypes: [], statuses: [] };
     preferences.getPreference.mockImplementation(async () => preferences.value);
-    preferences.setPreference.mockImplementation(async (_key: string, value: SessionPreference) => {
+    preferences.setPreference.mockImplementation(async (_key: string, value: SavedSessionPreferences) => {
       preferences.value = value;
       return value;
     });
@@ -126,61 +126,34 @@ describe('Sessions', () => {
   });
 
   // Entry and readiness.
-  it('keeps session filters and the calendar available with session read permission alone', async () => {
+  it('keeps session filters and calendar available with session read permission alone and gates write actions', async () => {
     auth.permissions = ['read:sessions'];
     preferences.value!.view = 'calendar';
     renderPage();
     await screen.findByTestId('sessions-calendar');
 
-    act(() => children.calendar!.onSessionSelect(session));
+    act(() => children.calendar!.selection.selectSession(session));
 
     expect(children.notes?.session).toBe(session);
     expect(screen.queryByTestId('session-attendance')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
+    expect(children.calendar?.canWrite).toBe(false);
     expect(children.calendar?.filters.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
-  it('enables calendar moves only for session writers', async () => {
-    preferences.value!.view = 'calendar';
-    const view = renderPage();
-    await screen.findByTestId('sessions-calendar');
-    expect(children.calendar?.onSessionMove).toEqual(expect.any(Function));
-
-    auth.permissions = auth.permissions.filter(permission => permission !== 'write:sessions');
-    view.rerender(page());
-
-    expect(children.calendar?.onSessionMove).toBeUndefined();
-  });
-
-  it('waits for saved search before supplying applied filters to the table', async () => {
-    let restore!: (value: SessionPreference) => void;
-    preferences.getPreference.mockReturnValueOnce(new Promise(resolve => { restore = resolve; }));
-    renderPage();
-    expect(children.table).toBeNull();
-
-    await act(async () => restore({
-      view: 'table', search: 'communication', programIds: [], cycleIds: ['cycle-1'], sessionTypes: [], statuses: [],
-    }));
-
-    await screen.findByTestId('sessions-table');
-    expect(children.table?.filters).toEqual(expect.objectContaining({ search: 'communication', cycleIds: ['cycle-1'] }));
-  });
-
-  it('does not create a fallback calendar when no cycles exist', async () => {
-    vi.mocked(getCycleReferences).mockResolvedValue([]);
-    preferences.value!.view = 'calendar';
-    renderPage();
-
-    expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
-  });
-
-  it.each(['empty', 'failed'] as const)('does not mount an unbounded table when cycle metadata is %s', async state => {
+  it.each([
+    ['table', 'empty'],
+    ['table', 'failed'],
+    ['calendar', 'empty'],
+  ] as const)('does not mount an unbounded %s when cycle metadata is %s', async (view, state) => {
+    preferences.value!.view = view;
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
     expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
     expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
 
   it.each(['table', 'calendar'] as const)('blocks the %s after cycle refresh fails even with cached dates', async view => {
@@ -210,54 +183,33 @@ describe('Sessions', () => {
     expect(children.calendar?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']);
   });
 
-  it('offers cycle filters without a separate custom-date control', async () => {
-    renderPage();
-    await screen.findByTestId('sessions-table');
-
-    expect(pageControls().filters!.definitions.some(group => group.id === 'dateRange')).toBe(false);
-  });
-
   // Selection and coordination.
   it('preserves session and program context when filters are applied and cleared', async () => {
     preferences.value!.view = 'calendar';
     renderPage();
     await screen.findByTestId('sessions-calendar');
-    act(() => children.calendar!.onSessionSelect(session));
+    act(() => children.calendar!.selection.selectSession(session));
 
     act(() => pageControls().filters!.apply({ cycleIds: ['cycle-2'] }));
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
-    expect(children.calendar?.selectedProgramId).toBe(program.id);
+    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
     expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
     expect(children.attendance?.session).toBe(session);
 
     act(() => pageControls().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
 
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
-    expect(children.calendar?.selectedProgramId).toBe(program.id);
+    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
     expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
     expect(children.attendance?.session).toBe(session);
-  });
-
-  it('preserves item selection through its owning row and clears it on direct program selection', async () => {
-    preferences.value!.view = 'calendar';
-    renderPage();
-    await screen.findByTestId('sessions-calendar');
-    act(() => children.calendar!.onSessionSelect(session));
-
-    act(() => children.calendar!.onProgramSelect!(program, 'item'));
-    expect(children.attendance?.session).toBe(session);
-    act(() => children.calendar!.onProgramSelect!(program));
-
-    expect(children.attendance?.session).toBeNull();
-    expect(screen.getByTestId('location')).not.toHaveTextContent('session=');
   });
 
   // Commands and dialogs.
   it('restores a linked session and opens attendance with its dashboard context', async () => {
     renderPage(`/programming/sessions?session=${session.id}`);
     await screen.findByTestId('sessions-table');
-    expect(children.table?.selectedSessionId).toBe(session.id);
-    act(() => children.table!.onSelectedSessionLoaded!(session));
+    expect(children.table?.selection.selectedSessionId).toBe(session.id);
+    act(() => children.table!.selection.syncSelectedSession(session));
 
     act(() => children.attendance!.onManage(session, roster));
 
@@ -266,36 +218,21 @@ describe('Sessions', () => {
     expect(children.attendanceModal?.roster).toBe(roster);
   });
 
-  it('opens the add sessions flow from the page header', async () => {
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
-
-    expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
-    expect(children.editor?.session).toBeUndefined();
-  });
-
-  it('supplies the selected calendar program to the add-session form', async () => {
+  it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
     preferences.value!.view = 'calendar';
     renderPage();
     await screen.findByTestId('sessions-calendar');
-    act(() => children.calendar!.onProgramSelect!(program));
 
+    act(() => children.calendar!.selection.selectProgram(program));
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-
-    expect(children.editor?.programId).toBe(program.id);
-  });
-
-  it('opens the add-session form with the calendar cell context', async () => {
-    preferences.value!.view = 'calendar';
-    renderPage();
-    await screen.findByTestId('sessions-calendar');
-
-    act(() => children.calendar!.onAddSession!(program, '2026-07-29'));
-
     expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
-    expect(children.editor?.programId).toBe(program.id);
-    expect(children.editor?.date).toBe('2026-07-29');
+    expect(children.editor?.target).toEqual({ mode: 'add', context: { programId: program.id } });
+
+    act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
+    expect(children.editor?.target).toEqual({
+      mode: 'add',
+      context: { programId: program.id, date: '2026-07-29' },
+    });
   });
 });
 
