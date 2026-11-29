@@ -5,7 +5,6 @@ import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../../../../common/hooks/useSubmitLock';
 import type { Session } from '../../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment, SessionRosterMember } from '../../../../../types';
 
@@ -37,8 +36,8 @@ interface SessionAttachmentModalWorkflow {
 }
 
 /**
- * Owns attachment upload or metadata-edit drafts and prevents duplicate pending saves.
- * Same-ID saved-record refreshes preserve the draft and submission lock.
+ * Owns attachment upload or metadata-edit drafts and submission feedback.
+ * Same-ID saved-record refreshes preserve the draft.
  * @param options - Current saved session and attachment, roster query scope, and save callback.
  * @example useSessionAttachmentModal({ queryKey: ['sessions'], session, attachment, onSave })
  */
@@ -58,7 +57,6 @@ export default function useSessionAttachmentModal({
   const selectedYouthIds = watch('selectedYouthIds');
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const [statusMessage, setStatusMessage] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
   const rosterQuery = useSessionRoster(session.id, queryKey);
 
   const toggleYouth = (youthId: string) => {
@@ -68,7 +66,7 @@ export default function useSessionAttachmentModal({
 
   const submit = handleSubmit(async draft => {
     const file = draft.file?.[0];
-    if ((!attachment && !file?.size) || !tryLock()) return;
+    if (!attachment && !file?.size) return;
     setSubmitStatus('submitting');
     setStatusMessage(attachment ? 'Saving attachment...' : 'Uploading attachment...');
 
@@ -81,7 +79,6 @@ export default function useSessionAttachmentModal({
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, `Could not ${attachment ? 'update' : 'add'} attachment`));
       setSubmitStatus('error');
-      unlock();
     }
   });
 

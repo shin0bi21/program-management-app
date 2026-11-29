@@ -2,7 +2,6 @@ import { useForm, type UseFormHandleSubmit, type UseFormSetValue, type UseFormRe
 
 import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalState } from '../../../types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
@@ -30,7 +29,7 @@ interface TaskModalResult {
 }
 
 /**
- * Owns one mounted task draft and its submission lock.
+ * Owns one mounted task draft and its submission feedback.
  * Missing add dates default to today for the start and the start date for the due date.
  * @example useTaskModal({ target, onSave }) // saved record updates preserve the draft
  */
@@ -53,7 +52,6 @@ export default function useTaskModal({
     },
   });
   const draft = watch();
-  const { tryLock, unlock } = useSubmitLock();
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
 
   const updateStartDate = (value: string) => {
@@ -78,7 +76,6 @@ export default function useTaskModal({
       setSubmitStatus('error');
       return;
     }
-    if (!tryLock()) return;
 
     setSubmitStatus('submitting');
     setError('');
@@ -98,7 +95,6 @@ export default function useTaskModal({
 
       setSubmitStatus('success');
     } catch (cause) {
-      unlock();
       setError(getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task'));
       setSubmitStatus('error');
     }

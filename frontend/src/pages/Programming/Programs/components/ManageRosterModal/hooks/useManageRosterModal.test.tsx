@@ -57,7 +57,7 @@ describe('useManageRosterModal', () => {
     expect(result.current.submitStatus).toBe('success');
   });
 
-  it('locks the selection and duplicate submissions until a save completes', async () => {
+  it('locks the selection until a save completes', async () => {
     let finishSave: () => void = () => {};
     vi.mocked(setProgramRoster).mockReturnValue(new Promise(resolve => {
       finishSave = () => resolve({ programCycle: assignment, updatedYouth: [] });
@@ -65,7 +65,6 @@ describe('useManageRosterModal', () => {
     const { result } = renderHook(() => useManageRosterModal({ assignment, youth, refresh: vi.fn(), onSuccess: vi.fn() }), { wrapper: wrapper() });
 
     act(() => {
-      void result.current.submit();
       void result.current.submit();
     });
     act(() => result.current.toggleYouth('youth-2'));

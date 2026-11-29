@@ -47,7 +47,6 @@ function renderCalendar(
   { canWrite = true, dateRange }: { canWrite?: boolean; dateRange?: DateRange } = {},
 ) {
   const actions = {
-    isSessionPending: vi.fn(() => false),
     add: vi.fn(),
     edit: vi.fn(),
     delete: vi.fn(),

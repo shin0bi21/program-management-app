@@ -127,7 +127,7 @@ describe('SchoolModal', () => {
     expect(nextChange).toHaveBeenCalledWith(school.id);
   });
 
-  it('blocks duplicate submission and dismissal while pending', async () => {
+  it('disables form controls and dismissal while pending', async () => {
     let resolveCreate!: (value: typeof school) => void;
     vi.mocked(createSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
     const onChange = vi.fn();
@@ -135,7 +135,6 @@ describe('SchoolModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
     await act(async () => {
-      fireEvent.submit(document.getElementById('school-action-form')!);
       fireEvent.submit(document.getElementById('school-action-form')!);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

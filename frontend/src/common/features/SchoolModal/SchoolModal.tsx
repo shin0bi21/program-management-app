@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import Button from '../../components/Button/Button';
 import FormField from '../../components/FormField/FormField';
 import Modal from '../../components/Modal/Modal';
-import useSubmitLock from '../../hooks/useSubmitLock';
 import { getErrorMessage } from '../../../http/errors';
 import type { SchoolModalState } from './hooks/useSchoolModal';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
@@ -45,14 +44,13 @@ function SchoolForm({ action, selection, onClose }: {
   const name = watch('name');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
   const queryClient = useQueryClient();
   const deleting = action.type === 'delete';
 
   /** Saves the selected school action, then unmounts on success. @example await submit() */
   const submit = handleSubmit(async ({ name }) => {
     const trimmedName = name.trim();
-    if ((!deleting && !trimmedName) || !tryLock()) return;
+    if (!deleting && !trimmedName) return;
 
     setSubmitting(true);
     setError('');
@@ -80,7 +78,6 @@ function SchoolForm({ action, selection, onClose }: {
     } catch (cause) {
       setError(getErrorMessage(cause, deleting ? 'Failed to delete school' : 'Failed to save school'));
       setSubmitting(false);
-      unlock();
       return;
     }
 

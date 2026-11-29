@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
 import useSessionActions from './useSessionActions';
 
 const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn(), setSessionAttendance: vi.fn() }));
@@ -38,32 +37,21 @@ function renderActions() {
 describe('useSessionActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('reconciles a move into another cycle and locks duplicate drops or edits', async () => {
+  it('reconciles a move into another cycle across loaded views and summaries', async () => {
     const session = makeProgramSession();
     const saved = makeProgramSession({
       ...session, title: 'Changed after the client read', cycle: 'Winter', cycleId: 'cycle-2',
       date: '2027-01-12', startTime: '13:00', endTime: '15:00',
     });
     const { result, invalidate, calendar, onSessionSynced } = renderActions();
-    let finish!: (value: Session) => void;
-    api.setSession.mockReturnValue(new Promise<Session>(resolve => { finish = resolve; }));
+    api.setSession.mockResolvedValue(saved);
 
-    let first!: ReturnType<typeof result.current.move>;
-    await act(async () => {
-      first = result.current.move(session, '2027-01-12');
-      await result.current.move(session, '2027-01-13');
-      result.current.edit(session);
-    });
+    await act(async () => { await result.current.move(session, '2027-01-12'); });
+
     expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ id: session.id, date: '2027-01-12' });
-    expect(result.current.isSessionPending(session.id)).toBe(true);
-    expect(result.current.sessionModal.target).toBeNull();
-
-    await act(async () => { finish(saved); await first; });
-
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
-    expect(result.current.isSessionPending(session.id)).toBe(false);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
@@ -89,7 +77,6 @@ describe('useSessionActions', () => {
     await act(async () => { expect(await result.current.move(makeProgramSession(), '2027-01-12')).toBeNull(); });
 
     expect(result.current.moveError).toBe('Session has already started');
-    expect(result.current.isSessionPending('session-1')).toBe(false);
     expect(calendar.upsert).not.toHaveBeenCalled();
     expect(onSessionSynced).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();

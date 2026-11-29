@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { publicOutreachFormSchema, type PublicOutreachFormValues } from '../../../../../common/features/OutreachForm/outreachFormSchema';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
 import { ApiError, getErrorMessage } from '../../../../../http/errors';
 import { submitPublicLead } from '../../publicHomepage.api';
@@ -13,7 +12,6 @@ import { submitPublicLead } from '../../publicHomepage.api';
  */
 export function useSignupSection(onSuccess: () => void) {
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { tryLock, unlock } = useSubmitLock();
   const { register, control, handleSubmit, setError: setFieldError, formState: { errors } } = useForm<PublicOutreachFormValues>({
     resolver: zodResolver(publicOutreachFormSchema),
     defaultValues: {
@@ -32,13 +30,11 @@ export function useSignupSection(onSuccess: () => void) {
   const isFormLocked = submitStatus === 'submitting';
 
   /**
-   * Submits validated intake fields once, reporting server validation errors for correction.
+   * Submits validated intake fields, reporting server validation errors for correction.
    * @param data - Validated signup values; surrounding text spaces are removed for the command.
    * @example onValid(data) // calls onSuccess after the signup is accepted
    */
   const onValid = async (data: PublicOutreachFormValues) => {
-    if (!tryLock()) return;
-
     setError('');
     setSubmitStatus('submitting');
     try {
@@ -63,7 +59,6 @@ export function useSignupSection(onSuccess: () => void) {
       }
       setSubmitStatus('error');
       setError(getErrorMessage(err, 'Unable to submit the form right now.'));
-      unlock();
       return;
     }
 

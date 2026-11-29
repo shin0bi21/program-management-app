@@ -84,34 +84,4 @@ describe('useSessionAttachmentModal', () => {
     expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.submitStatus).toBe('success');
   });
-
-  it('locks same-tick uploads until the save workflow settles', async () => {
-    let resolveSave!: () => void;
-    const onSave = vi.fn(() => new Promise<void>(resolve => {
-      resolveSave = resolve;
-    }));
-    const wrapper = createQueryClientWrapper(createTestQueryClient());
-    const session = makeProgramSession();
-    const { result } = renderHook(() => useSessionAttachmentModal({
-      queryKey: ['sessions'],
-      session,
-      attachment: null,
-      onSave,
-    }), { wrapper });
-
-    const file = new File(['photo'], 'workshop.png', { type: 'image/png' });
-    act(() => result.current.setValue('file', Object.assign([file], { item: (index: number) => index === 0 ? file : null })));
-    let firstSubmit!: Promise<void>;
-    act(() => {
-      firstSubmit = result.current.submit();
-      void result.current.submit();
-    });
-
-    await waitFor(() => expect(result.current.submissionComplete).toBe(true));
-    expect(onSave).toHaveBeenCalledOnce();
-    resolveSave();
-    await act(async () => firstSubmit);
-
-    await waitFor(() => expect(result.current.submitStatus).toBe('success'));
-  });
 });

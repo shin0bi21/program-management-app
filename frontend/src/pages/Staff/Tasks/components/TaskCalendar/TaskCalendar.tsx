@@ -32,7 +32,7 @@ interface TaskCalendarProps {
   filters: TaskFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
+  actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
   selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
 }
@@ -50,7 +50,7 @@ export default function TaskCalendar({
   selection,
   calendarCacheRef,
 }: TaskCalendarProps): ReactElement {
-  const { isTaskPending, add, edit, delete: deleteTask, setState, setTaskRange } = actions;
+  const { add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
 
@@ -65,7 +65,7 @@ export default function TaskCalendar({
    * @example buildItem(context) // task item with permitted actions
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
-    const actionsAvailable = canWrite && task.writable && !isTaskPending(task.id);
+    const actionsAvailable = canWrite && task.writable;
 
     return (
       <TaskItem
@@ -82,14 +82,13 @@ export default function TaskCalendar({
   }
 
   /**
-   * Enables date interactions according to task permissions and pending placement.
+   * Enables date interactions according to task permissions and lifecycle.
    * @example getItemCapabilities(context) // draggable and resizable flags
    */
   function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
     const canAdjustDates = canWrite && task.writable && canEditTask(task);
-    const taskPending = isTaskPending(task.id);
 
-    return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates && !taskPending };
+    return { draggable: canAdjustDates, resizable: canAdjustDates };
   }
 
   /**
@@ -97,7 +96,7 @@ export default function TaskCalendar({
    * @example canMoveTask(context) // false for reassignment after hours are logged
    */
   function canMoveTask({ item: task, row, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const canWriteDestination = task.writable && !isTaskPending(task.id) && destinationRow.writable;
+    const canWriteDestination = task.writable && destinationRow.writable;
     const canUseDestination = row.id === destinationRow.id || canReassignTask(task);
 
     return canWriteDestination && canUseDestination;

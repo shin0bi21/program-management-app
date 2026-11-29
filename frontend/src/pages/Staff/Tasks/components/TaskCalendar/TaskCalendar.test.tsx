@@ -181,7 +181,7 @@ describe('TaskCalendar', () => {
   });
 
   it('limits date changes and reassignment by task lifecycle', () => {
-    const rendered = renderCalendar();
+    renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
     const openTaskWithHours = { ...task, state: 'open' as const, hoursLogged: 1 };
     const completed = { ...task, state: 'completed' as const, status: 'completed' as const, hoursLogged: 1 };
@@ -194,12 +194,6 @@ describe('TaskCalendar', () => {
       draggable: false,
       resizable: false,
     });
-    vi.mocked(rendered.actions.isTaskPending).mockReturnValue(true);
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
-      draggable: false,
-      resizable: false,
-    });
-    vi.mocked(rendered.actions.isTaskPending).mockReturnValue(false);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: staffMember,
@@ -254,8 +248,7 @@ function renderCalendar({
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
-  const actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
-    isTaskPending: vi.fn(() => false),
+  const actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
     add: vi.fn(),
     edit: vi.fn(),
     delete: vi.fn(),

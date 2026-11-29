@@ -22,7 +22,7 @@ interface SessionCalendarProps {
   dateRange?: DateRange;
   programs: Program[];
   canWrite: boolean;
-  actions: Pick<SessionActions, 'isSessionPending' | 'add' | 'edit' | 'delete' | 'move'>;
+  actions: Pick<SessionActions, 'add' | 'edit' | 'delete' | 'move'>;
   selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
@@ -41,7 +41,7 @@ export default function SessionCalendar({
   calendarCacheRef,
 }: SessionCalendarProps): ReactElement {
   const { programIds } = filters;
-  const { isSessionPending, add, edit, delete: remove, move } = actions;
+  const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
   const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef);
@@ -61,28 +61,25 @@ export default function SessionCalendar({
    * @example buildItem(context) // session item for its program row
    */
   function buildItem({ data: session, calendar: itemCalendar }: BuildItemContext<Program, Session>) {
-    const isPending = isSessionPending(session.id);
-
     return (
       <SessionItem
         calendar={itemCalendar}
         session={session}
         selected={session.id === selectedSessionId}
-        onEdit={canWrite && !isPending ? () => edit(session) : undefined}
-        onDelete={canWrite && !isPending ? () => remove(session) : undefined}
+        onEdit={canWrite ? () => edit(session) : undefined}
+        onDelete={canWrite ? () => remove(session) : undefined}
       />
     );
   }
 
   /**
-   * Allows dragging upcoming, active sessions when no mutation is pending.
+   * Allows dragging upcoming, active sessions.
    * @example getItemCapabilities(context) // draggable flag and resizing disabled
    */
   function getItemCapabilities({ data: session }: ItemCapabilityContext<Program, Session>) {
     const draggable = canWrite
       && !session.cancelledAt
-      && session.movable
-      && !isSessionPending(session.id);
+      && session.movable;
 
     return { draggable, resizable: false };
   }

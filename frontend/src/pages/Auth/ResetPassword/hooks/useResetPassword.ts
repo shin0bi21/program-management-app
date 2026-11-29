@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 import { resetPassword } from '../../../../auth/auth.api';
-import useSubmitLock from '../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../http/errors';
 
 interface ResetPasswordFormData {
@@ -28,14 +27,13 @@ const resetPasswordSchema = z.object({
  */
 export function useResetPassword(token: string, onSuccess: () => void) {
   const [error, setError] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
   const form = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { newPassword: '', confirmPassword: '' },
   });
 
   /**
-   * Saves the validated replacement once, retaining failed values for correction.
+   * Saves the validated replacement, retaining failed values for correction.
    * @param data - Matching password values accepted by the form resolver.
    * @example onSubmit({ newPassword: 'replacement', confirmPassword: 'replacement' })
    */
@@ -44,14 +42,12 @@ export function useResetPassword(token: string, onSuccess: () => void) {
       setError('Invalid or missing reset token');
       return;
     }
-    if (!tryLock()) return;
 
     setError('');
     try {
       await resetPassword(token, data.newPassword);
     } catch (cause) {
       setError(getErrorMessage(cause, 'Failed to reset password'));
-      unlock();
       return;
     }
 

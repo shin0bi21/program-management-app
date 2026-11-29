@@ -4,7 +4,6 @@ import { setYouth, setYouthContacts } from '../../../youth.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import { youthSchema, youthContactSchema, type YouthFormData } from '../youthSchema';
 import type { YouthProfile } from '../../../types';
 
@@ -28,7 +27,6 @@ interface UseYouthModalProps {
  */
 export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = false, mode = 'full' }: UseYouthModalProps) {
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { tryLock, unlock } = useSubmitLock();
 
   const {
     control,
@@ -66,8 +64,6 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
    * @example onValid(data) // calls onSuccess with the saved profile
    */
   const onValid = async (data: YouthFormData) => {
-    if (!tryLock()) return;
-
     setSubmitStatus('submitting');
     setError('');
 
@@ -79,7 +75,6 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
     if (missingPhoneIndex !== -1) {
       setError(`Contact ${missingPhoneIndex + 1}: Phone number is required`);
       setSubmitStatus('error');
-      unlock();
       return;
     }
 
@@ -118,7 +113,6 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
     } catch (error: unknown) {
       setError(getErrorMessage(error, youthData ? 'Failed to update youth profile' : 'Failed to create youth profile'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

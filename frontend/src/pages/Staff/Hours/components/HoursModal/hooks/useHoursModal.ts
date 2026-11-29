@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getUser } from '../../../../../../auth/storage';
 
 import { useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
@@ -83,7 +82,6 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const draft = watch();
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
   const taskLocked = Boolean(task);
-  const submitLock = useSubmitLock();
 
   // Source-specific remote options.
   const taskQuery = useQuery({
@@ -155,7 +153,6 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
       const changedFields = Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value);
       input = Object.fromEntries(changedFields);
     }
-    if (!submitLock.tryLock()) return;
 
     setSubmitStatus('submitting');
     setError('');
@@ -170,7 +167,6 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
         item ? 'Unable to update logged hours' : 'Unable to log hours',
       ));
       setSubmitStatus('error');
-      submitLock.unlock();
     }
   });
 

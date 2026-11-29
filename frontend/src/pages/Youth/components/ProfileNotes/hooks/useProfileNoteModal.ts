@@ -5,7 +5,6 @@ import {
   getSubmitStatusMessage,
   useSubmitStatus,
 } from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -36,7 +35,6 @@ export default function useProfileNoteModal({
   } });
   const draft = watch();
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const submitLock = useSubmitLock();
   const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
   const statusMessage = getSubmitStatusMessage(submitStatus, error, {
     submitting: 'Saving note...',
@@ -63,8 +61,6 @@ export default function useProfileNoteModal({
       return;
     }
 
-    if (!submitLock.tryLock()) return;
-
     setError('');
     setSubmitStatus('submitting');
 
@@ -81,7 +77,6 @@ export default function useProfileNoteModal({
     } catch (cause) {
       setError(getErrorMessage(cause, 'Failed to save profile note'));
       setSubmitStatus('error');
-      submitLock.unlock();
       return;
     }
 

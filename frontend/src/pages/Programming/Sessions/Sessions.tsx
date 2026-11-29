@@ -144,7 +144,6 @@ export default function Sessions(): ReactElement {
         target={actions.sessionModal.target}
         programs={programs}
         sessionTypes={sessionTypes}
-        pending={actions.sessionModal.target.mode === 'edit' && actions.isSessionPending(actions.sessionModal.target.session.id)}
         onSave={actions.sessionModal.save}
         onClose={actions.sessionModal.close}
       />}

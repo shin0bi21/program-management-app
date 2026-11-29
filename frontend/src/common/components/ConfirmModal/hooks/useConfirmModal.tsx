@@ -1,5 +1,4 @@
 import {
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -28,13 +27,9 @@ export function useConfirmModal({
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmSuccess, setConfirmSuccess] = useState(false);
-  const confirmingRef = useRef(false);
 
-  /** Executes the action once and keeps failure available for retry. @example await handleConfirm() */
+  /** Executes the action and keeps failure available for retry. @example await handleConfirm() */
   const handleConfirm = async () => {
-    if (confirmingRef.current) return;
-
-    confirmingRef.current = true;
     setConfirming(true);
     setConfirmError('');
 
@@ -48,7 +43,6 @@ export function useConfirmModal({
     } catch (err) {
       setConfirmError(getErrorMessage(err, 'Action failed'));
     } finally {
-      confirmingRef.current = false;
       setConfirming(false);
     }
   };

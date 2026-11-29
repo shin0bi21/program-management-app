@@ -17,8 +17,7 @@ vi.mock('../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
 }));
 
 function renderMenu(task: Task) {
-  const actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'> = {
-    isTaskPending: vi.fn(() => false),
+  const actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'> = {
     setState: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),
@@ -41,15 +40,9 @@ describe('TaskActionsMenu', () => {
     vi.clearAllMocks();
   });
 
-  it('does not offer actions for read-only or pending tasks', () => {
+  it('does not offer actions for read-only tasks', () => {
     const task = makeTask({ writable: false });
-    const { actions, rerender } = renderMenu(task);
-    expect(screen.queryByTestId('task-actions-menu')).not.toBeInTheDocument();
-
-    rerender(<TaskActionsMenu
-      task={{ ...task, writable: true }}
-      actions={{ ...actions, isTaskPending: () => true }}
-    />);
+    renderMenu(task);
     expect(screen.queryByTestId('task-actions-menu')).not.toBeInTheDocument();
   });
 

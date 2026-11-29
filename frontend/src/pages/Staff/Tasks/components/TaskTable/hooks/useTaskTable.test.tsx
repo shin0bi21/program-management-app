@@ -19,7 +19,6 @@ vi.mock('../TaskActionsMenu', () => ({
 
 function renderTable(canWrite: boolean) {
   const actions = {
-    isTaskPending: vi.fn(() => false),
     setState: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),

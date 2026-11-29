@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 
 import { createProgram, updateProgram, type CreateProgramInput, type ProgramMutationResult } from '../../../api/programs.api';
 import type { Program, ProgramWeekday } from '../../../types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -48,7 +47,6 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
   const draft = watch();
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const [statusMessage, setStatusMessage] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
 
   const submit = handleSubmit(async draft => {
     const title = draft.title.trim();
@@ -76,8 +74,6 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
       return;
     }
 
-    if (!tryLock()) return;
-
     const input: CreateProgramInput = {
       title,
       description: draft.description.trim() || null,
@@ -103,7 +99,6 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
         program ? 'Could not update program' : 'Could not create program',
       ));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

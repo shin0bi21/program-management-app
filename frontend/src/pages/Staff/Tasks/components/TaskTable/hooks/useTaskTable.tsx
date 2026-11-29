@@ -8,7 +8,7 @@ import TaskActionsMenu from '../TaskActionsMenu';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'>;
+  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
 }
 
 /**
@@ -20,10 +20,10 @@ export default function useTaskTable({
   canWrite,
   actions,
 }: UseTaskTableOptions): TableColumnDef<Task>[] {
-  const { isTaskPending, setState, edit, delete: deleteTask } = actions;
+  const { setState, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
-    () => ({ isTaskPending, setState, edit, delete: deleteTask }),
-    [deleteTask, edit, isTaskPending, setState],
+    () => ({ setState, edit, delete: deleteTask }),
+    [deleteTask, edit, setState],
   );
 
   return useMemo<TableColumnDef<Task>[]>(() => [

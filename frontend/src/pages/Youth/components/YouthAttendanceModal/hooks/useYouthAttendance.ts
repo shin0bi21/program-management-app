@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../../http/errors';
 import { setAttendance, type YouthAttendanceResult } from '../youthAttendance.api';
 import type { AttendanceGroup } from '../../../../../common/features/Attendance/attendance.api';
@@ -22,7 +21,6 @@ export default function useYouthAttendance({
   onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
 }) {
   const sessions = attendance.youth.find(person => person.id === youthId)?.sessions ?? [];
-  const { tryLock, unlock } = useSubmitLock();
   const { watch, getValues, setValue, handleSubmit } = useForm<{ selections: Record<string, AttendanceStatus | ''> }>({
     defaultValues: {
       selections: Object.fromEntries(sessions.map(session => [session.id, session.status ?? ''])),
@@ -43,11 +41,11 @@ export default function useYouthAttendance({
   };
 
   /**
-   * Saves the complete draft once, preserving failures for retry and successful feedback until close.
+   * Saves the complete draft, preserving failures for retry and successful feedback until close.
    * @example await save()
    */
   const save = handleSubmit(async ({ selections }) => {
-    if (sessions.length === 0 || !tryLock()) return;
+    if (sessions.length === 0) return;
 
     const { programId, cycleId } = attendance.programCycle;
     setSubmitStatus('submitting');
@@ -66,7 +64,6 @@ export default function useYouthAttendance({
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save youth attendance'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 
