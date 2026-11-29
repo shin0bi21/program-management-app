@@ -1,4 +1,3 @@
-import { getDate } from '../../../../../common/utils/date';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
@@ -25,7 +24,6 @@ import useHoursCalendarData from './hooks/useHoursCalendarData';
 
 import './HoursCalendar.css';
 
-const initialDate = getDate();
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
 interface HoursCalendarProps {
@@ -124,7 +122,6 @@ export default function HoursCalendar({
   return (
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
-      initialDate={initialDate}
       dateRange={dateRange}
       positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}

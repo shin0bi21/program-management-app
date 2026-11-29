@@ -97,13 +97,16 @@ export default function useHoursActions({
   }, []);
 
   const openEditHoursModal = useCallback((target: Hours) => {
+    if (pendingItemIdsRef.current.has(target.id)) return;
     setHoursModalTarget({ mode: 'edit', item: target });
   }, []);
 
   const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
 
   const saveHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
-    if (editedItemId && !startItemAction(editedItemId)) return;
+    if (editedItemId && !startItemAction(editedItemId)) {
+      throw new Error('Hours entry is being updated. Try again.');
+    }
 
     try {
       const saved = editedItemId
@@ -140,7 +143,9 @@ export default function useHoursActions({
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
   const deleteHoursAction = useCallback(async (target: Hours) => {
-    if (!startItemAction(target.id)) return;
+    if (!startItemAction(target.id)) {
+      throw new Error('Hours entry is being updated. Try again.');
+    }
 
     try {
       const deleted = await deleteHours(target.id);
@@ -175,8 +180,8 @@ export default function useHoursActions({
     delete: requestDelete,
     modal: {
       target: hoursModalTarget,
-      close: closeHoursModal,
       save: saveHours,
+      close: closeHoursModal,
     },
     confirmation: {
       action: confirmation,

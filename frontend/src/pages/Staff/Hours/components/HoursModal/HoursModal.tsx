@@ -39,8 +39,8 @@ function HoursForm({
   staff,
   programs,
   target,
-  onClose,
   onSave,
+  onClose,
   canCompleteTask = false,
   categories,
 }: HoursFormProps) {
