@@ -2,6 +2,7 @@ import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { YouthProfile } from '../../../types';
+import type { SessionNoteInput } from '../../../../Programming/Sessions/api/sessions.api';
 import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNoteModal/SessionNoteModal';
 import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNoteDetails/SessionNoteDetails';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
@@ -18,22 +19,22 @@ export default function YouthSessionNoteDialogs({
   noteTarget,
   detailTarget,
   unlinkTarget,
+  onSaveNote,
   onCloseNote,
   onCloseDetails,
-  onNoteSaved,
-  onCloseUnlink,
   onConfirmUnlink,
+  onCloseUnlink,
 }: {
   youth: YouthProfile | null;
   enrollmentRequired: boolean;
   noteTarget: SessionNoteTarget | null;
   detailTarget: SessionNote | null;
   unlinkTarget: SessionNoteUnlinkTarget | null;
+  onSaveNote: (data: SessionNoteInput) => Promise<void>;
   onCloseNote: () => void;
   onCloseDetails: () => void;
-  onNoteSaved: () => Promise<void>;
-  onCloseUnlink: () => void;
   onConfirmUnlink: () => Promise<void>;
+  onCloseUnlink: () => void;
 }) {
   return (
     <>
@@ -42,8 +43,8 @@ export default function YouthSessionNoteDialogs({
         note={noteTarget?.note ?? null}
         youthId={youth?.id}
         hideYouthSelection
+        onSave={onSaveNote}
         onClose={onCloseNote}
-        onSaved={onNoteSaved}
       />
 
       <Modal

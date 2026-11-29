@@ -6,7 +6,6 @@ import { makeProgramSession } from '../../../../../tests/factories/session';
 import SessionAttendanceModal from './SessionAttendanceModal';
 
 const api = vi.hoisted(() => ({
-  setSessionAttendance: vi.fn(),
   getAttendanceYouth: vi.fn(),
 }));
 
@@ -20,30 +19,28 @@ const session = makeProgramSession({
 describe('SessionAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.setSessionAttendance.mockResolvedValue({ roster: [], session });
     api.getAttendanceYouth.mockResolvedValue([]);
   });
 
   it('checks in an existing youth and locks the pending attendance draft', async () => {
     const user = userEvent.setup();
-    let finishSave: (value: unknown[]) => void = () => {};
+    let finishSave: () => void = () => {};
     api.getAttendanceYouth.mockResolvedValue([{
       id: 'youth-2',
       firstName: 'Jordan',
       lastName: 'Drop In',
     }]);
-    api.setSessionAttendance.mockReturnValue(new Promise(resolve => {
+    const onSave = vi.fn(() => new Promise<void>(resolve => {
       finishSave = resolve;
     }));
     const openSession = { ...session, enrollmentRequired: false, program: 'Drop In' };
-    const onSaved = vi.fn();
 
     render(
       <SessionAttendanceModal
         session={openSession}
         roster={[]}
         onClose={vi.fn()}
-        onSaved={onSaved}
+        onSave={onSave}
       />,
     );
 
@@ -53,21 +50,21 @@ describe('SessionAttendanceModal', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Jordan Drop In' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(api.setSessionAttendance).toHaveBeenCalledExactlyOnceWith('session-1', [{ youthId: 'youth-2', status: 'present', notes: null }]);
+    expect(onSave).toHaveBeenCalledExactlyOnceWith([{ youthId: 'youth-2', status: 'present', notes: null }]);
     expect(screen.getByRole('searchbox', { name: 'Search Youth attendance' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Jordan Drop In' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 
-    await act(async () => finishSave([]));
-    expect(onSaved).toHaveBeenCalledOnce();
+    await act(async () => finishSave());
+    expect(await screen.findByRole('status')).toHaveTextContent('Attendance successfully saved');
   });
 
   it('shows a youth lookup failure alert and disables saving', async () => {
     api.getAttendanceYouth.mockRejectedValue(new Error('Youth unavailable'));
     render(<SessionAttendanceModal session={{ ...session, enrollmentRequired: false }}
       roster={[]}
-      onClose={vi.fn()} onSaved={vi.fn()} />);
+      onClose={vi.fn()} onSave={vi.fn().mockResolvedValue(undefined)} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Youth unavailable');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

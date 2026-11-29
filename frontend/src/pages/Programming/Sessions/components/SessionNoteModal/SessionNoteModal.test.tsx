@@ -5,9 +5,7 @@ import { renderWithQueryClient as render } from '../../../../../tests/queryClien
 import SessionNoteModal from './SessionNoteModal';
 
 const api = vi.hoisted(() => ({
-  createSessionNote: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionNote: vi.fn(),
 }));
 
 vi.mock('../../api/sessions.api', () => api);
@@ -26,14 +24,12 @@ describe('SessionNoteModal', () => {
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
       { youthId: 'youth-2', firstName: 'Noah', lastName: 'Williams', status: null, notes: null },
     ]);
-    api.createSessionNote.mockResolvedValue({});
-    api.updateSessionNote.mockResolvedValue({});
   });
 
   it('wires category, note text, linked youth, and pending submission state into the note form', async () => {
-    let resolve!: (value: unknown) => void;
-    api.createSessionNote.mockReturnValue(new Promise(done => { resolve = done; }));
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
+    let resolve!: () => void;
+    const onSave = vi.fn(() => new Promise<void>(done => { resolve = done; }));
+    render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={onSave} />);
 
     expect(await screen.findByRole('group', { name: 'Link youth' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
@@ -44,15 +40,19 @@ describe('SessionNoteModal', () => {
     expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeChecked();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.createSessionNote).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      category: 'behaviour',
+      details: 'Led discussion.',
+      youthIds: ['youth-1'],
+    }));
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
 
-    await act(async () => resolve({}));
+    await act(async () => resolve());
   });
 
   it('keeps submission enabled while the optional roster loads', () => {
     api.getSessionRoster.mockReturnValue(new Promise(() => {}));
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={vi.fn().mockResolvedValue(undefined)} />);
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(screen.getByText('Loading youth…')).toBeInTheDocument();
   });

@@ -4,8 +4,9 @@ import Modal from '../../../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../../../common/components/Modal/components/ModalFormFooter';
 import type { Session } from '../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment } from '../../../../types';
+import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 import SessionYouthChecklist from '../../../SessionNoteModal/SessionYouthChecklist';
-import { useSessionAttachmentModal } from './hooks/useSessionAttachmentModal';
+import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import './SessionAttachmentModal.css';
 
@@ -13,8 +14,8 @@ interface SessionAttachmentModalProps {
   queryKey: readonly unknown[];
   session: Session | null;
   attachment?: SessionAttachment | null;
+  onSave: (data: SaveSessionAttachmentInput) => Promise<void>;
   onClose: () => void;
-  onSaved: () => void | Promise<void>;
 }
 
 interface AttachmentFormProps extends Omit<SessionAttachmentModalProps, 'session'> {
@@ -23,8 +24,8 @@ interface AttachmentFormProps extends Omit<SessionAttachmentModalProps, 'session
 
 /**
  * Mounts one attachment draft for the supplied open session and saved attachment.
- * @param props - Saved targets, roster query scope, and close/save actions.
- * @example <SessionAttachmentModal queryKey={['sessions']} session={session} onClose={close} onSaved={refresh} />
+ * @param props - Saved targets, roster query scope, and save/close callbacks.
+ * @example <SessionAttachmentModal queryKey={['sessions']} session={session} onSave={save} onClose={close} />
  */
 export default function SessionAttachmentModal({ session, ...props }: SessionAttachmentModalProps): ReactElement | null {
   return session ? <AttachmentForm key={`${session.id}:${props.attachment?.id ?? 'new'}`} session={session} {...props} /> : null;
@@ -32,11 +33,11 @@ export default function SessionAttachmentModal({ session, ...props }: SessionAtt
 
 /**
  * Owns attachment fields and upload selection until close or successful completion.
- * @param props - Saved session/attachment and completion actions.
- * @example <AttachmentForm queryKey={['sessions']} session={session} onClose={close} onSaved={refresh} />
+ * @param props - Saved session/attachment and save/close callbacks.
+ * @example <AttachmentForm queryKey={['sessions']} session={session} onSave={save} onClose={close} />
  */
-function AttachmentForm({ queryKey, session, attachment = null, onClose, onSaved }: AttachmentFormProps): ReactElement {
-  const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSaved });
+function AttachmentForm({ queryKey, session, attachment = null, onSave, onClose }: AttachmentFormProps): ReactElement {
+  const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSave });
   const { roster, rosterQuery, selectedYouthIds, register, submitStatus, statusMessage, submissionComplete, toggleYouth, submit } = workflow;
 
   return (

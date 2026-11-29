@@ -10,6 +10,11 @@ interface SessionNoteDetailsProps {
   context?: ReactNode;
 }
 
+/**
+ * Displays a saved session note's category, metadata, details, and linked youth list.
+ * @param props - Complete session note and optional parent context header.
+ * @example <SessionNoteDetails note={note} />
+ */
 export default function SessionNoteDetails({
   note,
   context,

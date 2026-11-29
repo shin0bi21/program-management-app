@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import type { SessionAttendanceResult } from './api/sessionAttendance.api';
+import type { SessionAttendanceRecord } from '../../api/sessions.api';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
@@ -13,8 +13,8 @@ import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
 interface SessionAttendanceModalProps {
   session: Session | null;
   roster: SessionRosterMember[];
+  onSave: (records: SessionAttendanceRecord[]) => Promise<void>;
   onClose: () => void;
-  onSaved: (result: SessionAttendanceResult) => void | Promise<void>;
 }
 
 interface AttendanceFormProps extends Omit<SessionAttendanceModalProps, 'session'> {
@@ -23,8 +23,8 @@ interface AttendanceFormProps extends Omit<SessionAttendanceModalProps, 'session
 
 /**
  * Mounts a fresh attendance editor from the session and roster supplied on Manage.
- * @param props - Open session target, loaded attendance, and completion actions.
- * @example <SessionAttendanceModal session={session} roster={roster} onClose={close} onSaved={save} />
+ * @param props - Open session target, loaded attendance, and save/close callbacks.
+ * @example <SessionAttendanceModal session={session} roster={roster} onSave={save} onClose={close} />
  */
 export default function SessionAttendanceModal({ session, ...props }: SessionAttendanceModalProps): ReactElement | null {
   return session ? <AttendanceForm key={session.id} session={session} {...props} /> : null;
@@ -32,11 +32,11 @@ export default function SessionAttendanceModal({ session, ...props }: SessionAtt
 
 /**
  * Owns one session's attendance choices until its dialog closes or finishes saving.
- * @param props - Saved session and attendance with close/save callbacks.
- * @example <AttendanceForm session={session} roster={roster} onClose={close} onSaved={save} />
+ * @param props - Saved session and attendance with save/close callbacks.
+ * @example <AttendanceForm session={session} roster={roster} onSave={save} onClose={close} />
  */
-function AttendanceForm({ session, roster, onClose, onSaved }: AttendanceFormProps): ReactElement {
-  const workflow = useSessionAttendanceModal({ session, roster, onSaved });
+function AttendanceForm({ session, roster, onSave, onClose }: AttendanceFormProps): ReactElement {
+  const workflow = useSessionAttendanceModal({ session, roster, onSave });
 
   const footer = (
     <ModalFormFooter

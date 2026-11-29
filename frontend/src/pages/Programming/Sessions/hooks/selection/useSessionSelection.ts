@@ -9,7 +9,7 @@ interface UseSessionSelectionOptions {
 }
 
 export interface SessionSelection {
-  selectedSessionId: string;
+  selectedSessionId: string | null;
   selectedSession: Session | null;
   selectedProgramId: string | null;
   selectedProgram: Program | null;
@@ -34,8 +34,8 @@ export default function useSessionSelection({
   const [selectedRecord, setSelectedRecord] = useState<Session | null>(null);
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
 
-  const selectedSessionId = searchParams.get('session') ?? '';
-  const selectedSession = selectedRecord?.id === selectedSessionId ? selectedRecord : null;
+  const selectedSessionId = searchParams.get('session');
+  const selectedSession = selectedRecord && selectedRecord.id === selectedSessionId ? selectedRecord : null;
 
   useEffect(() => {
     if (programsReady && selectedProgramId && !programs.some(program => program.id === selectedProgramId)) {

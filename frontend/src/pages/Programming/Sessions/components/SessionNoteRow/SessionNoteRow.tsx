@@ -15,6 +15,11 @@ interface SessionNoteRowProps<TNote extends SessionNote> {
   deleteActionIcon?: IconDefinition;
 }
 
+/**
+ * Displays one session note summary row with category badge, date, and view/edit/delete actions.
+ * @param props - Saved note, display date, and optional action handlers.
+ * @example <SessionNoteRow note={note} date={note.createdAt} onView={openDetails} />
+ */
 export default function SessionNoteRow<TNote extends SessionNote>({
   note,
   date,

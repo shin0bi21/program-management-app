@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import ViewFileModal from '../../../../../../../common/features/ViewFileModal/ViewFileModal';
 import useViewFileModal from '../../../../../../../common/features/ViewFileModal/hooks/useViewFileModal';
+import { getErrorMessage } from '../../../../../../../http/errors';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from '../utils/sessionAttachmentDownload';
 import type { Session } from '../../../../../../../common/features/programming/sessions/types';
@@ -41,9 +42,7 @@ function AttachmentPreview({ session, attachment, onClose }: AttachmentPreviewPr
     mimeType: attachment.mimeType,
     onClose,
     loadFile: signal => getSessionAttachmentFile(session.id, attachment.id, { signal }),
-    formatLoadError: cause => cause instanceof Error
-      ? cause.message
-      : 'Could not load attachment preview',
+    formatLoadError: cause => getErrorMessage(cause, 'Could not load attachment preview'),
     onDownload: () => downloadSessionAttachment(session.id, attachment),
   });
 

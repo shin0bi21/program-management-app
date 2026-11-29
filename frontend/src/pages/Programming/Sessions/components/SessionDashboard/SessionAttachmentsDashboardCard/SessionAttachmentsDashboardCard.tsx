@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
@@ -7,7 +7,13 @@ import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentMo
 import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { deleteSessionAttachment, getSessionAttachments } from './api/sessionAttachments.api';
+import {
+  createSessionAttachment,
+  deleteSessionAttachment,
+  getSessionAttachments,
+  updateSessionAttachment,
+  type SaveSessionAttachmentInput,
+} from './api/sessionAttachments.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 
 interface SessionAttachmentsDashboardCardProps {
@@ -16,6 +22,11 @@ interface SessionAttachmentsDashboardCardProps {
   canWrite: boolean;
 }
 
+/**
+ * Loads attachments for the selected session and coordinates upload, edit, preview, and delete dialogs.
+ * @param props - Query prefix, selected session, and write permission.
+ * @example <SessionAttachmentsDashboardCard queryKey={['sessions']} session={session} canWrite />
+ */
 export default function SessionAttachmentsDashboardCard({
   queryKey,
   session,
@@ -27,7 +38,7 @@ export default function SessionAttachmentsDashboardCard({
     editItem,
     detailItem,
     confirmAction,
-    reload,
+    save,
     openAdd,
     openEdit,
     closeEditor,
@@ -40,6 +51,11 @@ export default function SessionAttachmentsDashboardCard({
     session,
     load: getSessionAttachments,
     loadErrorMessage: 'Could not load session attachments.',
+    saveItem: (sessionId, data: SaveSessionAttachmentInput, attachment) => {
+      if (attachment) return updateSessionAttachment(sessionId, attachment.id, data);
+      if ('file' in data) return createSessionAttachment(sessionId, data);
+      throw new Error('Select a file.');
+    },
     deleteItem: deleteSessionAttachment,
     deleteConfirmation: attachment => ({
       title: 'Delete Attachment',
@@ -47,6 +63,27 @@ export default function SessionAttachmentsDashboardCard({
       successMessage: 'Attachment successfully deleted.',
     }),
   });
+
+  let content: ReactNode;
+  if (session) {
+    if (query.error) {
+      content = <UnavailableState compact title="Session attachments unavailable" onRetry={query.refetch} />;
+    } else if (query.data?.length) {
+      content = (
+        <div className="session-attachment-list">
+          {query.data.map(attachment => <SessionAttachmentRow
+            key={attachment.id}
+            attachment={attachment}
+            onView={() => setDetailItem(attachment)}
+            onEdit={canWrite ? () => openEdit(attachment) : undefined}
+            onDelete={canWrite ? () => requestDelete(attachment) : undefined}
+          />)}
+        </div>
+      );
+    } else {
+      content = <p className="dashboard-card__empty">No attachments.</p>;
+    }
+  }
 
   return <>
     <DashboardCard
@@ -56,16 +93,9 @@ export default function SessionAttachmentsDashboardCard({
       emptyMessage={session ? 'No attachments.' : 'No session selected.'}
       action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={openAdd}>+ Add</Button> : undefined}
     >
-      {session ? query.error ? <UnavailableState compact title="Session attachments unavailable" onRetry={query.refetch} />
-        : query.data?.length ? <div className="session-attachment-list">{query.data.map(attachment => <SessionAttachmentRow
-          key={attachment.id}
-          attachment={attachment}
-          onView={() => setDetailItem(attachment)}
-          onEdit={canWrite ? () => openEdit(attachment) : undefined}
-          onDelete={canWrite ? () => requestDelete(attachment) : undefined}
-        />)}</div> : <p className="dashboard-card__empty">No attachments.</p> : undefined}
+      {content}
     </DashboardCard>
-    <SessionAttachmentModal queryKey={queryKey} session={editorTarget} attachment={editItem} onClose={closeEditor} onSaved={reload} />
+    <SessionAttachmentModal queryKey={queryKey} session={editorTarget} attachment={editItem} onSave={save} onClose={closeEditor} />
     <SessionAttachmentViewerModal session={session} attachment={detailItem} onClose={() => setDetailItem(null)} />
     <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
   </>;

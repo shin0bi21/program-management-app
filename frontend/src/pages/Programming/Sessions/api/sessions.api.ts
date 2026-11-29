@@ -1,6 +1,8 @@
-import type { DateRange } from '../../../../common/utils/dateRange';
+import type { AttendanceStatus } from '../../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../../common/features/programming/sessions/types';
+import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
+import type { YouthProfile } from '../../../Youth/types';
 import type { Program, ProgramCycleAssignment } from '../../Programs/types';
 import type {
   SessionFilters,
@@ -30,7 +32,19 @@ export interface SessionQueryInput {
   dateRange?: DateRange;
 }
 
-type SessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
+export interface SessionAttendanceResult {
+  roster: SessionRosterMember[];
+  session: Session;
+  updatedYouth?: YouthProfile[];
+  updatedProgramCycle?: ProgramCycleAssignment;
+}
+
+export type SessionAttendanceRecord = Pick<SessionRosterMember, 'youthId'> & {
+  status: AttendanceStatus;
+  notes?: SessionRosterMember['notes'];
+};
+
+export type SessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
   youthIds: string[];
 };
 
@@ -69,6 +83,19 @@ export function deleteSession(sessionId: string): Promise<DeletedSessionResult> 
  */
 export function getSessionRoster(sessionId: string, opts?: RequestOptions): Promise<SessionRosterMember[]> {
   return apiClient.get<SessionRosterMember[]>(`/sessions/${sessionId}/roster`, opts);
+}
+
+/**
+ * Saves attendance records for a session and returns updated roster and rollups.
+ * @param sessionId - Session whose attendance is being saved.
+ * @param records - Complete attendance selections to persist.
+ * @example setSessionAttendance('session-1', records)
+ */
+export function setSessionAttendance(
+  sessionId: string,
+  records: SessionAttendanceRecord[],
+): Promise<SessionAttendanceResult> {
+  return apiClient.put<SessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
 }
 
 /**

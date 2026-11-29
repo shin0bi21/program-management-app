@@ -4,7 +4,7 @@ import type { Program } from '../../../../Programs/types';
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
-import type { setSession } from '../../../api/sessions.api';
+import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type { SessionModalState } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';
@@ -15,8 +15,7 @@ export interface SessionModalOptions {
   target: ActiveSessionModalTarget;
   programs: Program[];
   pending?: boolean;
-  onSave: typeof setSession;
-  onSaved: (session: Session) => void | Promise<void>;
+  onSave: (input: SetSessionInput) => Promise<void>;
 }
 
 interface SessionModalWorkflow {
@@ -33,15 +32,14 @@ interface SessionModalWorkflow {
 
 /**
  * Initializes one session draft from a saved session or the selected program's defaults.
- * @param options - Page-owned programs, active add/edit modal target, and save callbacks.
- * @example useSessionModal({ target: { mode: 'edit', session }, programs, onSave, onSaved })
+ * @param options - Page-owned programs, active add/edit modal target, and save callback.
+ * @example useSessionModal({ target: { mode: 'edit', session }, programs, onSave })
  */
 export default function useSessionModal({
   target,
   programs,
   pending = false,
   onSave,
-  onSaved,
 }: SessionModalOptions): SessionModalWorkflow {
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
@@ -78,7 +76,6 @@ export default function useSessionModal({
 
     setStatus('submitting');
     setMessage(session ? 'Updating session...' : 'Adding session...');
-    let saved: Session;
     try {
       const fields = {
         ...(session ? { id: session.id } : { programId: draft.programId }),
@@ -89,23 +86,14 @@ export default function useSessionModal({
         startTime: draft.startTime,
         endTime: draft.endTime,
       };
-      saved = await onSave(fields);
+      await onSave(fields);
+      setMessage(session ? 'Session updated successfully.' : 'Session added successfully.');
+      setStatus('success');
     } catch (cause) {
       setStatus('error');
       setMessage(getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session'));
       unlock();
-      return;
     }
-
-    try {
-      await onSaved(saved);
-      setMessage(session ? 'Session updated successfully.' : 'Session added successfully.');
-    } catch {
-      setMessage(session
-        ? 'Session updated, but the page could not refresh. Reload to see it.'
-        : 'Session added, but the page could not refresh. Reload to see it.');
-    }
-    setStatus('success');
   });
 
   return {

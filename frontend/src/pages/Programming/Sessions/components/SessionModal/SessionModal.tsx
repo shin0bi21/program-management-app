@@ -13,8 +13,8 @@ export interface SessionModalProps extends SessionModalOptions {
 
 /**
  * Adds or edits a session; program selection and its schedule defaults are available when adding.
- * @param props - Active add/edit target, page references, and close/save callbacks.
- * @example <SessionModal target={{ mode: 'add', context: {} }} programs={programs} sessionTypes={types} onClose={close} onSave={save} onSaved={refresh} />
+ * @param props - Active add/edit target, page references, and save/close callbacks.
+ * @example <SessionModal target={{ mode: 'add', context: {} }} programs={programs} sessionTypes={types} onSave={save} onClose={close} />
  */
 export default function SessionModal({ onClose, sessionTypes, ...options }: SessionModalProps): ReactElement {
   const workflow = useSessionModal(options);
