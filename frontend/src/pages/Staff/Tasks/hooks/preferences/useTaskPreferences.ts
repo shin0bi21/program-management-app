@@ -1,6 +1,6 @@
+import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
 import type { TaskReferences } from '../data/useTaskReferenceData';
-import { useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
 
@@ -20,26 +20,26 @@ import { HOURS_CATEGORIES } from '../../../Hours/types';
 import {
   type TaskStatus,
   type TaskSortKey,
-  type TasksFilters,
+  type TaskFilters,
 } from '../../types';
 
-type TasksView = 'calendar' | 'table';
+type TaskView = 'calendar' | 'table';
 
 export interface SavedTaskPreferences {
-  filters: TasksFilters;
-  view: TasksView;
+  filters: TaskFilters;
+  view: TaskView;
   sorting: ListSort<TaskSortKey>;
 }
 
 export interface TaskPreferences {
   ready: boolean;
   error: string | null;
-  appliedFilters: TasksFilters;
+  appliedFilters: TaskFilters;
   dateRange: DateRange | undefined;
-  view: TasksView;
-  setView: (view: TasksView) => void;
+  view: TaskView;
+  setView: (view: TaskView) => void;
   search: PageSearchControls;
-  filters: PageFilterControls<Omit<TasksFilters, 'search'>>;
+  filters: PageFilterControls<Omit<TaskFilters, 'search'>>;
   table: ReturnType<typeof useTableLayout> & {
     sorting: ListSort<TaskSortKey>;
     setSorting: (sorting: ListSort<TaskSortKey>) => void;
@@ -63,7 +63,7 @@ export default function useTaskPreferences(
     key: 'task-preferences',
     waiting: taskOptions.isLoading || cycles.isLoading || staff.isLoading || programs.isLoading,
     fields: {
-      filters: value => normalizePreferences<TasksFilters>({
+      filters: value => normalizePreferences<TaskFilters>({
         cycleIds: preferenceIds(cycles.isLoading || cycles.error ? undefined : (cycles.data ?? []).map(cycle => cycle.id)),
         search: preferenceText(),
         staffIds: preferenceIds(staff.isLoading || staff.error ? undefined : (staff.data ?? []).map(staffMember => staffMember.id)),
@@ -85,7 +85,7 @@ export default function useTaskPreferences(
   });
 
   // View preference.
-  const setView = (view: TasksView) => {
+  const setView = (view: TaskView) => {
     applyPreferences({ view });
   };
 
@@ -112,7 +112,7 @@ export default function useTaskPreferences(
    * Applies the supplied filter fields using the latest saved-control values.
    * @example applyFilters({ cycleIds: [] }) // clears cycle choices and preserves search
    */
-  const applyFilters = (patch: Partial<TasksFilters>): void => {
+  const applyFilters = (patch: Partial<TaskFilters>): void => {
     applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
   const dateRange = useMemo(

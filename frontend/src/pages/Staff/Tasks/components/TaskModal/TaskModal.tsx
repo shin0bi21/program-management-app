@@ -21,7 +21,7 @@ interface TaskModalProps extends UseTaskModalOptions {
 
 /**
  * Displays one mounted task editor using its supplied row or add context.
- * @param props - Edit/add target, page reference choices, and close/save callbacks.
+ * @param props - Edit/add target, page reference choices, and save/close callbacks.
  * @example <TaskModal target={{ mode: 'edit', task }} {...options} />
  */
 export default function TaskModal(props: TaskModalProps): ReactElement {

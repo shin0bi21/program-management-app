@@ -1,14 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setTask } from '../../../api/tasks.api';
 import { makeTask } from '../../../../../../tests/factories/task';
 import useTaskModal from './useTaskModal';
 import { getDate } from '../../../../../../common/utils/date';
-
-vi.mock('../../../api/tasks.api', () => ({
-  setTask: vi.fn(),
-}));
 
 describe('useTaskModal', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -16,16 +11,14 @@ describe('useTaskModal', () => {
   it.each([undefined, '2026-08-10'])('defaults missing dates from the supplied start date %s or today', startDate => {
     const date = startDate ?? getDate();
     const { result } = renderHook(() => useTaskModal({
-      target: { mode: 'add', context: { startDate } }, onSaved: vi.fn(),
+      target: { mode: 'add', context: { startDate } }, onSave: vi.fn().mockResolvedValue(undefined),
     }));
 
     expect(result.current.draft).toMatchObject({ startDate: date, dueDate: date });
   });
 
-  it('initializes and submits a new task before synchronizing its success state', async () => {
-    const savedTask = makeTask();
-    vi.mocked(setTask).mockResolvedValue(savedTask);
-    const onSaved = vi.fn();
+  it('initializes and submits a new task before entering success state', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
@@ -35,7 +28,7 @@ describe('useTaskModal', () => {
           staffId: 'staff-1',
         },
       },
-      onSaved,
+      onSave,
     }));
 
     act(() => {
@@ -46,7 +39,7 @@ describe('useTaskModal', () => {
     });
     await act(() => result.current.submit());
 
-    expect(setTask).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledWith({
       title: 'Prepare workshop',
       details: 'Draft materials',
       category: 'outreach',
@@ -54,33 +47,32 @@ describe('useTaskModal', () => {
       startDate: '2026-08-10',
       dueDate: '2026-08-14',
       staffId: 'staff-1',
-    }, undefined);
-    expect(onSaved).toHaveBeenCalledWith(savedTask);
+    });
     expect(result.current.status).toBe('success');
     expect(result.current.statusMessage).toBe('Task created.');
     expect(result.current.submissionComplete).toBe(true);
   });
 
-  it('initializes an existing task and submits its update by id', async () => {
+  it('initializes an existing task and submits its normalized fields', async () => {
     const task = makeTask({
       id: 'task-1',
       title: 'Existing task',
       startDate: '2026-08-10',
       dueDate: '2026-08-14',
     });
-    vi.mocked(setTask).mockResolvedValue(task);
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: { mode: 'edit', task },
-      onSaved: vi.fn(),
+      onSave,
     }));
 
     expect(result.current.draft.title).toBe('Existing task');
     await act(() => result.current.submit());
 
-    expect(setTask).toHaveBeenCalledWith(expect.objectContaining({
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Existing task',
       staffId: task.staffId,
-    }), 'task-1');
+    }));
   });
 
   it('moves the due date with a newly selected start date', () => {
@@ -93,7 +85,7 @@ describe('useTaskModal', () => {
           staffId: 'staff-1',
         },
       },
-      onSaved: vi.fn(),
+      onSave: vi.fn().mockResolvedValue(undefined),
     }));
 
     act(() => result.current.updateStartDate('2026-09-20'));
@@ -103,24 +95,25 @@ describe('useTaskModal', () => {
   });
 
   it('requires an explicit category before creating a task', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
         context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: 'staff-1' },
       },
-      onSaved: vi.fn(),
+      onSave,
     }));
 
+    act(() => result.current.setValue('title', 'Prepare workshop'));
     await act(() => result.current.submit());
 
-    expect(setTask).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.status).toBe('error');
     expect(result.current.statusMessage).toBe('Select a category.');
   });
 
   it('keeps the modal open and presents a submission error', async () => {
-    vi.mocked(setTask).mockRejectedValue(null);
-    const onSaved = vi.fn();
+    const onSave = vi.fn().mockRejectedValueOnce(null).mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
@@ -130,29 +123,27 @@ describe('useTaskModal', () => {
           staffId: 'staff-1',
         },
       },
-      onSaved,
+      onSave,
     }));
 
-    act(() => result.current.setValue('category', 'outreach'));
+    act(() => {
+      result.current.setValue('title', 'Prepare workshop');
+      result.current.setValue('category', 'outreach');
+    });
 
     await act(() => result.current.submit());
     await waitFor(() => expect(result.current.status).toBe('error'));
 
     expect(result.current.statusMessage).toBe('Unable to create task');
-    expect(onSaved).not.toHaveBeenCalled();
 
-    const savedTask = makeTask();
-    vi.mocked(setTask).mockResolvedValue(savedTask);
     await act(() => result.current.submit());
-    expect(onSaved).toHaveBeenCalledWith(savedTask);
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.status).toBe('success');
   });
 
   it('ignores a repeated submission while the current request is pending', async () => {
-    const savedTask = makeTask();
-    let resolveSave: (task: typeof savedTask) => void = () => undefined;
-    vi.mocked(setTask).mockReturnValue(new Promise(resolve => { resolveSave = resolve; }));
-    const onSaved = vi.fn();
+    let resolveSave: () => void = () => undefined;
+    const onSave = vi.fn(() => new Promise<void>(resolve => { resolveSave = resolve; }));
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
@@ -162,7 +153,7 @@ describe('useTaskModal', () => {
           staffId: 'staff-1',
         },
       },
-      onSaved,
+      onSave,
     }));
 
     act(() => {
@@ -174,11 +165,10 @@ describe('useTaskModal', () => {
       void result.current.submit();
     });
 
-    expect(setTask).toHaveBeenCalledOnce();
+    expect(onSave).toHaveBeenCalledOnce();
     expect(result.current.status).toBe('submitting');
 
-    await act(async () => resolveSave(savedTask));
-    expect(onSaved).toHaveBeenCalledOnce();
+    await act(async () => resolveSave());
     expect(result.current.status).toBe('success');
   });
 });

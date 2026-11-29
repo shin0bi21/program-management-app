@@ -197,7 +197,7 @@ describe('TaskCalendar', () => {
     vi.mocked(rendered.actions.isTaskPending).mockReturnValue(true);
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
       draggable: false,
-      resizable: true,
+      resizable: false,
     });
     vi.mocked(rendered.actions.isTaskPending).mockReturnValue(false);
     expect(calendarState.props?.canItemMove?.({
