@@ -1,3 +1,4 @@
+import type { ContactRelationship } from '../../common/types/contact';
 import { apiClient } from '../../http/client';
 import type { RequestOptions } from '../../http/client';
 import type { YouthSessionNote } from '../Programming/Sessions/types';
@@ -21,7 +22,7 @@ export interface SetYouthInput {
   contacts?: Array<{
     id?: string;
     phoneNumber: string;
-    type: 'parent' | 'sibling' | 'guardian';
+    type: ContactRelationship;
   }>;
 }
 

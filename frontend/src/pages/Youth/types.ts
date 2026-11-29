@@ -1,4 +1,4 @@
-import type { ContactRelationship } from '../../common/features/contacts/types';
+import type { ContactRelationship } from '../../common/types/contact';
 
 export interface YouthProfile {
   id: string;
