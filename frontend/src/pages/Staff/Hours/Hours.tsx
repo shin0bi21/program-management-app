@@ -69,7 +69,7 @@ export default function Hours(): ReactElement {
     onItemRemoved: removeHoursFromViews,
   });
 
-  const table = useHoursTable({
+  const columns = useHoursTable({
     canWrite,
     staff: staff.data,
     actions,
@@ -79,7 +79,7 @@ export default function Hours(): ReactElement {
   const hoursTable = (
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
-      columns={table.columns}
+      columns={columns}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       controls={preferences.table}
@@ -123,7 +123,7 @@ export default function Hours(): ReactElement {
       /> : undefined}
 
       search={{ label: 'Search hours', placeholder: 'Search hours' }}
-      columns={table.columns}
+      columns={columns}
       messages={[
         optionsError ? {
           message: 'Could not load hour options.',

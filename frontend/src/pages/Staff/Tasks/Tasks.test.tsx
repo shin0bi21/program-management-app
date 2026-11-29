@@ -79,7 +79,7 @@ vi.mock('../Hours/components/HoursModal/HoursModal', () => ({
   },
 }));
 vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
-  default: () => ({ columns: [] }),
+  default: () => [],
 }));
 vi.mock('./api/tasks.api', () => ({
   getOpenTasks: vi.fn(), getTaskReferenceData: vi.fn(), setTask: vi.fn(),
