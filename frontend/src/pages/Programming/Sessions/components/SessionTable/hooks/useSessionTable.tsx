@@ -12,19 +12,19 @@ import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 
 interface SessionTableOptions {
   canWrite: boolean;
-  actions: Pick<SessionActions, 'isSessionPending' | 'edit' | 'delete'>;
+  actions: Pick<SessionActions, 'edit' | 'delete'>;
 }
 
 /**
  * Builds session columns using saved dates and clock times, with permitted write actions.
- * @param options - Write capability and page-owned edit/delete/pending actions.
+ * @param options - Write capability and page-owned edit/delete actions.
  * @example useSessionTable({ canWrite: false, actions })
  */
 export default function useSessionTable({
   canWrite,
   actions,
 }: SessionTableOptions): TableColumnDef<Session>[] {
-  const { isSessionPending, edit, delete: remove } = actions;
+  const { edit, delete: remove } = actions;
 
   return useMemo<TableColumnDef<Session>[]>(() => [
     { id: 'program', header: 'Program', accessorFn: session => session.program },
@@ -62,12 +62,11 @@ export default function useSessionTable({
       header: '',
       cell: ({ row: { original: session } }: CellContext<Session, unknown>) => <ActionsMenu
         ariaLabel={`More actions for ${session.title}`}
-        disabled={isSessionPending(session.id)}
         items={[
           { id: 'edit', label: 'Edit', onClick: () => edit(session) },
           { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => remove(session) },
         ]}
       />,
     }] : []),
-  ], [canWrite, edit, isSessionPending, remove]);
+  ], [canWrite, edit, remove]);
 }

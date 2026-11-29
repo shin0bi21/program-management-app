@@ -5,7 +5,6 @@ import { syncProgramCycleAssignmentChanges } from '../../../hooks/actions/progra
 import { setProgramRoster, type ProgramRosterYouth, type RosterMutationResult } from '../../../api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 
 interface UseManageRosterModalOptions {
@@ -22,7 +21,6 @@ interface UseManageRosterModalOptions {
  */
 export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: UseManageRosterModalOptions) {
   const queryClient = useQueryClient();
-  const { tryLock, unlock } = useSubmitLock();
   const { watch, getValues, setValue, handleSubmit, formState: { isSubmitting } } = useForm({
     defaultValues: { selectedYouthIds: youth.filter(profile => profile.programCycles.some(
       enrollment => enrollment.programId === assignment.programId && enrollment.cycleId === assignment.cycleId && enrollment.withdrawnOn === null,
@@ -46,10 +44,9 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
 
   /**
    * Saves the complete roster in one request and reconciles the authoritative response.
-   * @example Repeated submissions while saving send only one request.
+   * @example await submit() // saves selected youth IDs and refreshes the roster
    */
   const submit = handleSubmit(async ({ selectedYouthIds }) => {
-    if (!tryLock()) return;
     setSubmitStatus('submitting');
     setStatusMessage('Saving roster...');
 
@@ -59,7 +56,6 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save roster'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 
@@ -69,7 +65,6 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
     } catch {
       setStatusMessage('Roster saved, but it could not refresh. Reload to see the changes.');
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

@@ -1,6 +1,5 @@
 import { useForm } from 'react-hook-form';
 
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import {
   getSubmitStatusMessage,
   useSubmitStatus,
@@ -33,7 +32,6 @@ export default function useLeadNoteModal({
   const { register, setValue, handleSubmit } = useForm<LeadNoteDraft>({
     defaultValues: { details: note?.details ?? '' },
   });
-  const submitLock = useSubmitLock();
 
   const {
     submitStatus,
@@ -55,7 +53,6 @@ export default function useLeadNoteModal({
       setSubmitStatus('error');
       return;
     }
-    if (!submitLock.tryLock()) return;
 
     setError('');
     setSubmitStatus('submitting');
@@ -68,7 +65,6 @@ export default function useLeadNoteModal({
     } catch (cause) {
       setError(getErrorMessage(cause, 'Could not save the follow-up note'));
       setSubmitStatus('error');
-      submitLock.unlock();
       return;
     }
 

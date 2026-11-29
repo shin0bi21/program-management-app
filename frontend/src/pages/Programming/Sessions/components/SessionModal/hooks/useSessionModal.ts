@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useForm, type UseFormSetValue, type UseFormRegister, type UseFormHandleSubmit } from 'react-hook-form';
 import type { Program } from '../../../../Programs/types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
@@ -14,7 +13,6 @@ export type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
 export interface SessionModalOptions {
   target: ActiveSessionModalTarget;
   programs: Program[];
-  pending?: boolean;
   onSave: (input: SetSessionInput) => Promise<void>;
 }
 
@@ -38,7 +36,6 @@ interface SessionModalWorkflow {
 export default function useSessionModal({
   target,
   programs,
-  pending = false,
   onSave,
 }: SessionModalOptions): SessionModalWorkflow {
   const session = target.mode === 'edit' ? target.session : undefined;
@@ -51,7 +48,6 @@ export default function useSessionModal({
   const program = programs.find(candidate => candidate.id === draft.programId);
   const [status, setStatus] = useState<SubmitStatus>('idle');
   const [message, setMessage] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
 
   const selectProgram = (id: string) => {
     if (session || id === draft.programId) return;
@@ -66,13 +62,12 @@ export default function useSessionModal({
 
   const submit = handleSubmit(async draft => {
     const program = programs.find(candidate => candidate.id === draft.programId);
-    if (pending || (!session && !program) || !draft.title.trim() || !draft.sessionType) return;
+    if ((!session && !program) || !draft.title.trim() || !draft.sessionType) return;
     if (draft.startTime && draft.endTime && draft.endTime <= draft.startTime) {
       setStatus('error');
       setMessage('End time must be after start time.');
       return;
     }
-    if (!tryLock()) return;
 
     setStatus('submitting');
     setMessage(session ? 'Updating session...' : 'Adding session...');
@@ -92,7 +87,6 @@ export default function useSessionModal({
     } catch (cause) {
       setStatus('error');
       setMessage(getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session'));
-      unlock();
     }
   });
 
@@ -105,7 +99,7 @@ export default function useSessionModal({
     status,
     message,
     submit,
-    locked: pending || status === 'submitting' || status === 'success',
+    locked: status === 'submitting' || status === 'success',
   };
 }
 

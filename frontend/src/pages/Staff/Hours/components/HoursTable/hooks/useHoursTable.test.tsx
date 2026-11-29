@@ -11,8 +11,7 @@ const writable = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
 };
 const row = makeHoursItem({ id: 'entry-1', taskId: 'task-1', taskTitle: 'Prepare workshop' });
-const defaultActions: Pick<HoursActions, 'isItemPending' | 'edit' | 'delete'> = {
-  isItemPending: () => false,
+const defaultActions: Pick<HoursActions, 'edit' | 'delete'> = {
   edit: vi.fn(),
   delete: vi.fn(),
 };

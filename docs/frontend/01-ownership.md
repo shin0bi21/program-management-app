@@ -78,8 +78,8 @@ Do not create hooks merely to rename state or forward props.
 - Mount each modal interaction's content on open and unmount it on close or
   successful completion. This includes forms, viewers, reports, details, and confirmations.
 - **Open target & confirmation:** Own in `use<Domain>Actions` (or interaction owner) so routes stay layout composition.
-- **Mounted draft:** Keep form draft, validation, feedback, and submit lock inside the mounted modal instance.
-- **Save handoff:** Form modals validate the draft and call a single `await onSave(input)` callback. The opening owner (`use<Domain>Actions` for page modals, or a dashboard/parent workflow hook for sub-resource modals) owns pending locks, write API calls, and cache/view synchronization.
+- **Mounted draft:** Keep form draft, validation, and submission feedback inside the mounted modal instance; disable inputs and actions while `submitStatus` is `submitting` or `success`.
+- **Save handoff:** Form modals validate the draft and call a single `await onSave(input)` callback. The opening owner (`use<Domain>Actions` for page modals, or a dashboard/parent workflow hook for sub-resource modals) owns write API calls and cache/view synchronization.
 - **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
 - Use React Hook Form for modal form values and submission. Register native
   inputs, and connect custom controls with `Controller` or `setValue` when

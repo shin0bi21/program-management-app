@@ -18,17 +18,6 @@ vi.mock('../../api/hours.api', () => ({
   setHours: vi.fn(),
 }));
 
-/** Supplies controlled async completion. @example const request = deferred<Task>() // resolve after starting the action */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (cause: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
 /** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */
 function renderActions() {
   const client = createTestQueryClient();
@@ -116,42 +105,6 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('blocks another action for the same entry while one is pending', async () => {
-    const moveRequest = deferred<typeof saved>();
-    vi.mocked(setHours).mockReturnValue(moveRequest.promise);
-    const rendered = renderActions();
-    const item = makeHoursItem({ id: 'entry-1', taskId: 'task-1' });
-    const input = {
-      type: 'task' as const,
-      staffId: 'staff-1',
-      taskId: 'task-1',
-      date: '2026-08-19',
-      hours: 3,
-      note: 'Updated planning',
-    };
-
-    act(() => rendered.result.current.edit(item));
-
-    let moving!: Promise<void>;
-    act(() => {
-      moving = rendered.result.current.move(item, '2026-08-19');
-    });
-
-    expect(rendered.result.current.isItemPending(item.id)).toBe(true);
-    await act(async () => {
-      await expect(rendered.result.current.modal.save(input, false))
-        .rejects.toThrow('Hours entry is being updated. Try again.');
-    });
-    expect(setHours).toHaveBeenCalledExactlyOnceWith({ date: '2026-08-19' }, 'entry-1');
-
-    await act(async () => {
-      moveRequest.resolve(saved);
-      await moving;
-    });
-
-    expect(rendered.result.current.isItemPending(item.id)).toBe(false);
-  });
-
   it('updates saved placement and refreshes related summaries', async () => {
     vi.mocked(setHours).mockResolvedValue(saved);
     const rendered = renderActions();
@@ -169,7 +122,7 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('restores an optimistic move and releases the entry after placement fails', async () => {
+  it('restores an optimistic move after placement fails', async () => {
     vi.mocked(setHours).mockRejectedValue(new Error('move failed'));
     const rendered = renderActions();
     const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
@@ -183,7 +136,6 @@ describe('useHoursActions', () => {
     expect(rendered.result.current.moveError).toBe(
       'Unable to move logged hours. The hours were returned to their original day.',
     );
-    expect(rendered.result.current.isItemPending(item.id)).toBe(false);
   });
 
   it('does not reconcile failed save or delete actions', async () => {

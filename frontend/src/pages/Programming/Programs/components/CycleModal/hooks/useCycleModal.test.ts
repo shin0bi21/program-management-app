@@ -36,8 +36,6 @@ describe('useCycleModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     expect(result.current.submitStatus).toBe('submitting');
     expect(result.current.submissionComplete).toBe(true);
-    await act(async () => result.current.submit());
-    expect(setProgramCycle).toHaveBeenCalledOnce();
 
     await act(async () => {
       resolveRefresh();

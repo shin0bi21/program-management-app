@@ -55,7 +55,6 @@ export type TaskSortKey = typeof TASK_TABLE_KEYS[number];
 
 // Page state and actions.
 export interface TaskActions {
-  isTaskPending: (taskId: Task['id']) => boolean;
   add: (context: AddTaskFormContext) => void;
   edit: (task: Task) => void;
   delete: (task: Task) => void;

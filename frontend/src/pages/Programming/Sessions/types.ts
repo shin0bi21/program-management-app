@@ -95,7 +95,6 @@ export interface SessionCalendarCache {
 }
 
 export interface SessionActions {
-  isSessionPending: (sessionId: Session['id']) => boolean;
   add: (context?: AddSessionFormContext) => void;
   edit: (session: Session) => void;
   delete: (session: Session) => void;

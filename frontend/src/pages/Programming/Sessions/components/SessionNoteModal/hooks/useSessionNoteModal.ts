@@ -10,7 +10,6 @@ import type {
   SessionNoteCategory,
   SessionRosterMember,
 } from '../../../types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface SessionNoteDraft {
@@ -62,7 +61,6 @@ export default function useSessionNoteModal({
   const draft = watch();
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const [statusMessage, setStatusMessage] = useState('');
-  const submitLock = useSubmitLock();
 
   // Youth links are optional, so roster loading does not block note submission.
   const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
@@ -92,8 +90,6 @@ export default function useSessionNoteModal({
       return;
     }
 
-    if (!submitLock.tryLock()) return;
-
     setSubmitStatus('submitting');
     setStatusMessage(note ? 'Saving session note...' : 'Adding session note...');
 
@@ -110,7 +106,6 @@ export default function useSessionNoteModal({
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`));
       setSubmitStatus('error');
-      submitLock.unlock();
     }
   }
 

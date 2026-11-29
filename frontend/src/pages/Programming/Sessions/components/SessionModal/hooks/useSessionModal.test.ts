@@ -80,13 +80,13 @@ describe('single session creation', () => {
     expect(onSave).toHaveBeenCalledOnce();
   });
 
-  it('locks duplicate submissions and permits retry after API failure', async () => {
+  it('permits retry after API failure', async () => {
     onSave.mockRejectedValueOnce(new Error('Try again')).mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1' } }, programs, onSave }));
     act(() => { result.current.setValue('title', 'Art'); result.current.setValue('sessionType', 'Regular'); });
     await act(() => result.current.submit());
     expect(result.current.status).toBe('error');
-    await act(async () => { await Promise.all([result.current.submit(), result.current.submit()]); });
+    await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(result.current.status).toBe('success'));
   });

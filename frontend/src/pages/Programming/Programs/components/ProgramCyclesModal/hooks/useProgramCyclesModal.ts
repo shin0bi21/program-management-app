@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { setProgramCycles } from '../../../api/programs.api';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { ProgramCycleAssignment } from '../../../types';
@@ -24,7 +23,6 @@ export default function useProgramCyclesModal(programId: string, assignments: Pr
   const selectedCycleIds = watch('selectedCycleIds');
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
   const [statusMessage, setStatusMessage] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
 
   const locked = submitStatus === 'submitting' || submitStatus === 'success';
   const ready = cyclesReady;
@@ -36,7 +34,7 @@ export default function useProgramCyclesModal(programId: string, assignments: Pr
   };
 
   const submit = handleSubmit(async ({ selectedCycleIds }) => {
-    if (!ready || !tryLock()) return;
+    if (!ready) return;
 
     setSubmitStatus('submitting');
     setStatusMessage('Saving assigned cycles...');
@@ -51,7 +49,6 @@ export default function useProgramCyclesModal(programId: string, assignments: Pr
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save assigned cycles'));
       setSubmitStatus('error');
-      unlock();
     }
   });
 

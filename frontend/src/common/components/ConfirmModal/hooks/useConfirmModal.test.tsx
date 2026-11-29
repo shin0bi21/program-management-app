@@ -29,7 +29,7 @@ function ConfirmHarness({
 }
 
 describe('useConfirmModal', () => {
-  it('runs only one confirmation for same-tick clicks', async () => {
+  it('disables confirmation controls while pending', async () => {
     const pending = deferred();
     const onConfirm = vi.fn(() => pending.promise);
     render(<ConfirmHarness
@@ -38,10 +38,7 @@ describe('useConfirmModal', () => {
     />);
 
     const confirm = screen.getByRole('button', { name: 'Confirm' });
-    // Keep both clicks before React commits the disabled button state.
     act(() => {
-      fireEvent.click(confirm);
-      expect(confirm).toBeEnabled();
       fireEvent.click(confirm);
     });
 

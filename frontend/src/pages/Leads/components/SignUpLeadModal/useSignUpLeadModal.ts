@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import useSubmitLock from '../../../../common/hooks/useSubmitLock';
 import {
   getSubmitStatusMessage,
   useSubmitStatus,
@@ -49,7 +48,6 @@ export default function useSignUpLeadModal({
   const age = getAge(dateOfBirth);
   const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
-  const submitLock = useSubmitLock();
   const {
     submitStatus,
     setSubmitStatus,
@@ -98,7 +96,6 @@ export default function useSignUpLeadModal({
       setSubmitStatus('error');
       return;
     }
-    if (!submitLock.tryLock()) return;
 
     const selectedProgramCycle = visibleProgramCycles.find(programCycle => `${programCycle.programId}:${programCycle.cycleId}` === selectedPairKey);
     const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
@@ -116,7 +113,6 @@ export default function useSignUpLeadModal({
     } catch (cause) {
       setError(getErrorMessage(cause, 'Unable to create youth profile'));
       setSubmitStatus('error');
-      submitLock.unlock();
       return;
     }
 
