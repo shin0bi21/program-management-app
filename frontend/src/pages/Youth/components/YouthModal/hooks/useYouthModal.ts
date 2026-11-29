@@ -1,6 +1,6 @@
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { setYouth, setYouthContacts } from '../../../youth.api';
+import { setYouth, setYouthContacts } from '../../../api/youth.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';

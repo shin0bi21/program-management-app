@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../http/errors';
-import { getPublicHomepagePrograms } from '../publicHomepage.api';
+import { getPublicHomepagePrograms } from '../api/publicHomepage.api';
 
 export function useHomepagePrograms() {
   const query = useQuery({

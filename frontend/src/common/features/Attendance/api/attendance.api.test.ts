@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../../http/client';
+import { apiClient } from '../../../../http/client';
 import { getAttendance, getAttendanceReportPdf } from './attendance.api';
 
-vi.mock('../../../http/client', () => ({ apiClient: { get: vi.fn(), postDownload: vi.fn() } }));
+vi.mock('../../../../http/client', () => ({ apiClient: { get: vi.fn(), postDownload: vi.fn() } }));
 
 describe('attendance API', () => {
   beforeEach(() => vi.clearAllMocks());

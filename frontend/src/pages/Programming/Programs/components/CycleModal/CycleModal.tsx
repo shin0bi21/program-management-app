@@ -1,7 +1,7 @@
 import type { ProgramCycleAssignment } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import Button from '../../../../../common/components/Button/Button';
-import type { ProgramReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';

@@ -9,7 +9,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
   HoursActions,

@@ -1,10 +1,10 @@
 import { createTestQueryClient, createQueryClientWrapper } from '../../../../tests/queryClientTestUtils';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPublicHomepagePrograms } from '../publicHomepage.api';
+import { getPublicHomepagePrograms } from '../api/publicHomepage.api';
 import { useHomepagePrograms } from './useHomepagePrograms';
 
-vi.mock('../publicHomepage.api', () => ({ getPublicHomepagePrograms: vi.fn() }));
+vi.mock('../api/publicHomepage.api', () => ({ getPublicHomepagePrograms: vi.fn() }));
 
 const program = {
   id: 'program-1',

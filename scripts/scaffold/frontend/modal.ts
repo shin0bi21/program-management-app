@@ -141,7 +141,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
 
       // TODO: Replace the example field and wire domain validation and remote option lookups.
-      // Import option-lookup APIs directly in this hook instead of passing loader props through the modal.
+      // Put modal-exclusive option-lookup endpoints in a colocated api/ directory and import them directly in this hook instead of passing loader props through the modal.
       // Load only selector choices not already supplied; do not fetch an already-loaded edit record again.
       // Delegate persistence and cache/view sync to the opening owner's onSave callback.
       const submit = handleSubmit(async draft => {

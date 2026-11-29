@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { submitPublicLead } from '../../publicHomepage.api';
+import { submitPublicLead } from '../../api/publicHomepage.api';
 import { useSignupSection } from './useSignupSection';
 
-vi.mock('../../publicHomepage.api', () => ({ submitPublicLead: vi.fn() }));
+vi.mock('../../api/publicHomepage.api', () => ({ submitPublicLead: vi.fn() }));
 
 describe('useSignupSection', () => {
   beforeEach(() => vi.clearAllMocks());

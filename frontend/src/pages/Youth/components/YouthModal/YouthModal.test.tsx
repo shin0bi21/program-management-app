@@ -3,7 +3,7 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import YouthModal from './YouthModal';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 
-vi.mock('../../youth.api', () => ({
+vi.mock('../../api/youth.api', () => ({
   setYouth: vi.fn(),
   setYouthContacts: vi.fn(),
 }));
@@ -28,7 +28,7 @@ vi.mock('../../../../auth/authContext', () => ({
   useAuth: () => authState,
 }));
 
-import { setYouth, setYouthContacts } from '../../youth.api';
+import { setYouth, setYouthContacts } from '../../api/youth.api';
 
 const mockSetYouth = setYouth as ReturnType<typeof vi.fn>;
 

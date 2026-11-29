@@ -1,15 +1,15 @@
-import type { ContactRelationship } from '../../common/types/contact';
-import { apiClient } from '../../http/client';
-import type { RequestOptions } from '../../http/client';
-import type { YouthSessionNote } from '../Programming/Sessions/types';
-import type { CursorPage, CursorRequest } from '../../query/types';
+import type { ContactRelationship } from '../../../common/types/contact';
+import { apiClient } from '../../../http/client';
+import type { RequestOptions } from '../../../http/client';
+import type { YouthSessionNote } from '../../Programming/Sessions/types';
+import type { CursorPage, CursorRequest } from '../../../query/types';
 import type {
   YouthFilters,
   YouthProfileNote,
   YouthProfileNoteCategory,
   YouthSortKey,
-} from './types';
-import type { YouthProfile } from './types';
+} from '../types';
+import type { YouthProfile } from '../types';
 
 export interface SetYouthInput {
   id?: string;

@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLeadNote } from '../../../leads.api';
+import { createLeadNote } from '../../../api/leads.api';
 import type { Lead, LeadNote } from '../../../types';
 import useLeadNoteModal from './useLeadNoteModal';
 
-vi.mock('../../../leads.api', () => ({ createLeadNote: vi.fn() }));
+vi.mock('../../../api/leads.api', () => ({ createLeadNote: vi.fn() }));
 
 const lead = {
   id: 'lead-1',

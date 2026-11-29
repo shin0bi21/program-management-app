@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import type { User } from '../../types';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import { revokeAccountInvite, toggleAccountStatus } from '../../accounts.api';
+import { revokeAccountInvite, toggleAccountStatus } from '../../api/accounts.api';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;

@@ -1,11 +1,11 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getAccounts } from '../../../accounts.api';
+import { getAccounts } from '../../../api/accounts.api';
 import useUserTableData from './useUserTableData';
 
 vi.mock('../../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../accounts.api', () => ({ getAccounts: vi.fn() }));
+vi.mock('../../../api/accounts.api', () => ({ getAccounts: vi.fn() }));
 
 describe('useUserTableData', () => {
   beforeEach(() => {

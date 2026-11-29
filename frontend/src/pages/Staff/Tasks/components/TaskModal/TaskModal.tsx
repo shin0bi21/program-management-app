@@ -5,7 +5,7 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 
 import type { TaskReferenceData } from '../../api/tasks.api';
-import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Task } from '../../types';
 
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';

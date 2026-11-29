@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ProgramReference, SchoolReference } from '../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference, SchoolReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
 import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
 import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';

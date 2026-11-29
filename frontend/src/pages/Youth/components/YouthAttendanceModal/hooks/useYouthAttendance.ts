@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
-import { setAttendance, type YouthAttendanceResult } from '../youthAttendance.api';
-import type { AttendanceGroup } from '../../../../../common/features/Attendance/attendance.api';
+import { setAttendance, type YouthAttendanceResult } from '../api/youthAttendance.api';
+import type { AttendanceGroup } from '../../../../../common/features/Attendance/api/attendance.api';
 
 /**
  * Edits one mounted attendance draft supplied by the dashboard.

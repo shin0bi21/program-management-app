@@ -1,4 +1,4 @@
-import type { YouthAttendanceResult } from '../../components/YouthAttendanceModal/youthAttendance.api';
+import type { YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { YouthProfile } from '../../types';

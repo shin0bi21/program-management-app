@@ -12,13 +12,13 @@ vi.mock('./components/UserTable/hooks/useUserTableData', () => ({
   default: (...args: unknown[]) => mockUseUserTableData(...args),
 }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
-vi.mock('../../../common/features/SchoolModal/schoolModal.api', () => ({
+vi.mock('../../../common/features/SchoolModal/api/schoolModal.api', () => ({
   createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
 }));
-vi.mock('./accounts.api', () => ({
+vi.mock('./api/accounts.api', () => ({
   revokeAccountInvite: vi.fn(),
   toggleAccountStatus: vi.fn(),
 }));

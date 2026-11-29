@@ -7,7 +7,7 @@ import {
 } from '../../../../common/features/OutreachForm/outreachFormSchema';
 import { useSubmitStatus } from '../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../http/errors';
-import { createLead, updateLead } from '../../leads.api';
+import { createLead, updateLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 
 /**
