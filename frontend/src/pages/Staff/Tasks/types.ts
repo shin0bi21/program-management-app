@@ -1,3 +1,4 @@
+import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../common/utils/dateRange';
 import type { Hours, HoursCategory } from '../Hours/types';
@@ -81,6 +82,7 @@ export interface TaskActions {
     close: () => void;
   };
   actionError: string | null;
+  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
 }
 
 export interface TaskCalendarCache {

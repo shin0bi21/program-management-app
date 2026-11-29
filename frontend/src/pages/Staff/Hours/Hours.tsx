@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -17,7 +17,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { HOURS_TABLE_KEYS, type Hours, type HoursCalendarIndex } from './types';
+import { HOURS_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -45,16 +45,6 @@ export default function Hours(): ReactElement {
   );
   const preferences = useHoursPreferences(referenceData, HOURS_TABLE_KEYS);
 
-  const calendarIndexRef = useRef<HoursCalendarIndex | null>(null);
-
-  const syncHoursView = useCallback((item: Hours) => {
-    calendarIndexRef.current?.upsert(item);
-  }, []);
-
-  const removeHoursFromViews = useCallback((itemId: Hours['id']) => {
-    calendarIndexRef.current?.remove(itemId);
-  }, []);
-
   // Selection and actions.
   const selection = useHoursSelection({
     staff: staffRows,
@@ -65,8 +55,6 @@ export default function Hours(): ReactElement {
     hoursQueryKey: HOURS_QUERY_KEY,
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
     taskQueryKey: TASK_QUERY_KEY,
-    onItemChanged: syncHoursView,
-    onItemRemoved: removeHoursFromViews,
   });
 
   const columns = useHoursTable({
@@ -94,7 +82,7 @@ export default function Hours(): ReactElement {
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       canWrite={canWrite}
-      calendarIndexRef={calendarIndexRef}
+      calendarCacheRef={actions.calendarCacheRef}
       actions={actions}
       selection={selection}
     />

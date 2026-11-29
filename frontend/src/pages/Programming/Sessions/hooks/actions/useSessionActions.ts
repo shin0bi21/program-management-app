@@ -25,8 +25,6 @@ import type {
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
-const EMPTY_CALENDAR_CACHE: SessionCalendarCache = { upsert: () => undefined, remove: () => undefined };
-
 interface SessionActionsOptions {
   sessionQueryKey: readonly unknown[];
   sessionTableQueryKey: readonly unknown[];
@@ -53,7 +51,7 @@ export default function useSessionActions({
   const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [calendarRevision, setCalendarRevision] = useState(0);
-  const calendarCacheRef = useRef<SessionCalendarCache>(EMPTY_CALENDAR_CACHE);
+  const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
   const pendingSessionsRef = useRef(new Set<string>());
   const [pendingSessionIds, setPendingSessionIds] = useState<ReadonlySet<string>>(() => new Set());
@@ -91,7 +89,7 @@ export default function useSessionActions({
 
   const syncSession = useCallback((session: Session) => {
     replaceInfiniteListRow(queryClient, sessionTableQueryKey, session);
-    calendarCacheRef.current.upsert(session);
+    calendarCacheRef.current?.upsert(session);
     onSessionSynced?.(session);
     refreshProgramOverviews();
   }, [onSessionSynced, queryClient, refreshProgramOverviews, sessionTableQueryKey]);
@@ -214,7 +212,7 @@ export default function useSessionActions({
 
         syncAssignments(saved.updatedProgramCycles);
         removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
-        calendarCacheRef.current.remove(session.id);
+        calendarCacheRef.current?.remove(session.id);
         setSessionModalTarget(current => (
           current?.mode === 'edit' && current.session.id === session.id ? null : current
         ));

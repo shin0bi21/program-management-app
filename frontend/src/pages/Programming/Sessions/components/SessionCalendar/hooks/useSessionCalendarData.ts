@@ -24,13 +24,13 @@ export function getSessionRange(session: Session): DateRange {
  * Loads complete sessions into the calendar range buffer and binds mutation cache callbacks.
  * @param filters - Applied page filters, also used to exclude saves outside selected cycles.
  * @param dateRange - Date bounds derived from cycles.
- * @param calendarCacheRef - Cache adapter ref populated while this calendar is mounted.
+ * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
  * @example const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef)
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
   dateRange: DateRange | undefined,
-  calendarCacheRef: MutableRefObject<SessionCalendarCache>,
+  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
 ): ReturnType<typeof useDataBuffer<Session>> {
   const { cycleIds } = filters;
 
@@ -76,10 +76,7 @@ export default function useSessionCalendarData(
     };
 
     return () => {
-      calendarCacheRef.current = {
-        upsert: () => undefined,
-        remove: () => undefined,
-      };
+      calendarCacheRef.current = null;
     };
   }, [calendarCacheRef, cycleIds, removeItem, upsertItem]);
 

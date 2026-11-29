@@ -1,7 +1,5 @@
 import { useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   ItemCapabilityContext,
@@ -26,7 +24,7 @@ interface SessionCalendarProps {
   canWrite: boolean;
   actions: Pick<SessionActions, 'isSessionPending' | 'add' | 'edit' | 'delete' | 'move'>;
   selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache>;
+  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
 
 /**
@@ -51,9 +49,6 @@ export default function SessionCalendar({
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
   }, [loadedSelection, syncSelectedSession]);
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(undefined, calendar.error, retryAction);
 
   const visiblePrograms = useMemo(() => {
     if (!programIds.length) return programs;
@@ -100,10 +95,6 @@ export default function SessionCalendar({
     await move(session, nextRange.start);
   }
 
-  if (calendar.error) {
-    return <UnavailableState title="Sessions calendar unavailable" onRetry={calendar.retry} />;
-  }
-
   return (
     <div className="sessions-calendar-view">
       <TimelineCalendar
@@ -113,6 +104,9 @@ export default function SessionCalendar({
         onPeriodsBuilt={calendar.onPeriodsBuilt}
         onInitialPeriods={calendar.initialize}
         onPeriodsReset={calendar.reset}
+        error={calendar.error}
+        errorTitle="Sessions calendar unavailable"
+        onRetry={calendar.retry}
 
         rows={visiblePrograms}
         rowHeader="Program"

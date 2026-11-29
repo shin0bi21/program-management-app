@@ -16,29 +16,27 @@ import type {
   AddHoursFormContext,
   Hours,
   HoursActions,
+  HoursCalendarCache,
 } from '../../types';
 
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
   hoursTableQueryKey: readonly unknown[];
   taskQueryKey: readonly unknown[];
-  onItemChanged?: (item: Hours) => void;
-  onItemRemoved?: (itemId: Hours['id']) => void;
 }
 
 /**
  * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
- * @param options - Query prefixes and callbacks for reconciling changed or deleted entries.
+ * @param options - Query prefixes for reconciling changed or deleted entries.
  * @example actions.move(item, date) // reports a preview followed by the saved or restored entry
  */
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
   taskQueryKey,
-  onItemChanged,
-  onItemRemoved,
 }: UseHoursActionsOptions): HoursActions {
   const queryClient = useQueryClient();
+  const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
 
   // Pending item locks.
   const [pendingItemIds, setPendingItemIds] = useState<ReadonlySet<Hours['id']>>(() => new Set());
@@ -83,10 +81,10 @@ export default function useHoursActions({
     } else {
       replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
     }
-    onItemChanged?.(entry);
+    calendarCacheRef.current?.upsert(entry);
     syncTasks(updatedTasks);
     refreshOverview();
-  }, [hoursTableQueryKey, onItemChanged, queryClient, refreshOverview, syncTasks]);
+  }, [hoursTableQueryKey, queryClient, refreshOverview, syncTasks]);
 
   // Modal workflow (add, edit, save).
   const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
@@ -126,18 +124,18 @@ export default function useHoursActions({
 
     const previous = item;
     setMoveError(null);
-    onItemChanged?.({ ...previous, date });
+    calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
       const updated = await setHours({ date }, item.id);
       syncHours(updated);
     } catch {
-      onItemChanged?.(previous);
+      calendarCacheRef.current?.upsert(previous);
       setMoveError('Unable to move logged hours. The hours were returned to their original day.');
     } finally {
       finishItemAction(item.id);
     }
-  }, [finishItemAction, onItemChanged, startItemAction, syncHours]);
+  }, [finishItemAction, startItemAction, syncHours]);
 
   // Delete workflow (confirmation and removal).
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
@@ -153,13 +151,13 @@ export default function useHoursActions({
       setHoursModalTarget(current => (
         current?.mode === 'edit' && current.item.id === target.id ? null : current
       ));
-      onItemRemoved?.(target.id);
+      calendarCacheRef.current?.remove(target.id);
       refreshOverview();
       syncTasks(deleted.updatedTasks);
     } finally {
       finishItemAction(target.id);
     }
-  }, [finishItemAction, hoursTableQueryKey, onItemRemoved, queryClient, refreshOverview, startItemAction, syncTasks]);
+  }, [finishItemAction, hoursTableQueryKey, queryClient, refreshOverview, startItemAction, syncTasks]);
 
   const requestDelete = useCallback((target: Hours) => {
     setConfirmation({
@@ -188,5 +186,6 @@ export default function useHoursActions({
       close: closeConfirmation,
     },
     moveError,
+    calendarCacheRef,
   };
 }
