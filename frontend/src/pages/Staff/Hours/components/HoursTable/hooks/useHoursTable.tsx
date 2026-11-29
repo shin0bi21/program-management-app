@@ -14,10 +14,6 @@ interface UseHoursTableOptions {
   actions: Pick<HoursActions, 'isItemPending' | 'edit' | 'delete'>;
 }
 
-interface HoursTableResult {
-  columns: TableColumnDef<Hours>[];
-}
-
 /**
  * Builds hours columns with notes capped at 160px and actions for writable, settled entries.
  * @param options - Staff permissions, pending-entry state, and edit/delete callbacks.
@@ -27,11 +23,11 @@ export default function useHoursTable({
   canWrite,
   staff,
   actions,
-}: UseHoursTableOptions): HoursTableResult {
+}: UseHoursTableOptions): TableColumnDef<Hours>[] {
   const { isItemPending, edit, delete: deleteHours } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 
-  const columns = useMemo<TableColumnDef<Hours>[]>(() => {
+  return useMemo<TableColumnDef<Hours>[]>(() => {
     /**
      * Displays edit/delete actions when the entry's staff member is writable and the entry is settled.
      * @param row - Hours entry and its owning staff member.
@@ -83,6 +79,4 @@ export default function useHoursTable({
 
     return tableColumns;
   }, [canWrite, deleteHours, edit, isItemPending, staffById]);
-
-  return { columns };
 }
