@@ -140,7 +140,10 @@ describe('useHoursActions', () => {
     });
 
     expect(rendered.result.current.isItemPending(item.id)).toBe(true);
-    await act(async () => rendered.result.current.modal.save(input, false));
+    await act(async () => {
+      await expect(rendered.result.current.modal.save(input, false))
+        .rejects.toThrow('Hours entry is being updated. Try again.');
+    });
     expect(setHours).toHaveBeenCalledExactlyOnceWith({ date: '2026-08-19' }, 'entry-1');
 
     await act(async () => {

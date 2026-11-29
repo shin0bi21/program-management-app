@@ -130,7 +130,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
     const shared = {
       staffId: draft.staffId,
       hours: Number(draft.hours),
-      note: draft.note,
+      note: draft.note.trim(),
     };
     let input: Partial<Hours>;
     if (draft.type === 'task') {
@@ -143,17 +143,12 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
     } else if (draft.type === 'session') {
       input = { ...shared, type: 'session', sessionId: draft.sessionId };
     } else {
-      if (!draft.category || draft.category === 'program_delivery') {
-        setError('Select a category.');
-        setSubmitStatus('error');
-        return;
-      }
       input = {
         ...shared,
         type: 'regular',
         date: draft.date,
         programId: draft.programId || null,
-        category: draft.category,
+        category: draft.category as Exclude<HoursCategory, 'program_delivery'>,
       };
     }
     if (item) {
@@ -175,7 +170,6 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
         item ? 'Unable to update logged hours' : 'Unable to log hours',
       ));
       setSubmitStatus('error');
-    } finally {
       submitLock.unlock();
     }
   });
@@ -205,6 +199,9 @@ function getDraftError(draft: HoursDraft) {
   if (!draft.staffId) return 'Select a staff member.';
   if (draft.type === 'task' && !draft.taskId) return 'Select a task.';
   if (draft.type === 'session' && !draft.sessionId) return 'Select a session.';
+  if (draft.type === 'regular' && (!draft.category || draft.category === 'program_delivery')) {
+    return 'Select a category.';
+  }
 
   const hours = Number(draft.hours);
   if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {

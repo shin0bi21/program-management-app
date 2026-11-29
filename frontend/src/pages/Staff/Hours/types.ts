@@ -56,8 +56,8 @@ export interface HoursActions {
   delete: (item: Hours) => void;
   modal: {
     target: HoursFormTarget | null;
-    close: () => void;
     save: UseHoursModalOptions['onSave'];
+    close: () => void;
   };
   confirmation: {
     action: ConfirmAction | null;
