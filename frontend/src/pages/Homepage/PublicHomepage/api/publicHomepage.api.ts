@@ -1,10 +1,10 @@
-import type { PublicOutreachFormValues } from '../../../common/features/OutreachForm/outreachFormSchema';
-import { apiClient } from '../../../http/client';
-import type { RequestOptions } from '../../../http/client';
-import { normalizeHomepageImage, type HomepageImage } from '../common/homepageImage';
-import type { HomepageProgram } from './types';
+import type { PublicOutreachFormValues } from '../../../../common/features/OutreachForm/outreachFormSchema';
+import { apiClient } from '../../../../http/client';
+import type { RequestOptions } from '../../../../http/client';
+import { normalizeHomepageImage, type HomepageImage } from '../../common/homepageImage';
+import type { HomepageProgram } from '../types';
 
-export type { HomepageImage } from '../common/homepageImage';
+export type { HomepageImage } from '../../common/homepageImage';
 
 export type PublicLeadPayload = Omit<PublicOutreachFormValues, 'notes'> & { notes?: string };
 

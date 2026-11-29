@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProgramOverviewDashboardCard from './ProgramOverviewDashboardCard';
 import type { Program, ProgramCycleAssignment } from '../../types';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../../hooks/actions/programCycleAssignmentCache';
-import type { AttendanceData } from '../../../../../common/features/Attendance/attendance.api';
+import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
 
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,

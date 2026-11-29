@@ -2,10 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
-import { setYouth, setYouthContacts } from '../../../youth.api';
+import { setYouth, setYouthContacts } from '../../../api/youth.api';
 import { useYouthModal } from './useYouthModal';
 
-vi.mock('../../../youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
+vi.mock('../../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
 vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
   useSchoolReferences: () => ({
     data: [],

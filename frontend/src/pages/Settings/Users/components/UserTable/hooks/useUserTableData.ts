@@ -1,7 +1,7 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { User, UserFilters, UserSortKey } from '../../../types';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import { getAccounts } from '../../../accounts.api';
+import { getAccounts } from '../../../api/accounts.api';
 
 /**
  * Loads account rows for the selected filters and server-compatible order.

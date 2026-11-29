@@ -20,7 +20,7 @@ const getLeadNotes = vi.fn();
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 let lead: Lead;
 
-vi.mock('./leads.api', () => ({
+vi.mock('./api/leads.api', () => ({
   getLeads: (...args: unknown[]) => getLeads(...args),
   createLead: vi.fn(),
   updateLead: (...args: unknown[]) => updateLead(...args),

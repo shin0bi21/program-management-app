@@ -12,7 +12,7 @@ import {
   getProgramReferences,
   getStaffReferences,
   type StaffReference,
-} from '../../../common/features/referenceData/referenceData.api';
+} from '../../../common/features/referenceData/api/referenceData.api';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Hours from './Hours';
@@ -77,7 +77,7 @@ vi.mock('./api/hours.api', () => ({
   setHours: vi.fn(),
   deleteHours: vi.fn(),
 }));
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));

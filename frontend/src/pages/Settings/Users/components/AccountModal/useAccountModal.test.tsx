@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { User } from '../../types';
-import { inviteAccount, updateAccount } from '../../accounts.api';
+import { inviteAccount, updateAccount } from '../../api/accounts.api';
 import { useAccountModal } from './useAccountModal';
 
-vi.mock('../../accounts.api', () => ({
+vi.mock('../../api/accounts.api', () => ({
   inviteAccount: vi.fn(),
   updateAccount: vi.fn(),
 }));

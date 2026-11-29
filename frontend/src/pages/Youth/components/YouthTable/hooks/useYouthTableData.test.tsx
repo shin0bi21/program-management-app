@@ -1,11 +1,11 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getYouth } from '../../../youth.api';
+import { getYouth } from '../../../api/youth.api';
 import useYouthTableData from './useYouthTableData';
 
 vi.mock('../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../youth.api', () => ({ getYouth: vi.fn() }));
+vi.mock('../../../api/youth.api', () => ({ getYouth: vi.fn() }));
 
 describe('useYouthTableData', () => {
   beforeEach(() => {

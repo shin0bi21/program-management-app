@@ -8,7 +8,7 @@ import {
   updateSessionNote,
 } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
-import type { SessionAttendance } from '../../../../../common/features/Attendance/attendance.api';
+import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
 vi.mock('../../../../Programming/Sessions/api/sessions.api', () => ({

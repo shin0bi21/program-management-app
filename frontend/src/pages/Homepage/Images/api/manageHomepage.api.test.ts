@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../../http/client';
+import { apiClient } from '../../../../http/client';
 import {
   createHomepageImage,
   deleteHomepageImage,
@@ -10,11 +10,11 @@ import {
   updateHomepageImage,
 } from './manageHomepage.api';
 
-vi.mock('../../../http/client', () => ({
+vi.mock('../../../../http/client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
-vi.mock('../../../http/transport', () => ({
+vi.mock('../../../../http/transport', () => ({
   apiUrl: (path: string) => `https://api.example.test${path}`,
 }));
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../http/errors';
-import { getPublicHomepageImages } from '../publicHomepage.api';
+import { getPublicHomepageImages } from '../api/publicHomepage.api';
 
 export function useHomepageImages() {
   const query = useQuery({

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
-import { deleteLead, updateLeadStatus, type LeadSignUpResult } from '../../leads.api';
+import { deleteLead, updateLeadStatus, type LeadSignUpResult } from '../../api/leads.api';
 import type { EditableLeadStatus, Lead } from '../../types';
 import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 

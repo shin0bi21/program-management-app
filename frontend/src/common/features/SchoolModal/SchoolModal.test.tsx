@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SchoolModal from './SchoolModal';
 import useSchoolModal from './hooks/useSchoolModal';
-import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
+import { createSchool, deleteSchool, setSchool } from './api/schoolModal.api';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 
-vi.mock('./schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
+vi.mock('./api/schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
 
 const school = { id: 'school-1', name: 'Central High' };
 

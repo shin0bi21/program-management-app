@@ -56,7 +56,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### API Adapters
 
 - Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
-- Place page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`; colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`.
+- Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
 - Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
 - Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).

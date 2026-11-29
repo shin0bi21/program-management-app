@@ -4,7 +4,7 @@ import { renderWithQueryClient as render } from '../../../tests/queryClientTestU
 import ViewAttendanceModal from './ViewAttendanceModal';
 
 const api = vi.hoisted(() => ({ getReportPdf: vi.fn() }));
-vi.mock('./attendance.api', () => ({ getAttendanceReportPdf: api.getReportPdf }));
+vi.mock('./api/attendance.api', () => ({ getAttendanceReportPdf: api.getReportPdf }));
 
 const programCycle = { programId: 'program-1', cycleId: 'cycle-1', program: 'Soft Skills', cycle: 'Summer 2026', enrollmentRequired: true };
 

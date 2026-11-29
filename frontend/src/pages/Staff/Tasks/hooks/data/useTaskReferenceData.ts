@@ -7,7 +7,7 @@ import {
   type ReferenceDataQuery,
 } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getTaskReferenceData, type TaskReferenceData } from '../../api/tasks.api';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 
 export interface TaskReferences {
   cycles: ReferenceDataQuery<CycleReference[]>;

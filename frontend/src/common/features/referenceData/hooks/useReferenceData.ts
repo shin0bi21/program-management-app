@@ -9,7 +9,7 @@ import {
   type SchoolReference,
   type StaffReference,
   type StaffReferenceFeature,
-} from '../referenceData.api';
+} from '../api/referenceData.api';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 

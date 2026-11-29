@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import { setYouthProfileNote } from '../../../youth.api';
+import { setYouthProfileNote } from '../../../api/youth.api';
 import {
   getSubmitStatusMessage,
   useSubmitStatus,

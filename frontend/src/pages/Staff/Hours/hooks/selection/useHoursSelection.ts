@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours } from '../../types';
 
 interface UseHoursSelectionOptions {

@@ -1,11 +1,11 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getLeads } from '../../../leads.api';
+import { getLeads } from '../../../api/leads.api';
 import { useLeadTableData } from './useLeadTableData';
 
 vi.mock('../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../leads.api', () => ({ getLeads: vi.fn() }));
+vi.mock('../../../api/leads.api', () => ({ getLeads: vi.fn() }));
 
 describe('useLeadTableData', () => {
   beforeEach(() => {

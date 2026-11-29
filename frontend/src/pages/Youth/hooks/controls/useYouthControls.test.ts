@@ -1,7 +1,7 @@
 import { renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
-import type { ProgramReference } from '../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import { YOUTH_TABLE_KEYS } from '../../types';
 import { useYouthControls } from './useYouthControls';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';

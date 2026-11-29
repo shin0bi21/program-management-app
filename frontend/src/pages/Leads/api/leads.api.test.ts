@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiClient } from '../../http/client';
+import { apiClient } from '../../../http/client';
 import {
   createLead,
   createLeadNote,
@@ -14,7 +14,7 @@ import {
   updateLeadStatus,
 } from './leads.api';
 
-vi.mock('../../http/client', () => ({
+vi.mock('../../../http/client', () => ({
   apiClient: { delete: vi.fn(), get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 

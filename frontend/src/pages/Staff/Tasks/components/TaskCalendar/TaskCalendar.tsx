@@ -11,7 +11,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
 import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
 import {

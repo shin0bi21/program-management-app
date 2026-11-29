@@ -1,4 +1,4 @@
-import { apiClient, type RequestOptions } from '../../../http/client';
+import { apiClient, type RequestOptions } from '../../../../http/client';
 
 export interface NamedReference {
   id: string;

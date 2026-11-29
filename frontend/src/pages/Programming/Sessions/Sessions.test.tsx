@@ -8,7 +8,7 @@ import type { Program } from '../Programs/types';
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
 import type { SessionRosterMember } from './types';
 import Sessions from './Sessions';
-import { getCycleReferences } from '../../../common/features/referenceData/referenceData.api';
+import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
 import { makeProgramSession } from '../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -80,7 +80,7 @@ vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
     return props.session ? <div role="dialog" aria-label="Attendance" /> : null;
   },
 }));
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
 vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSession: vi.fn(), setSession: vi.fn() }));
 const auth = vi.hoisted(() => ({ role: 'admin', permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   deleteYouthProfileNote,
-} from '../../youth.api';
+} from '../../api/youth.api';
 import type { YouthProfileNote } from '../../types';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 

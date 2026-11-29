@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLead, updateLead } from '../../leads.api';
+import { createLead, updateLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import { useLeadModal } from './useLeadModal';
 
-vi.mock('../../leads.api', () => ({ createLead: vi.fn(), updateLead: vi.fn() }));
+vi.mock('../../api/leads.api', () => ({ createLead: vi.fn(), updateLead: vi.fn() }));
 
 const values = {
   youthFirstName: ' Avery ',

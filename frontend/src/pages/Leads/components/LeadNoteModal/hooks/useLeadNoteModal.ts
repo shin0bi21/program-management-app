@@ -6,7 +6,7 @@ import {
 } from '../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
 
-import { createLeadNote, updateLeadNote } from '../../../leads.api';
+import { createLeadNote, updateLeadNote } from '../../../api/leads.api';
 import type { Lead, LeadNote } from '../../../types';
 
 interface LeadNoteDraft {

@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { inviteAccount, updateAccount } from '../../accounts.api';
+import { inviteAccount, updateAccount } from '../../api/accounts.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
 import type { User } from '../../types';

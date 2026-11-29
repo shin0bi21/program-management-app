@@ -1,5 +1,5 @@
-import type { YouthAttendanceResult } from './youthAttendance.api';
-import type { AttendanceGroup, AttendanceYouth } from '../../../../common/features/Attendance/attendance.api';
+import type { YouthAttendanceResult } from './api/youthAttendance.api';
+import type { AttendanceGroup, AttendanceYouth } from '../../../../common/features/Attendance/api/attendance.api';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';

@@ -5,7 +5,7 @@ import {
   useCycleReferences,
   type ReferenceDataQuery,
 } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { getSessionReferenceData, type SessionReferenceData } from '../../api/sessions.api';
 
 export interface SessionReferences {

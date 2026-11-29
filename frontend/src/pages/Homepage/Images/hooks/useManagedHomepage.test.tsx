@@ -6,10 +6,10 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
-} from '../manageHomepage.api';
+} from '../api/manageHomepage.api';
 import { useManagedHomepage } from './useManagedHomepage';
 
-vi.mock('../manageHomepage.api', () => ({
+vi.mock('../api/manageHomepage.api', () => ({
   deleteHomepageImage: vi.fn(),
   getManagedHomepage: vi.fn(),
   reorderHomepageImages: vi.fn(),

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getYouthProfileNotes } from '../../../../youth.api';
+import { getYouthProfileNotes } from '../../../../api/youth.api';
 import { profileNotesQueryKey } from '../../../ProfileNotes/useProfileNotes';
 
 /**

@@ -1,9 +1,9 @@
-import type { YouthProfile } from '../../types';
-import type { Session } from '../../../../common/features/programming/sessions/types';
-import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
-import { apiClient } from '../../../../http/client';
-import type { SetYouthAttendanceRecord } from './types';
-import type { AttendanceData } from '../../../../common/features/Attendance/attendance.api';
+import type { YouthProfile } from '../../../types';
+import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import { apiClient } from '../../../../../http/client';
+import type { SetYouthAttendanceRecord } from '../types';
+import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
 
 export interface YouthAttendanceResult {
   attendance: AttendanceData;

@@ -6,7 +6,7 @@ import type { Lead } from '../../types';
 const createLead = vi.fn();
 const updateLead = vi.fn();
 
-vi.mock('../../leads.api', () => ({
+vi.mock('../../api/leads.api', () => ({
   createLead: (...args: unknown[]) => createLead(...args),
   updateLead: (...args: unknown[]) => updateLead(...args),
 }));
