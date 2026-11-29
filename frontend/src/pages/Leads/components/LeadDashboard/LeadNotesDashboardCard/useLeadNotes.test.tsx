@@ -2,11 +2,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getLeadNotes } from '../../../leads.api';
+import { getLeadNotes } from '../../../api/leads.api';
 import type { Lead, LeadNote } from '../../../types';
 import useLeadNotes from './useLeadNotes';
 
-vi.mock('../../../leads.api', () => ({ getLeadNotes: vi.fn() }));
+vi.mock('../../../api/leads.api', () => ({ getLeadNotes: vi.fn() }));
 
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach' } as Lead;
 const otherLead = { ...lead, id: 'lead-2', youthFirstName: 'Taylor' };

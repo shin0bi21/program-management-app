@@ -8,7 +8,7 @@ import Modal from '../../components/Modal/Modal';
 import { getErrorMessage } from '../../../http/errors';
 import type { SchoolModalState } from './hooks/useSchoolModal';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
-import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
+import { createSchool, deleteSchool, setSchool } from './api/schoolModal.api';
 import type { School, SchoolAction, SchoolSelection } from './types';
 
 interface Props {

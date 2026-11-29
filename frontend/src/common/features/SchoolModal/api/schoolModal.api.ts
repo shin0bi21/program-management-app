@@ -1,5 +1,5 @@
-import { apiClient } from '../../../http/client';
-import type { School } from './types';
+import { apiClient } from '../../../../http/client';
+import type { School } from '../types';
 
 export function createSchool(name: string): Promise<School> {
   return apiClient.post<School>('/schools', { name });

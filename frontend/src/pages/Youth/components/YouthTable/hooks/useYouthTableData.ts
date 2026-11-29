@@ -1,4 +1,4 @@
-import { getYouth } from '../../../youth.api';
+import { getYouth } from '../../../api/youth.api';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { YouthFilters, YouthSortKey, YouthProfile } from '../../../types';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';

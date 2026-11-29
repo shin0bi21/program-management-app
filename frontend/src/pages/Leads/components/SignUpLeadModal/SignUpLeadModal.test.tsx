@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import { signUpLead } from '../../leads.api';
+import { signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
@@ -12,7 +12,7 @@ vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => (
   getProgramCycleAssignments: vi.fn(),
 }));
 
-vi.mock('../../leads.api', () => ({
+vi.mock('../../api/leads.api', () => ({
   signUpLead: vi.fn(),
 }));
 

@@ -43,7 +43,7 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 
 - **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
 - **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
-- **API adapters:** Place page-shared endpoints and filter serializers in `api/<page>.api.ts`. Colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
+- **API adapters:** Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).

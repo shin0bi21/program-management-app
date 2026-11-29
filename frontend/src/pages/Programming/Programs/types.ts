@@ -1,4 +1,4 @@
-import type { ProgramReference } from '../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference } from '../../../common/features/referenceData/api/referenceData.api';
 
 export type ProgramWeekday = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
 

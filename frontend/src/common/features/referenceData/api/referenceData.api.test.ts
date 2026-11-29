@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../../http/client';
+import { apiClient } from '../../../../http/client';
 import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from './referenceData.api';
 
-vi.mock('../../../http/client', () => ({ apiClient: { get: vi.fn() } }));
+vi.mock('../../../../http/client', () => ({ apiClient: { get: vi.fn() } }));
 
 describe('reference data API', () => {
   beforeEach(() => vi.clearAllMocks());

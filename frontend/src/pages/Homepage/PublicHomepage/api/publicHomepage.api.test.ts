@@ -1,18 +1,18 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../../../http/client';
+import { apiClient } from '../../../../http/client';
 import {
   getPublicHomepageImages,
   getPublicHomepagePrograms,
   submitPublicLead,
 } from './publicHomepage.api';
 
-vi.mock('../../../http/client', () => ({
+vi.mock('../../../../http/client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn() },
 }));
 
-vi.mock('../../../http/transport', () => ({
+vi.mock('../../../../http/transport', () => ({
   apiUrl: (path: string) => `https://api.example.test${path}`,
 }));
 

@@ -1,7 +1,7 @@
-import { apiClient } from '../../../http/client';
-import type { RequestOptions } from '../../../http/client';
-import type { User, UserFilters, UserSortKey } from './types';
-import type { CursorPage, CursorRequest } from '../../../query/types';
+import { apiClient } from '../../../../http/client';
+import type { RequestOptions } from '../../../../http/client';
+import type { User, UserFilters, UserSortKey } from '../types';
+import type { CursorPage, CursorRequest } from '../../../../query/types';
 
 interface InviteUserInput {
   firstName: string;

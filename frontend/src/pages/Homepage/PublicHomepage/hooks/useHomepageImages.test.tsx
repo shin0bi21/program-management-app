@@ -1,10 +1,10 @@
 import { createTestQueryClient, createQueryClientWrapper } from '../../../../tests/queryClientTestUtils';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPublicHomepageImages } from '../publicHomepage.api';
+import { getPublicHomepageImages } from '../api/publicHomepage.api';
 import { useHomepageImages } from './useHomepageImages';
 
-vi.mock('../publicHomepage.api', () => ({ getPublicHomepageImages: vi.fn() }));
+vi.mock('../api/publicHomepage.api', () => ({ getPublicHomepageImages: vi.fn() }));
 
 const image = {
   id: 'image-1',

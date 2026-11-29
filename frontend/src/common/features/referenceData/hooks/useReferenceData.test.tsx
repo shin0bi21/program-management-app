@@ -1,10 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from '../referenceData.api';
+import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from '../api/referenceData.api';
 import { referenceDataKeys, useCycleReferences, useProgramReferences, useSchoolReferences, useStaffReferences } from './useReferenceData';
 
-vi.mock('../referenceData.api', () => ({
+vi.mock('../api/referenceData.api', () => ({
   getCycleReferences: vi.fn(),
   getProgramReferences: vi.fn(),
   getSchoolReferences: vi.fn(),

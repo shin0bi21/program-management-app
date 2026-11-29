@@ -50,6 +50,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     export default function ${name}(): ReactElement {
       const referenceData = ${hookName}();
       // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboard cards.
+      // TODO: Place page-shared endpoints and filter serializers in api/<page>.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
       // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
       // TODO: Gate cycle-bounded views with hasCycleBounds and wire actions.modal (onSave) / actions.confirmation below PageContainer.
       void referenceData;

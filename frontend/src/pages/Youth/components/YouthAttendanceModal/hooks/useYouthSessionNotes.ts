@@ -1,4 +1,4 @@
-import type { SessionAttendance } from '../../../../../common/features/Attendance/attendance.api';
+import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { useState } from 'react';
 import {
   createSessionNote,

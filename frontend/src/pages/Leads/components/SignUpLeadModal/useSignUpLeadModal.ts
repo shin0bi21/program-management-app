@@ -11,9 +11,9 @@ import {
 import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
 import { getErrorMessage } from '../../../../http/errors';
 
-import { signUpLead } from '../../leads.api';
+import { signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
-import type { LeadSignUpResult } from '../../leads.api';
+import type { LeadSignUpResult } from '../../api/leads.api';
 import { outreachFormSchema } from '../../../../common/features/OutreachForm/outreachFormSchema';
 
 export type LeadNoteCategory = 'general' | 'health' | 'preference';

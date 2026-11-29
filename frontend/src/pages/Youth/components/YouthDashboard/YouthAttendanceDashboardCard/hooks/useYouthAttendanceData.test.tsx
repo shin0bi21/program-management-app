@@ -1,10 +1,10 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import { getAttendance } from '../../../../../../common/features/Attendance/attendance.api';
+import { getAttendance } from '../../../../../../common/features/Attendance/api/attendance.api';
 import useYouthAttendanceData from './useYouthAttendanceData';
 
-vi.mock('../../../../../../common/features/Attendance/attendance.api', () => ({ getAttendance: vi.fn() }));
+vi.mock('../../../../../../common/features/Attendance/api/attendance.api', () => ({ getAttendance: vi.fn() }));
 
 it('loads only the selected youth and forwards cancellation to the attendance request', async () => {
   vi.mocked(getAttendance).mockResolvedValue({ groups: [] });

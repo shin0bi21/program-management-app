@@ -1,8 +1,8 @@
-import type { ProgramCycleAssignment } from '../Programming/Programs/types';
-import type { ContactRelationship } from '../../common/types/contact';
-import { apiClient } from '../../http/client';
-import type { RequestOptions } from '../../http/client';
-import type { CursorPage, CursorRequest } from '../../query/types';
+import type { ProgramCycleAssignment } from '../../Programming/Programs/types';
+import type { ContactRelationship } from '../../../common/types/contact';
+import { apiClient } from '../../../http/client';
+import type { RequestOptions } from '../../../http/client';
+import type { CursorPage, CursorRequest } from '../../../query/types';
 import type {
   DiscoverySource,
   Lead,
@@ -10,7 +10,7 @@ import type {
   LeadNote,
   LeadSortKey,
   EditableLeadStatus,
-} from './types';
+} from '../types';
 
 interface CreateLeadInput {
   youthFirstName: string;

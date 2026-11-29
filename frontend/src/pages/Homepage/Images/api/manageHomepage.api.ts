@@ -1,7 +1,7 @@
-import { apiClient } from '../../../http/client';
-import type { RequestOptions } from '../../../http/client';
-import { normalizeHomepageImage } from '../common/homepageImage';
-import type { ManagedHomepageImage } from './types';
+import { apiClient } from '../../../../http/client';
+import type { RequestOptions } from '../../../../http/client';
+import { normalizeHomepageImage } from '../../common/homepageImage';
+import type { ManagedHomepageImage } from '../types';
 
 interface ManagedHomepageResponse {
   images: ManagedHomepageImage[];

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { publicOutreachFormSchema, type PublicOutreachFormValues } from '../../../../../common/features/OutreachForm/outreachFormSchema';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
 import { ApiError, getErrorMessage } from '../../../../../http/errors';
-import { submitPublicLead } from '../../publicHomepage.api';
+import { submitPublicLead } from '../../api/publicHomepage.api';
 
 /**
  * Saves one mounted public intake draft, preserving rejected values for correction.

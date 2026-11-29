@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createHomepageImage, updateHomepageImage } from '../../../manageHomepage.api';
+import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
 import useHomepageImageModal from './useHomepageImageModal';
 
-vi.mock('../../../manageHomepage.api', () => ({
+vi.mock('../../../api/manageHomepage.api', () => ({
   createHomepageImage: vi.fn(),
   updateHomepageImage: vi.fn(),
 }));

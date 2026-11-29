@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getCycleReferences, getProgramReferences } from '../../../common/features/referenceData/referenceData.api';
+import { getCycleReferences, getProgramReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { deleteProgramCycle } from './api/cycles.api';
 import type { Program } from './types';
@@ -64,7 +64,7 @@ vi.mock('./components/ProgramCyclesModal/ProgramCyclesModal', () => ({
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
 vi.mock('./api/cycles.api', () => ({ deleteProgramCycle: vi.fn() }));
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ role: 'project_manager', permissions: [] as string[] }));

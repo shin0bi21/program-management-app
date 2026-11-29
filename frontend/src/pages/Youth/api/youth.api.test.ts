@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { apiClient } from '../../http/client';
-import type { YouthProfile } from './types';
+import { apiClient } from '../../../http/client';
+import type { YouthProfile } from '../types';
 import { getYouth, setYouth, setYouthContacts } from './youth.api';
 
-vi.mock('../../http/client', () => ({
+vi.mock('../../../http/client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 

@@ -1,6 +1,6 @@
 import { act, renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProgramReference } from '../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import { useLeadPreferences } from './useLeadPreferences';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 

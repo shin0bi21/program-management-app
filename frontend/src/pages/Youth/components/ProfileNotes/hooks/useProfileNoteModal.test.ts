@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setYouthProfileNote } from '../../../youth.api';
+import { setYouthProfileNote } from '../../../api/youth.api';
 import type { YouthProfileNote } from '../../../types';
 import useProfileNoteModal from './useProfileNoteModal';
 
-vi.mock('../../../youth.api', () => ({
+vi.mock('../../../api/youth.api', () => ({
   setYouthProfileNote: vi.fn(),
 }));
 

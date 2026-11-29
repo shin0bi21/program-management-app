@@ -1,12 +1,12 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getCycleReferences } from '../../../../../common/features/referenceData/referenceData.api';
+import { getCycleReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getSessionReferenceData } from '../../api/sessions.api';
 import useSessionReferenceData from './useSessionReferenceData';
 
-vi.mock('../../../../../common/features/referenceData/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
 vi.mock('../../api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
 
 const cycles = [{

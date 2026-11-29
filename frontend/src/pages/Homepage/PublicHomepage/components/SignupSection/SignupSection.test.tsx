@@ -4,7 +4,7 @@ import SignupSection from './SignupSection'
 
 const mockSubmitPublicLead = vi.fn()
 
-vi.mock('../../publicHomepage.api', () => ({
+vi.mock('../../api/publicHomepage.api', () => ({
   submitPublicLead: (...args: unknown[]) => mockSubmitPublicLead(...args),
 }))
 

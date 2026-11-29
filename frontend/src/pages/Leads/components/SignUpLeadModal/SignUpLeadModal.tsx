@@ -6,7 +6,7 @@ import Modal from '../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 
 import type { Lead } from '../../types';
-import type { LeadSignUpResult } from '../../leads.api';
+import type { LeadSignUpResult } from '../../api/leads.api';
 
 import useSignUpLeadModal, { type LeadNoteCategory } from './useSignUpLeadModal';
 

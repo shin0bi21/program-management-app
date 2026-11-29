@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
 import type { TaskReferenceData } from '../../api/tasks.api';
-import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';

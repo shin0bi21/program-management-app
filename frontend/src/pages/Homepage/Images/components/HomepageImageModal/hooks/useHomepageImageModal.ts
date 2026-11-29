@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
-import { createHomepageImage, updateHomepageImage } from '../../../manageHomepage.api';
+import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
 
 interface UseHomepageImageModalOptions {
