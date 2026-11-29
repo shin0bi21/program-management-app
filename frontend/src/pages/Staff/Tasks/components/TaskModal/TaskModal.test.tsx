@@ -1,14 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setTask } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 
 import TaskModal from './TaskModal';
-
-vi.mock('../../api/tasks.api', () => ({
-  setTask: vi.fn(),
-}));
 
 const staff = [{
   id: 'staff-1',
@@ -39,7 +34,7 @@ describe('TaskModal', () => {
       staff={staff}
       programs={programs}
       categories={categories}
-      onSaved={vi.fn()}
+      onSave={vi.fn().mockResolvedValue(undefined)}
       onClose={vi.fn()}
     />);
 
@@ -54,7 +49,6 @@ describe('TaskModal', () => {
   });
 
   it('disables modal controls while the task is submitting', async () => {
-    vi.mocked(setTask).mockReturnValue(new Promise(() => undefined));
     render(<TaskModal
       target={{
         mode: 'add',
@@ -67,7 +61,7 @@ describe('TaskModal', () => {
       staff={staff}
       programs={programs}
       categories={categories}
-      onSaved={vi.fn()}
+      onSave={vi.fn(() => new Promise<void>(() => undefined))}
       onClose={vi.fn()}
     />);
 
@@ -97,7 +91,7 @@ describe('TaskModal', () => {
       staff={staff}
       programs={programs}
       categories={categories}
-      onSaved={vi.fn()}
+      onSave={vi.fn().mockResolvedValue(undefined)}
       onClose={vi.fn()}
     />);
 

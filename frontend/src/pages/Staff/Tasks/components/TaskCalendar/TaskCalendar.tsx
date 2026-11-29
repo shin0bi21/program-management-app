@@ -15,7 +15,7 @@ import type {
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import type { Task, TaskActions, TaskCalendarCache, TasksFilters } from '../../types';
+import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
 import {
   canCancelTask,
   canCompleteTask,
@@ -31,7 +31,7 @@ const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 
 interface TaskCalendarProps {
   staff: StaffReference[];
-  filters: TasksFilters;
+  filters: TaskFilters;
   dateRange?: DateRange;
   canWrite: boolean;
   actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
@@ -94,7 +94,7 @@ export default function TaskCalendar({
     const canAdjustDates = canWrite && task.writable && canEditTask(task);
     const taskPending = isTaskPending(task.id);
 
-    return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates };
+    return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates && !taskPending };
   }
 
   /**

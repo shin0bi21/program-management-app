@@ -5,13 +5,13 @@ import usePageMessageReporter from '../../../../../common/components/PageMessage
 import type { TableColumnDef, ListSort } from '../../../../../common/components/Table/Table.types';
 import type { TaskPreferences } from '../../hooks/preferences/useTaskPreferences';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import { TASK_TABLE_KEYS, type Task, type TasksFilters, type TaskSortKey } from '../../types';
+import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Task>[];
-  filters: TasksFilters;
+  filters: TaskFilters;
   today: string;
   controls: Pick<TaskPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
@@ -27,7 +27,8 @@ export default function TaskTable({
 }: TaskTableProps): ReactElement {
   const query = useTaskTableData(queryKey, filters, controls.sorting, today);
   usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
-  const hasFilters = filters.staffIds.length > 0
+  const hasFilters = filters.cycleIds.length > 0
+    || filters.staffIds.length > 0
     || filters.programIds.length > 0
     || filters.categories.length > 0
     || filters.statuses.length > 0;

@@ -1,6 +1,6 @@
 import { useForm, type UseFormHandleSubmit, type UseFormSetValue, type UseFormRegister } from 'react-hook-form';
 
-import { setTask, type SetTaskInput } from '../../../api/tasks.api';
+import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalState } from '../../../types';
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
@@ -9,7 +9,7 @@ import { getDate } from '../../../../../../common/utils/date';
 
 export interface UseTaskModalOptions {
   target: NonNullable<TaskModalState>;
-  onSaved: (task: Task) => void;
+  onSave: (input: SetTaskInput) => Promise<void>;
 }
 
 type TaskDraft = Pick<Task, 'title' | 'staffId' | 'startDate' | 'dueDate'> & {
@@ -32,11 +32,11 @@ interface TaskModalResult {
 /**
  * Owns one mounted task draft and its submission lock.
  * Missing add dates default to today for the start and the start date for the due date.
- * @example useTaskModal({ target, onSaved }) // saved record updates preserve the draft
+ * @example useTaskModal({ target, onSave }) // saved record updates preserve the draft
  */
 export default function useTaskModal({
   target,
-  onSaved,
+  onSave,
 }: UseTaskModalOptions): TaskModalResult {
   const task = target.mode === 'edit' ? target.task : undefined;
   const addContext = target.mode === 'add' ? target.context : undefined;
@@ -62,20 +62,30 @@ export default function useTaskModal({
   };
 
   const submit = handleSubmit(async draft => {
-    if (!tryLock()) return;
+    const title = draft.title.trim();
+    if (!title) {
+      setError('Enter a task title.');
+      setSubmitStatus('error');
+      return;
+    }
     if (!draft.category) {
-      unlock();
       setError('Select a category.');
       setSubmitStatus('error');
       return;
     }
+    if (draft.startDate && draft.dueDate && draft.dueDate < draft.startDate) {
+      setError('Due date must be on or after start date.');
+      setSubmitStatus('error');
+      return;
+    }
+    if (!tryLock()) return;
 
     setSubmitStatus('submitting');
     setError('');
 
     try {
       const input: SetTaskInput = {
-        title: draft.title.trim(),
+        title,
         details: draft.details.trim() || null,
         category: draft.category,
         programId: draft.programId || null,
@@ -84,10 +94,9 @@ export default function useTaskModal({
         staffId: draft.staffId,
       };
 
-      const savedTask = await setTask(input, task?.id);
+      await onSave(input);
 
       setSubmitStatus('success');
-      onSaved(savedTask);
     } catch (cause) {
       unlock();
       setError(getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task'));
