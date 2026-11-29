@@ -7,7 +7,6 @@ import {
   getAttendanceYouth,
   type AttendanceYouth,
 } from '../api/sessionAttendance.api';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
@@ -61,7 +60,6 @@ export default function useSessionAttendanceModal({
   roster,
   onSave,
 }: UseSessionAttendanceModalOptions): SessionAttendanceModalWorkflow {
-  const { tryLock, unlock } = useSubmitLock();
   const { watch, getValues, setValue, handleSubmit } = useForm<SessionAttendanceDraft>({
     defaultValues: {
       selectedYouthIds: roster.map(member => member.youthId),
@@ -131,13 +129,13 @@ export default function useSessionAttendanceModal({
   };
 
   /**
-   * Saves an eligible draft once, then awaits page reconciliation before showing success.
-   * Failed writes unlock for retry; unchanged open rosters cannot submit.
+   * Saves an eligible draft, then awaits page reconciliation before showing success.
+   * Failed writes stay retryable; unchanged open rosters cannot submit.
    * @returns Resolves after saving and page reconciliation, or after recording a write failure.
    * @example An unchecked open roster saves [] only when it differs from saved attendance.
    */
   const submit = handleSubmit(async ({ selectedYouthIds, selections }) => {
-    if (submitDisabled || !tryLock()) return;
+    if (submitDisabled) return;
 
     const sessionTitle = session.title || `${session.program} session`;
     const attendance: SessionAttendanceRecord[] = [];
@@ -169,7 +167,6 @@ export default function useSessionAttendanceModal({
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save attendance'));
       setSubmitStatus('error');
-      unlock();
     }
   });
 

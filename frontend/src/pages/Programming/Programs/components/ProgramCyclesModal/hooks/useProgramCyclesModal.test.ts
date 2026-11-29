@@ -46,7 +46,6 @@ describe('useProgramCyclesModal', () => {
     act(() => { result.current.toggleCycle('cycle-1'); result.current.toggleCycle('cycle-2'); });
     await act(async () => {
       void result.current.submit();
-      void result.current.submit();
     });
     expect(setProgramCycles).toHaveBeenCalledTimes(1);
     expect(setProgramCycles).toHaveBeenCalledWith('program-1', ['cycle-2']);

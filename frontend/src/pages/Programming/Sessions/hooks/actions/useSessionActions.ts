@@ -53,27 +53,6 @@ export default function useSessionActions({
   const [calendarRevision, setCalendarRevision] = useState(0);
   const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
   const [moveError, setMoveError] = useState<string | null>(null);
-  const pendingSessionsRef = useRef(new Set<string>());
-  const [pendingSessionIds, setPendingSessionIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  // Pending state.
-  const startSessionAction = useCallback((sessionId: Session['id']) => {
-    if (pendingSessionsRef.current.has(sessionId)) return false;
-
-    pendingSessionsRef.current.add(sessionId);
-    setPendingSessionIds(new Set(pendingSessionsRef.current));
-    return true;
-  }, []);
-
-  const finishSessionAction = useCallback((sessionId: Session['id']) => {
-    pendingSessionsRef.current.delete(sessionId);
-    setPendingSessionIds(new Set(pendingSessionsRef.current));
-  }, []);
-
-  const isSessionPending = useCallback(
-    (sessionId: Session['id']) => pendingSessionIds.has(sessionId),
-    [pendingSessionIds],
-  );
 
   // Cache reconciliation helpers.
   const refreshProgramOverviews = useCallback(() => {
@@ -118,35 +97,22 @@ export default function useSessionActions({
   }, []);
 
   const edit = useCallback((session: Session) => {
-    if (!pendingSessionsRef.current.has(session.id)) {
-      setSessionModalTarget({ mode: 'edit', session });
-    }
+    setSessionModalTarget({ mode: 'edit', session });
   }, []);
 
   const closeSessionModal = useCallback(() => {
     setSessionModalTarget(null);
   }, []);
 
-  const runSessionSave = useCallback(async (input: SetSessionInput): Promise<Session> => {
-    if (!('id' in input)) return setSession(input);
-    if (!startSessionAction(input.id)) throw new Error('Session is being updated. Try again.');
-
-    try {
-      return await setSession(input);
-    } finally {
-      finishSessionAction(input.id);
-    }
-  }, [finishSessionAction, startSessionAction]);
-
   const saveSession = useCallback(async (input: SetSessionInput): Promise<void> => {
-    const saved = await runSessionSave(input);
+    const saved = await setSession(input);
     if ('id' in input) {
       syncUpdatedSession(saved);
       return;
     }
 
     await refreshCreatedSessions();
-  }, [refreshCreatedSessions, runSessionSave, syncUpdatedSession]);
+  }, [refreshCreatedSessions, syncUpdatedSession]);
 
   // Attendance modal workflow.
   const openAttendanceModal = useCallback((session: Session, roster: SessionRosterMember[]) => {
@@ -177,11 +143,10 @@ export default function useSessionActions({
 
   // Calendar move workflow.
   const move = useCallback(async (session: Session, date: string): Promise<Session | null> => {
-    if (pendingSessionsRef.current.has(session.id)) return null;
     setMoveError(null);
 
     try {
-      const saved = await runSessionSave({ id: session.id, date });
+      const saved = await setSession({ id: session.id, date });
       const changedCycle = saved.cycleId !== session.cycleId;
       if (changedCycle) {
         await queryClient.cancelQueries({ queryKey: sessionTableQueryKey });
@@ -196,7 +161,7 @@ export default function useSessionActions({
       setMoveError(getErrorMessage(cause, 'Could not move session'));
       return null;
     }
-  }, [queryClient, runSessionSave, sessionTableQueryKey, syncUpdatedSession]);
+  }, [queryClient, sessionTableQueryKey, syncUpdatedSession]);
 
   // Delete confirmation workflow.
   const remove = useCallback((session: Session) => setConfirmAction({
@@ -205,33 +170,26 @@ export default function useSessionActions({
     confirmVariant: 'danger',
     successMessage: 'Session deleted',
     onConfirm: async () => {
-      if (!startSessionAction(session.id)) throw new Error('Session is being updated. Try again.');
+      const saved = await deleteSession(session.id);
 
-      try {
-        const saved = await deleteSession(session.id);
-
-        syncAssignments(saved.updatedProgramCycles);
-        removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
-        calendarCacheRef.current?.remove(session.id);
-        setSessionModalTarget(current => (
-          current?.mode === 'edit' && current.session.id === session.id ? null : current
-        ));
-        setAttendanceTarget(current => (
-          current?.session.id === session.id ? null : current
-        ));
-        onSessionRemoved(session.id);
-        refreshProgramOverviews();
-        refreshHoursQueries();
-      } finally {
-        finishSessionAction(session.id);
-      }
+      syncAssignments(saved.updatedProgramCycles);
+      removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
+      calendarCacheRef.current?.remove(session.id);
+      setSessionModalTarget(current => (
+        current?.mode === 'edit' && current.session.id === session.id ? null : current
+      ));
+      setAttendanceTarget(current => (
+        current?.session.id === session.id ? null : current
+      ));
+      onSessionRemoved(session.id);
+      refreshProgramOverviews();
+      refreshHoursQueries();
     },
-  }), [finishSessionAction, onSessionRemoved, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, startSessionAction, syncAssignments]);
+  }), [onSessionRemoved, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
 
   const closeConfirmation = useCallback(() => setConfirmAction(null), []);
 
   return {
-    isSessionPending,
     add,
     edit,
     delete: remove,

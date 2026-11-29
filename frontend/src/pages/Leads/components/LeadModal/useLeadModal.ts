@@ -6,7 +6,6 @@ import {
   type OutreachFormValues,
 } from '../../../../common/features/OutreachForm/outreachFormSchema';
 import { useSubmitStatus } from '../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../http/errors';
 import { createLead, updateLead } from '../../leads.api';
 import type { Lead } from '../../types';
@@ -21,7 +20,6 @@ export function useLeadModal({ onSuccess, lead }: {
   lead?: Lead;
 }) {
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { tryLock, unlock } = useSubmitLock();
   const { register, handleSubmit, control, formState: { errors } } = useForm<OutreachFormValues>({
     resolver: zodResolver(outreachFormSchema),
     defaultValues: {
@@ -37,8 +35,6 @@ export function useLeadModal({ onSuccess, lead }: {
   });
 
   const onValid = async (data: OutreachFormValues) => {
-    if (!tryLock()) return;
-
     setSubmitStatus('submitting');
     setError('');
 
@@ -58,7 +54,6 @@ export function useLeadModal({ onSuccess, lead }: {
     } catch (err) {
       setError(getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

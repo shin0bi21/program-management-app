@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { createHomepageImage, updateHomepageImage } from '../../../manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
@@ -26,15 +25,12 @@ export default function useHomepageImageModal({
   const { register, setValue, handleSubmit } = useForm<{ image?: FileList; caption: string }>({
     defaultValues: { caption: image?.caption ?? '' },
   });
-  const { tryLock, unlock } = useSubmitLock();
 
   /**
-   * Saves the caption and optional upload once, forwarding the server's complete image.
+   * Saves the caption and optional upload, forwarding the server's complete image.
    * @example await submit() // saves and reconciles before reporting success
    */
   const submit = handleSubmit(async draft => {
-    if (!tryLock()) return;
-
     setStatus('submitting');
     setStatusMessage(image ? 'Saving homepage image...' : 'Uploading homepage image...');
 
@@ -51,7 +47,6 @@ export default function useHomepageImageModal({
     } catch (cause) {
       setStatus('error');
       setStatusMessage(getErrorMessage(cause, 'Could not save homepage image'));
-      unlock();
       return;
     }
 

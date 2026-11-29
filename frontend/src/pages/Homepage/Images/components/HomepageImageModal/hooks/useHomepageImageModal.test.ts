@@ -76,7 +76,7 @@ describe('useHomepageImageModal', () => {
 
   });
 
-  it('surfaces mutation errors and unlocks the workflow for retry', async () => {
+  it('surfaces mutation errors and permits retry', async () => {
     vi.mocked(updateHomepageImage)
       .mockRejectedValueOnce(new Error('Image update failed'))
       .mockResolvedValueOnce(image);

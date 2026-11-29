@@ -3,7 +3,6 @@ import { useForm } from 'react-hook-form';
 
 import { setProgramCycle, type SetCycleResult } from '../../../api/cycles.api';
 import type { ProgramCycleAssignment } from '../../../types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
 import { getErrorMessage } from '../../../../../../http/errors';
@@ -39,7 +38,6 @@ export default function useCycleModal({ cycle, assignments, programsReady = true
     },
   });
   const selectedProgramIds = watch('selectedProgramIds');
-  const { tryLock, unlock } = useSubmitLock();
 
   const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
   const assignmentsReady = programsReady;
@@ -50,7 +48,7 @@ export default function useCycleModal({ cycle, assignments, programsReady = true
   };
 
   const submit = handleSubmit(async ({ selectedProgramIds, ...input }) => {
-    if (!assignmentsReady || !tryLock()) return;
+    if (!assignmentsReady) return;
 
     setSubmitStatus('submitting');
     setStatusMessage(cycle ? `Updating ${input.title}...` : `Creating ${input.title}...`);
@@ -62,7 +60,6 @@ export default function useCycleModal({ cycle, assignments, programsReady = true
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save cycle'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

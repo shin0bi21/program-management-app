@@ -140,35 +140,4 @@ describe('useTaskModal', () => {
     expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.status).toBe('success');
   });
-
-  it('ignores a repeated submission while the current request is pending', async () => {
-    let resolveSave: () => void = () => undefined;
-    const onSave = vi.fn(() => new Promise<void>(resolve => { resolveSave = resolve; }));
-    const { result } = renderHook(() => useTaskModal({
-      target: {
-        mode: 'add',
-        context: {
-          startDate: '2026-08-10',
-          dueDate: '2026-08-10',
-          staffId: 'staff-1',
-        },
-      },
-      onSave,
-    }));
-
-    act(() => {
-      result.current.setValue('title', 'Prepare workshop');
-      result.current.setValue('category', 'outreach');
-    });
-    await act(async () => {
-      void result.current.submit();
-      void result.current.submit();
-    });
-
-    expect(onSave).toHaveBeenCalledOnce();
-    expect(result.current.status).toBe('submitting');
-
-    await act(async () => resolveSave());
-    expect(result.current.status).toBe('success');
-  });
 });

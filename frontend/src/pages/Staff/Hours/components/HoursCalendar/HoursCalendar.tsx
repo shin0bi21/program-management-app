@@ -30,7 +30,7 @@ interface HoursCalendarProps {
   dateRange?: DateRange;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-  actions: Pick<HoursActions, 'isItemPending' | 'add' | 'edit' | 'move' | 'delete'>;
+  actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
   selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
 
@@ -47,7 +47,7 @@ export default function HoursCalendar({
   actions,
   selection,
 }: HoursCalendarProps): ReactElement {
-  const { isItemPending, add, edit, move, delete: deleteHours } = actions;
+  const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
   const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);
 
@@ -63,7 +63,7 @@ export default function HoursCalendar({
     calendar: itemCalendar,
   }: BuildItemContext<StaffReference, Hours>) => {
     const entry = data;
-    const canModifyEntry = canWrite && row.writable && !isItemPending(entry.id);
+    const canModifyEntry = canWrite && row.writable;
 
     return (
       <HoursCalendarItem
@@ -73,15 +73,15 @@ export default function HoursCalendar({
         onDelete={canModifyEntry ? () => deleteHours(entry) : undefined}
       />
     );
-  }, [canWrite, deleteHours, edit, isItemPending]);
+  }, [canWrite, deleteHours, edit]);
 
   /**
-   * Allows dragging only writable entries without session-owned placement or pending changes.
+   * Allows dragging only writable entries without session-owned placement.
    * @example getItemCapabilities(context) // { draggable: false } for a session entry
    */
   function getItemCapabilities({ row, data }: ItemCapabilityContext<StaffReference, Hours>) {
     const entry = data;
-    const draggable = canWrite && row.writable && !entry.sessionId && !isItemPending(entry.id);
+    const draggable = canWrite && row.writable && !entry.sessionId;
 
     return { draggable };
   }

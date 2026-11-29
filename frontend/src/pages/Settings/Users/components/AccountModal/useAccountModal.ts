@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { inviteAccount, updateAccount } from '../../accounts.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
 import type { User } from '../../types';
 import { accountSchema, type AccountFormData } from './accountSchema';
 
@@ -21,7 +20,6 @@ interface AccountModalControllerProps {
  */
 export function useAccountModal({ onSuccess, account }: AccountModalControllerProps) {
   const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { tryLock, unlock } = useSubmitLock();
   const {
     register,
     control,
@@ -44,8 +42,6 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
    * @example onValid(data) // calls onSuccess after an invitation or update
    */
   const onValid = async (data: AccountFormData) => {
-    if (!tryLock()) return;
-
     setSubmitStatus('submitting');
     setError('');
 
@@ -64,7 +60,6 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
     } catch (error) {
       setError(getErrorMessage(error, account ? 'Failed to update account' : 'Failed to send invitation'));
       setSubmitStatus('error');
-      unlock();
       return;
     }
 

@@ -32,10 +32,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   );
   const hookName = `use${name}`;
   const title = name.replace(/Modal$/, '');
-  const submitLockImport = context.relativeImport(
-    join(directory, 'hooks'),
-    join(context.frontendRoot, 'common/hooks/useSubmitLock'),
-  );
   const submitStatusImport = context.relativeImport(
     join(directory, 'hooks'),
     join(context.frontendRoot, 'common/hooks/useSubmitStatus'),
@@ -96,7 +92,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
         >
           <form id="${name}-form" onSubmit={workflow.submit}>
             <FormField id="${name}-title" label="Title">
-              <input id="${name}-title" required {...workflow.register('title')} />
+              <input id="${name}-title" required disabled={workflow.isSubmitting} {...workflow.register('title')} />
             </FormField>
           </form>
         </Modal>
@@ -110,7 +106,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, `hooks/${hookName}.ts`),
     `
     import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
-    import useSubmitLock from '${submitLockImport}';
     import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '${submitStatusImport}';
     import { getErrorMessage } from '${errorHelperImport}';
 
@@ -135,7 +130,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     }
 
     /**
-     * Owns the mounted ${name} draft, validation, submit lock, and save handoff.
+     * Owns the mounted ${name} draft, validation, feedback, and save handoff.
      * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
      */
     export default function ${hookName}({ onSave }: ${name}Options): ${name}Result {
@@ -143,14 +138,12 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.
       const { register, handleSubmit } = useForm<${name}Draft>({ defaultValues: { title: '' } });
-      const { tryLock, unlock } = useSubmitLock();
       const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
 
       // TODO: Replace the example field and wire domain validation and remote option lookups.
       // Import option-lookup APIs directly in this hook instead of passing loader props through the modal.
       // Load only selector choices not already supplied; do not fetch an already-loaded edit record again.
-      // Validate before tryLock(), release the lock only on failure (so Modal's success close delay stays locked),
-      // and delegate persistence and cache/view sync to the opening owner's onSave callback.
+      // Delegate persistence and cache/view sync to the opening owner's onSave callback.
       const submit = handleSubmit(async draft => {
         const title = draft.title.trim();
         if (!title) {
@@ -158,7 +151,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
           setSubmitStatus('error');
           return;
         }
-        if (!tryLock()) return;
 
         setError('');
         setSubmitStatus('submitting');
@@ -168,7 +160,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
         } catch (cause) {
           setError(getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.'));
           setSubmitStatus('error');
-          unlock();
         }
       });
 
@@ -204,7 +195,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
 
     describe('${hookName}', () => {
       it.todo('initializes supplied edit data or add defaults with contextual locks');
-      it.todo('validates and submits the exact command with same-tick locking');
+      it.todo('validates and submits the exact command');
       it.todo('orders authoritative success, retry, failure recovery, and cleanup');
     });
     `,

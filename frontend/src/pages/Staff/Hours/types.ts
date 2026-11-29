@@ -50,7 +50,6 @@ export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
 export interface HoursActions {
-  isItemPending: (itemId: Hours['id']) => boolean;
   add: (context: Partial<AddHoursFormContext>) => void;
   edit: (item: Hours) => void;
   move: (item: Hours, date: Hours['date']) => Promise<void>;

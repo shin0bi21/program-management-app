@@ -89,7 +89,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Reuse `ReferenceDataQuery<T>` per lookup.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own pending mutation locks (`is<Domain>Pending`), write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
+  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
   - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
   - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
@@ -99,7 +99,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Gate cycle-bounded views with `hasCycleBounds` so requests never fall back to an unbounded query.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
   - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
-- **View & modal behavior:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view. Form modals own draft state, validation, read-only option lookups, and submit locks, then invoke `await onSave(input)` on their opening owner.
+- **View & modal behavior:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view. Form modals own draft state, validation, read-only option lookups, and submission status (disabling inputs and submit while saving or succeeding), then invoke `await onSave(input)` on their opening owner.
 
 ```text
 <Page>/
@@ -160,7 +160,7 @@ share a request or CRUD workflow.
 - **Calendar:** Own range requests and the buffer of complete returned rows.
 - **Dashboard:** Receive selected IDs and required page context. Query its own summaries or children; use supplied fields that are already available. Sibling cards sharing a request use one dashboard data hook; independent requests stay with their cards.
 - **Selection and forms:** Retain the selected ID and any clicked row needed as temporary UI context. Initialize a form from supplied data for editing or empty defaults for adding. Keep its draft for the mounted form's lifetime.
-- **Mutations:** Reconcile saved records with their owning queries and invalidate affected reference or summary queries. Cursor tables retain edited row positions and use the shared out-of-order notice; reload membership when filters or creation require it. Update the mounted calendar buffer or selected context when the workflow already requires it. Keep existing submission locks; do not add custom read revision or record-store synchronization machinery.
+- **Mutations:** Reconcile saved records with their owning queries and invalidate affected reference or summary queries. Cursor tables retain edited row positions and use the shared out-of-order notice; reload membership when filters or creation require it. Update the mounted calendar buffer or selected context when the workflow already requires it. Do not add custom submission locks, read revision, or record-store synchronization machinery.
 
 Separate queries may cache overlapping records. Use TanStack Query's ordinary
 query results and targeted invalidation to refresh their server data.
@@ -191,7 +191,7 @@ query results and targeted invalidation to refresh their server data.
 ## Reconcile Mutations
 
 1. Use one complete backend record shape across reads and mutations; do not rebuild it from form values or create separate table/calendar records.
-2. Forward cancellation signals through reads and keep existing mutation submission locks.
+2. Forward cancellation signals through reads and disable form inputs/actions via submission status while saving.
 3. For loaded cursor tables, use [the existing cache helpers](../../frontend/src/query/infiniteListCache.ts) to replace saved rows or remove confirmed deletions. When edits leave loaded rows out of order, retain their positions and show the shared out-of-order message with **Refresh**; confirmed deletion does not require backfilling the page.
 4. Invalidate a table prefix when creation or changed filter membership requires a server read. Invalidate affected reference, dashboard, and related feature queries separately; do not invalidate solely to correct retained sort order.
 5. Reconcile an existing calendar buffer or selected UI context with the authoritative saved row where needed; keep editable drafts independent of background refetches.

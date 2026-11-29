@@ -112,7 +112,6 @@ function renderCalendar({
         dateRange={dateRange}
         canWrite={canWrite}
         actions={{
-          isItemPending: () => false,
           add: onAdd,
           edit: onEdit,
           delete: onDelete,

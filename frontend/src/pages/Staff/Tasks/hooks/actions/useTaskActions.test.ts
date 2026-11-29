@@ -66,33 +66,6 @@ describe('useTaskActions', () => {
     expect(returnedTask).toBeNull();
   });
 
-  it('blocks another action for the same task while one is pending', async () => {
-    const moveRequest = deferred<Task>();
-    vi.mocked(updateTaskPlacement).mockReturnValue(moveRequest.promise);
-    const rendered = renderActions();
-    const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
-
-    let moving!: Promise<Task | null>;
-    act(() => {
-      moving = rendered.result.current.setTaskRange(
-        task,
-        { start: '2026-08-11', end: '2026-08-13' },
-        'move',
-      );
-    });
-
-    expect(rendered.result.current.isTaskPending(task.id)).toBe(true);
-    await act(async () => rendered.result.current.setState(task, 'completed'));
-    expect(updateTaskState).not.toHaveBeenCalled();
-
-    await act(async () => {
-      moveRequest.resolve(moved);
-      await moving;
-    });
-    expect(rendered.result.current.isTaskPending(task.id)).toBe(false);
-    expect(rendered.onTaskSynced).toHaveBeenCalledExactlyOnceWith(moved);
-  });
-
   it('deletes the task after confirmation, closes a matching edit modal, and notifies the page', async () => {
     vi.mocked(deleteTask).mockResolvedValue();
     const client = createTestQueryClient();
