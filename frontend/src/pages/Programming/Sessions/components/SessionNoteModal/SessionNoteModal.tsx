@@ -17,8 +17,8 @@ interface SessionNoteFormProps extends UseSessionNoteModalOptions {
 
 /**
  * Mounts a note editor while its supplied session target is open.
- * @param props - Saved note/session, optional youth context, and completion actions.
- * @example <SessionNoteModal session={session} note={note} onClose={close} onSaved={refresh} />
+ * @param props - Saved note/session, optional youth context, and save/close callbacks.
+ * @example <SessionNoteModal session={session} note={note} onSave={save} onClose={close} />
  */
 export default function SessionNoteModal({ session, ...props }: SessionNoteModalProps): ReactElement | null {
   if (!session) return null;
@@ -29,23 +29,23 @@ export default function SessionNoteModal({ session, ...props }: SessionNoteModal
 
 /**
  * Edits one note until close or completion of shared save feedback.
- * @param props - Supplied draft values, selector visibility, and completion actions.
- * @example <SessionNoteForm session={session} onClose={close} onSaved={refresh} />
+ * @param props - Supplied draft values, selector visibility, and save/close callbacks.
+ * @example <SessionNoteForm session={session} onSave={save} onClose={close} />
  */
 function SessionNoteForm({
   session,
   note = null,
   youthId,
   hideYouthSelection = false,
+  onSave,
   onClose,
-  onSaved,
 }: SessionNoteFormProps): ReactElement {
   const workflow = useSessionNoteModal({
     session,
     note,
     youthId,
     hideYouthSelection,
-    onSaved,
+    onSave,
   });
 
   return (

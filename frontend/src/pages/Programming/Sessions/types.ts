@@ -2,8 +2,7 @@ import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../common/features/programming/sessions/types';
-import type { SetSessionInput } from './api/sessions.api';
-import type { SessionAttendanceResult } from './components/SessionAttendanceModal/api/sessionAttendance.api';
+import type { SessionAttendanceRecord, SetSessionInput } from './api/sessions.api';
 
 // Applied controls shared by session collection views.
 export interface SessionFilters {
@@ -103,15 +102,14 @@ export interface SessionActions {
   move: (session: Session, date: string) => Promise<Session | null>;
   sessionModal: {
     target: SessionModalState;
+    save: (input: SetSessionInput) => Promise<void>;
     close: () => void;
-    save: (input: SetSessionInput) => Promise<Session>;
-    onSaved: (session: Session) => void | Promise<void>;
   };
   attendanceModal: {
     target: SessionAttendanceTarget | null;
     open: (session: Session, roster: SessionRosterMember[]) => void;
+    save: (records: SessionAttendanceRecord[]) => Promise<void>;
     close: () => void;
-    onSaved: (result: SessionAttendanceResult) => void;
   };
   confirmation: {
     action: ConfirmAction | null;

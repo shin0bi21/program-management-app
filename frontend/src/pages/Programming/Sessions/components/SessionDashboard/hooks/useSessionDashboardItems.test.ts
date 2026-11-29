@@ -15,18 +15,20 @@ const nextSession = makeProgramSession({ id: 'session-2' });
 const item: ExampleItem = { id: 'item-1', label: 'Initial' };
 
 const load = vi.fn();
+const saveItem = vi.fn();
 const deleteItem = vi.fn();
 
 function renderDashboardItems(target = session, client = createTestQueryClient()) {
   return {
     client,
     ...renderHook(
-      ({ activeSession }) => useSessionDashboardItems<ExampleItem>({
+      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
         queryKey: ['sessions'],
         resourceKey: 'notes',
         session: activeSession,
         load,
         loadErrorMessage: 'Could not load items.',
+        saveItem,
         deleteItem,
         deleteConfirmation: () => ({
           title: 'Delete Item',
@@ -43,7 +45,22 @@ describe('useSessionDashboardItems', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     load.mockResolvedValue([item]);
+    saveItem.mockResolvedValue(item);
     deleteItem.mockResolvedValue(undefined);
+  });
+
+  it('saves created and edited items through saveItem and reloads the active session query', async () => {
+    const { result } = renderDashboardItems();
+    await waitFor(() => expect(result.current.query.data).toEqual([item]));
+
+    act(() => result.current.openAdd());
+    await act(async () => result.current.save({ label: 'Added' }));
+    expect(saveItem).toHaveBeenLastCalledWith(session.id, { label: 'Added' }, null);
+
+    act(() => result.current.openEdit(item));
+    await act(async () => result.current.save({ label: 'Updated' }));
+    expect(saveItem).toHaveBeenLastCalledWith(session.id, { label: 'Updated' }, item);
+    expect(load).toHaveBeenCalledTimes(3);
   });
 
   it('clears editor, viewer, and confirmation targets when the session changes', async () => {

@@ -8,6 +8,7 @@ import UnavailableState from '../../../../../../common/components/UnavailableSta
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 
 interface SessionAttendanceDashboardCardProps {
+  queryKey: readonly unknown[];
   session: Session | null;
   canWrite: boolean;
   onManage: (session: Session, roster: SessionRosterMember[]) => void;
@@ -15,15 +16,16 @@ interface SessionAttendanceDashboardCardProps {
 
 /**
  * Loads attendance for the selected session and supplies that roster to its Manage action.
- * @param props - Selected session, write access, and loaded-roster callback.
- * @example <SessionAttendanceDashboardCard session={session} canWrite onManage={openAttendance} />
+ * @param props - Query prefix, selected session, write access, and loaded-roster callback.
+ * @example <SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={openAttendance} />
  */
 export default function SessionAttendanceDashboardCard({
+  queryKey,
   session,
   canWrite,
   onManage,
 }: SessionAttendanceDashboardCardProps): ReactElement {
-  const query = useSessionRoster(session?.id);
+  const query = useSessionRoster(session?.id, queryKey);
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
   usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, retryAction);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;

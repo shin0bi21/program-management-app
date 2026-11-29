@@ -26,7 +26,7 @@ export function OpenAttendance() {
     <QueryClientProvider client={client}>
       <SessionAttendanceModal session={session}
         roster={[{ youthId: 'youth-1', firstName: 'Person', lastName: '01', status: 'present', notes: null }]}
-        onClose={() => {}} onSaved={() => {}} />
+        onClose={() => {}} onSave={async () => {}} />
     </QueryClientProvider>
   );
 }

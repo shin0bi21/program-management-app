@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import { useDataBuffer } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type {
   BuildItemContext,
   ItemCapabilityContext,
@@ -15,7 +13,7 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
 import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
-import { getSessionsCalendarData } from './api/sessionCalendar.api';
+import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
 
@@ -44,66 +42,18 @@ export default function SessionCalendar({
   selection,
   calendarCacheRef,
 }: SessionCalendarProps): ReactElement {
-  const { cycleIds, programIds } = filters;
+  const { programIds } = filters;
   const { isSessionPending, add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
-  const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
-    const sessions = await getSessionsCalendarData(
-      { filters, dateRange },
-      { start: start.key, end: end.key },
-      { signal },
-    );
-
-    signal.throwIfAborted();
-    const data: Record<string, Record<string, Session[]>> = {};
-    for (const session of sessions) {
-      data[session.programId] ??= {};
-      data[session.programId][start.key] ??= [];
-      data[session.programId][start.key].push(session);
-    }
-
-    return data;
-  }, [filters, dateRange]);
-
-  const calendar = useDataBuffer({
-    load: loadRange,
-    getItemId: getSessionId,
-    getItemRange: getSessionRange,
-    errorMessage: 'Unable to load sessions calendar data',
-  });
+  const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef);
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
   }, [loadedSelection, syncSelectedSession]);
 
-  const { upsertItem, removeItem } = calendar;
-
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
   usePageMessageReporter(undefined, calendar.error, retryAction);
-
-  useEffect(() => {
-    calendarCacheRef.current = {
-      upsert: session => {
-        const outsideSelectedCycles = cycleIds.length > 0 && !cycleIds.includes(session.cycleId);
-
-        if (outsideSelectedCycles) {
-          removeItem(session.id);
-          return;
-        }
-
-        upsertItem(session.programId, session.date, session);
-      },
-      remove: removeItem,
-    };
-
-    return () => {
-      calendarCacheRef.current = {
-        upsert: () => undefined,
-        remove: () => undefined,
-      };
-    };
-  }, [calendarCacheRef, cycleIds, removeItem, upsertItem]);
 
   const visiblePrograms = useMemo(() => {
     if (!programIds.length) return programs;
@@ -187,20 +137,10 @@ export default function SessionCalendar({
   );
 }
 
-/** Returns a session's stable calendar key. @example getSessionId(session) // session.id */
-const getSessionId = (session: { id: string }) => session.id;
-
-/**
- * Places a single-day session directly on its saved business date.
- * @param session - Canonical session with a validated date.
- * @example getSessionRange(session) // { start: session.date, end: session.date }
- */
-function getSessionRange(session: Session) {
-  return { start: session.date, end: session.date };
-}
-
 /** Returns a program's stable resource key. @example getProgramId(program) // program.id */
-const getProgramId = (program: Program) => program.id;
+function getProgramId(program: Program) {
+  return program.id;
+}
 
 /**
  * Displays the program name in a calendar resource header.

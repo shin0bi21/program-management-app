@@ -2,11 +2,9 @@ import { useState, type BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
+import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 import {
   getAttendanceYouth,
-  setSessionAttendance,
-  type SessionAttendanceResult,
-  type SessionAttendanceRecord,
   type AttendanceYouth,
 } from '../api/sessionAttendance.api';
 import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
@@ -26,7 +24,7 @@ interface SessionAttendanceDraft {
 interface UseSessionAttendanceModalOptions {
   session: Session;
   roster: SessionRosterMember[];
-  onSaved: (result: SessionAttendanceResult) => void | Promise<void>;
+  onSave: (records: SessionAttendanceRecord[]) => Promise<void>;
 }
 
 interface SessionAttendanceModalWorkflow {
@@ -55,13 +53,13 @@ interface SessionAttendanceModalWorkflow {
  * Open sessions check youth in as present; enrolled sessions edit roster statuses.
  * @param options.session - Saved session whose attendance is being edited.
  * @param options.roster - Already-loaded attendance supplied when the form opens.
- * @param options.onSaved - Reconciles saved attendance before success feedback appears.
+ * @param options.onSave - Persists attendance records and reconciles page state.
  * @example Checking a new youth enables Save without changing supplied attendance.
  */
 export default function useSessionAttendanceModal({
   session,
   roster,
-  onSaved,
+  onSave,
 }: UseSessionAttendanceModalOptions): SessionAttendanceModalWorkflow {
   const { tryLock, unlock } = useSubmitLock();
   const { watch, getValues, setValue, handleSubmit } = useForm<SessionAttendanceDraft>({
@@ -164,27 +162,15 @@ export default function useSessionAttendanceModal({
     setSubmitStatus('submitting');
     setStatusMessage(`Saving attendance for ${sessionTitle}...`);
 
-    let saved: SessionAttendanceResult;
     try {
-      saved = await setSessionAttendance(session.id, attendance);
+      await onSave(attendance);
+      setStatusMessage(`Attendance successfully saved for ${sessionTitle}.`);
+      setSubmitStatus('success');
     } catch (cause) {
       setStatusMessage(getErrorMessage(cause, 'Could not save attendance'));
       setSubmitStatus('error');
       unlock();
-      return;
     }
-
-    let refreshFailed = false;
-    try {
-      await onSaved(saved);
-    } catch {
-      refreshFailed = true;
-    }
-
-    setStatusMessage(refreshFailed
-      ? 'Attendance was saved, but the page could not refresh. Reload to see it.'
-      : `Attendance successfully saved for ${sessionTitle}.`);
-    setSubmitStatus('success');
   });
 
   return {

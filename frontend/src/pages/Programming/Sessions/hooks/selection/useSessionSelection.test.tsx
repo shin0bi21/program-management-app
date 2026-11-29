@@ -4,7 +4,6 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import type { Program } from '../../../Programs/types';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useSessionSelection from './useSessionSelection';
 
 const programs: Program[] = [{
@@ -14,22 +13,17 @@ const programs: Program[] = [{
 }];
 
 function renderSelection(initialProps: { programs?: Program[]; programsReady?: boolean } = { programs, programsReady: true }) {
-  const client = createTestQueryClient();
-  const QueryProvider = createQueryClientWrapper(client);
   function Wrapper({ children }: PropsWithChildren) {
-    return <QueryProvider><MemoryRouter initialEntries={['/programming/sessions?session=session-1']}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter></QueryProvider>;
+    return <MemoryRouter initialEntries={['/programming/sessions?session=session-1']}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter>;
   }
-  return {
-    client,
-    ...renderHook(
-      (props: { programs?: Program[]; programsReady?: boolean }) => ({
-        selection: useSessionSelection(props),
-        navigate: useNavigate(),
-      }),
-      { initialProps, wrapper: Wrapper },
-    ),
-  };
+  return renderHook(
+    (props: { programs?: Program[]; programsReady?: boolean }) => ({
+      selection: useSessionSelection(props),
+      navigate: useNavigate(),
+    }),
+    { initialProps, wrapper: Wrapper },
+  );
 }
 
 describe('useSessionSelection', () => {
@@ -66,7 +60,7 @@ describe('useSessionSelection', () => {
 
     act(() => result.current.selection.selectProgram(programs[0]));
     expect(result.current.selection.selectedSession).toBeNull();
-    expect(result.current.selection.selectedSessionId).toBe('');
+    expect(result.current.selection.selectedSessionId).toBeNull();
     expect(result.current.selection.selectedProgramId).toBe(programs[0].id);
 
     rerender({ programs: [], programsReady: true });
@@ -78,13 +72,13 @@ describe('useSessionSelection', () => {
     act(() => result.current.selection.syncSelectedSession(makeProgramSession()));
     act(() => { result.current.selection.removeSelectedSession('session-1'); });
     await waitFor(() => expect(result.current.selection.selectedSession).toBeNull());
-    expect(result.current.selection.selectedSessionId).toBe('');
+    expect(result.current.selection.selectedSessionId).toBeNull();
   });
 
   it('clears a session restored through navigation', () => {
     const { result } = renderSelection();
     act(() => result.current.navigate('?session=restored-session'));
     act(() => result.current.selection.clearSelectedSession());
-    expect(result.current.selection.selectedSessionId).toBe('');
+    expect(result.current.selection.selectedSessionId).toBeNull();
   });
 });

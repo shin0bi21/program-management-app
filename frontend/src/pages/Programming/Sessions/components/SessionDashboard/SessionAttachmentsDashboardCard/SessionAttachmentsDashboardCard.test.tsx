@@ -8,8 +8,10 @@ import SessionAttachmentsDashboardCard from './SessionAttachmentsDashboardCard';
 
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
+  createSessionAttachment: vi.fn(),
   deleteSessionAttachment: vi.fn(),
   getSessionAttachments: vi.fn(),
+  updateSessionAttachment: vi.fn(),
 }));
 const childProps = vi.hoisted(() => ({
   editor: null as Record<string, unknown> | null,

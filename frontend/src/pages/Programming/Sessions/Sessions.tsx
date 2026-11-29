@@ -45,6 +45,8 @@ export default function Sessions(): ReactElement {
     programsReady: !sessionOptions.isLoading && !sessionOptions.error,
   });
   const actions = useSessionActions({
+    sessionQueryKey: SESSION_QUERY_KEY,
+    sessionTableQueryKey: SESSION_TABLE_QUERY_KEY,
     onSessionRemoved: selection.removeSelectedSession,
     onSessionSynced: selection.syncSelectedSession,
   });
@@ -53,6 +55,7 @@ export default function Sessions(): ReactElement {
   // View configuration.
   const dashboard = <>
     {canReadAttendance && <SessionAttendanceDashboardCard
+      queryKey={SESSION_QUERY_KEY}
       session={selection.selectedSession}
       canWrite={canWriteAttendance}
       onManage={actions.attendanceModal.open}
@@ -132,8 +135,8 @@ export default function Sessions(): ReactElement {
       <SessionAttendanceModal
         session={actions.attendanceModal.target?.session ?? null}
         roster={actions.attendanceModal.target?.roster ?? []}
+        onSave={actions.attendanceModal.save}
         onClose={actions.attendanceModal.close}
-        onSaved={actions.attendanceModal.onSaved}
       />
 
       {actions.sessionModal.target && <SessionModal
@@ -142,9 +145,8 @@ export default function Sessions(): ReactElement {
         programs={programs}
         sessionTypes={sessionTypes}
         pending={actions.sessionModal.target.mode === 'edit' && actions.isSessionPending(actions.sessionModal.target.session.id)}
-        onClose={actions.sessionModal.close}
         onSave={actions.sessionModal.save}
-        onSaved={actions.sessionModal.onSaved}
+        onClose={actions.sessionModal.close}
       />}
 
       <ConfirmModal

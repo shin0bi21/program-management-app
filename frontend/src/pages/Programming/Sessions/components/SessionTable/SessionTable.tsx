@@ -12,7 +12,7 @@ import {
   type SessionFilters,
   type SessionSortKey,
 } from '../../types';
-import { useSessionTableData } from './hooks/useSessionTableData';
+import useSessionTableData from './hooks/useSessionTableData';
 
 interface SessionTableProps {
   queryKey: readonly unknown[];
@@ -36,7 +36,7 @@ export default function SessionTable({
   selection,
 }: SessionTableProps): ReactElement {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
-  const query = useSessionTableData(queryKey, filters, dateRange, controls.sorting, true);
+  const query = useSessionTableData(queryKey, filters, dateRange, controls.sorting);
   usePageMessageReporter(
     undefined,
     query.error || query.nextPageError,
@@ -65,7 +65,7 @@ export default function SessionTable({
     unavailable={query.error && !query.rows.length ? { title: 'Sessions unavailable', onRetry: query.retry } : undefined}
     emptyMessage={hasFilters ? 'No sessions match your search and filters' : 'No sessions yet'}
     keyExtractor={session => session.id}
-    selectedKey={selectedSessionId || null}
+    selectedKey={selectedSessionId}
     scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
     sorting={controls.sorting}

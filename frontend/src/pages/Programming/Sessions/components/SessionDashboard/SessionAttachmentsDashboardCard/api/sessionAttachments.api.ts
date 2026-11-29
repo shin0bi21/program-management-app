@@ -1,13 +1,15 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
 import type { SessionAttachment } from '../../../../types';
 
-type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
+export type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
   youthIds: string[];
 };
 
-type CreateSessionAttachmentInput = SessionAttachmentInput & {
+export type CreateSessionAttachmentInput = SessionAttachmentInput & {
   file: File;
 };
+
+export type SaveSessionAttachmentInput = CreateSessionAttachmentInput | SessionAttachmentInput;
 
 /**
  * Loads attachments linked to a saved session.
