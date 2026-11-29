@@ -31,15 +31,19 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 
 The page owns `hooks/data/use<Domain>ReferenceData` for shared reference
 lookups. Table, calendar, and dashboard query hooks stay with their consuming
-components. Follow the [page data flow contract](02-state-and-data.md#page-data-flow)
-for the target structure and downward data flow.
+components. `components/<Domain>Table/hooks/use<Domain>Table.tsx` also lives
+with the table component even when the route calls it to share column
+definitions with `PageContainer` and `<Domain>Table`. Follow the
+[page data flow contract](02-state-and-data.md#page-data-flow) for the target
+structure and downward data flow.
 
 Do not collect descendant hooks at a parent merely because it renders those descendants.
 
 ## Place Types and Utilities
 
 - **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
-- **API adapters:** Place page-shared endpoints and filter serializers in `api/<domain>.api.ts`. Colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
+- **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
+- **API adapters:** Place page-shared endpoints and filter serializers in `api/<page>.api.ts`. Colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
@@ -75,6 +79,7 @@ Do not create hooks merely to rename state or forward props.
   successful completion. This includes forms, viewers, reports, details, and confirmations.
 - **Open target & confirmation:** Own in `use<Domain>Actions` (or interaction owner) so routes stay layout composition.
 - **Mounted draft:** Keep form draft, validation, feedback, and submit lock inside the mounted modal instance.
+- **Save handoff:** Form modals validate the draft and call a single `await onSave(input)` callback. The opening owner (`use<Domain>Actions` for page modals, or a dashboard/parent workflow hook for sub-resource modals) owns pending locks, write API calls, and cache/view synchronization.
 - **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
 - Use React Hook Form for modal form values and submission. Register native
   inputs, and connect custom controls with `Controller` or `setValue` when

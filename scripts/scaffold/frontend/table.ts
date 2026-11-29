@@ -38,7 +38,8 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} /> displays the table integration prompt.
      */
     export default function ${name}(): ReactElement {
-      // TODO: Accept narrowed Pick slices of page controls, selection, and actions instead of re-declaring flat props.
+      // TODO: Accept page-owned queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of controls, selection, and actions.
+      // TODO: Report query errors with matching retries and out-of-order notices (tableRefreshMessage) here via usePageMessageReporter(undefined, ...).
       const table = ${hookName}();
 
       return (
@@ -68,16 +69,11 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example ${hookName}() returns { rows: [], loading: false }.
      */
     export default function ${hookName}(): ${title}TableData {
-      // TODO: Use useInfiniteListQuery<${title}Row> under a table-only query prefix.
-      // Receive applied filters/sorting and any required page reference context as arguments.
-      // Cache complete API rows directly; do not create a normalized record store.
-      // Forward signal/cursor; the backend owns page size, filtering and sorting.
-      // Report initial/refresh/next-page errors with their matching retry through usePageMessageReporter.
-      // Under PageContainer, pass undefined as its callback argument to use automatic page reporting.
-      // Replace saved rows or remove deleted rows with the existing cursor-list cache helpers.
-      // Retain positions after sort edits; tableRefreshMessage supplies the out-of-order message and Refresh.
-      // Invalidate when creation or changed filter membership requires reloading.
-      // Supply ordering and expose refreshNotice for a user-requested first-page refresh.
+      // TODO: Use useInfiniteListQuery<${title}Row> under the page-owned table-only queryKey prefix.
+      // Receive applied filters, sorting, and enabled gate as arguments; place table-only endpoints in api/ (tested under // @vitest-environment node).
+      // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
+      // Export a pure get${title}SortValue helper and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
+      // Keep column definitions in hooks/use${name}.tsx (with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
       const rows: ${title}Row[] = [];
       return { rows, loading: false };
     }
