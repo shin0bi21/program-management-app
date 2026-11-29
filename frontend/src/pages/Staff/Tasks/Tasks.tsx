@@ -51,7 +51,10 @@ export default function Tasks(): ReactElement {
   const preferences = useTaskPreferences(referenceData, TASK_TABLE_KEYS);
 
   // Selection and actions.
-  const selection = useTaskSelection({ staff: staffRows });
+  const selection = useTaskSelection({
+    staff: staffRows,
+    staffReady: !staff.isLoading && !staff.error,
+  });
   const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
   const { onTaskSynced, removeSelectedTask } = selection;
 
@@ -122,7 +125,7 @@ export default function Tasks(): ReactElement {
         preferences.error,
         taskOptions.error ? {
           message: 'Unable to load task options.',
-          details: 'Staff, programs, and task categories could not be loaded.',
+          details: 'Task categories and statuses could not be loaded.',
         } : null,
         staff.error ? { message: 'Unable to load task staff.' } : null,
         programs.error ? { message: 'Unable to load task programs.' } : null,
@@ -152,7 +155,7 @@ export default function Tasks(): ReactElement {
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={categories}
-      onSaved={actions.taskModal.onSaved}
+      onSave={actions.taskModal.save}
       onClose={actions.taskModal.close}
     />}
 

@@ -1,6 +1,5 @@
-import { apiClient } from '../../../../http/client';
-import type { RequestOptions } from '../../../../http/client';
-import type { Task, TaskStatus, TasksFilters } from '../types';
+import { apiClient, type RequestOptions } from '../../../../http/client';
+import type { Task, TaskFilters, TaskStatus } from '../types';
 
 export type SetTaskInput = Pick<Task, 'title' | 'details' | 'category' | 'programId' | 'startDate' | 'dueDate' | 'staffId'>;
 
@@ -77,7 +76,7 @@ export function deleteTask(id: Task['id']): Promise<void> {
  * @param filters - Applied page search and selected filter IDs.
  * @example applyTaskFilters(params, filters) // adds selected cycleIds without changing range or cursor
  */
-export function applyTaskFilters(params: URLSearchParams, filters: TasksFilters): void {
+export function applyTaskFilters(params: URLSearchParams, filters: TaskFilters): void {
   if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
   if (filters.staffIds.length) params.set('staffIds', filters.staffIds.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));

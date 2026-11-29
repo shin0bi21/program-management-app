@@ -3,7 +3,7 @@ import { useDataBuffer } from '../../../../../../common/components/TimelineCalen
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
-import type { Task, TaskCalendarCache, TasksFilters } from '../../../types';
+import type { Task, TaskCalendarCache, TaskFilters } from '../../../types';
 
 type TaskCalendarBuffer = ReturnType<typeof useDataBuffer<Task>>;
 
@@ -15,7 +15,7 @@ type TaskCalendarBuffer = ReturnType<typeof useDataBuffer<Task>>;
  * @example const calendar = useTaskCalendarData(filters, calendarCacheRef)
  */
 export default function useTaskCalendarData(
-  filters: TasksFilters,
+  filters: TaskFilters,
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>,
 ): TaskCalendarBuffer {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {

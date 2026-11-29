@@ -62,4 +62,19 @@ describe('useTaskSelection', () => {
     expect(result.current.selectedStaff?.name).toBe('Read Only');
     expect(result.current.selectedTask).toBeNull();
   });
+
+  it('preserves selected task context while staff choices are still loading', () => {
+    const task = makeTask();
+    const { result, rerender } = renderHook(
+      ({ currentStaff, ready }) => useTaskSelection({ staff: currentStaff, staffReady: ready }),
+      { initialProps: { currentStaff: [] as typeof staff, ready: false } },
+    );
+
+    act(() => result.current.selectTask(task));
+    expect(result.current.selectedTask).toEqual(task);
+
+    rerender({ currentStaff: staff, ready: true });
+    expect(result.current.selectedTask).toEqual(task);
+    expect(result.current.selectedStaff?.id).toBe('staff-1');
+  });
 });

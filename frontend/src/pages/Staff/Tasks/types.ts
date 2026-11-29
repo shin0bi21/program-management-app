@@ -1,6 +1,7 @@
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../common/utils/dateRange';
 import type { Hours, HoursCategory } from '../Hours/types';
+import type { SetTaskInput } from './api/tasks.api';
 
 // Domain values and types.
 type TaskState = 'open' | 'completed' | 'cancelled';
@@ -29,7 +30,7 @@ export interface Task {
 }
 
 // Applied controls shared by task collection views.
-export interface TasksFilters {
+export interface TaskFilters {
   cycleIds: string[];
   search: string;
   staffIds: string[];
@@ -66,20 +67,20 @@ export interface TaskActions {
   ) => Promise<Task | null>;
   taskModal: {
     target: TaskModalState;
+    save: (input: SetTaskInput) => Promise<void>;
     close: () => void;
-    onSaved: (task: Task) => void;
   };
   hoursModal: {
     target: Task | null;
     open: () => void;
-    close: () => void;
     save: (input: Partial<Hours>, completeTask?: boolean) => Promise<void>;
+    close: () => void;
   };
   confirmation: {
     action: ConfirmAction | null;
     close: () => void;
   };
-  actionError: string;
+  actionError: string | null;
 }
 
 export interface TaskCalendarCache {

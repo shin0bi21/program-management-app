@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteTask, updateTaskPlacement, updateTaskState } from '../../api/tasks.api';
+import { deleteTask, setTask, updateTaskPlacement, updateTaskState } from '../../api/tasks.api';
 import type { Task } from '../../types';
 import { setHours } from '../../../Hours/api/hours.api';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
@@ -11,7 +11,7 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../../
 import useTaskActions from './useTaskActions';
 
 vi.mock('../../api/tasks.api', () => ({
-  deleteTask: vi.fn(), updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(),
+  deleteTask: vi.fn(), setTask: vi.fn(), updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(),
 }));
 vi.mock('../../../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
 
@@ -176,14 +176,29 @@ describe('useTaskActions', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it('invalidates task queries after a created task', () => {
+  it('saves created and edited tasks through the page action owner and invalidates or replaces accordingly', async () => {
+    vi.mocked(setTask).mockResolvedValue(task);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
+    const input = {
+      title: task.title, details: task.details, category: task.category, programId: task.programId,
+      startDate: task.startDate, dueDate: task.dueDate, staffId: task.staffId,
+    };
 
     act(() => rendered.result.current.add({}));
-    act(() => rendered.result.current.taskModal.onSaved(task));
+    await act(async () => rendered.result.current.taskModal.save(input));
 
+    expect(setTask).toHaveBeenLastCalledWith(input, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
+
+    invalidate.mockClear();
+    act(() => rendered.result.current.edit(task));
+    await act(async () => rendered.result.current.taskModal.save(input));
+
+    expect(setTask).toHaveBeenLastCalledWith(input, task.id);
+    expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(task);
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
   });
 

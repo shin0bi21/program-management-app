@@ -7,8 +7,10 @@ import { setHours } from '../../../Hours/api/hours.api';
 import type { Hours } from '../../../Hours/types';
 import {
   deleteTask,
+  setTask,
   updateTaskPlacement,
   updateTaskState,
+  type SetTaskInput,
 } from '../../api/tasks.api';
 import type { AddTaskFormContext, Task, TaskActions, TaskModalState } from '../../types';
 
@@ -35,7 +37,7 @@ export default function useTaskActions({
   onTaskSynced,
 }: UseTaskActionsOptions): TaskActions {
   const queryClient = useQueryClient();
-  const [actionError, setActionError] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Pending task locks.
   const pendingTaskIdsRef = useRef(new Set<Task['id']>());
@@ -83,20 +85,31 @@ export default function useTaskActions({
 
   // Task modal workflow (add, edit, save).
   const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
+  const editedTaskId = taskModalState?.mode === 'edit' ? taskModalState.task.id : undefined;
 
   const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
     setTaskModalState({ mode: 'add', context });
   }, []);
 
   const openEditTaskModal = useCallback((task: Task) => {
+    if (pendingTaskIdsRef.current.has(task.id)) return;
     setTaskModalState({ mode: 'edit', task });
   }, []);
 
   const closeTaskModal = useCallback(() => setTaskModalState(null), []);
 
-  const handleTaskSaved = useCallback((task: Task) => {
-    syncTask(task, taskModalState?.mode === 'add' ? 'create' : 'update');
-  }, [syncTask, taskModalState?.mode]);
+  const saveTask = useCallback(async (input: SetTaskInput) => {
+    if (editedTaskId && !startTaskAction(editedTaskId)) {
+      throw new Error('Task is being updated. Try again.');
+    }
+
+    try {
+      const saved = await setTask(input, editedTaskId);
+      syncTask(saved, editedTaskId ? 'update' : 'create');
+    } finally {
+      if (editedTaskId) finishTaskAction(editedTaskId);
+    }
+  }, [editedTaskId, finishTaskAction, startTaskAction, syncTask]);
 
   // Hours logging workflow.
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
@@ -117,7 +130,7 @@ export default function useTaskActions({
       const saved = await setHours(input, undefined, completeTask);
       const { updatedTasks } = saved;
 
-      setActionError('');
+      setActionError(null);
 
       if (input.type === 'task') {
         if (updatedTasks?.length) {
@@ -133,12 +146,12 @@ export default function useTaskActions({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
         queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', 'hours-options'] }),
+        queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] }),
       ]);
     } finally {
       if (taskId) finishTaskAction(taskId);
     }
-  }, [finishTaskAction, hoursQueryKey, queryClient, refreshTaskOverview, startTaskAction, syncTask]);
+  }, [finishTaskAction, hoursQueryKey, queryClient, refreshTaskOverview, startTaskAction, syncTask, taskQueryKey]);
 
   // Placement and status workflows.
   const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
@@ -147,7 +160,7 @@ export default function useTaskActions({
     action,
     staffId = task.staffId,
   ) => {
-    setActionError('');
+    setActionError(null);
 
     if (!startTaskAction(task.id)) return null;
 
@@ -170,7 +183,7 @@ export default function useTaskActions({
   }, [finishTaskAction, startTaskAction, syncTask]);
 
   const setState = useCallback<TaskActions['setState']>(async (task, state) => {
-    setActionError('');
+    setActionError(null);
 
     if (!startTaskAction(task.id)) return;
 
@@ -189,7 +202,9 @@ export default function useTaskActions({
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
   const deleteTaskAction = useCallback(async (task: Task) => {
-    if (!startTaskAction(task.id)) return;
+    if (!startTaskAction(task.id)) {
+      throw new Error('Task is being updated. Try again.');
+    }
 
     try {
       await deleteTask(task.id);
@@ -224,14 +239,14 @@ export default function useTaskActions({
     setTaskRange,
     taskModal: {
       target: taskModalState,
+      save: saveTask,
       close: closeTaskModal,
-      onSaved: handleTaskSaved,
     },
     hoursModal: {
       target: hoursModalOpen ? selectedTask : null,
       open: openHoursModal,
-      close: closeHoursModal,
       save: logHours,
+      close: closeHoursModal,
     },
     confirmation: {
       action: confirmation,
