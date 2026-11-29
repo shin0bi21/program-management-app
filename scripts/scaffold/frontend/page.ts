@@ -49,12 +49,14 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
      */
     export default function ${name}(): ReactElement {
       const referenceData = ${hookName}();
-      // TODO: Compose page hooks (preferences, selection, actions) and pass their contracts directly so the route stays layout composition.
-      // TODO: Pass domain context to dashboard cards and body views that need it.
+      // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboard cards.
+      // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
+      // TODO: Gate cycle-bounded views with hasCycleBounds and wire actions.modal (onSave) / actions.confirmation below PageContainer.
+      void referenceData;
       return <PageContainer
         title="${name}"
         ariaLabel="${name} overview"
-        table={<p>{referenceData.loading ? 'Loading…' : 'TODO: Add the ${name} table.'}</p>}
+        table={<p>TODO: Add the ${name} table.</p>}
       />;
     }
     `,
@@ -65,6 +67,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     import { describe, it } from 'vitest';
 
     // Follow docs/workflows/delivery/testing.md#test-ownership.
+    // Spy-wrap PageContainer to assert route wiring without re-testing PageContainer internals.
     describe('${name}', () => {
       it.todo('covers page-owned controls, selection, and coordination where applicable');
     });
@@ -75,20 +78,21 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
   const hook = context.sourceFile(
     join(directory, `hooks/data/${hookName}.ts`),
     `
+    // TODO: Add shared reference lookups using ReferenceDataQuery<T> from common/features/referenceData.
+    // Rename plural generated hook/type names to the singular domain prefix (e.g. TaskReferences) when the page name is plural.
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
     export interface ${name}References {
-      loading: boolean;
-      error: Error | null;
-      // TODO: Add shared reference lookups using ReferenceDataQuery<T> when this page needs them.
+      // Example: programs: ReferenceDataQuery<ProgramOption[]>;
     }
 
     /**
      * Supplies shared ${name} reference lookups used by page controls and children.
      * Descendants receive reference context; each view owns its query results.
-     * @example const { loading, error } = ${hookName}()
+     * @example const references = ${hookName}()
      */
     export default function ${hookName}(): ${name}References {
       // TODO: Compose the shared reference lookups this page needs.
-      return { loading: false, error: null };
+      return {};
     }
     `,
   );

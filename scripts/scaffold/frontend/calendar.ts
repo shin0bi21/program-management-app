@@ -5,7 +5,7 @@
  * 2. Format calendar range-buffer prompts and its test outline.
  * 3. Return the component destinations for shared publication.
  */
-import { basename, dirname, join } from 'node:path';
+import { join } from 'node:path';
 
 import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
 
@@ -23,44 +23,32 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
   const owner = context.pageComponentsOwner(ownerPath, 'Calendar');
   const directory = context.componentOwner(owner, name, 'Calendar', 'Calendar');
   const title = name.replace(/Calendar$/, '');
-  const pageName = basename(dirname(owner));
-  const referenceDataImport = context.relativeImport(directory, join(dirname(owner), `hooks/data/use${pageName}ReferenceData`));
+  const camelName = `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
     import type { ReactElement } from 'react';
-    import type { ${pageName}References } from '${referenceDataImport}';
-
-    interface ${name}Props {
-      references: ${pageName}References;
-    }
 
     /**
      * Displays a placeholder for the ${title} calendar until its domain data is connected.
-     * @param props.references - Reference context supplied by the page.
-     * @example <${name} references={references} /> shows the ${title} calendar setup prompt.
+     * @example <${name} /> shows the ${title} calendar setup prompt.
      */
-    export default function ${name}({ references }: ${name}Props): ReactElement {
-      // Accept narrowed Pick slices of page selection and actions; destructure picked callbacks for stable memo/callback deps.
-      // Define domain types, constants, and pure identity/range helpers outside the component.
-
-      // Own the range adapter/useDataBuffer here, or extract a private hooks/use${name}Data.
-      // Receive shared references through data; never call the page's main data hook here.
+    export default function ${name}(): ReactElement {
+      // TODO: Accept appliedFilters, dateRange (and hasCycleBounds), calendarCacheRef ({ upsert, remove }),
+      // reference slices, and narrowed Pick slices of selection and actions; destructure picked callbacks for stable deps.
+      // Extract hooks/use${name}Data.ts and api/${camelName}.api.ts for useDataBuffer range loading and calendarCacheRef registration.
+      // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.
-      // Buffer complete returned domain rows; keep the API shape for rendering.
-      // Forward cancellation, clip requests to applied bounds, and retain complete overlap membership.
-      // Keep stable identity/range helpers outside the component; do not duplicate records per day.
-      // Publish buffer error/retry with usePageMessageReporter and reconcile membership after mutations.
-      // Under PageContainer, pass undefined as its callback argument to use automatic page reporting.
-      // A private data hook receives this same context instead of repeating page reference queries.
+      // Buffer complete returned domain rows; keep stable identity/range helpers outside the component.
+      // Publish buffer error/retry with usePageMessageReporter(undefined, ...) and reconcile membership after mutations.
 
       // Display data: derive visibleResources (or visiblePrograms) and visibleItems only when needed.
       // Keep domain notifications next to the derived data they report.
 
       // Rendering and interactions: buildItem, getItemCapabilities, domain move/resize handlers,
-      // then getCellActions. Name substantial callbacks; leave simple forwarding inline.
+      // onCellActivate / onItemActivate, then getCellActions. Name substantial callbacks; leave simple forwarding inline.
       // Forward buildItem's calendar contract into Item; the shared shell owns positioning/interactions.
 
       // Unavailable state: return the domain UnavailableState before the calendar JSX.
@@ -68,7 +56,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
       // Calendar JSX: group layout/periods, rows/selection, items/rendering,
       // item interactions, and cell actions, in that order with blank lines between groups.
       return (
-        <section aria-label="${title} calendar" data-loading={references.loading || undefined}>
+        <section aria-label="${title} calendar">
           TODO: Connect ${title} range data to TimelineCalendar.
         </section>
       );
