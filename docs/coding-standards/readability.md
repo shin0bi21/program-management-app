@@ -1,7 +1,5 @@
 # Code Readability
 
-Clarity over conciseness, during implementation and review.
-
 ## Names and Expressions
 
 - Name intermediate values and decisions instead of packing several operations inline.
@@ -55,6 +53,3 @@ return records.length === 0 ? 'empty' : 'ready';
 - Avoid layers added solely to shorten functions or meet a line count.
 - Add memoization, callback indirection, or caching only for a required identity
   contract or demonstrated benefit.
-
-See [TypeScript Contracts](typescript-contracts.md) for typing and data shapes,
-and [Code Documentation](documentation.md) for comments and examples.
