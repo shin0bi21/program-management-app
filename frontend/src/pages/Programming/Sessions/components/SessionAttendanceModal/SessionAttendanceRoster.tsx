@@ -11,6 +11,11 @@ interface SessionAttendanceRosterProps {
   onStatusChange: (youthId: string, status: AttendanceStatus | '') => void;
 }
 
+/**
+ * Displays enrolled session roster members with per-youth attendance status selectors.
+ * @param props - Loading state, roster rows, draft status map, and change handler.
+ * @example <SessionAttendanceRoster loading={false} roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ */
 export default function SessionAttendanceRoster({
   loading,
   roster,

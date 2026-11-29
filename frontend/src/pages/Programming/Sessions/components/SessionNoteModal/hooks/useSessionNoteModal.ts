@@ -1,10 +1,7 @@
 import { useState, type BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegisterReturn, type UseFormSetValue } from 'react-hook-form';
 
-import {
-  createSessionNote,
-  updateSessionNote,
-} from '../../../api/sessions.api';
+import type { SessionNoteInput } from '../../../api/sessions.api';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
@@ -27,7 +24,7 @@ export interface UseSessionNoteModalOptions {
   note?: SessionNote | null;
   youthId?: string;
   hideYouthSelection?: boolean;
-  onSaved: () => void | Promise<void>;
+  onSave: (data: SessionNoteInput) => Promise<void>;
 }
 
 interface SessionNoteModalWorkflow {
@@ -47,15 +44,15 @@ interface SessionNoteModalWorkflow {
 
 /**
  * Owns one mounted note draft from supplied values and loads optional youth choices.
- * @param options - Saved session/note, optional youth context, and completion action.
- * @example useSessionNoteModal({ session, note, onSaved }) // edits the supplied note
+ * @param options - Saved session/note, optional youth context, and save callback.
+ * @example useSessionNoteModal({ session, note, onSave }) // edits the supplied note
  */
 export default function useSessionNoteModal({
   session,
   note = null,
   youthId,
   hideYouthSelection = false,
-  onSaved,
+  onSave,
 }: UseSessionNoteModalOptions): SessionNoteModalWorkflow {
   const { register, watch, getValues, setValue, handleSubmit } = useForm<SessionNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
@@ -107,28 +104,14 @@ export default function useSessionNoteModal({
     };
 
     try {
-      if (note) await updateSessionNote(session.id, note.id, data);
-      else await createSessionNote(session.id, data);
+      await onSave(data);
+      setStatusMessage(note ? 'Session note successfully updated.' : 'Session note successfully added.');
+      setSubmitStatus('success');
     } catch (cause) {
-      setStatusMessage(cause instanceof Error
-        ? cause.message
-        : `Could not ${note ? 'update' : 'add'} session note`);
+      setStatusMessage(getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`));
       setSubmitStatus('error');
       submitLock.unlock();
-      return;
     }
-
-    let refreshFailed = false;
-    try {
-      await onSaved();
-    } catch {
-      refreshFailed = true;
-    }
-
-    let message = note ? 'Session note successfully updated.' : 'Session note successfully added.';
-    if (refreshFailed) message = 'Session note was saved, but the page could not refresh. Reload to see it.';
-    setStatusMessage(message);
-    setSubmitStatus('success');
   }
 
   return {

@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
@@ -10,7 +10,13 @@ import SessionNoteModal from '../../SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNoteRow/SessionNoteRow';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import { deleteSessionNote, getSessionNotes } from '../../../api/sessions.api';
+import {
+  createSessionNote,
+  deleteSessionNote,
+  getSessionNotes,
+  updateSessionNote,
+  type SessionNoteInput,
+} from '../../../api/sessions.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 import './SessionNotesDashboardCard.css';
 
@@ -20,6 +26,11 @@ interface SessionNotesDashboardCardProps {
   canWrite: boolean;
 }
 
+/**
+ * Loads notes for the selected session and coordinates add, edit, viewer, and delete dialogs.
+ * @param props - Query prefix, selected session, and write permission.
+ * @example <SessionNotesDashboardCard queryKey={['sessions']} session={session} canWrite />
+ */
 export default function SessionNotesDashboardCard({
   queryKey,
   session,
@@ -31,7 +42,7 @@ export default function SessionNotesDashboardCard({
     editItem,
     detailItem,
     confirmAction,
-    reload,
+    save,
     openAdd,
     openEdit,
     closeEditor,
@@ -44,6 +55,9 @@ export default function SessionNotesDashboardCard({
     session,
     load: getSessionNotes,
     loadErrorMessage: 'Could not load session notes.',
+    saveItem: (sessionId, data: SessionNoteInput, note) => (
+      note ? updateSessionNote(sessionId, note.id, data) : createSessionNote(sessionId, data)
+    ),
     deleteItem: deleteSessionNote,
     deleteConfirmation: () => ({
       title: 'Delete Note',
@@ -60,6 +74,28 @@ export default function SessionNotesDashboardCard({
   const showPreviousNote = () => setDetailItem(notes[detailNoteIndex - 1] ?? detailItem);
   const showNextNote = () => setDetailItem(notes[detailNoteIndex + 1] ?? detailItem);
 
+  let content: ReactNode;
+  if (session) {
+    if (query.error) {
+      content = <UnavailableState compact title="Session notes unavailable" onRetry={query.refetch} />;
+    } else if (query.data?.length) {
+      content = (
+        <div className="note-list">
+          {query.data.map(note => <SessionNoteRow
+            key={note.id}
+            note={note}
+            date={note.createdAt}
+            onView={setDetailItem}
+            onEdit={canWrite ? openEdit : undefined}
+            onDelete={canWrite ? requestDelete : undefined}
+          />)}
+        </div>
+      );
+    } else {
+      content = <p className="dashboard-card__empty">No notes.</p>;
+    }
+  }
+
   return <>
     <DashboardCard
       title="Notes"
@@ -68,17 +104,9 @@ export default function SessionNotesDashboardCard({
       emptyMessage={session ? 'No notes.' : 'No session selected.'}
       action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={openAdd}>+ Add</Button> : undefined}
     >
-      {session ? query.error ? <UnavailableState compact title="Session notes unavailable" onRetry={query.refetch} />
-        : query.data?.length ? <div className="note-list">{query.data.map(note => <SessionNoteRow
-          key={note.id}
-          note={note}
-          date={note.createdAt}
-          onView={setDetailItem}
-          onEdit={canWrite ? openEdit : undefined}
-          onDelete={canWrite ? requestDelete : undefined}
-        />)}</div> : <p className="dashboard-card__empty">No notes.</p> : undefined}
+      {content}
     </DashboardCard>
-    <SessionNoteModal session={editorTarget} note={editItem} onClose={closeEditor} onSaved={reload} />
+    <SessionNoteModal session={editorTarget} note={editItem} onSave={save} onClose={closeEditor} />
     <Modal
       isOpen={detailItem !== null}
       onClose={() => setDetailItem(null)}

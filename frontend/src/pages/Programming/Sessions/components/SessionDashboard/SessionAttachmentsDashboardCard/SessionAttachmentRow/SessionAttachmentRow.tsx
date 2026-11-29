@@ -12,6 +12,11 @@ interface SessionAttachmentRowProps {
   onDelete?: () => void;
 }
 
+/**
+ * Renders one session attachment title with preview and optional edit/delete buttons.
+ * @param props - Saved attachment metadata and row action callbacks.
+ * @example <SessionAttachmentRow attachment={attachment} onView={view} onEdit={edit} onDelete={remove} />
+ */
 export default function SessionAttachmentRow({
   attachment,
   onView,

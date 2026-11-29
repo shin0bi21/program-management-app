@@ -106,22 +106,30 @@ describe('useSessionPreferences', () => {
     expect(result.current.appliedFilters.cycleIds).toEqual(['cycle-2']);
   });
 
-  it('preserves unverified option IDs during outages and repairs them on recovery', async () => {
+  it('preserves unverified option IDs during outages and repairs them independently on recovery', async () => {
     preferenceApi.getPreference.mockResolvedValue({
       filters: { programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['Regular'] },
     });
-    const { result, rerender } = renderHook(({ unavailable }) => useSessionPreferences({
-      sessionOptions: { data: undefined, isLoading: false, error: unavailable ? new Error('offline') : null },
-      cycles: { data: undefined, isLoading: false, error: unavailable ? new Error('offline') : null },
-    }, tableKeys), { wrapper: wrapper(), initialProps: { unavailable: true } });
+    const { result, rerender } = renderHook(({ optionsError, cyclesError }) => useSessionPreferences({
+      sessionOptions: optionsError
+        ? { data: undefined, isLoading: false, error: new Error('offline') }
+        : { data: { programs: [], sessionTypes: [] }, isLoading: false, error: null },
+      cycles: cyclesError
+        ? { data: undefined, isLoading: false, error: new Error('offline') }
+        : { data: [], isLoading: false, error: null },
+    }, tableKeys), { wrapper: wrapper(), initialProps: { optionsError: true, cyclesError: true } });
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
       programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['Regular'],
     });
 
-    rerender({ unavailable: false });
+    rerender({ optionsError: false, cyclesError: true });
+    await waitFor(() => expect(result.current.filters.values).toEqual({
+      programIds: [], cycleIds: ['saved-cycle'], sessionTypes: [], statuses: [],
+    }));
 
+    rerender({ optionsError: false, cyclesError: false });
     await waitFor(() => expect(result.current.filters.values).toEqual({
       programIds: [], cycleIds: [], sessionTypes: [], statuses: [],
     }));

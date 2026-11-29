@@ -132,11 +132,11 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
         noteTarget={sessionNotes.noteTarget}
         detailTarget={sessionNotes.detailTarget}
         unlinkTarget={sessionNotes.unlinkTarget}
+        onSaveNote={sessionNotes.saveNote}
         onCloseNote={sessionNotes.closeNote}
         onCloseDetails={sessionNotes.closeDetails}
-        onNoteSaved={sessionNotes.noteSaved}
-        onCloseUnlink={sessionNotes.closeUnlink}
         onConfirmUnlink={sessionNotes.confirmUnlink}
+        onCloseUnlink={sessionNotes.closeUnlink}
       />
     </>
   );

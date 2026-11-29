@@ -15,22 +15,24 @@ interface DeleteConfirmationCopy {
   successMessage: string;
 }
 
-export interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem> {
+export interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInput = never> {
   queryKey: readonly unknown[];
   resourceKey: string;
   session: Session | null;
   load: (sessionId: string, opts?: RequestOptions) => Promise<TItem[]>;
   loadErrorMessage: string;
+  saveItem: (sessionId: string, input: TInput, editItem: TItem | null) => Promise<unknown>;
   deleteItem: (sessionId: string, itemId: string) => Promise<unknown>;
   deleteConfirmation: (item: TItem) => DeleteConfirmationCopy;
 }
 
-export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem> {
+export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInput = never> {
   query: UseQueryResult<TItem[]>;
   editorTarget: Session | null;
   editItem: TItem | null;
   detailItem: TItem | null;
   confirmAction: ConfirmAction | null;
+  save: (input: TInput) => Promise<void>;
   reload: () => Promise<void>;
   openAdd: () => void;
   openEdit: (item: TItem) => void;
@@ -46,15 +48,16 @@ export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardIte
  * @param options - Current saved session, resource endpoints, and delete confirmation copy.
  * @example useSessionDashboardItems({ queryKey: ['sessions'], resourceKey: 'notes', ... })
  */
-export default function useSessionDashboardItems<TItem extends SessionDashboardItem>({
+export default function useSessionDashboardItems<TItem extends SessionDashboardItem, TInput = never>({
   queryKey,
   resourceKey,
   session,
   load,
   loadErrorMessage,
+  saveItem,
   deleteItem,
   deleteConfirmation,
-}: SessionDashboardItemsOptions<TItem>): SessionDashboardItemsWorkflow<TItem> {
+}: SessionDashboardItemsOptions<TItem, TInput>): SessionDashboardItemsWorkflow<TItem, TInput> {
   const client = useQueryClient();
   const currentSessionId = useRef(session?.id);
   currentSessionId.current = session?.id;
@@ -93,6 +96,12 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
     if (!isCurrentTarget()) return;
 
     await query.refetch();
+  };
+  const save = async (input: TInput) => {
+    if (!session || !isCurrentTarget()) return;
+
+    await saveItem(session.id, input, editItem);
+    await reload();
   };
   const openAdd = () => {
     if (!session) return;
@@ -143,6 +152,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
     editItem,
     detailItem,
     confirmAction,
+    save,
     reload,
     openAdd,
     openEdit,

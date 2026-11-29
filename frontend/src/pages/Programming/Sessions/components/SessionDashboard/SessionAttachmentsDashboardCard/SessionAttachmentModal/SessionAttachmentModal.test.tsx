@@ -8,15 +8,9 @@ import { renderWithQueryClient } from '../../../../../../../tests/queryClientTes
 import SessionAttachmentModal from './SessionAttachmentModal';
 
 const api = vi.hoisted(() => ({
-  createSessionAttachment: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionAttachment: vi.fn(),
 }));
 
-vi.mock('../api/sessionAttachments.api', () => ({
-  createSessionAttachment: api.createSessionAttachment,
-  updateSessionAttachment: api.updateSessionAttachment,
-}));
 vi.mock('../../../../api/sessions.api', () => ({
   getSessionRoster: api.getSessionRoster,
 }));
@@ -43,19 +37,16 @@ describe('SessionAttachmentModal', () => {
     api.getSessionRoster.mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    api.createSessionAttachment.mockResolvedValue({});
-    api.updateSessionAttachment.mockResolvedValue({});
   });
 
   it('locks upload fields while pending and reports completion', async () => {
     const user = userEvent.setup();
     let resolveUpload!: () => void;
-    api.createSessionAttachment.mockReturnValue(new Promise(resolve => {
-      resolveUpload = () => resolve({});
+    const onSave = vi.fn(() => new Promise<void>(resolve => {
+      resolveUpload = resolve;
     }));
-    const onSaved = vi.fn().mockResolvedValue(undefined);
     renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} onClose={vi.fn()} onSaved={onSaved} />,
+      <SessionAttachmentModal queryKey={queryKey} session={session} onClose={vi.fn()} onSave={onSave} />,
     );
 
     await screen.findByLabelText('Maya Thompson');
@@ -70,14 +61,14 @@ describe('SessionAttachmentModal', () => {
     expect(screen.getByLabelText('Description (optional)')).toBeDisabled();
 
     await act(async () => resolveUpload());
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(await screen.findByText('Attachment successfully added.')).toBeInTheDocument();
   });
 
   it('hides the file input when editing attachment metadata', async () => {
-    const onSaved = vi.fn();
+    const onSave = vi.fn().mockResolvedValue(undefined);
     renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSaved={onSaved} />,
+      <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSave={onSave} />,
     );
 
     expect(await screen.findByLabelText('Maya Thompson')).toBeChecked();
@@ -85,7 +76,7 @@ describe('SessionAttachmentModal', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed photo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(await screen.findByText('Attachment successfully updated.')).toBeInTheDocument();
   });
 });

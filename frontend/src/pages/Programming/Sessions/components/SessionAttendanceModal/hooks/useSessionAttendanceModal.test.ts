@@ -1,10 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  getAttendanceYouth,
-  setSessionAttendance,
-} from '../api/sessionAttendance.api';
+import { getAttendanceYouth } from '../api/sessionAttendance.api';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import {
   createQueryClientWrapper,
@@ -12,12 +9,12 @@ import {
 } from '../../../../../../tests/queryClientTestUtils';
 import useSessionAttendanceModal from './useSessionAttendanceModal';
 import type { SessionRosterMember } from '../../../types';
+import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
 
 vi.mock('../api/sessionAttendance.api', () => ({
   getAttendanceYouth: vi.fn(),
-  setSessionAttendance: vi.fn(),
 }));
 
 const session = makeProgramSession({ enrollmentRequired: true, title: 'Communication' });
@@ -37,50 +34,48 @@ const roster = [{
 function renderWorkflow(overrides: {
   session?: typeof session;
   roster?: SessionRosterMember[];
-  onSaved?: () => void | Promise<void>;
+  onSave?: (records: SessionAttendanceRecord[]) => Promise<void>;
 } = {}) {
-  const onSaved = overrides.onSaved ?? vi.fn();
+  const onSave = overrides.onSave ?? vi.fn().mockResolvedValue(undefined);
   const queryClient = createTestQueryClient();
   const hook = renderHook(() => useSessionAttendanceModal({
     session: overrides.session ?? session,
     roster: overrides.roster ?? roster,
-    onSaved,
+    onSave,
   }), {
     wrapper: createQueryClientWrapper(queryClient),
   });
 
-  return { ...hook, onSaved, queryClient };
+  return { ...hook, onSave, queryClient };
 }
 
 describe('useSessionAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(setSessionAttendance).mockResolvedValue({ roster, session });
     vi.mocked(getAttendanceYouth).mockResolvedValue([{ id: 'youth-2', firstName: 'Jordan', lastName: 'Lee' }]);
   });
 
   it('initializes enrolled attendance and submits only marked youth', async () => {
-    const { result, onSaved } = renderWorkflow();
+    const { result, onSave } = renderWorkflow();
 
     await waitFor(() => expect(result.current.roster).toEqual(roster));
     act(() => result.current.updateAttendanceStatus('youth-1', 'late'));
     await act(() => result.current.submit());
 
-    expect(setSessionAttendance).toHaveBeenCalledWith(session.id, [{
+    expect(onSave).toHaveBeenCalledWith([{
       youthId: 'youth-1',
       status: 'late',
       notes: null,
     }]);
-    expect(onSaved).toHaveBeenCalledWith({ roster, session });
     expect(result.current.submitStatus).toBe('success');
     expect(getAttendanceYouth).not.toHaveBeenCalled();
   });
 
   it('surfaces a failed attendance command and permits retry', async () => {
-    vi.mocked(setSessionAttendance)
+    const onSave = vi.fn()
       .mockRejectedValueOnce(new Error('Attendance unavailable'))
-      .mockResolvedValueOnce({ roster, session });
-    const { result } = renderWorkflow();
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderWorkflow({ onSave });
 
     await waitFor(() => expect(result.current.roster).toEqual(roster));
     await act(() => result.current.submit());
@@ -89,14 +84,14 @@ describe('useSessionAttendanceModal', () => {
     expect(result.current.statusMessage).toBe('Attendance unavailable');
 
     await act(() => result.current.submit());
-    expect(setSessionAttendance).toHaveBeenCalledTimes(2);
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.submitStatus).toBe('success');
   });
 
   it('initializes checked attendance and preserves saved notes when unchecking and rechecking', async () => {
     const savedRoster = [{ ...roster[0], notes: 'Existing attendance note' }];
     const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result } = renderWorkflow({ session: openSession, roster: savedRoster });
+    const { result, onSave } = renderWorkflow({ session: openSession, roster: savedRoster });
 
     await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
     expect(result.current.roster).toEqual(savedRoster);
@@ -109,7 +104,7 @@ describe('useSessionAttendanceModal', () => {
     act(() => result.current.toggleOpenAttendee('youth-1'));
     await act(() => result.current.submit());
 
-    expect(setSessionAttendance).toHaveBeenCalledWith(openSession.id, [
+    expect(onSave).toHaveBeenCalledWith([
       { youthId: 'youth-2', status: 'present', notes: null },
       { youthId: 'youth-1', status: 'present', notes: 'Existing attendance note' },
     ]);
@@ -117,7 +112,7 @@ describe('useSessionAttendanceModal', () => {
 
   it('tracks open-roster draft changes without mutating inputs and saves empty replacements', async () => {
     const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result, queryClient } = renderWorkflow({ session: openSession });
+    const { result, onSave, queryClient } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
     const loadedYouth = queryClient.getQueryData([...SESSION_QUERY_KEY, 'attendance-youth']);
     expect(result.current.hasAttendanceChanges).toBe(false);
@@ -131,17 +126,17 @@ describe('useSessionAttendanceModal', () => {
     act(() => result.current.toggleOpenAttendee('youth-1'));
     expect(result.current.hasAttendanceChanges).toBe(false);
     await act(() => result.current.submit());
-    expect(setSessionAttendance).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
     await act(() => result.current.submit());
-    expect(setSessionAttendance).toHaveBeenCalledWith(openSession.id, []);
+    expect(onSave).toHaveBeenCalledWith([]);
   });
 
   it('blocks saving and draft changes when the youth lookup fails', async () => {
     vi.mocked(getAttendanceYouth).mockRejectedValue(new Error('Youth unavailable'));
     const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result } = renderWorkflow({ session: openSession });
+    const { result, onSave } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.youthUnavailable).toBe(true));
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
@@ -149,13 +144,13 @@ describe('useSessionAttendanceModal', () => {
 
     expect(result.current.youthError).toBe('Youth unavailable');
     expect(result.current.roster).toEqual(roster);
-    expect(setSessionAttendance).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('waits for the complete youth list before allowing attendance replacement', async () => {
     vi.mocked(getAttendanceYouth).mockReturnValue(new Promise(() => {}));
     const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result } = renderWorkflow({ session: openSession });
+    const { result, onSave } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.roster).toEqual(roster));
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
@@ -163,23 +158,6 @@ describe('useSessionAttendanceModal', () => {
 
     expect(result.current.attendanceLoading).toBe(true);
     expect(result.current.roster).toEqual(roster);
-    expect(setSessionAttendance).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
   });
-
-  it('keeps saved attendance successful and non-retryable when refresh fails', async () => {
-    const { result } = renderWorkflow({
-      onSaved: vi.fn().mockRejectedValue(new Error('Refresh failed')),
-    });
-    await waitFor(() => expect(result.current.roster).toEqual(roster));
-
-    await act(() => result.current.submit());
-
-    expect(setSessionAttendance).toHaveBeenCalledOnce();
-    expect(result.current.submitStatus).toBe('success');
-    expect(result.current.statusMessage).toContain('Reload to see it');
-
-    await act(() => result.current.submit());
-    expect(setSessionAttendance).toHaveBeenCalledOnce();
-  });
-
 });

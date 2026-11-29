@@ -1,6 +1,11 @@
 import type { SessionAttendance } from '../../../../../common/features/Attendance/attendance.api';
 import { useState } from 'react';
-import { unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
+import {
+  createSessionNote,
+  unlinkSessionNoteYouth,
+  updateSessionNote,
+  type SessionNoteInput,
+} from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
 
@@ -75,12 +80,18 @@ export default function useYouthSessionNotes({
    */
   const closeNote = () => setNoteTarget(null);
   /**
-   * Refreshes the loaded dashboard data and expands the edited note's session.
-   * @example await noteSaved()
+   * Saves the active session note, refreshes loaded dashboard data, and expands that session.
+   * @example await saveNote(data)
    */
-  const noteSaved = async () => {
-    await refresh();
+  const saveNote = async (data: SessionNoteInput) => {
     if (!noteTarget) return;
+
+    if (noteTarget.note) {
+      await updateSessionNote(noteTarget.session.id, noteTarget.note.id, data);
+    } else {
+      await createSessionNote(noteTarget.session.id, data);
+    }
+    await refresh();
     setCollapsedSessionIds(current => {
       const next = new Set(current);
       next.delete(noteTarget.session.id);
@@ -126,7 +137,7 @@ export default function useYouthSessionNotes({
     closeDetails,
     editNote,
     closeNote,
-    noteSaved,
+    saveNote,
     requestUnlink,
     closeUnlink,
     confirmUnlink,

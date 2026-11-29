@@ -7,6 +7,7 @@ import {
   getSessionReferenceData,
   getSessionRoster,
   setSession,
+  setSessionAttendance,
 } from './sessions.api';
 
 vi.mock('../../../../http/client', () => ({
@@ -27,7 +28,7 @@ describe('sessions API', () => {
     expect(apiClient.get).toHaveBeenNthCalledWith(2, '/sessions/session-1/roster', options);
   });
 
-  it('sends session saves and deletes to the sessions endpoints', () => {
+  it('sends session saves, attendance saves, and deletes to the sessions endpoints', () => {
     const date = '2027-01-12';
     const fields = { sessionType: 'Regular', title: 'Workshop', date, startTime: '13:00', endTime: '15:00' } as const;
     const create = { programId: 'program-1', ...fields };
@@ -37,11 +38,13 @@ describe('sessions API', () => {
     setSession(create);
     setSession(edit);
     setSession(move);
+    setSessionAttendance('session-1', []);
     deleteSession('session-1');
 
     expect(apiClient.post).toHaveBeenNthCalledWith(1, '/sessions', create);
     expect(apiClient.post).toHaveBeenNthCalledWith(2, '/sessions', edit);
     expect(apiClient.post).toHaveBeenNthCalledWith(3, '/sessions', move);
+    expect(apiClient.put).toHaveBeenCalledWith('/sessions/session-1/attendance', { records: [] });
     expect(apiClient.delete).toHaveBeenCalledWith('/sessions/session-1');
   });
 });

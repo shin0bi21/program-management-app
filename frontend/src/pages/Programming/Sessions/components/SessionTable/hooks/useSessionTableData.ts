@@ -13,15 +13,13 @@ type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
  * @param filters - Applied page filters.
  * @param dateRange - Date bounds derived from cycles.
  * @param sorting - Server-compatible table order.
- * @param enabled - Whether the query is allowed to run.
  * @example useSessionTableData(['sessions', 'table'], filters, dateRange, sorting)
  */
-export function useSessionTableData(
+export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
   dateRange: DateRange | undefined,
   sorting: ListSort<SessionSortKey>,
-  enabled = true,
 ): SessionTableData {
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
@@ -31,12 +29,17 @@ export function useSessionTableData(
       { signal },
       { ...sorting, cursor: pageParam ?? undefined },
     ),
-    errorMessage: 'Could not load sessions',
-    enabled,
+    errorMessage: 'Could not load sessions.',
   });
 }
 
-function getSessionSortValue(session: Session, key: SessionSortKey): string {
+/**
+ * Supplies the server-compatible sort key value for a session row.
+ * @param session - Complete saved session record.
+ * @param key - Active table sort column.
+ * @example getSessionSortValue(session, 'date') // session.date
+ */
+export function getSessionSortValue(session: Session, key: SessionSortKey): string {
   switch (key) {
     case 'program':
       return session.program.toLowerCase();

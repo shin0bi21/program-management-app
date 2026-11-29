@@ -6,8 +6,12 @@ import { makeProgramSession } from '../../../../../tests/factories/session';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
 import useSessionActions from './useSessionActions';
 
-const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn() }));
-vi.mock('../../api/sessions.api', () => ({ deleteSession: api.deleteSession, setSession: api.setSession }));
+const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn(), setSessionAttendance: vi.fn() }));
+vi.mock('../../api/sessions.api', () => ({
+  deleteSession: api.deleteSession,
+  setSession: api.setSession,
+  setSessionAttendance: api.setSessionAttendance,
+}));
 
 /**
  * Mounts session actions with an isolated query cache and calendar callbacks.
@@ -18,7 +22,12 @@ function renderActions() {
   const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
   const onSessionSynced = vi.fn();
   const onSessionRemoved = vi.fn();
-  const hook = renderHook(() => useSessionActions({ onSessionRemoved, onSessionSynced }), {
+  const hook = renderHook(() => useSessionActions({
+    sessionQueryKey: ['sessions'],
+    sessionTableQueryKey: ['sessions', 'table'],
+    onSessionRemoved,
+    onSessionSynced,
+  }), {
     wrapper: createQueryClientWrapper(client),
   });
   const calendar = { upsert: vi.fn(), remove: vi.fn() };
@@ -102,16 +111,20 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('updates the attendance roster and manages the attendance modal target', () => {
+  it('saves attendance records, updates the roster cache, and manages the attendance modal target', async () => {
     const { result, client, invalidate } = renderActions();
     const session = makeProgramSession({ title: 'Saved attendance session' });
     const roster = [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Lee', status: 'present' as const, notes: null }];
+    api.setSessionAttendance.mockResolvedValue({ session, roster });
 
     act(() => result.current.attendanceModal.open(session, roster));
     expect(result.current.attendanceModal.target).toEqual({ session, roster });
 
-    act(() => result.current.attendanceModal.onSaved({ session, roster }));
+    await act(async () => {
+      await result.current.attendanceModal.save([{ youthId: 'youth-1', status: 'present', notes: null }]);
+    });
 
+    expect(api.setSessionAttendance).toHaveBeenCalledWith(session.id, [{ youthId: 'youth-1', status: 'present', notes: null }]);
     expect(client.getQueryData(['sessions', session.id, 'roster'])).toBe(roster);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
@@ -121,20 +134,27 @@ describe('useSessionActions', () => {
     expect(result.current.attendanceModal.target).toBeNull();
   });
 
-  it('dispatches create refresh vs edit sync from the active session modal mode', async () => {
+  it('saves created and edited sessions through the page action owner', async () => {
     const session = makeProgramSession();
     const { result, invalidate, calendar, onSessionSynced } = renderActions();
+    api.setSession.mockResolvedValue(session);
 
     act(() => result.current.add({ programId: 'program-1' }));
     expect(result.current.sessionModal.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
-    await act(async () => { await result.current.sessionModal.onSaved(session); });
+    await act(async () => {
+      await result.current.sessionModal.save({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
+    });
+    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
 
     invalidate.mockClear();
     act(() => result.current.edit(session));
     expect(result.current.sessionModal.target).toEqual({ mode: 'edit', session });
-    await act(async () => { await result.current.sessionModal.onSaved(session); });
+    await act(async () => {
+      await result.current.sessionModal.save({ id: session.id, title: 'Updated' });
+    });
+    expect(api.setSession).toHaveBeenLastCalledWith({ id: session.id, title: 'Updated' });
     expect(calendar.upsert).toHaveBeenCalledWith(session);
     expect(onSessionSynced).toHaveBeenCalledWith(session);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
