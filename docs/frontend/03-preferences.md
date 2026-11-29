@@ -66,7 +66,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 ### Gate Initial Requests
 
 1. Restore and normalize controls before collection requests start.
-2. Pass `ready` to `PageContainer` so views mount with restored inputs.
+2. Pass the hook result as `controls` to `PageContainer` (`controls.ready` gates view mounting until inputs are restored).
 3. Gate preference-dependent queries outside those views separately.
 4. Settle readiness after restoration, including failed loads that supply defaults.
 5. Keep preference and option errors visible without blocking all controls.
@@ -76,7 +76,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 1. Persist `cycleIds` with the normal multi-select rules.
 2. Wait for initial cycle loading before restoration; preserve selections if loading fails.
 3. Derive bounds with [getCycleDateRange](../../frontend/src/common/features/programming/cycles/cycleDateRange.ts); do not persist a second range.
-4. Keep cycle-bounded views unavailable when loading fails or no range exists. Never substitute an unbounded collection request.
+4. Keep cycle-bounded views unavailable when loading fails or no range exists (`hasCycleBounds` / `dateRange`). Never substitute an unbounded collection request.
 
 Dashboard cards own their reporting scope independently of collection filters.
 

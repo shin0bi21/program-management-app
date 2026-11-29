@@ -31,6 +31,19 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(context.frontendRoot, 'common/components/Modal/components/ModalFormFooter'),
   );
   const hookName = `use${name}`;
+  const title = name.replace(/Modal$/, '');
+  const submitLockImport = context.relativeImport(
+    join(directory, 'hooks'),
+    join(context.frontendRoot, 'common/hooks/useSubmitLock'),
+  );
+  const submitStatusImport = context.relativeImport(
+    join(directory, 'hooks'),
+    join(context.frontendRoot, 'common/hooks/useSubmitStatus'),
+  );
+  const errorHelperImport = context.relativeImport(
+    join(directory, 'hooks'),
+    join(context.frontendRoot, 'http/errors'),
+  );
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
@@ -41,36 +54,45 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import Modal from '${modalImport}';
     import ModalFormFooter from '${footerImport}';
 
-    import ${hookName} from './hooks/${hookName}';
+    import ${hookName}, { type ${title}Input } from './hooks/${hookName}';
 
     interface ${name}Props {
       isOpen: boolean;
+      onSave: (input: ${title}Input) => Promise<void>;
       onClose: () => void;
     }
 
     /**
      * Displays the ${name} form placeholder with feedback supplied by its workflow hook.
-     * @example <${name} isOpen onClose={closeModal} />
+     * @example <${name} isOpen onSave={saveItem} onClose={closeModal} />
      */
-    export default function ${name}({ isOpen, onClose }: ${name}Props): ReactElement | null {
-      return isOpen ? <${name}Form onClose={onClose} /> : null;
+    export default function ${name}({ isOpen, onSave, onClose }: ${name}Props): ReactElement | null {
+      // TODO: For add/edit modals, represent mutually exclusive targets with a discriminated state plus null for closed.
+      return isOpen ? <${name}Form onSave={onSave} onClose={onClose} /> : null;
     }
 
     /**
      * Owns one mounted ${name} draft until close or successful save completion.
-     * @example <${name}Form onClose={closeModal} />
+     * @example <${name}Form onSave={saveItem} onClose={closeModal} />
      */
-    function ${name}Form({ onClose }: Pick<${name}Props, 'onClose'>) {
-      const workflow = ${hookName}();
+    function ${name}Form({ onSave, onClose }: Pick<${name}Props, 'onSave' | 'onClose'>) {
+      const workflow = ${hookName}({ onSave });
 
       return (
         <Modal
           isOpen
-          title="${name.replace(/Modal$/, '')}"
+          title="${title}"
           status={workflow.submitStatus}
           statusMessage={workflow.statusMessage}
           onClose={onClose}
-          footer={<ModalFormFooter formId="${name}-form" submitStatus={workflow.submitStatus} onClose={onClose} />}
+          footer={(
+            <ModalFormFooter
+              formId="${name}-form"
+              submitStatus={workflow.submitStatus}
+              submitDisabled={workflow.isSubmitting}
+              onClose={onClose}
+            />
+          )}
         >
           <form id="${name}-form" onSubmit={workflow.submit}>
             <FormField id="${name}-title" label="Title">
@@ -88,42 +110,77 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, `hooks/${hookName}.ts`),
     `
     import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
+    import useSubmitLock from '${submitLockImport}';
+    import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '${submitStatusImport}';
+    import { getErrorMessage } from '${errorHelperImport}';
+
+    export interface ${title}Input {
+      title: string;
+    }
 
     interface ${name}Draft {
       title: string;
     }
 
+    interface ${name}Options {
+      onSave: (input: ${title}Input) => Promise<void>;
+    }
+
     interface ${name}Result {
       register: UseFormRegister<${name}Draft>;
       submit: ReturnType<UseFormHandleSubmit<${name}Draft>>;
-      submitStatus: 'idle';
-      statusMessage: undefined;
+      isSubmitting: boolean;
+      submitStatus: SubmitStatus;
+      statusMessage: string | undefined;
     }
 
     /**
-     * Initializes the mounted form with example fields and idle feedback.
-     * @example ${hookName}() // { submitStatus: 'idle', statusMessage: undefined }
+     * Owns the mounted ${name} draft, validation, submit lock, and save handoff.
+     * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
      */
-    export default function ${hookName}(): ${name}Result {
+    export default function ${hookName}({ onSave }: ${name}Options): ${name}Result {
       // TODO: Initialize once from the supplied edit record or add defaults.
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.
       const { register, handleSubmit } = useForm<${name}Draft>({ defaultValues: { title: '' } });
+      const { tryLock, unlock } = useSubmitLock();
+      const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
 
-      // TODO: Replace the example field and wire validation, the save command, and recovery.
-      // Represent mutually exclusive add/edit targets with a discriminated state plus null for closed.
-      // Apply entry-context defaults/locks; align optional/derived fields with API validation.
+      // TODO: Replace the example field and wire domain validation and remote option lookups.
       // Import option-lookup APIs directly in this hook instead of passing loader props through the modal.
-      // Load only selector choices not already supplied; forward inputs and cancellation.
-      // Do not fetch an already-loaded edit record again to initialize the draft.
-      // Block same-tick duplicate submit and all dismissal paths while locked.
-      // Return authoritative saved records; the owning page action reconciles its views.
-      // Use FormField/FormFieldGroup and ModalFormFooter; inherit Modal's success delay.
+      // Load only selector choices not already supplied; do not fetch an already-loaded edit record again.
+      // Validate before tryLock(), release the lock only on failure (so Modal's success close delay stays locked),
+      // and delegate persistence and cache/view sync to the opening owner's onSave callback.
+      const submit = handleSubmit(async draft => {
+        const title = draft.title.trim();
+        if (!title) {
+          setError('Title is required.');
+          setSubmitStatus('error');
+          return;
+        }
+        if (!tryLock()) return;
+
+        setError('');
+        setSubmitStatus('submitting');
+        try {
+          await onSave({ title });
+          setSubmitStatus('success');
+        } catch (cause) {
+          setError(getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.'));
+          setSubmitStatus('error');
+          unlock();
+        }
+      });
+
       return {
         register,
-        submit: handleSubmit(() => undefined),
-        submitStatus: 'idle',
-        statusMessage: undefined,
+        submit,
+        isSubmitting: submitStatus === 'submitting' || submitStatus === 'success',
+        submitStatus,
+        statusMessage: getSubmitStatusMessage(submitStatus, error, {
+          submitting: 'Saving ${title.toLowerCase()}…',
+          success: '${title} saved.',
+        }),
       };
     }
     `,

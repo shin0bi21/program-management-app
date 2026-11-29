@@ -26,7 +26,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 - Map reference rows to `{ id, label }` once when supplying option controls, using
   Program/Cycle `title` or Staff/School `name`. Keep domain fields in reference
   data. Persist selections as IDs, then look up records when other fields are needed.
-- Compose shared lookups and feature-owned choices, such as Task statuses, in page data hooks.
+- Compose shared lookups and feature-owned choices, such as Task statuses, in page reference-data hooks (`use<Domain>ReferenceData`).
 - Keep full workflow records with their feature instead of expanding shared label projections.
 - Follow the [reference-data contract](../backend/reference-data.md) for permissions, cache scope, reconciliation, and failures.
 
@@ -56,8 +56,8 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### API Adapters
 
 - Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
-- Place page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<domain>.api.ts`; colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`.
-- Accept `opts?: RequestOptions` uniformly for cancellation and keep browser DOM helpers (such as file downloads) in `utils/`.
+- Place page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`; colocate view-, modal-, or card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`.
+- Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
 - Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).
 - Detach a departing caller from shared re-login without cancelling authentication for other callers.
@@ -67,7 +67,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 1. Use a list-only query-key prefix; keep lookups, direct records, calendars, and aggregates on sibling keys.
 2. Fetch through [useInfiniteListQuery](../../frontend/src/query/hooks/useInfiniteListQuery.ts) with the backend owning the page size. Keep only observed lists: discard unused lists immediately and show loading instead of previous rows when filters or sorting change.
 3. Let the server filter and sort before pagination.
-4. Supply the active server-compatible `ordering`, preserving missing values as
+4. Supply the active server-compatible `ordering` (with a pure `get<Domain>SortValue` helper in `use<Domain>TableData.ts`), preserving missing values as
    `null`. Shared list ordering keeps nulls last in both directions, matching the
    backend pagination contract; display placeholders do not become sort values.
 5. Replace saved rows in place with the existing cursor-list cache helpers. When an edit changes their sort order, display `refreshNotice` through [tableRefreshMessage](../../frontend/src/common/components/Table/tableRefreshMessage.ts): “This table’s data is out of order.” with the **Refresh** action. Keep the loaded positions until the user refreshes; do not automatically reorder or refetch solely to correct sort order.
@@ -82,24 +82,29 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 
 ### Page Data Flow
 
+- **Query keys (`<Page>.tsx`):**
+  - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboard cards so reads and invalidations share one source of truth.
 - **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
   - Call once in the route; pass directly to preferences.
   - Reuse `ReferenceDataQuery<T>` per lookup.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own mutations, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
+  - Own pending mutation locks (`is<Domain>Pending`), write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
   - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
-  - Wire `actions.modal` and `actions.confirmation` in the route so the page stays layout composition.
+  - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
   - Return `<Domain>Preferences` and `<Domain>Selection`.
   - Pass `controls={preferences.table}` and `selection={selection}` directly to views; narrow with `Pick` instead of re-declaring flat props.
-- **View behavior:** Keep each view's API adapter, query, calendar buffer, lookup maps, and defaults inside that view.
+  - Gate cycle-bounded views with `hasCycleBounds` so requests never fall back to an unbounded query.
+- **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
+  - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
+- **View & modal behavior:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view. Form modals own draft state, validation, read-only option lookups, and submit locks, then invoke `await onSave(input)` on their opening owner.
 
 ```text
 <Page>/
   types.ts
-  api/<domain>.api.ts
+  api/<page>.api.ts
   hooks/
     actions/use<Domain>Actions.ts
     data/use<Domain>ReferenceData.ts
@@ -108,18 +113,23 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   components/
     <Domain>Table/
       api/<domain>Table.api.ts
+      hooks/use<Domain>Table.tsx
       hooks/use<Domain>TableData.ts
     <Domain>Calendar/
       api/<domain>Calendar.api.ts
       hooks/use<Domain>CalendarData.ts
-    <DashboardCard>/
+    <Domain>Modal/
+      api/<domain>Modal.api.ts
+      hooks/use<Domain>Modal.ts
+    <Domain>Dashboard/<Card>/ (or <DashboardCard>/)
       api/<card>.api.ts
       hooks/use<Card>Data.ts
 ```
 
 Create only the hooks the page needs. Table and calendar data hooks belong to
 their components. Compose independent cards directly in `PageContainer`'s
-`dashboard` slot. Add a domain dashboard owner only for shared queries or card
+`dashboard` slot. Add a domain dashboard directory (`components/<Domain>Dashboard/`)
+or shared hook only when sibling cards share workflow state, queries, or
 coordination; private queries stay with each card. `PageContainer` supplies the
 summary region's DOM structure and layout. Do not add a dashboard wrapper merely
 to group independent cards, forward props, resolve dates, or gate card actions.
@@ -132,17 +142,19 @@ fallbacks inside the dashboard or card.
 The selected-record dashboard query flows through these owners:
 
 ```text
-Page selected ID
-  → Dashboard or card
-  → use<Domain>DashboardData(selectedId) or use<Card>Data(selectedId)
-  → Query keyed by selectedId
-  → Feature API request for selectedId
+Page selected record / ID + queryKey
+  → Dashboard card (components/<DashboardCard>/ or components/<Domain>Dashboard/<Card>/)
+  → Card data hook (use<Card>Data(selectedId, queryKey))
+  → Query keyed by [...queryKey, ..., selectedId]
+  → Card API request for selectedId
 ```
 
-The data hook receives the selected ID, includes it in its query key, and passes
-that same ID and the query's AbortSignal to the API adapter. Enable the query
-only when its required ID is present. Each card handles its own selection and
-query states; independent summary cards can query their supplied page context.
+The card data hook receives the selected ID and page `queryKey`, includes both
+in its query key, and passes the selected ID and query `AbortSignal` to its
+colocated API adapter. Enable the query only when its required ID is present.
+Each card handles its own selection, error/empty (`UnavailableState compact`),
+and page-message reporting; sibling cards share a dashboard hook only when they
+share a request or CRUD workflow.
 
 - **Table:** Own the paginated query, complete returned rows, loading/retry state, and ordering.
 - **Calendar:** Own range requests and the buffer of complete returned rows.
