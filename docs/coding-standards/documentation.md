@@ -97,6 +97,3 @@ it.each([
 // Archived records remain editable until the reporting period closes.
 const canEdit = hasEditPermission && !isReportingPeriodClosed;
 ```
-
-See [Code Readability](readability.md) for code layout and
-[Documentation Maintenance](../README.md) for handbook writing.
