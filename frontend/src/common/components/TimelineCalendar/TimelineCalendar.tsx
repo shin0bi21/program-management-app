@@ -1,6 +1,8 @@
 import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
+import UnavailableState from '../UnavailableState/UnavailableState';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
 import { usePointerSession } from './hooks/usePointerSession/usePointerSession';
 import { useRowVirtualization } from './hooks/useRowVirtualization/useRowVirtualization';
@@ -90,7 +92,18 @@ export default function TimelineCalendar<TRow, TItemData>({
   // Cell actions
   onCellActivate,
   getCellActions,
+
+  // Availability and error reporting
+  error = null,
+  errorTitle = 'Calendar unavailable',
+  onRetry,
 }: TimelineCalendarProps<TRow, TItemData>) {
+  const retryAction = useMemo(
+    () => (onRetry ? { label: 'Retry', onClick: onRetry } : undefined),
+    [onRetry],
+  );
+  usePageMessageReporter(undefined, error, retryAction);
+
   const [initialPosition] = useState(() => loadCalendarPosition(positionStorageKey, initialDate));
   const [navigationAnchor, setNavigationAnchor] = useState(() => initialPosition.date);
 
@@ -192,6 +205,10 @@ export default function TimelineCalendar<TRow, TItemData>({
 
     setNavigationAnchor(today);
     goToDate(today);
+  }
+
+  if (error) {
+    return <UnavailableState title={errorTitle} onRetry={onRetry} />;
   }
 
   return (

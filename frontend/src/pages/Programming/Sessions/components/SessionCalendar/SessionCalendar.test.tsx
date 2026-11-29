@@ -1,6 +1,6 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ReactElement } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { MutableRefObject, ReactElement } from 'react';
+import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
@@ -60,7 +60,7 @@ function renderCalendar(
     selectSession: vi.fn(),
     syncSelectedSession: vi.fn(),
   };
-  const calendarCacheRef = { current: { upsert: vi.fn(), remove: vi.fn() } as SessionCalendarCache };
+  const calendarCacheRef: MutableRefObject<SessionCalendarCache | null> = { current: null };
   const rendered = render(<SessionCalendar
     calendarCacheRef={calendarCacheRef}
     filters={{ ...defaultFilters, ...filters }}
@@ -169,29 +169,31 @@ describe('SessionCalendar', () => {
   });
 
   it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {
-    const { calendarCacheRef } = renderCalendar({ cycleIds: ['cycle-1'] });
+    const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([session]));
 
-    act(() => calendarCacheRef.current.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
+    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
 
     const saved = makeProgramSession({ title: 'Authoritative edit' });
-    act(() => calendarCacheRef.current.upsert(saved));
+    act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([saved]));
 
-    act(() => calendarCacheRef.current.remove(saved.id));
+    act(() => calendarCacheRef.current!.remove(saved.id));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
+
+    unmount();
+    expect(calendarCacheRef.current).toBeNull();
   });
 
-  it('offers recovery when the session calendar is unavailable', async () => {
+  it('forwards range load failures and retry to TimelineCalendar with the Sessions title', async () => {
     vi.mocked(getSessionsCalendarData).mockRejectedValueOnce(new Error('Could not load sessions'));
     renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
-    expect(await screen.findByText('Sessions calendar unavailable')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(screen.queryByText('Sessions calendar unavailable')).not.toBeInTheDocument());
-    expect(screen.getByLabelText('Sessions calendar')).toBeInTheDocument();
+    await waitFor(() => expect(calendarState.props?.error).toBe('Could not load sessions'));
+    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
+    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });

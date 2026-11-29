@@ -11,7 +11,7 @@ type TaskCalendarBuffer = ReturnType<typeof useDataBuffer<Task>>;
  * Loads complete task rows into the calendar range buffer.
  * Registers mutation callbacks for the mounted view and removes them on teardown.
  * @param filters - Applied page filters for range requests.
- * @param calendarCacheRef - Page-owned ref populated while this calendar is mounted.
+ * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
  * @example const calendar = useTaskCalendarData(filters, calendarCacheRef)
  */
 export default function useTaskCalendarData(

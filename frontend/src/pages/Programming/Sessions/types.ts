@@ -117,5 +117,5 @@ export interface SessionActions {
   };
   moveError: string | null;
   calendarRevision: number;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache>;
+  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }

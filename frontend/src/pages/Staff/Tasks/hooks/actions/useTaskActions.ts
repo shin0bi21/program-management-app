@@ -12,7 +12,7 @@ import {
   updateTaskState,
   type SetTaskInput,
 } from '../../api/tasks.api';
-import type { AddTaskFormContext, Task, TaskActions, TaskModalState } from '../../types';
+import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -37,6 +37,7 @@ export default function useTaskActions({
   onTaskSynced,
 }: UseTaskActionsOptions): TaskActions {
   const queryClient = useQueryClient();
+  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Pending task locks.
@@ -79,6 +80,7 @@ export default function useTaskActions({
       replaceInfiniteListRow(queryClient, taskTableQueryKey, task);
     }
 
+    calendarCacheRef.current?.upsert(task);
     onTaskSynced?.(task);
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
@@ -213,6 +215,7 @@ export default function useTaskActions({
       setTaskModalState(current => (
         current?.mode === 'edit' && current.task.id === task.id ? null : current
       ));
+      calendarCacheRef.current?.remove(task.id);
       onTaskRemoved?.(task.id);
       refreshTaskOverview();
     } finally {
@@ -253,5 +256,6 @@ export default function useTaskActions({
       close: closeConfirmation,
     },
     actionError,
+    calendarCacheRef,
   };
 }
