@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
@@ -18,11 +18,7 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import {
-  TASK_TABLE_KEYS,
-  type Task,
-  type TaskCalendarCache,
-} from './types';
+import { TASK_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -55,26 +51,14 @@ export default function Tasks(): ReactElement {
     staff: staffRows,
     staffReady: !staff.isLoading && !staff.error,
   });
-  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
-  const { onTaskSynced, removeSelectedTask } = selection;
-
-  const syncTaskViews = useCallback((task: Task) => {
-    onTaskSynced(task);
-    calendarCacheRef.current?.upsert(task);
-  }, [onTaskSynced]);
-
-  const removeTaskFromViews = useCallback((taskId: Task['id']) => {
-    calendarCacheRef.current?.remove(taskId);
-    removeSelectedTask(taskId);
-  }, [removeSelectedTask]);
 
   const actions = useTaskActions({
     taskQueryKey: TASK_QUERY_KEY,
     taskTableQueryKey: TASK_TABLE_QUERY_KEY,
     hoursQueryKey: HOURS_QUERY_KEY,
     selectedTask: selection.selectedTask,
-    onTaskRemoved: removeTaskFromViews,
-    onTaskSynced: syncTaskViews,
+    onTaskRemoved: selection.removeSelectedTask,
+    onTaskSynced: selection.onTaskSynced,
   });
   const columns = useTaskTable({ canWrite, actions });
 
@@ -99,7 +83,7 @@ export default function Tasks(): ReactElement {
       canWrite={canWrite}
       actions={actions}
       selection={selection}
-      calendarCacheRef={calendarCacheRef}
+      calendarCacheRef={actions.calendarCacheRef}
     />
   );
 

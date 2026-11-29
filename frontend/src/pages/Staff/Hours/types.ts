@@ -1,3 +1,4 @@
+import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { HoursFormTarget, UseHoursModalOptions } from './components/HoursModal/hooks/useHoursModal';
 
@@ -64,6 +65,7 @@ export interface HoursActions {
     close: () => void;
   };
   moveError: string | null;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
 }
 
 export interface HoursFilters {
@@ -75,7 +77,7 @@ export interface HoursFilters {
   search: string;
 }
 
-export interface HoursCalendarIndex {
+export interface HoursCalendarCache {
   upsert: (item: Hours) => void;
   remove: (itemId: Hours['id']) => void;
 }

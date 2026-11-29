@@ -1,7 +1,7 @@
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject, ReactElement } from 'react';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
@@ -232,7 +232,7 @@ describe('TaskCalendar', () => {
     });
   });
 
-  it('removes mutation callbacks in read-only mode and keeps failed ranges distinct from empty results', async () => {
+  it('removes mutation callbacks in read-only mode and forwards range load failures to TimelineCalendar', async () => {
     vi.mocked(getTasksCalendarData).mockRejectedValue(new Error('Task request failed'));
     renderCalendar({ canWrite: false });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
@@ -241,8 +241,9 @@ describe('TaskCalendar', () => {
     expect(calendarState.props?.onCellActivate).toBeUndefined();
 
     act(() => calendarState.props?.onInitialPeriods?.(periods));
-    expect(await screen.findByText('Task calendar unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    await waitFor(() => expect(calendarState.props?.error).toBe('Task request failed'));
+    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
+    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 

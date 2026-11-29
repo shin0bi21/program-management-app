@@ -1,8 +1,6 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   CalendarCellContext,
@@ -16,7 +14,7 @@ import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
   HoursActions,
   HoursFilters,
-  HoursCalendarIndex,
+  HoursCalendarCache,
   Hours,
 } from '../../types';
 import HoursCalendarItem from './HoursItem/HoursItem';
@@ -31,7 +29,7 @@ interface HoursCalendarProps {
   filters: HoursFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  calendarIndexRef: MutableRefObject<HoursCalendarIndex | null>;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
   actions: Pick<HoursActions, 'isItemPending' | 'add' | 'edit' | 'move' | 'delete'>;
   selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
@@ -45,16 +43,13 @@ export default function HoursCalendar({
   filters,
   dateRange,
   canWrite,
-  calendarIndexRef,
+  calendarCacheRef,
   actions,
   selection,
 }: HoursCalendarProps): ReactElement {
   const { isItemPending, add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
-  const calendar = useHoursCalendarData(filters, dateRange, calendarIndexRef);
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(undefined, calendar.error, retryAction);
+  const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -115,10 +110,6 @@ export default function HoursCalendar({
     ];
   }
 
-  if (calendar.error) {
-    return <UnavailableState title="Hours calendar unavailable" onRetry={calendar.retry} />;
-  }
-
   return (
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
@@ -127,6 +118,9 @@ export default function HoursCalendar({
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Hours calendar unavailable"
+      onRetry={calendar.retry}
 
       rows={visibleStaff}
       rowHeader="Name"

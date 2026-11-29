@@ -2,8 +2,6 @@ import type { ReactElement } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   CalendarCellContext,
@@ -55,9 +53,6 @@ export default function TaskCalendar({
   const { isTaskPending, add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(undefined, calendar.error, retryAction);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -138,10 +133,6 @@ export default function TaskCalendar({
     add({ startDate: period.key, dueDate: period.key, staffId: row.id });
   }
 
-  if (calendar.error) {
-    return <UnavailableState title="Task calendar unavailable" onRetry={calendar.retry} />;
-  }
-
   return (
     <TimelineCalendar
       ariaLabel="Task calendar"
@@ -150,6 +141,9 @@ export default function TaskCalendar({
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Task calendar unavailable"
+      onRetry={calendar.retry}
 
       rows={visibleStaff}
       rowHeader="Staff"

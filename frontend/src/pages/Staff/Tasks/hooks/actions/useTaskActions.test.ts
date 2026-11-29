@@ -42,6 +42,8 @@ describe('useTaskActions', () => {
     expect(updateTaskState).toHaveBeenCalledWith('task-1', 'cancelled');
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(cancelled);
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
+    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(cancelled);
+    expect(rendered.calendar.upsert).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
     expect(returnedTask).toEqual(moved);
   });
@@ -107,6 +109,7 @@ describe('useTaskActions', () => {
 
     expect(deleteTask).toHaveBeenCalledWith('task-1');
     expect(rendered.result.current.taskModal.target).toBeNull();
+    expect(rendered.calendar.remove).toHaveBeenCalledWith('task-1');
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
   });
@@ -248,18 +251,21 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-/** Renders actions with a fresh account cache and page callbacks. @example renderActions() // isolated mutation owner */
+/** Renders actions with a fresh account cache, mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
 function renderActions(client: QueryClient = createTestQueryClient()) {
   const onTaskRemoved = vi.fn();
   const onTaskSynced = vi.fn();
+  const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const result = renderHook(() => useTaskActions({
     taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'], hoursQueryKey: ['hours'],
     onTaskRemoved,
     onTaskSynced,
   }), { wrapper: createQueryClientWrapper(client) });
+  result.result.current.calendarCacheRef.current = calendar;
   return {
     ...result,
     client,
+    calendar,
     onTaskRemoved,
     onTaskSynced,
   };

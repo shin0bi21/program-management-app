@@ -42,18 +42,15 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.
       // Buffer complete returned domain rows; keep stable identity/range helpers outside the component.
-      // Publish buffer error/retry with usePageMessageReporter(undefined, ...) and reconcile membership after mutations.
+      // Forward error, errorTitle, and onRetry into TimelineCalendar so it handles UnavailableState and page reporting.
 
       // Display data: derive visibleResources (or visiblePrograms) and visibleItems only when needed.
-      // Keep domain notifications next to the derived data they report.
 
       // Rendering and interactions: buildItem, getItemCapabilities, domain move/resize handlers,
       // onCellActivate / onItemActivate, then getCellActions. Name substantial callbacks; leave simple forwarding inline.
       // Forward buildItem's calendar contract into Item; the shared shell owns positioning/interactions.
 
-      // Unavailable state: return the domain UnavailableState before the calendar JSX.
-
-      // Calendar JSX: group layout/periods, rows/selection, items/rendering,
+      // Calendar JSX: group layout/periods/availability, rows/selection, items/rendering,
       // item interactions, and cell actions, in that order with blank lines between groups.
       return (
         <section aria-label="${title} calendar">
