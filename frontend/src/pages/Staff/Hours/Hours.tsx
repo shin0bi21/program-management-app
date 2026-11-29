@@ -28,7 +28,7 @@ const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
  * Composes page-owned Hours choices with independent body and dashboard queries.
  * @example <Hours /> // table/calendar rows with staff summaries
  */
-export default function HoursPage(): ReactElement {
+export default function Hours(): ReactElement {
   // Permissions.
   const { permissions } = useAuth();
   const currentUserId = getUser()?.id;
@@ -156,8 +156,8 @@ export default function HoursPage(): ReactElement {
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={hoursOptions.data?.categories ?? []}
-      onClose={actions.modal.close}
       onSave={actions.modal.save}
+      onClose={actions.modal.close}
       canCompleteTask={canCompleteTask}
     />
 

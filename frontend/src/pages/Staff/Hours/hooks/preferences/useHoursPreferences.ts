@@ -48,7 +48,7 @@ export interface HoursPreferences {
 
 /**
  * Restores hours controls and supplies applied filters with cycle-derived calendar bounds.
- * @param references - Reference choices and availability from the Hours data hook.
+ * @param references - Reference choices and availability from the Hours reference data hook.
  * @param tableKeys - Supported sort and layout columns.
  * @example Submitting search.apply('workshop') saves the applied hours search.
  */

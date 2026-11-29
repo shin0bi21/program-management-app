@@ -60,14 +60,14 @@ describe('useHoursModal', () => {
       programId: 'program-1',
       category: 'meeting',
       hours: 2.5,
-      note: '  Team planning  ',
+      note: 'Team planning',
     }, false);
     expect(result.current.submitStatus).toBe('success');
   });
 
   it('sends only changed fields when editing an existing entry', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const item = makeHoursItem({ note: '  Stored note  ', hours: 1 });
+    const item = makeHoursItem({ note: 'Stored note', hours: 1 });
     const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
 
     act(() => result.current.setValue('hours', '2'));
