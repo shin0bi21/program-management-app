@@ -52,7 +52,7 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
   },
 }));
 vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
-  default: () => ({ columns: [] }),
+  default: () => [],
 }));
 vi.mock('./components/HoursModal/HoursModal', () => ({
   default: (props: ComponentProps<typeof HoursModal>) => {

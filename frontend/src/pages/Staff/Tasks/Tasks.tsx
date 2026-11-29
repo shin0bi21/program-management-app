@@ -76,13 +76,13 @@ export default function Tasks(): ReactElement {
     onTaskRemoved: removeTaskFromViews,
     onTaskSynced: syncTaskViews,
   });
-  const table = useTaskTable({ canWrite, actions });
+  const columns = useTaskTable({ canWrite, actions });
 
   // View configuration.
   const taskTable = (
     <TaskTable
       queryKey={TASK_TABLE_QUERY_KEY}
-      columns={table.columns}
+      columns={columns}
       filters={preferences.appliedFilters}
       today={today}
       controls={preferences.table}
@@ -119,7 +119,7 @@ export default function Tasks(): ReactElement {
       >+ Add</Button> : undefined}
 
       search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-      columns={table.columns}
+      columns={columns}
       messages={[
         actions.actionError,
         preferences.error,

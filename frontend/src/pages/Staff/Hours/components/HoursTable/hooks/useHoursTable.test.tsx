@@ -30,7 +30,7 @@ describe('useHoursTable', () => {
       actions: defaultActions,
     }));
 
-    expect(result.current.columns.some(column => column.id === 'actions')).toBe(false);
+    expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
   it('builds row actions only for writable staff', () => {
@@ -41,7 +41,7 @@ describe('useHoursTable', () => {
       staff: [writable],
       actions: { ...defaultActions, edit: onEdit, delete: onDelete },
     }));
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);
 
     const trigger = screen.getByRole('button', { name: 'Actions for Prepare workshop on 2026-08-19' });
@@ -60,7 +60,7 @@ describe('useHoursTable', () => {
       actions: defaultActions,
     }));
 
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);
 
     expect(screen.queryByRole('button', { name: 'Actions for Prepare workshop on 2026-08-19' })).not.toBeInTheDocument();
