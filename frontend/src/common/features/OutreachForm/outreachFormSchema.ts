@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contactRelationships } from '../../types/contact';
 import { getDate } from '../../utils/date';
 import { isDateKey } from '../../utils/dateRange';
 
@@ -10,7 +11,7 @@ export const outreachFormSchema = z.object({
     .refine(value => value < getDate(), 'Date of birth must be before today'),
   school: z.string().trim().min(1, 'School is required'),
   contactPhoneNumber: z.string().trim().min(1, 'Contact phone number is required'),
-  contactRelationship: z.enum(['parent', 'guardian', 'sibling'], { error: 'Relationship is required' }),
+  contactRelationship: z.enum(contactRelationships, { error: 'Relationship is required' }),
   discoverySource: z.enum(['online', 'friend_family', 'school', 'community_outreach', 'other'], { error: 'Discovery source is required' }),
   notes: z.string().max(500, 'Intake information must be 500 characters or fewer'),
 });

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contactRelationships } from '../../../../common/features/contacts/types';
+import { contactRelationships } from '../../../../common/types/contact';
 import { outreachFormSchema } from '../../../../common/features/OutreachForm/outreachFormSchema';
 
 const contacts = z.array(z.object({

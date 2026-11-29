@@ -4,7 +4,7 @@ import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
 import { type PageMessageValue } from '../../common/components/PageMessageOverlay/PageMessageOverlay';
-import PrimaryContactDashboardCard from '../../common/features/contacts/components/PrimaryContactDashboardCard/PrimaryContactDashboardCard';
+import ContactDashboardCard from '../../common/features/ContactDashboardCard/ContactDashboardCard';
 import IntakeInformationDashboardCard from './components/LeadDashboard/IntakeInformationDashboardCard';
 import LeadNotesDashboardCard from './components/LeadDashboard/LeadNotesDashboardCard/LeadNotesDashboardCard';
 import LeadTable from './components/LeadTable/LeadTable';
@@ -89,7 +89,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }) {
       columns={columns}
       messages={[preferences.error, data.programsError, actions.actionError, viewError]}
       dashboard={<>
-        <PrimaryContactDashboardCard
+        <ContactDashboardCard
           contact={selection.selectedLead ? {
             phoneNumber: selection.selectedLead.contactPhoneNumber,
             relationship: selection.selectedLead.contactRelationship,

@@ -1,4 +1,5 @@
 import type { ProgramCycleAssignment } from '../Programming/Programs/types';
+import type { ContactRelationship } from '../../common/types/contact';
 import { apiClient } from '../../http/client';
 import type { RequestOptions } from '../../http/client';
 import type { CursorPage, CursorRequest } from '../../query/types';
@@ -9,7 +10,6 @@ import type {
   LeadNote,
   LeadSortKey,
   EditableLeadStatus,
-  LeadRelationship,
 } from './types';
 
 interface CreateLeadInput {
@@ -18,7 +18,7 @@ interface CreateLeadInput {
   dateOfBirth: string;
   school: string;
   contactPhoneNumber: string;
-  contactRelationship: LeadRelationship;
+  contactRelationship: ContactRelationship;
   discoverySource: DiscoverySource;
   notes?: string;
 }
