@@ -74,46 +74,7 @@ Do not create hooks merely to rename state or forward props.
 - Separate unrelated lifecycles.
 - Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
 - Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
-
-### Modal and Form Lifetimes
-
-- Mount each modal interaction's content on open and unmount it on close or
-  successful completion. This includes forms, viewers, reports, details, and confirmations.
-- **Open target & confirmation:** Own in `use<Domain>Actions` (or interaction owner) so routes stay layout composition.
-- **Mounted draft:** Keep form draft, validation, and submission feedback inside the mounted modal instance; disable inputs and actions while `submitStatus` is `submitting` or `success`.
-- **Save handoff:** Form modals validate the draft and call a single `await onSave(input)` callback. The opening owner (`use<Domain>Actions` for page modals, or a dashboard/parent workflow hook for sub-resource modals) owns write API calls and cache/view synchronization.
-- **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
-- Use React Hook Form for modal form values and submission. Register native
-  inputs, and connect custom controls with `Controller` or `setValue` when
-  their changes also coordinate related fields.
-- Derive `submitStatus` with `getFormSubmitStatus` from `formState.isSubmitting`,
-  `formState.isSubmitSuccessful`, and the `root.submission` error message.
-  Set that error for form-wide validation or save failures. Pass any custom
-  `statusMessages` to `Modal`, which selects the message for the current status.
-- Keep an explicit `isOpen` interface when the modal uses one. A thin modal owner
-  can conditionally mount its state-owning content without another visibility state.
-- Initialize once from supplied edit data or add defaults. Pass records already
-  loaded by the opening view; do not fetch them again to initialize the draft.
-- Name incoming records and context by their domain meaning, such as `task`,
-  `programId`, and `date`, without `initial` or `supplied` prefixes. Keep editable
-  values together under `draft`, using the same field names (`draft.programId`,
-  `draft.date`). A form library may own the draft instead. Reserve `selected`
-  names for selection outside the form draft.
-- Order draft field declarations and initialization to match the form's DOM
-  order, including fields within conditional sections. Keep non-rendered
-  identifiers and interaction metadata separate from that field sequence.
-- Close or successful completion clears the target and unmounts the interaction.
-  Preserve the shared dialog's success feedback until its close callback runs.
-- Reopening starts a fresh instance. Key the form by target identity if the target
-  can change without closing. Background record refreshes do not replace drafts.
-- Do not clear drafts on close or simulate mounting with reset effects or draft refs.
-  Keep option loading and resource cleanup separate from draft initialization.
-- Preview URLs, zoom controls, and modal-owned requests follow the same lifetime;
-  unmounting releases resources and cancels unfinished loads.
-- A related child dialog can suspend its parent while keeping that parent mounted.
-  Closing the parent interaction discards both forms.
-- Inline and route forms follow their interaction's lifetime: completion or
-  navigation unmounts the editor; starting another entry mounts a fresh instance.
+- Mount modal and form content on open and unmount on close or completion so drafts, submission state, and instance resources reset naturally; follow the [modal scaffold](../../scripts/scaffold/frontend/modal.ts) and [Page Data Flow](02-state-and-data.md#page-data-flow).
 
 ## Add Sidebar Navigation
 
@@ -124,7 +85,3 @@ The application shell owns sidebar destinations:
 3. Add the label and URL in `AppNavigation`.
 
 Redirect aliases and public authentication routes do not need sidebar entries.
-
-## Enforcement
-
-See [Review](../../.agents/skills/02-review-changes/SKILL.md) for assessment and evidence.

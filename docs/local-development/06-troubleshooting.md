@@ -32,7 +32,7 @@ the services to start. Your terminal is outside the downloaded project folder.
 
    It should print `docker-compose.yml`. If it says `No such file or directory`,
    repeat step 1 and select the project folder itself.
-4. Return to [Start the Application](04-setup.md#start-the-application) and run
+4. Return to [Start the Containers](04-containers.md) and run
    `docker compose up -d --build` again.
 
 ## Cannot Connect to the Docker Daemon
@@ -56,7 +56,7 @@ containers.
 
    It should display a **Server** section without a connection error. If it
    still fails, quit and reopen Docker Desktop, then retry `docker info`.
-4. Once it succeeds, return to [Start the Application](04-setup.md#start-the-application).
+4. Once it succeeds, return to [Start the Containers](04-containers.md).
 
 ## Port Is Already Allocated
 
@@ -146,10 +146,8 @@ Docker documents these errors under
 
    The port error should be gone. In `docker compose ps`, the affected service
    should show your replacement port, for example `0.0.0.0:5434->5432/tcp`.
-5. Wait for startup to finish as described in
-   [Start the Application](04-setup.md#start-the-application), then continue with
-   [Open the Application](04-setup.md#open-the-application), using any updated URLs
-   from step 3. Keep these port edits local to your machine.
+5. Continue with [Open the Application](04-containers.md#open-the-application), using
+   any updated URLs from step 3. Keep these port edits local to your machine.
 
 ## Browser Cannot Connect
 
@@ -168,7 +166,7 @@ If your browser shows `ERR_CONNECTION_REFUSED` or says it cannot connect:
 3. If a container has exited, read its last log messages. Use the matching fix
    on this page; database and account failures are covered below.
 4. Once the frontend and backend are running, retry
-   [Open the Application](04-setup.md#open-the-application). Use your replacement
+   [Open the Application](04-containers.md#open-the-application). Use your replacement
    URLs if you changed a port.
 
 ## Migration or Administrator Setup Fails
@@ -194,7 +192,7 @@ If the backend exits during `db:migrate` or `seed:admin`:
    ```
 
 4. Once migrations and account setup succeed, continue with
-   [Open the Application](04-setup.md#open-the-application). Startup preserves
+   [Open the Application](04-containers.md#open-the-application). Startup preserves
    existing administrator passwords; changing `ADMIN_PASSWORD` in `.env` does
    not reset an account that already exists.
 
