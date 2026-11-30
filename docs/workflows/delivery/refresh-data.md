@@ -2,7 +2,7 @@
 
 ## Setup
 
-1. Complete the [local application setup](../../local-development/04-setup.md).
+1. Complete [Start the Containers](../../local-development/04-containers.md).
    Keep your local `ADMIN_EMAIL` and `ADMIN_PASSWORD` available for verification.
 2. Open a terminal at the repository root. Use your server address and SSH key
    path in `--host` and `--identity` below. Production data is unchanged.
