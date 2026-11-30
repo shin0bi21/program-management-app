@@ -71,7 +71,7 @@ all architecture conventions or require test files.
 1. Open the failed job and step in **Checks** or **Actions**.
 2. Run its [repository test runner](testing.md#choose-a-runner). For migration,
    generated-type, build, image, Compose, or nginx failures, use the exact
-   command in the failed workflow step. [Run in Docker](../../local-development/04-setup.md)
+   command in the failed workflow step. [Start the Containers](../../local-development/04-containers.md)
    covers containers and dependencies; [Database](../../backend/database.md#apply-local-migrations)
    owns migration commands.
 3. Push a fix for a reproducible failure. Use **Re-run failed jobs** for an
