@@ -95,5 +95,4 @@ pages/Youth/Placements/
 ## Maintain the Pattern
 
 When a source contract changes, update its source documentation, scaffold template,
-and generated examples together. Use the [component source map](README.md#find-a-component)
-to find the owning contract.
+and generated examples together.
