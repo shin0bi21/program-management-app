@@ -147,7 +147,6 @@ The `/health` probe has its own status contract: `{ status: 'ok'|'degraded', db:
 Wrap every Express 4 async controller or middleware in `asyncHandler` so rejected promises reach the global handler. Controllers normally need no catch block.
 
 Follow [middleware ordering](middleware.md#request-ordering), with `handleError` last.
-The [HTTP Flow](http.mmd) shows the complete request path.
 [errors.ts](../../backend/src/errors.ts) classifies failures;
 [errorMiddleware.ts](../../backend/src/middleware/errorMiddleware.ts) logs them and
 serializes the response.

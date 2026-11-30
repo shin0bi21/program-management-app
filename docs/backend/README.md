@@ -68,5 +68,4 @@ Use stable product areas such as `staff`, `programming`, `youth`, and `outreach`
 | Persistence, migrations, and audits | [Database](database.md) |
 | Typed errors and request failures | [Errors](errors.md) |
 | Backend test ownership | [Testing](testing.md) |
-| Client-to-database request sequence | [HTTP Flow](http.mmd) |
 | Google Sheets | [Integration](integrations/google-sheets.md) |
