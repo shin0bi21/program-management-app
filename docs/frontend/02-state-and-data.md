@@ -99,7 +99,8 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Gate cycle-bounded views with `hasCycleBounds` so requests never fall back to an unbounded query.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
   - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
-- **View & modal behavior:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view. Form modals own draft state, validation, read-only option lookups, and submission status (disabling inputs and submit while saving or succeeding), then invoke `await onSave(input)` on their opening owner.
+- **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
+- **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 
 ```text
 <Page>/
