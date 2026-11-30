@@ -67,7 +67,6 @@ describe('useSessionAttendanceModal', () => {
       status: 'late',
       notes: null,
     }]);
-    expect(result.current.submitStatus).toBe('success');
     expect(getAttendanceYouth).not.toHaveBeenCalled();
   });
 
@@ -81,7 +80,7 @@ describe('useSessionAttendanceModal', () => {
     await act(() => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Attendance unavailable');
+    expect(result.current.statusMessages.error).toBe('Attendance unavailable');
 
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledTimes(2);

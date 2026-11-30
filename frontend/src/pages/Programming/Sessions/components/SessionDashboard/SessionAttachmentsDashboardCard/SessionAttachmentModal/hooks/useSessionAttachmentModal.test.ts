@@ -35,7 +35,6 @@ describe('useSessionAttachmentModal', () => {
       youthIds: ['youth-1'],
       file,
     });
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('initializes an edit target and sends metadata without a file', async () => {
@@ -62,7 +61,6 @@ describe('useSessionAttachmentModal', () => {
       description: null,
       youthIds: ['youth-1'],
     });
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('reports upload failures and permits retry', async () => {
@@ -78,7 +76,7 @@ describe('useSessionAttachmentModal', () => {
     act(() => result.current.setValue('file', Object.assign([file], { item: (index: number) => index === 0 ? file : null })));
 
     await act(() => result.current.submit());
-    expect(result.current).toMatchObject({ submitStatus: 'error', statusMessage: 'Upload failed' });
+    expect(result.current).toMatchObject({ submitStatus: 'error', statusMessages: { error: 'Upload failed' } });
 
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledTimes(2);

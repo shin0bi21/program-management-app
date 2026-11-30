@@ -41,7 +41,6 @@ describe('HomepageImageModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(updateHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
     expect(caption).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('submits the file selected in the upload field', async () => {

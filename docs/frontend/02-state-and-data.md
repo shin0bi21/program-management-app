@@ -103,6 +103,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 
 ```text
 <Page>/
+  <Page>.tsx
   types.ts
   api/<page>.api.ts
   hooks/
@@ -119,8 +120,11 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
       api/<domain>Calendar.api.ts
       hooks/use<Domain>CalendarData.ts
     <Domain>Modal/
-      api/<domain>Modal.api.ts
+      <Domain>Modal.tsx
+      <Domain>Modal.test.tsx
       hooks/use<Domain>Modal.ts
+      hooks/use<Domain>Modal.test.ts
+      api/<domain>Modal.api.ts (when the modal owns a lookup)
     <Domain>Dashboard/<Card>/ (or <DashboardCard>/)
       api/<card>.api.ts
       hooks/use<Card>Data.ts

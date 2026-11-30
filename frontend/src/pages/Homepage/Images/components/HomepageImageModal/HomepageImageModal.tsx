@@ -28,18 +28,17 @@ export default function HomepageImageModal({ isOpen, ...props }: HomepageImageMo
 function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'isOpen'>) {
   const workflow = useHomepageImageModal({ image, onSaved });
 
-
   return (
     <Modal
       isOpen
       onClose={onClose}
       title="Manage Images"
-      status={workflow.status}
-      statusMessage={workflow.statusMessage}
+      status={workflow.submitStatus}
+      statusMessages={workflow.statusMessages}
       footer={(
         <ModalFormFooter
           formId="homepage-image-form"
-          submitStatus={workflow.status}
+          submitStatus={workflow.submitStatus}
           onClose={onClose}
         />
       )}
@@ -52,7 +51,7 @@ function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'i
               {...workflow.register('image')}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
               required
             />
           </FormField>
@@ -64,7 +63,7 @@ function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'i
             rows={3}
             maxLength={500}
             required
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
           />
         </FormField>
       </form>

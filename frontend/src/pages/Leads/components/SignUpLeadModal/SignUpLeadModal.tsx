@@ -8,7 +8,7 @@ import ModalFormFooter from '../../../../common/components/Modal/components/Moda
 import type { Lead } from '../../types';
 import type { LeadSignUpResult } from '../../api/leads.api';
 
-import useSignUpLeadModal, { type LeadNoteCategory } from './useSignUpLeadModal';
+import useSignUpLeadModal, { type LeadNoteCategory } from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
 
@@ -56,9 +56,6 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
   const modalStatus = workflow.submitStatus === 'idle' && workflow.loadError
     ? 'error'
     : workflow.submitStatus;
-  const modalStatusMessage = workflow.submitStatus === 'idle'
-    ? workflow.loadError || workflow.statusMessage
-    : workflow.statusMessage;
 
   return (
     <Modal
@@ -66,7 +63,10 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
       onClose={onClose}
       title="Sign Up Lead"
       status={modalStatus}
-      statusMessage={modalStatusMessage}
+      statusMessages={{
+        ...workflow.statusMessages,
+        error: workflow.submitStatus === 'idle' ? workflow.loadError : workflow.statusMessages.error,
+      }}
       maxWidth="600px"
       footer={(
         <ModalFormFooter
@@ -99,7 +99,7 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
         </section>
 
         <FormField id="sign-up-dateOfBirth" label="Date of Birth *">
-          <input id="sign-up-dateOfBirth" type="date" required max={getDate(-1)} value={workflow.dateOfBirth} onChange={event => workflow.changeDateOfBirth(event.target.value)} disabled={workflow.submissionComplete} />
+          <input id="sign-up-dateOfBirth" type="date" required max={getDate(-1)} value={workflow.dateOfBirth} onChange={event => workflow.changeDateOfBirth(event.target.value)} disabled={workflow.isFormLocked} />
         </FormField>
 
         <section className="sign-up-lead-enrollment" aria-labelledby="sign-up-lead-enrollment-title">
@@ -111,9 +111,9 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
             onChange={workflow.selectProgramCycle}
             options={programCycleOptions.map(({ id, name }) => ({ id, label: name }))}
             placeholder={workflow.loading ? 'Loading program cycles...' : 'Do not enroll yet'}
-            disabled={workflow.loading || workflow.submissionComplete}
+            disabled={workflow.loading || workflow.isFormLocked}
           />
-          <Button type="button" size="sm" variant="secondary" onClick={() => workflow.setShowAllPrograms(!workflow.showAllPrograms)} disabled={workflow.loading || workflow.submissionComplete}>
+          <Button type="button" size="sm" variant="secondary" onClick={() => workflow.setShowAllPrograms(!workflow.showAllPrograms)} disabled={workflow.loading || workflow.isFormLocked}>
             {workflow.showAllPrograms ? 'Show eligible program' : 'View all programs'}
           </Button>
           {!workflow.loading && workflow.visibleProgramCycles.length === 0 && (
@@ -134,7 +134,7 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
               value={workflow.noteCategory}
               onChange={value => workflow.selectNoteCategory(value as LeadNoteCategory)}
               options={noteCategoryOptions.map(({ id, name }) => ({ id, label: name }))}
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
             />
           </section>
         )}

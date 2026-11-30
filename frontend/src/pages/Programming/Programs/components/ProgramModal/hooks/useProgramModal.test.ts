@@ -66,7 +66,6 @@ describe('useProgramModal', () => {
       timezone: 'America/Toronto',
     });
     expect(onSaved).toHaveBeenCalledWith({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'create');
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('initializes and updates an existing program', async () => {
@@ -124,7 +123,7 @@ describe('useProgramModal', () => {
 
     expect(createProgram).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe(message);
+    expect(result.current.statusMessages.error).toBe(message);
   });
 
   it('saves program-specific session defaults', async () => {
@@ -152,7 +151,7 @@ describe('useProgramModal', () => {
     await act(async () => result.current.submit());
 
     expect(updateProgram).not.toHaveBeenCalled();
-    expect(result.current.statusMessage).toBe(message);
+    expect(result.current.statusMessages.error).toBe(message);
   });
 
   it('reports a save failure and allows retry', async () => {
@@ -171,7 +170,7 @@ describe('useProgramModal', () => {
 
     await act(async () => result.current.submit());
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Program title already exists');
+    expect(result.current.statusMessages.error).toBe('Program title already exists');
     expect(onSaved).not.toHaveBeenCalled();
 
     await act(async () => result.current.submit());

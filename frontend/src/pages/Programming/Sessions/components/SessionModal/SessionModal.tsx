@@ -20,42 +20,42 @@ export default function SessionModal({ onClose, sessionTypes, ...options }: Sess
   const workflow = useSessionModal(options);
   const isEdit = options.target.mode === 'edit';
 
-  return <Modal isOpen onClose={onClose} title={isEdit ? 'Edit Session' : 'Add Session'} status={workflow.status}
-    statusMessage={workflow.message}
+  return <Modal isOpen onClose={onClose} title={isEdit ? 'Edit Session' : 'Add Session'} status={workflow.submitStatus}
+    statusMessages={workflow.statusMessages}
     footer={<ModalFormFooter formId="session-form"
-      submitStatus={workflow.status} submitDisabled={workflow.locked || !workflow.draft.sessionType || (!isEdit && !workflow.program)} onClose={onClose} />}>
+      submitStatus={workflow.submitStatus} submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)} onClose={onClose} />}>
     <form id="session-form" onSubmit={workflow.submit}>
       {!isEdit && <FormField id="session-program" label="Program">
         <FloatingSelect id="session-program" value={workflow.draft.programId} onChange={workflow.selectProgram}
-          disabled={workflow.locked} options={options.programs.map(({ id, title }) => ({ id, label: title }))} />
+          disabled={workflow.isFormLocked} options={options.programs.map(({ id, title }) => ({ id, label: title }))} />
       </FormField>}
       <FormField id="session-type" label="Type">
         <FloatingSelect id="session-type" value={workflow.draft.sessionType}
           onChange={value => workflow.setValue('sessionType', sessionTypes.find(type => type.id === value)?.id ?? '')}
-          disabled={workflow.locked}
+          disabled={workflow.isFormLocked}
           options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
       </FormField>
       <FormField id="session-title" label="Title">
         <input id="session-title" required maxLength={160}
-          disabled={workflow.locked} {...workflow.register('title')} />
+          disabled={workflow.isFormLocked} {...workflow.register('title')} />
       </FormField>
       <FormField id="session-date" label="Session Date">
         <input id="session-date" type="date" required
-          disabled={workflow.locked} {...workflow.register('date')} />
+          disabled={workflow.isFormLocked} {...workflow.register('date')} />
       </FormField>
       <div className="form-row session-time-row">
         <FormField id="session-start-time" label="Start Time">
           <input id="session-start-time" type="time" required
-          disabled={workflow.locked} {...workflow.register('startTime')} />
+          disabled={workflow.isFormLocked} {...workflow.register('startTime')} />
         </FormField>
         <FormField id="session-end-time" label="End Time">
           <input id="session-end-time" type="time" required
-          disabled={workflow.locked} {...workflow.register('endTime')} />
+          disabled={workflow.isFormLocked} {...workflow.register('endTime')} />
         </FormField>
       </div>
       <FormField id="session-description" label="Description">
         <textarea id="session-description" maxLength={5000}
-          disabled={workflow.locked} {...workflow.register('description')} />
+          disabled={workflow.isFormLocked} {...workflow.register('description')} />
       </FormField>
     </form>
   </Modal>;

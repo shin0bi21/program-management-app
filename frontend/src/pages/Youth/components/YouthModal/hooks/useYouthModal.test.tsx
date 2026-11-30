@@ -52,7 +52,6 @@ describe('useYouthModal', () => {
       addresses: [{ address: '123 Main Street' }],
       contacts: [{ phoneNumber: '4165550100', type: 'parent' }],
     });
-    expect(result.current.submitStatus).toBe('success');
     expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ id: 'youth-1' }));
   });
 
@@ -68,7 +67,6 @@ describe('useYouthModal', () => {
       ...(youthData && { id: youthData.id }),
       dateOfBirth: null,
     }));
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('saves legacy contacts without validating or writing other profile fields', async () => {

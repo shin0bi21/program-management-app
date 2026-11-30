@@ -4,7 +4,7 @@ import Button from '../../../../../common/components/Button/Button';
 import OutreachFormFields from '../../../../../common/features/OutreachForm/OutreachFormFields';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
-import { useSignupSection } from './useSignupSection';
+import { useSignupSection } from './hooks/useSignupSection';
 
 /**
  * Displays signup and replaces each accepted form with feedback for 2500 milliseconds.
@@ -49,12 +49,12 @@ export default function SignupSection() {
  * @example <SignupForm onSuccess={showFeedback} />
  */
 function SignupForm({ onSuccess }: { onSuccess: () => void }) {
-  const { register, control, errors, handleSubmit, onValid, submitStatus, error, isFormLocked } = useSignupSection(onSuccess);
+  const { register, control, errors, handleSubmit, onValid, error, isFormLocked } = useSignupSection(onSuccess);
 
   return (
     <form className="cohort-inline-form" onSubmit={handleSubmit(onValid)}>
       <fieldset className="cohort-inline-form-fields" disabled={isFormLocked}>
-        {submitStatus === 'error' && error && <div className="form-error" role="alert">{error}</div>}
+        {!isFormLocked && error && <div className="form-error" role="alert">{error}</div>}
         <input type="text" hidden tabIndex={-1} autoComplete="off" aria-hidden="true" {...register('website')} />
         <div className="outreach-form-section">
           <Controller
@@ -81,7 +81,7 @@ function SignupForm({ onSuccess }: { onSuccess: () => void }) {
         <OutreachFormFields idPrefix="cohort" register={register} control={control} errors={errors} disabled={isFormLocked} />
         <div className="cohort-inline-form-actions">
           <Button type="submit" disabled={isFormLocked}>
-            {submitStatus === 'submitting' ? 'Submitting...' : 'Submit'}
+            {isFormLocked ? 'Submitting...' : 'Submit'}
           </Button>
         </div>
       </fieldset>

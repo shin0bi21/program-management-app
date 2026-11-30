@@ -1,9 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import {
-  getSubmitStatusMessage,
-  useSubmitStatus,
-} from '../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
 
 import { createLeadNote, updateLeadNote } from '../../../api/leads.api';
@@ -29,33 +26,23 @@ export default function useLeadNoteModal({
   note,
   onSaved,
 }: UseLeadNoteModalOptions) {
-  const { register, setValue, handleSubmit } = useForm<LeadNoteDraft>({
+  const { register, setValue, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
     defaultValues: { details: note?.details ?? '' },
   });
-
-  const {
-    submitStatus,
-    setSubmitStatus,
-    error,
-    setError,
-  } = useSubmitStatus();
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   /** Saves validated note values for this editor. @example await saveNote(draft) */
   async function saveNote({ details }: LeadNoteDraft): Promise<void> {
     const normalizedDetails = details.trim();
     if (!normalizedDetails) {
-      setError('Enter a follow-up note.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Enter a follow-up note.' });
       return;
     }
     if (normalizedDetails.length > 500) {
-      setError('Follow-up note must be 500 characters or fewer.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Follow-up note must be 500 characters or fewer.' });
       return;
     }
-
-    setError('');
-    setSubmitStatus('submitting');
 
     let result: LeadNote;
     try {
@@ -63,27 +50,24 @@ export default function useLeadNoteModal({
         ? await updateLeadNote(lead.id, note.id, normalizedDetails)
         : await createLeadNote(lead.id, normalizedDetails);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Could not save the follow-up note'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save the follow-up note') });
       return;
     }
 
-    setSubmitStatus('success');
     onSaved(result);
   }
 
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
+  const statusMessages = {
     submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
     success: note ? 'Follow-up note saved.' : 'Follow-up note added.',
-  });
+    error,
+  };
 
   return {
     detailsField: register('details'),
     setValue,
     submitStatus,
-    statusMessage,
-    submissionComplete,
+    statusMessages,
     submit: handleSubmit(saveNote),
   };
 }

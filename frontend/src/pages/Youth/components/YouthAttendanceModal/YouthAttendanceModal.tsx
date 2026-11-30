@@ -46,7 +46,7 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
   youth: YouthProfile; attendance: AttendanceGroup; participant: AttendanceYouth;
 }) {
   const { programCycle } = attendance;
-  const { selections, updateStatus, save, submitStatus, statusMessage, submissionComplete } = useYouthAttendance({
+  const { selections, updateStatus, save, submitStatus, statusMessages, isFormLocked } = useYouthAttendance({
     youthId: youth.id, attendance, onSaved,
   });
   const attendanceSessions = participant.sessions;
@@ -56,7 +56,6 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
     refresh,
   });
 
-  /** Saves the supplied cycle's edited attendance. @example submit(event) */
   return (
     <>
       <Modal
@@ -65,7 +64,7 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
         title="Manage Attendance"
         maxWidth="720px"
         status={submitStatus}
-        statusMessage={statusMessage}
+        statusMessages={statusMessages}
         footer={(
           <ModalFormFooter
             formId="youth-attendance-form"
@@ -75,8 +74,8 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
           />
         )}
       >
-        <form id="youth-attendance-form" onSubmit={save} aria-busy={submissionComplete}>
-          <fieldset className="youth-attendance-modal__fields" disabled={submissionComplete}>
+        <form id="youth-attendance-form" onSubmit={save} aria-busy={isFormLocked}>
+          <fieldset className="youth-attendance-modal__fields" disabled={isFormLocked}>
               <div className="youth-attendance-modal__summary">
                 <p className="youth-attendance-modal__context">
                     {youth.firstName} {youth.lastName}<span aria-hidden="true"> · </span>

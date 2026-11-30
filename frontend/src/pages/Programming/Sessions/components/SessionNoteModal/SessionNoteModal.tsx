@@ -58,7 +58,7 @@ function SessionNoteForm({
       categoryOptions={sessionNoteCategoryOptions}
       detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       onCategoryChange={value => workflow.updateCategory(value as SessionNoteCategory)}
       onSubmit={workflow.submit}
       onClose={onClose}
@@ -69,7 +69,7 @@ function SessionNoteForm({
         selectedYouthIds={workflow.draft.youthIds}
         loading={workflow.rosterLoading}
         error={workflow.rosterError}
-        disabled={workflow.submissionComplete}
+        disabled={workflow.isFormLocked}
         onToggle={workflow.toggleYouth}
       />}
     </NoteModal>

@@ -42,15 +42,15 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
       onClose={onClose}
       title={isEdit ? 'Edit Task' : 'Add Task'}
       maxWidth="620px"
-      status={modal.status}
-      statusMessage={modal.statusMessage}
+      status={modal.submitStatus}
+      statusMessages={modal.statusMessages}
       footer={(
         <>
-          <Button variant="secondary" onClick={onClose} disabled={modal.submissionComplete}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose} disabled={modal.isFormLocked}>Cancel</Button>
           <Button
             type="submit"
             form="task-form"
-            disabled={modal.submissionComplete || !modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
+            disabled={modal.isFormLocked || !modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
           >
             Save
           </Button>
@@ -63,7 +63,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
             id="task-title"
             {...modal.register('title')}
             maxLength={255}
-            disabled={modal.submissionComplete}
+            disabled={modal.isFormLocked}
             required
           />
         </FormField>
@@ -76,7 +76,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
             onChange={value => modal.setValue('staffId', value)}
             placeholder="Select staff"
             ariaLabel="Task staff"
-            disabled={modal.submissionComplete}
+            disabled={modal.isFormLocked}
           />
         </FormField>}
 
@@ -89,7 +89,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
               onChange={value => modal.setValue('programId', value)}
               placeholder="Select a program"
               ariaLabel="Task program"
-              disabled={modal.submissionComplete}
+              disabled={modal.isFormLocked}
               action={modal.draft.programId ? { label: 'Clear program', onSelect: () => modal.setValue('programId', '') } : undefined}
             />
           </FormField>
@@ -101,7 +101,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
               options={categories.map(({ id, name }) => ({ id, label: name }))}
               onChange={value => modal.setValue('category', value as Task['category'])}
               ariaLabel="Task category"
-              disabled={modal.submissionComplete}
+              disabled={modal.isFormLocked}
             />
           </FormField>
         </div>
@@ -112,7 +112,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
               id="task-start-date"
               type="date"
               {...modal.register('startDate', { onChange: event => modal.updateStartDate(event.target.value) })}
-              disabled={modal.submissionComplete}
+              disabled={modal.isFormLocked}
               required
             />
           </FormField>
@@ -122,7 +122,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
               type="date"
               min={modal.draft.startDate || undefined}
               {...modal.register('dueDate')}
-              disabled={modal.submissionComplete}
+              disabled={modal.isFormLocked}
               required
             />
           </FormField>
@@ -133,7 +133,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
             {...modal.register('details')}
             rows={4}
             maxLength={2000}
-            disabled={modal.submissionComplete}
+            disabled={modal.isFormLocked}
           />
         </FormField>
       </form>

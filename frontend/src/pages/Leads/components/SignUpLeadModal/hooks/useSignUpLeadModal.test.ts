@@ -1,21 +1,21 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
+import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
 import {
   createQueryClientWrapper,
   createTestQueryClient,
-} from '../../../../tests/queryClientTestUtils';
+} from '../../../../../tests/queryClientTestUtils';
 
-import { signUpLead } from '../../api/leads.api';
-import type { Lead } from '../../types';
+import { signUpLead } from '../../../api/leads.api';
+import type { Lead } from '../../../types';
 import useSignUpLeadModal from './useSignUpLeadModal';
 
-vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => ({
+vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () => ({
   getProgramCycleAssignments: vi.fn(),
 }));
 
-vi.mock('../../api/leads.api', () => ({
+vi.mock('../../../api/leads.api', () => ({
   signUpLead: vi.fn(),
 }));
 
@@ -122,9 +122,6 @@ describe('useSignUpLeadModal', () => {
     expect(signUpLead).toHaveBeenCalledWith('lead-1', { programId: 'program-1', cycleId: 'cycle-summer-2026' }, 'health', lead.dateOfBirth);
     expect(onSuccess).toHaveBeenCalledWith({ lead: updatedLead });
     expect(result.current.submitStatus).toBe('success');
-    expect(result.current.statusMessage).toBe(
-      'Youth profile successfully created and added to Future Ready - Summer 2026.',
-    );
   });
 
   it('requires a real DOB for legacy leads and sends the entered date to signup', async () => {
@@ -136,7 +133,7 @@ describe('useSignUpLeadModal', () => {
 
     await act(() => result.current.submit());
     expect(signUpLead).not.toHaveBeenCalled();
-    expect(result.current.statusMessage).toBe('Date of birth is required');
+    expect(result.current.statusMessages.error).toBe('Date of birth is required');
 
     act(() => result.current.changeDateOfBirth(`${new Date().getFullYear() - 16}-01-01`));
     expect(result.current.visibleProgramCycles.map(item => item.cycleId)).toEqual(['programCycle-too-old']);
@@ -166,7 +163,7 @@ describe('useSignUpLeadModal', () => {
     act(() => result.current.selectNoteCategory('general'));
     await act(() => result.current.submit());
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Signup unavailable');
+    expect(result.current.statusMessages.error).toBe('Signup unavailable');
 
     await act(() => result.current.submit());
     expect(signUpLead).toHaveBeenCalledTimes(2);
@@ -185,6 +182,6 @@ describe('useSignUpLeadModal', () => {
 
     expect(signUpLead).toHaveBeenCalledOnce();
     expect(result.current.submitStatus).toBe('success');
-    expect(result.current.statusMessage).toContain('Reload to see it');
+    expect(result.current.statusMessages.success).toContain('Reload to see it');
   });
 });

@@ -45,7 +45,7 @@ describe('SessionNoteModal', () => {
       details: 'Led discussion.',
       youthIds: ['youth-1'],
     }));
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeDisabled();
 
     await act(async () => resolve());
   });

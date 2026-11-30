@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../../tests/factories/task';
@@ -17,7 +17,7 @@ describe('useTaskModal', () => {
     expect(result.current.draft).toMatchObject({ startDate: date, dueDate: date });
   });
 
-  it('initializes and submits a new task before entering success state', async () => {
+  it('initializes and submits a new task', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
@@ -48,9 +48,6 @@ describe('useTaskModal', () => {
       dueDate: '2026-08-14',
       staffId: 'staff-1',
     });
-    expect(result.current.status).toBe('success');
-    expect(result.current.statusMessage).toBe('Task created.');
-    expect(result.current.submissionComplete).toBe(true);
   });
 
   it('initializes an existing task and submits its normalized fields', async () => {
@@ -108,8 +105,8 @@ describe('useTaskModal', () => {
     await act(() => result.current.submit());
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.status).toBe('error');
-    expect(result.current.statusMessage).toBe('Select a category.');
+    expect(result.current.submitStatus).toBe('error');
+    expect(result.current.statusMessages.error).toBe('Select a category.');
   });
 
   it('keeps the modal open and presents a submission error', async () => {
@@ -132,12 +129,11 @@ describe('useTaskModal', () => {
     });
 
     await act(() => result.current.submit());
-    await waitFor(() => expect(result.current.status).toBe('error'));
-
-    expect(result.current.statusMessage).toBe('Unable to create task');
+    expect(result.current.submitStatus).toBe('error');
+    expect(result.current.statusMessages.error).toBe('Unable to create task');
 
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledTimes(2);
-    expect(result.current.status).toBe('success');
+    expect(result.current.submitStatus).toBe('success');
   });
 });

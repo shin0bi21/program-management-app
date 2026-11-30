@@ -2,7 +2,7 @@ import { useForm, type UseFormHandleSubmit, type UseFormSetValue, type UseFormRe
 
 import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalState } from '../../../types';
-import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 
@@ -22,9 +22,9 @@ interface TaskModalResult {
   register: UseFormRegister<TaskDraft>;
   setValue: UseFormSetValue<TaskDraft>;
   updateStartDate: (value: Task['startDate']) => void;
-  submissionComplete: boolean;
-  status: SubmitStatus;
-  statusMessage: string | undefined;
+  isFormLocked: boolean;
+  submitStatus: SubmitStatus;
+  statusMessages: SubmitStatusMessages;
   submit: ReturnType<UseFormHandleSubmit<TaskDraft>>;
 }
 
@@ -40,7 +40,7 @@ export default function useTaskModal({
   const task = target.mode === 'edit' ? target.task : undefined;
   const addContext = target.mode === 'add' ? target.context : undefined;
   const startDate = task?.startDate ?? addContext?.startDate ?? getDate();
-  const { register, watch, setValue, handleSubmit } = useForm<TaskDraft>({
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<TaskDraft>({
     defaultValues: {
       title: task?.title ?? '',
       staffId: task?.staffId ?? addContext?.staffId ?? '',
@@ -51,8 +51,9 @@ export default function useTaskModal({
       details: task?.details ?? '',
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
 
   const updateStartDate = (value: string) => {
     setValue('startDate', value);
@@ -62,23 +63,17 @@ export default function useTaskModal({
   const submit = handleSubmit(async draft => {
     const title = draft.title.trim();
     if (!title) {
-      setError('Enter a task title.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Enter a task title.' });
       return;
     }
     if (!draft.category) {
-      setError('Select a category.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Select a category.' });
       return;
     }
     if (draft.startDate && draft.dueDate && draft.dueDate < draft.startDate) {
-      setError('Due date must be on or after start date.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Due date must be on or after start date.' });
       return;
     }
-
-    setSubmitStatus('submitting');
-    setError('');
 
     try {
       const input: SetTaskInput = {
@@ -92,27 +87,25 @@ export default function useTaskModal({
       };
 
       await onSave(input);
-
-      setSubmitStatus('success');
     } catch (cause) {
-      setError(getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task') });
     }
   });
 
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
+  const statusMessages = {
     submitting: task ? 'Updating task…' : 'Creating task…',
     success: task ? 'Task updated.' : 'Task created.',
-  });
+    error,
+  };
 
   return {
     draft,
     register,
     setValue,
     updateStartDate,
-    submissionComplete: submitStatus === 'submitting' || submitStatus === 'success',
-    status: submitStatus,
-    statusMessage,
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
+    submitStatus,
+    statusMessages,
     submit,
   };
 }

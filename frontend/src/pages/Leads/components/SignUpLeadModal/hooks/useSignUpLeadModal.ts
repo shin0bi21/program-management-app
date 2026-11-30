@@ -1,20 +1,17 @@
-import { getAge } from '../../../../common/utils/time';
+import { getAge } from '../../../../../common/utils/time';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
-import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import {
-  getSubmitStatusMessage,
-  useSubmitStatus,
-} from '../../../../common/hooks/useSubmitStatus';
-import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
-import { getErrorMessage } from '../../../../http/errors';
+import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import { getErrorMessage } from '../../../../../http/errors';
 
-import { signUpLead } from '../../api/leads.api';
-import type { Lead } from '../../types';
-import type { LeadSignUpResult } from '../../api/leads.api';
-import { outreachFormSchema } from '../../../../common/features/OutreachForm/outreachFormSchema';
+import { signUpLead } from '../../../api/leads.api';
+import type { Lead } from '../../../types';
+import type { LeadSignUpResult } from '../../../api/leads.api';
+import { outreachFormSchema } from '../../../../../common/features/OutreachForm/outreachFormSchema';
 
 export type LeadNoteCategory = 'general' | 'health' | 'preference';
 
@@ -37,23 +34,19 @@ export default function useSignUpLeadModal({
   lead,
   onSuccess,
 }: UseSignUpLeadModalOptions) {
-  const { watch, setValue, handleSubmit } = useForm({
+  const { watch, setValue, handleSubmit, setError, formState } = useForm({
     defaultValues: {
       dateOfBirth: lead.dateOfBirth ?? '',
       selectedPairKey: '',
       noteCategory: '' as LeadNoteCategory | '',
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const { dateOfBirth, selectedPairKey, noteCategory } = watch();
   const age = getAge(dateOfBirth);
   const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
-  const {
-    submitStatus,
-    setSubmitStatus,
-    error,
-    setError,
-  } = useSubmitStatus();
 
   const {
     data: programCycles = noProgramCycles,
@@ -87,20 +80,16 @@ export default function useSignUpLeadModal({
   const submit = handleSubmit(async ({ dateOfBirth, selectedPairKey, noteCategory }) => {
     const birthDateResult = outreachFormSchema.shape.dateOfBirth.safeParse(dateOfBirth);
     if (!birthDateResult.success) {
-      setError(birthDateResult.error.issues[0].message);
-      setSubmitStatus('error');
+      setError('root.submission', { message: birthDateResult.error.issues[0].message });
       return;
     }
     if (lead.notes?.trim() && !noteCategory) {
-      setError('Choose a type for the intake note.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Choose a type for the intake note.' });
       return;
     }
 
     const selectedProgramCycle = visibleProgramCycles.find(programCycle => `${programCycle.programId}:${programCycle.cycleId}` === selectedPairKey);
     const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
-    setSubmitStatus('submitting');
-    setError('');
     setSuccessMessage('');
 
     let saved: LeadSignUpResult;
@@ -111,8 +100,7 @@ export default function useSignUpLeadModal({
       const intakeNoteCategory = lead.notes?.trim() && noteCategory ? noteCategory : undefined;
       saved = await signUpLead(lead.id, enrollment, intakeNoteCategory, dateOfBirth);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Unable to create youth profile'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, 'Unable to create youth profile') });
       return;
     }
 
@@ -132,14 +120,14 @@ export default function useSignUpLeadModal({
     }
 
     setSuccessMessage(nextSuccessMessage);
-    setSubmitStatus('success');
   });
 
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
+  const statusMessages = {
     submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
     success: successMessage,
-  });
+    error,
+  };
 
   return {
     dateOfBirth,
@@ -161,8 +149,8 @@ export default function useSignUpLeadModal({
       ? getErrorMessage(programCyclesError, 'Unable to load program cycles')
       : '',
     submitStatus,
-    statusMessage,
-    submissionComplete,
+    statusMessages,
+    isFormLocked,
     submit,
   };
 }

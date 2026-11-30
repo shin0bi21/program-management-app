@@ -4,6 +4,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Modal from './Modal';
 
+describe('Modal submission feedback', () => {
+  it.each([
+    ['submitting', 'Saving task…', 'status'],
+    ['error', 'Could not save task.', 'alert'],
+  ] as const)('shows the message for %s', (status, message, role) => {
+    render(
+      <Modal
+        isOpen
+        onClose={vi.fn()}
+        title="Task"
+        status={status}
+        statusMessages={{ submitting: 'Saving task…', error: 'Could not save task.' }}
+        successDelay={0}
+      >
+        Content
+      </Modal>,
+    );
+
+    expect(screen.getByRole(role)).toHaveTextContent(message);
+  });
+});
+
 describe('Modal success lifecycle', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -16,6 +38,7 @@ describe('Modal success lifecycle', () => {
       </Modal>,
     );
 
+    expect(screen.getByRole('status')).toHaveTextContent('Submitting...');
     act(() => vi.advanceTimersByTime(2000));
     expect(onClose).not.toHaveBeenCalled();
 
@@ -24,6 +47,7 @@ describe('Modal success lifecycle', () => {
         Content
       </Modal>,
     );
+    expect(screen.getByRole('status')).toHaveTextContent('Success!');
     act(() => vi.advanceTimersByTime(999));
     expect(onClose).not.toHaveBeenCalled();
 

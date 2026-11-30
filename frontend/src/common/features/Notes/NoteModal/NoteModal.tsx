@@ -4,7 +4,7 @@ import FloatingSelect from '../../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../../components/FormField/FormField';
 import Modal from '../../../components/Modal/Modal';
 import ModalFormFooter from '../../../components/Modal/components/ModalFormFooter';
-import type { SubmitStatus } from '../../../hooks/useSubmitStatus';
+import type { SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -16,7 +16,7 @@ interface NoteModalProps {
   categoryDisabled?: boolean;
   detailsField: UseFormRegisterReturn<'details'>;
   submitStatus: SubmitStatus;
-  statusMessage?: string;
+  statusMessages?: SubmitStatusMessages;
   maxLength?: number;
   children?: ReactNode;
   onCategoryChange: (category: string) => void;
@@ -40,14 +40,14 @@ export default function NoteModal({
   categoryDisabled = false,
   detailsField,
   submitStatus,
-  statusMessage,
+  statusMessages,
   maxLength = 5000,
   children,
   onCategoryChange,
   onSubmit,
   onClose,
 }: NoteModalProps) {
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   return (
     <Modal
@@ -55,10 +55,10 @@ export default function NoteModal({
       onClose={onClose}
       title={title}
       status={submitStatus}
-      statusMessage={statusMessage}
+      statusMessages={statusMessages}
       footer={<ModalFormFooter formId={formId} submitStatus={submitStatus} onClose={onClose} />}
     >
-      <form id={formId} aria-busy={submissionComplete || undefined} onSubmit={onSubmit}>
+      <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>
           <FloatingSelect
             id={`${formId}-category`}
@@ -66,7 +66,7 @@ export default function NoteModal({
             value={category}
             options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
             onChange={onCategoryChange}
-            disabled={categoryDisabled || submissionComplete}
+            disabled={categoryDisabled || isFormLocked}
           />
         </FormField>
         <FormField id={`${formId}-details`} label="Note *">
@@ -75,7 +75,7 @@ export default function NoteModal({
             rows={5}
             maxLength={maxLength}
             required
-            disabled={submissionComplete}
+            disabled={isFormLocked}
             {...detailsField}
           />
         </FormField>
