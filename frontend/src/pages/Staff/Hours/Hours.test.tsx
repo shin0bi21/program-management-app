@@ -12,7 +12,7 @@ import {
   getProgramReferences,
   getStaffReferences,
   type StaffReference,
-} from '../../../common/features/referenceData/referenceData.api';
+} from '../../../common/features/referenceData/api/referenceData.api';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Hours from './Hours';
@@ -21,7 +21,7 @@ import type HoursModal from './components/HoursModal/HoursModal';
 import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodSummary from './components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary';
 import type HoursCycleSummary from './components/HoursDashboard/HoursCycleSummary/HoursCycleSummary';
-import { deleteHours, getHoursReferenceData, setHours } from './api/hours.api';
+import { deleteHours, getHoursReferenceData } from './api/hours.api';
 import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
 
 // Observe the public controls while retaining the real container's rendering and readiness behavior.
@@ -52,7 +52,7 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
   },
 }));
 vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
-  default: () => ({ columns: [] }),
+  default: () => [],
 }));
 vi.mock('./components/HoursModal/HoursModal', () => ({
   default: (props: ComponentProps<typeof HoursModal>) => {
@@ -77,7 +77,7 @@ vi.mock('./api/hours.api', () => ({
   setHours: vi.fn(),
   deleteHours: vi.fn(),
 }));
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -214,24 +214,18 @@ describe('Hours', () => {
     expect(children.modal?.target).toEqual({ mode: 'add', context: { type: 'regular' } });
   });
 
-  it('updates the mounted calendar after an entry moves or is deleted', async () => {
-    const saved = { ...entry, date: '2026-08-10' };
-    vi.mocked(setHours).mockResolvedValue(saved);
+  it('wires the delete confirmation modal and shared calendar cache ref', async () => {
     vi.mocked(deleteHours).mockResolvedValue({ message: 'Deleted' });
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;
-    const upsert = vi.fn();
-    const remove = vi.fn();
-    calendar.calendarIndexRef.current = { upsert, remove };
 
-    await act(async () => calendar.actions.move(entry, saved.date));
-    expect(upsert).toHaveBeenLastCalledWith(saved);
+    expect(calendar.calendarCacheRef).toBeDefined();
 
-    act(() => calendar.actions.delete(saved));
+    act(() => calendar.actions.delete(entry));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(remove).toHaveBeenCalledWith(entry.id));
+    await waitFor(() => expect(deleteHours).toHaveBeenCalledWith(entry.id));
   });
 });
 

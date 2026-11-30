@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { login, resend2FA, verify2FA } from '../../../auth.api';
 import { getDeviceFingerprint, getDeviceName } from '../../../deviceFingerprint';
-import useSubmitLock from '../../../../common/hooks/useSubmitLock';
 import { getErrorMessage } from '../../../../http/errors';
 import { getUser, setAuthData } from '../../../storage';
 
@@ -22,7 +21,6 @@ export function useReLogin({ onReAuthenticated }: UseReLoginOptions) {
   const [error, setError] = useState('');
   const [resending, setResending] = useState(false);
 
-  const { tryLock, unlock } = useSubmitLock();
   const storedUser = getUser();
   const email = storedUser?.email ?? '';
 
@@ -39,8 +37,6 @@ export function useReLogin({ onReAuthenticated }: UseReLoginOptions) {
 
   /** Checks the password and opens verification when required. @example await submitPassword('password') */
   const submitPassword = async (password: string) => {
-    if (!tryLock()) return;
-
     setError('');
 
     try {
@@ -53,15 +49,11 @@ export function useReLogin({ onReAuthenticated }: UseReLoginOptions) {
       }
     } catch (err) {
       setError(getErrorMessage(err, 'Incorrect password. Please try again.'));
-    } finally {
-      unlock();
     }
   };
 
   /** Verifies the code and completes login. @example await submitVerification('123456') */
   const submitVerification = async (code: string) => {
-    if (!tryLock()) return;
-
     setError('');
 
     try {
@@ -75,8 +67,6 @@ export function useReLogin({ onReAuthenticated }: UseReLoginOptions) {
       complete(response.token, response.user);
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid code. Please try again.'));
-    } finally {
-      unlock();
     }
   };
 

@@ -13,8 +13,8 @@ defaults, allowed values, role rules, and option sources together.
 ### Shape Saved Page Preferences
 
 - Save filter selections and submitted search together under `filters`. Save
-  `view` and `sorting` as sibling fields when the page supports them. Hours
-  and Tasks both use `{ filters, view, sorting }`.
+  `view` and `sorting` as sibling fields when the page supports them. Hours,
+  Tasks, and Sessions all use `{ filters, view, sorting }`.
 - Shape `filters` from the page's request filter contract. Persist selected
   cycle IDs and derive date ranges from the current cycles at read time.
 - Expose only category selections to `FilterCard`. Keep search in the saved
@@ -66,7 +66,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 ### Gate Initial Requests
 
 1. Restore and normalize controls before collection requests start.
-2. Pass `ready` to `PageContainer` so views mount with restored inputs.
+2. Pass the hook result as `controls` to `PageContainer` (`controls.ready` gates view mounting until inputs are restored).
 3. Gate preference-dependent queries outside those views separately.
 4. Settle readiness after restoration, including failed loads that supply defaults.
 5. Keep preference and option errors visible without blocking all controls.
@@ -76,7 +76,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 1. Persist `cycleIds` with the normal multi-select rules.
 2. Wait for initial cycle loading before restoration; preserve selections if loading fails.
 3. Derive bounds with [getCycleDateRange](../../frontend/src/common/features/programming/cycles/cycleDateRange.ts); do not persist a second range.
-4. Keep cycle-bounded views unavailable when loading fails or no range exists. Never substitute an unbounded collection request.
+4. Keep cycle-bounded views unavailable when loading fails or no range exists (`hasCycleBounds` / `dateRange`). Never substitute an unbounded collection request.
 
 Dashboard cards own their reporting scope independently of collection filters.
 
@@ -116,7 +116,7 @@ Return these groups from the page preference or control hook, without flat alias
 - Keep `appliedFilters` derived rather than separately stored or cached. Preserve domain field names and preference keys; do not add fields for controls a page does not have.
 - Filter category `values` remain array-valued selections for `FilterCard`. Search is part of `appliedFilters`, not that category map. Clearing filter categories preserves search; clearing search preserves category selections.
 - Derive `dateRange` from saved cycles in the hook and retain stable identity
-  for calendar period building. Hours and Tasks expose the range separately
+  for calendar period building. Hours, Tasks, and Sessions expose the range separately
   from `appliedFilters` so views can use it to bound requests or calendar display.
 
 ### Apply Search

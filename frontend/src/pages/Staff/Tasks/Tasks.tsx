@@ -1,9 +1,8 @@
-import { useCallback, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import HoursModal from '../Hours/components/HoursModal/HoursModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
@@ -19,11 +18,7 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import {
-  TASK_TABLE_KEYS,
-  type Task,
-  type TaskCalendarCache,
-} from './types';
+import { TASK_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -35,8 +30,6 @@ const HOURS_QUERY_KEY = ['hours'] as const;
  * @example <Tasks /> // staff task route
  */
 export default function Tasks(): ReactElement {
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
   // Permissions.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:tasks');
@@ -54,54 +47,43 @@ export default function Tasks(): ReactElement {
   const preferences = useTaskPreferences(referenceData, TASK_TABLE_KEYS);
 
   // Selection and actions.
-  const selection = useTaskSelection({ staff: staffRows });
-  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
-  const { onTaskSynced, removeSelectedTask } = selection;
-
-  const syncTaskViews = useCallback((task: Task) => {
-    onTaskSynced(task);
-    calendarCacheRef.current?.upsert(task);
-  }, [onTaskSynced]);
-
-  const removeTaskFromViews = useCallback((taskId: Task['id']) => {
-    calendarCacheRef.current?.remove(taskId);
-    removeSelectedTask(taskId);
-  }, [removeSelectedTask]);
+  const selection = useTaskSelection({
+    staff: staffRows,
+    staffReady: !staff.isLoading && !staff.error,
+  });
 
   const actions = useTaskActions({
     taskQueryKey: TASK_QUERY_KEY,
     taskTableQueryKey: TASK_TABLE_QUERY_KEY,
     hoursQueryKey: HOURS_QUERY_KEY,
     selectedTask: selection.selectedTask,
-    onTaskRemoved: removeTaskFromViews,
-    onTaskSynced: syncTaskViews,
+    onTaskRemoved: selection.removeSelectedTask,
+    onTaskSynced: selection.onTaskSynced,
   });
-  const table = useTaskTable({ canWrite, actions });
+  const columns = useTaskTable({ canWrite, actions });
 
   // View configuration.
   const taskTable = (
     <TaskTable
       queryKey={TASK_TABLE_QUERY_KEY}
-      columns={table.columns}
+      columns={columns}
       filters={preferences.appliedFilters}
       today={today}
       controls={preferences.table}
       selection={selection}
-      onMessageChange={setViewError}
     />
   );
 
   const taskCalendar = (
     <TaskCalendar
-      key={JSON.stringify(preferences.appliedFilters)}
+      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
       staff={staffRows}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       canWrite={canWrite}
       actions={actions}
       selection={selection}
-      calendarCacheRef={calendarCacheRef}
-      onMessageChange={setViewError}
+      calendarCacheRef={actions.calendarCacheRef}
     />
   );
 
@@ -121,13 +103,13 @@ export default function Tasks(): ReactElement {
       >+ Add</Button> : undefined}
 
       search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-      columns={table.columns}
+      columns={columns}
       messages={[
         actions.actionError,
         preferences.error,
         taskOptions.error ? {
           message: 'Unable to load task options.',
-          details: 'Staff, programs, and task categories could not be loaded.',
+          details: 'Task categories and statuses could not be loaded.',
         } : null,
         staff.error ? { message: 'Unable to load task staff.' } : null,
         programs.error ? { message: 'Unable to load task programs.' } : null,
@@ -135,7 +117,6 @@ export default function Tasks(): ReactElement {
           message: 'Unable to load cycles.',
           details: 'Cycle date bounds could not be loaded.',
         } : null,
-        viewError,
       ]}
       dashboard={<>
         <TaskOverviewDashboardCard
@@ -158,7 +139,7 @@ export default function Tasks(): ReactElement {
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={categories}
-      onSaved={actions.taskModal.onSaved}
+      onSave={actions.taskModal.save}
       onClose={actions.taskModal.close}
     />}
 

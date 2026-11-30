@@ -7,7 +7,7 @@ import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { User } from '../../types';
 import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import { useAccountModal } from './useAccountModal';
+import { useAccountModal } from './hooks/useAccountModal';
 import './AccountModal.css';
 
 interface AccountModalProps {
@@ -35,15 +35,7 @@ function AccountForm({ account, onClose, onSuccess }: Omit<AccountModalProps, 'i
   const { data: programs = [], isLoading: programsLoading } = useProgramReferences();
   const { register, control, errors, onSubmit, submitStatus, error } = useAccountModal({ account, onSuccess });
   const isEdit = account !== undefined;
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  let statusMessage: string | undefined;
-  if (submitStatus === 'submitting') {
-    statusMessage = isEdit ? 'Updating account...' : 'Sending invitation...';
-  } else if (submitStatus === 'success') {
-    statusMessage = isEdit ? 'Account updated!' : 'Invitation sent!';
-  } else if (submitStatus === 'error') {
-    statusMessage = error;
-  }
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   return (
     <Modal
@@ -51,21 +43,25 @@ function AccountForm({ account, onClose, onSuccess }: Omit<AccountModalProps, 'i
       onClose={onClose}
       title={isEdit ? 'Edit Account' : 'Invite Staff Account'}
       status={submitStatus}
-      statusMessage={statusMessage}
+      statusMessages={{
+        submitting: isEdit ? 'Updating account...' : 'Sending invitation...',
+        success: isEdit ? 'Account updated!' : 'Invitation sent!',
+        error,
+      }}
       footer={<ModalFormFooter formId="account-form" submitStatus={submitStatus} onClose={onClose} />}
     >
       <form id="account-form" onSubmit={onSubmit}>
         <div className="form-row">
           <FormField id="firstName" label="First Name *" error={errors.firstName?.message}>
-            <input id="firstName" type="text" disabled={submissionComplete} {...register('firstName')} />
+            <input id="firstName" type="text" disabled={isFormLocked} {...register('firstName')} />
           </FormField>
           <FormField id="lastName" label="Last Name *" error={errors.lastName?.message}>
-            <input id="lastName" type="text" disabled={submissionComplete} {...register('lastName')} />
+            <input id="lastName" type="text" disabled={isFormLocked} {...register('lastName')} />
           </FormField>
         </div>
         <div className="form-row">
           <FormField id="email" label="Email *" error={errors.email?.message}>
-            <input id="email" type="email" disabled={submissionComplete} {...register('email')} />
+            <input id="email" type="email" disabled={isFormLocked} {...register('email')} />
           </FormField>
           <Controller
             name="role"
@@ -82,7 +78,7 @@ function AccountForm({ account, onClose, onSuccess }: Omit<AccountModalProps, 'i
                     { id: 'admin', label: 'Admin' },
                   ]}
                   onChange={field.onChange}
-                  disabled={submissionComplete}
+                  disabled={isFormLocked}
                 />
               </FormField>
             )}
@@ -108,7 +104,7 @@ function AccountForm({ account, onClose, onSuccess }: Omit<AccountModalProps, 'i
                   onToggle={value => field.onChange(field.value.includes(value)
                     ? field.value.filter(id => id !== value)
                     : [...field.value, value])}
-                  disabled={submissionComplete}
+                  disabled={isFormLocked}
                 />
               )}
             />

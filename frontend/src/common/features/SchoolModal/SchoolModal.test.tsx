@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SchoolModal from './SchoolModal';
 import useSchoolModal from './hooks/useSchoolModal';
-import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
+import { createSchool, deleteSchool, setSchool } from './api/schoolModal.api';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 
-vi.mock('./schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
+vi.mock('./api/schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
 
 const school = { id: 'school-1', name: 'Central High' };
 
@@ -127,7 +127,7 @@ describe('SchoolModal', () => {
     expect(nextChange).toHaveBeenCalledWith(school.id);
   });
 
-  it('blocks duplicate submission and dismissal while pending', async () => {
+  it('disables form controls and dismissal while pending', async () => {
     let resolveCreate!: (value: typeof school) => void;
     vi.mocked(createSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
     const onChange = vi.fn();
@@ -135,7 +135,6 @@ describe('SchoolModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
     await act(async () => {
-      fireEvent.submit(document.getElementById('school-action-form')!);
       fireEvent.submit(document.getElementById('school-action-form')!);
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));

@@ -249,4 +249,9 @@ export interface TimelineCalendarProps<TRow, TItemData> {
   // Cell actions
   onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
   getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
+
+  // Availability and error reporting
+  error?: string | null;
+  errorTitle?: string;
+  onRetry?: () => void;
 }

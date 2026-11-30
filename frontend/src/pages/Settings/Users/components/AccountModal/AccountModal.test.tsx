@@ -1,16 +1,16 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getProgramReferences } from '../../../../../common/features/referenceData/referenceData.api';
-import { inviteAccount, updateAccount } from '../../accounts.api';
+import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
+import { inviteAccount, updateAccount } from '../../api/accounts.api';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import AccountModal from './AccountModal';
 
-vi.mock('../../../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramReferences: vi.fn(),
 }));
 
-vi.mock('../../accounts.api', () => ({
+vi.mock('../../api/accounts.api', () => ({
   inviteAccount: vi.fn(),
   updateAccount: vi.fn(),
 }));
@@ -94,7 +94,6 @@ describe('AccountModal program assignments', () => {
       programIds: [softSkillsId, dropInId],
     }));
     expect(onSuccess).toHaveBeenCalled();
-    expect(screen.getByText('Invitation sent!')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Invite Staff Account' })).toBeInTheDocument();
     expect(screen.getByLabelText('First Name *')).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Soft Skills' })).toBeDisabled();

@@ -1,12 +1,10 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 import { syncProgramCycleAssignmentChanges } from '../../../hooks/actions/programCycleAssignmentCache';
 import { setProgramRoster, type ProgramRosterYouth, type RosterMutationResult } from '../../../api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 
 interface UseManageRosterModalOptions {
   assignment: ProgramCycleAssignment;
@@ -22,16 +20,15 @@ interface UseManageRosterModalOptions {
  */
 export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: UseManageRosterModalOptions) {
   const queryClient = useQueryClient();
-  const { tryLock, unlock } = useSubmitLock();
-  const { watch, getValues, setValue, handleSubmit, formState: { isSubmitting } } = useForm({
+  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm({
     defaultValues: { selectedYouthIds: youth.filter(profile => profile.programCycles.some(
       enrollment => enrollment.programId === assignment.programId && enrollment.cycleId === assignment.cycleId && enrollment.withdrawnOn === null,
     )).map(profile => profile.id) },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const selectedYouthIds = watch('selectedYouthIds');
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
-  const locked = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   /**
    * Toggles one candidate in the local draft while editing is available.
@@ -39,27 +36,21 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
    * @example Toggling an enrolled youth removes their ID from the pending payload.
    */
   const toggleYouth = (youthId: string) => {
-    if (locked || isSubmitting) return;
+    if (isFormLocked) return;
     const ids = getValues('selectedYouthIds');
     setValue('selectedYouthIds', ids.includes(youthId) ? ids.filter(id => id !== youthId) : [...ids, youthId]);
   };
 
   /**
    * Saves the complete roster in one request and reconciles the authoritative response.
-   * @example Repeated submissions while saving send only one request.
+   * @example await submit() // saves selected youth IDs and refreshes the roster
    */
   const submit = handleSubmit(async ({ selectedYouthIds }) => {
-    if (!tryLock()) return;
-    setSubmitStatus('submitting');
-    setStatusMessage('Saving roster...');
-
     let saved: RosterMutationResult;
     try {
       saved = await setProgramRoster(assignment, { youthIds: selectedYouthIds });
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, 'Could not save roster'));
-      setSubmitStatus('error');
-      unlock();
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save roster') });
       return;
     }
 
@@ -67,15 +58,21 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
       syncProgramCycleAssignmentChanges(queryClient, { updatedProgramCycles: [saved.programCycle], updatedYouth: saved.updatedYouth, createdProgramCycles: [], removedProgramCycles: [] });
       await Promise.all([refresh(), onSuccess(saved)]);
     } catch {
-      setStatusMessage('Roster saved, but it could not refresh. Reload to see the changes.');
-      setSubmitStatus('error');
-      unlock();
+      setError('root.submission', { message: 'Roster saved, but it could not refresh. Reload to see the changes.' });
       return;
     }
-
-    setSubmitStatus('success');
-    setStatusMessage('Roster saved.');
   });
 
-  return { selectedYouthIds, toggleYouth, submit, submitStatus, statusMessage, locked };
+  return {
+    selectedYouthIds,
+    toggleYouth,
+    submit,
+    submitStatus,
+    statusMessages: {
+      submitting: 'Saving roster...',
+      success: 'Roster saved.',
+      error,
+    },
+    isFormLocked,
+  };
 }

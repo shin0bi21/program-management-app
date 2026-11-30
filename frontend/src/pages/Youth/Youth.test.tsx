@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import type { SchoolAction, SchoolSelection } from '../../common/features/SchoolModal/types';
-import { getCycleReferences, getSchoolReferences } from '../../common/features/referenceData/referenceData.api';
+import { getCycleReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
 import { makeYouthProfile } from '../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../tests/queryClientTestUtils';
 
@@ -22,9 +22,9 @@ const authState = vi.hoisted(() => ({
 vi.mock('./components/YouthTable/hooks/useYouthTableData', () => ({
   default: (filters: unknown) => mockUseYouthTableData(filters),
 }));
-vi.mock('./youth.api', () => youthApi);
-vi.mock('../../common/features/Attendance/attendance.api', () => attendanceApi);
-vi.mock('../../common/features/SchoolModal/schoolModal.api', () => ({
+vi.mock('./api/youth.api', () => youthApi);
+vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
+vi.mock('../../common/features/SchoolModal/api/schoolModal.api', () => ({
   createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Saved School' }),
 }));
 vi.mock('../../common/features/Preferences/api/preferences.api', () => preferenceApi);
@@ -37,7 +37,7 @@ vi.mock('../../common/features/referenceData/hooks/useReferenceData', async impo
   },
 }));
 
-vi.mock('../../common/features/referenceData/referenceData.api', () => ({ getCycleReferences: vi.fn(), getSchoolReferences: vi.fn().mockResolvedValue([]) }));
+vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn(), getSchoolReferences: vi.fn().mockResolvedValue([]) }));
 
 vi.mock('../../auth/authContext', () => ({
   useAuth: () => ({ role: 'staff', permissions: authState.permissions }),

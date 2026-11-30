@@ -6,7 +6,7 @@ import {
   useStaffReferences,
   type ReferenceDataQuery,
 } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { getHoursReferenceData, type HoursReferenceData } from '../../api/hours.api';
 
 export interface HoursReferences {

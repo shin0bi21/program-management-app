@@ -49,7 +49,7 @@ does not grant access to program management.
 
 ## Frontend Ownership and Reconciliation
 
-`common/features/referenceData/referenceData.api.ts` owns projection types and
+`common/features/referenceData/api/referenceData.api.ts` owns projection types and
 endpoint serialization. `hooks/useReferenceData.ts` owns query keys and forwards
 cancellation through the centralized HTTP client. Keys include `assignedOnly`
 for programs and `feature` for staff; these results must not share a cache entry.

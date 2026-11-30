@@ -2,8 +2,6 @@ import type { ReactElement } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   CalendarCellContext,
@@ -13,9 +11,9 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import type { Task, TaskActions, TaskCalendarCache, TasksFilters } from '../../types';
+import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
 import {
   canCancelTask,
   canCompleteTask,
@@ -31,13 +29,12 @@ const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 
 interface TaskCalendarProps {
   staff: StaffReference[];
-  filters: TasksFilters;
+  filters: TaskFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
+  actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
   selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
@@ -52,14 +49,10 @@ export default function TaskCalendar({
   actions,
   selection,
   calendarCacheRef,
-  onMessageChange,
 }: TaskCalendarProps): ReactElement {
-  const { isTaskPending, add, edit, delete: deleteTask, setState, setTaskRange } = actions;
+  const { add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(onMessageChange, calendar.error, retryAction);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -72,7 +65,7 @@ export default function TaskCalendar({
    * @example buildItem(context) // task item with permitted actions
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
-    const actionsAvailable = canWrite && task.writable && !isTaskPending(task.id);
+    const actionsAvailable = canWrite && task.writable;
 
     return (
       <TaskItem
@@ -89,14 +82,13 @@ export default function TaskCalendar({
   }
 
   /**
-   * Enables date interactions according to task permissions and pending placement.
+   * Enables date interactions according to task permissions and lifecycle.
    * @example getItemCapabilities(context) // draggable and resizable flags
    */
   function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
     const canAdjustDates = canWrite && task.writable && canEditTask(task);
-    const taskPending = isTaskPending(task.id);
 
-    return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates };
+    return { draggable: canAdjustDates, resizable: canAdjustDates };
   }
 
   /**
@@ -104,7 +96,7 @@ export default function TaskCalendar({
    * @example canMoveTask(context) // false for reassignment after hours are logged
    */
   function canMoveTask({ item: task, row, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const canWriteDestination = task.writable && !isTaskPending(task.id) && destinationRow.writable;
+    const canWriteDestination = task.writable && destinationRow.writable;
     const canUseDestination = row.id === destinationRow.id || canReassignTask(task);
 
     return canWriteDestination && canUseDestination;
@@ -140,10 +132,6 @@ export default function TaskCalendar({
     add({ startDate: period.key, dueDate: period.key, staffId: row.id });
   }
 
-  if (calendar.error) {
-    return <UnavailableState title="Task calendar unavailable" onRetry={calendar.retry} />;
-  }
-
   return (
     <TimelineCalendar
       ariaLabel="Task calendar"
@@ -152,6 +140,9 @@ export default function TaskCalendar({
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Task calendar unavailable"
+      onRetry={calendar.retry}
 
       rows={visibleStaff}
       rowHeader="Staff"

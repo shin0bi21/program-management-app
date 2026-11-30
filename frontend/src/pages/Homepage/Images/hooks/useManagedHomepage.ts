@@ -8,7 +8,7 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
-} from '../manageHomepage.api';
+} from '../api/manageHomepage.api';
 
 const queryKey = ['homepage', 'managed', 'images'] as const;
 

@@ -1,16 +1,10 @@
-import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { useQueryClient } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
 
 import Button from '../../components/Button/Button';
 import FormField from '../../components/FormField/FormField';
 import Modal from '../../components/Modal/Modal';
-import useSubmitLock from '../../hooks/useSubmitLock';
-import { getErrorMessage } from '../../../http/errors';
+import useSchoolForm, { type UseSchoolFormOptions } from './hooks/useSchoolForm';
 import type { SchoolModalState } from './hooks/useSchoolModal';
-import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
-import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
-import type { School, SchoolAction, SchoolSelection } from './types';
 
 interface Props {
   workflow: SchoolModalState;
@@ -21,7 +15,7 @@ interface Props {
  * @param props.workflow - Active action, supplied selector, and close callback.
  * @example <SchoolModal workflow={schoolModal} />
  */
-export default function SchoolModal({ workflow }: Props) {
+export default function SchoolModal({ workflow }: Props): ReactElement | null {
   if (!workflow.session) return null;
 
   const { action, selection } = workflow.session;
@@ -30,86 +24,34 @@ export default function SchoolModal({ workflow }: Props) {
 }
 
 /**
- * Owns and saves one mounted school draft.
+ * Renders the mounted school action form.
  * @param props - Supplied action/selection and the callback that unmounts this form.
  * @example <SchoolForm action={{ type: 'edit', school }} selection={selection} onClose={close} />
  */
-function SchoolForm({ action, selection, onClose }: {
-  action: SchoolAction;
-  selection: SchoolSelection;
-  onClose: () => void;
-}) {
-  const { register, watch, handleSubmit } = useForm({
-    defaultValues: { name: action.type === 'edit' ? action.school.name : '' },
-  });
-  const name = watch('name');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const { tryLock, unlock } = useSubmitLock();
-  const queryClient = useQueryClient();
+function SchoolForm({ action, selection, onClose }: UseSchoolFormOptions) {
+  const { register, submit, submitStatus, error, isFormLocked, canSubmit } = useSchoolForm({ action, selection, onClose });
   const deleting = action.type === 'delete';
-
-  /** Saves the selected school action, then unmounts on success. @example await submit() */
-  const submit = handleSubmit(async ({ name }) => {
-    const trimmedName = name.trim();
-    if ((!deleting && !trimmedName) || !tryLock()) return;
-
-    setSubmitting(true);
-    setError('');
-
-    try {
-      if (action.type === 'delete') {
-        const schoolId = action.school.id;
-        await deleteSchool(schoolId);
-        queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => (
-          (current ?? []).filter(school => school.id !== schoolId)
-        ));
-        if (selection.schoolId === schoolId) selection.onChange('');
-      } else {
-        const savedSchool = action.type === 'edit'
-          ? await setSchool({ id: action.school.id, name: trimmedName })
-          : await createSchool(trimmedName);
-        queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => {
-          const schools = current ?? [];
-          return schools.some(school => school.id === savedSchool.id)
-            ? schools.map(school => school.id === savedSchool.id ? savedSchool : school)
-            : [...schools, savedSchool];
-        });
-        if (action.type === 'add') selection.onChange(savedSchool.id);
-      }
-    } catch (cause) {
-      setError(getErrorMessage(cause, deleting ? 'Failed to delete school' : 'Failed to save school'));
-      setSubmitting(false);
-      unlock();
-      return;
-    }
-
-    onClose();
-  });
-
 
   let title = 'Add School';
   if (action.type === 'edit') title = 'Edit School';
   if (deleting) title = 'Delete School';
-  const pendingMessage = deleting ? 'Deleting school...' : 'Saving school...';
-  const submissionStatus = submitting ? 'submitting' : 'idle';
 
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={title}
-      status={error ? 'error' : submissionStatus}
-      statusMessage={error || (submitting ? pendingMessage : undefined)}
+      status={submitStatus}
+      statusMessages={{ submitting: deleting ? 'Deleting school...' : 'Saving school...', error }}
       footer={(
         <>
-          <Button variant="secondary" onClick={onClose} disabled={submitting}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isFormLocked}>Cancel</Button>
           <Button
             type={deleting ? 'button' : 'submit'}
             form={deleting ? undefined : 'school-action-form'}
             variant={deleting ? 'danger' : 'primary'}
             onClick={deleting ? () => void submit() : undefined}
-            disabled={submitting || (!deleting && !name.trim())}
+            disabled={isFormLocked || !canSubmit}
           >
             {deleting ? 'Confirm' : 'Save'}
           </Button>
@@ -126,7 +68,7 @@ function SchoolForm({ action, selection, onClose }: {
               autoFocus
               required
               {...register('name')}
-              disabled={submitting}
+              disabled={isFormLocked}
             />
           </FormField>
         </form>

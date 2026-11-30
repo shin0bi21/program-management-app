@@ -35,9 +35,7 @@ describe('useCycleModal', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     expect(result.current.submitStatus).toBe('submitting');
-    expect(result.current.submissionComplete).toBe(true);
-    await act(async () => result.current.submit());
-    expect(setProgramCycle).toHaveBeenCalledOnce();
+    expect(result.current.isFormLocked).toBe(true);
 
     await act(async () => {
       resolveRefresh();
@@ -47,6 +45,22 @@ describe('useCycleModal', () => {
     expect(setProgramCycle).toHaveBeenCalledWith({ ...input, programIds: [] });
     expect(onSaved).toHaveBeenCalledOnce();
     expect(result.current.submitStatus).toBe('success');
+  });
+
+  it('keeps the form idle when submission is blocked by pending program options', async () => {
+    const onSaved = vi.fn();
+    const { result } = renderHook(() => useCycleModal({
+      cycle,
+      assignments,
+      onSaved,
+      programsReady: false,
+    }), { wrapper: wrapper() });
+
+    await act(() => result.current.submit());
+
+    expect(setProgramCycle).not.toHaveBeenCalled();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(result.current.submitStatus).toBe('idle');
   });
 
   it('updates a cycle and permits retry after a failure', async () => {
@@ -61,7 +75,7 @@ describe('useCycleModal', () => {
 
     await waitFor(() => expect(result.current.assignmentsReady).toBe(true));
     await act(async () => result.current.submit());
-    expect(result.current.statusMessage).toBe('Cycle dates overlap');
+    expect(result.current.statusMessages.error).toBe('Cycle dates overlap');
 
     await act(async () => result.current.submit());
     expect(setProgramCycle).toHaveBeenCalledTimes(2);
@@ -76,8 +90,8 @@ describe('useCycleModal', () => {
     act(() => result.current.toggleProgram('program-1'));
     await act(async () => result.current.submit());
     expect(result.current.selectedProgramIds).toEqual([]);
-    expect(result.current.statusMessage).toBe('An assignment with logged hours cannot be removed.');
-    expect(result.current.submissionComplete).toBe(false);
+    expect(result.current.statusMessages.error).toBe('An assignment with logged hours cannot be removed.');
+    expect(result.current.isFormLocked).toBe(false);
   });
 
 });

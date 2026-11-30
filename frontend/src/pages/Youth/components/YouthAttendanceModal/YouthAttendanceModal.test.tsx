@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AttendanceGroup } from '../../../../common/features/Attendance/attendance.api';
+import type { AttendanceGroup } from '../../../../common/features/Attendance/api/attendance.api';
 import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 import YouthAttendanceModal from './YouthAttendanceModal';
@@ -15,8 +15,8 @@ const sessionNoteApi = vi.hoisted(() => ({
   updateSessionNote: vi.fn(),
 }));
 
-vi.mock('./youthAttendance.api', () => api);
-vi.mock('../../../Programming/Sessions/sessions.api', () => sessionNoteApi);
+vi.mock('./api/youthAttendance.api', () => api);
+vi.mock('../../../Programming/Sessions/api/sessions.api', () => sessionNoteApi);
 
 const programCycle = {
   cycleId: 'cycle-1',

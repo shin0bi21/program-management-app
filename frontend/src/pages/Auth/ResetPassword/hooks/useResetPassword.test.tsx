@@ -19,12 +19,11 @@ describe('useResetPassword', () => {
     expect(resetPassword).not.toHaveBeenCalled();
   });
 
-  it('completes an accepted reset once and leaves navigation to its route', async () => {
+  it('completes an accepted reset and leaves navigation to its route', async () => {
     vi.mocked(resetPassword).mockResolvedValue({});
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useResetPassword('reset-token', onSuccess));
 
-    await act(() => result.current.onSubmit(passwords));
     await act(() => result.current.onSubmit(passwords));
 
     expect(resetPassword).toHaveBeenCalledOnce();

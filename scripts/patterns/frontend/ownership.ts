@@ -22,12 +22,20 @@ export function checkFrontendOwnership(
   // 1. Restrict ownership checks to frontend source files.
   if (!file.startsWith('frontend/src/')) return;
 
-  // 2. Resolve local references before applying dependency direction rules.
+  // 2. Keep page, component, and common-feature API adapters inside colocated api/ directories.
+  if (
+    /^frontend\/src\/(pages|common\/features)\/.*\.api(?:\.test)?\.ts$/.test(file)
+    && !/\/api\/[^/]+\.api(?:\.test)?\.ts$/.test(file)
+  ) {
+    violations.push(`${file}:1 frontend API adapters and tests must live inside a colocated api/ directory.`);
+  }
+
+  // 3. Resolve local references before applying dependency direction rules.
   for (const { line, modulePath } of moduleReferences(file, source)) {
     const target = resolveImport(repoRoot, file, modulePath);
     if (!target) continue;
 
-    // 3. Keep shared components and features independent of private page owners.
+    // 4. Keep shared components and features independent of private page owners.
     if (file.startsWith('frontend/src/common/components/')) {
       if (target.startsWith('frontend/src/pages/') || target.startsWith('frontend/src/common/features/')) {
         violations.push(`${file}:${line} common components cannot import features or pages (${modulePath}).`);
@@ -40,7 +48,7 @@ export function checkFrontendOwnership(
       continue;
     }
 
-    // 4. Prevent family-common modules from reaching into a route page.
+    // 5. Prevent family-common modules from reaching into a route page.
     const targetRoute = findRoutePageDirectory(target, routePageDirectories);
     if (/^frontend\/src\/pages\/[^/]+\/common\//.test(file) && targetRoute) {
       violations.push(`${file}:${line} page-family common code cannot import a route page's private code (${modulePath}).`);

@@ -1,4 +1,4 @@
-
+import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { HoursFormTarget, UseHoursModalOptions } from './components/HoursModal/hooks/useHoursModal';
 
@@ -50,21 +50,21 @@ export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
 export interface HoursActions {
-  isItemPending: (itemId: Hours['id']) => boolean;
   add: (context: Partial<AddHoursFormContext>) => void;
   edit: (item: Hours) => void;
   move: (item: Hours, date: Hours['date']) => Promise<void>;
   delete: (item: Hours) => void;
   modal: {
     target: HoursFormTarget | null;
-    close: () => void;
     save: UseHoursModalOptions['onSave'];
+    close: () => void;
   };
   confirmation: {
     action: ConfirmAction | null;
     close: () => void;
   };
   moveError: string | null;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
 }
 
 export interface HoursFilters {
@@ -76,7 +76,12 @@ export interface HoursFilters {
   search: string;
 }
 
-export interface HoursCalendarIndex {
+export interface HoursCalendarCache {
   upsert: (item: Hours) => void;
   remove: (itemId: Hours['id']) => void;
+}
+
+export interface HoursBreakdownItem {
+  label: string;
+  hours: number;
 }

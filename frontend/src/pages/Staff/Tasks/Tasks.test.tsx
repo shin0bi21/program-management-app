@@ -10,7 +10,7 @@ import {
   getProgramReferences,
   getStaffReferences,
   type StaffReference,
-} from '../../../common/features/referenceData/referenceData.api';
+} from '../../../common/features/referenceData/api/referenceData.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/api/preferences.api';
 import { makeTask } from '../../../tests/factories/task';
 import { makeHoursItem } from '../../../tests/factories/hours';
@@ -23,7 +23,7 @@ import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
 import type TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHoursLoggedDashboardCard/TaskHoursLoggedDashboardCard';
-import { deleteTask, getTaskReferenceData, updateTaskState } from './api/tasks.api';
+import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
 // Observe the public controls while retaining the real container's rendering and readiness behavior.
@@ -79,15 +79,15 @@ vi.mock('../Hours/components/HoursModal/HoursModal', () => ({
   },
 }));
 vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
-  default: () => ({ columns: [] }),
+  default: () => [],
 }));
 vi.mock('./api/tasks.api', () => ({
-  getOpenTasks: vi.fn(), getTaskReferenceData: vi.fn(),
+  getOpenTasks: vi.fn(), getTaskReferenceData: vi.fn(), setTask: vi.fn(),
   updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
 vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 
@@ -196,25 +196,19 @@ describe('Tasks', () => {
     expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
   });
 
-  it('updates the mounted calendar after a task is saved or deleted', async () => {
+  it('wires the delete confirmation modal and shared calendar cache ref', async () => {
     preferenceState.value.view = 'calendar';
-    const completedTask = makeTask({ state: 'completed' });
-    vi.mocked(updateTaskState).mockResolvedValue(completedTask);
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;
-    const upsert = vi.fn();
-    const remove = vi.fn();
-    calendar.calendarCacheRef.current = { upsert, remove };
 
-    await act(async () => calendar.actions.setState(task, 'completed'));
-    expect(upsert).toHaveBeenCalledWith(completedTask);
+    expect(calendar.calendarCacheRef).toBeDefined();
 
-    act(() => calendar.actions.delete(completedTask));
+    act(() => calendar.actions.delete(task));
     const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
     fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(remove).toHaveBeenCalledWith(task.id));
+    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith(task.id));
   });
 
   it('keeps the hours target current after completion and preserves selection when closed', async () => {

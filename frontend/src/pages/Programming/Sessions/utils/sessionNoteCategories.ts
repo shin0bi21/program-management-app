@@ -21,6 +21,11 @@ export const sessionNoteCategoryOptions: Array<{
   name: sessionNoteCategoryLabels[value],
 }));
 
-export const getSessionNoteCategoryLabel = (category: SessionNoteCategory) => (
-  sessionNoteCategoryLabels[category]
-);
+/**
+ * Returns the human-readable label for a session note category.
+ * @param category - Stored session note category identifier.
+ * @example getSessionNoteCategoryLabel('achievement') // 'Achievement'
+ */
+export function getSessionNoteCategoryLabel(category: SessionNoteCategory): string {
+  return sessionNoteCategoryLabels[category];
+}

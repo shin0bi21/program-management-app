@@ -1,7 +1,7 @@
 import { getTasksTableData } from '../api/taskTable.api';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Task, TasksFilters, TaskSortKey } from '../../../types';
+import type { Task, TaskFilters, TaskSortKey } from '../../../types';
 
 type TaskTableDataResult = ReturnType<typeof useInfiniteListQuery<Task>>;
 
@@ -15,7 +15,7 @@ type TaskTableDataResult = ReturnType<typeof useInfiniteListQuery<Task>>;
  */
 export default function useTaskTableData(
   queryKey: readonly unknown[],
-  filters: TasksFilters,
+  filters: TaskFilters,
   sorting: ListSort<TaskSortKey>,
   today: string,
 ): TaskTableDataResult {

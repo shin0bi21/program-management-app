@@ -63,16 +63,16 @@ function RosterForm({ assignment, onClose, onSuccess, roster }: Omit<ManageRoste
       onClose={onClose}
       title={`${assignment.program} - ${assignment.cycle} Roster`}
       status={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       footer={<ModalFormFooter formId="manage-roster-form" submitStatus={workflow.submitStatus} onClose={onClose} />}
     >
-      <form id="manage-roster-form" onSubmit={workflow.submit} aria-busy={workflow.locked}>
+      <form id="manage-roster-form" onSubmit={workflow.submit} aria-busy={workflow.isFormLocked}>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="manage-roster-controls">
           <SearchInput
             className="manage-roster-search"
             label="Search youth"
-            disabled={workflow.locked}
+            disabled={workflow.isFormLocked}
             appliedValue={appliedSearch}
             onApply={setAppliedSearch}
             placeholder="Search by name or school"
@@ -114,7 +114,7 @@ function RosterForm({ assignment, onClose, onSuccess, roster }: Omit<ManageRoste
               <input
                 type="checkbox"
                 checked={workflow.selectedYouthIds.includes(profile.id)}
-                disabled={workflow.locked}
+                disabled={workflow.isFormLocked}
                 onChange={() => workflow.toggleYouth(profile.id)}
               />
               <span>

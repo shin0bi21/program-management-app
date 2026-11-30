@@ -1,4 +1,4 @@
-import type { SessionAttendance } from '../../../../common/features/Attendance/attendance.api';
+import type { SessionAttendance } from '../../../../common/features/Attendance/api/attendance.api';
 import type { AttendanceStatus } from '../../../../common/features/AttendanceStatusSelect/types';
 import type { SessionNote } from '../../../Programming/Sessions/types';
 

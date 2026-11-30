@@ -1,11 +1,11 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getYouthProfileNotes } from '../../../youth.api';
+import { getYouthProfileNotes } from '../../../api/youth.api';
 import type { YouthProfileNote } from '../../../types';
 import YouthNotesDashboardCard from './YouthNotesDashboardCard';
 
-vi.mock('../../../youth.api', () => ({ getYouthProfileNotes: vi.fn() }));
+vi.mock('../../../api/youth.api', () => ({ getYouthProfileNotes: vi.fn() }));
 
 describe('YouthNotesDashboardCard', () => {
   beforeEach(() => vi.clearAllMocks());

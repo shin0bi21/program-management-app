@@ -36,6 +36,7 @@ export interface ScaffoldContext {
   assertInside: (path: string, boundary: string, label: string) => void;
   assertPascalCase: (name: string, label: string) => void;
   componentOwner: (owner: string, name: string, suffix: string, label: string) => string;
+  dashboardOwner: (ownerPath: string) => string;
   modalOwner: (ownerPath: string) => string;
   pageComponentsOwner: (ownerPath: string, label: string) => string;
   relativeImport: (fromDirectory: string, target: string) => string;
@@ -76,7 +77,8 @@ Examples:
   npm run scaffold:frontend -- modal frontend/src/pages/Staff/Schedules/components ScheduleModal
   npm run scaffold:frontend -- table frontend/src/pages/Staff/Schedules/components ScheduleTable
   npm run scaffold:frontend -- calendar frontend/src/pages/Staff/Schedules/components ScheduleCalendar
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components ScheduleDashboardCard --dry-run`;
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components ScheduleDashboardCard --dry-run
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components/ScheduleDashboard ScheduleNotesDashboardCard --dry-run`;
 }
 
 /**
@@ -163,6 +165,19 @@ function createContext(): ScaffoldContext {
   };
 
   /**
+   * Resolves a page components or domain dashboard directory for dashboard cards, rejecting other layouts.
+   * @example dashboardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard') // absolute owner path
+   */
+  const dashboardOwner = (ownerPath: string): string => {
+    const owner = resolveOwner(ownerPath, 'Dashboard card owner');
+    const parts = toPosix(relative(repoRoot, owner)).split('/');
+    if (!isDashboardCardOwner(parts)) {
+      throw new Error('Dashboard card owner must be a page components directory or a PascalCase dashboard directory beneath it.');
+    }
+    return owner;
+  };
+
+  /**
    * Resolves a supported page or shared-feature modal owner; unsupported layouts throw.
    * @example modalOwner('frontend/src/common/features') // absolute common-features path
    */
@@ -195,6 +210,7 @@ function createContext(): ScaffoldContext {
       // 2. Place the component directly under the validated owner.
       return join(owner, name);
     },
+    dashboardOwner,
     modalOwner,
     pageComponentsOwner,
     /**
@@ -244,6 +260,18 @@ function isDirectPageComponentsOwner(parts: string[]): boolean {
     && parts.at(-1) === 'components'
     && (pageParts.length === 1 || pageParts.length === 2)
     && isPascalCasePath(pageParts);
+}
+
+/**
+ * Checks repository-relative segments for a page components owner or a direct PascalCase dashboard folder beneath it.
+ * @example isDashboardCardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard'.split('/')) // true
+ */
+function isDashboardCardOwner(parts: string[]): boolean {
+  if (isDirectPageComponentsOwner(parts)) return true;
+
+  // Accept one PascalCase dashboard folder (e.g. SessionDashboard) directly inside a page components directory.
+  const folderName = parts.at(-1);
+  return Boolean(folderName && PASCAL_CASE.test(folderName)) && isDirectPageComponentsOwner(parts.slice(0, -1));
 }
 
 /**

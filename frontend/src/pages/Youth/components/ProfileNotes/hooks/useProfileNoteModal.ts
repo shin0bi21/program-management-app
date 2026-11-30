@@ -1,11 +1,7 @@
 import { useForm } from 'react-hook-form';
 
-import { setYouthProfileNote } from '../../../youth.api';
-import {
-  getSubmitStatusMessage,
-  useSubmitStatus,
-} from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
+import { setYouthProfileNote } from '../../../api/youth.api';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -30,18 +26,18 @@ export default function useProfileNoteModal({
   note,
   onSaved,
 }: UseProfileNoteModalOptions) {
-  const { register, watch, setValue, handleSubmit } = useForm<ProfileNoteDraft>({ defaultValues: {
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
   } });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const submitLock = useSubmitLock();
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
+  const statusMessages = {
     submitting: 'Saving note...',
     success: note ? 'Profile note updated.' : 'Profile note added.',
-  });
+    error,
+  };
   // Draft events.
   const selectCategory = (category: YouthProfileNoteCategory) => {
     setValue('category', category);
@@ -52,21 +48,14 @@ export default function useProfileNoteModal({
   async function saveNote(draft: ProfileNoteDraft): Promise<void> {
     const details = draft.details.trim();
     if (!details) {
-      setError('Enter a note.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Enter a note.' });
       return;
     }
 
     if (!draft.category) {
-      setError('Choose a category.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Choose a category.' });
       return;
     }
-
-    if (!submitLock.tryLock()) return;
-
-    setError('');
-    setSubmitStatus('submitting');
 
     const input = {
       category: draft.category,
@@ -79,21 +68,17 @@ export default function useProfileNoteModal({
         ? await setYouthProfileNote(youthId, input, note.id)
         : await setYouthProfileNote(youthId, input);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Failed to save profile note'));
-      setSubmitStatus('error');
-      submitLock.unlock();
+      setError('root.submission', { message: getErrorMessage(cause, 'Failed to save profile note') });
       return;
     }
 
-    setSubmitStatus('success');
     onSaved(saved);
   }
 
   return {
     draft,
     submitStatus,
-    statusMessage,
-    submissionComplete,
+    statusMessages,
     selectCategory,
     detailsField: register('details'),
     setValue,

@@ -5,7 +5,7 @@ import Button from '../../../../../common/components/Button/Button';
 import { DashboardCard } from '../../../../../common/components/DashboardCard/DashboardCard';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import YouthAttendanceModal from '../../YouthAttendanceModal/YouthAttendanceModal';
-import type { YouthAttendanceResult } from '../../YouthAttendanceModal/youthAttendance.api';
+import type { YouthAttendanceResult } from '../../YouthAttendanceModal/api/youthAttendance.api';
 import type { YouthProfile } from '../../../types';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
 import './YouthAttendanceDashboardCard.css';

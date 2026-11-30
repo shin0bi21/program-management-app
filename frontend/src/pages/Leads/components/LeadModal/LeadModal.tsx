@@ -2,7 +2,7 @@ import Modal from '../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
 import type { Lead } from '../../types';
-import { useLeadModal } from './useLeadModal';
+import { useLeadModal } from './hooks/useLeadModal';
 
 interface LeadModalProps {
   isOpen: boolean;
@@ -36,16 +36,8 @@ function LeadForm({ onClose, onSuccess, lead }: Omit<LeadModalProps, 'isOpen'>) 
     submitStatus,
     error,
   } = useLeadModal({ onSuccess, lead });
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-  let statusMessage: string | undefined;
-  if (submitStatus === 'submitting') {
-    statusMessage = isEdit ? 'Updating lead...' : 'Creating lead...';
-  } else if (submitStatus === 'success') {
-    statusMessage = isEdit ? 'Lead updated successfully!' : 'Lead created successfully!';
-  } else if (submitStatus === 'error') {
-    statusMessage = error;
-  }
   const footer = (
     <ModalFormFooter
       formId="lead-form"
@@ -61,7 +53,11 @@ function LeadForm({ onClose, onSuccess, lead }: Omit<LeadModalProps, 'isOpen'>) 
       title={isEdit ? 'Edit Lead' : 'Create Lead'}
       footer={footer}
       status={submitStatus}
-      statusMessage={statusMessage}
+      statusMessages={{
+        submitting: isEdit ? 'Updating lead...' : 'Creating lead...',
+        success: isEdit ? 'Lead updated successfully!' : 'Lead created successfully!',
+        error,
+      }}
     >
       <form id="lead-form" onSubmit={handleSubmit(onValid)}>
         <OutreachFormFields
@@ -69,7 +65,7 @@ function LeadForm({ onClose, onSuccess, lead }: Omit<LeadModalProps, 'isOpen'>) 
           register={register}
           control={control}
           errors={errors}
-          disabled={submissionComplete}
+          disabled={isFormLocked}
         />
       </form>
     </Modal>

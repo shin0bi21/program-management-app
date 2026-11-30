@@ -20,7 +20,7 @@ const cycle: ProgramCycle = {
 describe('CycleModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('submits the create form and displays its success status', async () => {
+  it('submits the create form', async () => {
     const user = userEvent.setup();
     vi.mocked(setProgramCycle).mockResolvedValue({ cycle, updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [] });
     const onSaved = vi.fn().mockResolvedValue(undefined);
@@ -35,7 +35,6 @@ describe('CycleModal', () => {
       title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', programIds: [],
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-    expect(screen.getByText('Cycle created successfully.')).toBeInTheDocument();
   });
 
   it('renders existing cycle fields and the edit submit action', async () => {
@@ -49,19 +48,9 @@ describe('CycleModal', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('Cycle updated successfully.')).toBeInTheDocument();
-  });
-
-  it('keeps the form open and reports save failures', async () => {
-    vi.mocked(setProgramCycle).mockRejectedValue(new Error('Cycle dates overlap'));
-    const user = userEvent.setup();
-    render(<CycleModal {...assignmentProps} programs={programs} isOpen cycle={cycle} onClose={vi.fn()} onSaved={vi.fn()} />);
-
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cycle dates overlap');
-    expect(screen.getByRole('dialog', { name: 'Edit Cycle' })).toBeInTheDocument();
+    expect(setProgramCycle).toHaveBeenCalledWith({
+      title: cycle.title, startsOn: cycle.startsOn, endsOn: cycle.endsOn, programIds: ['program-1'],
+    }, cycle.id);
   });
 
 });

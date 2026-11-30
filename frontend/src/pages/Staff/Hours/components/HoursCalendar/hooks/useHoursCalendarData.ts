@@ -2,8 +2,8 @@ import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
-import { getHoursCalendarData } from '../../../api/hours.api';
-import type { HoursCalendarIndex, HoursFilters, Hours } from '../../../types';
+import { getHoursCalendarData } from '../api/hoursCalendar.api';
+import type { HoursCalendarCache, HoursFilters, Hours } from '../../../types';
 
 /** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
 const getHoursItemId = (item: Hours) => item.id;
@@ -13,13 +13,13 @@ const getHoursItemId = (item: Hours) => item.id;
  * Registers mutation callbacks for the mounted view and removes them on teardown.
  * @param filters - Applied page filters, also used to scope mutation placement.
  * @param dateRange - Date bounds derived from cycles.
- * @param calendarIndexRef - Page-owned ref populated while this calendar is mounted.
- * @example const calendar = useHoursCalendarData(filters, dateRange, calendarIndexRef)
+ * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
+ * @example const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef)
  */
 export default function useHoursCalendarData(
   filters: HoursFilters,
   dateRange: DateRange | undefined,
-  calendarIndexRef: MutableRefObject<HoursCalendarIndex | null>,
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
 ): ReturnType<typeof useDataBuffer<Hours>> {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const rows = await getHoursCalendarData({ filters, dateRange }, { start: start.key, end: end.key }, { signal });
@@ -42,7 +42,7 @@ export default function useHoursCalendarData(
   const { upsertItem, removeItem } = calendar;
 
   useEffect(() => {
-    calendarIndexRef.current = {
+    calendarCacheRef.current = {
       upsert: (entry) => {
         const outsideSelectedCycles = filters.cycleIds?.length && !filters.cycleIds.includes(entry.cycleId);
 
@@ -58,9 +58,9 @@ export default function useHoursCalendarData(
     };
 
     return () => {
-      calendarIndexRef.current = null;
+      calendarCacheRef.current = null;
     };
-  }, [calendarIndexRef, filters.cycleIds, removeItem, upsertItem]);
+  }, [calendarCacheRef, filters.cycleIds, removeItem, upsertItem]);
 
   return calendar;
 }

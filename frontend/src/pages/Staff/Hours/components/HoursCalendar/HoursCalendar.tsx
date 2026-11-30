@@ -1,9 +1,6 @@
-import { getDate } from '../../../../../common/utils/date';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type {
   BuildItemContext,
   CalendarCellContext,
@@ -12,12 +9,12 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
   HoursActions,
   HoursFilters,
-  HoursCalendarIndex,
+  HoursCalendarCache,
   Hours,
 } from '../../types';
 import HoursCalendarItem from './HoursItem/HoursItem';
@@ -25,7 +22,6 @@ import useHoursCalendarData from './hooks/useHoursCalendarData';
 
 import './HoursCalendar.css';
 
-const initialDate = getDate();
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
 interface HoursCalendarProps {
@@ -33,8 +29,8 @@ interface HoursCalendarProps {
   filters: HoursFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  calendarIndexRef: MutableRefObject<HoursCalendarIndex | null>;
-  actions: Pick<HoursActions, 'isItemPending' | 'add' | 'edit' | 'move' | 'delete'>;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
+  actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
   selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
 
@@ -47,16 +43,13 @@ export default function HoursCalendar({
   filters,
   dateRange,
   canWrite,
-  calendarIndexRef,
+  calendarCacheRef,
   actions,
   selection,
 }: HoursCalendarProps): ReactElement {
-  const { isItemPending, add, edit, move, delete: deleteHours } = actions;
+  const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
-  const calendar = useHoursCalendarData(filters, dateRange, calendarIndexRef);
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(undefined, calendar.error, retryAction);
+  const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -70,7 +63,7 @@ export default function HoursCalendar({
     calendar: itemCalendar,
   }: BuildItemContext<StaffReference, Hours>) => {
     const entry = data;
-    const canModifyEntry = canWrite && row.writable && !isItemPending(entry.id);
+    const canModifyEntry = canWrite && row.writable;
 
     return (
       <HoursCalendarItem
@@ -80,15 +73,15 @@ export default function HoursCalendar({
         onDelete={canModifyEntry ? () => deleteHours(entry) : undefined}
       />
     );
-  }, [canWrite, deleteHours, edit, isItemPending]);
+  }, [canWrite, deleteHours, edit]);
 
   /**
-   * Allows dragging only writable entries without session-owned placement or pending changes.
+   * Allows dragging only writable entries without session-owned placement.
    * @example getItemCapabilities(context) // { draggable: false } for a session entry
    */
   function getItemCapabilities({ row, data }: ItemCapabilityContext<StaffReference, Hours>) {
     const entry = data;
-    const draggable = canWrite && row.writable && !entry.sessionId && !isItemPending(entry.id);
+    const draggable = canWrite && row.writable && !entry.sessionId;
 
     return { draggable };
   }
@@ -117,19 +110,17 @@ export default function HoursCalendar({
     ];
   }
 
-  if (calendar.error) {
-    return <UnavailableState title="Hours calendar unavailable" onRetry={calendar.retry} />;
-  }
-
   return (
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
-      initialDate={initialDate}
       dateRange={dateRange}
       positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Hours calendar unavailable"
+      onRetry={calendar.retry}
 
       rows={visibleStaff}
       rowHeader="Name"

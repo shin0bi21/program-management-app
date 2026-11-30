@@ -5,28 +5,27 @@ import StatusLabel from '../../../../../../common/components/StatusLabel/StatusL
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { SessionActions } from '../../../types';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 
 interface SessionTableOptions {
-  canWriteSessions: boolean;
-  pendingSessionIds: readonly string[];
-  onEdit: (session: Session) => void;
-  onDelete: (session: Session) => void;
+  canWrite: boolean;
+  actions: Pick<SessionActions, 'edit' | 'delete'>;
 }
 
 /**
  * Builds session columns using saved dates and clock times, with permitted write actions.
- * @param options - Write capability, pending session IDs, and page-owned edit/delete callbacks.
- * @example useSessionTable({ canWriteSessions: false, pendingSessionIds: [], onEdit, onDelete })
+ * @param options - Write capability and page-owned edit/delete actions.
+ * @example useSessionTable({ canWrite: false, actions })
  */
 export default function useSessionTable({
-  canWriteSessions,
-  pendingSessionIds,
-  onEdit,
-  onDelete,
+  canWrite,
+  actions,
 }: SessionTableOptions): TableColumnDef<Session>[] {
+  const { edit, delete: remove } = actions;
+
   return useMemo<TableColumnDef<Session>[]>(() => [
     { id: 'program', header: 'Program', accessorFn: session => session.program },
     { id: 'cycle', header: 'Cycle', accessorFn: session => session.cycle },
@@ -55,7 +54,7 @@ export default function useSessionTable({
       accessorFn: session => session.state,
       cell: ({ row: { original: session } }) => <StatusLabel status={session.state} label={session.state.charAt(0).toUpperCase() + session.state.slice(1)} />,
     },
-    ...(canWriteSessions ? [{
+    ...(canWrite ? [{
       id: 'actions',
       size: 40,
       enableResizing: false,
@@ -63,12 +62,11 @@ export default function useSessionTable({
       header: '',
       cell: ({ row: { original: session } }: CellContext<Session, unknown>) => <ActionsMenu
         ariaLabel={`More actions for ${session.title}`}
-        disabled={pendingSessionIds.includes(session.id)}
         items={[
-          { id: 'edit', label: 'Edit', onClick: () => onEdit(session) },
-          { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => onDelete(session) },
+          { id: 'edit', label: 'Edit', onClick: () => edit(session) },
+          { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => remove(session) },
         ]}
       />,
     }] : []),
-  ], [canWriteSessions, onDelete, onEdit, pendingSessionIds]);
+  ], [canWrite, edit, remove]);
 }

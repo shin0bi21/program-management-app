@@ -1,18 +1,21 @@
-import type { DateRange } from '../../../common/utils/dateRange';
+import type { MutableRefObject } from 'react';
+import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../common/features/programming/sessions/types';
+import type { SessionAttendanceRecord, SetSessionInput } from './api/sessions.api';
 
-export interface SessionListFilters {
-  dateRange?: DateRange;
-  programIds?: string[];
-  cycleIds?: string[];
-  sessionTypes?: string[];
-  statuses?: SessionStatusFilter[];
-  search?: string;
+// Applied controls shared by session collection views.
+export interface SessionFilters {
+  programIds: string[];
+  cycleIds: string[];
+  sessionTypes: Session['sessionType'][];
+  statuses: SessionStatusFilter[];
+  search: string;
 }
 
 export type SessionStatusFilter = 'upcoming' | 'completed';
 
+// Shared table contracts.
 export const SESSION_TABLE_KEYS = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
 export type SessionSortKey = typeof SESSION_TABLE_KEYS[number];
 
@@ -21,20 +24,15 @@ export interface SessionType {
   name: string;
 }
 
-export const DEFAULT_SESSION_TYPE = 'Regular';
-
-export interface SessionRosterMember {
+export interface SessionLinkedYouth {
   youthId: string;
   firstName: string;
   lastName: string;
-  status: AttendanceStatus | null;
-  notes: string | null;
 }
 
-export interface SessionNoteYouth {
-  youthId: string;
-  firstName: string;
-  lastName: string;
+export interface SessionRosterMember extends SessionLinkedYouth {
+  status: AttendanceStatus | null;
+  notes: string | null;
 }
 
 export type SessionNoteCategory =
@@ -51,7 +49,7 @@ export interface SessionNote {
   createdAt: string;
   updatedAt: string;
   createdByName: string | null;
-  youth: SessionNoteYouth[];
+  youth: SessionLinkedYouth[];
 }
 
 export interface YouthSessionNote extends SessionNote {
@@ -62,12 +60,6 @@ export interface YouthSessionNote extends SessionNote {
   programId: string;
   program: string;
   enrollmentRequired: boolean;
-}
-
-export interface SessionAttachmentYouth {
-  youthId: string;
-  firstName: string;
-  lastName: string;
 }
 
 export interface SessionAttachment {
@@ -81,10 +73,48 @@ export interface SessionAttachment {
   createdAt: string;
   updatedAt: string;
   createdByName: string | null;
-  youth: SessionAttachmentYouth[];
+  youth: SessionLinkedYouth[];
+}
+
+// Page state and actions.
+export type AddSessionFormContext = Partial<Pick<Session, 'programId' | 'date'>>;
+
+export type SessionModalState =
+  | { mode: 'add'; context: AddSessionFormContext }
+  | { mode: 'edit'; session: Session }
+  | null;
+
+export interface SessionAttendanceTarget {
+  session: Session;
+  roster: SessionRosterMember[];
 }
 
 export interface SessionCalendarCache {
   upsert: (session: Session) => void;
   remove: (sessionId: string) => void;
+}
+
+export interface SessionActions {
+  add: (context?: AddSessionFormContext) => void;
+  edit: (session: Session) => void;
+  delete: (session: Session) => void;
+  move: (session: Session, date: string) => Promise<Session | null>;
+  sessionModal: {
+    target: SessionModalState;
+    save: (input: SetSessionInput) => Promise<void>;
+    close: () => void;
+  };
+  attendanceModal: {
+    target: SessionAttendanceTarget | null;
+    open: (session: Session, roster: SessionRosterMember[]) => void;
+    save: (records: SessionAttendanceRecord[]) => Promise<void>;
+    close: () => void;
+  };
+  confirmation: {
+    action: ConfirmAction | null;
+    close: () => void;
+  };
+  moveError: string | null;
+  calendarRevision: number;
+  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }

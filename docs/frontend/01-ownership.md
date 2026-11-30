@@ -25,21 +25,25 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 
 ## Place Hooks
 
-1. Place a component-private hook in that component's `hooks/` directory.
+1. Place a component-private hook and its tests in that component's `hooks/` directory.
 2. Lift it to the nearest common owner only when it coordinates children, shares resources, or must survive a child's unmount.
 3. Pass parent-coordinated behavior through props.
 
-The page owns `hooks/data/use<Domain>Data` for shared reference
+The page owns `hooks/data/use<Domain>ReferenceData` for shared reference
 lookups. Table, calendar, and dashboard query hooks stay with their consuming
-components. Follow the [page data flow contract](02-state-and-data.md#page-data-flow)
-for the target structure and downward data flow.
+components. `components/<Domain>Table/hooks/use<Domain>Table.tsx` also lives
+with the table component even when the route calls it to share column
+definitions with `PageContainer` and `<Domain>Table`. Follow the
+[page data flow contract](02-state-and-data.md#page-data-flow) for the target
+structure and downward data flow.
 
 Do not collect descendant hooks at a parent merely because it renders those descendants.
 
 ## Place Types and Utilities
 
 - **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
-- **API adapters:** Endpoint-only request, filter, pagination, and payload types. Extract shared response item shapes (e.g., `HoursBreakdownItem`) once and reuse them across API types and cards.
+- **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
+- **API adapters:** Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
@@ -54,6 +58,8 @@ Follow [TypeScript Contracts](../coding-standards/typescript-contracts.md)
 for explicit boundary inputs and returns, named object contracts, and local inference.
 
 ## Rendered Components
+
+Keep the component's `.tsx` file and rendering tests at the root of its owner directory.
 
 1. Extract a region when it has a clear name and independent contract.
 2. Keep simple local state and presentation handlers in the component.
@@ -74,12 +80,16 @@ Do not create hooks merely to rename state or forward props.
 - Mount each modal interaction's content on open and unmount it on close or
   successful completion. This includes forms, viewers, reports, details, and confirmations.
 - **Open target & confirmation:** Own in `use<Domain>Actions` (or interaction owner) so routes stay layout composition.
-- **Mounted draft:** Keep form draft, validation, feedback, and submit lock inside the mounted modal instance.
+- **Mounted draft:** Keep form draft, validation, and submission feedback inside the mounted modal instance; disable inputs and actions while `submitStatus` is `submitting` or `success`.
+- **Save handoff:** Form modals validate the draft and call a single `await onSave(input)` callback. The opening owner (`use<Domain>Actions` for page modals, or a dashboard/parent workflow hook for sub-resource modals) owns write API calls and cache/view synchronization.
 - **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
 - Use React Hook Form for modal form values and submission. Register native
   inputs, and connect custom controls with `Controller` or `setValue` when
-  their changes also coordinate related fields. Keep domain validation and
-  request feedback with the mounted workflow.
+  their changes also coordinate related fields.
+- Derive `submitStatus` with `getFormSubmitStatus` from `formState.isSubmitting`,
+  `formState.isSubmitSuccessful`, and the `root.submission` error message.
+  Set that error for form-wide validation or save failures. Pass any custom
+  `statusMessages` to `Modal`, which selects the message for the current status.
 - Keep an explicit `isOpen` interface when the modal uses one. A thin modal owner
   can conditionally mount its state-owning content without another visibility state.
 - Initialize once from supplied edit data or add defaults. Pass records already

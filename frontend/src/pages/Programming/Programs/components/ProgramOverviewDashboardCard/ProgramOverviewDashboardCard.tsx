@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { getAttendance } from '../../../../../common/features/Attendance/attendance.api';
+import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import Button from '../../../../../common/components/Button/Button';

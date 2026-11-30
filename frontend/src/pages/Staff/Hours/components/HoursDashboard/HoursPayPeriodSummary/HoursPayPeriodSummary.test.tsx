@@ -1,11 +1,11 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getHoursPayPeriodData, type HoursPayPeriodData } from '../../../api/hours.api';
+import { getHoursPayPeriodData, type HoursPayPeriodData } from './api/hoursPayPeriod.api';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursPayPeriodSummary from './HoursPayPeriodSummary';
 
-vi.mock('../../../api/hours.api', () => ({ getHoursPayPeriodData: vi.fn() }));
+vi.mock('./api/hoursPayPeriod.api', () => ({ getHoursPayPeriodData: vi.fn() }));
 
 const staff = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,

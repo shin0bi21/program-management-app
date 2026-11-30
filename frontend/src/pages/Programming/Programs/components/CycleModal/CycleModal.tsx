@@ -1,7 +1,7 @@
 import type { ProgramCycleAssignment } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import Button from '../../../../../common/components/Button/Button';
-import type { ProgramReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { ProgramReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -52,30 +52,29 @@ export default function CycleModal({ isOpen, ...props }: CycleModalProps) {
 function CycleForm({ cycle, programs, assignments, programsReady = true, programsError, onRetryPrograms, onClose, onSaved }: Omit<CycleModalProps, 'isOpen'>) {
   const workflow = useCycleModal({ cycle, assignments, programsReady, onSaved });
 
-
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={cycle ? 'Edit Cycle' : 'Add Cycle'}
       status={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       footer={<ModalFormFooter formId="cycle-form" submitStatus={workflow.submitStatus} submitDisabled={!workflow.assignmentsReady} onClose={onClose} />}
     >
       <form
         id="cycle-form"
-        aria-busy={workflow.submissionComplete}
+        aria-busy={workflow.isFormLocked}
         onSubmit={workflow.submit}
       >
         <FormField id="cycle-title" label="Cycle Title">
-          <input id="cycle-title" {...workflow.register('title')} required maxLength={120} placeholder="Fall 2026" disabled={workflow.submissionComplete} />
+          <input id="cycle-title" {...workflow.register('title')} required maxLength={120} placeholder="Fall 2026" disabled={workflow.isFormLocked} />
         </FormField>
         <div className="form-row">
           <FormField id="cycle-start" label="Starts on">
-            <input id="cycle-start" {...workflow.register('startsOn')} type="date" required disabled={workflow.submissionComplete} />
+            <input id="cycle-start" {...workflow.register('startsOn')} type="date" required disabled={workflow.isFormLocked} />
           </FormField>
           <FormField id="cycle-end" label="Ends on">
-            <input id="cycle-end" {...workflow.register('endsOn')} type="date" required disabled={workflow.submissionComplete} />
+            <input id="cycle-end" {...workflow.register('endsOn')} type="date" required disabled={workflow.isFormLocked} />
           </FormField>
         </div>
         {programsError && <div role="alert">{programsError} <Button onClick={onRetryPrograms}>Retry programs</Button></div>}
@@ -87,7 +86,7 @@ function CycleForm({ cycle, programs, assignments, programsReady = true, program
             options={programs.map(({ id, title }) => ({ id, label: title }))}
             value={workflow.selectedProgramIds}
             onToggle={workflow.toggleProgram}
-            disabled={workflow.submissionComplete || !workflow.assignmentsReady}
+            disabled={workflow.isFormLocked || !workflow.assignmentsReady}
           />
           {programs.length === 0 && <p>No programs yet.</p>}
         </FormFieldGroup>

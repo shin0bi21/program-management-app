@@ -8,15 +8,17 @@ import SessionAttachmentsDashboardCard from './SessionAttachmentsDashboardCard';
 
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
+  createSessionAttachment: vi.fn(),
   deleteSessionAttachment: vi.fn(),
   getSessionAttachments: vi.fn(),
+  updateSessionAttachment: vi.fn(),
 }));
 const childProps = vi.hoisted(() => ({
   editor: null as Record<string, unknown> | null,
   viewer: null as Record<string, unknown> | null,
 }));
 
-vi.mock('../../../sessions.api', () => api);
+vi.mock('./api/sessionAttachments.api', () => api);
 vi.mock('./SessionAttachmentModal/SessionAttachmentModal', () => ({
   default: (props: Record<string, unknown>) => {
     childProps.editor = props;

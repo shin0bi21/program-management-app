@@ -16,7 +16,7 @@ import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
  * @param context - Validated frontend destinations and in-memory source formatter.
  * @param pagePath - A page name, optionally prefixed by a route family, such as Staff/Schedules.
  * @returns Formatted source files keyed by their destination paths under pages/.
- * @example pagePlan(context, 'Staff/Schedules') // Plans Schedules.tsx, useSchedulesData.ts, and their tests.
+ * @example pagePlan(context, 'Staff/Schedules') // Plans Schedules.tsx, useSchedulesReferenceData.ts, and their tests.
  */
 export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPlan {
   // 1. Validate the requested owner and derive destination names.
@@ -28,7 +28,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
 
   const name = parts[parts.length - 1];
   const directory = join(context.frontendRoot, 'pages', ...parts);
-  const hookName = `use${name}Data`;
+  const hookName = `use${name}ReferenceData`;
 
   const pageContainerImport = context.relativeImport(
     directory,
@@ -48,13 +48,16 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
      * @example <${name} />
      */
     export default function ${name}(): ReactElement {
-      const pageData = ${hookName}();
-      // TODO: Compose page hooks (preferences, selection, actions) and pass their contracts directly so the route stays layout composition.
-      // TODO: Pass domain context to dashboard cards and body views that need it.
+      const referenceData = ${hookName}();
+      // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboard cards.
+      // TODO: Place page-shared endpoints and filter serializers in api/<page>.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
+      // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
+      // TODO: Gate cycle-bounded views with hasCycleBounds and wire actions.modal (onSave) / actions.confirmation below PageContainer.
+      void referenceData;
       return <PageContainer
         title="${name}"
         ariaLabel="${name} overview"
-        table={<p>{pageData.loading ? 'Loading…' : 'TODO: Add the ${name} table.'}</p>}
+        table={<p>TODO: Add the ${name} table.</p>}
       />;
     }
     `,
@@ -65,6 +68,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     import { describe, it } from 'vitest';
 
     // Follow docs/workflows/delivery/testing.md#test-ownership.
+    // Spy-wrap PageContainer to assert route wiring without re-testing PageContainer internals.
     describe('${name}', () => {
       it.todo('covers page-owned controls, selection, and coordination where applicable');
     });
@@ -75,20 +79,21 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
   const hook = context.sourceFile(
     join(directory, `hooks/data/${hookName}.ts`),
     `
-    export interface ${name}Data {
-      loading: boolean;
-      error: Error | null;
-      // TODO: Add shared reference rows when this page needs them.
+    // TODO: Add shared reference lookups using ReferenceDataQuery<T> from common/features/referenceData.
+    // Rename plural generated hook/type names to the singular domain prefix (e.g. TaskReferences) when the page name is plural.
+    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+    export interface ${name}References {
+      // Example: programs: ReferenceDataQuery<ProgramOption[]>;
     }
 
     /**
      * Supplies shared ${name} reference lookups used by page controls and children.
      * Descendants receive reference context; each view owns its query results.
-     * @example const { loading, error } = ${hookName}()
+     * @example const references = ${hookName}()
      */
-    export default function ${hookName}(): ${name}Data {
+    export default function ${hookName}(): ${name}References {
       // TODO: Compose the shared reference lookups this page needs.
-      return { loading: false, error: null };
+      return {};
     }
     `,
   );

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { StaffReference } from '../../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours, HoursActions } from '../../../types';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import { HOURS_ITEM_TYPE_LABELS } from '../../../utils/hoursItemType';
@@ -11,34 +11,30 @@ import HoursTypeLabel from '../../HoursTypeLabel/HoursTypeLabel';
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  actions: Pick<HoursActions, 'isItemPending' | 'edit' | 'delete'>;
-}
-
-interface HoursTableResult {
-  columns: TableColumnDef<Hours>[];
+  actions: Pick<HoursActions, 'edit' | 'delete'>;
 }
 
 /**
- * Builds hours columns with notes capped at 160px and actions for writable, settled entries.
- * @param options - Staff permissions, pending-entry state, and edit/delete callbacks.
- * @example A long note scrolls within its cell while a pending entry has no actions.
+ * Builds hours columns with notes capped at 160px and actions for writable entries.
+ * @param options - Staff permissions and edit/delete callbacks.
+ * @example A long note scrolls within its cell while read-only staff entries omit actions.
  */
 export default function useHoursTable({
   canWrite,
   staff,
   actions,
-}: UseHoursTableOptions): HoursTableResult {
-  const { isItemPending, edit, delete: deleteHours } = actions;
+}: UseHoursTableOptions): TableColumnDef<Hours>[] {
+  const { edit, delete: deleteHours } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 
-  const columns = useMemo<TableColumnDef<Hours>[]>(() => {
+  return useMemo<TableColumnDef<Hours>[]>(() => {
     /**
-     * Displays edit/delete actions when the entry's staff member is writable and the entry is settled.
+     * Displays edit/delete actions when the entry's staff member is writable.
      * @param row - Hours entry and its owning staff member.
      * @example An entry belonging to a read-only staffMember returns null.
      */
     function renderActionsMenu(row: Hours) {
-      if (!staffById.get(row.staffId)?.writable || isItemPending(row.id)) return null;
+      if (!staffById.get(row.staffId)?.writable) return null;
       return <ActionsMenu
         ariaLabel={`Actions for ${row.taskTitle ?? row.categoryLabel} on ${row.date}`}
         items={[
@@ -82,7 +78,5 @@ export default function useHoursTable({
     }
 
     return tableColumns;
-  }, [canWrite, deleteHours, edit, isItemPending, staffById]);
-
-  return { columns };
+  }, [canWrite, deleteHours, edit, staffById]);
 }

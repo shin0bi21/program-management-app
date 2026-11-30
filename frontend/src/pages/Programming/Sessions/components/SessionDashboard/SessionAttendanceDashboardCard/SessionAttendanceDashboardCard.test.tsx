@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
-import { getSessionRoster } from '../../../sessions.api';
+import { getSessionRoster } from '../../../api/sessions.api';
 import type { SessionRosterMember } from '../../../types';
 import SessionAttendanceDashboardCard from './SessionAttendanceDashboardCard';
 
-vi.mock('../../../sessions.api', () => ({ getSessionRoster: vi.fn() }));
+vi.mock('../../../api/sessions.api', () => ({ getSessionRoster: vi.fn() }));
 
 const session = makeProgramSession();
 const roster: SessionRosterMember[] = (['present', 'present', 'present', 'late', 'absent', null] as const).map((status, index) => ({
@@ -22,7 +22,7 @@ beforeEach(() => {
 
 describe('SessionAttendanceDashboardCard', () => {
   it('shows an unselected state without loading attendance and disables management', () => {
-    render(<SessionAttendanceDashboardCard session={null} canWrite onManage={vi.fn()} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={null} canWrite onManage={vi.fn()} />);
 
     expect(screen.getByText('No session selected.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeDisabled();
@@ -31,7 +31,7 @@ describe('SessionAttendanceDashboardCard', () => {
 
   it('includes unmarked roster members in the total and delegates management', async () => {
     const onManage = vi.fn();
-    render(<SessionAttendanceDashboardCard session={session} canWrite onManage={onManage} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={onManage} />);
 
     expect(await screen.findByText('4/6')).toBeInTheDocument();
     expect(getSessionRoster).toHaveBeenCalledWith(session.id, { signal: expect.any(AbortSignal) });
@@ -41,7 +41,7 @@ describe('SessionAttendanceDashboardCard', () => {
 
   it('uses check-in language for open sessions', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'present' })));
-    render(<SessionAttendanceDashboardCard session={{ ...session, enrollmentRequired: false }} canWrite={false} onManage={vi.fn()} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} canWrite={false} onManage={vi.fn()} />);
 
     expect(await screen.findByText('5 check-ins')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage attendance' })).not.toBeInTheDocument();
@@ -49,21 +49,21 @@ describe('SessionAttendanceDashboardCard', () => {
 
   it('counts the full roster when nobody has a recorded status', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster.map(member => ({ ...member, status: null })));
-    render(<SessionAttendanceDashboardCard session={session} canWrite onManage={vi.fn()} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
 
     expect(await screen.findByText('0/6')).toBeInTheDocument();
   });
 
   it('shows recorded attendance even when nobody attended', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'absent' })));
-    render(<SessionAttendanceDashboardCard session={session} canWrite onManage={vi.fn()} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
 
     expect(await screen.findByText('0/5')).toBeInTheDocument();
   });
 
   it('keeps failures distinct from empty attendance and supports retry', async () => {
     vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([]);
-    render(<SessionAttendanceDashboardCard session={session} canWrite onManage={vi.fn()} />);
+    render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
 
     expect(await screen.findByText('Session attendance unavailable')).toBeInTheDocument();
     expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('SessionAttendanceDashboardCard', () => {
   });
 
   it('updates from the same roster cache populated by attendance saves', async () => {
-    const { queryClient } = render(<SessionAttendanceDashboardCard session={session} canWrite onManage={vi.fn()} />);
+    const { queryClient } = render(<SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
     expect(await screen.findByText('4/6')).toBeInTheDocument();
 
     act(() => queryClient.setQueryData(['sessions', session.id, 'roster'], [roster[0]]));

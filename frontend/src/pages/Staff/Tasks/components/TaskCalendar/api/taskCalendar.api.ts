@@ -1,6 +1,6 @@
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Task, TasksFilters } from '../../../types';
+import type { Task, TaskFilters } from '../../../types';
 import { applyTaskFilters } from '../../../api/tasks.api';
 
 /**
@@ -11,7 +11,7 @@ import { applyTaskFilters } from '../../../api/tasks.api';
  * @example getTasksCalendarData(filters, { start: '2026-08-10', end: '2026-08-12' }, { signal })
  */
 export function getTasksCalendarData(
-  filters: TasksFilters,
+  filters: TaskFilters,
   range: DateRange,
   opts?: RequestOptions,
 ): Promise<Task[]> {
