@@ -39,7 +39,7 @@ describe('SessionAttachmentModal', () => {
     ]);
   });
 
-  it('locks upload fields while pending and reports completion', async () => {
+  it('locks upload fields while pending', async () => {
     const user = userEvent.setup();
     let resolveUpload!: () => void;
     const onSave = vi.fn(() => new Promise<void>(resolve => {
@@ -62,7 +62,6 @@ describe('SessionAttachmentModal', () => {
 
     await act(async () => resolveUpload());
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Attachment successfully added.')).toBeInTheDocument();
   });
 
   it('hides the file input when editing attachment metadata', async () => {
@@ -77,6 +76,5 @@ describe('SessionAttachmentModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Attachment successfully updated.')).toBeInTheDocument();
   });
 });

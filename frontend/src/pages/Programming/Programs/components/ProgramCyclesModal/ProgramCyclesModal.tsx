@@ -52,7 +52,7 @@ function ProgramCyclesForm({
     title={`Assigned Cycles — ${program.title}`}
     onClose={onClose}
     status={workflow.submitStatus}
-    statusMessage={workflow.statusMessage}
+    statusMessages={workflow.statusMessages}
     footer={<ModalFormFooter
       formId="program-cycles-form"
       submitStatus={workflow.submitStatus}
@@ -60,7 +60,7 @@ function ProgramCyclesForm({
       onClose={onClose}
     />}
   >
-    <form id="program-cycles-form" onSubmit={workflow.submit} aria-busy={cyclesLoading || workflow.locked}>
+    <form id="program-cycles-form" onSubmit={workflow.submit} aria-busy={cyclesLoading || workflow.isFormLocked}>
       {cyclesError && <div role="alert">{cyclesError} <Button onClick={onRetryCycles}>Retry cycles</Button></div>}
       {cyclesLoading && <p role="status">Loading cycles...</p>}
       <FormFieldGroup label="Assigned cycles">
@@ -70,7 +70,7 @@ function ProgramCyclesForm({
           options={cycles.map(({ id, title }) => ({ id, label: title }))}
           value={workflow.selectedCycleIds}
           onToggle={workflow.toggleCycle}
-          disabled={!workflow.ready || workflow.locked}
+          disabled={!workflow.ready || workflow.isFormLocked}
         />
       </FormFieldGroup>
       {!cyclesLoading && !cyclesError && cycles.length === 0 && <p>No cycles yet. Add a cycle from Manage Cycles first.</p>}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
@@ -20,20 +20,18 @@ export default function useHomepageImageModal({
   image,
   onSaved,
 }: UseHomepageImageModalOptions) {
-  const [status, setStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
-  const { register, setValue, handleSubmit } = useForm<{ image?: FileList; caption: string }>({
+  const [successMessage, setSuccessMessage] = useState('');
+  const { register, setValue, handleSubmit, setError, formState } = useForm<{ image?: FileList; caption: string }>({
     defaultValues: { caption: image?.caption ?? '' },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   /**
    * Saves the caption and optional upload, forwarding the server's complete image.
    * @example await submit() // saves and reconciles before reporting success
    */
   const submit = handleSubmit(async draft => {
-    setStatus('submitting');
-    setStatusMessage(image ? 'Saving homepage image...' : 'Uploading homepage image...');
-
     const caption = draft.caption.trim();
     const selectedFile = draft.image?.[0];
     let savedImage: ManagedHomepageImage;
@@ -45,8 +43,7 @@ export default function useHomepageImageModal({
         savedImage = await createHomepageImage({ image: selectedFile, caption });
       }
     } catch (cause) {
-      setStatus('error');
-      setStatusMessage(getErrorMessage(cause, 'Could not save homepage image'));
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save homepage image') });
       return;
     }
 
@@ -56,14 +53,17 @@ export default function useHomepageImageModal({
     } catch {
       message = 'Homepage image was saved, but the page could not refresh. Reload to see it.';
     }
-    setStatus('success');
-    setStatusMessage(message);
+    setSuccessMessage(message);
   });
 
   return {
-    status,
-    statusMessage,
-    submissionComplete: status === 'submitting' || status === 'success',
+    submitStatus,
+    statusMessages: {
+      submitting: image ? 'Saving homepage image...' : 'Uploading homepage image...',
+      success: successMessage,
+      error,
+    },
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     register,
     setValue,
     submit,

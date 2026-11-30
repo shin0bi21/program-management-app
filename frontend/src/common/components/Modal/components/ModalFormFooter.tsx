@@ -1,5 +1,5 @@
 import Button from '../../Button/Button';
-import type { SubmitStatus } from '../../../hooks/useSubmitStatus';
+import type { SubmitStatus } from '../submitStatus';
 
 interface ModalFormFooterProps {
   formId: string;

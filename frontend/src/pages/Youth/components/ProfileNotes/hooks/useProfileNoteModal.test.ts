@@ -74,7 +74,7 @@ describe('useProfileNoteModal', () => {
 
     expect(setYouthProfileNote).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Enter a note.');
+    expect(result.current.statusMessages.error).toBe('Enter a note.');
   });
 
   it('reports a save failure and allows a retry', async () => {
@@ -89,7 +89,7 @@ describe('useProfileNoteModal', () => {
     await act(async () => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Save failed');
+    expect(result.current.statusMessages.error).toBe('Save failed');
     expect(onSaved).not.toHaveBeenCalled();
 
     vi.mocked(setYouthProfileNote).mockResolvedValue(note);

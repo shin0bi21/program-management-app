@@ -1,10 +1,10 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { inviteAccount, updateAccount } from '../../api/accounts.api';
-import { getErrorMessage } from '../../../../../http/errors';
-import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import type { User } from '../../types';
-import { accountSchema, type AccountFormData } from './accountSchema';
+import { inviteAccount, updateAccount } from '../../../api/accounts.api';
+import { getErrorMessage } from '../../../../../../http/errors';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import type { User } from '../../../types';
+import { accountSchema, type AccountFormData } from '../accountSchema';
 
 interface AccountModalControllerProps {
   onSuccess: (account: User) => void;
@@ -19,12 +19,12 @@ interface AccountModalControllerProps {
  * @example useAccountModal({ account, onSuccess }) // edits the supplied staff account
  */
 export function useAccountModal({ onSuccess, account }: AccountModalControllerProps) {
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
   const {
     register,
     control,
     handleSubmit,
-    formState: { errors },
+    setError,
+    formState,
   } = useForm<AccountFormData>({
     resolver: zodResolver(accountSchema),
     defaultValues: {
@@ -35,6 +35,9 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
       programIds: account?.programIds ?? [],
     },
   });
+  const { errors } = formState;
+  const error = errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   /**
    * Saves the form and reports the account returned by the server.
@@ -42,9 +45,6 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
    * @example onValid(data) // calls onSuccess after an invitation or update
    */
   const onValid = async (data: AccountFormData) => {
-    setSubmitStatus('submitting');
-    setError('');
-
     let savedAccount: User;
     try {
       const payload = {
@@ -58,12 +58,10 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
         ? await updateAccount({ id: account.id, ...payload })
         : await inviteAccount(payload);
     } catch (error) {
-      setError(getErrorMessage(error, account ? 'Failed to update account' : 'Failed to send invitation'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(error, account ? 'Failed to update account' : 'Failed to send invitation') });
       return;
     }
 
-    setSubmitStatus('success');
     onSuccess(savedAccount);
   };
 

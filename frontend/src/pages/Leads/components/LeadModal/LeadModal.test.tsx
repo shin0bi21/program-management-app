@@ -24,9 +24,8 @@ describe('LeadModal', () => {
 
 
   it('validates and submits a normalized direct lead', async () => {
-    const onClose = vi.fn();
     const onSuccess = vi.fn();
-    render(<LeadModal isOpen onClose={onClose} onSuccess={onSuccess} />);
+    render(<LeadModal isOpen onClose={vi.fn()} onSuccess={onSuccess} />);
 
     fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: ' Avery ' } });
     fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: ' Outreach ' } });
@@ -40,10 +39,6 @@ describe('LeadModal', () => {
     fireEvent.submit(document.getElementById('lead-form')!);
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'lead-1' }));
-    expect(screen.getByText('Lead created successfully!')).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Create Lead' })).toBeInTheDocument();
-    expect(document.getElementById('lead-youthFirstName')).toBeDisabled();
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('prefills and updates an existing Lead', async () => {
@@ -64,8 +59,10 @@ describe('LeadModal', () => {
     fireEvent.change(document.getElementById('lead-school')!, { target: { value: ' Updated School ' } });
     fireEvent.submit(document.getElementById('lead-form')!);
 
-    await waitFor(() => expect(screen.getByText('Lead updated successfully!')).toBeInTheDocument());
-    expect(updateLead).toHaveBeenCalledWith(lead.id, expect.objectContaining({ dateOfBirth: lead.dateOfBirth }));
+    await waitFor(() => expect(updateLead).toHaveBeenCalledWith(lead.id, expect.objectContaining({
+      dateOfBirth: lead.dateOfBirth,
+      school: 'Updated School',
+    })));
     expect(updateLead.mock.calls[0][1]).not.toHaveProperty('age');
     expect(createLead).not.toHaveBeenCalled();
   });

@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { publicOutreachFormSchema, type PublicOutreachFormValues } from '../../../../../common/features/OutreachForm/outreachFormSchema';
-import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import { ApiError, getErrorMessage } from '../../../../../http/errors';
-import { submitPublicLead } from '../../api/publicHomepage.api';
+import { publicOutreachFormSchema, type PublicOutreachFormValues } from '../../../../../../common/features/OutreachForm/outreachFormSchema';
+import { ApiError, getErrorMessage } from '../../../../../../http/errors';
+import { submitPublicLead } from '../../../api/publicHomepage.api';
 
 /**
  * Saves one mounted public intake draft, preserving rejected values for correction.
@@ -11,8 +10,7 @@ import { submitPublicLead } from '../../api/publicHomepage.api';
  * @example useSignupSection(showFeedback) // starts with blank fields and unselected choices
  */
 export function useSignupSection(onSuccess: () => void) {
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { register, control, handleSubmit, setError: setFieldError, formState: { errors } } = useForm<PublicOutreachFormValues>({
+  const { register, control, handleSubmit, setError: setFieldError, formState } = useForm<PublicOutreachFormValues>({
     resolver: zodResolver(publicOutreachFormSchema),
     defaultValues: {
       youthFirstName: '',
@@ -27,7 +25,8 @@ export function useSignupSection(onSuccess: () => void) {
       website: '',
     },
   });
-  const isFormLocked = submitStatus === 'submitting';
+  const { errors, isSubmitting } = formState;
+  const error = errors.root?.submission?.message;
 
   /**
    * Submits validated intake fields, reporting server validation errors for correction.
@@ -35,8 +34,6 @@ export function useSignupSection(onSuccess: () => void) {
    * @example onValid(data) // calls onSuccess after the signup is accepted
    */
   const onValid = async (data: PublicOutreachFormValues) => {
-    setError('');
-    setSubmitStatus('submitting');
     try {
       await submitPublicLead({
         youthFirstName: data.youthFirstName.trim(),
@@ -57,13 +54,12 @@ export function useSignupSection(onSuccess: () => void) {
           if (field.success) setFieldError(field.data, { message: detail.message });
         }
       }
-      setSubmitStatus('error');
-      setError(getErrorMessage(err, 'Unable to submit the form right now.'));
+      setFieldError('root.submission', { message: getErrorMessage(err, 'Unable to submit the form right now.') });
       return;
     }
 
     onSuccess();
   };
 
-  return { register, control, errors, handleSubmit, onValid, submitStatus, error, isFormLocked };
+  return { register, control, errors, handleSubmit, onValid, error, isFormLocked: isSubmitting };
 }

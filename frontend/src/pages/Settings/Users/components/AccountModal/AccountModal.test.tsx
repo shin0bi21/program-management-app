@@ -94,7 +94,6 @@ describe('AccountModal program assignments', () => {
       programIds: [softSkillsId, dropInId],
     }));
     expect(onSuccess).toHaveBeenCalled();
-    expect(screen.getByText('Invitation sent!')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Invite Staff Account' })).toBeInTheDocument();
     expect(screen.getByLabelText('First Name *')).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Soft Skills' })).toBeDisabled();

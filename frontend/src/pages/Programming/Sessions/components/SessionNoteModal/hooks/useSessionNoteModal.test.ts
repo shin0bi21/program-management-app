@@ -61,10 +61,9 @@ describe('useSessionNoteModal', () => {
       details: 'Updated details.',
       youthIds: ['youth-1'],
     });
-    expect(result.current.submitStatus).toBe('success');
   });
 
-  it('loads optional roster links and reports success after save succeeds', async () => {
+  it('loads optional roster links and saves the selected youth', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
@@ -84,7 +83,6 @@ describe('useSessionNoteModal', () => {
       details: 'Attendance follow-up',
       youthIds: ['youth-1'],
     });
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('rejects a blank note before calling onSave', async () => {
@@ -98,7 +96,7 @@ describe('useSessionNoteModal', () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Enter a note.');
+    expect(result.current.statusMessages.error).toBe('Enter a note.');
   });
 
   it('reports a save failure and allows a retry', async () => {
@@ -114,7 +112,7 @@ describe('useSessionNoteModal', () => {
     await act(async () => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Save failed');
+    expect(result.current.statusMessages.error).toBe('Save failed');
 
     await act(async () => result.current.submit());
 

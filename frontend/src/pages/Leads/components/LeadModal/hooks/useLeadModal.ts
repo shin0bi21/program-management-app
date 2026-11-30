@@ -4,11 +4,11 @@ import { useForm } from 'react-hook-form';
 import {
   outreachFormSchema,
   type OutreachFormValues,
-} from '../../../../common/features/OutreachForm/outreachFormSchema';
-import { useSubmitStatus } from '../../../../common/hooks/useSubmitStatus';
-import { getErrorMessage } from '../../../../http/errors';
-import { createLead, updateLead } from '../../api/leads.api';
-import type { Lead } from '../../types';
+} from '../../../../../common/features/OutreachForm/outreachFormSchema';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import { getErrorMessage } from '../../../../../http/errors';
+import { createLead, updateLead } from '../../../api/leads.api';
+import type { Lead } from '../../../types';
 
 /**
  * Initializes one mounted lead editor from supplied values and saves normalized fields.
@@ -19,8 +19,7 @@ export function useLeadModal({ onSuccess, lead }: {
   onSuccess: (lead: Lead) => void;
   lead?: Lead;
 }) {
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { register, handleSubmit, control, formState: { errors } } = useForm<OutreachFormValues>({
+  const { register, handleSubmit, control, setError, formState } = useForm<OutreachFormValues>({
     resolver: zodResolver(outreachFormSchema),
     defaultValues: {
       youthFirstName: lead?.youthFirstName ?? '',
@@ -33,11 +32,11 @@ export function useLeadModal({ onSuccess, lead }: {
       notes: lead?.notes ?? '',
     },
   });
+  const { errors } = formState;
+  const error = errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   const onValid = async (data: OutreachFormValues) => {
-    setSubmitStatus('submitting');
-    setError('');
-
     let savedLead: Lead;
     try {
       const payload = {
@@ -52,12 +51,10 @@ export function useLeadModal({ onSuccess, lead }: {
       };
       savedLead = lead ? await updateLead(lead.id, payload) : await createLead(payload);
     } catch (err) {
-      setError(getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead') });
       return;
     }
 
-    setSubmitStatus('success');
     onSuccess(savedLead);
   };
 

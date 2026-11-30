@@ -2,7 +2,7 @@ import { useForm, type UseFormHandleSubmit, type UseFormRegister, type UseFormSe
 import { useQuery } from '@tanstack/react-query';
 import { getUser } from '../../../../../../auth/storage';
 
-import { useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
@@ -46,7 +46,7 @@ interface HoursModalResult {
   sessionsLoading: boolean;
   sessionsError: string | undefined;
   submitStatus: SubmitStatus;
-  error: string;
+  error: string | undefined;
   selectStaff: (staffId: HoursDraft['staffId']) => void;
   selectSession: (sessionId: HoursDraft['sessionId']) => void;
   updateDate: (date: HoursDraft['date']) => void;
@@ -64,7 +64,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const task = target.mode === 'task' ? target.task : undefined;
   const context = target.mode === 'add' ? target.context : undefined;
   const type = task ? 'task' : item?.type ?? context?.type ?? 'regular';
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<HoursDraft>({
+  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<HoursDraft>({
     defaultValues: {
       type,
 
@@ -79,8 +79,9 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
       note: item?.note ?? '',
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
   const taskLocked = Boolean(task);
 
   // Source-specific remote options.
@@ -120,8 +121,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const submit = handleSubmit(async draft => {
     const validationError = getDraftError(draft);
     if (validationError) {
-      setError(validationError);
-      setSubmitStatus('error');
+      setError('root.submission', { message: validationError });
       return;
     }
 
@@ -154,19 +154,17 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
       input = Object.fromEntries(changedFields);
     }
 
-    setSubmitStatus('submitting');
-    setError('');
     try {
       if (!item || Object.keys(input).length) {
         await onSave(input, draft.type === 'task' && canCompleteTask && draft.completeTask);
       }
-      setSubmitStatus('success');
     } catch (cause) {
-      setError(getErrorMessage(
-        cause,
-        item ? 'Unable to update logged hours' : 'Unable to log hours',
-      ));
-      setSubmitStatus('error');
+      setError('root.submission', {
+        message: getErrorMessage(
+          cause,
+          item ? 'Unable to update logged hours' : 'Unable to log hours',
+        ),
+      });
     }
   });
 

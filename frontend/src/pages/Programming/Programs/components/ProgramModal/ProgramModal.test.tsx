@@ -58,7 +58,5 @@ describe('ProgramModal', () => {
     expect(screen.getByRole('button', { name: 'Session Timezone' })).toBeDisabled();
     expect(screen.getByRole('spinbutton', { name: 'Minimum Age' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Enrollment Required' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   });
 });

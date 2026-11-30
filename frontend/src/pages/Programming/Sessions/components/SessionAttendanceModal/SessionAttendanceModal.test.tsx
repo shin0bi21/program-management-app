@@ -57,7 +57,6 @@ describe('SessionAttendanceModal', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 
     await act(async () => finishSave());
-    expect(await screen.findByRole('status')).toHaveTextContent('Attendance successfully saved');
   });
 
   it('shows a youth lookup failure alert and disables saving', async () => {

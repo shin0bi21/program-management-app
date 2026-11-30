@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { setProgramCycles } from '../../../api/programs.api';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { ProgramCycleAssignment } from '../../../types';
 import { syncProgramCycleAssignmentChanges } from '../../../hooks/actions/programCycleAssignmentCache';
@@ -17,47 +16,46 @@ import { syncProgramCycleAssignmentChanges } from '../../../hooks/actions/progra
  */
 export default function useProgramCyclesModal(programId: string, assignments: ProgramCycleAssignment[], cyclesReady: boolean) {
   const queryClient = useQueryClient();
-  const { watch, getValues, setValue, handleSubmit } = useForm({
+  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm({
     defaultValues: { selectedCycleIds: assignments.filter(assignment => assignment.programId === programId).map(assignment => assignment.cycleId) },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const selectedCycleIds = watch('selectedCycleIds');
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
 
-  const locked = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
   const ready = cyclesReady;
 
   const toggleCycle = (cycleId: string) => {
-    if (locked || !ready) return;
+    if (isFormLocked || !ready) return;
     const ids = getValues('selectedCycleIds');
     setValue('selectedCycleIds', ids.includes(cycleId) ? ids.filter(id => id !== cycleId) : [...ids, cycleId]);
   };
 
   const submit = handleSubmit(async ({ selectedCycleIds }) => {
-    if (!ready) return;
-
-    setSubmitStatus('submitting');
-    setStatusMessage('Saving assigned cycles...');
+    if (!ready) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
 
     try {
       const saved = await setProgramCycles(programId, selectedCycleIds);
-
       syncProgramCycleAssignmentChanges(queryClient, saved);
-
-      setSubmitStatus('success');
-      setStatusMessage('Assigned cycles saved.');
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, 'Could not save assigned cycles'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save assigned cycles') });
     }
   });
 
   return {
     selectedCycleIds,
-    locked,
+    isFormLocked,
     ready,
     submitStatus,
-    statusMessage: statusMessage || undefined,
+    statusMessages: {
+      submitting: 'Saving assigned cycles...',
+      success: 'Assigned cycles saved.',
+      error,
+    },
     toggleCycle,
     submit,
   };

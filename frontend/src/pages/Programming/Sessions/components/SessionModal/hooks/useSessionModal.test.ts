@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Program } from '../../../../Programs/types';
 import type { SetSessionInput } from '../../../api/sessions.api';
@@ -67,7 +67,7 @@ describe('single session creation', () => {
       programId: 'p2', description: 'Practice session',
       sessionType: 'Regular', title: 'Music', date: '2026-11-04', startTime: '16:00', endTime: '18:00',
     });
-    expect(result.current.status).toBe('success');
+    expect(result.current.submitStatus).toBe('success');
   });
 
   it('shows cycle resolution errors from the server without retrying another assignment', async () => {
@@ -75,8 +75,8 @@ describe('single session creation', () => {
     const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1' } }, programs, onSave }));
     act(() => { result.current.setValue('title', 'Art'); result.current.setValue('sessionType', 'Regular'); });
     await act(() => result.current.submit());
-    expect(result.current.status).toBe('error');
-    expect(result.current.message).toContain('No assigned cycle');
+    expect(result.current.submitStatus).toBe('error');
+    expect(result.current.statusMessages.error).toContain('No assigned cycle');
     expect(onSave).toHaveBeenCalledOnce();
   });
 
@@ -85,9 +85,9 @@ describe('single session creation', () => {
     const { result } = renderHook(() => useSessionModal({ target: { mode: 'add', context: { programId: 'p1' } }, programs, onSave }));
     act(() => { result.current.setValue('title', 'Art'); result.current.setValue('sessionType', 'Regular'); });
     await act(() => result.current.submit());
-    expect(result.current.status).toBe('error');
+    expect(result.current.submitStatus).toBe('error');
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(result.current.status).toBe('success'));
+    expect(result.current.submitStatus).toBe('success');
   });
 });

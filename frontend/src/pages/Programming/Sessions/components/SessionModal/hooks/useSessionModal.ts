@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { useForm, type UseFormSetValue, type UseFormRegister, type UseFormHandleSubmit } from 'react-hook-form';
 import type { Program } from '../../../../Programs/types';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
@@ -22,10 +21,10 @@ interface SessionModalWorkflow {
   register: UseFormRegister<SessionModalWorkflow['draft']>;
   setValue: UseFormSetValue<SessionModalWorkflow['draft']>;
   selectProgram: (id: string) => void;
-  status: SubmitStatus;
-  message: string;
+  submitStatus: SubmitStatus;
+  statusMessages: SubmitStatusMessages;
   submit: ReturnType<UseFormHandleSubmit<SessionModalWorkflow['draft']>>;
-  locked: boolean;
+  isFormLocked: boolean;
 }
 
 /**
@@ -41,13 +40,13 @@ export default function useSessionModal({
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
 
-  const { register, watch, setValue, handleSubmit } = useForm({
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm({
     defaultValues: createSessionDraft(target, programs),
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
   const program = programs.find(candidate => candidate.id === draft.programId);
-  const [status, setStatus] = useState<SubmitStatus>('idle');
-  const [message, setMessage] = useState('');
 
   const selectProgram = (id: string) => {
     if (session || id === draft.programId) return;
@@ -62,15 +61,15 @@ export default function useSessionModal({
 
   const submit = handleSubmit(async draft => {
     const program = programs.find(candidate => candidate.id === draft.programId);
-    if ((!session && !program) || !draft.title.trim() || !draft.sessionType) return;
+    if ((!session && !program) || !draft.title.trim() || !draft.sessionType) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
     if (draft.startTime && draft.endTime && draft.endTime <= draft.startTime) {
-      setStatus('error');
-      setMessage('End time must be after start time.');
+      setError('root.submission', { message: 'End time must be after start time.' });
       return;
     }
 
-    setStatus('submitting');
-    setMessage(session ? 'Updating session...' : 'Adding session...');
     try {
       const fields = {
         ...(session ? { id: session.id } : { programId: draft.programId }),
@@ -82,11 +81,8 @@ export default function useSessionModal({
         endTime: draft.endTime,
       };
       await onSave(fields);
-      setMessage(session ? 'Session updated successfully.' : 'Session added successfully.');
-      setStatus('success');
     } catch (cause) {
-      setStatus('error');
-      setMessage(getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session'));
+      setError('root.submission', { message: getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session') });
     }
   });
 
@@ -96,10 +92,14 @@ export default function useSessionModal({
     register,
     setValue,
     selectProgram,
-    status,
-    message,
+    submitStatus,
+    statusMessages: {
+      submitting: session ? 'Updating session...' : 'Adding session...',
+      success: session ? 'Session updated successfully.' : 'Session added successfully.',
+      error,
+    },
     submit,
-    locked: status === 'submitting' || status === 'success',
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
   };
 }
 
