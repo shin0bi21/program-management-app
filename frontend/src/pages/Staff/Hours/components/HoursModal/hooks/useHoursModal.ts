@@ -2,13 +2,12 @@ import { useForm, type UseFormHandleSubmit, type UseFormRegister, type UseFormSe
 import { useQuery } from '@tanstack/react-query';
 import { getUser } from '../../../../../../auth/storage';
 
-import { useSubmitStatus, type SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
+import { getFormSubmitStatus, type SubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
 import type { Task } from '../../../../Tasks/types';
-import { getHoursSessions } from '../../../api/hours.api';
+import { getHoursSessions } from '../api/hoursModal.api';
 import type {
   AddHoursFormContext,
   HoursCategory,
@@ -47,7 +46,7 @@ interface HoursModalResult {
   sessionsLoading: boolean;
   sessionsError: string | undefined;
   submitStatus: SubmitStatus;
-  error: string;
+  error: string | undefined;
   selectStaff: (staffId: HoursDraft['staffId']) => void;
   selectSession: (sessionId: HoursDraft['sessionId']) => void;
   updateDate: (date: HoursDraft['date']) => void;
@@ -65,7 +64,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const task = target.mode === 'task' ? target.task : undefined;
   const context = target.mode === 'add' ? target.context : undefined;
   const type = task ? 'task' : item?.type ?? context?.type ?? 'regular';
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<HoursDraft>({
+  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<HoursDraft>({
     defaultValues: {
       type,
 
@@ -80,10 +79,10 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
       note: item?.note ?? '',
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
   const taskLocked = Boolean(task);
-  const submitLock = useSubmitLock();
 
   // Source-specific remote options.
   const taskQuery = useQuery({
@@ -97,7 +96,7 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
 
   const sessionQuery = useQuery({
     queryKey: ['hours-sessions', draft.staffId, draft.date],
-    queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, signal),
+    queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, { signal }),
     enabled: draft.type === 'session' && Boolean(draft.staffId) && Boolean(draft.date),
   });
   const sessionOptions = sessionQuery.data ?? [];
@@ -122,15 +121,14 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
   const submit = handleSubmit(async draft => {
     const validationError = getDraftError(draft);
     if (validationError) {
-      setError(validationError);
-      setSubmitStatus('error');
+      setError('root.submission', { message: validationError });
       return;
     }
 
     const shared = {
       staffId: draft.staffId,
       hours: Number(draft.hours),
-      note: draft.note,
+      note: draft.note.trim(),
     };
     let input: Partial<Hours>;
     if (draft.type === 'task') {
@@ -143,40 +141,30 @@ export default function useHoursModal(options: UseHoursModalOptions): HoursModal
     } else if (draft.type === 'session') {
       input = { ...shared, type: 'session', sessionId: draft.sessionId };
     } else {
-      if (!draft.category || draft.category === 'program_delivery') {
-        setError('Select a category.');
-        setSubmitStatus('error');
-        return;
-      }
       input = {
         ...shared,
         type: 'regular',
         date: draft.date,
         programId: draft.programId || null,
-        category: draft.category,
+        category: draft.category as Exclude<HoursCategory, 'program_delivery'>,
       };
     }
     if (item) {
       const changedFields = Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value);
       input = Object.fromEntries(changedFields);
     }
-    if (!submitLock.tryLock()) return;
 
-    setSubmitStatus('submitting');
-    setError('');
     try {
       if (!item || Object.keys(input).length) {
         await onSave(input, draft.type === 'task' && canCompleteTask && draft.completeTask);
       }
-      setSubmitStatus('success');
     } catch (cause) {
-      setError(getErrorMessage(
-        cause,
-        item ? 'Unable to update logged hours' : 'Unable to log hours',
-      ));
-      setSubmitStatus('error');
-    } finally {
-      submitLock.unlock();
+      setError('root.submission', {
+        message: getErrorMessage(
+          cause,
+          item ? 'Unable to update logged hours' : 'Unable to log hours',
+        ),
+      });
     }
   });
 
@@ -205,6 +193,9 @@ function getDraftError(draft: HoursDraft) {
   if (!draft.staffId) return 'Select a staff member.';
   if (draft.type === 'task' && !draft.taskId) return 'Select a task.';
   if (draft.type === 'session' && !draft.sessionId) return 'Select a session.';
+  if (draft.type === 'regular' && (!draft.category || draft.category === 'program_delivery')) {
+    return 'Select a category.';
+  }
 
   const hours = Number(draft.hours);
   if (!Number.isFinite(hours) || hours < 0.25 || hours > 24) {

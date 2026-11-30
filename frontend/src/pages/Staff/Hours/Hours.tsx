@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -17,7 +17,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { HOURS_TABLE_KEYS, type Hours, type HoursCalendarIndex } from './types';
+import { HOURS_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -28,7 +28,7 @@ const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
  * Composes page-owned Hours choices with independent body and dashboard queries.
  * @example <Hours /> // table/calendar rows with staff summaries
  */
-export default function HoursPage(): ReactElement {
+export default function Hours(): ReactElement {
   // Permissions.
   const { permissions } = useAuth();
   const currentUserId = getUser()?.id;
@@ -45,16 +45,6 @@ export default function HoursPage(): ReactElement {
   );
   const preferences = useHoursPreferences(referenceData, HOURS_TABLE_KEYS);
 
-  const calendarIndexRef = useRef<HoursCalendarIndex | null>(null);
-
-  const syncHoursView = useCallback((item: Hours) => {
-    calendarIndexRef.current?.upsert(item);
-  }, []);
-
-  const removeHoursFromViews = useCallback((itemId: Hours['id']) => {
-    calendarIndexRef.current?.remove(itemId);
-  }, []);
-
   // Selection and actions.
   const selection = useHoursSelection({
     staff: staffRows,
@@ -65,11 +55,9 @@ export default function HoursPage(): ReactElement {
     hoursQueryKey: HOURS_QUERY_KEY,
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
     taskQueryKey: TASK_QUERY_KEY,
-    onItemChanged: syncHoursView,
-    onItemRemoved: removeHoursFromViews,
   });
 
-  const table = useHoursTable({
+  const columns = useHoursTable({
     canWrite,
     staff: staff.data,
     actions,
@@ -79,7 +67,7 @@ export default function HoursPage(): ReactElement {
   const hoursTable = (
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
-      columns={table.columns}
+      columns={columns}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       controls={preferences.table}
@@ -94,7 +82,7 @@ export default function HoursPage(): ReactElement {
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
       canWrite={canWrite}
-      calendarIndexRef={calendarIndexRef}
+      calendarCacheRef={actions.calendarCacheRef}
       actions={actions}
       selection={selection}
     />
@@ -123,7 +111,7 @@ export default function HoursPage(): ReactElement {
       /> : undefined}
 
       search={{ label: 'Search hours', placeholder: 'Search hours' }}
-      columns={table.columns}
+      columns={columns}
       messages={[
         optionsError ? {
           message: 'Could not load hour options.',
@@ -156,8 +144,8 @@ export default function HoursPage(): ReactElement {
       staff={writableStaff}
       programs={programs.data ?? []}
       categories={hoursOptions.data?.categories ?? []}
-      onClose={actions.modal.close}
       onSave={actions.modal.save}
+      onClose={actions.modal.close}
       canCompleteTask={canCompleteTask}
     />
 

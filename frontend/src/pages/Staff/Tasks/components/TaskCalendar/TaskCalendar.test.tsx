@@ -1,13 +1,13 @@
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject, ReactElement } from 'react';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import { getTasksCalendarData } from './api/taskCalendar.api';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Task, TaskActions } from '../../types';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';
@@ -181,7 +181,7 @@ describe('TaskCalendar', () => {
   });
 
   it('limits date changes and reassignment by task lifecycle', () => {
-    const rendered = renderCalendar();
+    renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
     const openTaskWithHours = { ...task, state: 'open' as const, hoursLogged: 1 };
     const completed = { ...task, state: 'completed' as const, status: 'completed' as const, hoursLogged: 1 };
@@ -194,12 +194,6 @@ describe('TaskCalendar', () => {
       draggable: false,
       resizable: false,
     });
-    vi.mocked(rendered.actions.isTaskPending).mockReturnValue(true);
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
-      draggable: false,
-      resizable: true,
-    });
-    vi.mocked(rendered.actions.isTaskPending).mockReturnValue(false);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: staffMember,
@@ -232,7 +226,7 @@ describe('TaskCalendar', () => {
     });
   });
 
-  it('removes mutation callbacks in read-only mode and keeps failed ranges distinct from empty results', async () => {
+  it('removes mutation callbacks in read-only mode and forwards range load failures to TimelineCalendar', async () => {
     vi.mocked(getTasksCalendarData).mockRejectedValue(new Error('Task request failed'));
     renderCalendar({ canWrite: false });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
@@ -241,8 +235,9 @@ describe('TaskCalendar', () => {
     expect(calendarState.props?.onCellActivate).toBeUndefined();
 
     act(() => calendarState.props?.onInitialPeriods?.(periods));
-    expect(await screen.findByText('Task calendar unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    await waitFor(() => expect(calendarState.props?.error).toBe('Task request failed'));
+    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
+    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 
@@ -253,8 +248,7 @@ function renderCalendar({
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
-  const actions: Pick<TaskActions, 'isTaskPending' | 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
-    isTaskPending: vi.fn(() => false),
+  const actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
     add: vi.fn(),
     edit: vi.fn(),
     delete: vi.fn(),

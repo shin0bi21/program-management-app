@@ -2,10 +2,10 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
-import { setYouth, setYouthContacts } from '../../../youth.api';
+import { setYouth, setYouthContacts } from '../../../api/youth.api';
 import { useYouthModal } from './useYouthModal';
 
-vi.mock('../../../youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
+vi.mock('../../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
 vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
   useSchoolReferences: () => ({
     data: [],
@@ -52,7 +52,6 @@ describe('useYouthModal', () => {
       addresses: [{ address: '123 Main Street' }],
       contacts: [{ phoneNumber: '4165550100', type: 'parent' }],
     });
-    expect(result.current.submitStatus).toBe('success');
     expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ id: 'youth-1' }));
   });
 
@@ -68,7 +67,6 @@ describe('useYouthModal', () => {
       ...(youthData && { id: youthData.id }),
       dateOfBirth: null,
     }));
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('saves legacy contacts without validating or writing other profile fields', async () => {

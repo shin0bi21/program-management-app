@@ -13,11 +13,10 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import {
   getHoursCalendarData,
-} from '../../api/hours.api';
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
-import type { Hours, HoursFilters } from '../../types';
+} from './api/hoursCalendar.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
-import type { HoursCalendarIndex } from '../../types';
 
 const staffMember: StaffReference = {
   id: 'staff-1',
@@ -52,7 +51,7 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
   },
 }));
 
-vi.mock('../../api/hours.api', () => ({
+vi.mock('./api/hoursCalendar.api', () => ({
   getHoursCalendarData: vi.fn(),
 }));
 
@@ -105,7 +104,7 @@ function renderCalendar({
   onMove?: ReturnType<typeof vi.fn>;
 } = {}) {
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
-  const calendarIndexRef: MutableRefObject<HoursCalendarIndex | null> = { current: null };
+  const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
   const result = renderWithQueryClient(
       <HoursCalendar
         staff={staff}
@@ -113,19 +112,18 @@ function renderCalendar({
         dateRange={dateRange}
         canWrite={canWrite}
         actions={{
-          isItemPending: () => false,
           add: onAdd,
           edit: onEdit,
           delete: onDelete,
           move: onMove,
         }}
-        calendarIndexRef={calendarIndexRef}
+        calendarCacheRef={calendarCacheRef}
         selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
       />
   );
   return {
     ...result,
-    calendarIndexRef,
+    calendarCacheRef,
     onAdd,
     onEdit,
     onDelete,
@@ -149,16 +147,19 @@ describe('HoursCalendar', () => {
     calendarState.props = null;
   });
 
-  it('removes a moved or saved entry when its resolved cycle is outside the active selection', async () => {
-    const { calendarIndexRef } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
+  it('removes a moved or saved entry when its resolved cycle is outside the active selection and clears callbacks on unmount', async () => {
+    const { calendarCacheRef, unmount } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
     const item = buildItem({ cycleId: 'cycle-1', date: '2026-08-10' });
     act(() => {
-      calendarIndexRef.current!.upsert(item);
+      calendarCacheRef.current!.upsert(item);
     });
     await waitFor(() => expect(calendarState.props!.items).toEqual({ 'staff-1': [item] }));
 
-    act(() => calendarIndexRef.current!.upsert({ ...item, date: '2026-08-11', cycleId: 'cycle-2' }));
+    act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11', cycleId: 'cycle-2' }));
     expect(calendarState.props!.items?.[item.staffId] ?? []).toEqual([]);
+
+    unmount();
+    expect(calendarCacheRef.current).toBeNull();
   });
 
   it('filters staff and restricts dragging and cell actions by entry source', () => {
@@ -222,15 +223,6 @@ describe('HoursCalendar', () => {
     await waitFor(() => expect(calendarState.props?.items).toEqual({ 'staff-1': [item] }));
   });
 
-  it('clears the page-owned mutation callbacks when the calendar unmounts', () => {
-    const { calendarIndexRef, unmount } = renderCalendar();
-    expect(calendarIndexRef.current).not.toBeNull();
-
-    unmount();
-
-    expect(calendarIndexRef.current).toBeNull();
-  });
-
   it('translates a calendar drop into the page-owned move action', async () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
     const item = buildItem({ date: periods[1].key });
@@ -276,18 +268,14 @@ describe('HoursCalendar', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  it('shows a load error and retries the failed calendar range', async () => {
+  it('forwards calendar load failures and retry to TimelineCalendar with the Hours title', async () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
-    vi.mocked(getHoursCalendarData)
-      .mockRejectedValueOnce(new Error('offline'))
-      .mockResolvedValueOnce([]);
+    vi.mocked(getHoursCalendarData).mockRejectedValueOnce(new Error('offline'));
     renderCalendar();
 
     act(() => calendarState.props?.onInitialPeriods?.(periods));
-    expect(await screen.findByText('Hours calendar unavailable')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(await screen.findByLabelText('Staff hours calendar')).toBeInTheDocument();
-    expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
+    await waitFor(() => expect(calendarState.props?.error).toBe('offline'));
+    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
+    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });

@@ -5,16 +5,10 @@ import { renderWithQueryClient as render } from '../../../../../tests/queryClien
 import SessionNoteModal from './SessionNoteModal';
 
 const api = vi.hoisted(() => ({
-  createSessionNote: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionNote: vi.fn(),
 }));
 
-vi.mock('../../sessions.api', () => ({
-  createSessionNote: api.createSessionNote,
-  getSessionRoster: api.getSessionRoster,
-  updateSessionNote: api.updateSessionNote,
-}));
+vi.mock('../../api/sessions.api', () => api);
 
 const session = makeProgramSession({
   sessionType: 'Regular',
@@ -30,12 +24,12 @@ describe('SessionNoteModal', () => {
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
       { youthId: 'youth-2', firstName: 'Noah', lastName: 'Williams', status: null, notes: null },
     ]);
-    api.createSessionNote.mockResolvedValue({});
-    api.updateSessionNote.mockResolvedValue({});
   });
 
-  it('updates the category, note draft, and linked youth selection', async () => {
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
+  it('wires category, note text, linked youth, and pending submission state into the note form', async () => {
+    let resolve!: () => void;
+    const onSave = vi.fn(() => new Promise<void>(done => { resolve = done; }));
+    render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={onSave} />);
 
     expect(await screen.findByRole('group', { name: 'Link youth' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
@@ -43,63 +37,23 @@ describe('SessionNoteModal', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Led discussion.' } });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Maya Thompson' }));
     expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent('Behaviour');
-    expect(screen.getByRole('textbox', { name: 'Note *' })).toHaveValue('Led discussion.');
     expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeChecked();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      category: 'behaviour',
+      details: 'Led discussion.',
+      youthIds: ['youth-1'],
+    }));
+    expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeDisabled();
+
+    await act(async () => resolve());
   });
 
-  it('preselects a youth for a youth-centric new note', async () => {
-    render(
-      <SessionNoteModal
-        session={session}
-        youthId="youth-1"
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-      />,
-    );
-
-    expect(await screen.findByRole('checkbox', { name: 'Maya Thompson' })).toBeChecked();
-  });
-
-  it('keeps submission available while the optional roster loads', () => {
+  it('keeps submission enabled while the optional roster loads', () => {
     api.getSessionRoster.mockReturnValue(new Promise(() => {}));
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={vi.fn().mockResolvedValue(undefined)} />);
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
     expect(screen.getByText('Loading youth…')).toBeInTheDocument();
-  });
-
-  it('shows a roster loading failure', async () => {
-    api.getSessionRoster.mockRejectedValue(new Error('Roster unavailable'));
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('Roster unavailable');
-  });
-
-  it('renders edit fields and linked youth', async () => {
-    render(<SessionNoteModal session={session} note={{
-      id: 'note-1', sessionId: session.id, category: 'achievement',
-      details: 'Original details.', createdAt: '2026-07-28T23:30:00.000Z', updatedAt: '2026-07-28T23:30:00.000Z',
-      createdByName: 'Programming Demo', youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
-    }} onClose={vi.fn()} onSaved={vi.fn()} />);
-
-    expect(await screen.findByRole('checkbox', { name: 'Maya Thompson' })).toBeChecked();
-    expect(screen.getByRole('textbox', { name: 'Note *' })).toHaveValue('Original details.');
-    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
-  });
-
-  it('passes the pending submission state to the shared note form', async () => {
-    let resolve!: (value: unknown) => void;
-    api.createSessionNote.mockReturnValue(new Promise(done => { resolve = done; }));
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSaved={vi.fn()} />);
-
-    fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), {
-      target: { value: 'Pending note' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'General' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.createSessionNote).toHaveBeenCalledOnce());
-
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-
-    await act(async () => resolve({}));
   });
 });

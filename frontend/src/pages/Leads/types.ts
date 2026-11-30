@@ -1,8 +1,9 @@
+import type { ContactRelationship } from '../../common/types/contact';
+
 export type LeadStatus = 'new' | 'contacted' | 'eligible' | 'ineligible' | 'deferred' | 'closed' | 'signed_up';
 export type EditableLeadStatus = Exclude<LeadStatus, 'new' | 'signed_up'>;
 export type LeadOrigin = 'external' | 'internal';
 export type LeadSubmitterRole = 'youth' | 'parent' | 'guardian' | 'staff';
-export type LeadRelationship = 'parent' | 'sibling' | 'guardian';
 export type DiscoverySource = 'online' | 'friend_family' | 'school' | 'community_outreach' | 'other';
 
 export interface Lead {
@@ -18,7 +19,7 @@ export interface Lead {
   recommendedProgramId: string | null;
   recommendedProgram: string | null;
   contactPhoneNumber: string;
-  contactRelationship: LeadRelationship;
+  contactRelationship: ContactRelationship;
   discoverySource: DiscoverySource;
   notes: string | null;
   status: LeadStatus;

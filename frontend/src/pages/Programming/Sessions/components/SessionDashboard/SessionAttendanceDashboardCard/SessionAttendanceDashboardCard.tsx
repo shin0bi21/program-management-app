@@ -1,28 +1,33 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type { SessionRosterMember } from '../../../types';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 
-/**
- * Loads attendance for the selected session and supplies that roster to its Manage action.
- * @param props - Selected session, write access, loaded-roster callback, and page message reporter.
- * @example <SessionAttendanceDashboardCard session={session} canWrite onManage={openAttendance} />
- */
-export default function SessionAttendanceDashboardCard({
-  session, canWrite, onManage, onMessageChange,
-}: {
+interface SessionAttendanceDashboardCardProps {
+  queryKey: readonly unknown[];
   session: Session | null;
   canWrite: boolean;
   onManage: (session: Session, roster: SessionRosterMember[]) => void;
-  onMessageChange?: PageMessageChangeHandler;
-}) {
-  const query = useSessionRoster(session?.id);
+}
+
+/**
+ * Loads attendance for the selected session and supplies that roster to its Manage action.
+ * @param props - Query prefix, selected session, write access, and loaded-roster callback.
+ * @example <SessionAttendanceDashboardCard queryKey={['sessions']} session={session} canWrite onManage={openAttendance} />
+ */
+export default function SessionAttendanceDashboardCard({
+  queryKey,
+  session,
+  canWrite,
+  onManage,
+}: SessionAttendanceDashboardCardProps): ReactElement {
+  const query = useSessionRoster(session?.id, queryKey);
   const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(onMessageChange, query.error ? 'Could not load session attendance.' : null, retryAction);
+  usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, retryAction);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
   let content: ReactNode;
   if (session) {

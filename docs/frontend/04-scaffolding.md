@@ -30,7 +30,8 @@ contracts linked from the frontend overview for reporting inputs and lifecycle.
 - Page paths contain a PascalCase page name, optionally preceded by one PascalCase route family.
 - Component names use PascalCase with a domain prefix and the suffix shown above.
 - Owner paths are relative to the repository root.
-- Tables, calendars, and dashboard cards accept a root or route-family page's `components/` directory.
+- Tables and calendars accept a root or route-family page's `components/` directory.
+- Dashboard cards accept a root or route-family page's `components/` directory or a domain dashboard folder beneath it (`components/<Domain>Dashboard/`).
 - Modals also accept nested component owners, a route family's `common/components/`, `frontend/src/common/features`, or a feature's `components/` directory and its nested component owners.
 
 ## Scaffold a Page
@@ -43,20 +44,21 @@ contracts linked from the frontend overview for reporting inputs and lifecycle.
    ```
 
 2. Check the listed paths, then remove `--dry-run` to generate the files.
-3. Compose required page-wide reference lookups in `hooks/data/use<Domain>Data.ts`, including their loading and error states. Remove the outline if the page does not need shared references.
+3. Compose required page-wide reference lookups in `hooks/data/use<Domain>ReferenceData.ts`, using `ReferenceDataQuery<T>` per lookup so each lookup exposes its own loading, error, and retry state. Remove the outline if the page does not need shared references.
 4. Pass required reference context down to views and dashboard cards. Descendant data hooks own their ordinary query results and consume supplied references instead of repeating page reference queries.
 5. Add table, calendar, dashboard, or modal presets only as needed.
 6. Connect generated components to their parent and register the route; presets do neither.
 
-The route calls the page data hook and configures `PageContainer`'s header,
-messages, optional dashboard, and table or calendar. Pass cards directly to the
-dashboard slot and keep page-wide controls, selection, and coordination in the
-route or its hooks. Follow the [page data flow](02-state-and-data.md#page-data-flow)
-and [page controls](03-preferences.md#expose-page-controls) contracts when completing it.
+The route calls `use<Domain>ReferenceData` and page control/selection/action hooks,
+and configures `PageContainer`'s header, messages, optional dashboard, and table or
+calendar. Pass cards directly to the dashboard slot and keep page-wide controls,
+selection, and coordination in the route or its hooks. Follow the
+[page data flow](02-state-and-data.md#page-data-flow) and
+[page controls](03-preferences.md#expose-page-controls) contracts when completing it.
 
 Every preset refuses to overwrite existing files. If a destination exists, choose a new name or edit the existing owner.
 
-Preview a card with `npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components ScheduleDashboardCard --dry-run`. Remove `--dry-run` to create the card and its test outline.
+Preview a card with `npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components ScheduleDashboardCard --dry-run` (or under `components/ScheduleDashboard` when sibling cards share a dashboard folder). Remove `--dry-run` to create the card and its test outline.
 
 ### Add a Calendar
 
@@ -67,15 +69,15 @@ npm run scaffold:frontend -- page Youth/Placements --dry-run
 npm run scaffold:frontend -- calendar frontend/src/pages/Youth/Placements/components PlacementCalendar --dry-run
 ```
 
-Expected structure:
+Expected structure (rename plural generated hook/type names to the singular domain prefix, e.g. `usePlacementReferenceData` and `PlacementReferences`, when the page name is plural):
 
 ```text
 pages/Youth/Placements/
   Placements.tsx
   Placements.test.tsx
   hooks/data/
-    usePlacementsData.ts
-    usePlacementsData.test.ts
+    usePlacementsReferenceData.ts
+    usePlacementsReferenceData.test.ts
   components/PlacementCalendar/
     PlacementCalendar.tsx
     PlacementCalendar.test.tsx
@@ -83,9 +85,9 @@ pages/Youth/Placements/
 
 ## Complete Generated Outlines
 
-1. Replace applicable prompts with domain APIs, permission rules, and record types; remove unused phases. Page preference/control hooks expose typed `appliedFilters`, including saved search when present, for direct consumption by views. Follow the [page controls contract](03-preferences.md#expose-page-controls); keep derived calendar bounds in that owner and request restoration gated by `ready`.
-2. Implement table requests in the component's `hooks/use<Domain>TableData` hook using the supplied page context. Keep the calendar range adapter and buffer with its component, extracting a private data hook when needed. Keep complete API rows in table query results and calendar buffers. Use existing cursor-list helpers for saved/deleted rows and show the shared out-of-order message with Refresh when edits leave loaded rows out of order. Invalidate membership and related queries when their data needs reloading.
-3. Pass selected IDs to dashboard cards for their focused summary or child queries. Resolve dashboard-only defaults and action policy in the dashboard owner, independently of collection filters; keep selection shared with tables, calendars, or forms at their common owner. Supply already loaded display fields as props when needed. Add a private `use<Domain>DashboardData` only when sibling cards share a query; private card queries stay with their card.
+1. Replace applicable prompts with domain APIs, permission rules, and record types; remove unused phases. Page preference/control hooks expose typed `appliedFilters`, including saved search when present, for direct consumption by views. Follow the [page controls contract](03-preferences.md#expose-page-controls); keep derived calendar bounds (`dateRange` / `hasCycleBounds`) in that owner and request restoration gated by `controls.ready`.
+2. Implement table requests in `components/<Domain>Table/hooks/use<Domain>TableData.ts` and column definitions in `hooks/use<Domain>Table.tsx` using the supplied page context and `queryKey`. Keep the calendar range adapter and buffer with its component (`hooks/use<Domain>CalendarData.ts`). Keep complete API rows in table query results and calendar buffers. Own cursor-list cache updates and invalidation in `use<Domain>Actions`; report table errors and out-of-order notices (`tableRefreshMessage`) from the table component via `usePageMessageReporter`.
+3. Pass the selected record/ID and page `queryKey` to dashboard cards for their focused summary or child queries (`hooks/use<Card>Data.ts` + `api/<card>.api.ts`). Resolve dashboard-only defaults and action policy in the card, independently of collection filters; keep selection shared with tables, calendars, or forms at their common owner. Share a dashboard workflow/data hook only when sibling cards share a request or CRUD lifecycle.
 4. Add optional presentation hooks, row/action components, and browser stories only when needed, following [Ownership](01-ownership.md).
 5. Keep generated `it.todo` outlines only for behavior the feature owns, following [Test Ownership](../workflows/delivery/testing.md#test-ownership).
 6. Document completed functions using the [design recipe](../coding-standards/documentation.md).

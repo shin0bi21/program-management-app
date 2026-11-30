@@ -10,13 +10,13 @@ import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
 
 /**
  * Plans a dashboard card using the shared shell and a colocated test outline.
- * @param ownerPath - A root or route-family page's components directory.
+ * @param ownerPath - A page's components directory or a PascalCase dashboard directory beneath it.
  * @param name - A PascalCase name with a domain prefix before DashboardCard.
  * @returns Component and test source keyed by destination paths.
  * @example dashboardCardPlan(context, 'frontend/src/pages/Staff/Schedules/components', 'ScheduleDashboardCard') // plans the card and test
  */
 export function dashboardCardPlan(context: ScaffoldContext, ownerPath: string, name: string): ScaffoldPlan {
-  const owner = context.pageComponentsOwner(ownerPath, 'Dashboard card');
+  const owner = context.dashboardOwner(ownerPath);
   const directory = context.componentOwner(owner, name, 'DashboardCard', 'Dashboard card');
   const shellImport = context.relativeImport(directory, join(context.frontendRoot, 'common/components/DashboardCard/DashboardCard'));
   const componentPath = join(directory, `${name}.tsx`);
@@ -31,8 +31,9 @@ export function dashboardCardPlan(context: ScaffoldContext, ownerPath: string, n
      * @example <${name} />
      */
     export default function ${name}(): ReactElement {
-      // TODO: Add the inputs, content, and actions this card needs.
-      // Add a private query hook only if the card needs its own data.
+      // TODO: Accept page-owned queryKey and selected record/ID props as needed.
+      // Add colocated api/ and hooks/use<Card>Data.ts only if this card fetches its own data.
+      // Render UnavailableState (compact) for card errors/empty states and report errors via usePageMessageReporter(undefined, error, retryAction).
       return <DashboardCard title="TODO: Card title">TODO: Card content</DashboardCard>;
     }
   `);

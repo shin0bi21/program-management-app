@@ -1,6 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import type { Task, TasksFilters } from '../../../types';
+import type { Task, TaskFilters } from '../../../types';
 import { applyTaskFilters } from '../../../api/tasks.api';
 
 /**
@@ -11,7 +11,7 @@ import { applyTaskFilters } from '../../../api/tasks.api';
  * @example getTasksTableData(filters, { signal }, { key: 'dueDate', direction: 'asc' })
  */
 export function getTasksTableData(
-  filters: TasksFilters,
+  filters: TaskFilters,
   opts: RequestOptions | undefined,
   pagination: CursorRequest,
 ): Promise<CursorPage<Task>> {

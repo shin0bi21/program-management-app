@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SessionRosterMember } from '../../types';
@@ -10,13 +11,18 @@ interface SessionAttendanceRosterProps {
   onStatusChange: (youthId: string, status: AttendanceStatus | '') => void;
 }
 
+/**
+ * Displays enrolled session roster members with per-youth attendance status selectors.
+ * @param props - Loading state, roster rows, draft status map, and change handler.
+ * @example <SessionAttendanceRoster loading={false} roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ */
 export default function SessionAttendanceRoster({
   loading,
   roster,
   selections,
   disabled,
   onStatusChange,
-}: SessionAttendanceRosterProps) {
+}: SessionAttendanceRosterProps): ReactElement {
   if (loading) {
     return <p className="page-empty">Loading roster…</p>;
   }

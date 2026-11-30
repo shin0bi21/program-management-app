@@ -26,7 +26,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 - Map reference rows to `{ id, label }` once when supplying option controls, using
   Program/Cycle `title` or Staff/School `name`. Keep domain fields in reference
   data. Persist selections as IDs, then look up records when other fields are needed.
-- Compose shared lookups and feature-owned choices, such as Task statuses, in page data hooks.
+- Compose shared lookups and feature-owned choices, such as Task statuses, in page reference-data hooks (`use<Domain>ReferenceData`).
 - Keep full workflow records with their feature instead of expanding shared label projections.
 - Follow the [reference-data contract](../backend/reference-data.md) for permissions, cache scope, reconciliation, and failures.
 
@@ -56,6 +56,8 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### API Adapters
 
 - Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
+- Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
+- Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
 - Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).
 - Detach a departing caller from shared re-login without cancelling authentication for other callers.
@@ -65,7 +67,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 1. Use a list-only query-key prefix; keep lookups, direct records, calendars, and aggregates on sibling keys.
 2. Fetch through [useInfiniteListQuery](../../frontend/src/query/hooks/useInfiniteListQuery.ts) with the backend owning the page size. Keep only observed lists: discard unused lists immediately and show loading instead of previous rows when filters or sorting change.
 3. Let the server filter and sort before pagination.
-4. Supply the active server-compatible `ordering`, preserving missing values as
+4. Supply the active server-compatible `ordering` (with a pure `get<Domain>SortValue` helper in `use<Domain>TableData.ts`), preserving missing values as
    `null`. Shared list ordering keeps nulls last in both directions, matching the
    backend pagination contract; display placeholders do not become sort values.
 5. Replace saved rows in place with the existing cursor-list cache helpers. When an edit changes their sort order, display `refreshNotice` through [tableRefreshMessage](../../frontend/src/common/components/Table/tableRefreshMessage.ts): “This table’s data is out of order.” with the **Refresh** action. Keep the loaded positions until the user refreshes; do not automatically reorder or refetch solely to correct sort order.
@@ -75,42 +77,63 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 1. Load filtered ranges through [useDataBuffer](../../frontend/src/common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer.ts), which owns reads, retries, and cancellation.
 2. Keep range membership and calendar layout separate from the complete backend record.
 3. Forward its signal through the API adapter; do not duplicate ranges in an imperative query cache.
-4. Key the calendar by applied filters so changes start a fresh buffer.
+4. Key the calendar by applied filters and derived date bounds (`[appliedFilters, dateRange]`) so filter or cycle changes start a fresh buffer.
 5. Keep browser-local scroll position separate through `positionStorageKey`.
 
 ### Page Data Flow
 
-- **Reference data (`hooks/data/use<Domain>Data.ts`):**
+- **Query keys (`<Page>.tsx`):**
+  - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboard cards so reads and invalidations share one source of truth.
+- **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
   - Call once in the route; pass directly to preferences.
   - Reuse `ReferenceDataQuery<T>` per lookup.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own mutations, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
+  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
   - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
-  - Wire `actions.modal` and `actions.confirmation` in the route so the page stays layout composition.
+  - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
   - Return `<Domain>Preferences` and `<Domain>Selection`.
   - Pass `controls={preferences.table}` and `selection={selection}` directly to views; narrow with `Pick` instead of re-declaring flat props.
-- **View behavior:** Keep each view's query, calendar buffer, lookup maps, and defaults inside that view.
+  - Gate cycle-bounded views with `hasCycleBounds` so requests never fall back to an unbounded query.
+- **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
+  - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
+- **View & modal behavior:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view. Form modals own draft state, validation, read-only option lookups, and submission status (disabling inputs and submit while saving or succeeding), then invoke `await onSave(input)` on their opening owner.
 
 ```text
 <Page>/
+  <Page>.tsx
   types.ts
+  api/<page>.api.ts
   hooks/
     actions/use<Domain>Actions.ts
-    data/use<Domain>Data.ts
+    data/use<Domain>ReferenceData.ts
     preferences/use<Domain>Preferences.ts
     selection/use<Domain>Selection.ts
   components/
-    <Domain>Table/hooks/use<Domain>TableData.ts
-    <Domain>Calendar/hooks/use<Domain>CalendarData.ts
-    <DashboardCard>/hooks/use<Card>Data.ts
+    <Domain>Table/
+      api/<domain>Table.api.ts
+      hooks/use<Domain>Table.tsx
+      hooks/use<Domain>TableData.ts
+    <Domain>Calendar/
+      api/<domain>Calendar.api.ts
+      hooks/use<Domain>CalendarData.ts
+    <Domain>Modal/
+      <Domain>Modal.tsx
+      <Domain>Modal.test.tsx
+      hooks/use<Domain>Modal.ts
+      hooks/use<Domain>Modal.test.ts
+      api/<domain>Modal.api.ts (when the modal owns a lookup)
+    <Domain>Dashboard/<Card>/ (or <DashboardCard>/)
+      api/<card>.api.ts
+      hooks/use<Card>Data.ts
 ```
 
 Create only the hooks the page needs. Table and calendar data hooks belong to
 their components. Compose independent cards directly in `PageContainer`'s
-`dashboard` slot. Add a domain dashboard owner only for shared queries or card
+`dashboard` slot. Add a domain dashboard directory (`components/<Domain>Dashboard/`)
+or shared hook only when sibling cards share workflow state, queries, or
 coordination; private queries stay with each card. `PageContainer` supplies the
 summary region's DOM structure and layout. Do not add a dashboard wrapper merely
 to group independent cards, forward props, resolve dates, or gate card actions.
@@ -123,23 +146,25 @@ fallbacks inside the dashboard or card.
 The selected-record dashboard query flows through these owners:
 
 ```text
-Page selected ID
-  → Dashboard or card
-  → use<Domain>DashboardData(selectedId) or use<Card>Data(selectedId)
-  → Query keyed by selectedId
-  → Feature API request for selectedId
+Page selected record / ID + queryKey
+  → Dashboard card (components/<DashboardCard>/ or components/<Domain>Dashboard/<Card>/)
+  → Card data hook (use<Card>Data(selectedId, queryKey))
+  → Query keyed by [...queryKey, ..., selectedId]
+  → Card API request for selectedId
 ```
 
-The data hook receives the selected ID, includes it in its query key, and passes
-that same ID and the query's AbortSignal to the API adapter. Enable the query
-only when its required ID is present. Each card handles its own selection and
-query states; independent summary cards can query their supplied page context.
+The card data hook receives the selected ID and page `queryKey`, includes both
+in its query key, and passes the selected ID and query `AbortSignal` to its
+colocated API adapter. Enable the query only when its required ID is present.
+Each card handles its own selection, error/empty (`UnavailableState compact`),
+and page-message reporting; sibling cards share a dashboard hook only when they
+share a request or CRUD workflow.
 
 - **Table:** Own the paginated query, complete returned rows, loading/retry state, and ordering.
 - **Calendar:** Own range requests and the buffer of complete returned rows.
 - **Dashboard:** Receive selected IDs and required page context. Query its own summaries or children; use supplied fields that are already available. Sibling cards sharing a request use one dashboard data hook; independent requests stay with their cards.
 - **Selection and forms:** Retain the selected ID and any clicked row needed as temporary UI context. Initialize a form from supplied data for editing or empty defaults for adding. Keep its draft for the mounted form's lifetime.
-- **Mutations:** Reconcile saved records with their owning queries and invalidate affected reference or summary queries. Cursor tables retain edited row positions and use the shared out-of-order notice; reload membership when filters or creation require it. Update the mounted calendar buffer or selected context when the workflow already requires it. Keep existing submission locks; do not add custom read revision or record-store synchronization machinery.
+- **Mutations:** Reconcile saved records with their owning queries and invalidate affected reference or summary queries. Cursor tables retain edited row positions and use the shared out-of-order notice; reload membership when filters or creation require it. Update the mounted calendar buffer or selected context when the workflow already requires it. Do not add custom submission locks, read revision, or record-store synchronization machinery.
 
 Separate queries may cache overlapping records. Use TanStack Query's ordinary
 query results and targeted invalidation to refresh their server data.
@@ -147,6 +172,7 @@ query results and targeted invalidation to refresh their server data.
 ## Handle Request Failures
 
 - Follow the [error-handling policy](../backend/errors.md#error-semantics-and-user-messages) for contextual messages and recovery using typed HTTP status and validation details.
+- Descendant views and dashboard cards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
 - Keep rejected requests distinct from successful empty results.
 - For a missing selected record, use `This <record name> is no longer available.`
 - For an existing record with no children, show its normal empty state.
@@ -169,7 +195,7 @@ query results and targeted invalidation to refresh their server data.
 ## Reconcile Mutations
 
 1. Use one complete backend record shape across reads and mutations; do not rebuild it from form values or create separate table/calendar records.
-2. Forward cancellation signals through reads and keep existing mutation submission locks.
+2. Forward cancellation signals through reads and disable form inputs/actions via submission status while saving.
 3. For loaded cursor tables, use [the existing cache helpers](../../frontend/src/query/infiniteListCache.ts) to replace saved rows or remove confirmed deletions. When edits leave loaded rows out of order, retain their positions and show the shared out-of-order message with **Refresh**; confirmed deletion does not require backfilling the page.
 4. Invalidate a table prefix when creation or changed filter membership requires a server read. Invalidate affected reference, dashboard, and related feature queries separately; do not invalidate solely to correct retained sort order.
 5. Reconcile an existing calendar buffer or selected UI context with the authoritative saved row where needed; keep editable drafts independent of background refetches.

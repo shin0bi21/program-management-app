@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLeadNote } from '../../../leads.api';
+import { createLeadNote } from '../../../api/leads.api';
 import type { Lead, LeadNote } from '../../../types';
 import useLeadNoteModal from './useLeadNoteModal';
 
-vi.mock('../../../leads.api', () => ({ createLeadNote: vi.fn() }));
+vi.mock('../../../api/leads.api', () => ({ createLeadNote: vi.fn() }));
 
 const lead = {
   id: 'lead-1',
@@ -29,7 +29,7 @@ describe('useLeadNoteModal', () => {
     vi.mocked(createLeadNote).mockResolvedValue(note);
   });
 
-  it('creates a normalized note and reports success', async () => {
+  it('creates a normalized note', async () => {
     const onSaved = vi.fn();
     const { result } = renderHook(() => useLeadNoteModal({
       lead,
@@ -41,8 +41,6 @@ describe('useLeadNoteModal', () => {
 
     expect(createLeadNote).toHaveBeenCalledWith(lead.id, note.details);
     expect(onSaved).toHaveBeenCalledWith(note);
-    expect(result.current.submitStatus).toBe('success');
-    expect(result.current.statusMessage).toBe('Follow-up note added.');
   });
 
   it('rejects a whitespace-only direct submission', async () => {
@@ -56,7 +54,7 @@ describe('useLeadNoteModal', () => {
 
     expect(createLeadNote).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Enter a follow-up note.');
+    expect(result.current.statusMessages.error).toBe('Enter a follow-up note.');
   });
 
   it('preserves the draft when equivalent target objects are recreated', async () => {
@@ -90,7 +88,7 @@ describe('useLeadNoteModal', () => {
 
     await act(() => result.current.submit());
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Could not save note');
+    expect(result.current.statusMessages.error).toBe('Could not save note');
     expect(onSaved).not.toHaveBeenCalled();
 
     await act(() => result.current.submit());

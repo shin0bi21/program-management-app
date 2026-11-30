@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { StaffReference } from '../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Task } from '../../types';
 
 interface UseTaskSelectionOptions {
   staff: StaffReference[];
+  staffReady?: boolean;
 }
 
 export interface TaskSelection {
@@ -25,6 +26,7 @@ export interface TaskSelection {
  */
 export default function useTaskSelection({
   staff,
+  staffReady = true,
 }: UseTaskSelectionOptions): TaskSelection {
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -37,6 +39,7 @@ export default function useTaskSelection({
 
   // Preserve a valid selection, then prefer a writable staff member before a readable fallback.
   useEffect(() => {
+    if (!staffReady) return;
     if (selectedStaffId && staff.some(staffMember => staffMember.id === selectedStaffId)) {
       if (staffId !== selectedStaffId) setStaffId(selectedStaffId);
       return;
@@ -48,7 +51,7 @@ export default function useTaskSelection({
 
     setStaffId(fallbackStaffId);
     setSelectedTask(current => current?.staffId === fallbackStaffId ? current : null);
-  }, [staffId, staff, selectedStaffId]);
+  }, [staffId, staff, staffReady, selectedStaffId]);
 
   // Selection transitions.
   const selectTask = useCallback((task: Task) => {

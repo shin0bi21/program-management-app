@@ -1,9 +1,5 @@
-import { useCallback, useEffect, useMemo, type MutableRefObject } from 'react';
+import { useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import { useDataBuffer } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type {
   BuildItemContext,
   ItemCapabilityContext,
@@ -11,115 +7,51 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../Programs/types';
-import { intersectDateRanges } from '../../../../../common/utils/dateRange';
-import { getSessions } from '../../sessions.api';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
-import type { SessionCalendarCache, SessionListFilters } from '../../types';
+import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
+import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
+import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
 
 const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
-  filters: SessionListFilters;
+  filters: SessionFilters;
+  dateRange?: DateRange;
   programs: Program[];
-  selectedProgramId?: string | null;
-  selectedSessionId: string;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache>;
-  pendingSessionIds?: string[];
-
-  onProgramSelect?: (program: Program, source?: 'row' | 'item') => void;
-  onSessionSelect: (session: Session) => void;
-  onSelectedSessionLoaded?: (session: Session) => void;
-  onSessionMove?: (session: Session, date: string) => Promise<Session | null>;
-  onAddSession?: (program: Program, date: string) => void;
-  onSessionEdit?: (session: Session) => void;
-  onSessionDelete?: (session: Session) => void;
-  onMessageChange?: PageMessageChangeHandler;
+  canWrite: boolean;
+  actions: Pick<SessionActions, 'add' | 'edit' | 'delete' | 'move'>;
+  selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
+  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
 
 /**
  * Displays complete sessions through a date-range buffer.
- * @example <SessionCalendar filters={filters} {...viewProps} />
+ * @example <SessionCalendar filters={filters} dateRange={dateRange} {...viewProps} />
  */
 export default function SessionCalendar({
   filters,
+  dateRange,
   programs,
-  selectedProgramId,
-  selectedSessionId,
+  canWrite,
+  actions,
+  selection,
   calendarCacheRef,
-  pendingSessionIds = [],
+}: SessionCalendarProps): ReactElement {
+  const { programIds } = filters;
+  const { add, edit, delete: remove, move } = actions;
+  const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
-  onProgramSelect,
-  onSelectedSessionLoaded,
-  onSessionSelect,
-  onSessionMove,
-  onAddSession,
-  onSessionEdit,
-  onSessionDelete,
-  onMessageChange,
-}: SessionCalendarProps) {
-  const { cycleIds, programIds, dateRange } = filters;
-
-  const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
-    const dates = intersectDateRanges({ start: start.key, end: end.key }, filters.dateRange);
-    if (!dates) return {};
-
-    const requestFilters = { ...filters, ...dates };
-    const sessions = await getSessions(requestFilters, { signal });
-
-    signal.throwIfAborted();
-    const data: Record<string, Record<string, Session[]>> = {};
-    for (const session of sessions) {
-      data[session.programId] ??= {};
-      data[session.programId][start.key] ??= [];
-      data[session.programId][start.key].push(session);
-    }
-
-    return data;
-  }, [filters]);
-
-  const calendar = useDataBuffer({
-    load: loadRange,
-    getItemId: getSessionId,
-    getItemRange: getSessionRange,
-    errorMessage: 'Unable to load sessions calendar data',
-  });
+  const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef);
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
-    if (loadedSelection) onSelectedSessionLoaded?.(loadedSelection);
-  }, [loadedSelection, onSelectedSessionLoaded]);
-
-  const { upsertItem, removeItem } = calendar;
-
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageMessageReporter(onMessageChange, calendar.error, retryAction);
-
-  useEffect(() => {
-    calendarCacheRef.current = {
-      upsert: session => {
-        const outsideSelectedCycles = cycleIds?.length && !cycleIds.includes(session.cycleId);
-
-        if (outsideSelectedCycles) {
-          removeItem(session.id);
-          return;
-        }
-
-        upsertItem(session.programId, session.date, session);
-      },
-      remove: removeItem,
-    };
-
-    return () => {
-      calendarCacheRef.current = {
-        upsert: () => undefined,
-        remove: () => undefined,
-      };
-    };
-  }, [calendarCacheRef, cycleIds, removeItem, upsertItem]);
+    if (loadedSelection) syncSelectedSession(loadedSelection);
+  }, [loadedSelection, syncSelectedSession]);
 
   const visiblePrograms = useMemo(() => {
-    if (!programIds?.length) return programs;
+    if (!programIds.length) return programs;
 
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
@@ -129,28 +61,25 @@ export default function SessionCalendar({
    * @example buildItem(context) // session item for its program row
    */
   function buildItem({ data: session, calendar: itemCalendar }: BuildItemContext<Program, Session>) {
-    const isPending = pendingSessionIds.includes(session.id);
-
     return (
       <SessionItem
         calendar={itemCalendar}
         session={session}
         selected={session.id === selectedSessionId}
-        onEdit={onSessionEdit && !isPending ? () => onSessionEdit(session) : undefined}
-        onDelete={onSessionDelete && !isPending ? () => onSessionDelete(session) : undefined}
+        onEdit={canWrite ? () => edit(session) : undefined}
+        onDelete={canWrite ? () => remove(session) : undefined}
       />
     );
   }
 
   /**
-   * Allows dragging upcoming, active sessions when no mutation is pending.
+   * Allows dragging upcoming, active sessions.
    * @example getItemCapabilities(context) // draggable flag and resizing disabled
    */
   function getItemCapabilities({ data: session }: ItemCapabilityContext<Program, Session>) {
-    const draggable = Boolean(onSessionMove)
+    const draggable = canWrite
       && !session.cancelledAt
-      && session.movable
-      && !pendingSessionIds.includes(session.id);
+      && session.movable;
 
     return { draggable, resizable: false };
   }
@@ -160,11 +89,7 @@ export default function SessionCalendar({
    * @example moveSession(context) // saves the new start day
    */
   async function moveSession({ item: session, nextRange }: ItemMoveContext<Program, Session>) {
-    await onSessionMove?.(session, nextRange.start);
-  }
-
-  if (calendar.error) {
-    return <UnavailableState title="Sessions calendar unavailable" onRetry={calendar.retry} />;
+    await move(session, nextRange.start);
   }
 
   return (
@@ -176,13 +101,16 @@ export default function SessionCalendar({
         onPeriodsBuilt={calendar.onPeriodsBuilt}
         onInitialPeriods={calendar.initialize}
         onPeriodsReset={calendar.reset}
+        error={calendar.error}
+        errorTitle="Sessions calendar unavailable"
+        onRetry={calendar.retry}
 
         rows={visiblePrograms}
         rowHeader="Program"
         getRowId={getProgramId}
         renderRow={renderProgramRow}
         selectedRowId={selectedProgramId}
-        onRowSelect={onProgramSelect}
+        onRowSelect={selectProgram}
 
         items={calendar.items}
         getItemId={getSessionId}
@@ -190,30 +118,20 @@ export default function SessionCalendar({
         buildItem={buildItem}
 
         getItemCapabilities={getItemCapabilities}
-        onItemActivate={({ data: session }) => onSessionSelect(session)}
-        onItemMove={onSessionMove ? moveSession : undefined}
+        onItemActivate={({ data: session }) => selectSession(session)}
+        onItemMove={canWrite ? moveSession : undefined}
         canItemMove={canMoveWithinProgram}
 
-        onCellActivate={onAddSession ? ({ row, period }) => onAddSession(row, period.key) : undefined}
+        onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
       />
     </div>
   );
 }
 
-/** Returns a session's stable calendar key. @example getSessionId(session) // session.id */
-const getSessionId = (session: { id: string }) => session.id;
-
-/**
- * Places a single-day session directly on its saved business date.
- * @param session - Canonical session with a validated date.
- * @example getSessionRange(session) // { start: session.date, end: session.date }
- */
-function getSessionRange(session: Session) {
-  return { start: session.date, end: session.date };
-}
-
 /** Returns a program's stable resource key. @example getProgramId(program) // program.id */
-const getProgramId = (program: Program) => program.id;
+function getProgramId(program: Program) {
+  return program.id;
+}
 
 /**
  * Displays the program name in a calendar resource header.

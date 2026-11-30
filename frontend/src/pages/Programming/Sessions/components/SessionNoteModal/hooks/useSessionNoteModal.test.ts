@@ -3,18 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import {
-  createSessionNote,
-  getSessionRoster,
-  updateSessionNote,
-} from '../../../sessions.api';
+import { getSessionRoster } from '../../../api/sessions.api';
 import type { SessionNote } from '../../../types';
 import useSessionNoteModal from './useSessionNoteModal';
 
-vi.mock('../../../sessions.api', () => ({
-  createSessionNote: vi.fn(),
+vi.mock('../../../api/sessions.api', () => ({
   getSessionRoster: vi.fn(),
-  updateSessionNote: vi.fn(),
 }));
 
 const session = makeProgramSession();
@@ -41,17 +35,15 @@ describe('useSessionNoteModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSessionRoster).mockResolvedValue([]);
-    vi.mocked(createSessionNote).mockResolvedValue(note);
-    vi.mocked(updateSessionNote).mockResolvedValue(note);
   });
 
   it('initializes an edit target and submits its normalized update command', async () => {
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       note,
       youthId: 'other-youth',
-      onSaved,
+      onSave,
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toEqual({
@@ -64,87 +56,67 @@ describe('useSessionNoteModal', () => {
     });
     await act(async () => result.current.submit());
 
-    expect(updateSessionNote).toHaveBeenCalledWith(session.id, note.id, {
+    expect(onSave).toHaveBeenCalledWith({
       category: 'achievement',
       details: 'Updated details.',
       youthIds: ['youth-1'],
     });
-    expect(onSaved).toHaveBeenCalledOnce();
-    expect(result.current.submitStatus).toBe('success');
   });
 
-  it('loads optional roster links and reports success after create refresh succeeds', async () => {
+  it('loads optional roster links and saves the selected youth', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       youthId: 'youth-1',
-      onSaved,
+      onSave,
     }), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.roster).toHaveLength(1));
     act(() => { result.current.setValue('details', 'Attendance follow-up'); result.current.updateCategory('general'); });
     await act(async () => result.current.submit());
 
-    expect(createSessionNote).toHaveBeenCalledWith(session.id, {
+    expect(onSave).toHaveBeenCalledWith({
       category: 'general',
       details: 'Attendance follow-up',
       youthIds: ['youth-1'],
     });
-    expect(onSaved).toHaveBeenCalledOnce();
-    expect(result.current.submitStatus).toBe('success');
   });
 
-  it('rejects a blank note before calling the API', async () => {
+  it('rejects a blank note before calling onSave', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      onSaved: vi.fn(),
+      onSave,
     }), { wrapper: wrapper() });
 
     await act(async () => result.current.submit());
 
-    expect(createSessionNote).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Enter a note.');
-  });
-
-  it('does not make a saved note retryable when refresh fails', async () => {
-    const { result } = renderHook(() => useSessionNoteModal({
-      session,
-      onSaved: vi.fn().mockRejectedValue(new Error('Refresh failed')),
-    }), { wrapper: wrapper() });
-    act(() => { result.current.setValue('details', 'Saved note'); result.current.updateCategory('general'); });
-
-    await act(async () => result.current.submit());
-
-    expect(createSessionNote).toHaveBeenCalledOnce();
-    expect(result.current.submitStatus).toBe('success');
-    expect(result.current.statusMessage).toContain('Reload to see it');
+    expect(result.current.statusMessages.error).toBe('Enter a note.');
   });
 
   it('reports a save failure and allows a retry', async () => {
-    vi.mocked(createSessionNote).mockRejectedValueOnce(new Error('Save failed'));
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn()
+      .mockRejectedValueOnce(new Error('Save failed'))
+      .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      onSaved,
+      onSave,
     }), { wrapper: wrapper() });
     act(() => { result.current.setValue('details', 'Retry this note'); result.current.updateCategory('general'); });
 
     await act(async () => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Save failed');
-    expect(onSaved).not.toHaveBeenCalled();
+    expect(result.current.statusMessages.error).toBe('Save failed');
 
-    vi.mocked(createSessionNote).mockResolvedValue(note);
     await act(async () => result.current.submit());
 
-    expect(createSessionNote).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledOnce();
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.submitStatus).toBe('success');
   });
-
 });

@@ -8,29 +8,25 @@ import TaskActionsMenu from '../TaskActionsMenu';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'>;
-}
-
-interface TaskTableResult {
-  columns: TableColumnDef<Task>[];
+  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
 }
 
 /**
  * Supplies task columns and permitted row actions for the table.
  * @param options - Write capability and page-coordinated task commands.
- * @example useTaskTable({ canWrite, actions }).columns
+ * @example useTaskTable({ canWrite, actions })
  */
 export default function useTaskTable({
   canWrite,
   actions,
-}: UseTaskTableOptions): TaskTableResult {
-  const { isTaskPending, setState, edit, delete: deleteTask } = actions;
+}: UseTaskTableOptions): TableColumnDef<Task>[] {
+  const { setState, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
-    () => ({ isTaskPending, setState, edit, delete: deleteTask }),
-    [deleteTask, edit, isTaskPending, setState],
+    () => ({ setState, edit, delete: deleteTask }),
+    [deleteTask, edit, setState],
   );
 
-  const columns = useMemo<TableColumnDef<Task>[]>(() => [
+  return useMemo<TableColumnDef<Task>[]>(() => [
     {
       id: 'firstName',
       header: 'First Name',
@@ -88,6 +84,4 @@ export default function useTaskTable({
       cell: ({ row }) => <TaskActionsMenu task={row.original} actions={menuActions} />,
     } satisfies TableColumnDef<Task>] : []),
   ], [canWrite, menuActions]);
-
-  return { columns };
 }

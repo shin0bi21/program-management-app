@@ -33,7 +33,7 @@ export default function LeadNoteModal({
       categoryDisabled
       detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       maxLength={500}
       onCategoryChange={() => undefined}
       onSubmit={workflow.submit}

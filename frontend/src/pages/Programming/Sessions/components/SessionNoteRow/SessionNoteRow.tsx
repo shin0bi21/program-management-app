@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { SessionNote } from '../../types';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
@@ -14,6 +15,11 @@ interface SessionNoteRowProps<TNote extends SessionNote> {
   deleteActionIcon?: IconDefinition;
 }
 
+/**
+ * Displays one session note summary row with category badge, date, and view/edit/delete actions.
+ * @param props - Saved note, display date, and optional action handlers.
+ * @example <SessionNoteRow note={note} date={note.createdAt} onView={openDetails} />
+ */
 export default function SessionNoteRow<TNote extends SessionNote>({
   note,
   date,
@@ -22,7 +28,7 @@ export default function SessionNoteRow<TNote extends SessionNote>({
   onDelete,
   deleteActionLabel,
   deleteActionIcon,
-}: SessionNoteRowProps<TNote>) {
+}: SessionNoteRowProps<TNote>): ReactElement {
   return (
     <NoteRow
       ariaLabel="session note"

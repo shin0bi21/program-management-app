@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import { signUpLead } from '../../leads.api';
+import { signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
@@ -12,7 +12,7 @@ vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => (
   getProgramCycleAssignments: vi.fn(),
 }));
 
-vi.mock('../../leads.api', () => ({
+vi.mock('../../api/leads.api', () => ({
   signUpLead: vi.fn(),
 }));
 
@@ -128,19 +128,18 @@ describe('SignUpLeadModal', () => {
     expect(noteType).toHaveTextContent('Health');
   });
 
-  it('shows successful signup feedback even when optional programCycles failed to load', async () => {
+  it('completes signup when optional program assignments fail to load', async () => {
     vi.mocked(getProgramCycleAssignments).mockRejectedValue(new Error('ProgramCycles unavailable'));
     vi.mocked(signUpLead).mockResolvedValue({ lead: { ...lead, status: 'signed_up' } });
 
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    const onSuccess = vi.fn();
+    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={onSuccess} />);
 
     const createProfile = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(createProfile).toBeEnabled());
     fireEvent.click(createProfile);
 
-    expect(await screen.findByText(
-      'Youth profile successfully created for Avery Outreach.',
-    )).toBeInTheDocument();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
     expect(screen.queryByText('ProgramCycles unavailable')).not.toBeInTheDocument();
   });
 });

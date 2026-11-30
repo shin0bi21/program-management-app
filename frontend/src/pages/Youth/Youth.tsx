@@ -9,7 +9,7 @@ import YouthModal from './components/YouthModal/YouthModal';
 import { YOUTH_TABLE_KEYS, type YouthProfile } from './types';
 import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
-import PrimaryContactDashboardCard from '../../common/features/contacts/components/PrimaryContactDashboardCard/PrimaryContactDashboardCard';
+import ContactDashboardCard from '../../common/features/ContactDashboardCard/ContactDashboardCard';
 import YouthAttendanceDashboardCard from './components/YouthDashboard/YouthAttendanceDashboardCard/YouthAttendanceDashboardCard';
 import YouthNotesDashboardCard from './components/YouthDashboard/YouthNotesDashboardCard/YouthNotesDashboardCard';
 import YouthTable from './components/YouthTable/YouthTable';
@@ -114,7 +114,7 @@ export default function Youth() {
           viewError,
         ]}
         dashboard={<>
-          <PrimaryContactDashboardCard
+          <ContactDashboardCard
             contact={selectedProfile?.contacts?.[0] ? {
               phoneNumber: selectedProfile.contacts[0].phoneNumber,
               relationship: selectedProfile.contacts[0].type,

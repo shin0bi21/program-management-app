@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { getLeadNotes } from '../../../leads.api';
-import { deleteLeadNote } from '../../../leads.api';
+import { getLeadNotes } from '../../../api/leads.api';
+import { deleteLeadNote } from '../../../api/leads.api';
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import type { Lead, LeadNote } from '../../../types';
 

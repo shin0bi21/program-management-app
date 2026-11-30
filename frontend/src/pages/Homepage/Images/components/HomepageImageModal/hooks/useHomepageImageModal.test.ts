@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createHomepageImage, updateHomepageImage } from '../../../manageHomepage.api';
+import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
 import useHomepageImageModal from './useHomepageImageModal';
 
-vi.mock('../../../manageHomepage.api', () => ({
+vi.mock('../../../api/manageHomepage.api', () => ({
   createHomepageImage: vi.fn(),
   updateHomepageImage: vi.fn(),
 }));
@@ -38,13 +38,9 @@ describe('useHomepageImageModal', () => {
     expect(onSaved).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledWith(savedImage);
     expect(vi.mocked(updateHomepageImage).mock.invocationCallOrder[0]).toBeLessThan(onSaved.mock.invocationCallOrder[0]);
-    expect(result.current).toMatchObject({
-      status: 'success',
-      statusMessage: 'Homepage image updated.',
-    });
   });
 
-  it('uploads the selected file and reports completion after reconciliation', async () => {
+  it('uploads the selected file and reconciles the saved image', async () => {
     const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });
     const savedImage = { ...image, id: 'image-2', caption: 'Server caption.', displayOrder: 1 };
     vi.mocked(createHomepageImage).mockResolvedValue(savedImage);
@@ -58,7 +54,6 @@ describe('useHomepageImageModal', () => {
     expect(createHomepageImage).toHaveBeenCalledWith({ image: file, caption: 'New image.' });
     expect(onSaved).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledWith(savedImage);
-    expect(result.current.statusMessage).toBe('Homepage image added.');
   });
 
   it('keeps the modal open with an actionable error when no file is selected', async () => {
@@ -70,13 +65,12 @@ describe('useHomepageImageModal', () => {
 
     expect(createHomepageImage).not.toHaveBeenCalled();
     expect(result.current).toMatchObject({
-      status: 'error',
-      statusMessage: 'Choose an image to upload',
+      submitStatus: 'error',
+      statusMessages: { error: 'Choose an image to upload' },
     });
-
   });
 
-  it('surfaces mutation errors and unlocks the workflow for retry', async () => {
+  it('surfaces mutation errors and permits retry', async () => {
     vi.mocked(updateHomepageImage)
       .mockRejectedValueOnce(new Error('Image update failed'))
       .mockResolvedValueOnce(image);
@@ -85,11 +79,11 @@ describe('useHomepageImageModal', () => {
 
     act(() => result.current.setValue('caption', 'Updated caption.'));
     await act(() => result.current.submit());
-    expect(result.current).toMatchObject({ status: 'error', statusMessage: 'Image update failed' });
+    expect(result.current).toMatchObject({ submitStatus: 'error', statusMessages: { error: 'Image update failed' } });
 
     await act(() => result.current.submit());
     expect(updateHomepageImage).toHaveBeenCalledTimes(2);
     expect(onSaved).toHaveBeenCalledOnce();
-    expect(result.current.status).toBe('success');
+    expect(result.current.submitStatus).toBe('success');
   });
 });

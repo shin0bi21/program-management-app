@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../../../http/errors';
-import { getAttendance, type AttendanceFilters } from '../../../../../../common/features/Attendance/attendance.api';
+import { getAttendance, type AttendanceFilters } from '../../../../../../common/features/Attendance/api/attendance.api';
 
 /**
  * Loads grouped attendance for the selected youth.

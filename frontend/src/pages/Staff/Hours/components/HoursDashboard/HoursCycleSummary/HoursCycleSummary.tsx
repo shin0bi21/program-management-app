@@ -1,6 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 
-import type { StaffReference } from '../../../../../../common/features/referenceData/referenceData.api';
+import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
@@ -35,7 +35,8 @@ export default function HoursCycleSummary({
   const query = useHoursCycleSummaryData(queryKey, staffId, cycleId);
   const queryError = hasScope ? query.error : null;
   const error = queryError ? getErrorMessage(queryError, 'Could not load cycle hours.') : null;
-  usePageMessageReporter(undefined, error, queryError ? { label: 'Retry', onClick: query.refetch } : undefined);
+  const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
+  usePageMessageReporter(undefined, error, retryAction);
 
   const summary = hasScope && !queryError ? query.data : undefined;
   const loading = hasScope && !queryError && !summary;

@@ -11,7 +11,7 @@ import {
 
 interface TaskActionsMenuProps {
   task: Task;
-  actions: Pick<TaskActions, 'isTaskPending' | 'setState' | 'edit' | 'delete'>;
+  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
 }
 
 /**
@@ -23,8 +23,8 @@ export default function TaskActionsMenu({
   task,
   actions,
 }: TaskActionsMenuProps): ReactElement | null {
-  const { isTaskPending, setState, edit, delete: deleteTask } = actions;
-  if (!task.writable || isTaskPending(task.id)) return null;
+  const { setState, edit, delete: deleteTask } = actions;
+  if (!task.writable) return null;
 
   return <ActionsMenu
     ariaLabel={`Actions for ${task.title}`}

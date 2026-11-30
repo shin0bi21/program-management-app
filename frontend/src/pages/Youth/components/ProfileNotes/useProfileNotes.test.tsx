@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   deleteYouthProfileNote,
-} from '../../youth.api';
+} from '../../api/youth.api';
 import type { YouthProfileNote } from '../../types';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import useProfileNotes, { profileNotesQueryKey } from './useProfileNotes';
 
-vi.mock('../../youth.api', () => ({
+vi.mock('../../api/youth.api', () => ({
   deleteYouthProfileNote: vi.fn(),
 }));
 

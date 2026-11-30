@@ -21,7 +21,15 @@ describe('SessionModal', () => {
 
   it('disables Save without a selected program when adding a session', async () => {
     const user = userEvent.setup();
-    renderWithQueryClient(<SessionModal programs={[]} sessionTypes={sessionTypes} onClose={vi.fn()} onSave={vi.fn()} onSaved={vi.fn()} />);
+    renderWithQueryClient(
+      <SessionModal
+        target={{ mode: 'add', context: {} }}
+        programs={[]}
+        sessionTypes={sessionTypes}
+        onClose={vi.fn()}
+        onSave={vi.fn().mockResolvedValue(undefined)}
+      />,
+    );
 
     await user.click(screen.getByRole('button', { name: 'Type' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Regular' }));
@@ -30,17 +38,15 @@ describe('SessionModal', () => {
   });
 
   it('submits edits with the saved date and minute-based clock times', async () => {
-    const onSave = vi.fn().mockResolvedValue(session);
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderWithQueryClient(
       <SessionModal
+        target={{ mode: 'edit', session }}
         programs={[]}
         sessionTypes={sessionTypes}
-        session={session}
         onClose={vi.fn()}
         onSave={onSave}
-        onSaved={onSaved}
       />,
     );
 
@@ -53,7 +59,7 @@ describe('SessionModal', () => {
     fireEvent.change(screen.getByLabelText('Session Date'), { target: { value: '2026-12-22' } });
     fireEvent.submit(document.getElementById('session-form')!);
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave).toHaveBeenCalledWith({
       id: session.id,
       sessionType: 'Guest Speaker', title: 'Career Stories', description: null,

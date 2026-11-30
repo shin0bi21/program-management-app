@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getProgramReferences } from '../../../../../common/features/referenceData/referenceData.api';
+import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useAccountData from './useAccountData';
 
@@ -11,7 +11,7 @@ vi.mock('../../../../../auth/storage', () => ({
 vi.mock('../../../../../auth/authContext', () => ({
   useAuth: () => ({ role: 'staff' }),
 }));
-vi.mock('../../../../../common/features/referenceData/referenceData.api', () => ({
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramReferences: vi.fn(),
 }));
 

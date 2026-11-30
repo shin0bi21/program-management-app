@@ -1,12 +1,12 @@
 import { createTestQueryClient, createQueryClientWrapper } from '../../../../tests/queryClientTestUtils';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { deleteLead, updateLeadStatus } from '../../leads.api';
+import { deleteLead, updateLeadStatus } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
 import useLeadActions from './useLeadActions';
 
-vi.mock('../../leads.api', () => ({ deleteLead: vi.fn(), updateLeadStatus: vi.fn() }));
+vi.mock('../../api/leads.api', () => ({ deleteLead: vi.fn(), updateLeadStatus: vi.fn() }));
 
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach', status: 'new', school: 'Central', createdAt: '2026-01-01' } as Lead;
 const tableKey = ['leads', 'table', 'external'] as const;

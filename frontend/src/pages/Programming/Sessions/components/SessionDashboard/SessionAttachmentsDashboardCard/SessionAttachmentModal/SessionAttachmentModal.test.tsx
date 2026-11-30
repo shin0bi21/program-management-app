@@ -8,12 +8,12 @@ import { renderWithQueryClient } from '../../../../../../../tests/queryClientTes
 import SessionAttachmentModal from './SessionAttachmentModal';
 
 const api = vi.hoisted(() => ({
-  createSessionAttachment: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionAttachment: vi.fn(),
 }));
 
-vi.mock('../../../../sessions.api', () => api);
+vi.mock('../../../../api/sessions.api', () => ({
+  getSessionRoster: api.getSessionRoster,
+}));
 
 const queryKey = ['sessions'] as const;
 const session = makeProgramSession();
@@ -35,54 +35,39 @@ describe('SessionAttachmentModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getSessionRoster.mockResolvedValue([
-      {
-        youthId: 'youth-1',
-        firstName: 'Maya',
-        lastName: 'Thompson',
-        status: null,
-        notes: null,
-      },
+      { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    api.createSessionAttachment.mockResolvedValue({});
-    api.updateSessionAttachment.mockResolvedValue({});
   });
 
-  it('uploads a new attachment with normalized fields and selected youth', async () => {
+  it('locks upload fields while pending', async () => {
     const user = userEvent.setup();
-    const onSaved = vi.fn().mockResolvedValue(undefined);
-    const file = new File(['photo'], 'workshop.png', { type: 'image/png' });
+    let resolveUpload!: () => void;
+    const onSave = vi.fn(() => new Promise<void>(resolve => {
+      resolveUpload = resolve;
+    }));
     renderWithQueryClient(
-      <SessionAttachmentModal
-        queryKey={queryKey}
-        session={session}
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
+      <SessionAttachmentModal queryKey={queryKey} session={session} onClose={vi.fn()} onSave={onSave} />,
     );
 
     await screen.findByLabelText('Maya Thompson');
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: '  Workshop photo  ' } });
-    fireEvent.change(screen.getByLabelText('Description (optional)'), {
-      target: { value: '  Youth presenting their work.  ' },
-    });
-    await user.upload(screen.getByLabelText('File'), file);
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Workshop photo' } });
+    await user.upload(screen.getByLabelText('File'), new File(['photo'], 'workshop.png', { type: 'image/png' }));
     fireEvent.click(screen.getByLabelText('Maya Thompson'));
     fireEvent.submit(screen.getByLabelText('Title').closest('form') as HTMLFormElement);
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Attachment successfully added.')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Title')).toBeDisabled());
+    expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeDisabled();
+    expect(screen.getByLabelText('File')).toBeDisabled();
+    expect(screen.getByLabelText('Description (optional)')).toBeDisabled();
+
+    await act(async () => resolveUpload());
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
 
-  it('edits attachment metadata without requesting another file', async () => {
-    const onSaved = vi.fn();
+  it('hides the file input when editing attachment metadata', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     renderWithQueryClient(
-      <SessionAttachmentModal
-        queryKey={queryKey}
-        session={session}
-        attachment={attachment}
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
+      <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSave={onSave} />,
     );
 
     expect(await screen.findByLabelText('Maya Thompson')).toBeChecked();
@@ -90,60 +75,6 @@ describe('SessionAttachmentModal', () => {
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed photo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-    expect(await screen.findByText('Attachment successfully updated.')).toBeInTheDocument();
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
-
-  it('shows an upload failure and keeps the editor open', async () => {
-    const user = userEvent.setup();
-    api.createSessionAttachment.mockRejectedValue(new Error('Upload failed'));
-    const file = new File(['photo'], 'workshop.png', { type: 'image/png' });
-    renderWithQueryClient(
-      <SessionAttachmentModal
-        queryKey={queryKey}
-        session={session}
-        onClose={vi.fn()}
-        onSaved={vi.fn()}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Workshop photo' } });
-    await user.upload(screen.getByLabelText('File'), file);
-    fireEvent.submit(screen.getByLabelText('Title').closest('form') as HTMLFormElement);
-
-    expect(await screen.findByText('Upload failed')).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Add Attachment' })).toBeInTheDocument();
-  });
-
-  it('locks the complete form while an upload is pending', async () => {
-    const user = userEvent.setup();
-    let resolveUpload!: () => void;
-    api.createSessionAttachment.mockReturnValue(new Promise(resolve => {
-      resolveUpload = () => resolve({});
-    }));
-    const onSaved = vi.fn().mockResolvedValue(undefined);
-    renderWithQueryClient(
-      <SessionAttachmentModal
-        queryKey={queryKey}
-        session={session}
-        onClose={vi.fn()}
-        onSaved={onSaved}
-      />,
-    );
-
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Workshop photo' } });
-    await user.upload(
-      screen.getByLabelText('File'),
-      new File(['photo'], 'workshop.png', { type: 'image/png' }),
-    );
-    fireEvent.submit(screen.getByLabelText('Title').closest('form') as HTMLFormElement);
-
-    await waitFor(() => expect(screen.getByLabelText('Title')).toBeDisabled());
-    expect(await screen.findByRole('checkbox', { name: 'Maya Thompson' })).toBeDisabled();
-    expect(screen.getByLabelText('File')).toBeDisabled();
-    expect(screen.getByLabelText('Description (optional)')).toBeDisabled();
-    await act(async () => resolveUpload());
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
-  });
-
 });

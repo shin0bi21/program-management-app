@@ -1,27 +1,28 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ReactElement } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import type { MutableRefObject, ReactElement } from 'react';
+import { act, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../Programs/types';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
-import type { SessionCalendarCache, SessionListFilters } from '../../types';
+import type { SessionCalendarCache, SessionFilters } from '../../types';
+import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
 import SessionItem from './SessionItem/SessionItem';
 
 type CalendarProps = TimelineCalendarProps<Program, Session>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
-const api = vi.hoisted(() => ({ getSessions: vi.fn() }));
 vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', () => ({
   default: (props: CalendarProps) => {
     calendarState.props = props;
     return <div aria-label="Sessions calendar" />;
   },
 }));
-vi.mock('../../sessions.api', () => ({ getSessions: api.getSessions }));
+vi.mock('./api/sessionCalendar.api', () => ({ getSessionsCalendarData: vi.fn() }));
 
 const programs: Program[] = [
   { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto' },
@@ -29,29 +30,46 @@ const programs: Program[] = [
 ];
 const session = makeProgramSession();
 const period = buildDayPeriod('2026-08-10');
+const defaultFilters: SessionFilters = {
+  programIds: [],
+  cycleIds: [],
+  sessionTypes: [],
+  statuses: [],
+  search: '',
+};
 
 /**
  * Mounts the session calendar with domain filters and optional write actions.
- * @example renderCalendar({ programIds: ['program-1'] }, false) // read-only filtered calendar
+ * @example renderCalendar({ programIds: ['program-1'] }, { canWrite: false }) // read-only filtered calendar
  */
-function renderCalendar(filters: SessionListFilters = {}, editable = true) {
-  const callbacks = {
-    onSessionSelect: vi.fn(), onSessionEdit: vi.fn(), onSessionDelete: vi.fn(),
-    onAddSession: vi.fn(), onProgramSelect: vi.fn(),
+function renderCalendar(
+  filters: Partial<SessionFilters> = {},
+  { canWrite = true, dateRange }: { canWrite?: boolean; dateRange?: DateRange } = {},
+) {
+  const actions = {
+    add: vi.fn(),
+    edit: vi.fn(),
+    delete: vi.fn(),
+    move: vi.fn().mockResolvedValue(null),
   };
-  const calendarCacheRef = { current: { upsert: vi.fn(), remove: vi.fn() } as SessionCalendarCache };
+  const selection = {
+    selectedProgramId: programs[0].id,
+    selectedSessionId: session.id,
+    selectProgram: vi.fn(),
+    selectSession: vi.fn(),
+    syncSelectedSession: vi.fn(),
+  };
+  const calendarCacheRef: MutableRefObject<SessionCalendarCache | null> = { current: null };
   const rendered = render(<SessionCalendar
     calendarCacheRef={calendarCacheRef}
-    filters={filters}
+    filters={{ ...defaultFilters, ...filters }}
+    dateRange={dateRange}
     programs={programs}
-    selectedSessionId={session.id}
-    selectedProgramId={programs[0].id}
-    {...callbacks}
-    onAddSession={editable ? callbacks.onAddSession : undefined}
-    onSessionEdit={editable ? callbacks.onSessionEdit : undefined}
-    onSessionDelete={editable ? callbacks.onSessionDelete : undefined}
+    canWrite={canWrite}
+    actions={actions}
+    selection={selection}
   />);
-  return { ...rendered, ...callbacks, calendarCacheRef };
+  return { ...rendered, actions, selection, calendarCacheRef };
 }
 
 /**
@@ -71,23 +89,26 @@ describe('SessionCalendar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     calendarState.props = null;
-    api.getSessions.mockResolvedValue([session]);
+    vi.mocked(getSessionsCalendarData).mockResolvedValue([session]);
   });
 
-  it('loads date-only filters and groups saved-date placements by program', async () => {
-    const filters: SessionListFilters = {
+  it('loads applied filters with bounds and groups saved-date placements by program', async () => {
+    const filters: SessionFilters = {
       programIds: ['program-1', 'program-2'], cycleIds: ['cycle-1'],
       sessionTypes: ['Regular'], statuses: ['upcoming'], search: 'Communication',
     };
+    const dateRange = { start: '2026-08-01', end: '2026-08-31' };
     const otherSession = makeProgramSession({ id: 'session-2', programId: 'program-2' });
-    api.getSessions.mockResolvedValue([session, otherSession]);
-    renderCalendar(filters);
+    vi.mocked(getSessionsCalendarData).mockResolvedValue([session, otherSession]);
+    renderCalendar(filters, { dateRange });
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
-    const requestFilters = {
-      ...filters, start: expect.any(String), end: expect.any(String),
-    };
-    await waitFor(() => expect(api.getSessions).toHaveBeenCalledWith(requestFilters, { signal: expect.any(AbortSignal) }));
+    expect(calendarState.props?.dateRange).toEqual(dateRange);
+    await waitFor(() => expect(getSessionsCalendarData).toHaveBeenCalledWith(
+      { filters, dateRange },
+      { start: expect.any(String), end: expect.any(String) },
+      { signal: expect.any(AbortSignal) },
+    ));
     await waitFor(() => expect(calendarState.props!.items).toEqual({
       'program-1': [session], 'program-2': [otherSession],
     }));
@@ -101,25 +122,25 @@ describe('SessionCalendar', () => {
 
     expect(calendar.rows).toEqual([programs[0]]);
     calendar.onCellActivate!({ row: programs[0], rowIndex: 0, period, items: [] });
-    expect(rendered.onAddSession).toHaveBeenCalledWith(programs[0], period.key);
+    expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
     calendar.onRowSelect!(programs[0]);
     calendar.onItemActivate!({ row: programs[0], data: session, range: calendar.getItemRange(session) });
     item.props.onEdit!();
     item.props.onDelete!();
 
-    expect(rendered.onProgramSelect).toHaveBeenCalledWith(programs[0]);
-    expect(rendered.onSessionSelect).toHaveBeenCalledWith(session);
-    expect(rendered.onSessionEdit).toHaveBeenCalledWith(session);
-    expect(rendered.onSessionDelete).toHaveBeenCalledWith(session);
+    expect(rendered.selection.selectProgram).toHaveBeenCalledWith(programs[0]);
+    expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
+    expect(rendered.actions.edit).toHaveBeenCalledWith(session);
+    expect(rendered.actions.delete).toHaveBeenCalledWith(session);
     expect(calendar.getItemCapabilities!({ row: programs[0], data: session, range: calendar.getItemRange(session) }))
       .toEqual({ draggable: false, resizable: false });
-    expect(calendar.onItemMove).toBeUndefined();
   });
 
   it('omits write actions for a read-only consumer', () => {
-    renderCalendar({}, false);
+    renderCalendar({}, { canWrite: false });
     const item = buildSessionItem();
     expect(calendarState.props!.onCellActivate).toBeUndefined();
+    expect(calendarState.props!.onItemMove).toBeUndefined();
     expect(item.props.onEdit).toBeUndefined();
     expect(item.props.onDelete).toBeUndefined();
   });
@@ -127,12 +148,10 @@ describe('SessionCalendar', () => {
   it('allows eligible sessions to move only within the same program', async () => {
     const future = makeProgramSession({ movable: true, date: '2099-08-10', startTime: '17:00', endTime: '19:00' });
     const updated = { ...future, date: '2099-08-11' };
-    const calendarCacheRef = { current: { upsert: vi.fn(), remove: vi.fn() } as SessionCalendarCache };
-    const move = vi.fn().mockResolvedValue(updated);
-    api.getSessions.mockResolvedValue([future]);
+    vi.mocked(getSessionsCalendarData).mockResolvedValue([future]);
     const day = buildDayPeriod('2099-08-10');
-    render(<SessionCalendar calendarCacheRef={calendarCacheRef} filters={{}} programs={programs}
-      selectedSessionId={future.id} onSessionSelect={vi.fn()} onSessionMove={move} />);
+    const rendered = renderCalendar();
+    rendered.actions.move.mockResolvedValue(updated);
     act(() => calendarState.props!.onInitialPeriods!([day]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([future]));
     const calendar = calendarState.props!;
@@ -145,42 +164,35 @@ describe('SessionCalendar', () => {
     expect(calendar.canItemMove!(drop)).toBe(true);
     expect(calendar.canItemMove!({ ...drop, destinationRow: programs[1] })).toBe(false);
     await act(async () => { await calendar.onItemMove!(drop); });
-    expect(move).toHaveBeenCalledWith(future, '2099-08-11');
+    expect(rendered.actions.move).toHaveBeenCalledWith(future, '2099-08-11');
   });
 
   it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {
-    const { calendarCacheRef } = renderCalendar({ cycleIds: ['cycle-1'] });
+    const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([session]));
 
-    act(() => calendarCacheRef.current.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
+    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
 
     const saved = makeProgramSession({ title: 'Authoritative edit' });
-    act(() => calendarCacheRef.current.upsert(saved));
+    act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([saved]));
 
-    act(() => calendarCacheRef.current.remove(saved.id));
+    act(() => calendarCacheRef.current!.remove(saved.id));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
+
+    unmount();
+    expect(calendarCacheRef.current).toBeNull();
   });
 
-  it('offers recovery when the session calendar is unavailable', async () => {
-    api.getSessions.mockRejectedValueOnce(new Error('Could not load sessions'));
+  it('forwards range load failures and retry to TimelineCalendar with the Sessions title', async () => {
+    vi.mocked(getSessionsCalendarData).mockRejectedValueOnce(new Error('Could not load sessions'));
     renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
-    expect(await screen.findByText('Sessions calendar unavailable')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(screen.queryByText('Sessions calendar unavailable')).not.toBeInTheDocument());
-    expect(screen.getByLabelText('Sessions calendar')).toBeInTheDocument();
-  });
-
-  it('bounds the timeline and buffered request to the same page dates', async () => {
-    const dateRange = { start: '2026-08-01', end: '2026-08-31' };
-    renderCalendar({ dateRange });
-    act(() => calendarState.props!.onInitialPeriods!([period]));
-    await waitFor(() => expect(api.getSessions).toHaveBeenCalledWith({
-      dateRange, start: '2026-08-01', end: '2026-08-31',
-    }, { signal: expect.any(AbortSignal) }));
+    await waitFor(() => expect(calendarState.props?.error).toBe('Could not load sessions'));
+    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
+    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });

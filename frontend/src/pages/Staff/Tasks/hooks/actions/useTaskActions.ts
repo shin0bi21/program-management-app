@@ -7,10 +7,12 @@ import { setHours } from '../../../Hours/api/hours.api';
 import type { Hours } from '../../../Hours/types';
 import {
   deleteTask,
+  setTask,
   updateTaskPlacement,
   updateTaskState,
+  type SetTaskInput,
 } from '../../api/tasks.api';
-import type { AddTaskFormContext, Task, TaskActions, TaskModalState } from '../../types';
+import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -35,35 +37,8 @@ export default function useTaskActions({
   onTaskSynced,
 }: UseTaskActionsOptions): TaskActions {
   const queryClient = useQueryClient();
-  const [actionError, setActionError] = useState('');
-
-  // Pending task locks.
-  const pendingTaskIdsRef = useRef(new Set<Task['id']>());
-  const [pendingTaskIds, setPendingTaskIds] = useState<ReadonlySet<Task['id']>>(() => new Set());
-
-  /**
-   * Marks a task pending before its request starts and rejects overlapping actions for that task.
-   * @example startTaskAction(task.id) // false while another action is pending
-   */
-  const startTaskAction = useCallback((taskId: Task['id']) => {
-    if (pendingTaskIdsRef.current.has(taskId)) return false;
-
-    pendingTaskIdsRef.current.add(taskId);
-    setPendingTaskIds(new Set(pendingTaskIdsRef.current));
-
-    return true;
-  }, []);
-
-  /** Clears the pending flag after an action settles. @example finishTaskAction(task.id) */
-  const finishTaskAction = useCallback((taskId: Task['id']) => {
-    pendingTaskIdsRef.current.delete(taskId);
-    setPendingTaskIds(new Set(pendingTaskIdsRef.current));
-  }, []);
-
-  const isTaskPending = useCallback(
-    (taskId: Task['id']) => pendingTaskIds.has(taskId),
-    [pendingTaskIds],
-  );
+  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Cache synchronization.
   const refreshTaskOverview = useCallback(() => {
@@ -77,12 +52,14 @@ export default function useTaskActions({
       replaceInfiniteListRow(queryClient, taskTableQueryKey, task);
     }
 
+    calendarCacheRef.current?.upsert(task);
     onTaskSynced?.(task);
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
   // Task modal workflow (add, edit, save).
   const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
+  const editedTaskId = taskModalState?.mode === 'edit' ? taskModalState.task.id : undefined;
 
   const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
     setTaskModalState({ mode: 'add', context });
@@ -94,9 +71,10 @@ export default function useTaskActions({
 
   const closeTaskModal = useCallback(() => setTaskModalState(null), []);
 
-  const handleTaskSaved = useCallback((task: Task) => {
-    syncTask(task, taskModalState?.mode === 'add' ? 'create' : 'update');
-  }, [syncTask, taskModalState?.mode]);
+  const saveTask = useCallback(async (input: SetTaskInput) => {
+    const saved = await setTask(input, editedTaskId);
+    syncTask(saved, editedTaskId ? 'update' : 'create');
+  }, [editedTaskId, syncTask]);
 
   // Hours logging workflow.
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
@@ -109,36 +87,28 @@ export default function useTaskActions({
   const closeHoursModal = useCallback(() => setHoursModalOpen(false), []);
 
   const logHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
-    const taskId = input.type === 'task' ? input.taskId : undefined;
+    const saved = await setHours(input, undefined, completeTask);
+    const { updatedTasks } = saved;
 
-    if (taskId && !startTaskAction(taskId)) throw new Error('Task is being updated. Try again.');
+    setActionError(null);
 
-    try {
-      const saved = await setHours(input, undefined, completeTask);
-      const { updatedTasks } = saved;
-
-      setActionError('');
-
-      if (input.type === 'task') {
-        if (updatedTasks?.length) {
-          updatedTasks.forEach(task => syncTask(task));
-        } else {
-          // A committed save must not invite duplicate submission if its task projection is unavailable.
-          setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-        }
+    if (input.type === 'task') {
+      if (updatedTasks?.length) {
+        updatedTasks.forEach(task => syncTask(task));
       } else {
-        refreshTaskOverview();
+        // A committed save must not invite duplicate submission if its task projection is unavailable.
+        setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
       }
-
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
-        queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
-        queryClient.invalidateQueries({ queryKey: ['tasks', 'hours-options'] }),
-      ]);
-    } finally {
-      if (taskId) finishTaskAction(taskId);
+    } else {
+      refreshTaskOverview();
     }
-  }, [finishTaskAction, hoursQueryKey, queryClient, refreshTaskOverview, startTaskAction, syncTask]);
+
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
+      queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
+      queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] }),
+    ]);
+  }, [hoursQueryKey, queryClient, refreshTaskOverview, syncTask, taskQueryKey]);
 
   // Placement and status workflows.
   const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
@@ -147,9 +117,7 @@ export default function useTaskActions({
     action,
     staffId = task.staffId,
   ) => {
-    setActionError('');
-
-    if (!startTaskAction(task.id)) return null;
+    setActionError(null);
 
     try {
       const updatedTask = await updateTaskPlacement(task.id, {
@@ -164,15 +132,11 @@ export default function useTaskActions({
     } catch {
       setActionError(`Unable to ${action} task.`);
       return null;
-    } finally {
-      finishTaskAction(task.id);
     }
-  }, [finishTaskAction, startTaskAction, syncTask]);
+  }, [syncTask]);
 
   const setState = useCallback<TaskActions['setState']>(async (task, state) => {
-    setActionError('');
-
-    if (!startTaskAction(task.id)) return;
+    setActionError(null);
 
     try {
       const updatedTask = await updateTaskState(task.id, state);
@@ -180,30 +144,23 @@ export default function useTaskActions({
       syncTask(updatedTask);
     } catch {
       setActionError('Unable to update task status.');
-    } finally {
-      finishTaskAction(task.id);
     }
-  }, [finishTaskAction, startTaskAction, syncTask]);
+  }, [syncTask]);
 
   // Delete workflow (confirmation and removal).
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
   const deleteTaskAction = useCallback(async (task: Task) => {
-    if (!startTaskAction(task.id)) return;
+    await deleteTask(task.id);
 
-    try {
-      await deleteTask(task.id);
-
-      removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-      setTaskModalState(current => (
-        current?.mode === 'edit' && current.task.id === task.id ? null : current
-      ));
-      onTaskRemoved?.(task.id);
-      refreshTaskOverview();
-    } finally {
-      finishTaskAction(task.id);
-    }
-  }, [finishTaskAction, onTaskRemoved, queryClient, refreshTaskOverview, startTaskAction, taskTableQueryKey]);
+    removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
+    setTaskModalState(current => (
+      current?.mode === 'edit' && current.task.id === task.id ? null : current
+    ));
+    calendarCacheRef.current?.remove(task.id);
+    onTaskRemoved?.(task.id);
+    refreshTaskOverview();
+  }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
   const requestDelete = useCallback((task: Task) => setConfirmation({
     title: 'Delete Task',
@@ -216,7 +173,6 @@ export default function useTaskActions({
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
   return {
-    isTaskPending,
     add: openAddTaskModal,
     edit: openEditTaskModal,
     delete: requestDelete,
@@ -224,19 +180,20 @@ export default function useTaskActions({
     setTaskRange,
     taskModal: {
       target: taskModalState,
+      save: saveTask,
       close: closeTaskModal,
-      onSaved: handleTaskSaved,
     },
     hoursModal: {
       target: hoursModalOpen ? selectedTask : null,
       open: openHoursModal,
-      close: closeHoursModal,
       save: logHours,
+      close: closeHoursModal,
     },
     confirmation: {
       action: confirmation,
       close: closeConfirmation,
     },
     actionError,
+    calendarCacheRef,
   };
 }

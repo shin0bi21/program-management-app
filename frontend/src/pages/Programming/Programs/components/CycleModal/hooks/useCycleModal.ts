@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { setProgramCycle, type SetCycleResult } from '../../../api/cycles.api';
 import type { ProgramCycleAssignment } from '../../../types';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -28,9 +26,7 @@ interface UseCycleModalOptions {
  * @example useCycleModal({ cycle, assignments, onSaved }).selectedProgramIds
  */
 export default function useCycleModal({ cycle, assignments, programsReady = true, onSaved }: UseCycleModalOptions) {
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<CycleFields>({
+  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<CycleFields>({
     defaultValues: {
       title: cycle?.title ?? '',
       startsOn: cycle?.startsOn ?? '',
@@ -38,43 +34,43 @@ export default function useCycleModal({ cycle, assignments, programsReady = true
       selectedProgramIds: assignments.filter(assignment => assignment.cycleId === cycle?.id).map(assignment => assignment.programId),
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const selectedProgramIds = watch('selectedProgramIds');
-  const { tryLock, unlock } = useSubmitLock();
 
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
   const assignmentsReady = programsReady;
   const toggleProgram = (programId: string) => {
-    if (submissionComplete || !assignmentsReady) return;
+    if (isFormLocked || !assignmentsReady) return;
     const ids = getValues('selectedProgramIds');
     setValue('selectedProgramIds', ids.includes(programId) ? ids.filter(id => id !== programId) : [...ids, programId]);
   };
 
   const submit = handleSubmit(async ({ selectedProgramIds, ...input }) => {
-    if (!assignmentsReady || !tryLock()) return;
-
-    setSubmitStatus('submitting');
-    setStatusMessage(cycle ? `Updating ${input.title}...` : `Creating ${input.title}...`);
+    if (!assignmentsReady) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
 
     try {
       const command = { ...input, programIds: selectedProgramIds };
       const saved = cycle ? await setProgramCycle(command, cycle.id) : await setProgramCycle(command);
       await onSaved(saved, cycle ? 'update' : 'create');
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, 'Could not save cycle'));
-      setSubmitStatus('error');
-      unlock();
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save cycle') });
       return;
     }
-
-    setStatusMessage(cycle ? 'Cycle updated successfully.' : 'Cycle created successfully.');
-    setSubmitStatus('success');
   });
 
   return {
     register,
     submitStatus,
-    statusMessage: statusMessage || undefined,
-    submissionComplete,
+    statusMessages: {
+      submitting: cycle ? `Updating ${getValues('title')}...` : `Creating ${getValues('title')}...`,
+      success: cycle ? 'Cycle updated successfully.' : 'Cycle created successfully.',
+      error,
+    },
+    isFormLocked,
     selectedProgramIds,
     assignmentsReady,
     toggleProgram,

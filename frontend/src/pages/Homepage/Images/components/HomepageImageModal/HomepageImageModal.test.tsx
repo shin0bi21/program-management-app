@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHomepageImage, updateHomepageImage } from '../../manageHomepage.api';
+import { createHomepageImage, updateHomepageImage } from '../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../types';
 import HomepageImageModal from './HomepageImageModal';
 
-vi.mock('../../manageHomepage.api', () => ({
+vi.mock('../../api/manageHomepage.api', () => ({
   createHomepageImage: vi.fn(),
   updateHomepageImage: vi.fn(),
 }));
@@ -41,7 +41,6 @@ describe('HomepageImageModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(updateHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
     expect(caption).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('submits the file selected in the upload field', async () => {

@@ -1,10 +1,9 @@
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { setYouth, setYouthContacts } from '../../../youth.api';
+import { setYouth, setYouthContacts } from '../../../api/youth.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { youthSchema, youthContactSchema, type YouthFormData } from '../youthSchema';
 import type { YouthProfile } from '../../../types';
 
@@ -27,16 +26,14 @@ interface UseYouthModalProps {
  * @example useYouthModal({ onClose, onSuccess }) // new profile form
  */
 export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = false, mode = 'full' }: UseYouthModalProps) {
-  const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
-  const { tryLock, unlock } = useSubmitLock();
-
   const {
     control,
     register,
     handleSubmit: rhfHandleSubmit,
+    setError,
     setValue,
     watch,
-    formState: { errors },
+    formState,
   } = useForm<YouthFormData>({
     resolver: zodResolver(mode === 'contact' ? youthContactSchema : youthSchema),
     defaultValues: {
@@ -51,6 +48,9 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
         : [{ id: '', phoneNumber: '', type: 'parent' }],
     },
   });
+  const { errors } = formState;
+  const error = errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   const { data: schools = [], isLoading: schoolsLoading, error: schoolError } = useSchoolReferences();
   const schoolsError = schoolError ? getErrorMessage(schoolError, 'Could not load schools') : '';
@@ -66,20 +66,13 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
    * @example onValid(data) // calls onSuccess with the saved profile
    */
   const onValid = async (data: YouthFormData) => {
-    if (!tryLock()) return;
-
-    setSubmitStatus('submitting');
-    setError('');
-
     const normalizedContacts = data.contacts.map(contact => ({
       ...contact,
       phoneNumber: contact.phoneNumber.trim(),
     }));
     const missingPhoneIndex = normalizedContacts.findIndex(contact => contact.id && !contact.phoneNumber);
     if (missingPhoneIndex !== -1) {
-      setError(`Contact ${missingPhoneIndex + 1}: Phone number is required`);
-      setSubmitStatus('error');
-      unlock();
+      setError('root.submission', { message: `Contact ${missingPhoneIndex + 1}: Phone number is required` });
       return;
     }
 
@@ -116,13 +109,10 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
         savedYouth = await setYouth(payload);
       }
     } catch (error: unknown) {
-      setError(getErrorMessage(error, youthData ? 'Failed to update youth profile' : 'Failed to create youth profile'));
-      setSubmitStatus('error');
-      unlock();
+      setError('root.submission', { message: getErrorMessage(error, youthData ? 'Failed to update youth profile' : 'Failed to create youth profile') });
       return;
     }
 
-    setSubmitStatus('success');
     onSuccess(savedYouth);
   };
 

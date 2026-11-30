@@ -19,7 +19,6 @@ vi.mock('../TaskActionsMenu', () => ({
 
 function renderTable(canWrite: boolean) {
   const actions = {
-    isTaskPending: vi.fn(() => false),
     setState: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),
@@ -46,14 +45,14 @@ describe('useTaskTable', () => {
     const rendered = renderTable(false);
     const task = makeTask();
 
-    expect(rendered.result.current.columns.some(column => column.id === 'actions')).toBe(false);
-    expect(renderCell(rendered.result.current.columns.find(column => column.id === 'program')!, task)).toBe('—');
+    expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
+    expect(renderCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('—');
   });
 
   it('adds the action column for writers and wires its task and action contract', () => {
     const task = makeTask();
     const rendered = renderTable(true);
-    const actionColumn = rendered.result.current.columns.find(column => column.id === 'actions')!;
+    const actionColumn = rendered.result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderCell(actionColumn, task)}</>);
     expect(taskActionsMenu).toHaveBeenCalledWith({

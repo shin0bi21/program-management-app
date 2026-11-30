@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
+import type { SubmitStatus, SubmitStatusMessages } from './submitStatus';
 import './Modal.css';
 
 interface ModalProps {
@@ -10,8 +11,9 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   maxWidth?: string;
-  status?: 'idle' | 'submitting' | 'success' | 'error';
+  status?: SubmitStatus;
   statusMessage?: string;
+  statusMessages?: SubmitStatusMessages;
   successDelay?: number;
   disableClose?: boolean;
   dismissible?: boolean;
@@ -23,6 +25,7 @@ interface ModalProps {
  * Escape bubbling from content is consumed here; child popups consume their own Escape first.
  * @param props.status - Submission feedback; submitting/success block user dismissal.
  * @param props.statusMessage - Feedback text shown above the dialog content.
+ * @param props.statusMessages - Overrides for specific submission phases.
  * @param props.successDelay - Milliseconds before closing after success (1000); 0 disables it.
  * @param props.disableClose - Blocks the close button and Escape; callers must also lock custom footer actions.
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
@@ -39,6 +42,7 @@ export default function Modal({
   maxWidth = '500px',
   status = 'idle',
   statusMessage,
+  statusMessages,
   successDelay = 1000,
   disableClose = false,
   dismissible = true,
@@ -47,6 +51,7 @@ export default function Modal({
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
   const closeDisabled = !dismissible || disableClose || status === 'submitting' || status === 'success';
+  const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] ?? statusMessage;
 
   // Use the latest close callback without restarting the success countdown.
   const onCloseRef = useRef(onClose);
@@ -110,19 +115,19 @@ export default function Modal({
             {status === 'submitting' && (
               <div className="modal-status-content">
                 <LoadingSpinner size="sm" />
-                <span>{statusMessage || 'Submitting...'}</span>
+                <span>{feedbackMessage || 'Submitting...'}</span>
               </div>
             )}
             {status === 'success' && (
               <div className="modal-status-content">
                 <span className="modal-status-icon">✓</span>
-                <span>{statusMessage || 'Success!'}</span>
+                <span>{feedbackMessage || 'Success!'}</span>
               </div>
             )}
-            {status === 'error' && statusMessage && (
+            {status === 'error' && feedbackMessage && (
               <div className="modal-status-content">
                 <span className="modal-status-icon">✕</span>
-                <span>{statusMessage}</span>
+                <span>{feedbackMessage}</span>
               </div>
             )}
           </div>

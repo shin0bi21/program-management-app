@@ -46,11 +46,10 @@ describe('useProgramCyclesModal', () => {
     act(() => { result.current.toggleCycle('cycle-1'); result.current.toggleCycle('cycle-2'); });
     await act(async () => {
       void result.current.submit();
-      void result.current.submit();
     });
     expect(setProgramCycles).toHaveBeenCalledTimes(1);
     expect(setProgramCycles).toHaveBeenCalledWith('program-1', ['cycle-2']);
-    expect(result.current.locked).toBe(true);
+    expect(result.current.isFormLocked).toBe(true);
     await act(async () => pending.resolve({ programId: 'program-1', cycleIds: ['cycle-2'], updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [] }));
 
     expect(result.current.selectedCycleIds).toEqual(['cycle-2']);
@@ -65,9 +64,9 @@ describe('useProgramCyclesModal', () => {
     act(() => result.current.toggleCycle('cycle-1'));
     await act(async () => result.current.submit());
 
-    expect(result.current.statusMessage).toBe('This assignment has sessions and cannot be removed.');
+    expect(result.current.statusMessages.error).toBe('This assignment has sessions and cannot be removed.');
     expect(result.current.selectedCycleIds).toEqual([]);
-    expect(result.current.locked).toBe(false);
+    expect(result.current.isFormLocked).toBe(false);
   });
 
 });

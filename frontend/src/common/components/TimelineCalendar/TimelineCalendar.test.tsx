@@ -3,6 +3,7 @@ import { addDays } from './utils/periods';
 // This suite owns TimelineCalendar composition, grid semantics, selection, and item construction.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
 import TimelineCalendar from './TimelineCalendar';
 import Item from './components/Item/Item';
 import type { TimelineCalendarProps } from './types';
@@ -17,19 +18,26 @@ const rows: TestRow[] = [
 ];
 const pointItem = (id: string, date: string): TestItem => ({ id, start: date, end: date });
 
+function buildCalendar(overrides: Partial<CalendarProps> = {}) {
+  return (
+    <TimelineCalendar
+      rows={[rows[0]]}
+      items={{}}
+      initialDate="2026-08-09"
+      getRowId={row => row.id}
+      getItemId={item => item.id}
+      getItemRange={item => ({ start: item.start, end: item.end })}
+      renderRow={({ row }) => row.name}
+      buildItem={({ data, calendar }) => (
+        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
+      )}
+      {...overrides}
+    />
+  );
+}
+
 function renderCalendar(overrides: Partial<CalendarProps> = {}) {
-  const props: CalendarProps = {
-    rows: [rows[0]],
-    items: {},
-    initialDate: '2026-08-09',
-    getRowId: row => row.id,
-    getItemId: item => item.id,
-    getItemRange: item => ({ start: item.start, end: item.end }),
-    renderRow: ({ row }) => row.name,
-    buildItem: ({ data, calendar }) => <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />,
-    ...overrides,
-  };
-  return render(<TimelineCalendar {...props} />);
+  return render(buildCalendar(overrides));
 }
 
 describe('TimelineCalendar', () => {
@@ -187,4 +195,32 @@ describe('TimelineCalendar', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('shows the unavailable state, reports page feedback, and triggers retry when an error is supplied', () => {
+    const onRetry = vi.fn();
+    const reportMessage = vi.fn();
+    const { rerender } = render(
+      <PageMessageContext.Provider value={reportMessage}>
+        {buildCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry })}
+      </PageMessageContext.Provider>,
+    );
+
+    expect(screen.getByText('Hours calendar unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(reportMessage).toHaveBeenLastCalledWith(
+      expect.any(String),
+      { message: 'Load failed', action: { label: 'Retry', onClick: onRetry } },
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(onRetry).toHaveBeenCalledOnce();
+
+    rerender(
+      <PageMessageContext.Provider value={reportMessage}>
+        {buildCalendar({ error: null, errorTitle: 'Hours calendar unavailable', onRetry })}
+      </PageMessageContext.Provider>,
+    );
+
+    expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
+    expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
+  });
 });

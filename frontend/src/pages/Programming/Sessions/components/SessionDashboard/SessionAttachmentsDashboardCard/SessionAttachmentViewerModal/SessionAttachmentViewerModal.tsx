@@ -1,9 +1,9 @@
+import type { ReactElement } from 'react';
 import ViewFileModal from '../../../../../../../common/features/ViewFileModal/ViewFileModal';
 import useViewFileModal from '../../../../../../../common/features/ViewFileModal/hooks/useViewFileModal';
-import {
-  downloadSessionAttachment,
-  getSessionAttachmentFile,
-} from '../../../../sessions.api';
+import { getErrorMessage } from '../../../../../../../http/errors';
+import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
+import { downloadSessionAttachment } from '../utils/sessionAttachmentDownload';
 import type { Session } from '../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment } from '../../../../types';
 
@@ -13,12 +13,18 @@ interface SessionAttachmentViewerModalProps {
   onClose: () => void;
 }
 
+interface AttachmentPreviewProps {
+  session: Session;
+  attachment: SessionAttachment;
+  onClose: () => void;
+}
+
 /**
  * Mounts one attachment preview while the opening view supplies an active target.
  * @param props - Saved session/attachment and the action clearing its target.
  * @example <SessionAttachmentViewerModal session={session} attachment={attachment} onClose={close} />
  */
-export default function SessionAttachmentViewerModal({ session, attachment, onClose }: SessionAttachmentViewerModalProps) {
+export default function SessionAttachmentViewerModal({ session, attachment, onClose }: SessionAttachmentViewerModalProps): ReactElement | null {
   return session && attachment
     ? <AttachmentPreview key={`${session.id}:${attachment.id}`} session={session} attachment={attachment} onClose={onClose} />
     : null;
@@ -29,16 +35,14 @@ export default function SessionAttachmentViewerModal({ session, attachment, onCl
  * @param props - Required saved targets and close action.
  * @example <AttachmentPreview session={session} attachment={attachment} onClose={close} />
  */
-function AttachmentPreview({ session, attachment, onClose }: { session: Session; attachment: SessionAttachment; onClose: () => void }) {
+function AttachmentPreview({ session, attachment, onClose }: AttachmentPreviewProps): ReactElement {
   const viewFileModal = useViewFileModal({
     requestKey: `${session.id}:${attachment.id}`,
     title: attachment.title,
     mimeType: attachment.mimeType,
     onClose,
     loadFile: signal => getSessionAttachmentFile(session.id, attachment.id, { signal }),
-    formatLoadError: cause => cause instanceof Error
-      ? cause.message
-      : 'Could not load attachment preview',
+    formatLoadError: cause => getErrorMessage(cause, 'Could not load attachment preview'),
     onDownload: () => downloadSessionAttachment(session.id, attachment),
   });
 

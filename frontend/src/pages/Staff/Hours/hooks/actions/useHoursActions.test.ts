@@ -18,30 +18,17 @@ vi.mock('../../api/hours.api', () => ({
   setHours: vi.fn(),
 }));
 
-/** Supplies controlled async completion. @example const request = deferred<Task>() // resolve after starting the action */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (cause: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
-  });
-  return { promise, resolve, reject };
-}
-
-/** Renders actions with a fresh account cache and page callbacks. @example renderActions() // isolated mutation owner */
+/** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */
 function renderActions() {
   const client = createTestQueryClient();
-  const onItemChanged = vi.fn();
-  const onItemRemoved = vi.fn();
+  const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const rendered = renderHook(() => useHoursActions({
     hoursQueryKey: ['hours'],
     hoursTableQueryKey: ['hours', 'table'],
     taskQueryKey: ['tasks'],
-    onItemChanged,
-    onItemRemoved,
   }), { wrapper: createQueryClientWrapper(client) });
-  return { ...rendered, client, onItemChanged, onItemRemoved };
+  rendered.result.current.calendarCacheRef.current = calendar;
+  return { ...rendered, client, calendar };
 }
 
 const entry = makeHoursItem({
@@ -75,7 +62,7 @@ describe('useHoursActions', () => {
 
     await act(async () => rendered.result.current.modal.save(input, false));
     expect(setHours).toHaveBeenLastCalledWith(input, undefined, false);
-    expect(rendered.onItemChanged).toHaveBeenLastCalledWith(entry);
+    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'table'], ['tasks', 'overview'], ['tasks', 'hours-options'], ['hours', 'dashboard'],
     ]);
@@ -87,7 +74,7 @@ describe('useHoursActions', () => {
     await act(async () => rendered.result.current.modal.save({ ...input, hours: 3, note: 'Updated planning' }, false));
 
     expect(setHours).toHaveBeenLastCalledWith({ ...input, hours: 3, note: 'Updated planning' }, 'entry-1');
-    expect(rendered.onItemChanged).toHaveBeenLastCalledWith(edited);
+    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
     expect(rendered.client.getQueryData(tableKey)).toEqual({
       pages: [{ rows: [edited], nextCursor: null }],
       pageParams: [null],
@@ -97,7 +84,7 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('notifies the page after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
+  it('notifies the calendar after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
     vi.mocked(deleteHours).mockResolvedValue({ message: 'deleted', updatedTasks: [updatedTask] });
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -112,43 +99,10 @@ describe('useHoursActions', () => {
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
     expect(rendered.result.current.modal.target).toBeNull();
-    expect(rendered.onItemRemoved).toHaveBeenCalledWith('entry-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'], ['tasks', 'overview'], ['tasks', 'hours-options'],
     ]);
-  });
-
-  it('blocks another action for the same entry while one is pending', async () => {
-    const moveRequest = deferred<typeof saved>();
-    vi.mocked(setHours).mockReturnValue(moveRequest.promise);
-    const rendered = renderActions();
-    const item = makeHoursItem({ id: 'entry-1', taskId: 'task-1' });
-    const input = {
-      type: 'task' as const,
-      staffId: 'staff-1',
-      taskId: 'task-1',
-      date: '2026-08-19',
-      hours: 3,
-      note: 'Updated planning',
-    };
-
-    act(() => rendered.result.current.edit(item));
-
-    let moving!: Promise<void>;
-    act(() => {
-      moving = rendered.result.current.move(item, '2026-08-19');
-    });
-
-    expect(rendered.result.current.isItemPending(item.id)).toBe(true);
-    await act(async () => rendered.result.current.modal.save(input, false));
-    expect(setHours).toHaveBeenCalledExactlyOnceWith({ date: '2026-08-19' }, 'entry-1');
-
-    await act(async () => {
-      moveRequest.resolve(saved);
-      await moving;
-    });
-
-    expect(rendered.result.current.isItemPending(item.id)).toBe(false);
   });
 
   it('updates saved placement and refreshes related summaries', async () => {
@@ -159,7 +113,7 @@ describe('useHoursActions', () => {
 
     await act(async () => rendered.result.current.move(stale, saved.date));
 
-    expect(rendered.onItemChanged.mock.calls).toEqual([
+    expect(rendered.calendar.upsert.mock.calls).toEqual([
       [{ ...stale, date: saved.date }],
       [entry],
     ]);
@@ -168,21 +122,20 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('restores an optimistic move and releases the entry after placement fails', async () => {
+  it('restores an optimistic move after placement fails', async () => {
     vi.mocked(setHours).mockRejectedValue(new Error('move failed'));
     const rendered = renderActions();
     const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
 
     await act(async () => rendered.result.current.move(item, '2026-08-19'));
 
-    expect(rendered.onItemChanged.mock.calls).toEqual([
+    expect(rendered.calendar.upsert.mock.calls).toEqual([
       [{ ...item, date: '2026-08-19' }],
       [item],
     ]);
     expect(rendered.result.current.moveError).toBe(
       'Unable to move logged hours. The hours were returned to their original day.',
     );
-    expect(rendered.result.current.isItemPending(item.id)).toBe(false);
   });
 
   it('does not reconcile failed save or delete actions', async () => {
@@ -212,8 +165,8 @@ describe('useHoursActions', () => {
       await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
     });
 
-    expect(rendered.onItemChanged).not.toHaveBeenCalled();
-    expect(rendered.onItemRemoved).not.toHaveBeenCalled();
+    expect(rendered.calendar.upsert).not.toHaveBeenCalled();
+    expect(rendered.calendar.remove).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
   });
 });

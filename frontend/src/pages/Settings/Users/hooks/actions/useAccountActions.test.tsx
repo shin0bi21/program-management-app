@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { User } from '../../types';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { revokeAccountInvite, toggleAccountStatus } from '../../accounts.api';
+import { revokeAccountInvite, toggleAccountStatus } from '../../api/accounts.api';
 import useAccountActions from './useAccountActions';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
-vi.mock('../../accounts.api', () => ({
+vi.mock('../../api/accounts.api', () => ({
   revokeAccountInvite: vi.fn(),
   toggleAccountStatus: vi.fn(),
 }));
