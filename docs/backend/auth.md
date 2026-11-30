@@ -1,9 +1,5 @@
 # Authentication and Permissions
 
-For API areas and request contracts, see the [API overview](api.md).
-[Auth routes](../../backend/src/routes/authRoutes.ts) own endpoint composition and
-[authService.ts](../../backend/src/services/auth/authService.ts) owns session operations.
-
 ## Session Flow
 
 ```mermaid
@@ -34,8 +30,6 @@ Login responses use `requiresVerification: true` when the caller must enter a
 | Contains `role` + `permissions[]` | ✓ | ✗ |
 | `tokenType` claim | `'access'` | `'refresh'` |
 | Stored in DB | ✗ (blacklist only on logout) | ✓ (`user_refresh_tokens` table) |
-
-<a id="3-rbac-model"></a>
 
 ## Roles and Permissions
 
@@ -74,8 +68,6 @@ capability; `requirePermission(...)` continues to require all listed capabilitie
 3. `requirePermission(...required)` middleware reads `req.user.permissions` — it never reads `req.user.role`.
 4. On refresh, a fresh permission set is re-fetched from DB so role changes take effect on the next rotation.
 
-<a id="4-payload-type-hierarchy"></a>
-
 ## Token Payloads
 
 [auth.ts](../../backend/src/types/auth.ts) owns JWT payload types. Access tokens
@@ -83,8 +75,6 @@ include role, permissions, and the `access` discriminator; refresh tokens contai
 identity and the `refresh` discriminator without permissions. The base payload
 allows `iat` and `exp` to be omitted when signing because `jsonwebtoken` stamps
 them; verified token types require both fields.
-
-<a id="5-signing-helpers"></a>
 
 ## Signing Helpers
 
@@ -116,13 +106,6 @@ Reset forms and requests call the replacement password `newPassword`;
 confirmation stays within frontend validation. Reset and invitation URLs carry a
 raw token, while `user_password_reset_tokens.token_hash` stores its SHA-256 digest.
 Renaming the stored column preserves existing links and historical audit records.
-
-<a id="where-to-add-a-new-permission"></a>
-
-## Add or Change a Permission
-
-Follow the single [permission-change procedure](authorization.md#add-or-change-a-permission)
-in the authorization guide.
 
 ## Invite an Account
 

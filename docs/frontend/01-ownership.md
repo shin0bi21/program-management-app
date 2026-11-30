@@ -74,7 +74,7 @@ Do not create hooks merely to rename state or forward props.
 - Separate unrelated lifecycles.
 - Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
 - Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
-- Mount modal and form content on open and unmount on close or completion so drafts, submission state, and instance resources reset naturally; follow the [modal scaffold](../../scripts/scaffold/frontend/modal.ts) and [Page Data Flow](02-state-and-data.md#page-data-flow).
+- Mount modal and form content on open and unmount on close or completion so drafts, submission state, and instance resources reset naturally. Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership.
 
 ## Add Sidebar Navigation
 
