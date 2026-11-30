@@ -1,9 +1,9 @@
-import { useState, type BaseSyntheticEvent } from 'react';
+import type { BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegisterReturn, type UseFormSetValue } from 'react-hook-form';
 
 import type { SessionNoteInput } from '../../../api/sessions.api';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type {
   SessionNote,
@@ -32,8 +32,8 @@ interface SessionNoteModalWorkflow {
   rosterLoading: boolean;
   rosterError: string | undefined;
   submitStatus: SubmitStatus;
-  statusMessage: string | undefined;
-  submissionComplete: boolean;
+  statusMessages: SubmitStatusMessages;
+  isFormLocked: boolean;
   updateCategory: (category: SessionNoteCategory) => void;
   detailsField: UseFormRegisterReturn<'details'>;
   setValue: UseFormSetValue<SessionNoteDraft>;
@@ -53,14 +53,14 @@ export default function useSessionNoteModal({
   hideYouthSelection = false,
   onSave,
 }: UseSessionNoteModalOptions): SessionNoteModalWorkflow {
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<SessionNoteDraft>({ defaultValues: {
+  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
     youthIds: note?.youth.map(youth => youth.youthId) ?? (youthId ? [youthId] : []),
   } });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
 
   // Youth links are optional, so roster loading does not block note submission.
   const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
@@ -79,19 +79,14 @@ export default function useSessionNoteModal({
   async function saveNote(draft: SessionNoteDraft): Promise<void> {
     const details = draft.details.trim();
     if (!details) {
-      setSubmitStatus('error');
-      setStatusMessage('Enter a note.');
+      setError('root.submission', { message: 'Enter a note.' });
       return;
     }
 
     if (!draft.category) {
-      setSubmitStatus('error');
-      setStatusMessage('Choose a category.');
+      setError('root.submission', { message: 'Choose a category.' });
       return;
     }
-
-    setSubmitStatus('submitting');
-    setStatusMessage(note ? 'Saving session note...' : 'Adding session note...');
 
     const data = {
       category: draft.category,
@@ -101,11 +96,8 @@ export default function useSessionNoteModal({
 
     try {
       await onSave(data);
-      setStatusMessage(note ? 'Session note successfully updated.' : 'Session note successfully added.');
-      setSubmitStatus('success');
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`) });
     }
   }
 
@@ -115,8 +107,12 @@ export default function useSessionNoteModal({
     rosterLoading: rosterQuery.isLoading,
     rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,
     submitStatus,
-    statusMessage: statusMessage || undefined,
-    submissionComplete: submitStatus === 'submitting' || submitStatus === 'success',
+    statusMessages: {
+      submitting: note ? 'Saving session note...' : 'Adding session note...',
+      success: note ? 'Session note successfully updated.' : 'Session note successfully added.',
+      error,
+    },
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     updateCategory,
     detailsField: register('details'),
     setValue,

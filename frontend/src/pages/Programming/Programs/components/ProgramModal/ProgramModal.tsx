@@ -36,7 +36,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
       onClose={onClose}
       title={program ? 'Edit Program' : 'Add Program'}
       status={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       footer={(
         <ModalFormFooter
           formId="program-form"
@@ -47,7 +47,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
     >
       <form
         id="program-form"
-        aria-busy={workflow.submissionComplete}
+        aria-busy={workflow.isFormLocked}
         onSubmit={workflow.submit}
       >
         <FormField id="program-title" label="Program Title">
@@ -55,7 +55,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
             id="program-title"
             required
             maxLength={120}
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
             {...workflow.register('title')}
           />
         </FormField>
@@ -64,7 +64,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
             id="program-description"
             rows={4}
             maxLength={2000}
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
             {...workflow.register('description')}
           />
         </FormField>
@@ -75,7 +75,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
               type="number"
               min={0}
               max={30}
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
               {...workflow.register('minAge')}
             />
           </FormField>
@@ -85,7 +85,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
               type="number"
               min={0}
               max={30}
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
               {...workflow.register('maxAge')}
             />
           </FormField>
@@ -94,7 +94,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
           <FloatingSelect
             id="program-default-weekday"
             value={workflow.draft.defaultDayOfWeek}
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
             onChange={value => workflow.setValue('defaultDayOfWeek', value as ProgramWeekday)}
             options={['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => ({
               id: day,
@@ -108,7 +108,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
               id="program-default-start"
               type="time"
               required
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
               {...workflow.register('defaultStartTime')}
             />
           </FormField>
@@ -117,7 +117,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
               id="program-default-end"
               type="time"
               required
-              disabled={workflow.submissionComplete}
+              disabled={workflow.isFormLocked}
               {...workflow.register('defaultEndTime')}
             />
           </FormField>
@@ -126,7 +126,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
           <FloatingSelect
             id="program-timezone"
             value={workflow.draft.timezone}
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
             options={[{ id: 'America/Toronto', label: 'Toronto (Eastern Time)' }]}
             onChange={value => workflow.setValue('timezone', value as Program['timezone'])}
           />
@@ -135,7 +135,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
           <FloatingSelect
             id="program-enrollment-required"
             value={workflow.draft.enrollmentRequired ? 'yes' : 'no'}
-            disabled={workflow.submissionComplete}
+            disabled={workflow.isFormLocked}
             onChange={value => workflow.setValue(
               'enrollmentRequired',
               value === 'yes',

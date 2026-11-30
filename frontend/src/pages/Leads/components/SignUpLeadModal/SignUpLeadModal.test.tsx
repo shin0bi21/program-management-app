@@ -128,19 +128,18 @@ describe('SignUpLeadModal', () => {
     expect(noteType).toHaveTextContent('Health');
   });
 
-  it('shows successful signup feedback even when optional programCycles failed to load', async () => {
+  it('completes signup when optional program assignments fail to load', async () => {
     vi.mocked(getProgramCycleAssignments).mockRejectedValue(new Error('ProgramCycles unavailable'));
     vi.mocked(signUpLead).mockResolvedValue({ lead: { ...lead, status: 'signed_up' } });
 
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    const onSuccess = vi.fn();
+    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={onSuccess} />);
 
     const createProfile = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(createProfile).toBeEnabled());
     fireEvent.click(createProfile);
 
-    expect(await screen.findByText(
-      'Youth profile successfully created for Avery Outreach.',
-    )).toBeInTheDocument();
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
     expect(screen.queryByText('ProgramCycles unavailable')).not.toBeInTheDocument();
   });
 });

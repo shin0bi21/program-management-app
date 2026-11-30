@@ -38,7 +38,7 @@ export default function SessionAttachmentModal({ session, ...props }: SessionAtt
  */
 function AttachmentForm({ queryKey, session, attachment = null, onSave, onClose }: AttachmentFormProps): ReactElement {
   const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSave });
-  const { roster, rosterQuery, selectedYouthIds, register, submitStatus, statusMessage, submissionComplete, toggleYouth, submit } = workflow;
+  const { roster, rosterQuery, selectedYouthIds, register, submitStatus, statusMessages, isFormLocked, toggleYouth, submit } = workflow;
 
   return (
     <Modal
@@ -46,12 +46,12 @@ function AttachmentForm({ queryKey, session, attachment = null, onSave, onClose 
       onClose={onClose}
       title={attachment ? 'Edit Attachment' : 'Add Attachment'}
       status={submitStatus}
-      statusMessage={statusMessage || undefined}
+      statusMessages={statusMessages}
       footer={<ModalFormFooter formId="session-attachment-form" submitStatus={submitStatus} onClose={onClose} />}
     >
-      <form id="session-attachment-form" aria-busy={submissionComplete} onSubmit={submit}>
+      <form id="session-attachment-form" aria-busy={isFormLocked} onSubmit={submit}>
         <FormField id="session-attachment-title" label="Title">
-          <input id="session-attachment-title" {...register('title')} maxLength={160} disabled={submissionComplete} required />
+          <input id="session-attachment-title" {...register('title')} maxLength={160} disabled={isFormLocked} required />
         </FormField>
         {!attachment && <FormField id="session-attachment-file" label="File">
           <input
@@ -59,12 +59,12 @@ function AttachmentForm({ queryKey, session, attachment = null, onSave, onClose 
             {...register('file')}
             type="file"
             accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx"
-            disabled={submissionComplete}
+            disabled={isFormLocked}
             required
           />
         </FormField>}
         <FormField id="session-attachment-description" label="Description (optional)">
-          <textarea id="session-attachment-description" {...register('description')} rows={4} maxLength={5000} disabled={submissionComplete} />
+          <textarea id="session-attachment-description" {...register('description')} rows={4} maxLength={5000} disabled={isFormLocked} />
         </FormField>
         <SessionYouthChecklist
           className="session-attachment-youth"
@@ -73,7 +73,7 @@ function AttachmentForm({ queryKey, session, attachment = null, onSave, onClose 
           selectedYouthIds={selectedYouthIds}
           loading={rosterQuery.isLoading}
           error={rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined}
-          disabled={submissionComplete}
+          disabled={isFormLocked}
           onToggle={toggleYouth}
         />
       </form>

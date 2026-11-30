@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { createProgram, updateProgram, type CreateProgramInput, type ProgramMutationResult } from '../../../api/programs.api';
 import type { Program, ProgramWeekday } from '../../../types';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface ProgramDraft {
@@ -33,7 +32,7 @@ type ParsedAges =
  * @example useProgramModal({ program: null, onSaved }) // empty new-program draft
  */
 export default function useProgramModal({ program, onSaved }: UseProgramModalOptions) {
-  const { register, watch, setValue, handleSubmit } = useForm<ProgramDraft>({ defaultValues: {
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({ defaultValues: {
     title: program?.title ?? '',
     description: program?.description ?? '',
     minAge: program?.minAge == null ? '' : String(program.minAge),
@@ -44,33 +43,29 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
     timezone: program?.timezone ?? 'America/Toronto',
     enrollmentRequired: program?.enrollmentRequired ?? false,
   } });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
 
   const submit = handleSubmit(async draft => {
     const title = draft.title.trim();
     if (!title) {
-      setSubmitStatus('error');
-      setStatusMessage('Program title is required.');
+      setError('root.submission', { message: 'Program title is required.' });
       return;
     }
 
     const ages = parseAges(draft);
     if ('error' in ages) {
-      setSubmitStatus('error');
-      setStatusMessage(ages.error);
+      setError('root.submission', { message: ages.error });
       return;
     }
     if (!draft.defaultStartTime || !draft.defaultEndTime || draft.defaultEndTime <= draft.defaultStartTime) {
-      setSubmitStatus('error');
-      setStatusMessage('Default end time must be after the start time.');
+      setError('root.submission', { message: 'Default end time must be after the start time.' });
       return;
     }
 
     if (!draft.defaultDayOfWeek) {
-      setSubmitStatus('error');
-      setStatusMessage('Default session day is required.');
+      setError('root.submission', { message: 'Default session day is required.' });
       return;
     }
 
@@ -85,8 +80,6 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
       defaultEndTime: draft.defaultEndTime,
       timezone: draft.timezone,
     };
-    setSubmitStatus('submitting');
-    setStatusMessage(program ? `Updating ${title}...` : `Adding ${title}...`);
 
     let saved;
     try {
@@ -94,25 +87,28 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
         ? await updateProgram(program.id, input)
         : await createProgram(input);
     } catch (cause) {
-      setStatusMessage(getErrorMessage(
-        cause,
-        program ? 'Could not update program' : 'Could not create program',
-      ));
-      setSubmitStatus('error');
+      setError('root.submission', {
+        message: getErrorMessage(
+          cause,
+          program ? 'Could not update program' : 'Could not create program',
+        ),
+      });
       return;
     }
 
     onSaved(saved, program ? 'update' : 'create');
-    setStatusMessage(program ? 'Program updated successfully.' : 'Program added successfully.');
-    setSubmitStatus('success');
   });
 
   return {
     draft,
     register,
     submitStatus,
-    statusMessage: statusMessage || undefined,
-    submissionComplete: submitStatus === 'submitting' || submitStatus === 'success',
+    statusMessages: {
+      submitting: program ? `Updating ${draft.title.trim()}...` : `Adding ${draft.title.trim()}...`,
+      success: program ? 'Program updated successfully.' : 'Program added successfully.',
+      error,
+    },
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     setValue,
     submit,
   };

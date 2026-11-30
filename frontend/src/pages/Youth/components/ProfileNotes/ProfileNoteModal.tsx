@@ -39,7 +39,7 @@ export default function ProfileNoteModal({
       ]}
       detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       onCategoryChange={value => workflow.selectCategory(value as YouthProfileNoteCategory)}
       onSubmit={workflow.submit}
       onClose={onClose}

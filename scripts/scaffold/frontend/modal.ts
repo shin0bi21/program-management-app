@@ -15,7 +15,6 @@ import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
  * @example modalPlan(context, 'frontend/src/common/features', 'NoteModal') // Plans NoteModal and useNoteModal with tests.
  */
 export function modalPlan(context: ScaffoldContext, ownerPath: string, name: string): ScaffoldPlan {
-  // 1. Validate the requested owner and derive destination names.
   const owner = context.modalOwner(ownerPath);
   const directory = context.componentOwner(owner, name, 'Modal', 'Modal');
   const modalImport = context.relativeImport(
@@ -34,14 +33,13 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const title = name.replace(/Modal$/, '');
   const submitStatusImport = context.relativeImport(
     join(directory, 'hooks'),
-    join(context.frontendRoot, 'common/hooks/useSubmitStatus'),
+    join(context.frontendRoot, 'common/components/Modal/submitStatus'),
   );
   const errorHelperImport = context.relativeImport(
     join(directory, 'hooks'),
     join(context.frontendRoot, 'http/errors'),
   );
 
-  // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
@@ -79,20 +77,19 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
           isOpen
           title="${title}"
           status={workflow.submitStatus}
-          statusMessage={workflow.statusMessage}
+          statusMessages={workflow.statusMessages}
           onClose={onClose}
           footer={(
             <ModalFormFooter
               formId="${name}-form"
               submitStatus={workflow.submitStatus}
-              submitDisabled={workflow.isSubmitting}
               onClose={onClose}
             />
           )}
         >
           <form id="${name}-form" onSubmit={workflow.submit}>
             <FormField id="${name}-title" label="Title">
-              <input id="${name}-title" required disabled={workflow.isSubmitting} {...workflow.register('title')} />
+              <input id="${name}-title" required disabled={workflow.isFormLocked} {...workflow.register('title')} />
             </FormField>
           </form>
         </Modal>
@@ -101,12 +98,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     `,
   );
 
-  // 3. Format the companion sources and colocated test outlines.
   const hook = context.sourceFile(
     join(directory, `hooks/${hookName}.ts`),
     `
     import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
-    import { getSubmitStatusMessage, useSubmitStatus, type SubmitStatus } from '${submitStatusImport}';
+    import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '${submitStatusImport}';
     import { getErrorMessage } from '${errorHelperImport}';
 
     export interface ${title}Input {
@@ -124,9 +120,9 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     interface ${name}Result {
       register: UseFormRegister<${name}Draft>;
       submit: ReturnType<UseFormHandleSubmit<${name}Draft>>;
-      isSubmitting: boolean;
+      isFormLocked: boolean;
       submitStatus: SubmitStatus;
-      statusMessage: string | undefined;
+      statusMessages: SubmitStatusMessages;
     }
 
     /**
@@ -137,8 +133,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       // TODO: Initialize once from the supplied edit record or add defaults.
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.
-      const { register, handleSubmit } = useForm<${name}Draft>({ defaultValues: { title: '' } });
-      const { submitStatus, setSubmitStatus, error, setError } = useSubmitStatus();
+      const { register, handleSubmit, setError, formState } = useForm<${name}Draft>({
+        defaultValues: { title: '' },
+      });
+      const error = formState.errors.root?.submission?.message;
+      const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
       // TODO: Replace the example field and wire domain validation and remote option lookups.
       // Put modal-exclusive option-lookup endpoints in a colocated api/ directory and import them directly in this hook instead of passing loader props through the modal.
@@ -147,31 +146,27 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       const submit = handleSubmit(async draft => {
         const title = draft.title.trim();
         if (!title) {
-          setError('Title is required.');
-          setSubmitStatus('error');
+          setError('root.submission', { message: 'Title is required.' });
           return;
         }
 
-        setError('');
-        setSubmitStatus('submitting');
         try {
           await onSave({ title });
-          setSubmitStatus('success');
         } catch (cause) {
-          setError(getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.'));
-          setSubmitStatus('error');
+          setError('root.submission', { message: getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.') });
         }
       });
 
       return {
         register,
         submit,
-        isSubmitting: submitStatus === 'submitting' || submitStatus === 'success',
+        isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
         submitStatus,
-        statusMessage: getSubmitStatusMessage(submitStatus, error, {
+        statusMessages: {
           submitting: 'Saving ${title.toLowerCase()}…',
           success: '${title} saved.',
-        }),
+          error,
+        },
       };
     }
     `,
@@ -179,7 +174,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const componentTest = context.sourceFile(
     join(directory, `${name}.test.tsx`),
     `
-    // Shared Modal tests retain generic dialog, focus, Escape, dismissal, and timer behavior.
+    // Shared Modal tests cover feedback rendering, dismissal, and delayed close.
     import { describe, it } from 'vitest';
 
     describe('${name}', () => {
@@ -196,12 +191,10 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     describe('${hookName}', () => {
       it.todo('initializes supplied edit data or add defaults with contextual locks');
       it.todo('validates and submits the exact command');
-      it.todo('orders authoritative success, retry, failure recovery, and cleanup');
     });
     `,
   );
 
-  // 4. Return all sources together for conflict validation and publication.
   return {
     files: new Map([
       [join(directory, `${name}.tsx`), component],

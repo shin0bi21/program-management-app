@@ -1,10 +1,10 @@
-import { useState, type BaseSyntheticEvent } from 'react';
+import type { BaseSyntheticEvent } from 'react';
 import { useForm, type UseFormRegister, type UseFormSetValue } from 'react-hook-form';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
-import type { SubmitStatus } from '../../../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../../common/features/programming/sessions/types';
 import type { SessionAttachment, SessionRosterMember } from '../../../../../types';
 
@@ -29,8 +29,8 @@ interface SessionAttachmentModalWorkflow {
   register: UseFormRegister<SessionAttachmentDraft>;
   setValue: UseFormSetValue<SessionAttachmentDraft>;
   submitStatus: SubmitStatus;
-  statusMessage: string;
-  submissionComplete: boolean;
+  statusMessages: SubmitStatusMessages;
+  isFormLocked: boolean;
   toggleYouth: (youthId: string) => void;
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
 }
@@ -47,16 +47,16 @@ export default function useSessionAttachmentModal({
   attachment,
   onSave,
 }: SessionAttachmentModalOptions): SessionAttachmentModalWorkflow {
-  const { register, watch, getValues, setValue, handleSubmit } = useForm<SessionAttachmentDraft>({
+  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttachmentDraft>({
     defaultValues: {
       title: attachment?.title ?? '',
       description: attachment?.description ?? '',
       selectedYouthIds: attachment?.youth.map(youth => youth.youthId) ?? [],
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const selectedYouthIds = watch('selectedYouthIds');
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
   const rosterQuery = useSessionRoster(session.id, queryKey);
 
   const toggleYouth = (youthId: string) => {
@@ -66,25 +66,29 @@ export default function useSessionAttachmentModal({
 
   const submit = handleSubmit(async draft => {
     const file = draft.file?.[0];
-    if (!attachment && !file?.size) return;
-    setSubmitStatus('submitting');
-    setStatusMessage(attachment ? 'Saving attachment...' : 'Uploading attachment...');
+    if (!attachment && !file?.size) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
 
     try {
       const description = draft.description.trim();
       const data = { title: draft.title.trim(), description: description || null, youthIds: draft.selectedYouthIds };
       await onSave(attachment ? data : { ...data, file: file! });
-      setStatusMessage(attachment ? 'Attachment successfully updated.' : 'Attachment successfully added.');
-      setSubmitStatus('success');
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, `Could not ${attachment ? 'update' : 'add'} attachment`));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, `Could not ${attachment ? 'update' : 'add'} attachment`) });
     }
   });
 
   return {
     roster: rosterQuery.data ?? [], rosterQuery, selectedYouthIds, register, setValue,
-    submitStatus, statusMessage, submissionComplete: submitStatus === 'submitting' || submitStatus === 'success',
+    submitStatus,
+    statusMessages: {
+      submitting: attachment ? 'Saving attachment...' : 'Uploading attachment...',
+      success: attachment ? 'Attachment successfully updated.' : 'Attachment successfully added.',
+      error,
+    },
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     toggleYouth, submit,
   };
 }

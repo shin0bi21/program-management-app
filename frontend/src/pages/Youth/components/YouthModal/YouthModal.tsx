@@ -69,7 +69,7 @@ function YouthForm({
   } = useYouthModal({ youthData, onClose, onSuccess, inviteYouth, mode });
 
   const contactOnly = mode === 'contact';
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
   let title = 'Add Youth Profile';
 
   if (inviteYouth) {
@@ -82,16 +82,8 @@ function YouthForm({
     title = 'Primary Contact';
   }
 
-  let modalStatusMessage: string | undefined;
-  if (submitStatus === 'submitting') {
-    modalStatusMessage = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
-    if (contactOnly) modalStatusMessage = 'Saving primary contact...';
-  } else if (submitStatus === 'success') {
-    modalStatusMessage = youthData ? 'Youth profile updated successfully!' : 'Youth profile created successfully!';
-    if (contactOnly) modalStatusMessage = 'Primary contact saved successfully!';
-  } else if (submitStatus === 'error') {
-    modalStatusMessage = error;
-  }
+  const submitting = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
+  const success = youthData ? 'Youth profile updated successfully!' : 'Youth profile created successfully!';
   /** Opens school management while preserving the current selection. @example manageSchool({ type: 'add' }) */
   const manageSchool = (action: SchoolAction) => {
     onManageSchool?.(action, { schoolId: schoolId ?? '', onChange: setSchoolId });
@@ -112,7 +104,11 @@ function YouthForm({
       title={title}
       footer={footer}
       status={submitStatus}
-      statusMessage={modalStatusMessage}
+      statusMessages={{
+        submitting: contactOnly ? 'Saving primary contact...' : submitting,
+        success: contactOnly ? 'Primary contact saved successfully!' : success,
+        error,
+      }}
     >
       <form id="youth-form" onSubmit={rhfHandleSubmit(onValid)}>
         {!contactOnly && (
@@ -123,16 +119,16 @@ function YouthForm({
             </div>
             <div className="form-row">
               <FormField id="firstName" label="First Name *" error={errors.firstName?.message}>
-                <input id="firstName" type="text" disabled={submissionComplete} {...register('firstName')} />
+                <input id="firstName" type="text" disabled={isFormLocked} {...register('firstName')} />
               </FormField>
               <FormField id="lastName" label="Last Name *" error={errors.lastName?.message}>
-                <input id="lastName" type="text" disabled={submissionComplete} {...register('lastName')} />
+                <input id="lastName" type="text" disabled={isFormLocked} {...register('lastName')} />
               </FormField>
             </div>
 
             <div className="form-row">
               <FormField id="dateOfBirth" label="Date of Birth (optional)" error={errors.dateOfBirth?.message}>
-                <input id="dateOfBirth" type="date" max={getDate(-1)} disabled={submissionComplete} {...register('dateOfBirth')} />
+                <input id="dateOfBirth" type="date" max={getDate(-1)} disabled={isFormLocked} {...register('dateOfBirth')} />
               </FormField>
             </div>
 
@@ -142,7 +138,7 @@ function YouthForm({
                   id="email"
                   type="email"
                   placeholder="youth@example.com"
-                  disabled={submissionComplete || !!youthData?.account}
+                  disabled={isFormLocked || !!youthData?.account}
                   {...register('email')}
                 />
               </FormField>
@@ -155,7 +151,7 @@ function YouthForm({
                 options={schools.map(({ id, name }) => ({ id, label: name }))}
                 onChange={setSchoolId}
                 placeholder={schoolsLoading ? 'Loading schools...' : 'Select a school'}
-                disabled={submissionComplete || schoolsLoading}
+                disabled={isFormLocked || schoolsLoading}
                 action={canManageSchools ? { label: '+ Add school', onSelect: () => manageSchool({ type: 'add' }) } : undefined}
                 optionActions={canManageSchools ? option => {
                   const school = schools.find(item => item.id === option.id)!;
@@ -178,7 +174,7 @@ function YouthForm({
                   id={`address-${index}`}
                   type="text"
                   placeholder="123 Main Street"
-                  disabled={submissionComplete}
+                  disabled={isFormLocked}
                   {...register(`addresses.${index}.address`)}
                 />
               </FormField>
@@ -202,7 +198,7 @@ function YouthForm({
                       type="tel"
                       {...register(`contacts.${index}.phoneNumber`)}
                       placeholder="(416) 555-1234"
-                      disabled={submissionComplete}
+                      disabled={isFormLocked}
                     />
                   </FormField>
                   <FormField id={`type-${index}`} label="Relationship *">
@@ -220,7 +216,7 @@ function YouthForm({
                             { id: 'sibling', label: 'Sibling' },
                           ]}
                           onChange={field.onChange}
-                          disabled={submissionComplete}
+                          disabled={isFormLocked}
                         />
                       )}
                     />

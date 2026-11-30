@@ -25,7 +25,7 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 
 ## Place Hooks
 
-1. Place a component-private hook in that component's `hooks/` directory.
+1. Place a component-private hook and its tests in that component's `hooks/` directory.
 2. Lift it to the nearest common owner only when it coordinates children, shares resources, or must survive a child's unmount.
 3. Pass parent-coordinated behavior through props.
 
@@ -59,6 +59,8 @@ for explicit boundary inputs and returns, named object contracts, and local infe
 
 ## Rendered Components
 
+Keep the component's `.tsx` file and rendering tests at the root of its owner directory.
+
 1. Extract a region when it has a clear name and independent contract.
 2. Keep simple local state and presentation handlers in the component.
 3. Use a focused hook for stateful policy, effects, subscriptions, or async coordination.
@@ -83,8 +85,11 @@ Do not create hooks merely to rename state or forward props.
 - **Remote option lookups:** Import option-lookup APIs directly in the modal hook; do not thread loader props through the page or modal.
 - Use React Hook Form for modal form values and submission. Register native
   inputs, and connect custom controls with `Controller` or `setValue` when
-  their changes also coordinate related fields. Keep domain validation and
-  request feedback with the mounted workflow.
+  their changes also coordinate related fields.
+- Derive `submitStatus` with `getFormSubmitStatus` from `formState.isSubmitting`,
+  `formState.isSubmitSuccessful`, and the `root.submission` error message.
+  Set that error for form-wide validation or save failures. Pass any custom
+  `statusMessages` to `Modal`, which selects the message for the current status.
 - Keep an explicit `isOpen` interface when the modal uses one. A thin modal owner
   can conditionally mount its state-owning content without another visibility state.
 - Initialize once from supplied edit data or add defaults. Pass records already

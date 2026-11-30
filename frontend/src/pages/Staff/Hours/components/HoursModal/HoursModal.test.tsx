@@ -43,11 +43,6 @@ function renderModal(overrides: Partial<ComponentProps<typeof HoursModal>> = {})
   return props;
 }
 
-/** Submits the mounted Hours form. @example submitForm() // validates and saves the draft */
-function submitForm() {
-  fireEvent.submit(document.getElementById('hours-form')!);
-}
-
 describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -146,27 +141,4 @@ describe('HoursModal', () => {
     expect(screen.getByLabelText('Note')).toHaveValue('Original note');
   });
 
-  it('locks the form actions while submitting and displays the success status', async () => {
-    let resolve!: () => void;
-    const onSave = vi.fn(() => new Promise<void>(done => { resolve = done; }));
-    const onClose = vi.fn();
-    renderModal({ onSave, onClose, target: { mode: 'add', context: { date: '2026-08-19' } } });
-    fireEvent.change(screen.getByLabelText('Hours'), { target: { value: '1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Meeting' }));
-    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Pending work' } });
-    submitForm();
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
-    expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(onClose).not.toHaveBeenCalled();
-
-    resolve();
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(
-      'Hours logged successfully.',
-    ));
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(onClose).not.toHaveBeenCalled();
-  });
 });

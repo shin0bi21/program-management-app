@@ -54,7 +54,7 @@ function AttendanceForm({ session, roster, onSave, onClose }: AttendanceFormProp
       title="Attendance"
       maxWidth="720px"
       status={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
+      statusMessages={workflow.statusMessages}
       footer={footer}
     >
       <form

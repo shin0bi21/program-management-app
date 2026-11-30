@@ -3,7 +3,6 @@ import Button from '../../../../../common/components/Button/Button';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import { getSubmitStatusMessage } from '../../../../../common/hooks/useSubmitStatus';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursReferenceData } from '../../api/hours.api';
 import type { HoursCategory } from '../../types';
@@ -46,7 +45,7 @@ function HoursForm({
 }: HoursFormProps) {
   const workflow = useHoursModal({ target, onSave, canCompleteTask });
   const { draft } = workflow;
-  const submissionComplete = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
+  const isFormLocked = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
   const isTaskEntry = draft.type === 'task';
   const isSessionEntry = draft.type === 'session';
   const isRegularEntry = draft.type === 'regular';
@@ -55,21 +54,12 @@ function HoursForm({
   const staffLocked = target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
   const sourceMissing = (isTaskEntry && !draft.taskId) || (isSessionEntry && !draft.sessionId);
-  const submitDisabled = submissionComplete || !staff.length || !draft.staffId || sourceMissing;
+  const submitDisabled = isFormLocked || !staff.length || !draft.staffId || sourceMissing;
   let sessionPlaceholder = workflow.sessionOptions.length ? 'Select session' : 'No sessions on this date';
   if (workflow.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
 
-  const statusMessage = getSubmitStatusMessage(
-    workflow.submitStatus,
-    workflow.error,
-    {
-      submitting: isEdit ? 'Updating logged hours...' : 'Logging hours...',
-      success: isEdit ? 'Logged hours updated.' : 'Hours logged successfully.',
-    },
-  );
-
   const footer = <>
-    <Button variant="secondary" onClick={onClose} disabled={submissionComplete}>
+    <Button variant="secondary" onClick={onClose} disabled={isFormLocked}>
       Cancel
     </Button>
     <Button
@@ -88,7 +78,11 @@ function HoursForm({
       title={isEdit ? 'Edit Logged Hours' : 'Log Hours'}
       maxWidth="620px"
       status={workflow.submitStatus}
-      statusMessage={statusMessage}
+      statusMessages={{
+        submitting: isEdit ? 'Updating logged hours...' : 'Logging hours...',
+        success: isEdit ? 'Logged hours updated.' : 'Hours logged successfully.',
+        error: workflow.error,
+      }}
       footer={footer}
     >
       <form id="hours-form" className="hours-form" onSubmit={workflow.submit}>
@@ -101,7 +95,7 @@ function HoursForm({
               onChange={workflow.selectStaff}
               placeholder="Select staff member"
               ariaLabel="Staff member"
-              disabled={submissionComplete
+              disabled={isFormLocked
                 || staff.length === 0
                 || staffLocked}
             />
@@ -122,7 +116,7 @@ function HoursForm({
                 onChange={value => workflow.setValue('taskId', value)}
                 placeholder={workflow.tasksLoading ? 'Loading assigned tasks…' : 'Select assigned task'}
                 ariaLabel="Task"
-                disabled={submissionComplete || workflow.tasksLoading || workflow.taskLocked}
+                disabled={isFormLocked || workflow.tasksLoading || workflow.taskLocked}
               />
             </FormField>
           </div>
@@ -133,7 +127,7 @@ function HoursForm({
             <input
               type="checkbox"
               {...workflow.register('completeTask')}
-              disabled={submissionComplete}
+              disabled={isFormLocked}
             />
             Task completed
           </label>
@@ -149,7 +143,7 @@ function HoursForm({
                 onChange={workflow.selectSession}
                 placeholder={sessionPlaceholder}
                 ariaLabel="Session"
-                disabled={submissionComplete || workflow.sessionsLoading}
+                disabled={isFormLocked || workflow.sessionsLoading}
               />
             </FormField>
           </div>
@@ -164,7 +158,7 @@ function HoursForm({
               onChange={value => workflow.setValue('programId', value)}
               placeholder="Select a program"
               ariaLabel="Program"
-              disabled={submissionComplete}
+              disabled={isFormLocked}
               action={draft.programId
                 ? { label: 'Clear program', onSelect: () => workflow.setValue('programId', '') }
                 : undefined}
@@ -181,7 +175,7 @@ function HoursForm({
                 value as Exclude<HoursCategory, 'program_delivery'>,
               )}
               ariaLabel="Category"
-              disabled={submissionComplete}
+              disabled={isFormLocked}
             />
           </FormField>
         </>}
@@ -192,7 +186,7 @@ function HoursForm({
             type="date"
             {...workflow.register('date', { onChange: event => workflow.updateDate(event.target.value) })}
             required
-            disabled={submissionComplete || sessionDateLocked}
+            disabled={isFormLocked || sessionDateLocked}
           />
         </FormField>
 
@@ -205,7 +199,7 @@ function HoursForm({
             step="0.25"
             {...workflow.register('hours')}
             required
-            disabled={submissionComplete}
+            disabled={isFormLocked}
           />
         </FormField>
 
@@ -217,7 +211,7 @@ function HoursForm({
               rows={5}
               maxLength={2000}
               required
-              disabled={submissionComplete}
+              disabled={isFormLocked}
             />
           </FormField>
         </div>

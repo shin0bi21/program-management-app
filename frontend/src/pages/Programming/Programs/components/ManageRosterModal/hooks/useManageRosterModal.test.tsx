@@ -54,7 +54,6 @@ describe('useManageRosterModal', () => {
     expect(setProgramRoster).toHaveBeenCalledExactlyOnceWith(assignment, { youthIds: ['youth-2'] });
     expect(refresh).toHaveBeenCalledOnce();
     expect(onSuccess).toHaveBeenCalledExactlyOnceWith(saved);
-    expect(result.current.submitStatus).toBe('success');
   });
 
   it('locks the selection until a save completes', async () => {
@@ -69,7 +68,7 @@ describe('useManageRosterModal', () => {
     });
     act(() => result.current.toggleYouth('youth-2'));
     expect(result.current.selectedYouthIds).toEqual(['youth-1']);
-    await waitFor(() => expect(result.current.locked).toBe(true));
+    await waitFor(() => expect(result.current.isFormLocked).toBe(true));
     expect(setProgramRoster).toHaveBeenCalledOnce();
 
     await act(async () => finishSave());
@@ -82,9 +81,9 @@ describe('useManageRosterModal', () => {
     act(() => result.current.toggleYouth('youth-1'));
 
     await act(() => result.current.submit());
-    expect(result.current.statusMessage).toBe('Save failed');
+    expect(result.current.statusMessages.error).toBe('Save failed');
     expect(result.current.selectedYouthIds).toEqual([]);
-    expect(result.current.locked).toBe(false);
+    expect(result.current.isFormLocked).toBe(false);
 
     await act(() => result.current.submit());
     expect(setProgramRoster).toHaveBeenLastCalledWith(assignment, { youthIds: [] });
@@ -97,8 +96,8 @@ describe('useManageRosterModal', () => {
     }), { wrapper: wrapper() });
 
     await act(() => result.current.submit());
-    expect(result.current.statusMessage).toBe('Roster saved, but it could not refresh. Reload to see the changes.');
+    expect(result.current.statusMessages.error).toBe('Roster saved, but it could not refresh. Reload to see the changes.');
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.locked).toBe(false);
+    expect(result.current.isFormLocked).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { useState, type BaseSyntheticEvent } from 'react';
+import type { BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
@@ -7,7 +7,7 @@ import {
   getAttendanceYouth,
   type AttendanceYouth,
 } from '../api/sessionAttendance.api';
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../../../../common/features/programming/sessions/types';
 import type { SessionRosterMember } from '../../../types';
@@ -40,8 +40,8 @@ interface SessionAttendanceModalWorkflow {
   youthUnavailable: boolean;
   youthError: string | null;
   submitStatus: SubmitStatus;
-  statusMessage: string | undefined;
-  submissionComplete: boolean;
+  statusMessages: SubmitStatusMessages;
+  isFormLocked: boolean;
   toggleOpenAttendee: (youthId: string) => void;
   updateAttendanceStatus: (youthId: string, status: AttendanceStatus | '') => void;
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
@@ -60,18 +60,19 @@ export default function useSessionAttendanceModal({
   roster,
   onSave,
 }: UseSessionAttendanceModalOptions): SessionAttendanceModalWorkflow {
-  const { watch, getValues, setValue, handleSubmit } = useForm<SessionAttendanceDraft>({
+  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttendanceDraft>({
     defaultValues: {
       selectedYouthIds: roster.map(member => member.youthId),
       selections: Object.fromEntries(roster.map(member => [member.youthId, member.status ?? ''])),
     },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const sessionTitle = session.title || `${session.program} session`;
   const { selectedYouthIds, selections } = watch();
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
 
   const isOpenRoster = !session.enrollmentRequired;
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   const youthQuery = useQuery<AttendanceYouth[]>({
     queryKey: [...SESSION_QUERY_KEY, 'attendance-youth'],
@@ -81,7 +82,7 @@ export default function useSessionAttendanceModal({
   const youthUnavailable = isOpenRoster && Boolean(youthQuery.error);
   const attendanceLoading = isOpenRoster && youthQuery.isLoading;
   const attendanceUnavailable = youthUnavailable;
-  const controlsDisabled = submissionComplete || attendanceLoading || attendanceUnavailable;
+  const controlsDisabled = isFormLocked || attendanceLoading || attendanceUnavailable;
 
   const youth = [...(youthQuery.data ?? [])];
   const youthIds = new Set(youth.map(profile => profile.id));
@@ -135,9 +136,11 @@ export default function useSessionAttendanceModal({
    * @example An unchecked open roster saves [] only when it differs from saved attendance.
    */
   const submit = handleSubmit(async ({ selectedYouthIds, selections }) => {
-    if (submitDisabled) return;
+    if (submitDisabled) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
 
-    const sessionTitle = session.title || `${session.program} session`;
     const attendance: SessionAttendanceRecord[] = [];
     if (isOpenRoster) {
       for (const youthId of selectedYouthIds) {
@@ -157,16 +160,10 @@ export default function useSessionAttendanceModal({
       }
     }
 
-    setSubmitStatus('submitting');
-    setStatusMessage(`Saving attendance for ${sessionTitle}...`);
-
     try {
       await onSave(attendance);
-      setStatusMessage(`Attendance successfully saved for ${sessionTitle}.`);
-      setSubmitStatus('success');
     } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, 'Could not save attendance'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save attendance') });
     }
   });
 
@@ -186,8 +183,12 @@ export default function useSessionAttendanceModal({
       ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
       : null,
     submitStatus,
-    statusMessage: statusMessage || undefined,
-    submissionComplete,
+    statusMessages: {
+      submitting: `Saving attendance for ${sessionTitle}...`,
+      success: `Attendance successfully saved for ${sessionTitle}.`,
+      error,
+    },
+    isFormLocked,
     toggleOpenAttendee,
     updateAttendanceStatus,
     submit,

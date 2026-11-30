@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { User } from '../../types';
-import { inviteAccount, updateAccount } from '../../api/accounts.api';
+import type { User } from '../../../types';
+import { inviteAccount, updateAccount } from '../../../api/accounts.api';
 import { useAccountModal } from './useAccountModal';
 
-vi.mock('../../api/accounts.api', () => ({
+vi.mock('../../../api/accounts.api', () => ({
   inviteAccount: vi.fn(),
   updateAccount: vi.fn(),
 }));
@@ -47,7 +47,6 @@ function AccountFormHarness({
         <option value="admin">Admin</option>
       </select></label>
       <button type="submit">Save</button>
-      <output aria-label="Submit status">{modal.submitStatus}</output>
       {modal.error && <p role="alert">{modal.error}</p>}
     </form>
   );
@@ -78,7 +77,6 @@ describe('useAccountModal', () => {
       role: 'staff',
       programIds: [],
     });
-    expect(screen.getByLabelText('Submit status')).toHaveTextContent('success');
     expect(onSuccess).toHaveBeenCalledWith(account);
   });
 
