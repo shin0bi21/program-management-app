@@ -154,7 +154,7 @@ describe('Sessions', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
@@ -168,7 +168,7 @@ describe('Sessions', () => {
     await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
 
     expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
-    expect(await screen.findByText('Cycles unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });

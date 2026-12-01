@@ -56,18 +56,18 @@ export default function useTaskPreferences(
   referenceData: TaskReferences,
   tableKeys: readonly TaskSortKey[],
 ): TaskPreferences {
-  const { taskOptions, staff, programs, cycles } = referenceData;
-  const options = taskOptions.isLoading || taskOptions.error ? undefined : taskOptions.data;
+  const { taskData, staffData, programData, cycleData } = referenceData;
+  const options = taskData.isLoading || taskData.error ? undefined : taskData.data;
   const layout = useTableLayout({ key: 'task-preferences', tableKeys });
   const { preferences, applyPreferences, ready, error } = usePreferences<SavedTaskPreferences>({
     key: 'task-preferences',
-    waiting: taskOptions.isLoading || cycles.isLoading || staff.isLoading || programs.isLoading,
+    waiting: taskData.isLoading || cycleData.isLoading || staffData.isLoading || programData.isLoading,
     fields: {
       filters: value => normalizePreferences<TaskFilters>({
-        cycleIds: preferenceIds(cycles.isLoading || cycles.error ? undefined : (cycles.data ?? []).map(cycle => cycle.id)),
+        cycleIds: preferenceIds(cycleData.isLoading || cycleData.error ? undefined : (cycleData.data ?? []).map(cycle => cycle.id)),
         search: preferenceText(),
-        staffIds: preferenceIds(staff.isLoading || staff.error ? undefined : (staff.data ?? []).map(staffMember => staffMember.id)),
-        programIds: preferenceIds(programs.isLoading || programs.error ? undefined : (programs.data ?? []).map(program => program.id)),
+        staffIds: preferenceIds(staffData.isLoading || staffData.error ? undefined : (staffData.data ?? []).map(staffMember => staffMember.id)),
+        programIds: preferenceIds(programData.isLoading || programData.error ? undefined : (programData.data ?? []).map(program => program.id)),
         categories: preferenceOptions(
           HOURS_CATEGORIES,
           [],
@@ -94,17 +94,17 @@ export default function useTaskPreferences(
     {
       id: 'staffIds' as const,
       label: 'Staff',
-      options: (staff.data ?? []).map(({ id, name }) => ({ id, label: name })),
+      options: (staffData.data ?? []).map(({ id, name }) => ({ id, label: name })),
     },
     {
       id: 'programIds' as const,
       label: 'Program',
-      options: (programs.data ?? []).map(({ id, title }) => ({ id, label: title })),
+      options: (programData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
-    { id: 'cycleIds' as const, label: 'Cycle', options: (cycles.data ?? []).map(({ id, title }) => ({ id, label: title })) },
-    { id: 'categories' as const, label: 'Category', options: (taskOptions.data?.categories ?? []).map(({ id, name }) => ({ id, label: name })) },
-    { id: 'statuses' as const, label: 'Status', options: (taskOptions.data?.statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
-  ], [taskOptions.data, cycles.data, staff.data, programs.data]);
+    { id: 'cycleIds' as const, label: 'Cycle', options: (cycleData.data ?? []).map(({ id, title }) => ({ id, label: title })) },
+    { id: 'categories' as const, label: 'Category', options: (taskData.data?.categories ?? []).map(({ id, name }) => ({ id, label: name })) },
+    { id: 'statuses' as const, label: 'Status', options: (taskData.data?.statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
+  ], [taskData.data, cycleData.data, staffData.data, programData.data]);
 
   const appliedFilters = preferences.filters;
   const { search, ...filterValues } = appliedFilters;
@@ -116,8 +116,8 @@ export default function useTaskPreferences(
     applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
   const dateRange = useMemo(
-    () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
-    [cycles.data, appliedFilters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], appliedFilters.cycleIds),
+    [cycleData.data, appliedFilters.cycleIds],
   );
 
   // Table sorting.

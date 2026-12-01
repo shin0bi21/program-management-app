@@ -1,9 +1,7 @@
 import { act, renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
-import type { TaskReferenceData } from '../../api/tasks.api';
-import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { TaskReferences } from '../data/useTaskReferenceData';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
@@ -18,7 +16,7 @@ vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => 
  * Mounts the supplied hook with an isolated preference query cache.
  * @param callback - Hook rendered for this scenario.
  * @param options - Initial props and rendering options.
- * @example renderHook(() => usePreferences()) restores controls in a fresh cache.
+ * @example renderHook(() => useTaskPreferences(references, tableKeys))
  */
 const renderHook: typeof renderBase = (callback, options) => renderBase(callback, {
   wrapper: createQueryClientWrapper(createTestQueryClient()),
@@ -31,56 +29,45 @@ const defaultFilters: SavedTaskPreferences['filters'] = {
   cycleIds: [], search: '', staffIds: [], programIds: [], categories: [], statuses: [],
 };
 
-const options: TestTaskOptions = {
-  staff: [{
-    id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-  }],
-  programs: [{ id: 'program-1', title: 'Soft Skills' }],
-  categories: [
-    { id: 'planning_prep', name: 'Planning / Prep' },
-    { id: 'meeting', name: 'Meeting' },
-  ],
-  statuses: [
-    { id: 'in_progress', name: 'In Progress' },
-    { id: 'completed', name: 'Completed' },
-  ],
-};
-const cycles: ProgramCycle[] = [
-  { id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active' },
-];
+const references = {
+  staffData: {
+    data: [{
+      id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
+    }],
+    isLoading: false,
+    error: null,
+  },
+  programData: {
+    data: [{ id: 'program-1', title: 'Soft Skills' }],
+    isLoading: false,
+    error: null,
+  },
+  taskData: {
+    data: {
+      categories: [
+        { id: 'planning_prep', name: 'Planning / Prep' },
+        { id: 'meeting', name: 'Meeting' },
+      ],
+      statuses: [
+        { id: 'in_progress', name: 'In Progress' },
+        { id: 'completed', name: 'Completed' },
+      ],
+    },
+    isLoading: false,
+    error: null,
+  },
+  cycleData: {
+    data: [{
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+    }],
+    isLoading: false,
+    error: null,
+  },
+} satisfies TaskReferences;
+
 const tableKeys = [
   'firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status',
 ] as const;
-
-type TestTaskOptions = TaskReferenceData & { staff: StaffReference[]; programs: ProgramReference[] };
-
-interface UsePreferencesOptions {
-  currentOptions?: TestTaskOptions;
-  optionsLoading?: boolean;
-  optionsError?: boolean;
-  cyclesLoading?: boolean;
-  cyclesError?: boolean;
-}
-
-/**
- * Supplies task reference choices and dependency states for a preference scenario.
- * @param settings - Overrides for reference data availability.
- * @example usePreferences({ cyclesLoading: true }) waits for cycle choices.
- */
-function usePreferences(settings: UsePreferencesOptions = {}) {
-  const currentOptions = Object.prototype.hasOwnProperty.call(settings, 'currentOptions')
-    ? settings.currentOptions
-    : options;
-  const loading = settings.optionsLoading ?? false;
-  const error = settings.optionsError ? new Error('Options unavailable') : null;
-
-  return useTaskPreferences({
-    staff: { data: currentOptions?.staff, isLoading: loading, error },
-    programs: { data: currentOptions?.programs, isLoading: loading, error },
-    taskOptions: { data: currentOptions, isLoading: loading, error },
-    cycles: { data: cycles, isLoading: settings.cyclesLoading ?? false, error: settings.cyclesError ? new Error('Cycles unavailable') : null },
-  }, tableKeys);
-}
 
 describe('useTaskPreferences', () => {
   beforeEach(() => {
@@ -105,7 +92,10 @@ describe('useTaskPreferences', () => {
       sorting: { key: 'startDate', direction: 'asc' },
     };
     const { result, rerender } = renderHook(
-      ({ optionsLoading }) => usePreferences({ optionsLoading }),
+      ({ optionsLoading }) => useTaskPreferences({
+        ...references,
+        taskData: { ...references.taskData, isLoading: optionsLoading },
+      }, tableKeys),
       { initialProps: { optionsLoading: true } },
     );
 
@@ -130,7 +120,7 @@ describe('useTaskPreferences', () => {
 
   it('saves cycle and search updates together while preserving view', async () => {
     savedPreference.preference = { view: 'table', filters: { ...defaultFilters, cycleIds: ['cycle-1'] } };
-    const { result } = renderHook(() => usePreferences());
+    const { result } = renderHook(() => useTaskPreferences(references, tableKeys));
     await waitFor(() => expect(result.current.ready).toBe(true));
 
     act(() => result.current.search.apply('workshop'));
@@ -152,7 +142,7 @@ describe('useTaskPreferences', () => {
     vi.mocked(getPreference).mockResolvedValue({
       cycleIds: ['cycle-1'], search: 'old search', view: 'table', sorting,
     });
-    const { result } = renderHook(() => usePreferences());
+    const { result } = renderHook(() => useTaskPreferences(references, tableKeys));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toEqual(defaultFilters);
@@ -170,15 +160,15 @@ describe('useTaskPreferences', () => {
         programIds: ['program-1', 'removed-program'],
       },
     };
-    const { result, rerender } = renderHook(
-      ({ currentOptions, optionsError, cyclesError }) => usePreferences({
-        currentOptions, optionsError, cyclesError,
-      }),
+    const unavailable = { data: undefined, isLoading: false, error: new Error('Reference data unavailable') };
+    const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, TaskReferences>(
+      referenceData => useTaskPreferences(referenceData, tableKeys),
       {
         initialProps: {
-          currentOptions: undefined as TestTaskOptions | undefined,
-          optionsError: true,
-          cyclesError: true,
+          staffData: unavailable,
+          programData: unavailable,
+          taskData: unavailable,
+          cycleData: { ...references.cycleData, error: new Error('Cycles unavailable') },
         },
       },
     );
@@ -190,14 +180,14 @@ describe('useTaskPreferences', () => {
       programIds: ['program-1', 'removed-program'],
     });
 
-    rerender({ currentOptions: options, optionsError: false, cyclesError: true });
+    rerender({ ...references, cycleData: { ...references.cycleData, error: new Error('Cycles unavailable') } });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
       cycleIds: ['cycle-1', 'removed-cycle'],
       staffIds: ['staff-1'],
       programIds: ['program-1'],
     }));
 
-    rerender({ currentOptions: options, optionsError: false, cyclesError: false });
+    rerender(references);
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
       cycleIds: ['cycle-1'],
       staffIds: ['staff-1'],
