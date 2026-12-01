@@ -11,11 +11,11 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
 ];
 
 /**
- * Supplies ready collection controls with observable action callbacks.
- * @returns Fresh controls so each test owns its action history.
- * @example makeControls().search.appliedValue // 'saved'
+ * Supplies ready collection preferences with observable action callbacks.
+ * @returns Fresh preferences so each test owns its action history.
+ * @example makePreferences().search.appliedValue // 'saved'
  */
-function makeControls() {
+function makePreferences() {
   return {
     search: {
       appliedValue: 'saved',
@@ -34,8 +34,8 @@ function makeControls() {
 }
 
 describe('PageContainer', () => {
-  it('keeps actions and messages available while preventing controls and content from mounting until ready', () => {
-    const controls = makeControls();
+  it('keeps actions and messages available while preventing toolbar inputs and content from mounting until ready', () => {
+    const preferences = makePreferences();
     const onAdd = vi.fn();
     const contentMounted = vi.fn();
     function Content() {
@@ -43,7 +43,7 @@ describe('PageContainer', () => {
       return <p>Records</p>;
     }
     const props = {
-      controls,
+      preferences,
       columns,
       search: { label: 'Search records', placeholder: 'Find records' },
       title: 'Records',
@@ -55,7 +55,7 @@ describe('PageContainer', () => {
       calendar: <Content />,
       loadingLabel: 'Restoring records…',
     };
-    const { rerender } = render(<PageContainer {...props} controls={{ ...controls, ready: false }} />);
+    const { rerender } = render(<PageContainer {...props} preferences={{ ...preferences, ready: false }} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Restoring records…');
     expect(screen.getByRole('alert')).toHaveTextContent('Reference options unavailable');
@@ -67,7 +67,7 @@ describe('PageContainer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
     expect(onAdd).toHaveBeenCalledOnce();
 
-    rerender(<PageContainer {...props} controls={controls} />);
+    rerender(<PageContainer {...props} preferences={preferences} />);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Search records' })).toBeInTheDocument();
@@ -78,12 +78,12 @@ describe('PageContainer', () => {
   });
 
   it('selects the active view and exposes columns only for the table', () => {
-    const controls = makeControls();
+    const preferences = makePreferences();
     function Harness() {
       const [view, setView] = useState<'table' | 'calendar'>('calendar');
       return (
         <PageContainer
-          controls={{ ...controls, view, setView }}
+          preferences={{ ...preferences, view, setView }}
           columns={columns}
           search={{ label: 'Search records' }}
           title="Records"
@@ -107,13 +107,13 @@ describe('PageContainer', () => {
     expect(screen.queryByText('Calendar content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
-    expect(controls.table.setHiddenColumns).toHaveBeenCalledWith(['status']);
+    expect(preferences.table.setHiddenColumns).toHaveBeenCalledWith(['status']);
   });
 
   it('applies one filter on Apply and clears every supplied filter in one patch', () => {
-    const controls = makeControls();
-    const { filters } = controls;
-    render(<PageContainer title="Records" ariaLabel="Records" controls={{ ready: true, filters }} table={<p>Records</p>} />);
+    const preferences = makePreferences();
+    const { filters } = preferences;
+    render(<PageContainer title="Records" ariaLabel="Records" preferences={{ ready: true, filters }} table={<p>Records</p>} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Status/ }));
@@ -169,12 +169,12 @@ describe('PageContainer child messages', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('Records unavailable');
   });
 
-  it('clears dashboard and active-view reports when saved controls become unready', () => {
+  it('clears dashboard and active-view reports when saved preferences become unready', () => {
     function Page({ ready, view }: { ready: boolean; view: 'table' | 'calendar' }) {
       return <PageContainer
         title="Records"
         ariaLabel="Records"
-        controls={{ ready, view, setView: vi.fn() }}
+        preferences={{ ready, view, setView: vi.fn() }}
         messages={['Page error']}
         dashboard={<MessageReporter message="Dashboard error" />}
         table={<MessageReporter message="Table error" />}

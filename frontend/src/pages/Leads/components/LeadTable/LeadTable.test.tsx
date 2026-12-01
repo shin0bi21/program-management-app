@@ -20,14 +20,16 @@ it('selects the empty message from the applied lead filters', () => {
   renderWithQueryClient(<LeadTable
     queryKey={['leads', 'table']}
     columns={[]}
-    hiddenColumnKeys={[]}
     filters={{ statuses: ['new'] }}
-    sorting={{ key: 'created', direction: 'desc' }}
-    columnWidths={{}}
+    preferences={{
+      hiddenColumns: [],
+      sorting: { key: 'created', direction: 'desc' },
+      columnWidths: {},
+      setSorting: vi.fn(),
+      setColumnWidths: vi.fn(),
+    }}
     selectedLeadId={null}
     onLeadSelect={vi.fn()}
-    onSortingChange={vi.fn()}
-    onColumnWidthsChange={vi.fn()}
   />);
   expect(tableMessage.current).toBe('No leads match these filters');
 });

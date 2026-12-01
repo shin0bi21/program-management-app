@@ -70,7 +70,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     // Follow docs/workflows/delivery/testing.md#test-ownership.
     // Spy-wrap PageContainer to assert route wiring without re-testing PageContainer internals.
     describe('${name}', () => {
-      it.todo('covers page-owned controls, selection, and coordination where applicable');
+      it.todo('covers page-owned preferences, selection, and coordination where applicable');
     });
     `,
   );
@@ -87,7 +87,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     }
 
     /**
-     * Supplies shared ${name} reference lookups used by page controls and children.
+     * Supplies shared ${name} reference lookups used by page preferences and children.
      * Descendants receive reference context; each view owns its query results.
      * @example const references = ${hookName}()
      */

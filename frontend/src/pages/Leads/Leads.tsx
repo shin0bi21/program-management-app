@@ -82,7 +82,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }) {
     <PageContainer
       title={viewTitle}
       ariaLabel={viewTitle}
-      controls={preferences}
+      preferences={preferences}
       loadingLabel="Loading saved lead preferences…"
       actions={canWrite && origin === 'internal' ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
@@ -108,14 +108,10 @@ export default function Leads({ origin }: { origin: LeadOrigin }) {
       table={<LeadTable
         queryKey={tableQueryKey}
         columns={columns}
-        hiddenColumnKeys={preferences.table.hiddenColumns}
         filters={preferences.appliedFilters}
-        sorting={preferences.table.sorting}
-        columnWidths={preferences.table.columnWidths}
+        preferences={preferences.table}
         selectedLeadId={selection.selectedLeadId}
         onLeadSelect={selection.selectLead}
-        onSortingChange={preferences.table.setSorting}
-        onColumnWidthsChange={preferences.table.setColumnWidths}
         onMessageChange={setViewError}
       />}
     />

@@ -9,6 +9,7 @@ import {
   fixedPreference,
   preferenceSorting,
 } from '../../../../common/features/Preferences/preferences';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
 import type { LeadFilters, LeadOrigin, LeadSortKey, LeadStatus, LeadSubmitterRole } from '../../types';
 
@@ -16,8 +17,21 @@ const statuses: LeadStatus[] = ['new', 'contacted', 'eligible', 'ineligible', 'd
 const externalSubmitterRoles: LeadSubmitterRole[] = ['youth', 'parent', 'guardian'];
 const DEFAULT_SORTING: ListSort<LeadSortKey> = { key: 'created', direction: 'desc' };
 
+
+export interface LeadPreferences {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: LeadFilters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<LeadFilters, 'search' | 'origins'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<LeadSortKey>;
+    setSorting: (sorting: ListSort<LeadSortKey>) => void;
+  };
+}
+
 /**
- * Restores lead controls and supplies applied filters restricted to the selected origin.
+ * Restores lead preferences and supplies applied filters restricted to the selected origin.
  * @param origin - Lead collection whose filters are being edited.
  * @param preferenceKey - Account preference record for that collection.
  * @param programs - Available program choices.
@@ -33,7 +47,7 @@ export function useLeadPreferences(
   programsLoading: boolean,
   programsError: string | null,
   tableKeys: readonly LeadSortKey[],
-) {
+): LeadPreferences {
   const layout = useTableLayout({ key: preferenceKey, tableKeys });
   const { preferences, applyPreferences, ready, error } = usePreferences({
     key: preferenceKey,

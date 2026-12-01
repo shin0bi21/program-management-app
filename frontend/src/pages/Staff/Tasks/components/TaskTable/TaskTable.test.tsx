@@ -24,7 +24,7 @@ const baseProps = {
   today: '2026-08-11',
   columns: [],
   filters: { cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [], search: '' },
-  controls: {
+  preferences: {
     hiddenColumns: [],
     sorting: { key: 'dueDate' as const, direction: 'asc' as const },
     setSorting: vi.fn(),

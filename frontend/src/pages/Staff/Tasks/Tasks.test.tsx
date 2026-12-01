@@ -26,7 +26,7 @@ import type TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHo
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
-// Observe the public controls while retaining the real container's rendering and readiness behavior.
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -156,17 +156,17 @@ describe('Tasks', () => {
     await screen.findByTestId('task-table');
 
     act(() => {
-      pageControls().filters!.apply({ staffIds: [coworker.id] });
-      pageControls().search!.apply('workshop');
+      pagePreferences().filters!.apply({ staffIds: [coworker.id] });
+      pagePreferences().search!.apply('workshop');
     });
     const applied = { staffIds: [coworker.id], search: 'workshop' };
     await waitFor(() => expect(children.table?.filters).toMatchObject(applied));
-    act(() => pageControls().setView!('calendar'));
+    act(() => pagePreferences().setView!('calendar'));
 
     await screen.findByTestId('task-calendar');
     expect(children.calendar?.filters).toMatchObject(applied);
 
-    act(() => pageControls().search!.apply('missing'));
+    act(() => pagePreferences().search!.apply('missing'));
 
     await waitFor(() => expect(children.calendar?.filters).toMatchObject({
       ...applied, search: 'missing',
@@ -235,7 +235,7 @@ describe('Tasks', () => {
   });
 });
 
-/** Opens Tasks with real page controls and an isolated query cache.
+/** Opens Tasks with real page preferences and an isolated query cache.
  * @param authValue - Account permissions used by the scenario.
  * @example renderTasks() // opens Tasks as the default staff member
  */
@@ -245,10 +245,10 @@ function renderTasks(authValue: AuthContextValue = auth) {
   );
 }
 
-/** Returns the latest page controls supplied to the real PageContainer.
+/** Returns the latest page preferences supplied to the real PageContainer.
  * Requires the route to have rendered its container.
- * @example pageControls().search?.appliedValue // current domain search text
+ * @example pagePreferences().search?.appliedValue // current domain search text
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }
