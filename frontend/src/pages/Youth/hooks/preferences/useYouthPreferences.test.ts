@@ -26,6 +26,11 @@ const cycles: ProgramCycle[] = [{
 }];
 const schools = [{ id: 'school-1', name: 'Central School' }, { id: 'school-2', name: 'West School' }];
 const tableKeys = YOUTH_TABLE_KEYS;
+const references = {
+  programData: { data: programs, isLoading: false, error: null },
+  cycleData: { data: cycles, isLoading: false, error: null },
+  schoolData: { data: schools, isLoading: false, error: null },
+};
 
 describe('useYouthPreferences', () => {
   beforeEach(() => {
@@ -40,10 +45,7 @@ describe('useYouthPreferences', () => {
     const { result, rerender } = renderHook(
       ({ role }: { role: string | null }) => useYouthPreferences({
         role,
-        programs,
-        programsLoading: false,
-        cycles, cyclesLoading: false,
-        schools, schoolsLoading: false,
+        ...references,
         tableKeys,
       }),
       { initialProps: { role: null as string | null } },
@@ -67,10 +69,7 @@ describe('useYouthPreferences', () => {
     });
     const { result } = renderHook(() => useYouthPreferences({
       role: 'staff',
-      programs,
-      programsLoading: false,
-      cycles, cyclesLoading: false,
-      schools, schoolsLoading: false,
+      ...references,
       tableKeys,
     }));
 
@@ -87,9 +86,11 @@ describe('useYouthPreferences', () => {
     });
     const { result, rerender } = renderHook(
       ({ loading, schoolsError, cyclesError }: { loading: boolean; schoolsError: string; cyclesError: string }) => useYouthPreferences({
-        role: 'admin', programs, programsLoading: false,
-        cycles: [], cyclesLoading: loading, cyclesError,
-        schools, schoolsLoading: loading, schoolsError, tableKeys,
+        role: 'admin',
+        ...references,
+        cycleData: { data: [], isLoading: loading, error: cyclesError ? new Error(cyclesError) : null },
+        schoolData: { data: schools, isLoading: loading, error: schoolsError ? new Error(schoolsError) : null },
+        tableKeys,
       }),
       { initialProps: { loading: true, schoolsError: '', cyclesError: '' } },
     );

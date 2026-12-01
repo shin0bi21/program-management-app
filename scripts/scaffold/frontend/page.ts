@@ -41,23 +41,23 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     `
     import type { ReactElement } from 'react';
     import PageContainer from '${pageContainerImport}';
-    import ${hookName} from './hooks/data/${hookName}';
 
     /**
      * Coordinates shared ${name} context and supplies the collection page layout.
      * @example <${name} />
      */
     export default function ${name}(): ReactElement {
-      const referenceData = ${hookName}();
+      // TODO: Import and destructure named reference queries directly when the route needs them.
       // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboard cards.
       // TODO: Place page-shared endpoints and filter serializers in api/<page>.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
       // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
-      // TODO: Gate cycle-bounded views with hasCycleBounds and wire actions.modal (onSave) / actions.confirmation below PageContainer.
-      void referenceData;
+      // Define page messages and dashboard before the body when the route needs them.
+      const body = <p>TODO: Add the ${name} table.</p>;
+      // Gate cycle-bounded views and define actions and dialogs before the final return.
       return <PageContainer
         title="${name}"
         ariaLabel="${name} overview"
-        table={<p>TODO: Add the ${name} table.</p>}
+        table={body}
       />;
     }
     `,

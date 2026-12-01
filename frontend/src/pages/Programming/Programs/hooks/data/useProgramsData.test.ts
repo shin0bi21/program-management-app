@@ -32,8 +32,8 @@ describe('useProgramsData', () => {
   it('loads cycles and assigned programs', async () => {
     const { result } = renderHook(() => useProgramsData(), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
 
-    await waitFor(() => expect(result.current.cycles).toEqual([cycle]));
-    expect(result.current.cyclesLoading).toBe(false);
+    await waitFor(() => expect(result.current.cycleData.data).toEqual([cycle]));
+    expect(result.current.cycleData.isLoading).toBe(false);
     expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
 
   });
@@ -44,10 +44,10 @@ describe('useProgramsData', () => {
       .mockResolvedValueOnce([cycle]);
     const { result } = renderHook(() => useProgramsData(), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
 
-    await waitFor(() => expect(result.current.cyclesError).toBe('Cycle service unavailable'));
-    await act(async () => result.current.retryCycles());
+    await waitFor(() => expect(result.current.cycleData.error?.message).toBe('Cycle service unavailable'));
+    await act(async () => result.current.cycleData.refetch());
 
-    await waitFor(() => expect(result.current.cycles).toEqual([cycle]));
-    expect(result.current.cyclesError).toBe('');
+    await waitFor(() => expect(result.current.cycleData.data).toEqual([cycle]));
+    expect(result.current.cycleData.error).toBeNull();
   });
 });

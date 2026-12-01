@@ -2,11 +2,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { getCycleReferences, getProgramReferences, getSchoolReferences } from '../../../../common/features/referenceData/api/referenceData.api';
-import useYouthData from './useYouthData';
+import useYouthReferenceData from './useYouthReferenceData';
 
 vi.mock('../../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getSchoolReferences: vi.fn() }));
 
-describe('useYouthData', () => {
+describe('useYouthReferenceData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getProgramReferences).mockResolvedValue([]);
@@ -19,11 +19,11 @@ describe('useYouthData', () => {
     }];
     vi.mocked(getCycleReferences).mockResolvedValue(cycles);
     const client = createTestQueryClient();
-    const { result } = renderHook(() => useYouthData(assignedOnly), {
+    const { result } = renderHook(() => useYouthReferenceData(assignedOnly), {
       wrapper: createQueryClientWrapper(client),
     });
 
-    await waitFor(() => expect(result.current.cycles).toEqual(cycles));
+    await waitFor(() => expect(result.current.cycleData.data).toEqual(cycles));
     expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly }, { signal: expect.any(AbortSignal) });
     expect(getCycleReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
     expect(client.getQueryData(['reference-data', 'cycles'])).toEqual(cycles);
@@ -31,12 +31,12 @@ describe('useYouthData', () => {
 
   it('exposes a cycle failure independently of program loading', async () => {
     vi.mocked(getCycleReferences).mockRejectedValue(new Error('Unavailable'));
-    const { result } = renderHook(() => useYouthData(true), {
+    const { result } = renderHook(() => useYouthReferenceData(true), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
-    await waitFor(() => expect(result.current.cyclesError).toBe('Unavailable'));
-    expect(result.current.programsError).toBe('');
-    expect(result.current.programsLoading).toBe(false);
+    await waitFor(() => expect(result.current.cycleData.error?.message).toBe('Unavailable'));
+    expect(result.current.programData.error).toBeNull();
+    expect(result.current.programData.isLoading).toBe(false);
   });
 });

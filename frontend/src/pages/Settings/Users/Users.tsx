@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
@@ -23,7 +23,7 @@ const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
  * Composes account preferences, permitted invitation actions, and mounted editors.
  * @example <Users /> // account records and invitation workflows
  */
-export default function Users() {
+export default function Users(): ReactElement {
   // Page-local errors.
   const [viewError, setViewError] = useState<PageMessageValue>(null);
 
@@ -62,6 +62,53 @@ export default function Users() {
   const isAccountModalOpen = canManageStaff && modals.account.target !== null;
   const accountTarget = modals.account.target;
   const editedAccount = accountTarget && accountTarget !== 'new' ? accountTarget : undefined;
+
+  // Page messages.
+  const pageMessages = [preferences.error, viewError];
+
+  // Page body.
+  const body = (
+    <UserTable
+      queryKey={ACCOUNTS_TABLE_QUERY_KEY}
+      filters={preferences.appliedFilters}
+      columns={columns}
+      preferences={preferences.table}
+      onMessageChange={setViewError}
+    />
+  );
+
+  // Actions and dialogs.
+  const accountModal = (
+    <AccountModal
+      isOpen={isAccountModalOpen}
+      account={editedAccount}
+      onClose={modals.account.close}
+      onSuccess={savedAccount => syncSavedAccount(savedAccount, accountTarget === 'new')}
+    />
+  );
+
+  const youthInviteModal = (
+    <YouthModal
+      isOpen={modals.youthInvite.open}
+      inviteYouth
+      suspended={schoolModal.action !== null}
+      onManageSchool={schoolModal.open}
+      onClose={closeYouthInvite}
+      onSuccess={syncYouthInvitation}
+    />
+  );
+
+  const schoolDialog = (
+    <SchoolModal workflow={schoolModal} />
+  );
+
+  const confirmationModal = (
+    <ConfirmModal
+      action={modals.confirmation.action}
+      onClose={modals.confirmation.close}
+    />
+  );
+
   let addAction: ReactNode = null;
   if (canManageStaff && canInviteYouth) {
     addAction = <ActionsMenu
@@ -76,52 +123,27 @@ export default function Users() {
   } else if (canManageStaff) {
     addAction = <Button onClick={modals.account.openNew}>+ Add</Button>;
   }
+  const pageActions = <div className="users-actions">{addAction}</div>;
 
-  return (
-    <>
-      <PageContainer
-        title="Users"
-        className="manage-accounts-page"
-        ariaLabel="Account records"
-        preferences={preferences}
-        loadingLabel="Loading saved account preferences…"
-        actions={<div className="users-actions">{addAction}</div>}
-        search={{
-          label: 'Search accounts',
-          placeholder: 'Search by name or email',
-        }}
-        columns={columns}
-        messages={[preferences.error, viewError]}
-        table={<UserTable
-          queryKey={ACCOUNTS_TABLE_QUERY_KEY}
-          filters={preferences.appliedFilters}
-          columns={columns}
-          preferences={preferences.table}
-          onMessageChange={setViewError}
-        />}
-      />
-
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        account={editedAccount}
-        onClose={modals.account.close}
-        onSuccess={savedAccount => syncSavedAccount(savedAccount, accountTarget === 'new')}
-      />
-
-      <YouthModal
-        isOpen={modals.youthInvite.open}
-        inviteYouth
-        suspended={schoolModal.action !== null}
-        onManageSchool={schoolModal.open}
-        onClose={closeYouthInvite}
-        onSuccess={syncYouthInvitation}
-      />
-
-      <SchoolModal workflow={schoolModal} />
-      <ConfirmModal
-        action={modals.confirmation.action}
-        onClose={modals.confirmation.close}
-      />
-    </>
-  );
+  return <>
+    <PageContainer
+      title="Users"
+      className="manage-accounts-page"
+      ariaLabel="Account records"
+      loadingLabel="Loading saved account preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{
+        label: 'Search accounts',
+        placeholder: 'Search by name or email',
+      }}
+      columns={columns}
+      table={body}
+      actions={pageActions}
+    />
+    {accountModal}
+    {youthInviteModal}
+    {schoolDialog}
+    {confirmationModal}
+  </>;
 }
