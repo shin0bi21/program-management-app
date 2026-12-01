@@ -1,3 +1,4 @@
+import type { ProgramCycleKey } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import { createApp } from '../shared/app';
@@ -58,7 +59,7 @@ describe('Youth API', () => {
     it('projects only eligible active enrolled programs', async () => {
       const surname = `ProgramSort${randomUUID().replace(/[0-9]/g, digit => String.fromCharCode(97 + Number(digit)))}`;
       const youthIds: string[] = [];
-      const fixtures: Array<{ programId: string; cycleId: string }> = [];
+      const fixtures: ProgramCycleKey[] = [];
       const [today] = await sql<{ date: string }[]>`
         SELECT CURRENT_DATE::text AS date
       `;
@@ -154,9 +155,9 @@ describe('Youth API', () => {
 
     describe('profile filters', () => {
       let openProgramId: string;
-      let current: { programId: string; cycleId: string };
-      let past: { programId: string; cycleId: string };
-      let open: { programId: string; cycleId: string };
+      let current: ProgramCycleKey;
+      let past: ProgramCycleKey;
+      let open: ProgramCycleKey;
       let otherProgramId: string;
       let sessionId: string;
       const surname = `CycleFilter${randomUUID().replace(/[0-9]/g, digit => String.fromCharCode(97 + Number(digit)))}`;

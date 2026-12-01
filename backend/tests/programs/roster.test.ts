@@ -1,3 +1,4 @@
+import type { ProgramCycleKey, ProgramCycleRow } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import request from 'supertest';
 import { createApp } from '../shared/app';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../shared/db';
@@ -9,7 +10,6 @@ const app = createApp();
 describe('Program cycle roster eligibility', () => {
   const userIds: string[] = [];
   const programIds: string[] = [];
-  type ProgramCycleKey = { programId: string; cycleId: string };
   const programCycles: ProgramCycleKey[] = [];
   const youth: Record<string, string> = {};
   let adminId: string;
@@ -213,7 +213,7 @@ describe('Program cycle roster eligibility', () => {
     const listed = await request(app).get('/api/programs/cycle-assignments')
       .query({ programId: ageLimitedProgramId })
       .set('Authorization', `Bearer ${adminToken}`);
-    expect(listed.body.find((row: ProgramCycleKey) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.body.programCycle);
+    expect(listed.body.find((row: ProgramCycleRow) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.body.programCycle);
     expect(response.body.updatedYouth).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.minimum }), expect.objectContaining({ id: youth.maximum }),
     ]));

@@ -1,3 +1,4 @@
+import type { ProgramCycleKey } from '../../src/services/programming/programCycles/programCycleRowQuery';
 /**
  * Shared database helpers for all test suites.
  * Provides: seedTestUser, deleteTestUser, and raw sql access.
@@ -22,11 +23,6 @@ export interface SeedOverrides {
   firstName?: string;
   lastName?: string;
   role?: 'admin' | 'project_manager' | 'staff' | 'youth';
-}
-
-export interface SeededProgramCycle {
-  programId: string;
-  cycleId: string;
 }
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
@@ -90,7 +86,7 @@ export async function seedTestProgramCycle(input: {
   name?: string;
   startsOn?: string;
   endsOn?: string;
-}): Promise<SeededProgramCycle> {
+}): Promise<ProgramCycleKey> {
   const name = input.name ?? `Test Cycle ${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const [cycle] = await sql<{ id: string }[]>`
     INSERT INTO program_cycles (title, starts_on, ends_on)
