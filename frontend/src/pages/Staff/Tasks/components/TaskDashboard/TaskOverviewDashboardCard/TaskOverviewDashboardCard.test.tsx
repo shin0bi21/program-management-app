@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeTask } from '../../../../../../tests/factories/task';
 import type { Task } from '../../../types';
 import TaskOverviewDashboardCard from './TaskOverviewDashboardCard';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
@@ -8,16 +9,7 @@ vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };
 const staff = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true };
 const cardProps = { queryKey: ['tasks'], staff };
-
-const baseTask: Task = {
-  id: 'task-1', title: 'Prepare workshop', details: null, category: 'planning_prep',
-  categoryLabel: 'Planning / Prep', programId: null, program: null, state: 'open',
-  status: 'in_progress', statusLabel: 'In Progress',
-  startDate: '2026-08-10', dueDate: '2026-08-12', hoursLogged: 0, loggedHoursByDate: [], completedAt: null,
-  staffId: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', writable: true,
-};
-
-afterEach(() => vi.useRealTimers());
+const baseTask = makeTask();
 
 describe('TaskOverviewDashboardCard', () => {
   beforeEach(() => {
@@ -38,8 +30,6 @@ describe('TaskOverviewDashboardCard', () => {
   });
 
   it('shows open task counts, excludes closed tasks, and sorts the breakdown report by due date', () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-08-11T12:00:00'));
     const tasks = [
       { ...baseTask, id: 'later', title: 'Later', dueDate: '2026-08-20' },
       { ...baseTask, id: 'overdue', title: 'Overdue', dueDate: '2026-08-09', status: 'overdue' as const, statusLabel: 'Overdue' },

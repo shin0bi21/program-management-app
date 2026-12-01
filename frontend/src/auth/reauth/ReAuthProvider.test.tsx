@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ReAuthProvider } from './ReAuthProvider';
@@ -5,10 +6,7 @@ import { reAuthCoordinator } from './reAuthCoordinator';
 import { useReAuth } from './reAuthContext';
 
 vi.mock('./components/ReLoginModal/ReLoginModal', () => ({
-  default: ({ isOpen, onReAuthenticated }: {
-    isOpen: boolean;
-    onReAuthenticated: () => void;
-  }) => isOpen ? <button onClick={onReAuthenticated}>Complete re-auth</button> : null,
+  default: ({ isOpen, onReAuthenticated }: ComponentProps<typeof import('./components/ReLoginModal/ReLoginModal').default>) => isOpen ? <button onClick={onReAuthenticated}>Complete re-auth</button> : null,
 }));
 
 function ReAuthProbe() {

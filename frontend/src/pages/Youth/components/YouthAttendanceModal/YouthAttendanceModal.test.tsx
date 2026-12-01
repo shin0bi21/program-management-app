@@ -18,25 +18,13 @@ const sessionNoteApi = vi.hoisted(() => ({
 vi.mock('./api/youthAttendance.api', () => api);
 vi.mock('../../../Programming/Sessions/api/sessions.api', () => sessionNoteApi);
 
-const programCycle = {
-  cycleId: 'cycle-1',
-  cycle: 'Summer 2026',
-  programId: 'program-1',
-  program: 'Soft Skills',
-  enrollmentRequired: true,
-  startsOn: '2026-06-01',
-  endsOn: '2026-08-31',
-  enrolledOn: '2026-06-01',
-  withdrawnOn: null,
-};
-
 const attendance = {
   programCycle: {
-    programId: programCycle.programId,
-    cycleId: programCycle.cycleId,
-    cycle: programCycle.cycle,
-    program: programCycle.program,
-    enrollmentRequired: programCycle.enrollmentRequired,
+    programId: 'program-1',
+    cycleId: 'cycle-1',
+    cycle: 'Summer 2026',
+    program: 'Soft Skills',
+    enrollmentRequired: true,
   },
   averageAttendance: 50,
   youth: [{ id: 'youth-1', firstName: 'Jamie', lastName: 'Test', presentCount: 1, lateCount: 0, absentCount: 1, sessions: [
@@ -67,13 +55,9 @@ describe('YouthAttendanceModal', () => {
       attendance: { groups: [attendance] }, updatedYouth: makeYouthProfile(),
     });
     sessionNoteApi.createSessionNote.mockResolvedValue({});
-    sessionNoteApi.unlinkSessionNoteYouth.mockResolvedValue(undefined);
-    sessionNoteApi.getSessionRoster.mockResolvedValue([
-      { youthId: 'youth-1', firstName: 'Jamie', lastName: 'Test', status: 'present', notes: null },
-    ]);
   });
 
-  it('opens and closes details for the selected session note', async () => {
+  it('opens and closes details for the selected session note', () => {
     render(
       <YouthAttendanceModal
         youth={makeYouthProfile({ id: 'youth-1' })}
@@ -104,9 +88,9 @@ describe('YouthAttendanceModal', () => {
       />,
     );
 
-    const teamworkNotes = await screen.findByRole('region', { name: 'Notes for Teamwork' });
+    const teamworkNotes = screen.getByRole('region', { name: 'Notes for Teamwork' });
     fireEvent.click(within(teamworkNotes).getByRole('button', { name: '+ Add Note' }));
-    expect(await screen.findByRole('heading', { name: 'Add Note' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Add Note' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Link youth' })).not.toBeInTheDocument();
     expect(sessionNoteApi.getSessionRoster).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Good teamwork' } });
@@ -120,7 +104,7 @@ describe('YouthAttendanceModal', () => {
     ));
   });
 
-  it('opens the editor for the selected session note', async () => {
+  it('opens the editor for the selected session note', () => {
     render(
       <YouthAttendanceModal
         youth={makeYouthProfile({ id: 'youth-1' })}
@@ -132,8 +116,8 @@ describe('YouthAttendanceModal', () => {
       />,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit session note' }));
-    const editor = await screen.findByRole('dialog', { name: 'Edit Note' });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
+    const editor = screen.getByRole('dialog', { name: 'Edit Note' });
     expect(within(editor).getByRole('textbox', { name: 'Note *' })).toHaveValue('Led the opening activity.');
   });
 
@@ -149,7 +133,7 @@ describe('YouthAttendanceModal', () => {
       />,
     );
 
-    expect(await screen.findByText('Teamwork')).toBeInTheDocument();
+    expect(screen.getByText('Teamwork')).toBeInTheDocument();
     expect(screen.getByText('Communication')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Attendance for Teamwork/ }));

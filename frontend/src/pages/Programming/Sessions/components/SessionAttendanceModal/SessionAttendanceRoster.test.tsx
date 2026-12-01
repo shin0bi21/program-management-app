@@ -12,31 +12,20 @@ const roster = [{
 }];
 
 describe('SessionAttendanceRoster', () => {
-  it('renders loading and roster-specific empty states', () => {
-    const view = render(<SessionAttendanceRoster
-      loading
+  it('renders the roster-specific empty state', () => {
+    render(<SessionAttendanceRoster
       roster={[]}
       selections={{}}
       disabled={false}
       onStatusChange={vi.fn()}
     />);
 
-    expect(screen.getByText('Loading roster…')).toBeInTheDocument();
-
-    view.rerender(<SessionAttendanceRoster
-      loading={false}
-      roster={[]}
-      selections={{}}
-      disabled={false}
-      onStatusChange={vi.fn()}
-    />);
     expect(screen.getByText('No youth were enrolled for this session.')).toBeInTheDocument();
   });
 
   it('forwards enrolled status changes and disables the control while saving', () => {
     const onStatusChange = vi.fn();
     const view = render(<SessionAttendanceRoster
-      loading={false}
       roster={roster}
       selections={{ 'youth-1': 'present' }}
       disabled={false}
@@ -48,7 +37,6 @@ describe('SessionAttendanceRoster', () => {
     expect(onStatusChange).toHaveBeenCalledWith('youth-1', 'late');
 
     view.rerender(<SessionAttendanceRoster
-      loading={false}
       roster={roster}
       selections={{ 'youth-1': 'late' }}
       disabled

@@ -6,7 +6,7 @@ import type { YouthProfile } from '../types';
 import { getYouth, setYouth, setYouthContacts } from './youth.api';
 
 vi.mock('../../../http/client', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 
 describe('youth API', () => {
@@ -26,6 +26,7 @@ describe('youth API', () => {
 
     expect(apiClient.get).toHaveBeenCalledWith(
       '/youth?search=Alex+%2B+Lee&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&schoolIds=school-1%2Cschool-2&sort=firstName&direction=asc&paginate=true&cursor=cursor-1',
+      undefined,
     );
   });
 
@@ -36,7 +37,7 @@ describe('youth API', () => {
     const result = await getYouth('youth-1');
 
     expect(result).toBe(profile);
-    expect(apiClient.get).toHaveBeenCalledWith('/youth?id=youth-1');
+    expect(apiClient.get).toHaveBeenCalledWith('/youth?id=youth-1', undefined);
   });
 
   it('updates only contacts and returns the authoritative profile', async () => {

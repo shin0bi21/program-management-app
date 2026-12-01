@@ -2,6 +2,7 @@ import { useMemo, type ReactElement } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal from './components/HoursModal/HoursModal';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
@@ -36,14 +37,13 @@ export default function Hours(): ReactElement {
   const canCompleteTask = permissions.includes('write:tasks');
 
   // Reference data and preferences.
-  const referenceData = useHoursReferenceData();
-  const { staff, programs, cycles, hoursOptions } = referenceData;
-  const staffRows = staff.data ?? [];
+  const { hoursData, staffData, programData, cycleData } = useHoursReferenceData();
+  const staffRows = staffData.data ?? [];
   const writableStaff = useMemo(
-    () => (staff.data ?? []).filter(staffMember => staffMember.writable),
-    [staff.data],
+    () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
+    [staffData.data],
   );
-  const preferences = useHoursPreferences(referenceData, HOURS_TABLE_KEYS);
+  const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData }, HOURS_TABLE_KEYS);
 
   // Selection and actions.
   const selection = useHoursSelection({
@@ -59,99 +59,120 @@ export default function Hours(): ReactElement {
 
   const columns = useHoursTable({
     canWrite,
-    staff: staff.data,
+    staff: staffData.data,
     actions,
   });
 
-  // View configuration.
-  const hoursTable = (
-    <HoursTable
-      queryKey={HOURS_TABLE_QUERY_KEY}
-      columns={columns}
-      filters={preferences.appliedFilters}
-      dateRange={preferences.dateRange}
-      controls={preferences.table}
-      selection={selection}
-    />
+  // Page messages.
+  const hasReferenceDataError = Boolean(hoursData.error || staffData.error || programData.error);
+
+  const pageMessages: PageMessageValue[] = [
+    hasReferenceDataError ? 'Could not load Hours reference data.' : null,
+    cycleData.error ? {
+      message: 'Could not load program cycles.',
+      details: 'Cycle filters and cycle-based totals may be unavailable.',
+    } : null,
+    preferences.error,
+    actions.moveError,
+  ];
+
+  // Dashboard.
+  const dashboard = (
+    <>
+      <HoursPayPeriodSummary
+        queryKey={HOURS_QUERY_KEY}
+        staff={selection.selectedStaff}
+      />
+      <HoursCycleSummary
+        queryKey={HOURS_QUERY_KEY}
+        staff={selection.selectedStaff}
+        cycles={cycleData.data ?? []}
+      />
+    </>
   );
 
-  const hoursCalendar = (
-    <HoursCalendar
-      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
-      staff={staffRows}
-      filters={preferences.appliedFilters}
-      dateRange={preferences.dateRange}
-      canWrite={canWrite}
-      calendarCacheRef={actions.calendarCacheRef}
-      actions={actions}
-      selection={selection}
-    />
-  );
+  // Page body.
+  const body = (() => {
+    if (cycleData.error) return { table: null, calendar: null };
 
-  const viewUnavailable = cycles.error ? <p>Cycles unavailable.</p> : <p>No cycles available.</p>;
-  const hasCycleBounds = Boolean(preferences.dateRange) && !cycles.error;
-  const optionsError = hoursOptions.error || staff.error || programs.error;
+    if (!preferences.dateRange) {
+      const emptyCycleView = <p>No cycles available.</p>;
+      return { table: emptyCycleView, calendar: emptyCycleView };
+    }
 
-  // Render.
-  return <>
-    <PageContainer
-      className="hours-page"
-      ariaLabel="Hours overview and records"
-      controls={preferences}
-      loadingSpinner
-      title="Hours"
-      actions={canWrite ? <ActionsMenu
-        triggerLabel="+ Add"
-        ariaLabel="Add hours"
-        items={[
-          { id: 'session', label: 'Session Hours', onClick: () => actions.add({ type: 'session' }) },
-          { id: 'task', label: 'Task Hours', onClick: () => actions.add({ type: 'task' }) },
-          { id: 'regular', label: 'Regular Hours', onClick: () => actions.add({ type: 'regular' }) },
-        ]}
-      /> : undefined}
+    const table = (
+      <HoursTable
+        queryKey={HOURS_TABLE_QUERY_KEY}
+        columns={columns}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        preferences={preferences.table}
+        selection={selection}
+      />
+    );
+    const calendar = (
+      <HoursCalendar
+        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
+        staff={staffRows}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        canWrite={canWrite}
+        calendarCacheRef={actions.calendarCacheRef}
+        actions={actions}
+        selection={selection}
+      />
+    );
+    return { table, calendar };
+  })();
 
-      search={{ label: 'Search hours', placeholder: 'Search hours' }}
-      columns={columns}
-      messages={[
-        optionsError ? {
-          message: 'Could not load hour options.',
-          details: 'Staff, programs, hour categories, and hour types could not be loaded.',
-        } : null,
-        cycles.error ? {
-          message: 'Could not load program cycles.',
-          details: 'Cycle filters and cycle-based totals may be unavailable.',
-        } : null,
-        preferences.error,
-        actions.moveError,
-      ]}
-      dashboard={<>
-        <HoursPayPeriodSummary
-          queryKey={HOURS_QUERY_KEY}
-          staff={selection.selectedStaff}
-        />
-        <HoursCycleSummary
-          queryKey={HOURS_QUERY_KEY}
-          staff={selection.selectedStaff}
-          cycles={cycles.data ?? []}
-        />
-      </>}
-      table={hasCycleBounds ? hoursTable : viewUnavailable}
-      calendar={hasCycleBounds ? hoursCalendar : viewUnavailable}
-    />
-
+  // Actions and dialogs.
+  const hoursModal = (
     <HoursModal
       target={actions.modal.target}
       staff={writableStaff}
-      programs={programs.data ?? []}
-      categories={hoursOptions.data?.categories ?? []}
+      programs={programData.data ?? []}
+      categories={hoursData.data?.categories ?? []}
       onSave={actions.modal.save}
       onClose={actions.modal.close}
       canCompleteTask={canCompleteTask}
     />
+  );
 
+  const confirmationModal = (
     <ConfirmModal
       action={actions.confirmation.action}
       onClose={actions.confirmation.close}
     />
+  );
+
+  const addHoursMenu = canWrite ? (
+    <ActionsMenu
+      triggerLabel="+ Add"
+      ariaLabel="Add hours"
+      items={[
+        { id: 'session', label: 'Session Hours', onClick: () => actions.add({ type: 'session' }) },
+        { id: 'task', label: 'Task Hours', onClick: () => actions.add({ type: 'task' }) },
+        { id: 'regular', label: 'Regular Hours', onClick: () => actions.add({ type: 'regular' }) },
+      ]}
+    />
+  ) : undefined;
+
+  return <>
+    <PageContainer
+      className="hours-page"
+      ariaLabel="Hours Page"
+      title="Hours"
+      loadingSpinner
+      messages={pageMessages}
+      preferences={preferences}
+      search={{ label: 'Search hours', placeholder: 'Search hours' }}
+      dashboard={dashboard}
+      columns={columns}
+      table={body.table}
+      calendar={body.calendar}
+      actions={addHoursMenu}
+    />
+    {hoursModal}
+    {confirmationModal}
   </>;
 }

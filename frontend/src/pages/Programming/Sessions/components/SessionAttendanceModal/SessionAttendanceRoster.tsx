@@ -4,7 +4,6 @@ import type { AttendanceStatus } from '../../../../../common/features/Attendance
 import type { SessionRosterMember } from '../../types';
 
 interface SessionAttendanceRosterProps {
-  loading: boolean;
   roster: SessionRosterMember[];
   selections: Record<string, AttendanceStatus | ''>;
   disabled: boolean;
@@ -13,20 +12,15 @@ interface SessionAttendanceRosterProps {
 
 /**
  * Displays enrolled session roster members with per-youth attendance status selectors.
- * @param props - Loading state, roster rows, draft status map, and change handler.
- * @example <SessionAttendanceRoster loading={false} roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ * @param props - Roster rows, draft status map, disabled state, and change handler.
+ * @example <SessionAttendanceRoster roster={roster} selections={selections} disabled={false} onStatusChange={update} />
  */
 export default function SessionAttendanceRoster({
-  loading,
   roster,
   selections,
   disabled,
   onStatusChange,
 }: SessionAttendanceRosterProps): ReactElement {
-  if (loading) {
-    return <p className="page-empty">Loading roster…</p>;
-  }
-
   if (!roster.length) {
     return (
       <p className="page-empty">

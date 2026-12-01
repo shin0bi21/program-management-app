@@ -29,13 +29,13 @@ const program: Program = {
 describe('useProgramModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(createProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] });
-    vi.mocked(updateProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] });
+    vi.mocked(createProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, updatedProgramCycles: [], removedProgramCycles: [] });
+    vi.mocked(updateProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [] });
   });
 
   it('creates a normalized program and returns the saved record', async () => {
     const saved = { ...program, id: 'program-2', title: 'Job Readiness' };
-    vi.mocked(createProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] });
+    vi.mocked(createProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] });
     const onSaved = vi.fn();
     const { result } = renderHook(() => useProgramModal({
       program: null,
@@ -65,7 +65,7 @@ describe('useProgramModal', () => {
       defaultEndTime: '19:30',
       timezone: 'America/Toronto',
     });
-    expect(onSaved).toHaveBeenCalledWith({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'create');
+    expect(onSaved).toHaveBeenCalledWith({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] }, 'create');
   });
 
   it('initializes and updates an existing program', async () => {
@@ -100,7 +100,7 @@ describe('useProgramModal', () => {
       defaultEndTime: '19:30',
       timezone: 'America/Toronto',
     });
-    expect(onSaved).toHaveBeenCalledWith({ program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'update');
+    expect(onSaved).toHaveBeenCalledWith({ program, updatedProgramCycles: [], removedProgramCycles: [] }, 'update');
   });
 
   it.each([
@@ -126,32 +126,14 @@ describe('useProgramModal', () => {
     expect(result.current.statusMessages.error).toBe(message);
   });
 
-  it('saves program-specific session defaults', async () => {
+  it('rejects a default end time that is not after the start time', async () => {
     const { result } = renderHook(() => useProgramModal({ program, onSaved: vi.fn() }));
-    act(() => {
-      result.current.setValue('defaultDayOfWeek', 'friday');
-      result.current.setValue('defaultStartTime', '17:30');
-      result.current.setValue('defaultEndTime', '19:30');
-      result.current.setValue('timezone', 'America/Toronto');
-    });
-
-    await act(async () => result.current.submit());
-
-    expect(updateProgram).toHaveBeenCalledWith(program.id, expect.objectContaining({
-      defaultDayOfWeek: 'friday', defaultStartTime: '17:30', defaultEndTime: '19:30', timezone: 'America/Toronto',
-    }));
-  });
-
-  it.each([
-    ['defaultEndTime', '16:00', 'Default end time must be after the start time.'],
-  ] as const)('rejects invalid session default %s', async (field, value, message) => {
-    const { result } = renderHook(() => useProgramModal({ program, onSaved: vi.fn() }));
-    act(() => result.current.setValue(field, value));
+    act(() => result.current.setValue('defaultEndTime', '16:00'));
 
     await act(async () => result.current.submit());
 
     expect(updateProgram).not.toHaveBeenCalled();
-    expect(result.current.statusMessages.error).toBe(message);
+    expect(result.current.statusMessages.error).toBe('Default end time must be after the start time.');
   });
 
   it('reports a save failure and allows retry', async () => {

@@ -1,3 +1,5 @@
+import type { ProgramCycleKey } from '../../src/services/programming/programCycles/programCycleRowQuery';
+import type { ProgramCycleRosterYouthRow } from '../../src/services/programming/programCycles/programRosterService';
 import crypto from 'crypto';
 import request from 'supertest';
 import { createApp } from '../shared/app';
@@ -7,8 +9,6 @@ import { asTransactionSql } from '../../src/db/client';
 
 const app = createApp();
 
-type ProgramCycle = { programId: string; cycleId: string };
-
 /**
  * Checks whether a youth can join one enrollment-based program at a time.
  * Each case creates its own programs and memberships, retaining history until cleanup.
@@ -17,7 +17,7 @@ describe('Single enrolled program per youth', () => {
   let adminId: string;
   let token: string;
   let youthIds: string[];
-  let pairs: ProgramCycle[];
+  let pairs: ProgramCycleKey[];
 
   beforeAll(async () => {
     const admin = await seedTestUser({ role: 'admin' });
@@ -67,7 +67,7 @@ describe('Single enrolled program per youth', () => {
    * @param selectedYouthIds - Complete batch, defaulting to the first test youth.
    * @example enroll(pairs[0]) // enrolls the first youth
    */
-  const enroll = (pair: ProgramCycle, selectedYouthIds = [youthIds[0]]) => request(app)
+  const enroll = (pair: ProgramCycleKey, selectedYouthIds = [youthIds[0]]) => request(app)
     .post(`/api/programs/${pair.programId}/cycles/${pair.cycleId}/enrollments`)
     .set('Authorization', `Bearer ${token}`)
     .send({ youthIds: selectedYouthIds });
@@ -78,8 +78,8 @@ describe('Single enrolled program per youth', () => {
     const roster = await request(app).get(`/api/programs/${pairs[1].programId}/cycles/${pairs[1].cycleId}/roster`)
       .set('Authorization', `Bearer ${token}`);
     expect(roster.status).toBe(200);
-    expect(roster.body.map((row: { id: string }) => row.id)).not.toContain(youthIds[0]);
-    expect(roster.body.map((row: { id: string }) => row.id)).toContain(youthIds[1]);
+    expect(roster.body.map((row: ProgramCycleRosterYouthRow) => row.id)).not.toContain(youthIds[0]);
+    expect(roster.body.map((row: ProgramCycleRosterYouthRow) => row.id)).toContain(youthIds[1]);
 
     const rejected = await enroll(pairs[1], youthIds);
     expect(rejected.status).toBe(409);
@@ -88,7 +88,7 @@ describe('Single enrolled program per youth', () => {
 
     const retained = await request(app).get(`/api/programs/${pairs[0].programId}/cycles/${pairs[0].cycleId}/roster`)
       .set('Authorization', `Bearer ${token}`);
-    expect(retained.body.map((row: { id: string }) => row.id)).toContain(youthIds[0]);
+    expect(retained.body.map((row: ProgramCycleRosterYouthRow) => row.id)).toContain(youthIds[0]);
     expect((await request(app)
       .patch(`/api/programs/${pairs[0].programId}/cycles/${pairs[0].cycleId}/enrollments/${youthIds[0]}/withdraw`)
       .set('Authorization', `Bearer ${token}`)).status).toBe(200);

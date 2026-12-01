@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
 import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import { YOUTH_TABLE_KEYS } from '../../types';
-import { useYouthControls } from './useYouthControls';
+import { useYouthPreferences } from './useYouthPreferences';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -13,7 +13,7 @@ vi.mock('../../../../common/features/Preferences/api/preferences.api', () => pre
  * Mounts the supplied hook with an isolated preference query cache.
  * @param callback - Hook rendered for this scenario.
  * @param options - Initial props and rendering options.
- * @example renderHook(() => usePreferences()) restores controls in a fresh cache.
+ * @example renderHook(() => usePreferences()) restores preferences in a fresh cache.
  */
 const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(callback, {
   ...options,
@@ -26,8 +26,13 @@ const cycles: ProgramCycle[] = [{
 }];
 const schools = [{ id: 'school-1', name: 'Central School' }, { id: 'school-2', name: 'West School' }];
 const tableKeys = YOUTH_TABLE_KEYS;
+const references = {
+  programData: { data: programs, isLoading: false, error: null },
+  cycleData: { data: cycles, isLoading: false, error: null },
+  schoolData: { data: schools, isLoading: false, error: null },
+};
 
-describe('useYouthControls', () => {
+describe('useYouthPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -38,12 +43,9 @@ describe('useYouthControls', () => {
 
   it('waits for the authenticated role before applying staff defaults', async () => {
     const { result, rerender } = renderHook(
-      ({ role }: { role: string | null }) => useYouthControls({
+      ({ role }: { role: string | null }) => useYouthPreferences({
         role,
-        programs,
-        programsLoading: false,
-        cycles, cyclesLoading: false,
-        schools, schoolsLoading: false,
+        ...references,
         tableKeys,
       }),
       { initialProps: { role: null as string | null } },
@@ -61,16 +63,12 @@ describe('useYouthControls', () => {
 
   it('clears a saved stale program instead of reapplying staff program defaults', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      statuses: ['active'],
       programIds: ['removed-program'],
       sorting: { key: 'firstName', direction: 'asc' },
     });
-    const { result } = renderHook(() => useYouthControls({
+    const { result } = renderHook(() => useYouthPreferences({
       role: 'staff',
-      programs,
-      programsLoading: false,
-      cycles, cyclesLoading: false,
-      schools, schoolsLoading: false,
+      ...references,
       tableKeys,
     }));
 
@@ -86,10 +84,12 @@ describe('useYouthControls', () => {
       programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1', 'removed-school'],
     });
     const { result, rerender } = renderHook(
-      ({ loading, schoolsError, cyclesError }: { loading: boolean; schoolsError: string; cyclesError: string }) => useYouthControls({
-        role: 'admin', programs, programsLoading: false,
-        cycles: [], cyclesLoading: loading, cyclesError,
-        schools, schoolsLoading: loading, schoolsError, tableKeys,
+      ({ loading, schoolsError, cyclesError }: { loading: boolean; schoolsError: string; cyclesError: string }) => useYouthPreferences({
+        role: 'admin',
+        ...references,
+        cycleData: { data: [], isLoading: loading, error: cyclesError ? new Error(cyclesError) : null },
+        schoolData: { data: schools, isLoading: loading, error: schoolsError ? new Error(schoolsError) : null },
+        tableKeys,
       }),
       { initialProps: { loading: true, schoolsError: '', cyclesError: '' } },
     );

@@ -21,8 +21,8 @@ export function normalizeHomepageImage(image: HomepageImage): HomepageImage {
   return {
     ...image,
     imageUrl: resolveImageUrl(image.imageUrl),
-    mobileUrl: resolveImageUrl(image.mobileUrl ?? image.imageUrl),
-    thumbnailUrl: resolveImageUrl(image.thumbnailUrl ?? image.imageUrl),
+    mobileUrl: resolveImageUrl(image.mobileUrl),
+    thumbnailUrl: resolveImageUrl(image.thumbnailUrl),
   };
 }
 

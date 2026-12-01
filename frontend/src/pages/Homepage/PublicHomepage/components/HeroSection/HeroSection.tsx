@@ -29,7 +29,7 @@ export default function HeroSection({ photos, loading = false, error = null, onR
           <div className="hero-visual-card">
             <div className="hero-photo-frame">
               {loading ? (
-                <div className="hero-photo-state hero-photo-loading" role="status">
+                <div className="hero-photo-state" role="status">
                   <LoadingSpinner />
                   Loading photos…
                 </div>

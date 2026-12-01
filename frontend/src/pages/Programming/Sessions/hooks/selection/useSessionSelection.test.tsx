@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { makeProgramSession } from '../../../../../tests/factories/session';
@@ -27,24 +27,24 @@ function renderSelection(initialProps: { programs?: Program[]; programsReady?: b
 }
 
 describe('useSessionSelection', () => {
-  it('receives the loaded URL target and follows subsequent saves', async () => {
+  it('receives the loaded URL target and follows subsequent saves', () => {
     const { result } = renderSelection();
     expect(result.current.selection.selectedSession).toBeNull();
     const session = makeProgramSession();
     act(() => result.current.selection.syncSelectedSession(session));
-    await waitFor(() => expect(result.current.selection.selectedSession).toEqual(session));
+    expect(result.current.selection.selectedSession).toEqual(session);
 
     const saved = makeProgramSession({ title: 'Updated title' });
     act(() => result.current.selection.syncSelectedSession(saved));
-    await waitFor(() => expect(result.current.selection.selectedSession).toEqual(saved));
+    expect(result.current.selection.selectedSession).toEqual(saved);
     expect(result.current.selection.selectedSessionId).toBe(session.id);
   });
 
-  it('keeps the clicked row as selection context and derives its program', async () => {
+  it('keeps the clicked row as selection context and derives its program', () => {
     const { result } = renderSelection();
     const next = makeProgramSession({ id: 'session-2', programId: programs[0].id });
     act(() => { result.current.selection.selectSession(next); });
-    await waitFor(() => expect(result.current.selection.selectedSession).toEqual(next));
+    expect(result.current.selection.selectedSession).toEqual(next);
     expect(result.current.selection.selectedSessionId).toBe(next.id);
     expect(result.current.selection.selectedProgram).toEqual(programs[0]);
   });
@@ -67,11 +67,11 @@ describe('useSessionSelection', () => {
     expect(result.current.selection.selectedProgramId).toBeNull();
   });
 
-  it('removes a deleted selection from the URL', async () => {
+  it('removes a deleted selection from the URL', () => {
     const { result } = renderSelection();
     act(() => result.current.selection.syncSelectedSession(makeProgramSession()));
     act(() => { result.current.selection.removeSelectedSession('session-1'); });
-    await waitFor(() => expect(result.current.selection.selectedSession).toBeNull());
+    expect(result.current.selection.selectedSession).toBeNull();
     expect(result.current.selection.selectedSessionId).toBeNull();
   });
 

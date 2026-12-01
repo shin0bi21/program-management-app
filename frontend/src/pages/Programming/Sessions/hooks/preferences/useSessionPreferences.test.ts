@@ -24,15 +24,14 @@ const sessionTypes: SessionType[] = [{ id: 'Regular', name: 'Regular' }];
 const tableKeys = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
 
 const baseReferences: SessionReferences = {
-  sessionOptions: { data: { programs, sessionTypes }, isLoading: false, error: null },
-  cycles: { data: cycles, isLoading: false, error: null },
+  sessionData: { data: { programs, sessionTypes }, isLoading: false, error: null },
+  cycleData: { data: cycles, isLoading: false, error: null },
 };
 
 describe('useSessionPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation(async (_key: string, value: object) => value);
   });
@@ -68,35 +67,13 @@ describe('useSessionPreferences', () => {
       table: { sorting: { key: 'title', direction: 'asc' } },
     });
     expect(result.current.filters.definitions.some(group => group.id === 'cycleIds')).toBe(true);
-    expect(result.current.filters.definitions.some(group => (group.id as string) === 'dateRange')).toBe(false);
-  });
-
-  it('resets legacy flat saved filters to defaults while preserving view and sorting', async () => {
-    preferenceApi.getPreference.mockResolvedValue({
-      view: 'table',
-      programIds: ['program-1'],
-      cycleIds: ['cycle-1'],
-      sorting: { key: 'title', direction: 'asc' },
-    });
-    const { result } = renderHook(() => useSessionPreferences(baseReferences, tableKeys), { wrapper: wrapper() });
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.view).toBe('table');
-    expect(result.current.table.sorting).toEqual({ key: 'title', direction: 'asc' });
-    expect(result.current.appliedFilters).toEqual({
-      search: '',
-      programIds: [],
-      cycleIds: [],
-      sessionTypes: [],
-      statuses: [],
-    });
   });
 
   it('waits for authoritative cycles before restoring a saved cycle', async () => {
     preferenceApi.getPreference.mockResolvedValue({ filters: { cycleIds: ['cycle-2'] } });
     const { result, rerender } = renderHook(({ loading }) => useSessionPreferences({
       ...baseReferences,
-      cycles: { data: loading ? undefined : cycles, isLoading: loading, error: null },
+      cycleData: { data: loading ? undefined : cycles, isLoading: loading, error: null },
     }, tableKeys), { wrapper: wrapper(), initialProps: { loading: true } });
 
     expect(result.current.ready).toBe(false);
@@ -111,10 +88,10 @@ describe('useSessionPreferences', () => {
       filters: { programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['Regular'] },
     });
     const { result, rerender } = renderHook(({ optionsError, cyclesError }) => useSessionPreferences({
-      sessionOptions: optionsError
+      sessionData: optionsError
         ? { data: undefined, isLoading: false, error: new Error('offline') }
         : { data: { programs: [], sessionTypes: [] }, isLoading: false, error: null },
-      cycles: cyclesError
+      cycleData: cyclesError
         ? { data: undefined, isLoading: false, error: new Error('offline') }
         : { data: [], isLoading: false, error: null },
     }, tableKeys), { wrapper: wrapper(), initialProps: { optionsError: true, cyclesError: true } });

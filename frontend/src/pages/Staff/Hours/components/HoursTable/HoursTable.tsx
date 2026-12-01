@@ -13,8 +13,8 @@ interface HoursTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
-  dateRange?: DateRange;
-  controls: Pick<HoursPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  dateRange: DateRange;
+  preferences: Pick<HoursPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<HoursSelection, 'selectedRowId' | 'selectRow'>;
 }
 
@@ -23,16 +23,16 @@ interface HoursTableProps {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, columns, filters, dateRange, controls, selection,
+  queryKey, columns, filters, dateRange, preferences, selection,
 }: HoursTableProps): ReactElement {
-  const query = useHoursTableData(queryKey, filters, dateRange, controls.sorting);
+  const query = useHoursTableData(queryKey, filters, dateRange, preferences.sorting);
   usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
 
   return <Table
     enableColumnResizing
     ariaLabel="Hours entries"
     columns={columns}
-    hiddenColumnKeys={controls.hiddenColumns}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={query.rows}
     loading={query.loading}
     refreshing={query.refreshing}
@@ -40,11 +40,11 @@ export default function HoursTable({
     keyExtractor={row => row.id}
     selectedKey={selection.selectedRowId}
     onRowSelect={selection.selectRow}
-    sorting={controls.sorting}
+    sorting={preferences.sorting}
     sortableColumns={HOURS_TABLE_KEYS}
-    onSortingChange={next => controls.setSorting(next as ListSort<HoursSortKey>)}
-    columnWidths={controls.columnWidths}
-    onColumnWidthsChange={controls.setColumnWidths}
+    onSortingChange={next => preferences.setSorting(next as ListSort<HoursSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}
     nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}

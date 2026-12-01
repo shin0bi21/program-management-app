@@ -38,7 +38,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} /> displays the table integration prompt.
      */
     export default function ${name}(): ReactElement {
-      // TODO: Accept page-owned queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of controls, selection, and actions.
+      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of preferences, selection, and actions.
       // TODO: Report query errors with matching retries and out-of-order notices (tableRefreshMessage) here via usePageMessageReporter(undefined, ...).
       const table = ${hookName}();
 
@@ -64,7 +64,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
     }
 
     /**
-     * Supplies complete ${title} rows for the table's applied controls.
+     * Supplies complete ${title} rows for the table's applied filters and sorting.
      * @returns An empty row list with loading disabled; no request is made yet.
      * @example ${hookName}() returns { rows: [], loading: false }.
      */

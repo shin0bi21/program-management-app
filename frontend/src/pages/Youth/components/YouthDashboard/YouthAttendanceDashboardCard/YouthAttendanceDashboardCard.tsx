@@ -12,10 +12,10 @@ import './YouthAttendanceDashboardCard.css';
 
 interface YouthAttendanceDashboardCardProps {
   youthId: string | null;
-  youth?: YouthProfile | null;
-  canManage?: boolean;
-  canViewReport?: boolean;
-  onSaved?: (result: YouthAttendanceResult) => void | Promise<void>;
+  youth: YouthProfile | null;
+  canManage: boolean;
+  canViewReport: boolean;
+  onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
 }
 
 /**
@@ -60,7 +60,7 @@ function AttendanceCard({ youthId, youth, canManage, canViewReport, onSaved }: Y
               disabled={!youth} onClick={() => setTarget({ type: 'report', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
               <FontAwesomeIcon icon={faEye} />
             </Button>}
-            {canManage && onSaved && <Button size="sm" variant="ghost" className="attendance-card__manage"
+            {canManage && <Button size="sm" variant="ghost" className="attendance-card__manage"
               aria-label={`Manage attendance for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => setTarget({ type: 'edit', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
               <FontAwesomeIcon icon={faPen} />
@@ -81,7 +81,7 @@ function AttendanceCard({ youthId, youth, canManage, canViewReport, onSaved }: Y
       emptyMessage={youthId ? 'No attendance available.' : 'Select a row to view attendance.'}>
       {content}
     </DashboardCard>
-    {target?.type === 'edit' && selectedGroup && youth && onSaved && <YouthAttendanceModal
+    {target?.type === 'edit' && selectedGroup && youth && <YouthAttendanceModal
       youth={youth} attendance={selectedGroup} refresh={retry} onClose={close} onSaved={onSaved} />}
     {target?.type === 'report' && selectedGroup && <ViewAttendanceModal data={selectedGroup} onClose={close} />}
   </>;

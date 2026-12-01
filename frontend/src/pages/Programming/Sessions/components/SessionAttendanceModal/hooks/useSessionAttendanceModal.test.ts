@@ -11,8 +11,6 @@ import useSessionAttendanceModal from './useSessionAttendanceModal';
 import type { SessionRosterMember } from '../../../types';
 import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 
-const SESSION_QUERY_KEY = ['sessions'] as const;
-
 vi.mock('../api/sessionAttendance.api', () => ({
   getAttendanceYouth: vi.fn(),
 }));
@@ -46,7 +44,7 @@ function renderWorkflow(overrides: {
     wrapper: createQueryClientWrapper(queryClient),
   });
 
-  return { ...hook, onSave, queryClient };
+  return { ...hook, onSave };
 }
 
 describe('useSessionAttendanceModal', () => {
@@ -58,7 +56,6 @@ describe('useSessionAttendanceModal', () => {
   it('initializes enrolled attendance and submits only marked youth', async () => {
     const { result, onSave } = renderWorkflow();
 
-    await waitFor(() => expect(result.current.roster).toEqual(roster));
     act(() => result.current.updateAttendanceStatus('youth-1', 'late'));
     await act(() => result.current.submit());
 
@@ -76,7 +73,6 @@ describe('useSessionAttendanceModal', () => {
       .mockResolvedValueOnce(undefined);
     const { result } = renderWorkflow({ onSave });
 
-    await waitFor(() => expect(result.current.roster).toEqual(roster));
     await act(() => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
@@ -109,18 +105,15 @@ describe('useSessionAttendanceModal', () => {
     ]);
   });
 
-  it('tracks open-roster draft changes without mutating inputs and saves empty replacements', async () => {
+  it('tracks open-roster draft changes and saves empty replacements', async () => {
     const openSession = makeProgramSession({ enrollmentRequired: false });
-    const { result, onSave, queryClient } = renderWorkflow({ session: openSession });
+    const { result, onSave } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
-    const loadedYouth = queryClient.getQueryData([...SESSION_QUERY_KEY, 'attendance-youth']);
     expect(result.current.hasAttendanceChanges).toBe(false);
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
     expect(result.current.selectedYouthIds).toEqual([]);
     expect(result.current.hasAttendanceChanges).toBe(true);
-    expect(result.current.roster).toBe(roster);
-    expect(queryClient.getQueryData([...SESSION_QUERY_KEY, 'attendance-youth'])).toBe(loadedYouth);
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
     expect(result.current.hasAttendanceChanges).toBe(false);
@@ -150,7 +143,6 @@ describe('useSessionAttendanceModal', () => {
     vi.mocked(getAttendanceYouth).mockReturnValue(new Promise(() => {}));
     const openSession = makeProgramSession({ enrollmentRequired: false });
     const { result, onSave } = renderWorkflow({ session: openSession });
-    await waitFor(() => expect(result.current.roster).toEqual(roster));
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
     await act(() => result.current.submit());

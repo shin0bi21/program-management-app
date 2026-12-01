@@ -32,7 +32,7 @@ describe('HoursPayPeriodSummary', () => {
     rerender(<HoursPayPeriodSummary {...baseProps} />);
 
     expect(await screen.findByText('12.00')).toBeInTheDocument();
-    expect(getHoursPayPeriodData).toHaveBeenCalledWith('staff-1', null, { signal: expect.any(AbortSignal) });
+    expect(getHoursPayPeriodData).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
   });
 
   it('replaces stale totals while loading a newly selected staff member', async () => {
@@ -49,7 +49,7 @@ describe('HoursPayPeriodSummary', () => {
     />);
 
     expect(screen.queryByText('12.00')).not.toBeInTheDocument();
-    expect(getHoursPayPeriodData).toHaveBeenLastCalledWith('staff-2', null, { signal: expect.any(AbortSignal) });
+    expect(getHoursPayPeriodData).toHaveBeenLastCalledWith('staff-2', { signal: expect.any(AbortSignal) });
 
     resolveNext({ ...payPeriod, totalHours: 6 });
     expect(await screen.findByText('6.00')).toBeInTheDocument();

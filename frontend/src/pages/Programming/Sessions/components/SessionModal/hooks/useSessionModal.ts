@@ -7,7 +7,7 @@ import type { Session } from '../../../../../../common/features/programming/sess
 import type { SessionModalState } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';
 
-export type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
+type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
 
 export interface SessionModalOptions {
   target: ActiveSessionModalTarget;
@@ -113,7 +113,9 @@ function createSessionDraft(target: ActiveSessionModalTarget, programs: Program[
   const session = target.mode === 'edit' ? target.session : undefined;
   const programId = target.mode === 'add' ? target.context.programId : undefined;
   const date = target.mode === 'add' ? target.context.date : undefined;
-  const program = programs.find(candidate => candidate.id === (session?.programId ?? programId));
+  const program = target.mode === 'add'
+    ? programs.find(candidate => candidate.id === programId)
+    : undefined;
   const sessionType: Session['sessionType'] | '' = session?.sessionType ?? '';
 
   return {

@@ -45,10 +45,8 @@ export default function useAccountActions({ accountTableQueryKey }: AccountActio
 
   // Youth invitations affect both the account list and youth-profile data.
   const syncYouthInvitation = useCallback(() => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: accountTableQueryKey }),
-      queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY }),
-    ]);
+    void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
+    void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
 
   return { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation };

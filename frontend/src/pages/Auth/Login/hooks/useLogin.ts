@@ -10,7 +10,7 @@ import { getDeviceFingerprint } from '../../../../auth/deviceFingerprint';
 import { getErrorMessage } from '../../../../http/errors';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
 
-export interface LoginFormData {
+interface LoginFormData {
   email: string;
   password: string;
 }

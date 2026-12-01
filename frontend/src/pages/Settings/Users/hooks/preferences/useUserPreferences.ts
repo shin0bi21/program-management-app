@@ -1,30 +1,43 @@
 import { useMemo } from 'react';
-import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
-import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
+import usePreferences from '../../../../../common/features/Preferences/hooks/usePreferences';
+import useTableLayout from '../../../../../common/features/Preferences/hooks/useTableLayout';
 import {
   preferenceText,
   preferenceOptions,
   preferenceSorting,
-} from '../../../../common/features/Preferences/preferences';
-import type { ListSort } from '../../../../common/components/Table/Table.types';
-import type { UserFilters, UserRole, UserSortKey, UserStatus } from '../types';
+} from '../../../../../common/features/Preferences/preferences';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { ListSort } from '../../../../../common/components/Table/Table.types';
+import type { UserFilters, UserRole, UserSortKey, UserStatus } from '../../types';
 
 const DEFAULT_SORTING: ListSort<UserSortKey> = { key: 'name', direction: 'asc' };
+
+
+export interface UserPreferences {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: UserFilters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<UserFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<UserSortKey>;
+    setSorting: (sorting: ListSort<UserSortKey>) => void;
+  };
+}
 
 /**
  * Restores saved account search, filters, and layout and supplies applied request filters.
  * @param isAdmin - Whether role filters are available.
  * @param tableKeys - Supported sorting and layout columns.
- * @example search.apply('Alex') saves the applied account search alongside other controls.
+ * @example search.apply('Alex') saves the applied account search alongside other preferences.
  */
-export function useAccountControls(
+export function useUserPreferences(
   isAdmin: boolean,
   tableKeys: readonly UserSortKey[],
-) {
+): UserPreferences {
   const layout = useTableLayout({ key: 'account-filters', tableKeys });
   const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'account-filters',
-    waiting: false,
     fields: {
       search: preferenceText(),
       statuses: preferenceOptions<UserStatus>(['invited', 'active', 'inactive']),

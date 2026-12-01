@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForgotPassword } from './hooks/useForgotPassword';
@@ -8,26 +9,26 @@ import Button from '../../../common/components/Button/Button';
  * Requests a password reset, replacing the completed editor with confirmation.
  * @example <ForgotPassword /> // starts with an empty email field
  */
-export default function ForgotPassword() {
+export default function ForgotPassword(): ReactElement {
   const [submitted, setSubmitted] = useState(false);
 
-  return (
-    <AuthLayout>
-      <div className="auth-card">
-        <h1 className="auth-title">Forgot password</h1>
+  const body = (
+    <div className="auth-card">
+      <h1 className="auth-title">Forgot password</h1>
 
-        {submitted
-          ? <div className="auth-success" role="status">Password reset email sent</div>
-          : <ForgotPasswordForm onSuccess={() => setSubmitted(true)} />}
+      {submitted
+        ? <div className="auth-success" role="status">Password reset email sent</div>
+        : <ForgotPasswordForm onSuccess={() => setSubmitted(true)} />}
 
-        <div className="auth-links auth-links--centered">
-          <Link to="/login" className="auth-link">
-            ← Back to login
-          </Link>
-        </div>
+      <div className="auth-links auth-links--centered">
+        <Link to="/login" className="auth-link">
+          ← Back to login
+        </Link>
       </div>
-    </AuthLayout>
+    </div>
   );
+
+  return <AuthLayout>{body}</AuthLayout>;
 }
 
 /**

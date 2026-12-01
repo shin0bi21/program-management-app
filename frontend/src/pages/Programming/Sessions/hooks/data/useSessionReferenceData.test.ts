@@ -28,11 +28,11 @@ describe('useSessionReferenceData', () => {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
-    await waitFor(() => expect(result.current.sessionOptions.data?.sessionTypes).toEqual([
+    await waitFor(() => expect(result.current.sessionData.data?.sessionTypes).toEqual([
       { id: 'Regular', name: 'Regular' },
     ]));
-    expect(result.current.cycles.data).toEqual(cycles);
-    expect(result.current.sessionOptions.error).toBeNull();
+    expect(result.current.cycleData.data).toEqual(cycles);
+    expect(result.current.sessionData.error).toBeNull();
     expect(getSessionReferenceData).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
   });
 
@@ -42,9 +42,9 @@ describe('useSessionReferenceData', () => {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
-    await waitFor(() => expect(result.current.cycles.error).toBeInstanceOf(Error));
-    expect(result.current.sessionOptions.data?.sessionTypes).toEqual([{ id: 'Regular', name: 'Regular' }]);
-    expect(result.current.sessionOptions.isLoading).toBe(false);
-    expect(result.current.sessionOptions.error).toBeNull();
+    await waitFor(() => expect(result.current.cycleData.error).toBeInstanceOf(Error));
+    expect(result.current.sessionData.data?.sessionTypes).toEqual([{ id: 'Regular', name: 'Regular' }]);
+    expect(result.current.sessionData.isLoading).toBe(false);
+    expect(result.current.sessionData.error).toBeNull();
   });
 });

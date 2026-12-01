@@ -1,7 +1,6 @@
 import type { ContactRelationship } from '../../../common/types/contact';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
-import type { YouthSessionNote } from '../../Programming/Sessions/types';
 import type { CursorPage, CursorRequest } from '../../../query/types';
 import type {
   YouthFilters,
@@ -11,7 +10,7 @@ import type {
 } from '../types';
 import type { YouthProfile } from '../types';
 
-export interface SetYouthInput {
+interface SetYouthInput {
   id?: string;
   firstName: string;
   lastName: string;
@@ -51,19 +50,9 @@ export function getYouth(
   }
   const query = params.toString();
   const path = `/youth${query ? `?${query}` : ''}`;
-  if (pagination) {
-    return opts
-      ? apiClient.get<CursorPage<YouthProfile>>(path, opts)
-      : apiClient.get<CursorPage<YouthProfile>>(path);
-  }
-  if (id) {
-    return opts
-      ? apiClient.get<YouthProfile>(path, opts)
-      : apiClient.get<YouthProfile>(path);
-  }
-  return opts
-    ? apiClient.get<YouthProfile[]>(path, opts)
-    : apiClient.get<YouthProfile[]>(path);
+  if (pagination) return apiClient.get<CursorPage<YouthProfile>>(path, opts);
+  if (id) return apiClient.get<YouthProfile>(path, opts);
+  return apiClient.get<YouthProfile[]>(path, opts);
 }
 
 /**
@@ -87,23 +76,13 @@ export function setYouthContacts(id: string, contacts: NonNullable<SetYouthInput
   return apiClient.put<YouthProfile>(`/youth/${id}/contacts`, { contacts });
 }
 
-export function getYouthSessionNotes(id: string, opts?: RequestOptions) {
-  const path = `/youth/${id}/session-notes`;
-  return opts ? apiClient.get<YouthSessionNote[]>(path, opts) : apiClient.get<YouthSessionNote[]>(path);
-}
-
-export function inviteYouth(id: string, email: string) {
-  return apiClient.post<YouthProfile['account']>(`/youth/${id}/invite`, { email });
-}
-
-export interface SetYouthProfileNoteInput {
+interface SetYouthProfileNoteInput {
   category: YouthProfileNoteCategory;
   details: string;
 }
 
 export function getYouthProfileNotes(id: string, opts?: RequestOptions) {
-  const path = `/youth/${id}/notes`;
-  return opts ? apiClient.get<YouthProfileNote[]>(path, opts) : apiClient.get<YouthProfileNote[]>(path);
+  return apiClient.get<YouthProfileNote[]>(`/youth/${id}/notes`, opts);
 }
 
 export function setYouthProfileNote(id: string, data: SetYouthProfileNoteInput, noteId?: string) {

@@ -16,16 +16,16 @@ interface CycleFields {
 interface UseCycleModalOptions {
   cycle: ProgramCycle | null;
   assignments: ProgramCycleAssignment[];
-  programsReady?: boolean;
+  programsReady: boolean;
   onSaved: (result: SetCycleResult, operation: 'create' | 'update') => void | Promise<void>;
 }
 
 /**
  * Saves one mounted cycle editor with its supplied program assignments.
  * @param options - Saved cycle, loaded assignments, selectable-program readiness, and save callback.
- * @example useCycleModal({ cycle, assignments, onSaved }).selectedProgramIds
+ * @example useCycleModal({ cycle, assignments, programsReady: true, onSaved }).selectedProgramIds
  */
-export default function useCycleModal({ cycle, assignments, programsReady = true, onSaved }: UseCycleModalOptions) {
+export default function useCycleModal({ cycle, assignments, programsReady, onSaved }: UseCycleModalOptions) {
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<CycleFields>({
     defaultValues: {
       title: cycle?.title ?? '',

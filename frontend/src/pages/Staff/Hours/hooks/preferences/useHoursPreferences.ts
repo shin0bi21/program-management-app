@@ -19,7 +19,7 @@ import {
   type HoursFilters,
   type HoursSortKey,
 } from '../../types';
-import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { HoursReferences } from '../data/useHoursReferenceData';
 
@@ -38,8 +38,8 @@ export interface HoursPreferences {
   dateRange: DateRange | undefined;
   view: HoursView;
   setView: (view: HoursView) => void;
-  search: PageSearchControls;
-  filters: PageFilterControls<Omit<HoursFilters, 'search'>>;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<HoursFilters, 'search'>>;
   table: ReturnType<typeof useTableLayout> & {
     sorting: ListSort<HoursSortKey>;
     setSorting: (sorting: ListSort<HoursSortKey>) => void;
@@ -47,7 +47,7 @@ export interface HoursPreferences {
 }
 
 /**
- * Restores hours controls and supplies applied filters with cycle-derived calendar bounds.
+ * Restores Hours preferences and supplies applied filters with cycle-derived calendar bounds.
  * @param references - Reference choices and availability from the Hours reference data hook.
  * @param tableKeys - Supported sort and layout columns.
  * @example Submitting search.apply('workshop') saves the applied hours search.
@@ -56,33 +56,33 @@ export default function useHoursPreferences(
   references: HoursReferences,
   tableKeys: readonly HoursSortKey[],
 ): HoursPreferences {
-  const { hoursOptions, staff, programs, cycles } = references;
-  const categories = hoursOptions.data?.categories;
-  const types = hoursOptions.data?.types;
-  const loadingDependencies = hoursOptions.isLoading || staff.isLoading || programs.isLoading || cycles.isLoading;
+  const { hoursData, staffData, programData, cycleData } = references;
+  const categories = hoursData.data?.categories;
+  const types = hoursData.data?.types;
+  const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableStaffIds = !loadingDependencies && !staff.error
-    ? (staff.data ?? []).map(member => member.id)
+  const availableStaffIds = !loadingDependencies && !staffData.error
+    ? (staffData.data ?? []).map(member => member.id)
     : undefined;
 
-  const availableProgramIds = !loadingDependencies && !programs.error
-    ? ['general', ...(programs.data ?? []).map(program => program.id)]
+  const availableProgramIds = !loadingDependencies && !programData.error
+    ? ['general', ...(programData.data ?? []).map(program => program.id)]
     : undefined;
 
-  const availableCycleIds = !loadingDependencies && !cycles.error
-    ? (cycles.data ?? []).map(cycle => cycle.id)
+  const availableCycleIds = !loadingDependencies && !cycleData.error
+    ? (cycleData.data ?? []).map(cycle => cycle.id)
     : undefined;
 
-  const availableCategories = !loadingDependencies && !hoursOptions.error
+  const availableCategories = !loadingDependencies && !hoursData.error
     ? (categories ?? []).map(category => category.id)
     : null;
 
-  const availableTypes = !loadingDependencies && !hoursOptions.error
+  const availableTypes = !loadingDependencies && !hoursData.error
     ? (types ?? []).map(type => type.id)
     : null;
 
-  // Saved controls.
+  // Saved preferences.
   const { preferences, applyPreferences, ready, error } = usePreferences<SavedHoursPreferences>({
     key: 'hours-filters',
     waiting: loadingDependencies,
@@ -100,25 +100,25 @@ export default function useHoursPreferences(
     },
   });
 
-  // Filter controls and applied query inputs.
+  // Filter preferences and applied query inputs.
   const filterDefinitions = useMemo(() => [
     {
       id: 'staffIds' as const,
       label: 'Staff',
-      options: (staff.data ?? []).map(({ id, name }) => ({ id, label: name })),
+      options: (staffData.data ?? []).map(({ id, name }) => ({ id, label: name })),
     },
     {
       id: 'programIds' as const,
       label: 'Program',
       options: [
         { id: 'general', label: 'General' },
-        ...(programs.data ?? []).map(({ id, title }) => ({ id, label: title })),
+        ...(programData.data ?? []).map(({ id, title }) => ({ id, label: title })),
       ],
     },
     {
       id: 'cycleIds' as const,
       label: 'Cycle',
-      options: (cycles.data ?? []).map(({ id, title }) => ({ id, label: title })),
+      options: (cycleData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
     {
       id: 'types' as const,
@@ -130,13 +130,13 @@ export default function useHoursPreferences(
       label: 'Category',
       options: (categories ?? []).map(({ id, name }) => ({ id, label: name })),
     },
-  ], [categories, cycles.data, programs.data, staff.data, types]);
+  ], [categories, cycleData.data, programData.data, staffData.data, types]);
 
   const appliedFilters = preferences.filters;
   const { search: appliedSearch, ...filterValues } = appliedFilters;
   const dateRange = useMemo(
-    () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
-    [cycles.data, appliedFilters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], appliedFilters.cycleIds),
+    [cycleData.data, appliedFilters.cycleIds],
   );
 
   /**
@@ -147,7 +147,7 @@ export default function useHoursPreferences(
     applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
 
-  // View, search, and table controls.
+  // View, search, and table preferences.
   const setView = (view: HoursView) => {
     applyPreferences({ view });
   };

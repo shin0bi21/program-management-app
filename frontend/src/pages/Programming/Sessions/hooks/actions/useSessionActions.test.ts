@@ -39,10 +39,10 @@ describe('useSessionActions', () => {
 
   it('reconciles a move into another cycle across loaded views and summaries', async () => {
     const session = makeProgramSession();
-    const saved = makeProgramSession({
+    const saved = {
       ...session, title: 'Changed after the client read', cycle: 'Winter', cycleId: 'cycle-2',
       date: '2027-01-12', startTime: '13:00', endTime: '15:00',
-    });
+    };
     const { result, invalidate, calendar, onSessionSynced } = renderActions();
     api.setSession.mockResolvedValue(saved);
 
@@ -70,7 +70,7 @@ describe('useSessionActions', () => {
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
   });
 
-  it('keeps failed moves unchanged and permits a retry', async () => {
+  it('keeps failed moves unchanged and records the move error', async () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
     api.setSession.mockRejectedValueOnce(new Error('Session has already started'));
 

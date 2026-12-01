@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
 import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ import useYouthTable from './useYouthTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
 vi.mock('../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ items }: { items: ActionItem[] }) => {
+  default: ({ items }: ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>) => {
     menu.items = items;
     return <div />;
   },

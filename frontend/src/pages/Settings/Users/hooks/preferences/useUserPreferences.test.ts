@@ -1,17 +1,17 @@
 import { act, renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 
-import { useAccountControls } from './useAccountControls';
+import { useUserPreferences } from './useUserPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
 
 /**
  * Mounts the supplied hook with an isolated preference query cache.
  * @param callback - Hook rendered for this scenario.
  * @param options - Initial props and rendering options.
- * @example renderHook(() => usePreferences()) restores controls in a fresh cache.
+ * @example renderHook(() => usePreferences()) restores preferences in a fresh cache.
  */
 const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(callback, {
   ...options,
@@ -20,7 +20,7 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
 
 const tableKeys = ['name', 'email', 'role', 'status', 'createdAt'] as const;
 
-describe('useAccountControls', () => {
+describe('useUserPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -36,7 +36,7 @@ describe('useAccountControls', () => {
     preferenceApi.getPreference.mockResolvedValue({
       statuses: ['active'], roles: ['staff'], sorting: { key: 'email', direction: 'desc' },
     });
-    const { result } = renderHook(() => useAccountControls(true, tableKeys));
+    const { result } = renderHook(() => useUserPreferences(true, tableKeys));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters.roles).toEqual(['staff']);
@@ -60,7 +60,7 @@ describe('useAccountControls', () => {
 
   it('restores the project manager account filter for administrators', async () => {
     preferenceApi.getPreference.mockResolvedValue({ roles: ['project_manager'] });
-    const { result } = renderHook(() => useAccountControls(true, tableKeys));
+    const { result } = renderHook(() => useUserPreferences(true, tableKeys));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
 
@@ -72,7 +72,7 @@ describe('useAccountControls', () => {
       statuses: ['active'],
       roles: ['admin'],
     });
-    const { result } = renderHook(() => useAccountControls(false, tableKeys));
+    const { result } = renderHook(() => useUserPreferences(false, tableKeys));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
 

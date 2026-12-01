@@ -5,7 +5,7 @@ import { apiClient } from '../../../../../../../http/client';
 import { createSessionAttachment } from './sessionAttachments.api';
 
 vi.mock('../../../../../../../http/client', () => ({
-  apiClient: { delete: vi.fn(), download: vi.fn(), get: vi.fn(), post: vi.fn(), put: vi.fn() },
+  apiClient: { post: vi.fn() },
 }));
 
 describe('sessionAttachments API', () => {

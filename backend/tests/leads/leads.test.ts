@@ -1,3 +1,4 @@
+import type { ProgramCycleRow } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
 import * as auditService from '../../src/services/shared/auditService';
@@ -469,7 +470,7 @@ describe('Leads API', () => {
     const assignmentRows = await request(app).get('/api/programs/cycle-assignments').query({ programId: eligibleProgramId })
       .set('Authorization', `Bearer ${staffToken}`);
     expect(assignmentRows.status).toBe(200);
-    expect(res.body.updatedProgramCycle).toEqual(assignmentRows.body.find((row: { programId: string; cycleId: string }) => row.programId === eligibleProgramId && row.cycleId === eligibleProgramCycleId));
+    expect(res.body.updatedProgramCycle).toEqual(assignmentRows.body.find((row: ProgramCycleRow) => row.programId === eligibleProgramId && row.cycleId === eligibleProgramCycleId));
     expect(res.body.updatedProgramCycle.enrolledCount).toBe(1);
 
     const [profile] = await sql<{ firstName: string; dateOfBirth: string }[]>`

@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -9,7 +10,7 @@ import { useResetPassword } from './hooks/useResetPassword';
  * Starts a fresh reset interaction for the token in the current URL.
  * @example <ResetPassword /> // reset form for the emailed token
  */
-export default function ResetPassword() {
+export default function ResetPassword(): ReactElement {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   return <ResetFlow key={token} token={token} />;
@@ -20,7 +21,7 @@ export default function ResetPassword() {
  * @param props.token - Token identifying this mounted recovery interaction.
  * @example <ResetFlow token="reset-token" /> // starts with an empty password editor
  */
-function ResetFlow({ token }: { token: string }) {
+function ResetFlow({ token }: { token: string }): ReactElement {
   const [submitted, setSubmitted] = useState(false);
   const navigate = useNavigate();
 
@@ -31,7 +32,7 @@ function ResetFlow({ token }: { token: string }) {
     return () => clearTimeout(timer);
   }, [navigate, submitted]);
 
-  return <AuthLayout>
+  const body = (
     <div className="auth-card">
       <h1 className="auth-title">Reset password</h1>
       {!token && <div className="auth-error" role="alert">Invalid or missing reset token.</div>}
@@ -42,7 +43,9 @@ function ResetFlow({ token }: { token: string }) {
         <Link to="/login" className="auth-link">← Back to login</Link>
       </div>
     </div>
-  </AuthLayout>;
+  );
+
+  return <AuthLayout>{body}</AuthLayout>;
 }
 
 /**

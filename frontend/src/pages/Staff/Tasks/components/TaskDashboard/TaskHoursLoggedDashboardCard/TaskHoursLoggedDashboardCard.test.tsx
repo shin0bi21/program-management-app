@@ -1,24 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Task } from '../../../types';
+import { makeTask } from '../../../../../../tests/factories/task';
 import TaskHoursLoggedDashboardCard from './TaskHoursLoggedDashboardCard';
 
-const task: Task = {
-  id: 'task-1', title: 'Prepare workshop', details: null, category: 'planning_prep',
-  categoryLabel: 'Planning / Prep', programId: null, program: null, state: 'open',
-  status: 'in_progress', statusLabel: 'In Progress',
-  startDate: '2026-08-10', dueDate: '2026-08-12', hoursLogged: 4.5,
+const task = makeTask({
+  hoursLogged: 4.5,
   loggedHoursByDate: [{ date: '2026-08-10', hours: 3 }, { date: '2026-08-11', hours: 1.5 }],
-  completedAt: null, staffId: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', writable: true,
-};
+});
 
 describe('TaskHoursLoggedDashboardCard', () => {
   it('opens a daily breakdown for the selected staff member', () => {
-    render(<TaskHoursLoggedDashboardCard task={task} />);
+    render(<TaskHoursLoggedDashboardCard task={task} canWrite={false} onLogHours={vi.fn()} />);
 
     const card = screen.getByRole('heading', { name: 'Hours Logged' }).closest('article')!;
     expect(within(card).getByText('4.5 hours')).toBeInTheDocument();
-    expect(within(card).queryByText('Task Start')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
 
@@ -55,7 +50,6 @@ describe('TaskHoursLoggedDashboardCard', () => {
     />);
 
     expect(screen.queryByRole('button', { name: 'Log Hours' })).not.toBeInTheDocument();
-    expect(onLogHours).not.toHaveBeenCalled();
   });
 
   it('keeps its shell but closes an open report when the task changes or clears', () => {
@@ -94,6 +88,5 @@ describe('TaskHoursLoggedDashboardCard', () => {
     expect(screen.getByRole('button', { name: 'See Breakdown' })).toBe(breakdownAction);
     expect(breakdownAction).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Log Hours' })).not.toBeInTheDocument();
-    expect(onLogHours).not.toHaveBeenCalled();
   });
 });

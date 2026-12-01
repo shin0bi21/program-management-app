@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -93,7 +93,7 @@ describe('HomepageImageList', () => {
     expect(onDelete).toHaveBeenCalledWith(images[0]);
   });
 
-  it('emits the source and target ids after a drop', async () => {
+  it('emits the source and target ids after a drop', () => {
     const onReorder = vi.fn();
     render(<HomepageImageList {...defaultProps} onReorder={onReorder} />);
     const rows = screen.getAllByRole('listitem');
@@ -109,6 +109,6 @@ describe('HomepageImageList', () => {
     fireEvent.dragOver(rows[0], { dataTransfer });
     fireEvent.drop(rows[0], { dataTransfer });
 
-    await waitFor(() => expect(onReorder).toHaveBeenCalledWith('image-2', 'image-1'));
+    expect(onReorder).toHaveBeenCalledWith('image-2', 'image-1');
   });
 });

@@ -1,10 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from '../../Youth/components/YouthModal/YouthModal';
@@ -13,20 +12,16 @@ import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
-import { useAccountControls } from './hooks/useAccountControls';
+import { useUserPreferences } from './hooks/preferences/useUserPreferences';
 import useAccountModals from './hooks/useAccountModals';
-import './Users.css';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
 
 /**
- * Composes account controls, permitted invitation actions, and mounted editors.
+ * Composes account preferences, permitted invitation actions, and mounted editors.
  * @example <Users /> // account records and invitation workflows
  */
-export default function Users() {
-  // Page-local errors.
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
+export default function Users(): ReactElement {
   // Permissions and services.
   const { role, permissions } = useAuth();
   const isAdmin = role === 'admin';
@@ -34,8 +29,7 @@ export default function Users() {
   const canInviteYouth = permissions.includes('write:youth_profiles');
 
   // Page data and preferences.
-  const controls = useAccountControls(isAdmin, USER_TABLE_KEYS);
-  const { table, error: preferencesError } = controls;
+  const preferences = useUserPreferences(isAdmin, USER_TABLE_KEYS);
 
   // Page-spanning account actions and cache reconciliation.
   const { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation } = useAccountActions({
@@ -63,6 +57,52 @@ export default function Users() {
   const isAccountModalOpen = canManageStaff && modals.account.target !== null;
   const accountTarget = modals.account.target;
   const editedAccount = accountTarget && accountTarget !== 'new' ? accountTarget : undefined;
+
+  // Page messages.
+  const pageMessages = [preferences.error];
+
+  // Page body.
+  const body = (
+    <UserTable
+      queryKey={ACCOUNTS_TABLE_QUERY_KEY}
+      filters={preferences.appliedFilters}
+      columns={columns}
+      preferences={preferences.table}
+    />
+  );
+
+  // Actions and dialogs.
+  const accountModal = (
+    <AccountModal
+      isOpen={isAccountModalOpen}
+      account={editedAccount}
+      onClose={modals.account.close}
+      onSuccess={savedAccount => syncSavedAccount(savedAccount, accountTarget === 'new')}
+    />
+  );
+
+  const youthInviteModal = (
+    <YouthModal
+      isOpen={modals.youthInvite.open}
+      inviteYouth
+      suspended={schoolModal.action !== null}
+      onManageSchool={schoolModal.open}
+      onClose={closeYouthInvite}
+      onSuccess={syncYouthInvitation}
+    />
+  );
+
+  const schoolDialog = (
+    <SchoolModal workflow={schoolModal} />
+  );
+
+  const confirmationModal = (
+    <ConfirmModal
+      action={modals.confirmation.action}
+      onClose={modals.confirmation.close}
+    />
+  );
+
   let addAction: ReactNode = null;
   if (canManageStaff && canInviteYouth) {
     addAction = <ActionsMenu
@@ -77,56 +117,24 @@ export default function Users() {
   } else if (canManageStaff) {
     addAction = <Button onClick={modals.account.openNew}>+ Add</Button>;
   }
-
-  return (
-    <>
-      <PageContainer
-        title="Users"
-        className="manage-accounts-page"
-        ariaLabel="Account records"
-        controls={controls}
-        loadingLabel="Loading saved account preferences…"
-        actions={<div className="users-actions">{addAction}</div>}
-        search={{
-          label: 'Search accounts',
-          placeholder: 'Search by name or email',
-        }}
-        columns={columns}
-        messages={[preferencesError, viewError]}
-        table={<UserTable
-          queryKey={ACCOUNTS_TABLE_QUERY_KEY}
-          filters={controls.appliedFilters}
-          columns={columns}
-          hiddenColumnKeys={table.hiddenColumns}
-          sorting={table.sorting}
-          onSortingChange={table.setSorting}
-          columnWidths={table.columnWidths}
-          onColumnWidthsChange={table.setColumnWidths}
-          onMessageChange={setViewError}
-        />}
-      />
-
-      <AccountModal
-        isOpen={isAccountModalOpen}
-        account={editedAccount}
-        onClose={modals.account.close}
-        onSuccess={savedAccount => syncSavedAccount(savedAccount, accountTarget === 'new')}
-      />
-
-      <YouthModal
-        isOpen={modals.youthInvite.open}
-        inviteYouth
-        suspended={schoolModal.action !== null}
-        onManageSchool={schoolModal.open}
-        onClose={closeYouthInvite}
-        onSuccess={syncYouthInvitation}
-      />
-
-      <SchoolModal workflow={schoolModal} />
-      <ConfirmModal
-        action={modals.confirmation.action}
-        onClose={modals.confirmation.close}
-      />
-    </>
-  );
+  return <>
+    <PageContainer
+      title="Users"
+      ariaLabel="Account records"
+      loadingLabel="Loading saved account preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{
+        label: 'Search accounts',
+        placeholder: 'Search by name or email',
+      }}
+      columns={columns}
+      table={body}
+      actions={addAction}
+    />
+    {accountModal}
+    {youthInviteModal}
+    {schoolDialog}
+    {confirmationModal}
+  </>;
 }

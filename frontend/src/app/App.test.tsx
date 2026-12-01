@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 
@@ -11,10 +11,10 @@ vi.mock('../auth/authContext', () => ({
   useAuth: () => ({ isAuthenticated: true, loading: false, permissions: authState.permissions }),
 }));
 vi.mock('../auth/AuthProvider', () => ({
-  AuthProvider: ({ children }: { children: ReactNode }) => children,
+  AuthProvider: ({ children }: ComponentProps<typeof import('../auth/AuthProvider').AuthProvider>) => children,
 }));
 vi.mock('../auth/reauth/ReAuthProvider', () => ({
-  ReAuthProvider: ({ children }: { children: ReactNode }) => children,
+  ReAuthProvider: ({ children }: ComponentProps<typeof import('../auth/reauth/ReAuthProvider').ReAuthProvider>) => children,
 }));
 vi.mock('./components/AppNavigation/AppNavigation', () => ({ default: () => null }));
 vi.mock('../pages/Homepage/PublicHomepage/PublicHomepage', () => ({ default: () => <h1>Homepage</h1> }));

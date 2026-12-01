@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import { SESSION_TABLE_KEYS } from './types';
@@ -22,7 +23,7 @@ const SESSION_QUERY_KEY = ['sessions'] as const;
 const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
 
 /**
- * Coordinates session controls, selection, dialogs, and collection views.
+ * Coordinates session preferences, selection, dialogs, and collection views.
  * @example <Sessions /> // programming sessions route
  */
 export default function Sessions(): ReactElement {
@@ -33,16 +34,15 @@ export default function Sessions(): ReactElement {
   const canWriteSessions = permissions.includes('write:sessions');
 
   // Reference data and saved preferences.
-  const referenceData = useSessionReferenceData();
-  const { sessionOptions, cycles } = referenceData;
-  const programs = sessionOptions.data?.programs ?? [];
-  const sessionTypes = sessionOptions.data?.sessionTypes ?? [];
-  const preferences = useSessionPreferences(referenceData, SESSION_TABLE_KEYS);
+  const { sessionData, cycleData } = useSessionReferenceData();
+  const programs = sessionData.data?.programs ?? [];
+  const sessionTypes = sessionData.data?.sessionTypes ?? [];
+  const preferences = useSessionPreferences({ sessionData, cycleData }, SESSION_TABLE_KEYS);
 
   // Selection and actions.
   const selection = useSessionSelection({
     programs,
-    programsReady: !sessionOptions.isLoading && !sessionOptions.error,
+    programsReady: !sessionData.isLoading && !sessionData.error,
   });
   const actions = useSessionActions({
     sessionQueryKey: SESSION_QUERY_KEY,
@@ -52,106 +52,128 @@ export default function Sessions(): ReactElement {
   });
   const columns = useSessionTable({ canWrite: canWriteSessions, actions });
 
-  // View configuration.
-  const dashboard = <>
-    {canReadAttendance && <SessionAttendanceDashboardCard
-      queryKey={SESSION_QUERY_KEY}
-      session={selection.selectedSession}
-      canWrite={canWriteAttendance}
-      onManage={actions.attendanceModal.open}
-    />}
-    <SessionNotesDashboardCard
-      queryKey={SESSION_QUERY_KEY}
-      session={selection.selectedSession}
-      canWrite={canWriteSessions}
-    />
-    <SessionAttachmentsDashboardCard
-      queryKey={SESSION_QUERY_KEY}
-      session={selection.selectedSession}
-      canWrite={canWriteSessions}
-    />
-  </>;
+  // Page messages.
+  const pageMessages: PageMessageValue[] = [
+    preferences.error,
+    actions.moveError,
+    sessionData.error ? 'Could not load Sessions reference data.' : null,
+    cycleData.error ? {
+      message: 'Unable to load cycles.',
+      details: 'Cycle date bounds could not be loaded.',
+    } : null,
+  ];
 
-  const table = <SessionTable
-    queryKey={SESSION_TABLE_QUERY_KEY}
-    columns={columns}
-    filters={preferences.appliedFilters}
-    dateRange={preferences.dateRange}
-    controls={preferences.table}
-    selection={selection}
-  />;
-
-  const cycleState = <p className="page-empty">{cycles.error ? 'Cycles unavailable.' : 'No cycles available.'}</p>;
-  const hasCycleBounds = Boolean(preferences.dateRange) && !cycles.error;
-  const calendar = !hasCycleBounds
-    ? cycleState
-    : <SessionCalendar
-      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange, actions.calendarRevision])}
-      programs={programs}
-      filters={preferences.appliedFilters}
-      dateRange={preferences.dateRange}
-      canWrite={canWriteSessions}
-      actions={actions}
-      selection={selection}
-      calendarCacheRef={actions.calendarCacheRef}
-    />;
-
-  // Render.
-  return (
+  // Dashboard.
+  const dashboard = (
     <>
-      <PageContainer
-        title="Sessions"
-        className="sessions-page"
-        data-view={preferences.view}
-        ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-        controls={preferences}
-        loadingSpinner
-        actions={
-          canWriteSessions ? (
-            <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>
-              + Add
-            </Button>
-          ) : undefined
-        }
-        search={{
-          label: 'Search sessions',
-          placeholder: 'Search titles, descriptions, or program cycles',
-        }}
-        columns={columns}
-        messages={[
-          preferences.error,
-          actions.moveError,
-          sessionOptions.error ? { message: 'Unable to load session options.' } : null,
-          cycles.error ? {
-            message: 'Unable to load cycles.',
-            details: 'Cycle date bounds could not be loaded.',
-          } : null,
-        ]}
-        dashboard={dashboard}
-        table={hasCycleBounds ? table : cycleState}
-        calendar={calendar}
-      />
-
-      <SessionAttendanceModal
-        session={actions.attendanceModal.target?.session ?? null}
-        roster={actions.attendanceModal.target?.roster ?? []}
-        onSave={actions.attendanceModal.save}
-        onClose={actions.attendanceModal.close}
-      />
-
-      {actions.sessionModal.target && <SessionModal
-        key={actions.sessionModal.target.mode === 'edit' ? actions.sessionModal.target.session.id : 'new'}
-        target={actions.sessionModal.target}
-        programs={programs}
-        sessionTypes={sessionTypes}
-        onSave={actions.sessionModal.save}
-        onClose={actions.sessionModal.close}
+      {canReadAttendance && <SessionAttendanceDashboardCard
+        queryKey={SESSION_QUERY_KEY}
+        session={selection.selectedSession}
+        canWrite={canWriteAttendance}
+        onManage={actions.attendanceModal.open}
       />}
-
-      <ConfirmModal
-        action={actions.confirmation.action}
-        onClose={actions.confirmation.close}
+      <SessionNotesDashboardCard
+        queryKey={SESSION_QUERY_KEY}
+        session={selection.selectedSession}
+        canWrite={canWriteSessions}
+      />
+      <SessionAttachmentsDashboardCard
+        queryKey={SESSION_QUERY_KEY}
+        session={selection.selectedSession}
+        canWrite={canWriteSessions}
       />
     </>
   );
+
+  // Page body.
+  const body = (() => {
+    if (cycleData.error) return { table: null, calendar: null };
+
+    if (!preferences.dateRange) {
+      const emptyCycleView = <p className="page-empty">No cycles available.</p>;
+      return { table: emptyCycleView, calendar: emptyCycleView };
+    }
+
+    const table = (
+      <SessionTable
+        queryKey={SESSION_TABLE_QUERY_KEY}
+        columns={columns}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        preferences={preferences.table}
+        selection={selection}
+      />
+    );
+
+    const calendar = (
+      <SessionCalendar
+        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange, actions.calendarRevision])}
+        programs={programs}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        canWrite={canWriteSessions}
+        actions={actions}
+        selection={selection}
+        calendarCacheRef={actions.calendarCacheRef}
+      />
+    );
+
+    return { table, calendar };
+  })();
+
+  // Actions and dialogs.
+  const attendanceModal = (
+    <SessionAttendanceModal
+      session={actions.attendanceModal.target?.session ?? null}
+      roster={actions.attendanceModal.target?.roster ?? []}
+      onSave={actions.attendanceModal.save}
+      onClose={actions.attendanceModal.close}
+    />
+  );
+
+  const sessionModal = actions.sessionModal.target && (
+    <SessionModal
+      key={actions.sessionModal.target.mode === 'edit' ? actions.sessionModal.target.session.id : 'new'}
+      target={actions.sessionModal.target}
+      programs={programs}
+      sessionTypes={sessionTypes}
+      onSave={actions.sessionModal.save}
+      onClose={actions.sessionModal.close}
+    />
+  );
+
+  const confirmationModal = (
+    <ConfirmModal
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
+    />
+  );
+
+  const addSessionAction = canWriteSessions ? (
+    <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>
+  ) : undefined;
+
+  return <>
+    <PageContainer
+      title="Sessions"
+      className="sessions-page"
+      data-view={preferences.view}
+      ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
+      loadingSpinner
+      messages={pageMessages}
+      preferences={preferences}
+      search={{
+        label: 'Search sessions',
+        placeholder: 'Search titles, descriptions, or program cycles',
+      }}
+      dashboard={dashboard}
+      columns={columns}
+      table={body.table}
+      calendar={body.calendar}
+      actions={addSessionAction}
+    />
+    {attendanceModal}
+    {sessionModal}
+    {confirmationModal}
+  </>;
 }

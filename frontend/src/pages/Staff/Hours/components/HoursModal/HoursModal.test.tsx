@@ -101,14 +101,14 @@ describe('HoursModal', () => {
     expect(screen.getByRole('button', { name: 'Session' })).toHaveTextContent('Leadership');
   });
 
-  it('locks the work date when opened from a calendar cell', async () => {
+  it('locks the work date when opened from a calendar cell', () => {
     renderModal({ target: { mode: 'add', context: { type: 'session', date: '2026-08-18', staffId: 'staff-2' } } });
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     expect(screen.getByLabelText('Date')).toBeDisabled();
   });
 
-  it('locks a contextual task and its assigned staff while logging task time', async () => {
+  it('locks a contextual task and its assigned staff while logging task time', () => {
     renderModal({ staff: [staff[0]], programs: [], target: { mode: 'task', task }, canCompleteTask: true });
 
     expect(screen.getByRole('button', { name: 'Task' })).toHaveTextContent('Prepare workshop');

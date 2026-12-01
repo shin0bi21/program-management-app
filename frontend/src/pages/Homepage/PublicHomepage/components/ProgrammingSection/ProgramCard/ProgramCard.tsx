@@ -50,7 +50,7 @@ function UpcomingSessions({
   dropIn,
 }: {
   sessions: HomepageSession[];
-  dropIn?: boolean;
+  dropIn: boolean;
 }) {
   const [next] = sessions;
 

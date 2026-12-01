@@ -1,3 +1,5 @@
+import type { AttendanceGroup } from '../../src/services/attendanceService';
+import type { ProgramCycleKey } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import request from 'supertest';
 import { createApp } from '../shared/app';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../shared/db';
@@ -13,7 +15,7 @@ describe('Grouped attendance', () => {
   let staffToken: string;
   let youthId: string;
   const programIds: string[] = [];
-  const cycles: Array<{ programId: string; cycleId: string }> = [];
+  const cycles: ProgramCycleKey[] = [];
   const sessionIds: string[] = [];
   const noteIds: string[] = [];
 
@@ -143,9 +145,10 @@ describe('Grouped attendance', () => {
     const response = await request(app).get('/api/youth/attendance').query({ youthIds: youthId })
       .set('Authorization', `Bearer ${adminToken}`);
     expect(response.status).toBe(200);
-    expect(response.body.groups).toHaveLength(2);
+    const groups: AttendanceGroup[] = response.body.groups;
+    expect(groups).toHaveLength(2);
     for (const cycle of cycles) {
-      const group = response.body.groups.find((item: { programCycle: { programId: string } }) => item.programCycle.programId === cycle.programId);
+      const group = groups.find(item => item.programCycle.programId === cycle.programId)!;
       const filtered = await request(app).get('/api/youth/attendance').query({ youthIds: youthId })
         .query(cycle).set('Authorization', `Bearer ${adminToken}`);
       expect(filtered.status).toBe(200);
@@ -153,14 +156,14 @@ describe('Grouped attendance', () => {
       const cohort = await request(app).get(`/api/programs/${cycle.programId}/cycles/${cycle.cycleId}/attendance`)
         .set('Authorization', `Bearer ${adminToken}`);
       expect(cohort.status).toBe(200);
-      expect(cohort.body.groups[0].youth.find((person: { id: string }) => person.id === youthId)).toEqual(group.youth[0]);
+      expect(cohort.body.groups[0].youth.find((person: AttendanceGroup['youth'][number]) => person.id === youthId)).toEqual(group.youth[0]);
     }
-    const enrolled = response.body.groups.find((item: { programCycle: { enrollmentRequired: boolean } }) => item.programCycle.enrollmentRequired);
+    const enrolled = groups.find(item => item.programCycle.enrollmentRequired)!;
     expect(enrolled.youth[0]).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));
     expect(enrolled.averageAttendance).toBe(66.7);
-    const session = enrolled.youth[0].sessions.find((item: { id: string }) => item.id === sessionIds[0]);
+    const session = enrolled.youth[0].sessions.find(item => item.id === sessionIds[0])!;
     expect(session.sessionNotes).toHaveLength(2);
-    expect(session.sessionNotes.map((note: { id: string }) => note.id).sort()).toEqual([...noteIds].sort());
+    expect(session.sessionNotes.map(note => note.id).sort()).toEqual([...noteIds].sort());
 
     const scoped = await request(app).get('/api/youth/attendance').query({ youthIds: youthId })
       .set('Authorization', `Bearer ${staffToken}`);

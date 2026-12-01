@@ -5,7 +5,7 @@ import type { Task } from '../../types';
 
 interface UseTaskSelectionOptions {
   staff: StaffReference[];
-  staffReady?: boolean;
+  staffReady: boolean;
 }
 
 export interface TaskSelection {
@@ -22,11 +22,11 @@ export interface TaskSelection {
 /**
  * Keeps the clicked task as temporary selection context for dashboards.
  * @param options - Current staff choices supplied by the page.
- * @example useTaskSelection({ staff }).selectedTask
+ * @example useTaskSelection({ staff, staffReady: true }).selectedTask
  */
 export default function useTaskSelection({
   staff,
-  staffReady = true,
+  staffReady,
 }: UseTaskSelectionOptions): TaskSelection {
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
@@ -50,7 +50,7 @@ export default function useTaskSelection({
       ?? null;
 
     setStaffId(fallbackStaffId);
-    setSelectedTask(current => current?.staffId === fallbackStaffId ? current : null);
+    setSelectedTask(null);
   }, [staffId, staff, staffReady, selectedStaffId]);
 
   // Selection transitions.

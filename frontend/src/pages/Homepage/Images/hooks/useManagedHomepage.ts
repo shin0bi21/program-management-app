@@ -55,7 +55,7 @@ export function useManagedHomepage() {
     }
 
     queryClient.setQueryData<{ images: ManagedHomepageImage[] }>(queryKey, current => {
-      const currentImages = current?.images ?? cached.images;
+      const currentImages = current ? current.images : cached.images;
       const exists = currentImages.some(image => image.id === savedImage.id);
       return {
         images: exists

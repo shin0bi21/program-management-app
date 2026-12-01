@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
-import type { PageControls, PageViewControls } from './PageContainer.types';
+import type { PagePreferences, PageViewPreferences } from './PageContainer.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
@@ -17,8 +17,8 @@ interface PageSearch {
 }
 
 type PageContent<Filters extends FilterCardValues> =
-  | { table: ReactNode; calendar?: never; controls?: PageControls<Filters> & { view?: never; setView?: never } }
-  | { table: ReactNode; calendar: ReactNode; controls: PageViewControls<Filters> };
+  | { table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
+  | { table: ReactNode; calendar: ReactNode; preferences: PageViewPreferences<Filters> };
 
 type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
@@ -40,18 +40,18 @@ const VIEW_OPTIONS = [
 ];
 
 /**
- * Displays a collection page with its controls, summary cards, and table or calendar.
- * While saved controls restore, actions and messages remain available but controls,
- * summary cards, and both views stay unmounted.
- * @param props.controls - Saved-input readiness, search, filters, column visibility, and the current view; omitted controls mean ready.
+ * Displays a collection page with a toolbar, summary cards, and a table or calendar.
+ * Actions and messages are available during preference restoration. The toolbar inputs,
+ * summary cards, and data views mount when preferences are ready.
+ * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.dashboard - Summary cards displayed above the table/calendar. Pass cards directly;
  * children using usePageMessageReporter report to this page without message callbacks.
  * @param props.columns - Table columns offered in the visibility menu.
- * @param props.search - Search label and placeholder; shown only when search controls are also supplied.
+ * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
  * @param props.table - The page's table.
  * @param props.calendar - The page's alternative calendar view, when available.
- * @example With controls.view='calendar', the calendar mounts and the table stays unmounted.
+ * @example With preferences.view='calendar', the calendar mounts and the table stays unmounted.
  */
 export default function PageContainer<T, Filters extends FilterCardValues = FilterCardValues>({
   title,
@@ -59,22 +59,22 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   className,
   'data-view': dataView,
   actions,
-  messages = [],
-  controls,
+  messages: pageMessages = [],
+  preferences,
   loadingLabel = 'Loading page preferences…',
   loadingSpinner = false,
   dashboard,
-  search,
+  search: searchConfig,
   columns,
   table,
   calendar,
 }: PageContainerProps<T, Filters>): ReactElement {
-  const childMessages = usePageMessages();
-  const ready = controls?.ready ?? true;
-  const filters = controls?.filters;
-  const searchControls = controls?.search;
+  const { messages, reportMessage } = usePageMessages();
+  const ready = preferences?.ready ?? true;
+  const filters = preferences?.filters;
+  const search = preferences?.search;
 
-  const activeView = controls?.view ?? 'table';
+  const activeView = preferences?.view ?? 'table';
   const content = activeView === 'calendar' ? calendar : table;
   const contentClassName = activeView === 'calendar' ? 'page-calendar' : 'page-table';
 
@@ -100,16 +100,16 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   };
 
   return (
-    <PageMessageContext.Provider value={childMessages.reportMessage}>
+    <PageMessageContext.Provider value={reportMessage}>
       <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel} data-view={dataView}>
         <PageHeader
           title={title}
           actions={actions}
-          search={ready && search && searchControls ? <SearchInput
-            label={search.label}
-            placeholder={search.placeholder}
-            appliedValue={searchControls.appliedValue}
-            onApply={searchControls.apply}
+          search={ready && searchConfig && search ? <SearchInput
+            label={searchConfig.label}
+            placeholder={searchConfig.placeholder}
+            appliedValue={search.appliedValue}
+            onApply={search.apply}
           /> : undefined}
           filters={ready && filters ? <FilterCard
             categories={filters.definitions}
@@ -117,21 +117,21 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
             onApply={applyFilter}
             onClearAll={clearFilters}
           /> : undefined}
-          view={ready && controls?.view ? <ViewMenu
-            value={controls.view}
-            onChange={controls.setView}
+          view={ready && preferences?.view ? <ViewMenu
+            value={preferences.view}
+            onChange={preferences.setView}
             options={VIEW_OPTIONS}
           /> : undefined}
-          columns={ready && activeView === 'table' && columns && controls?.table
+          columns={ready && activeView === 'table' && columns && preferences?.table
             ? <ColumnVisibilityMenu
               columns={columns}
-              hiddenColumnKeys={controls.table.hiddenColumns}
-              onHiddenColumnKeysChange={controls.table.setHiddenColumns}
+              hiddenColumnKeys={preferences.table.hiddenColumns}
+              onHiddenColumnKeysChange={preferences.table.setHiddenColumns}
             />
             : undefined}
         />
-        <PageMessageOverlay messages={[...messages, ...childMessages.messages]} />
-        {/* Wait for saved controls before mounting views that fetch data from those inputs. */}
+        <PageMessageOverlay messages={[...pageMessages, ...messages]} />
+        {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
         {ready ? (
           <>
             {dashboard != null && <aside className="page-dashboard">{dashboard}</aside>}

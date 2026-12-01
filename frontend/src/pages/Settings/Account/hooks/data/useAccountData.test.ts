@@ -1,9 +1,15 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useAccountData from './useAccountData';
+
+const mockProgramData = {
+  data: [{ id: 'program-1', title: 'Soft Skills' }],
+  isLoading: false,
+  error: null,
+  refetch: vi.fn(),
+};
 
 vi.mock('../../../../../auth/storage', () => ({
   getUser: () => ({ firstName: 'Sofia', lastName: 'Soft Skills', email: 'staff@example.test' }),
@@ -11,30 +17,20 @@ vi.mock('../../../../../auth/storage', () => ({
 vi.mock('../../../../../auth/authContext', () => ({
   useAuth: () => ({ role: 'staff' }),
 }));
-vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
-  getProgramReferences: vi.fn(),
+vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
+  useProgramReferences: vi.fn(() => mockProgramData),
 }));
 
 describe('useAccountData', () => {
-  it('exposes identity, loads assigned programs, and can retry them', async () => {
-    vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
-    const { result } = renderHook(() => useAccountData(), {
-      wrapper: createQueryClientWrapper(createTestQueryClient()),
-    });
+  it('exposes formatted identity and passes through assigned program references', () => {
+    const { result } = renderHook(() => useAccountData());
 
-    await waitFor(() => expect(result.current.programNames).toBe('Soft Skills'));
-    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
+    expect(useProgramReferences).toHaveBeenCalledWith({ assignedOnly: true });
     expect(result.current).toEqual({
       name: 'Sofia Soft Skills',
       email: 'staff@example.test',
       role: 'staff',
-      programNames: 'Soft Skills',
-      programsLoading: false,
-      programsError: '',
-      retryPrograms: expect.any(Function),
+      programData: mockProgramData,
     });
-
-    await act(async () => result.current.retryPrograms());
-    expect(getProgramReferences).toHaveBeenCalledTimes(2);
   });
 });

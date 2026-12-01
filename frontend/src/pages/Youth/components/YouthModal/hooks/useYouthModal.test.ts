@@ -37,7 +37,6 @@ describe('useYouthModal', () => {
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useYouthModal({
       inviteYouth: true,
-      onClose: vi.fn(),
       onSuccess,
     }));
 
@@ -58,7 +57,7 @@ describe('useYouthModal', () => {
   it.each([undefined, null, '2012-08-19'])('saves blank DOB as null for a profile with DOB %s', async dateOfBirth => {
     const youthData = dateOfBirth === undefined ? undefined : makeYouthProfile({ dateOfBirth });
     const { result } = renderHook(() => useYouthModal({
-      youthData, onClose: vi.fn(), onSuccess: vi.fn(),
+      youthData, onSuccess: vi.fn(),
     }));
 
     await act(async () => result.current.onValid({ ...formData, dateOfBirth: '' }));
@@ -79,7 +78,7 @@ describe('useYouthModal', () => {
     vi.mocked(setYouthContacts).mockResolvedValue(saved);
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useYouthModal({
-      youthData: legacy, mode: 'contact', onClose: vi.fn(), onSuccess,
+      youthData: legacy, mode: 'contact', onSuccess,
     }));
 
     await act(async () => result.current.rhfHandleSubmit(result.current.onValid)());
@@ -92,7 +91,6 @@ describe('useYouthModal', () => {
 
   it('stops before the API when nested profile data is invalid', async () => {
     const { result } = renderHook(() => useYouthModal({
-      onClose: vi.fn(),
       onSuccess: vi.fn(),
     }));
 

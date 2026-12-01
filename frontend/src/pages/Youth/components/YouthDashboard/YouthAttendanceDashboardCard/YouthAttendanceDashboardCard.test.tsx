@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
@@ -8,7 +9,7 @@ import YouthAttendanceDashboardCard from './YouthAttendanceDashboardCard';
 
 vi.mock('./hooks/useYouthAttendanceData', () => ({ default: vi.fn() }));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: { data: AttendanceGroup }) => <div role="dialog" aria-label="Attendance report">{data.programCycle.program} · {data.programCycle.cycle}</div>,
+  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label="Attendance report">{data.programCycle.program} · {data.programCycle.cycle}</div>,
 }));
 
 const attendance: AttendanceGroup = {
@@ -22,6 +23,8 @@ const attendance: AttendanceGroup = {
 };
 const loaded = { attendance: { groups: [attendance] }, loading: false, error: null, retry: vi.fn() };
 
+const baseProps = { youth: makeYouthProfile(), canManage: false, canViewReport: false, onSaved: vi.fn() };
+
 describe('YouthAttendanceDashboardCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -29,14 +32,14 @@ describe('YouthAttendanceDashboardCard', () => {
   });
 
   it('shows an empty state when there is no participation', () => {
-    render(<YouthAttendanceDashboardCard youthId="youth-1" />);
+    render(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" />);
     expect(screen.getByText('No attendance available.')).toBeInTheDocument();
   });
 
   it('opens the selected program/cycle group and clears its interaction when youth changes', () => {
     const otherGroup = { ...attendance, programCycle: { ...attendance.programCycle, programId: 'program-2', program: 'Art' } };
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [attendance, otherGroup] } });
-    const view = render(<YouthAttendanceDashboardCard youthId="youth-1" youth={makeYouthProfile()} canManage canViewReport onSaved={vi.fn()} />);
+    const view = render(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" canManage canViewReport />);
 
     expect(screen.getAllByText(/Present 1.*Late 0.*Absent 0/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
@@ -45,23 +48,23 @@ describe('YouthAttendanceDashboardCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Art · Summer 2026' }));
     expect(screen.getByRole('dialog', { name: 'Attendance report' })).toHaveTextContent('Art · Summer 2026');
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [] } });
-    view.rerender(<YouthAttendanceDashboardCard youthId="youth-1" youth={makeYouthProfile()} canViewReport />);
+    view.rerender(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" canViewReport />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     vi.mocked(useYouthAttendanceData).mockReturnValue(loaded);
-    view.rerender(<YouthAttendanceDashboardCard youthId="youth-1" youth={makeYouthProfile()} canViewReport />);
+    view.rerender(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" canViewReport />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Soft Skills · Summer 2026' }));
-    view.rerender(<YouthAttendanceDashboardCard youthId="youth-2" />);
+    view.rerender(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-2" />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows loading and provides retry for a failed attendance request', () => {
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: null, loading: true });
-    const view = render(<YouthAttendanceDashboardCard youthId="youth-1" />);
+    const view = render(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" />);
     expect(screen.getByRole('status', { name: 'Loading attendance…' })).toBeInTheDocument();
 
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, error: 'Could not load attendance.' });
-    view.rerender(<YouthAttendanceDashboardCard youthId="youth-1" />);
+    view.rerender(<YouthAttendanceDashboardCard {...baseProps} youthId="youth-1" />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(loaded.retry).toHaveBeenCalledOnce();
   });

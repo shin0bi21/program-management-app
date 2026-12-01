@@ -12,16 +12,16 @@ const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
  * @param onYouthSynced - Updates the selected profile when its saved response arrives.
  * @example useYouthActions(updateSelectedProfile)
  */
-export function useYouthActions(onYouthSynced?: (profile: YouthProfile) => void) {
+export function useYouthActions(onYouthSynced: (profile: YouthProfile) => void) {
   const queryClient = useQueryClient();
 
-  const reconcileCreatedYouth = useCallback((_savedYouth: YouthProfile) => {
+  const reconcileCreatedYouth = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: YOUTH_TABLE_QUERY_KEY });
   }, [queryClient]);
 
   const reconcileSavedYouth = useCallback((savedYouth: YouthProfile) => {
     replaceInfiniteListRow(queryClient, YOUTH_TABLE_QUERY_KEY, savedYouth);
-    onYouthSynced?.(savedYouth);
+    onYouthSynced(savedYouth);
   }, [queryClient, onYouthSynced]);
 
   const reconcileAttendance = useCallback((saved: YouthAttendanceResult) => {
