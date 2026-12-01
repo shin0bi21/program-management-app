@@ -14,7 +14,7 @@ const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 
 export const documentationDirectories = ['docs/backend', 'docs/coding-standards', 'docs/frontend', 'docs/local-development', 'docs/workflows'];
 
-export const DEFAULT_REPOSITORY_SLUG = 'shin0bi21/be-original';
+export const DEFAULT_REPOSITORY_SLUG = 'shin0bi21/program-management-app';
 
 interface GenerateContentOptions {
   /** Repository containing README.md and the published documentation areas. */
