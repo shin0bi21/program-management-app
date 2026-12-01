@@ -1,3 +1,4 @@
+import type { CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import Table from './Table';
@@ -26,7 +27,7 @@ describe('Table', () => {
   });
 
   it('skips unchanged cells during selection and query-state changes', () => {
-    const cell = vi.fn(({ row }: { row: { original: Row } }) => row.original.name);
+    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
     const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
     const select = vi.fn();
@@ -128,7 +129,7 @@ describe('Table', () => {
   });
 
   it('does not rerender cells across three loaded pages during a drag', () => {
-    const cell = vi.fn(({ row }: { row: { original: Row } }) => row.original.name);
+    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
     const onColumnWidthsChange = vi.fn();
     render(<Table ariaLabel="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
