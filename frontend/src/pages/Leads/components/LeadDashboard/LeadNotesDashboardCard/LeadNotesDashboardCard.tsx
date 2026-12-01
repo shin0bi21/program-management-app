@@ -7,21 +7,19 @@ import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategory
 import NoteRow from '../../../../../common/features/Notes/NoteRow/NoteRow';
 import type { Lead } from '../../../types';
 import useLeadNotes from './useLeadNotes';
-import './LeadNotesDashboardCard.css';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import LeadNoteModal from '../../LeadNoteModal/LeadNoteModal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 
 /**
  * Displays the selected lead's notes and owns its note dialogs.
- * @param props - Selected lead, note write permission, and page-message callback.
+ * @param props - Selected lead and note write permission.
  * @example <LeadNotesDashboardCard lead={lead} canWrite />
  */
-export default function LeadNotesDashboardCard({ lead, canWrite, onMessageChange }: {
+export default function LeadNotesDashboardCard({ lead, canWrite }: {
   lead: Lead | null;
   canWrite: boolean;
-  onMessageChange?: PageMessageChangeHandler;
 }) {
   const notes = useLeadNotes(lead);
   const isNoteModalOpen = notes.creating || notes.editorTarget !== null;
@@ -29,7 +27,7 @@ export default function LeadNotesDashboardCard({ lead, canWrite, onMessageChange
   const title = lead && !notes.loading && !notes.error
     ? `Notes (${notes.notes.length})`
     : 'Notes';
-  usePageMessageReporter(onMessageChange, notes.error ? 'Could not load follow-up notes.' : null, retryAction);
+  usePageMessageReporter(undefined, notes.error ? 'Could not load follow-up notes.' : null, retryAction);
   let content: ReactNode;
   if (!lead) {
     content = <p className="dashboard-card__empty">Select a lead to view follow-up notes.</p>;
@@ -55,7 +53,7 @@ export default function LeadNotesDashboardCard({ lead, canWrite, onMessageChange
   return <>
     <DashboardCard
       title={title}
-      loading={!!lead && notes.loading}
+      loading={notes.loading}
       loadingLabel="Loading follow-up notes…"
       action={canWrite ? <Button size="sm" variant="secondary" aria-label="Add follow-up note" disabled={!lead} onClick={notes.openCreate}>+ Add</Button> : undefined}
     >

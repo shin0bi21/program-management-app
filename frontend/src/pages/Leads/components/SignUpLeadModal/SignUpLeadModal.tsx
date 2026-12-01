@@ -12,10 +12,10 @@ import useSignUpLeadModal, { type LeadNoteCategory } from './hooks/useSignUpLead
 
 import './SignUpLeadModal.css';
 
-const noteCategoryOptions: Array<{ id: LeadNoteCategory; name: string }> = [
-  { id: 'general', name: 'General' },
-  { id: 'health', name: 'Health' },
-  { id: 'preference', name: 'Preference' },
+const noteCategoryOptions: Array<{ id: LeadNoteCategory; label: string }> = [
+  { id: 'general', label: 'General' },
+  { id: 'health', label: 'Health' },
+  { id: 'preference', label: 'Preference' },
 ];
 
 interface SignUpLeadModalProps {
@@ -47,10 +47,10 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
   });
 
   const programCycleOptions = [
-    { id: '', name: 'Do not enroll yet' },
+    { id: '', label: 'Do not enroll yet' },
     ...workflow.visibleProgramCycles.map(programCycle => ({
       id: `${programCycle.programId}:${programCycle.cycleId}`,
-      name: `${programCycle.program} — ${programCycle.cycle} · ${formatShortDate(programCycle.startsOn)}–${formatShortDate(programCycle.endsOn)}`,
+      label: `${programCycle.program} — ${programCycle.cycle} · ${formatShortDate(programCycle.startsOn)}–${formatShortDate(programCycle.endsOn)}`,
     })),
   ];
   const modalStatus = workflow.submitStatus === 'idle' && workflow.loadError
@@ -109,7 +109,7 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
             ariaLabel="Program and cycle enrollment"
             value={workflow.selectedPairKey}
             onChange={workflow.selectProgramCycle}
-            options={programCycleOptions.map(({ id, name }) => ({ id, label: name }))}
+            options={programCycleOptions}
             placeholder={workflow.loading ? 'Loading program cycles...' : 'Do not enroll yet'}
             disabled={workflow.loading || workflow.isFormLocked}
           />
@@ -133,7 +133,7 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
               ariaLabel="Type of note"
               value={workflow.noteCategory}
               onChange={value => workflow.selectNoteCategory(value as LeadNoteCategory)}
-              options={noteCategoryOptions.map(({ id, name }) => ({ id, label: name }))}
+              options={noteCategoryOptions}
               disabled={workflow.isFormLocked}
             />
           </section>

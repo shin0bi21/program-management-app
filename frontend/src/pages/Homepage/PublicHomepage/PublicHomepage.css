@@ -7,8 +7,6 @@
   --brand-accent: var(--color-accent);
   --color-accent-soft: #fff6df;
   --color-accent-selected: #ffedbd;
-  --color-accent-border: #f2b13b;
-  --accent-55: rgba(255, 181, 46, 0.55);
   --accent-50: rgba(255, 181, 46, 0.5);
   --accent-45: rgba(255, 181, 46, 0.45);
   --accent-35: rgba(255, 181, 46, 0.35);
@@ -19,7 +17,6 @@
   --accent-12: rgba(255, 181, 46, 0.12);
   --accent-10: rgba(255, 181, 46, 0.1);
   --accent-08: rgba(255, 181, 46, 0.08);
-  --accent-06: rgba(255, 181, 46, 0.06);
 }
 
 .homepage-container {
@@ -34,10 +31,6 @@
   background: var(--color-white);
   overflow-x: clip;
   container-type: inline-size;
-}
-
-.page-container:has(.homepage-container) {
-  padding: 0;
 }
 
 .homepage-container > section {
@@ -86,14 +79,6 @@
   letter-spacing: 0;
 }
 
-.section-copy {
-  margin: 0;
-  max-width: 40ch;
-  color: var(--color-body);
-  font-size: 1rem;
-  line-height: 1.68;
-}
-
 .offerings-section,
 .cohort-section,
 .timeline-section,
@@ -114,10 +99,6 @@
 
 .cohort-section {
   background: var(--color-white);
-  color: var(--color-ink);
-}
-
-.cohort-section .section-title {
   color: var(--color-ink);
 }
 
@@ -302,19 +283,6 @@
   margin-bottom: 18px;
 }
 
-.cohort-section-title {
-  margin: 0;
-  color: var(--color-ink);
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: 0;
-}
-
-.cohort-section-title span {
-  color: var(--color-accent);
-}
-
 .cohort-section-description {
   margin: 16px 0 0;
   max-width: 36rem;
@@ -345,10 +313,6 @@
   border: 0;
 }
 
-.cohort-inline-form--muted {
-  opacity: 0.24;
-}
-
 .cohort-inline-form .form-row {
   gap: 14px;
 }
@@ -363,18 +327,8 @@
   font-weight: 800;
 }
 
-.cohort-form-group-title {
-  margin: 0;
-  font-weight: 600;
-}
-
-.cohort-form-group-title span {
-  font-weight: 400;
-}
-
 .cohort-inline-form input,
 .cohort-inline-form .floating-select-trigger,
-.cohort-inline-form select,
 .cohort-inline-form textarea {
   min-height: 42px;
   border-radius: 8px;
@@ -396,16 +350,6 @@
   padding: 0 22px;
   border-radius: 8px;
   font-weight: 800;
-}
-
-.cohort-success-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  pointer-events: none;
 }
 
 .cohort-success-card {
@@ -838,10 +782,6 @@
   margin-bottom: 30px;
 }
 
-.section-copy--partners {
-  max-width: 38ch;
-}
-
 .partners-logo-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -915,17 +855,12 @@
     margin-bottom: 2.35cqi;
   }
 
-  .section-copy,
   .cohort-section-description {
     font-size: 1.176cqi;
   }
 
   .cohort-section .section-inner {
     gap: 4.12cqi;
-  }
-
-  .cohort-section-title {
-    font-size: 2.353cqi;
   }
 
   .cohort-form-shell {
@@ -946,7 +881,6 @@
 
   .cohort-inline-form input,
   .cohort-inline-form .floating-select-trigger,
-  .cohort-inline-form select,
   .cohort-inline-form textarea {
     min-height: 3.09cqi;
     font-size: 1.176cqi;
@@ -1053,9 +987,9 @@
 }
 
 /* ============================================================
-   Constrained two-column layout (1001px–1180px)
+   Constrained two-column layout (1180px and below)
    ============================================================ */
-@media (max-width: 1180px) and (min-width: 1001px) {
+@media (max-width: 1180px) {
   .homepage-container {
     --home-pad-x: 32px;
   }
@@ -1065,10 +999,6 @@
    Stacked layout (1000px and below)
    ============================================================ */
 @media (max-width: 1000px) {
-  .homepage-container {
-    --home-pad-x: 32px;
-  }
-
   .program-grid {
     grid-template-columns: 1fr;
   }
@@ -1132,7 +1062,6 @@
 
   .homepage-hero {
     min-height: auto;
-    padding-block: var(--home-section-y);
     padding-top: 80px;
   }
 
@@ -1186,7 +1115,6 @@
   }
 
   .hero-photo-caption {
-    min-height: 50px;
     font-size: 0.88rem;
   }
 
@@ -1204,9 +1132,6 @@
 
   .partners-logo-row {
     grid-template-columns: 1fr;
-  }
-
-  .partners-logo-row {
     padding: 8px 0;
   }
 

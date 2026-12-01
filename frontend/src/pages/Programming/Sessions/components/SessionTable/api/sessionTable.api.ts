@@ -16,11 +16,10 @@ export function getSessionsTableData(
   opts: RequestOptions | undefined,
   pagination: CursorRequest<SessionSortKey>,
 ): Promise<CursorPage<Session>> {
-  const params = new URLSearchParams();
-  if (dateRange) {
-    params.set('start', dateRange.start);
-    params.set('end', dateRange.end);
-  }
+  const params = new URLSearchParams({
+    start: dateRange.start,
+    end: dateRange.end,
+  });
   applySessionFilters(params, filters);
   params.set('sort', pagination.key);
   params.set('direction', pagination.direction);

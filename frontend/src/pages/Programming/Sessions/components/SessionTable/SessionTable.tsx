@@ -18,7 +18,7 @@ interface SessionTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Session>[];
   filters: SessionFilters;
-  dateRange: DateRange | undefined;
+  dateRange: DateRange;
   preferences: Pick<SessionPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<SessionSelection, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
 }

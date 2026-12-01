@@ -1,6 +1,6 @@
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
@@ -9,17 +9,16 @@ import useUserTableData from './hooks/useUserTableData';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
-  filters: UserFilters | null;
+  filters: UserFilters;
   columns: TableColumnDef<User>[];
   preferences: Pick<UserPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 export default function UserTable(props: UserTableProps) {
   const { preferences } = props;
   const tableData = useUserTableData(props.queryKey, props.filters, preferences.sorting);
-  const hasFilters = Boolean(props.filters?.search || props.filters?.roles?.length || props.filters?.statuses?.length);
-  usePageMessageReporter(props.onMessageChange, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
+  const hasFilters = Boolean(props.filters.search || props.filters.roles?.length || props.filters.statuses?.length);
+  usePageMessageReporter(undefined, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
   return <Table
     enableColumnResizing
     ariaLabel="Accounts"

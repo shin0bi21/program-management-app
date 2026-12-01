@@ -61,11 +61,10 @@ export default function useSignUpLeadModal({
   });
 
   const visibleProgramCycles = useMemo(() => {
-    if (!outreachFormSchema.shape.dateOfBirth.safeParse(dateOfBirth).success) return [];
+    if (age === null || !outreachFormSchema.shape.dateOfBirth.safeParse(dateOfBirth).success) return [];
 
     const ageEligible = programCycles.filter(programCycle => (
-      typeof age === 'number'
-      && (programCycle.minAge == null || age >= programCycle.minAge)
+      (programCycle.minAge == null || age >= programCycle.minAge)
       && (programCycle.maxAge == null || age <= programCycle.maxAge)
     ));
     return showAllPrograms || !lead.recommendedProgramId || dateOfBirth !== lead.dateOfBirth

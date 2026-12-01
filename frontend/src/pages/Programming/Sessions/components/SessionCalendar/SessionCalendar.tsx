@@ -19,7 +19,7 @@ const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
   filters: SessionFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
   programs: Program[];
   canWrite: boolean;
   actions: Pick<SessionActions, 'add' | 'edit' | 'delete' | 'move'>;

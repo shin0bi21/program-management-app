@@ -7,7 +7,6 @@ import type { Program } from '../../types';
 import ProgramModal from './ProgramModal';
 
 vi.mock('../../api/programs.api', () => ({
-  createProgram: vi.fn(),
   updateProgram: vi.fn(),
 }));
 
@@ -28,7 +27,7 @@ describe('ProgramModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('saves No as enrollmentRequired false', async () => {
-    vi.mocked(updateProgram).mockResolvedValue({ program: { ...program, enrollmentRequired: false }, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] });
+    vi.mocked(updateProgram).mockResolvedValue({ program: { ...program, enrollmentRequired: false }, updatedProgramCycles: [], removedProgramCycles: [] });
     const user = userEvent.setup();
     render(<ProgramModal isOpen program={program} onClose={vi.fn()} onSaved={vi.fn()} />);
 

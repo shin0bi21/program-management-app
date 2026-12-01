@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Images from './Images';
@@ -58,8 +57,6 @@ describe('Images', () => {
     vi.resetAllMocks();
     children.list = null;
     children.editor = null;
-    homepage.loading = false;
-    homepage.error = null;
     homepage.reordering = false;
     auth.permissions = ['read:homepage', 'write:homepage'];
   });
@@ -108,9 +105,5 @@ describe('Images', () => {
  * @example renderPage() // image management with the mocked permission and saved-record owners
  */
 function renderPage() {
-  return render(
-    <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Images />
-    </MemoryRouter>,
-  );
+  return render(<Images />);
 }

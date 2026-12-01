@@ -17,7 +17,6 @@ import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
 import type SessionAttendanceDashboardCard from './components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard';
 import type SessionNotesDashboardCard from './components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDashboardCard';
-import type SessionAttachmentsDashboardCard from './components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard';
 import type SessionModal from './components/SessionModal/SessionModal';
 import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
@@ -32,7 +31,6 @@ const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof SessionTable> | null,
   attendance: null as ComponentProps<typeof SessionAttendanceDashboardCard> | null,
   notes: null as ComponentProps<typeof SessionNotesDashboardCard> | null,
-  attachments: null as ComponentProps<typeof SessionAttachmentsDashboardCard> | null,
   editor: null as ComponentProps<typeof SessionModal> | null,
   attendanceModal: null as ComponentProps<typeof SessionAttendanceModal> | null,
 }));
@@ -63,10 +61,7 @@ vi.mock('./components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDas
   },
 }));
 vi.mock('./components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard', () => ({
-  default: (props: ComponentProps<typeof SessionAttachmentsDashboardCard>) => {
-    children.attachments = props;
-    return null;
-  },
+  default: () => null,
 }));
 vi.mock('./components/SessionModal/SessionModal', () => ({
   default: (props: ComponentProps<typeof SessionModal>) => {
@@ -81,8 +76,8 @@ vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
   },
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
-vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSession: vi.fn(), setSession: vi.fn() }));
-const auth = vi.hoisted(() => ({ role: 'admin', permissions: [] as string[] }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
+const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
   value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
@@ -106,9 +101,8 @@ describe('Sessions', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, attendance: null, notes: null, attachments: null, editor: null, attendanceModal: null,
+      calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
     });
-    auth.role = 'admin';
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     preferences.value = {
       view: 'table',
@@ -244,17 +238,11 @@ describe('Sessions', () => {
  * @example renderPage('/programming/sessions?session=session-1')
  */
 function renderPage(path = '/programming/sessions') {
-  return renderWithQueryClient(page(path));
-}
-
-/** Supplies the same router context for initial rendering and permission rerenders.
- * @param path - Initial route including any selection query string.
- * @example page() // Sessions with a visible URL probe
- */
-function page(path = '/programming/sessions') {
-  return <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-    <Sessions /><LocationProbe />
-  </MemoryRouter>;
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Sessions /><LocationProbe />
+    </MemoryRouter>,
+  );
 }
 
 /** Displays the current route so selection-link changes are observable.

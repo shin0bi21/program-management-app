@@ -14,14 +14,15 @@ const noAssignments: ProgramCycleAssignment[] = [];
  * @param includeAllPrograms - Includes unassigned programs for assignment management.
  * @example useProgramCycleAssignments('program-1', true).assignments
  */
-export function useProgramCycleAssignments(programId?: string, enabled = true, includeAllPrograms = false) {
+export function useProgramCycleAssignments(programId: string | undefined, enabled: boolean, includeAllPrograms = false) {
   const query = useQuery({
     queryKey: [...PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, { programId, includeAllPrograms }],
     queryFn: ({ signal }) => getProgramCycleAssignments(programId, { includeAllPrograms }, { signal }),
     enabled,
   });
 
-  const refresh = useCallback(async () => { await query.refetch(); }, [query.refetch]);
+  const { refetch } = query;
+  const refresh = useCallback(async () => { await refetch(); }, [refetch]);
 
   return {
     assignments: query.data ?? noAssignments,

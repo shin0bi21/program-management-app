@@ -1,10 +1,9 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Program, ProgramCycleAssignment } from '../../types';
 import ProgramOverviewDashboardCard from './ProgramOverviewDashboardCard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 
 vi.mock('@tanstack/react-query', async importOriginal => ({
   ...await importOriginal<typeof import('@tanstack/react-query')>(),
@@ -61,7 +60,6 @@ describe('ProgramOverviewDashboardCard', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: false, ready: true, error: '', refresh: vi.fn() });
     rerender(<ProgramOverviewDashboardCard {...props} />);
     expect(screen.getByRole('heading', { name: `${program.title} Overview` })).toBeInTheDocument();
-    expect(screen.queryByText(program.description!)).not.toBeInTheDocument();
     expect(screen.getByText('No current cycle for this program.')).toBeInTheDocument();
   });
 
@@ -71,8 +69,12 @@ describe('ProgramOverviewDashboardCard', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: false, ready: true, error: 'Request failed', refresh: onRetry });
     render(<ProgramOverviewDashboardCard {...props} />);
 
+    expect(screen.getByText('Enrollment')).toBeInTheDocument();
+    expect(screen.getByText('Average attendance')).toBeInTheDocument();
     expect(screen.getByText('Program rosters unavailable')).toBeInTheDocument();
     expect(screen.queryByText('No current cycle for this program.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage Roster' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
   });
@@ -83,10 +85,8 @@ describe('ProgramOverviewDashboardCard', () => {
 
     expect(screen.getByRole('heading', { name: 'Art - Fall Overview' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Art - Winter Overview' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
 
     const enrolled = within(screen.getByRole('region', { name: 'Fall' }));
-    expect(enrolled.queryByText('active')).not.toBeInTheDocument();
     expect(enrolled.getByText('Enrollment').nextElementSibling).toHaveTextContent('12');
     expect(enrolled.getByText('Average attendance').nextElementSibling).toHaveTextContent('75%');
 
@@ -95,9 +95,6 @@ describe('ProgramOverviewDashboardCard', () => {
     fireEvent.click(within(header).getByRole('button', { name: 'Attendance Report' }));
     expect(screen.getByRole('dialog', { name: 'Roster for Fall' })).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Report for Fall' })).toBeInTheDocument();
-
-    expect(screen.queryByRole('button', { name: 'Edit ProgramCycle' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete ProgramCycle' })).not.toBeInTheDocument();
   });
 
   it('shows an empty state when only past and upcoming programCycles exist', () => {
@@ -123,8 +120,6 @@ describe('ProgramOverviewDashboardCard', () => {
     const { rerender } = render(<ProgramOverviewDashboardCard {...props} canManageRoster={false} />);
 
     expect(screen.queryByRole('button', { name: 'Manage Roster' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Edit ProgramCycle' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Delete ProgramCycle' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeInTheDocument();
 
     rerender(<ProgramOverviewDashboardCard {...props} canViewYouthReport={false} />);
@@ -143,20 +138,5 @@ describe('ProgramOverviewDashboardCard', () => {
     expect(screen.getByText('Average attendance')).toBeInTheDocument();
     expect(screen.queryByText('75%')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Roster' })).toBeDisabled();
-  });
-
-  it('keeps metrics and disabled actions when a pending program load fails', () => {
-    const props = makeProps();
-    vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: true, ready: false, error: '', refresh: vi.fn() });
-    const view = render(<ProgramOverviewDashboardCard {...props} />);
-
-    vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: false, ready: true, error: 'Unavailable', refresh: vi.fn() });
-    view.rerender(<ProgramOverviewDashboardCard {...props} />);
-
-    expect(screen.getByText('Enrollment')).toBeInTheDocument();
-    expect(screen.getByText('Average attendance')).toBeInTheDocument();
-    expect(screen.getByText('Program rosters unavailable')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage Roster' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
   });
 });

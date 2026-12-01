@@ -20,7 +20,7 @@ interface TaskDueListProps {
   title: string;
   tasks: readonly Task[];
   emptyMessage: string;
-  tone?: 'neutral' | 'info' | 'warn' | 'danger';
+  tone: 'info' | 'warn' | 'danger';
   dueThisWeekIds?: ReadonlySet<string>;
 }
 
@@ -47,7 +47,7 @@ export default function TaskOverviewDashboardCard({
 
   const overview = useMemo(() => groupTasksForOverview(tasks, today), [tasks, today]);
   const summary = {
-    assigned: overview.assignedTasks.length,
+    assigned: overview.assignedCount,
     upcoming: overview.upcomingTasks.length,
     inProgress: overview.inProgressTasks.length,
     overdue: overview.overdueTasks.length,
@@ -80,10 +80,10 @@ export default function TaskOverviewDashboardCard({
         onRetry={onRetry}
       />}
     </DashboardCard>
-    <Modal
-      isOpen={Boolean(staffId) && openStaffId === staffId && !unavailable}
+    {staff && !unavailable && <Modal
+      isOpen={openStaffId === staff.id}
       onClose={() => setOpenStaffId(null)}
-      title={staff?.name ?? ''}
+      title={staff.name}
       maxWidth="560px"
     >
       <dl className="task-overview-card__report" aria-label="Task summary">
@@ -114,7 +114,7 @@ export default function TaskOverviewDashboardCard({
           tone="danger"
         />
       </div>
-    </Modal>
+    </Modal>}
   </>;
 }
 
@@ -134,7 +134,7 @@ function groupTasksForOverview(tasks: readonly Task[], today: string) {
     .filter(task => task.dueDate >= today && task.dueDate <= weekEnd);
 
   return {
-    assignedTasks: sortByDueDate(assignedTasks),
+    assignedCount: assignedTasks.length,
     upcomingTasks: sortByDueDate(upcomingTasks),
     inProgressTasks: sortByDueDate(inProgressTasks),
     overdueTasks: sortByDueDate(overdueTasks),
@@ -169,7 +169,7 @@ function sortByDueDate(tasks: readonly Task[]) {
  * @example <TaskDueList title="Overdue" tasks={tasks} emptyMessage="No overdue tasks." />
  */
 function TaskDueList({
-  title, tasks, emptyMessage, tone = 'neutral', dueThisWeekIds,
+  title, tasks, emptyMessage, tone, dueThisWeekIds,
 }: TaskDueListProps) {
   return <section className={`task-overview-card__task-section task-overview-card__task-section--${tone}`}>
     <h3>{title}</h3>

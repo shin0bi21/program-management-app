@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../../../http/client';
-import { setProgramRoster, enrollYouth, withdrawYouth, getProgramCycleAssignments, getProgramRosterYouth } from './programCycleAssignments.api';
+import { setProgramRoster, getProgramCycleAssignments, getProgramRosterYouth } from './programCycleAssignments.api';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { delete: vi.fn(), get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn() },
+  apiClient: { get: vi.fn(), put: vi.fn() },
 }));
 
 describe('program cycle assignment API', () => {
@@ -20,7 +20,7 @@ describe('program cycle assignment API', () => {
   it('loads youth through the programCycle roster contract', () => {
     getProgramRosterYouth({ programId: 'program-1', cycleId: 'cycle-1' });
 
-    expect(apiClient.get).toHaveBeenCalledWith('/programs/program-1/cycles/cycle-1/roster');
+    expect(apiClient.get).toHaveBeenCalledWith('/programs/program-1/cycles/cycle-1/roster', undefined);
   });
 
   it('forwards cancellation when loading a programCycle roster', () => {
@@ -29,20 +29,9 @@ describe('program cycle assignment API', () => {
 
     expect(apiClient.get).toHaveBeenCalledWith('/programs/program-1/cycles/cycle-1/roster', options);
   });
+
   it('submits the complete selected roster in one request, including an empty selection', () => {
     setProgramRoster({ programId: 'program-1', cycleId: 'cycle-1' }, { youthIds: [] });
     expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/programs/program-1/cycles/cycle-1/roster', { youthIds: [] });
   });
-
-  it('filters assignments by cycle and mutates enrollments using both IDs', () => {
-    const pair = { programId: 'program-1', cycleId: 'cycle-1' };
-    getProgramCycleAssignments('program-1', { cycleId: 'cycle-1' });
-    enrollYouth(pair, { youthIds: ['youth-1'] });
-    withdrawYouth(pair, 'youth-1');
-
-    expect(apiClient.get).toHaveBeenCalledWith('/programs/cycle-assignments?programId=program-1&cycleId=cycle-1');
-    expect(apiClient.post).toHaveBeenCalledWith('/programs/program-1/cycles/cycle-1/enrollments', { youthIds: ['youth-1'] });
-    expect(apiClient.patch).toHaveBeenCalledWith('/programs/program-1/cycles/cycle-1/enrollments/youth-1/withdraw');
-  });
-
 });

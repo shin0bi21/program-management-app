@@ -193,7 +193,6 @@
   .topbar-mobile-controls {
     display: flex;
     align-items: center;
-    margin-left: auto;
   }
 
   .topbar-login-btn.btn {

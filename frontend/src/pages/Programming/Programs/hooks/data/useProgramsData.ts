@@ -10,9 +10,9 @@ interface ProgramsData {
 /**
  * Supplies reference queries and assignment rows used by program statuses and editors.
  * @param canWritePrograms - Loads the full assignment collection for permitted editors.
- * @example const { programData, cycleData } = useProgramsData()
+ * @example const { programData, cycleData } = useProgramsData(canWritePrograms)
  */
-export default function useProgramsData(canWritePrograms = false): ProgramsData {
+export default function useProgramsData(canWritePrograms: boolean): ProgramsData {
   const programData = useProgramReferences({ assignedOnly: true });
   const cycleData = useCycleReferences();
   const assignments = useProgramCycleAssignments(undefined, true, canWritePrograms);

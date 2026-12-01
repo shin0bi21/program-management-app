@@ -15,25 +15,18 @@ export interface CreateProgramInput {
   timezone?: 'America/Toronto';
 }
 
-export type UpdateProgramInput = CreateProgramInput;
-
 export interface ProgramMutationResult extends ProgramCycleAssignmentChanges { program: Program }
 
 export function createProgram(data: CreateProgramInput) {
   return apiClient.post<ProgramMutationResult>('/programs', data);
 }
 
-export function updateProgram(programId: string, data: UpdateProgramInput) {
+export function updateProgram(programId: string, data: CreateProgramInput) {
   return apiClient.put<ProgramMutationResult>(`/programs/${programId}`, data);
 }
 
-export interface ProgramCycleAssignments extends ProgramCycleAssignmentChanges {
-  programId: string;
-  cycleIds: string[];
-}
-
 export function setProgramCycles(programId: string, cycleIds: string[]) {
-  return apiClient.put<ProgramCycleAssignments>(`/programs/${programId}/cycles`, { cycleIds });
+  return apiClient.put<ProgramCycleAssignmentChanges>(`/programs/${programId}/cycles`, { cycleIds });
 }
 
 export interface ProgramFilters {

@@ -38,7 +38,7 @@ describe('useHoursTable', () => {
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
       staff: [writable],
-      actions: { ...defaultActions, edit: onEdit, delete: onDelete },
+      actions: { edit: onEdit, delete: onDelete },
     }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);

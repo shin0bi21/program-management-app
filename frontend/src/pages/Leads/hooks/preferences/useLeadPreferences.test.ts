@@ -1,6 +1,7 @@
 import { act, renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import { LEAD_TABLE_KEYS } from '../../types';
 import { useLeadPreferences } from './useLeadPreferences';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 
@@ -19,13 +20,12 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
 });
 
 const programs: ProgramReference[] = [{ id: 'program-1', title: 'Future Ready' }];
-const tableKeys = ['firstName', 'lastName', 'school', 'program', 'status', 'created'] as const;
+const tableKeys = LEAD_TABLE_KEYS;
 
 describe('useLeadPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
   });

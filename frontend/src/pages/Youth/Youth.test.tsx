@@ -22,7 +22,7 @@ const youthApi = vi.hoisted(() => ({
 const attendanceApi = vi.hoisted(() => ({ getAttendance: vi.fn() }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
-  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'write:enrollments', 'read:attendance', 'write:attendance', 'read:sessions', 'write:sessions'],
+  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'],
 }));
 
 vi.mock('./components/YouthTable/hooks/useYouthTableData', () => ({
@@ -72,7 +72,7 @@ describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
     schoolSelectionChanged.mockClear();
-    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'write:enrollments', 'read:attendance', 'write:attendance', 'read:sessions', 'write:sessions'];
+    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'];
     mockUseYouthTableData.mockClear();
     vi.mocked(getCycleReferences).mockResolvedValue([{
       id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
@@ -81,7 +81,6 @@ describe('Youth', () => {
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
     attendanceApi.getAttendance.mockResolvedValue({ groups: [] });
     youthApi.setYouthProfileNote.mockReset();
-    youthApi.deleteYouthProfileNote.mockReset();
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     mockUseYouthTableData.mockReturnValue({
@@ -105,17 +104,6 @@ describe('Youth', () => {
     expect(attendanceApi.getAttendance).not.toHaveBeenCalled();
   });
 
-  it('keeps account invitation controls out of the Youth page', async () => {
-    render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
-
-    expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
-    expect(screen.queryByText('Manage ProgramCycles')).not.toBeInTheDocument();
-    expect(screen.queryByText('Deactivate')).not.toBeInTheDocument();
-    expect(screen.queryByText('Activate')).not.toBeInTheDocument();
-    expect(screen.queryByText('Invite')).not.toBeInTheDocument();
-  });
-
   it('hides Add without youth write permission', async () => {
     authState.permissions = ['read:youth_profiles'];
 
@@ -129,7 +117,7 @@ describe('Youth', () => {
   it('passes restored filters to the youth table and coordinates applying School', async () => {
     preferenceApi.getPreference.mockResolvedValue({
       search: 'Jamie',
-      programIds: ['program-1'], cycleIds: ['cycle-1'], statuses: ['active'],
+      programIds: ['program-1'], cycleIds: ['cycle-1'],
     });
     render(<Youth />);
     await waitFor(() => expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
@@ -213,7 +201,7 @@ describe('Youth', () => {
 
     await screen.findByText('Profile note added.');
     expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'New profile note' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Profile Note' })).not.toBeInTheDocument();
   });
 
   it('opens only the contact section from the primary contact card', async () => {

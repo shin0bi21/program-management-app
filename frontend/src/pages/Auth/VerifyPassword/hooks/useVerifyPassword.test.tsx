@@ -1,6 +1,6 @@
 import type { PropsWithChildren } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resend2FA, verify2FA } from '../../../../auth/auth.api';
@@ -56,10 +56,10 @@ describe('useVerifyPassword', () => {
     vi.mocked(getLastAuthPath).mockReturnValue('/programming/sessions');
   });
 
-  it('returns to login when verification has no user context', async () => {
+  it('returns to login when verification has no user context', () => {
     renderVerification();
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login'));
+    expect(navigate).toHaveBeenCalledWith('/login');
   });
 
   it.each([{ userId: 42 }, { userId: '   ' }, 'invalid context'])(
@@ -68,7 +68,7 @@ describe('useVerifyPassword', () => {
       const { result } = renderVerification(state);
 
       await act(async () => {
-        await result.current.onSubmit({ code: '123456' });
+        await result.current.onSubmit({ code: '123456', trustDevice: false });
         await result.current.handleResendCode();
       });
 

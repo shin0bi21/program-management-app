@@ -81,7 +81,6 @@ describe('PublicTopBar', () => {
   it('leaves section links and the logo unhighlighted on the hero URL', () => {
     renderTopBar();
 
-    expect(screen.getByRole('link', { name: 'Be Original Youth Group' })).not.toHaveAttribute('aria-current');
     for (const link of screen.getAllByRole('link')) {
       expect(link).not.toHaveAttribute('aria-current');
     }

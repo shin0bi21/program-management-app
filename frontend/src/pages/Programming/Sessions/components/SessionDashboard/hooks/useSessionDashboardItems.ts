@@ -15,7 +15,7 @@ interface DeleteConfirmationCopy {
   successMessage: string;
 }
 
-export interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInput = never> {
+interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInput = never> {
   queryKey: readonly unknown[];
   resourceKey: string;
   session: Session | null;
@@ -26,14 +26,13 @@ export interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem
   deleteConfirmation: (item: TItem) => DeleteConfirmationCopy;
 }
 
-export interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInput = never> {
+interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInput = never> {
   query: UseQueryResult<TItem[]>;
   editorTarget: Session | null;
   editItem: TItem | null;
   detailItem: TItem | null;
   confirmAction: ConfirmAction | null;
   save: (input: TInput) => Promise<void>;
-  reload: () => Promise<void>;
   openAdd: () => void;
   openEdit: (item: TItem) => void;
   closeEditor: () => void;
@@ -153,7 +152,6 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
     detailItem,
     confirmAction,
     save,
-    reload,
     openAdd,
     openEdit,
     closeEditor,

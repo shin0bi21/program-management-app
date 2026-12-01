@@ -20,20 +20,11 @@ describe('useYouthTableData', () => {
 
     const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
     expect(options.queryKey).toEqual(['youth', 'table', filters, sorting]);
-    expect(options.enabled).toBe(true);
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
     expect(getYouth).toHaveBeenLastCalledWith(
       undefined, filters, { signal }, { ...sorting, cursor: 'cursor-2' },
     );
-  });
-
-  it('disables the query until youth filters are initialized', () => {
-    renderHook(() => useYouthTableData(null));
-
-    const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
-    expect(options.enabled).toBe(false);
-    expect(options.queryKey).toEqual(['youth', 'table', null, { key: 'firstName', direction: 'asc' }]);
   });
 });

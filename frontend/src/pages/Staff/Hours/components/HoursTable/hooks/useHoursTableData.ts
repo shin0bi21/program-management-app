@@ -17,7 +17,7 @@ type HoursTableDataResult = ReturnType<typeof useInfiniteListQuery<Hours>>;
 export default function useHoursTableData(
   queryKey: readonly unknown[],
   filters: HoursFilters,
-  dateRange: DateRange | undefined,
+  dateRange: DateRange,
   sorting: ListSort<HoursSortKey>,
 ): HoursTableDataResult {
   return useInfiniteListQuery<Hours>({
@@ -38,7 +38,7 @@ export default function useHoursTableData(
  * @param key - Column selected for ordering.
  * @example getHoursSortValue(item, 'hours') // numeric hours
  */
-export function getHoursSortValue(item: Hours, key: HoursSortKey): Hours[HoursSortKey] {
+function getHoursSortValue(item: Hours, key: HoursSortKey): Hours[HoursSortKey] {
   const value = item[key];
   return typeof value === 'string' ? value.toLowerCase() : value;
 }

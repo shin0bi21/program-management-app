@@ -10,9 +10,9 @@ interface ProfileNoteDraft {
   details: string;
 }
 
-export interface UseProfileNoteModalOptions {
+interface UseProfileNoteModalOptions {
   youthId: string;
-  note?: YouthProfileNote | null;
+  note?: YouthProfileNote;
   onSaved: (note: YouthProfileNote) => void;
 }
 

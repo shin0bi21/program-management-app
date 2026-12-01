@@ -10,7 +10,7 @@ export function useHomepagePrograms() {
 
   return {
     programs: query.data?.programs ?? [],
-    loading: query.isLoading || (query.isFetching && !query.data),
+    loading: query.isFetching && !query.data,
     error: query.error && !query.data ? getErrorMessage(query.error) : null,
     refresh: async () => { await query.refetch(); },
   };

@@ -15,7 +15,7 @@ interface ProgramCyclesModalProps {
   onRetryAssignments: () => void;
   cycles: ProgramCycle[];
   cyclesLoading: boolean;
-  cyclesError: string | null;
+  cyclesError: string;
   onRetryCycles: () => void;
   onClose: () => void;
 }

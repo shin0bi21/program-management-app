@@ -18,7 +18,7 @@ const getHoursItemId = (item: Hours) => item.id;
  */
 export default function useHoursCalendarData(
   filters: HoursFilters,
-  dateRange: DateRange | undefined,
+  dateRange: DateRange,
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
 ): ReturnType<typeof useDataBuffer<Hours>> {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
@@ -44,7 +44,7 @@ export default function useHoursCalendarData(
   useEffect(() => {
     calendarCacheRef.current = {
       upsert: (entry) => {
-        const outsideSelectedCycles = filters.cycleIds?.length && !filters.cycleIds.includes(entry.cycleId);
+        const outsideSelectedCycles = filters.cycleIds.length && !filters.cycleIds.includes(entry.cycleId);
 
         // A move can resolve to an unselected cycle inside the displayed date span.
         if (outsideSelectedCycles) {

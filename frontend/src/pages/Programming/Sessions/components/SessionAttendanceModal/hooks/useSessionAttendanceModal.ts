@@ -41,7 +41,6 @@ interface SessionAttendanceModalWorkflow {
   youthError: string | null;
   submitStatus: SubmitStatus;
   statusMessages: SubmitStatusMessages;
-  isFormLocked: boolean;
   toggleOpenAttendee: (youthId: string) => void;
   updateAttendanceStatus: (youthId: string, status: AttendanceStatus | '') => void;
   submit: (event?: BaseSyntheticEvent) => Promise<void>;
@@ -79,24 +78,29 @@ export default function useSessionAttendanceModal({
     queryFn: ({ signal }) => getAttendanceYouth({ signal }),
     enabled: isOpenRoster,
   });
-  const youthUnavailable = isOpenRoster && Boolean(youthQuery.error);
+  const attendanceUnavailable = isOpenRoster && Boolean(youthQuery.error);
   const attendanceLoading = isOpenRoster && youthQuery.isLoading;
-  const attendanceUnavailable = youthUnavailable;
   const controlsDisabled = isFormLocked || attendanceLoading || attendanceUnavailable;
 
-  const youth = [...(youthQuery.data ?? [])];
-  const youthIds = new Set(youth.map(profile => profile.id));
-  // Keep saved attendees available even if the current youth lookup no longer includes them.
-  for (const member of roster) {
-    if (!youthIds.has(member.youthId)) {
-      youth.push({ id: member.youthId, firstName: member.firstName, lastName: member.lastName });
+  let youth: AttendanceYouth[] = [];
+  if (isOpenRoster) {
+    youth = [...(youthQuery.data ?? [])];
+    const youthIds = new Set(youth.map(profile => profile.id));
+    // Keep saved attendees available even if the current youth lookup no longer includes them.
+    for (const member of roster) {
+      if (!youthIds.has(member.youthId)) {
+        youth.push({ id: member.youthId, firstName: member.firstName, lastName: member.lastName });
+      }
     }
+    youth.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
   }
-  youth.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
 
-  const savedYouthIds = new Set(roster.map(member => member.youthId));
-  const hasAttendanceChanges = selectedYouthIds.length !== savedYouthIds.size
-    || selectedYouthIds.some(youthId => !savedYouthIds.has(youthId));
+  let hasAttendanceChanges = false;
+  if (isOpenRoster) {
+    const savedYouthIds = new Set(roster.map(member => member.youthId));
+    hasAttendanceChanges = selectedYouthIds.length !== savedYouthIds.size
+      || selectedYouthIds.some(youthId => !savedYouthIds.has(youthId));
+  }
   const noOpenAttendanceChanges = isOpenRoster && !hasAttendanceChanges;
   const emptyEnrolledRoster = !isOpenRoster && roster.length === 0;
   const submitDisabled = controlsDisabled || noOpenAttendanceChanges || emptyEnrolledRoster;
@@ -178,7 +182,7 @@ export default function useSessionAttendanceModal({
     attendanceUnavailable,
     controlsDisabled,
     submitDisabled,
-    youthUnavailable,
+    youthUnavailable: attendanceUnavailable,
     youthError: isOpenRoster && youthQuery.error
       ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
       : null,
@@ -188,7 +192,6 @@ export default function useSessionAttendanceModal({
       success: `Attendance successfully saved for ${sessionTitle}.`,
       error,
     },
-    isFormLocked,
     toggleOpenAttendee,
     updateAttendanceStatus,
     submit,

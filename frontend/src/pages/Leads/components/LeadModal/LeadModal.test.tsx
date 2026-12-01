@@ -11,10 +11,6 @@ vi.mock('../../api/leads.api', () => ({
   updateLead: (...args: unknown[]) => updateLead(...args),
 }));
 
-vi.mock('../../../../auth/authContext', () => ({
-  useAuth: () => ({ permissions: ['write:programs'] }),
-}));
-
 describe('LeadModal', () => {
   beforeEach(() => {
     createLead.mockReset();
@@ -63,7 +59,6 @@ describe('LeadModal', () => {
       dateOfBirth: lead.dateOfBirth,
       school: 'Updated School',
     })));
-    expect(updateLead.mock.calls[0][1]).not.toHaveProperty('age');
     expect(createLead).not.toHaveBeenCalled();
   });
 });

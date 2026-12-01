@@ -11,6 +11,7 @@ describe('useHeroPhotoCarousel', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('cycles automatically, supports direct navigation, and clears its interval', () => {
@@ -26,5 +27,19 @@ describe('useHeroPhotoCarousel', () => {
 
     unmount();
     expect(clearInterval).toHaveBeenCalled();
+  });
+
+  it('preloads the neighboring carousel photo', () => {
+    const preloadedSources: string[] = [];
+    class MockImage {
+      set src(value: string) {
+        preloadedSources.push(value);
+      }
+    }
+    vi.stubGlobal('Image', MockImage);
+
+    renderHook(() => useHeroPhotoCarousel({ photos }));
+
+    expect(preloadedSources).toContain('/two.webp');
   });
 });

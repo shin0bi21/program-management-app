@@ -1,8 +1,7 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { MutableRefObject, ReactElement } from 'react';
-import { act, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
@@ -44,7 +43,7 @@ const defaultFilters: SessionFilters = {
  */
 function renderCalendar(
   filters: Partial<SessionFilters> = {},
-  { canWrite = true, dateRange }: { canWrite?: boolean; dateRange?: DateRange } = {},
+  { canWrite = true, dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { canWrite?: boolean; dateRange?: DateRange } = {},
 ) {
   const actions = {
     add: vi.fn(),
@@ -147,11 +146,9 @@ describe('SessionCalendar', () => {
 
   it('allows eligible sessions to move only within the same program', async () => {
     const future = makeProgramSession({ movable: true, date: '2099-08-10', startTime: '17:00', endTime: '19:00' });
-    const updated = { ...future, date: '2099-08-11' };
     vi.mocked(getSessionsCalendarData).mockResolvedValue([future]);
     const day = buildDayPeriod('2099-08-10');
     const rendered = renderCalendar();
-    rendered.actions.move.mockResolvedValue(updated);
     act(() => calendarState.props!.onInitialPeriods!([day]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([future]));
     const calendar = calendarState.props!;

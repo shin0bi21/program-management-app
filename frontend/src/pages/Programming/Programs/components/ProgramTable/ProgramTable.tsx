@@ -14,10 +14,10 @@ interface ProgramTableProps {
   canWrite: boolean;
   onEdit: (program: Program) => void;
   onManageCycles: (program: Program) => void;
-  selectedProgramId?: string | null;
-  onProgramSelect?: (program: Program) => void;
-  onMessageChange?: PageMessageChangeHandler;
-  onAssignmentsMessageChange?: PageMessageChangeHandler;
+  selectedProgramId: string | undefined;
+  onProgramSelect: (program: Program) => void;
+  onMessageChange: PageMessageChangeHandler;
+  onAssignmentsMessageChange: PageMessageChangeHandler;
 }
 
 /**

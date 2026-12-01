@@ -73,7 +73,7 @@ export interface TaskActions {
   hoursModal: {
     target: Task | null;
     open: () => void;
-    save: (input: Partial<Hours>, completeTask?: boolean) => Promise<void>;
+    save: (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
     close: () => void;
   };
   confirmation: {
