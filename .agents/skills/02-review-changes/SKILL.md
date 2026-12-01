@@ -39,7 +39,7 @@ Follow the narrowest applicable contract; keep the rules in those owners:
 
 | Review surface | Contract |
 |---|---|
-| Frontend structure and composition | [Ownership](../../../docs/frontend/01-ownership.md), [scaffolding](../../../docs/frontend/04-scaffolding.md#maintain-the-pattern), and the focused [frontend guide](../../../docs/frontend/README.md#find-the-right-guide) |
+| Frontend structure and composition | [Ownership](../../../docs/frontend/01-ownership.md) and the focused [frontend guide](../../../docs/frontend/README.md#find-the-right-guide) |
 | Backend behavior and layers | [Backend routing](../../../docs/backend/README.md), then the affected policy/service/data/API guide |
 | Naming, expressions, function phases, spacing | [Code Readability](../../../docs/coding-standards/readability.md) |
 | Boundary types, inference, and data shapes | [TypeScript Contracts](../../../docs/coding-standards/typescript-contracts.md) |

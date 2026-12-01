@@ -8,15 +8,8 @@ have separate stopping points; production release requires explicit authorizatio
 | Populate the local stack with production records | [Refresh Local Data](refresh-data.md) |
 | Replace migration history with a current PostgreSQL init | [Collapse Database History](collapse-database.md) |
 | Choose focused tests and understand suite ownership | [Testing](testing.md) |
-| Follow naming, typing, and source-comment conventions | [Coding Standards](../../coding-standards/README.md) |
-| Structure a runnable script and its helpers | [Script Structure](../../coding-standards/scripts.md) |
 | Map, review, ship, and clean up changes | [Phase order](../../../AGENTS.md#canonical-documentation); [Map](../../../.agents/skills/01-map-changes/SKILL.md), [Review](../../../.agents/skills/02-review-changes/SKILL.md), [Ship](../../../.agents/skills/03-update-repo/SKILL.md), [Complete](../../../.agents/skills/04-complete-changes/SKILL.md) |
 | Understand required checks, diagnose CI, or change automation | [Continuous Integration](ci.md) |
-| Inspect changes, CI history, or repository size | [Reports](#reports) |
-
-For environment preparation, use [Setup Guide](../../local-development/01-tools.md).
-For production releases, credential failures, or service failures, use the privately
-maintained production runbooks.
 
 ## Reports
 

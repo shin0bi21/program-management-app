@@ -29,36 +29,3 @@
 .section-content {
   padding-top: 4px;
 }
-
-.list-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  margin-bottom: 0.5rem;
-  background-color: var(--color-white);
-  border-radius: 6px;
-  transition: box-shadow 0.2s;
-}
-
-.list-item:hover {
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.list-item-text {
-  flex: 1;
-  font-size: 0.9rem;
-  color: var(--color-muted);
-}
-
-.address-section {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--ink-08);
-}
-
-.contact-section {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--ink-08);
-}

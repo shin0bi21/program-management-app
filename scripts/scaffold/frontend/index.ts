@@ -72,7 +72,7 @@ function usage(): string {
 Every preset generates implementation files and colocated test outlines together.
 
 Examples:
-  npm run scaffold:frontend -- page Leads
+  npm run scaffold:frontend -- page Schedules --dry-run
   npm run scaffold:frontend -- page Staff/Schedules
   npm run scaffold:frontend -- modal frontend/src/pages/Staff/Schedules/components ScheduleModal
   npm run scaffold:frontend -- table frontend/src/pages/Staff/Schedules/components ScheduleTable

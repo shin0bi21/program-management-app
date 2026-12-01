@@ -12,15 +12,6 @@
   font-size: 0.875rem;
 }
 
-.youth-attendance-modal__loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: 120px;
-  color: var(--color-muted);
-}
-
 .youth-attendance-modal__sessions {
   display: grid;
   gap: var(--space-3);
@@ -126,53 +117,6 @@
 .youth-attendance-modal__note-list {
   display: grid;
   gap: var(--space-2);
-}
-
-.youth-attendance-modal__note-card {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-line-soft);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-warm);
-}
-
-.youth-attendance-modal__note-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.youth-attendance-modal__note-heading h4 {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: 1.4;
-}
-
-.youth-attendance-modal__note-actions {
-  display: flex;
-  gap: var(--space-1);
-  margin-left: auto;
-}
-
-.youth-attendance-modal__note-actions .btn {
-  min-width: 28px;
-  min-height: 28px;
-  padding: 0.25rem;
-}
-
-.youth-attendance-modal__note-unlink {
-  color: var(--color-danger);
-}
-
-.youth-attendance-modal__note-body {
-  margin: 0;
-  color: var(--color-body);
-  font-size: 0.85rem;
-  line-height: 1.45;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 560px) {
