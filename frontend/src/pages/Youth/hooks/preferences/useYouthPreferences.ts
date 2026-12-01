@@ -8,10 +8,11 @@ import {
   preferenceText,
   preferenceSorting,
 } from '../../../../common/features/Preferences/preferences';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
 import type { YouthFilters, YouthSortKey } from '../../types';
 
-interface UseYouthControlsOptions {
+interface UseYouthPreferencesOptions {
   role: string | null;
   programs: ProgramReference[];
   programsLoading: boolean;
@@ -27,12 +28,25 @@ interface UseYouthControlsOptions {
 
 const DEFAULT_SORTING: ListSort<YouthSortKey> = { key: 'firstName', direction: 'asc' };
 
+
+export interface YouthPreferences {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: YouthFilters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<YouthFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<YouthSortKey>;
+    setSorting: (sorting: ListSort<YouthSortKey>) => void;
+  };
+}
+
 /**
- * Restores youth controls and supplies applied filters with role-specific program defaults.
+ * Restores youth preferences and supplies applied filters with role-specific program defaults.
  * @param options - Role, available programs, cycles, and schools, dependency status, and table keys.
- * @example A staff user without saved controls starts with their available programs selected.
+ * @example A staff user without saved preferences starts with their available programs selected.
  */
-export function useYouthControls({
+export function useYouthPreferences({
   role,
   programs,
   programsLoading,
@@ -44,7 +58,7 @@ export function useYouthControls({
   schoolsLoading,
   schoolsError,
   tableKeys,
-}: UseYouthControlsOptions) {
+}: UseYouthPreferencesOptions): YouthPreferences {
   const layout = useTableLayout({ key: 'youth-profile-filters', tableKeys });
   const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'youth-profile-filters',

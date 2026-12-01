@@ -26,7 +26,7 @@ const TASK_TABLE_QUERY_KEY = [...TASK_QUERY_KEY, 'table'] as const;
 const HOURS_QUERY_KEY = ['hours'] as const;
 
 /**
- * Coordinates task controls, selected row context, drafts, and query views.
+ * Coordinates task preferences, selected row context, drafts, and query views.
  * @example <Tasks /> // staff task route
  */
 export default function Tasks(): ReactElement {
@@ -69,7 +69,7 @@ export default function Tasks(): ReactElement {
       columns={columns}
       filters={preferences.appliedFilters}
       today={today}
-      controls={preferences.table}
+      preferences={preferences.table}
       selection={selection}
     />
   );
@@ -95,7 +95,7 @@ export default function Tasks(): ReactElement {
     <PageContainer
       title="Tasks"
       ariaLabel="Task overview and assignments"
-      controls={preferences}
+      preferences={preferences}
       loadingLabel="Loading saved task preferences…"
 
       actions={canWrite ? <Button

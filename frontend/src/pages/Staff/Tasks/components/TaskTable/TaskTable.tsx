@@ -13,19 +13,19 @@ interface TaskTableProps {
   columns: TableColumnDef<Task>[];
   filters: TaskFilters;
   today: string;
-  controls: Pick<TaskPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TaskPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
 }
 
 /**
  * Displays complete filtered task rows.
- * @param props - Table controls and row selection.
+ * @param props - Table preferences and row selection.
  * @example <TaskTable {...tableProps} />
  */
 export default function TaskTable({
-  queryKey, columns, filters, today, controls, selection,
+  queryKey, columns, filters, today, preferences, selection,
 }: TaskTableProps): ReactElement {
-  const query = useTaskTableData(queryKey, filters, controls.sorting, today);
+  const query = useTaskTableData(queryKey, filters, preferences.sorting, today);
   usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
   const hasFilters = filters.cycleIds.length > 0
     || filters.staffIds.length > 0
@@ -37,7 +37,7 @@ export default function TaskTable({
     enableColumnResizing
     ariaLabel="Tasks"
     columns={columns}
-    hiddenColumnKeys={controls.hiddenColumns}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={query.rows}
     loading={query.loading}
     refreshing={query.refreshing}
@@ -46,11 +46,11 @@ export default function TaskTable({
     keyExtractor={task => task.id}
     selectedKey={selection.selectedTaskId}
     onRowSelect={selection.selectTask}
-    sorting={controls.sorting}
+    sorting={preferences.sorting}
     sortableColumns={TASK_TABLE_KEYS}
-    onSortingChange={next => controls.setSorting(next as ListSort<TaskSortKey>)}
-    columnWidths={controls.columnWidths}
-    onColumnWidthsChange={controls.setColumnWidths}
+    onSortingChange={next => preferences.setSorting(next as ListSort<TaskSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}
     nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}

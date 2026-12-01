@@ -13,7 +13,7 @@ import {
   preferenceSorting,
   preferenceText,
 } from '../../../../../common/features/Preferences/preferences';
-import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { SessionFilters, SessionSortKey, SessionStatusFilter } from '../../types';
 import type { SessionReferences } from '../data/useSessionReferenceData';
@@ -33,8 +33,8 @@ export interface SessionPreferences {
   dateRange: DateRange | undefined;
   view: SessionView;
   setView: (view: SessionView) => void;
-  search: PageSearchControls;
-  filters: PageFilterControls<Omit<SessionFilters, 'search'>>;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<SessionFilters, 'search'>>;
   table: ReturnType<typeof useTableLayout> & {
     sorting: ListSort<SessionSortKey>;
     setSorting: (sorting: ListSort<SessionSortKey>) => void;

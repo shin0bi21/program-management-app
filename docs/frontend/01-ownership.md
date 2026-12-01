@@ -48,8 +48,8 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
   - `<Domain>References`, `<Domain>Preferences`, and `<Domain>Selection` beside their hooks.
-  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from live controls.
-- **Downstream narrowing:** Pass `controls`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
+  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from the live preference contract.
+- **Downstream narrowing:** Pass `preferences`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
 - **Stable hook deps:** Destructure picked callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
 
 See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
 import type { TaskReferences } from '../data/useTaskReferenceData';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../../common/components/PageContainer/PageContainer.types';
 
 import usePreferences from '../../../../../common/features/Preferences/hooks/usePreferences';
 import useTableLayout from '../../../../../common/features/Preferences/hooks/useTableLayout';
@@ -38,8 +38,8 @@ export interface TaskPreferences {
   dateRange: DateRange | undefined;
   view: TaskView;
   setView: (view: TaskView) => void;
-  search: PageSearchControls;
-  filters: PageFilterControls<Omit<TaskFilters, 'search'>>;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<TaskFilters, 'search'>>;
   table: ReturnType<typeof useTableLayout> & {
     sorting: ListSort<TaskSortKey>;
     setSorting: (sorting: ListSort<TaskSortKey>) => void;
@@ -47,7 +47,7 @@ export interface TaskPreferences {
 }
 
 /**
- * Restores task controls and supplies applied request filters with derived calendar bounds.
+ * Restores Task preferences and supplies applied request filters with derived calendar bounds.
  * @param referenceData - Task reference choices and availability.
  * @param tableKeys - Supported sort and layout columns.
  * @example Submitting search.apply('workshop') saves the applied task search.
