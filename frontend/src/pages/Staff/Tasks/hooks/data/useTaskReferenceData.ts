@@ -10,29 +10,24 @@ import { getTaskReferenceData, type TaskReferenceData } from '../../api/tasks.ap
 import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 
 export interface TaskReferences {
-  cycles: ReferenceDataQuery<CycleReference[]>;
-  taskOptions: ReferenceDataQuery<TaskReferenceData>;
-  staff: ReferenceDataQuery<StaffReference[]>;
-  programs: ReferenceDataQuery<ProgramReference[]>;
+  taskData: ReferenceDataQuery<TaskReferenceData>;
+  staffData: ReferenceDataQuery<StaffReference[]>;
+  programData: ReferenceDataQuery<ProgramReference[]>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
  * Supplies shared staff, program, cycle, and task choices.
- * @example const { staff, cycles } = useTaskReferenceData()
+ * @example const { taskData, staffData, programData, cycleData } = useTaskReferenceData()
  */
 export default function useTaskReferenceData(): TaskReferences {
-  const taskOptions = useQuery({
+  const taskData = useQuery({
     queryKey: ['task-reference-data'],
     queryFn: ({ signal }) => getTaskReferenceData({ signal }),
   });
 
-  const cycles = useCycleReferences();
-  const programs = useProgramReferences();
-  const staff = useStaffReferences('tasks');
-  return {
-    cycles,
-    taskOptions,
-    staff,
-    programs,
-  };
+  const cycleData = useCycleReferences();
+  const programData = useProgramReferences();
+  const staffData = useStaffReferences('tasks');
+  return { taskData, staffData, programData, cycleData };
 }

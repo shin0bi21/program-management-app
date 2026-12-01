@@ -9,23 +9,20 @@ import type { CycleReference } from '../../../../../common/features/referenceDat
 import { getSessionReferenceData, type SessionReferenceData } from '../../api/sessions.api';
 
 export interface SessionReferences {
-  sessionOptions: ReferenceDataQuery<SessionReferenceData>;
-  cycles: ReferenceDataQuery<CycleReference[]>;
+  sessionData: ReferenceDataQuery<SessionReferenceData>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
  * Supplies shared session scheduling programs, types, and cycles.
- * @example const { sessionOptions, cycles } = useSessionReferenceData()
+ * @example const { sessionData, cycleData } = useSessionReferenceData()
  */
 export default function useSessionReferenceData(): SessionReferences {
-  const sessionOptions = useQuery({
+  const sessionData = useQuery({
     queryKey: referenceDataKeys.sessionScheduling,
     queryFn: ({ signal }) => getSessionReferenceData({ signal }),
   });
-  const cycles = useCycleReferences();
+  const cycleData = useCycleReferences();
 
-  return {
-    sessionOptions,
-    cycles,
-  };
+  return { sessionData, cycleData };
 }
