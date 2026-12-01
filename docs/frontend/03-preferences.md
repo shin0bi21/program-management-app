@@ -76,7 +76,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 1. Persist `cycleIds` with the normal multi-select rules.
 2. Wait for initial cycle loading before restoration; preserve selections if loading fails.
 3. Derive bounds with [getCycleDateRange](../../frontend/src/common/features/programming/cycles/cycleDateRange.ts); do not persist a second range.
-4. Keep cycle-bounded views unavailable when loading fails or no range exists (`hasCycleBounds` / `dateRange`). Never substitute an unbounded collection request.
+4. Mount cycle-bounded views only when cycle loading succeeds and `dateRange` exists.
 
 Dashboard cards own their reporting scope independently of collection filters.
 
