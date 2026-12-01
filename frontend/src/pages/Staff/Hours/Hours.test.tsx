@@ -141,7 +141,14 @@ describe('Hours', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
+    if (state === 'empty') {
+      expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
+      await waitFor(() => expect(screen.queryByText('Loading page preferences…')).not.toBeInTheDocument());
+      expect(screen.queryByText('No cycles available.')).not.toBeInTheDocument();
+      expect(screen.queryByText('Cycles unavailable.')).not.toBeInTheDocument();
+    }
     expect(screen.queryByTestId('hours-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
   });
