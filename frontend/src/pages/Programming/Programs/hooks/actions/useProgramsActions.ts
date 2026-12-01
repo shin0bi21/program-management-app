@@ -34,7 +34,6 @@ export default function useProgramsActions({ programTableQueryKey, onProgramSync
       onProgramSynced(program);
     }
 
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'options'] });
     syncProgramCycleAssignmentChanges(queryClient, result);
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(false) });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(true) });

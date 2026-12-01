@@ -156,12 +156,7 @@
 }
 
 .task-overview-card__task--due-this-week span {
-  color: var(--color-status-warn);
   font-weight: 700;
-}
-
-.task-overview-card__task-section--info .task-overview-card__task--due-this-week span {
-  color: var(--color-info);
 }
 
 .task-overview-card__task-section p {

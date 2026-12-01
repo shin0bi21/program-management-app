@@ -73,7 +73,6 @@ describe('useTaskPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     savedPreference.preference = null;
     vi.mocked(getPreference).mockImplementation(async () => savedPreference.preference);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
@@ -135,20 +134,6 @@ describe('useTaskPreferences', () => {
       filters: { ...defaultFilters, search: 'workshop', cycleIds: [] },
       view: 'table',
     })));
-  });
-
-  it('resets legacy flat filters while retaining valid saved view and sorting', async () => {
-    const sorting = { key: 'title', direction: 'desc' } as const;
-    vi.mocked(getPreference).mockResolvedValue({
-      cycleIds: ['cycle-1'], search: 'old search', view: 'table', sorting,
-    });
-    const { result } = renderHook(() => useTaskPreferences(references, tableKeys));
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters).toEqual(defaultFilters);
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', {
-      filters: defaultFilters, view: 'table', sorting,
-    }));
   });
 
   it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {

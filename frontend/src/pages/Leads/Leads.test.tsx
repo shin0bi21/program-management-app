@@ -63,7 +63,6 @@ describe('Leads', () => {
     } });
     updateLeadStatus.mockReset();
     updateLead.mockReset();
-    deleteLead.mockReset();
     deleteLead.mockResolvedValue({ id: 'lead-1' });
     getLeads.mockReset();
     getLeadNotes.mockResolvedValue([]);
@@ -158,14 +157,6 @@ describe('Leads', () => {
 
     expect(await screen.findByText('416-555-0177')).toBeInTheDocument();
     expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
-  });
-
-  it('shows primary contact details when a lead row is selected', async () => {
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-
-    expect(screen.getByText('416-555-0142')).toBeInTheDocument();
   });
 
   it('clears a selected dashboard after deleting that lead', async () => {

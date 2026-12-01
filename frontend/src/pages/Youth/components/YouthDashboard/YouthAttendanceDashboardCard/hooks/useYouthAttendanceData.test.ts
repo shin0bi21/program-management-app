@@ -8,8 +8,8 @@ vi.mock('../../../../../../common/features/Attendance/api/attendance.api', () =>
 
 it('loads only the selected youth and forwards cancellation to the attendance request', async () => {
   vi.mocked(getAttendance).mockResolvedValue({ groups: [] });
-  const { result, rerender } = renderHook(({ youthId, cycleId }: { youthId: string | null; cycleId?: string }) => useYouthAttendanceData(youthId, { cycleId }), {
-    initialProps: { youthId: null } as { youthId: string | null; cycleId?: string },
+  const { result, rerender } = renderHook(({ youthId }: { youthId: string | null }) => useYouthAttendanceData(youthId), {
+    initialProps: { youthId: null } as { youthId: string | null },
     wrapper: createQueryClientWrapper(createTestQueryClient()),
   });
   expect(getAttendance).not.toHaveBeenCalled();
@@ -17,10 +17,8 @@ it('loads only the selected youth and forwards cancellation to the attendance re
 
   rerender({ youthId: 'youth-1' });
   await waitFor(() => expect(result.current.loading).toBe(false));
-  expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-1'], cycleId: undefined }, { signal: expect.any(AbortSignal) });
+  expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-1'] }, { signal: expect.any(AbortSignal) });
 
   rerender({ youthId: 'youth-2' });
-  await waitFor(() => expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-2'], cycleId: undefined }, { signal: expect.any(AbortSignal) }));
-  rerender({ youthId: 'youth-2', cycleId: 'cycle-1' });
-  await waitFor(() => expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-2'], cycleId: 'cycle-1' }, { signal: expect.any(AbortSignal) }));
+  await waitFor(() => expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-2'] }, { signal: expect.any(AbortSignal) }));
 });

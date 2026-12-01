@@ -8,7 +8,7 @@ interface InviteUserInput {
   lastName: string;
   email: string;
   role: 'staff' | 'project_manager' | 'admin';
-  programIds?: string[];
+  programIds: string[];
 }
 
 interface UpdateUserInput extends InviteUserInput {
@@ -34,7 +34,7 @@ export function getAccounts(filters: UserFilters, pagination: CursorRequest<User
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/accounts?${params.toString()}`;
-  return opts ? apiClient.get<CursorPage<User>>(path, opts) : apiClient.get<CursorPage<User>>(path);
+  return apiClient.get<CursorPage<User>>(path, opts);
 }
 
 export function inviteAccount(data: InviteUserInput) {

@@ -57,7 +57,6 @@ describe('useSectionRouting', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   it('updates React Router when scrolling changes the visible homepage section', async () => {

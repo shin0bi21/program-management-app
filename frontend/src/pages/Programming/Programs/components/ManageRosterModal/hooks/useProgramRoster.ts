@@ -47,7 +47,6 @@ export function useProgramRoster(assignment: ProgramCycleAssignment) {
     appliedSearch,
     setAppliedSearch,
     filterYouth,
-    loading: query.isLoading,
     error: query.error ? getErrorMessage(query.error, 'Could not load youth') : null,
     refresh: async () => { await query.refetch({ throwOnError: true }); },
   };

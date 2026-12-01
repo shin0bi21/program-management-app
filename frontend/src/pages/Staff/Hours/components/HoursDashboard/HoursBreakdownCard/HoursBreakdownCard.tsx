@@ -15,34 +15,32 @@ interface HoursBreakdownData {
 type HoursBreakdownCardProps = {
   data: HoursBreakdownData | null;
   scopeKey: string;
-  disabled?: boolean;
 };
 
 /**
  * Opens a staff summary's category breakdown and closes it when its selection or availability changes.
  * @param props.data - The current summary's decimal hours and breakdown; null disables the action.
  * @param props.scopeKey - Staff and period/cycle identity, used to discard a departing breakdown.
- * @param props.disabled - Prevents opening or retaining a breakdown while its summary is unavailable.
- * @example <HoursBreakdownCard data={summary} scopeKey="staff-1:cycle-1" disabled={false} />
+ * @example <HoursBreakdownCard data={summary} scopeKey="staff-1:cycle-1" />
  */
-export default function HoursBreakdownCard({ data, scopeKey, disabled = false }: HoursBreakdownCardProps): ReactElement {
+export default function HoursBreakdownCard({ data, scopeKey }: HoursBreakdownCardProps): ReactElement {
   const [openScope, setOpenScope] = useState<string | null>(null);
   const hasData = data !== null;
 
-  useEffect(() => setOpenScope(null), [scopeKey, disabled, hasData]);
+  useEffect(() => setOpenScope(null), [scopeKey, hasData]);
 
   return <>
     <Button
       size="sm"
       variant="secondary"
       aria-haspopup="dialog"
-      disabled={!hasData || disabled}
+      disabled={!hasData}
       onClick={() => setOpenScope(scopeKey)}
     >
       See Breakdown
     </Button>
     <Modal
-      isOpen={openScope === scopeKey && hasData && !disabled}
+      isOpen={openScope === scopeKey && hasData}
       onClose={() => setOpenScope(null)}
       title={data?.title ?? ''}
       maxWidth="440px"

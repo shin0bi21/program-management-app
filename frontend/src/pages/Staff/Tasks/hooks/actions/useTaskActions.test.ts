@@ -68,9 +68,8 @@ describe('useTaskActions', () => {
 
   it('deletes the task after confirmation, closes a matching edit modal, and notifies the page', async () => {
     vi.mocked(deleteTask).mockResolvedValue();
-    const client = createTestQueryClient();
-    const rendered = renderActions(client);
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    const rendered = renderActions();
+    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
     act(() => {
       rendered.result.current.edit(task);
@@ -104,8 +103,6 @@ describe('useTaskActions', () => {
   });
 
   it('synchronizes authoritative hours and task state after logging', async () => {
-    const savedHours = deferred<Awaited<ReturnType<typeof setHours>>>();
-    vi.mocked(setHours).mockReturnValue(savedHours.promise);
     const updatedTask = makeTask({
       hoursLogged: 3.5,
       loggedHoursByDate: [{ date: '2026-08-18', hours: 3.5 }],
@@ -114,20 +111,14 @@ describe('useTaskActions', () => {
       statusLabel: 'Completed',
       completedAt: '2026-08-18T12:00:00Z',
     });
-    const client = createTestQueryClient();
-    const rendered = renderActions(client);
+    vi.mocked(setHours).mockResolvedValue({ ...makeHoursItem(), updatedTasks: [updatedTask] });
+    const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const input = {
       type: 'task' as const, staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
     };
 
-    let saving!: Promise<void>;
-    act(() => { saving = rendered.result.current.hoursModal.save(input, true); });
-
-    await act(async () => {
-      savedHours.resolve({ ...makeHoursItem(), updatedTasks: [updatedTask] });
-      await saving;
-    });
+    await act(async () => rendered.result.current.hoursModal.save(input, true));
 
     expect(setHours).toHaveBeenCalledWith(input, undefined, true);
     expect(rendered.onTaskSynced).toHaveBeenCalledExactlyOnceWith(updatedTask);
@@ -145,7 +136,7 @@ describe('useTaskActions', () => {
     await act(async () => {
       await expect(rendered.result.current.hoursModal.save({
         type: 'task', staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
-      })).rejects.toThrow('Save failed');
+      }, false)).rejects.toThrow('Save failed');
     });
 
     expect(rendered.onTaskSynced).not.toHaveBeenCalled();
@@ -186,7 +177,7 @@ describe('useTaskActions', () => {
     await act(async () => {
       await expect(rendered.result.current.hoursModal.save({
         type: 'task', staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
-      })).resolves.toBeUndefined();
+      }, false)).resolves.toBeUndefined();
     });
 
     expect(setHours).toHaveBeenCalledOnce();
@@ -201,7 +192,7 @@ describe('useTaskActions', () => {
     const { result, rerender } = renderHook(
       ({ selectedTask }: { selectedTask: Task | null }) => useTaskActions({
         taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'], hoursQueryKey: ['hours'],
-        selectedTask,
+        selectedTask, onTaskRemoved: vi.fn(), onTaskSynced: vi.fn(),
       }),
       { initialProps: { selectedTask: task as Task | null }, wrapper: createQueryClientWrapper(client) },
     );
@@ -217,13 +208,6 @@ describe('useTaskActions', () => {
   });
 });
 
-/** Supplies controlled async completion. @example const request = deferred<Task>() // resolve after starting the action */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(done => { resolve = done; });
-  return { promise, resolve };
-}
-
 /** Renders actions with a fresh account cache, mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
 function renderActions(client: QueryClient = createTestQueryClient()) {
   const onTaskRemoved = vi.fn();
@@ -231,6 +215,7 @@ function renderActions(client: QueryClient = createTestQueryClient()) {
   const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const result = renderHook(() => useTaskActions({
     taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'], hoursQueryKey: ['hours'],
+    selectedTask: null,
     onTaskRemoved,
     onTaskSynced,
   }), { wrapper: createQueryClientWrapper(client) });

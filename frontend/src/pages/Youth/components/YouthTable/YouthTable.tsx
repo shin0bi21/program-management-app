@@ -10,11 +10,11 @@ import useYouthTableData from './hooks/useYouthTableData';
 
 interface YouthTableProps {
   columns: TableColumnDef<YouthProfile>[];
-  filters: YouthFilters | null;
+  filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
   preferences: Pick<YouthPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  onMessageChange?: PageMessageChangeHandler;
+  onMessageChange: PageMessageChangeHandler;
 }
 
 /**
@@ -27,7 +27,7 @@ export default function YouthTable({
 }: YouthTableProps) {
   const tableData = useYouthTableData(filters, preferences.sorting);
   const hasFilters = Boolean(
-    filters?.search || filters?.programIds?.length || filters?.cycleIds?.length,
+    filters.search || filters.programIds?.length || filters.cycleIds?.length,
   );
   usePageMessageReporter(onMessageChange, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
 

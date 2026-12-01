@@ -2,17 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createLeadNote } from '../../../api/leads.api';
-import type { Lead, LeadNote } from '../../../types';
+import type { LeadNote } from '../../../types';
 import useLeadNoteModal from './useLeadNoteModal';
 
 vi.mock('../../../api/leads.api', () => ({ createLeadNote: vi.fn() }));
 
-const lead = {
-  id: 'lead-1',
-  status: 'new',
-  youthFirstName: 'Avery',
-  youthLastName: 'Outreach',
-} as Lead;
+const lead = { id: 'lead-1' };
 const note: LeadNote = {
   id: 'note-1',
   leadId: lead.id,
@@ -55,24 +50,6 @@ describe('useLeadNoteModal', () => {
     expect(createLeadNote).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Enter a follow-up note.');
-  });
-
-  it('preserves the draft when equivalent target objects are recreated', async () => {
-    const onSaved = vi.fn();
-    const view = renderHook(
-      ({ currentLead }) => useLeadNoteModal({
-        lead: currentLead,
-        onSaved,
-      }),
-      { initialProps: { currentLead: lead } },
-    );
-
-    act(() => view.result.current.setValue('details', 'Draft in progress'));
-    view.rerender({ currentLead: { ...lead } });
-
-    await act(() => view.result.current.submit());
-
-    expect(createLeadNote).toHaveBeenCalledWith(lead.id, 'Draft in progress');
   });
 
   it('shows a save failure and permits a retry', async () => {

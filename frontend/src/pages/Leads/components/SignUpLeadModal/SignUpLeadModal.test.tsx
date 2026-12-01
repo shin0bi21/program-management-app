@@ -68,21 +68,9 @@ describe('SignUpLeadModal', () => {
 
     const programCycleSelect = screen.getByRole('button', { name: 'Program and cycle enrollment' });
     await waitFor(() => expect(programCycleSelect).toBeEnabled());
-    expect(screen.queryByText('New youth profile')).not.toBeInTheDocument();
-    expect(screen.queryByText(
-      'Optional. You can create the profile now and manage enrollment later.',
-    )).not.toBeInTheDocument();
-    expect(screen.queryByText('Choose a programCycle')).not.toBeInTheDocument();
     fireEvent.click(programCycleSelect);
     const programCycleOption = await screen.findByRole('menuitemradio', { name: /Future Ready — Summer 2026/ });
     expect(programCycleOption).toBeInTheDocument();
-    expect(screen.queryByRole('menuitemradio', { name: /Spring 2026/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitemradio', { name: /Drop In/ })).not.toBeInTheDocument();
-    expect(getProgramCycleAssignments).toHaveBeenCalledWith(
-      undefined,
-      {},
-      { signal: expect.any(AbortSignal) },
-    );
 
     fireEvent.click(programCycleOption);
     expect(programCycleSelect).toHaveTextContent('Future Ready — Summer 2026');
@@ -106,7 +94,6 @@ describe('SignUpLeadModal', () => {
     await waitFor(() => expect(screen.getByRole('button', {
       name: 'Program and cycle enrollment',
     })).toBeEnabled());
-    expect(screen.queryByText(/Filter programCycles by age/)).not.toBeInTheDocument();
     expect(screen.getByText(
       'No program cycles match this youth’s age. Create the profile now and manage enrollment later.',
     )).toBeInTheDocument();

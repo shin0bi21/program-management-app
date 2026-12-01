@@ -10,7 +10,7 @@ import { useLeadTableData } from './hooks/useLeadTableData';
 interface LeadTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Lead>[];
-  filters: LeadFilters | null;
+  filters: LeadFilters;
   selectedLeadId: string | null;
   onLeadSelect: (lead: Lead) => void;
   preferences: Pick<LeadPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
@@ -27,13 +27,12 @@ export default function LeadTable({
 }: LeadTableProps) {
   const query = useLeadTableData(queryKey, filters, preferences.sorting);
   usePageMessageReporter(onMessageChange, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
-  const hasFilters = Boolean(filters && (
+  const hasFilters = Boolean(
     filters.search?.trim()
     || filters.statuses?.length
     || filters.programIds?.length
-    || filters.origins?.length
-    || filters.submitterRoles?.length
-  ));
+    || filters.submitterRoles?.length,
+  );
 
   return <Table
     enableColumnResizing

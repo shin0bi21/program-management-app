@@ -5,7 +5,7 @@ import { getAccounts } from './accounts.api';
 import { apiClient } from '../../../../http/client';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn() },
 }));
 
 describe('accounts API', () => {
@@ -27,6 +27,6 @@ describe('accounts API', () => {
 
   it('omits empty filters', () => {
     getAccounts({ search: '  ', roles: [], statuses: [] }, { key: 'name', direction: 'asc' });
-    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true');
+    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true', undefined);
   });
 });

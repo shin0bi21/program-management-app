@@ -19,5 +19,6 @@ describe('useYouthSelection', () => {
     expect(result.current.selectedProfileId).toBe(profile.id);
 
     act(() => result.current.selectProfile(makeYouthProfile({ id: 'youth-2' })));
+    expect(result.current.selectedProfileId).toBe('youth-2');
   });
 });

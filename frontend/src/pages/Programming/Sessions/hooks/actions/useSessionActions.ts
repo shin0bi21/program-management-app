@@ -29,7 +29,7 @@ interface SessionActionsOptions {
   sessionQueryKey: readonly unknown[];
   sessionTableQueryKey: readonly unknown[];
   onSessionRemoved: (sessionId: string) => void;
-  onSessionSynced?: (session: Session) => void;
+  onSessionSynced: (session: Session) => void;
 }
 
 /**
@@ -69,7 +69,7 @@ export default function useSessionActions({
   const syncSession = useCallback((session: Session) => {
     replaceInfiniteListRow(queryClient, sessionTableQueryKey, session);
     calendarCacheRef.current?.upsert(session);
-    onSessionSynced?.(session);
+    onSessionSynced(session);
     refreshProgramOverviews();
   }, [onSessionSynced, queryClient, refreshProgramOverviews, sessionTableQueryKey]);
 

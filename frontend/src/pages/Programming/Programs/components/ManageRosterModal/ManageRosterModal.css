@@ -39,8 +39,6 @@
   padding: 0 10px;
   border: 1px solid var(--ink-20);
   border-radius: 8px;
-  background: var(--color-white);
-  color: var(--color-ink);
   font: inherit;
 }
 

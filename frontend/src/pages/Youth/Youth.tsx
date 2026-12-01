@@ -19,7 +19,6 @@ import { useYouthSelection } from './hooks/selection/useYouthSelection';
 import { useYouthPreferences } from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
-import './Youth.css';
 
 /**
  * Coordinates saved Youth selection, collection preferences, and profile workflows.
@@ -33,9 +32,7 @@ export default function Youth(): ReactElement {
   const { permissions, role } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
   const canReadAttendance = permissions.includes('read:attendance') && permissions.includes('read:sessions');
-  const canManageAttendance = canReadAttendance
-    && permissions.includes('write:attendance')
-    && permissions.includes('read:sessions');
+  const canManageAttendance = canReadAttendance && permissions.includes('write:attendance');
   const canViewAttendanceReport = permissions.includes('read:programs')
     && permissions.includes('read:attendance')
     && permissions.includes('read:sessions');

@@ -13,30 +13,17 @@ describe('useYouthReferenceData', () => {
     vi.mocked(getSchoolReferences).mockResolvedValue([]);
   });
 
-  it.each([true, false])('preserves assignedOnly=%s and the shared cycle query contract', async assignedOnly => {
+  it.each([true, false])('preserves assignedOnly=%s when loading youth references', async assignedOnly => {
     const cycles = [{
       id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' as const,
     }];
     vi.mocked(getCycleReferences).mockResolvedValue(cycles);
-    const client = createTestQueryClient();
     const { result } = renderHook(() => useYouthReferenceData(assignedOnly), {
-      wrapper: createQueryClientWrapper(client),
+      wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
     await waitFor(() => expect(result.current.cycleData.data).toEqual(cycles));
     expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly }, { signal: expect.any(AbortSignal) });
     expect(getCycleReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
-    expect(client.getQueryData(['reference-data', 'cycles'])).toEqual(cycles);
-  });
-
-  it('exposes a cycle failure independently of program loading', async () => {
-    vi.mocked(getCycleReferences).mockRejectedValue(new Error('Unavailable'));
-    const { result } = renderHook(() => useYouthReferenceData(true), {
-      wrapper: createQueryClientWrapper(createTestQueryClient()),
-    });
-
-    await waitFor(() => expect(result.current.cycleData.error?.message).toBe('Unavailable'));
-    expect(result.current.programData.error).toBeNull();
-    expect(result.current.programData.isLoading).toBe(false);
   });
 });

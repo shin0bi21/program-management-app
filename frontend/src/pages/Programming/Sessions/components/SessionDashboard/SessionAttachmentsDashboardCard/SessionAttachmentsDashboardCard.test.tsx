@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,6 +6,8 @@ import type { SessionAttachment } from '../../../types';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentsDashboardCard from './SessionAttachmentsDashboardCard';
+import type SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';
+import type SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
 
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
@@ -14,19 +17,19 @@ const api = vi.hoisted(() => ({
   updateSessionAttachment: vi.fn(),
 }));
 const childProps = vi.hoisted(() => ({
-  editor: null as Record<string, unknown> | null,
-  viewer: null as Record<string, unknown> | null,
+  editor: null as ComponentProps<typeof SessionAttachmentModal> | null,
+  viewer: null as ComponentProps<typeof SessionAttachmentViewerModal> | null,
 }));
 
 vi.mock('./api/sessionAttachments.api', () => api);
 vi.mock('./SessionAttachmentModal/SessionAttachmentModal', () => ({
-  default: (props: Record<string, unknown>) => {
+  default: (props: ComponentProps<typeof SessionAttachmentModal>) => {
     childProps.editor = props;
     return props.session ? <div role="dialog" aria-label="Attachment editor" /> : null;
   },
 }));
 vi.mock('./SessionAttachmentViewerModal/SessionAttachmentViewerModal', () => ({
-  default: (props: Record<string, unknown>) => {
+  default: (props: ComponentProps<typeof SessionAttachmentViewerModal>) => {
     childProps.viewer = props;
     return props.attachment ? <div role="dialog" aria-label="Attachment viewer" /> : null;
   },

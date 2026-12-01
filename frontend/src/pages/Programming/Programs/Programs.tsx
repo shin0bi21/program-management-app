@@ -150,7 +150,6 @@ export default function Programs(): ReactElement {
 
   return <>
     <PageContainer
-      className="programs-page"
       title="Programs"
       ariaLabel="Programs and overview"
       messages={pageMessages}

@@ -4,9 +4,11 @@ import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../query
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 import { deleteLead, updateLeadStatus, type LeadSignUpResult } from '../../api/leads.api';
 import type { EditableLeadStatus, Lead } from '../../types';
-import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
+import {
+  PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
+  updateProgramCycleAssignments,
+} from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
-const PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY = ['programs', 'cycle-assignments'] as const;
 const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
 interface UseLeadActionsOptions {
@@ -67,7 +69,6 @@ export default function useLeadActions({
   }), [onLeadRemoved, queryClient, tableQueryKey]);
 
   const reconcileSignUp = useCallback(async (saved: LeadSignUpResult) => {
-    setActionError('');
     syncLead(saved.lead);
     if (saved.updatedProgramCycle) {
       updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);

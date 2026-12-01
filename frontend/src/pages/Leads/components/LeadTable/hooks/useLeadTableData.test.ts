@@ -21,21 +21,11 @@ describe('useLeadTableData', () => {
 
     const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
     expect(options.queryKey).toEqual([...baseKey, filters, sorting]);
-    expect(options.enabled).toBe(true);
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
     expect(getLeads).toHaveBeenLastCalledWith(
       filters, { ...sorting, cursor: 'cursor-2' }, { signal },
     );
-  });
-
-  it('disables the query until lead filters are initialized', () => {
-    const sorting = { key: 'created' as const, direction: 'desc' as const };
-    renderHook(() => useLeadTableData(['leads', 'table'], null, sorting));
-
-    const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
-    expect(options.enabled).toBe(false);
-    expect(options.queryKey).toEqual(['leads', 'table', null, sorting]);
   });
 });

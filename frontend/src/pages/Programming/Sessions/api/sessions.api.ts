@@ -17,7 +17,7 @@ type UpdateSessionInput = Pick<Session, 'id'> & Partial<SessionFields>;
 
 export type SetSessionInput = CreateSessionInput | UpdateSessionInput;
 
-export interface DeletedSessionResult {
+interface DeletedSessionResult {
   id: string;
   updatedProgramCycles?: ProgramCycleAssignment[];
 }
@@ -29,7 +29,7 @@ export interface SessionReferenceData {
 
 export interface SessionQueryInput {
   filters: SessionFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
 }
 
 export interface SessionAttendanceResult {

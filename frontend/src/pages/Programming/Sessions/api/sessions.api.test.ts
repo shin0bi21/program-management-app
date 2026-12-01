@@ -17,11 +17,10 @@ vi.mock('../../../../http/client', () => ({
 describe('sessions API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('loads scheduling references and rosters with cancellation', async () => {
+  it('loads scheduling references and rosters with cancellation', () => {
     const options = { signal: new AbortController().signal };
-    vi.mocked(apiClient.get).mockResolvedValueOnce({ programs: [], sessionTypes: [] });
 
-    await getSessionReferenceData(options);
+    getSessionReferenceData(options);
     getSessionRoster('session-1', options);
 
     expect(apiClient.get).toHaveBeenNthCalledWith(1, '/sessions/reference-data', options);

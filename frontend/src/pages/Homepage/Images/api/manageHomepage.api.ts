@@ -13,9 +13,7 @@ interface ManagedHomepageResponse {
  * @example await getManagedHomepage({ signal }) // complete images with resolved asset URLs
  */
 export async function getManagedHomepage(opts?: RequestOptions) {
-  const content = opts
-    ? await apiClient.get<ManagedHomepageResponse>('/homepage', opts)
-    : await apiClient.get<ManagedHomepageResponse>('/homepage');
+  const content = await apiClient.get<ManagedHomepageResponse>('/homepage', opts);
   return { images: content.images.map(normalizeHomepageImage) };
 }
 

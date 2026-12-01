@@ -63,7 +63,6 @@ describe('useYouthPreferences', () => {
 
   it('clears a saved stale program instead of reapplying staff program defaults', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      statuses: ['active'],
       programIds: ['removed-program'],
       sorting: { key: 'firstName', direction: 'asc' },
     });

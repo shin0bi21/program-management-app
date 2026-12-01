@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../types';
@@ -51,7 +51,7 @@ describe('useSessionAttachmentModal', () => {
     const { result } = renderHook(() => useSessionAttachmentModal({
       queryKey: ['sessions'], session, attachment, onSave,
     }), { wrapper });
-    await waitFor(() => expect(result.current.selectedYouthIds).toEqual(['youth-1']));
+    expect(result.current.selectedYouthIds).toEqual(['youth-1']);
     act(() => result.current.setValue('title', ' Workshop photo '));
 
     await act(() => result.current.submit());

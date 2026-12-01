@@ -9,7 +9,6 @@ import type { YouthProfile } from '../../../types';
 
 interface UseYouthModalProps {
   youthData?: YouthProfile;
-  onClose: () => void;
   onSuccess: (youthData: YouthProfile) => void;
   inviteYouth?: boolean;
   mode?: 'full' | 'contact';
@@ -18,14 +17,13 @@ interface UseYouthModalProps {
 /**
  * Manages the Youth form and saves either the whole profile or just its contacts.
  * @param props.youthData - Saved profile to edit; omit it to create a new profile.
- * @param props.onClose - Closes the form; the caller unmounts it to discard the draft.
  * @param props.onSuccess - Receives the profile returned by the server after saving.
  * @param props.inviteYouth - Whether to include the entered email when saving the profile.
  * @param props.mode - Use 'contact' to save only contacts; 'full' saves the profile and its addresses and contacts.
  * @returns Form fields, editable addresses and contacts, validation messages, and save status.
- * @example useYouthModal({ onClose, onSuccess }) // new profile form
+ * @example useYouthModal({ onSuccess }) // new profile form
  */
-export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = false, mode = 'full' }: UseYouthModalProps) {
+export function useYouthModal({ youthData, onSuccess, inviteYouth = false, mode = 'full' }: UseYouthModalProps) {
   const {
     control,
     register,
@@ -56,7 +54,7 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
   const schoolsError = schoolError ? getErrorMessage(schoolError, 'Could not load schools') : '';
   const schoolId = watch('schoolId');
 
-  const addresses = watch('addresses') ?? [];
+  const addresses = watch('addresses');
 
   const { fields: contacts } = useFieldArray({ control, name: 'contacts' });
 
@@ -97,7 +95,7 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
           ...(inviteYouth && data.email && { email: data.email.trim() }),
           dateOfBirth: data.dateOfBirth || null,
           ...(data.schoolId && { schoolId: data.schoolId }),
-          addresses: (data.addresses ?? [])
+          addresses: data.addresses
             .filter(address => address.address)
             .map(address => ({
               ...(address.id && { id: address.id }),
@@ -134,7 +132,5 @@ export function useYouthModal({ youthData, onClose, onSuccess, inviteYouth = fal
     // Submit state
     submitStatus,
     error,
-    // Actions
-    handleClose: onClose,
   };
 }

@@ -13,7 +13,7 @@ interface HoursTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
   preferences: Pick<HoursPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<HoursSelection, 'selectedRowId' | 'selectRow'>;
 }

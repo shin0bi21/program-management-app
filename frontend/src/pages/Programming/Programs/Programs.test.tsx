@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -67,7 +66,7 @@ vi.mock('./api/cycles.api', () => ({ deleteProgramCycle: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(),
 }));
-const auth = vi.hoisted(() => ({ role: 'project_manager', permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 
 const program: Program = {
@@ -78,7 +77,7 @@ const program: Program = {
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,
 };
-const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] };
+const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [] };
 
 describe('Programs', () => {
   beforeEach(() => {
@@ -86,7 +85,6 @@ describe('Programs', () => {
     Object.assign(children, {
       table: null, cycles: null, overview: null, programModal: null, cycleModal: null, assignmentsModal: null,
     });
-    auth.role = 'project_manager';
     auth.permissions = ['read:programs', 'write:programs', 'write:enrollments', 'read:youth_profiles', 'read:attendance', 'read:sessions'];
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: program.id, title: program.title }]);
     vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
@@ -118,7 +116,6 @@ describe('Programs', () => {
   });
 
   it('allows roster management for assigned staff without program or cycle editing', async () => {
-    auth.role = 'staff';
     auth.permissions = ['read:programs', 'write:enrollments', 'read:youth_profiles'];
     renderPage();
     await screen.findByTestId('program-table');
@@ -246,7 +243,7 @@ describe('Programs', () => {
  * @example renderPage() // renders the program management route
  */
 function renderPage() {
-  return renderWithQueryClient(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Programs /></MemoryRouter>);
+  return renderWithQueryClient(<Programs />);
 }
 
 /** Opens the page-owned cycle management interaction through its header action.

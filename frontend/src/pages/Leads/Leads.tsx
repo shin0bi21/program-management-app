@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useMemo, useState, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
@@ -17,7 +17,6 @@ import { getErrorMessage } from '../../http/errors';
 import { useLeadPreferences } from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
 import { LEAD_TABLE_KEYS, type Lead, type LeadOrigin } from './types';
-import './Leads.css';
 
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
@@ -36,7 +35,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
 
   // Page data and preferences.
   const preferenceKey = origin === 'external' ? 'outreach-external-leads-filters' : 'outreach-internal-leads-filters';
-  const tableQueryKey = ['leads', 'table', origin] as const;
+  const tableQueryKey = useMemo(() => ['leads', 'table', origin] as const, [origin]);
   const programData = useProgramReferences();
   const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
   const preferences = useLeadPreferences(
@@ -63,16 +62,15 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
 
   // Sign-up modal.
   const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
-  const requestSignUp = (lead: Lead) => setSignUpTarget(lead);
   const closeSignUpModal = () => setSignUpTarget(null);
 
   // Table configuration.
   const { columns } = useLeadTable({
     origin,
     canWrite,
-    onEdit: lead => setModalTarget(lead),
+    onEdit: setModalTarget,
     onDelete: actions.requestDelete,
-    onSignUp: requestSignUp,
+    onSignUp: setSignUpTarget,
     onStatusChange: actions.setStatus,
   });
 

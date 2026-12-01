@@ -40,10 +40,10 @@ export default function HoursCycleSummary({
 
   const summary = hasScope && !queryError ? query.data : undefined;
   const loading = hasScope && !queryError && !summary;
-  const breakdownData = summary ? {
+  const breakdownData = staff && cycle && summary ? {
     total: summary.averageHours,
-    title: staff?.name ?? '',
-    subtitle: `${cycle?.title ?? ''} · Biweekly Average`,
+    title: staff.name,
+    subtitle: `${cycle.title} · Biweekly Average`,
     breakdown: summary.breakdown,
   } : null;
   const emptyMessage = staff

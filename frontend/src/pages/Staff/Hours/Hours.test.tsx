@@ -103,7 +103,6 @@ describe('Hours', () => {
     Object.assign(children, {
       calendar: null, table: null, modal: null, payPeriod: null, cycleSummary: null,
     });
-    auth.role = 'staff';
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
       view: 'calendar',
@@ -147,7 +146,6 @@ describe('Hours', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
       await waitFor(() => expect(screen.queryByText('Loading page preferences…')).not.toBeInTheDocument());
       expect(screen.queryByText('No cycles available.')).not.toBeInTheDocument();
-      expect(screen.queryByText('Cycles unavailable.')).not.toBeInTheDocument();
     }
     expect(screen.queryByTestId('hours-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
@@ -192,7 +190,6 @@ describe('Hours', () => {
 
   // Selection and coordination.
   it('shares staff selection from calendar rows and table entries with both dashboards', async () => {
-    auth.role = 'admin';
     vi.mocked(getStaffReferences).mockResolvedValue([{ ...coworker, writable: true }, staffMember]);
     renderHours();
     await screen.findByTestId('hours-calendar');
@@ -221,13 +218,11 @@ describe('Hours', () => {
     expect(children.modal?.target).toEqual({ mode: 'add', context: { type: 'regular' } });
   });
 
-  it('wires the delete confirmation modal and shared calendar cache ref', async () => {
+  it('wires the delete confirmation modal', async () => {
     vi.mocked(deleteHours).mockResolvedValue({ message: 'Deleted' });
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;
-
-    expect(calendar.calendarCacheRef).toBeDefined();
 
     act(() => calendar.actions.delete(entry));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));

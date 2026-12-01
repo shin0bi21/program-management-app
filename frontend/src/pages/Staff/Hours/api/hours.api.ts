@@ -17,7 +17,7 @@ export interface HoursReferenceData {
 
 export interface HoursQueryInput {
   filters: HoursFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
 }
 
 /**

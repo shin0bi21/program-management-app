@@ -27,7 +27,7 @@ const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 interface HoursCalendarProps {
   staff: StaffReference[];
   filters: HoursFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
   actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
@@ -175,5 +175,5 @@ function getHoursItemRange(data: Hours) {
  * @example canMoveWithinStaff(context) // false when destination staff differs
  */
 function canMoveWithinStaff({ row, destinationRow }: ItemMoveContext<StaffReference, Hours>) {
-  return row.writable && destinationRow.writable && row.id === destinationRow.id;
+  return row.writable && row.id === destinationRow.id;
 }
