@@ -22,19 +22,16 @@ describe('useAccountData', () => {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
-    await waitFor(() => expect(result.current.programNames).toBe('Soft Skills'));
+    await waitFor(() => expect(result.current.programData.data).toEqual([{ id: 'program-1', title: 'Soft Skills' }]));
     expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
-    expect(result.current).toEqual({
+    expect(result.current).toMatchObject({
       name: 'Sofia Soft Skills',
       email: 'staff@example.test',
       role: 'staff',
-      programNames: 'Soft Skills',
-      programsLoading: false,
-      programsError: '',
-      retryPrograms: expect.any(Function),
+      programData: { isLoading: false, error: null, refetch: expect.any(Function) },
     });
 
-    await act(async () => result.current.retryPrograms());
+    await act(async () => { await result.current.programData.refetch(); });
     expect(getProgramReferences).toHaveBeenCalledTimes(2);
   });
 });

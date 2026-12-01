@@ -14,10 +14,12 @@ describe('My Account', () => {
       name: 'Sofia Soft Skills',
       email: 'softskills.staff@local.test',
       role: 'staff',
-      programNames: 'Soft Skills, Drop In',
-      programsLoading: false,
-      programsError: null,
-      retryPrograms: vi.fn(),
+      programData: {
+        data: [{ id: 'soft-skills', title: 'Soft Skills' }, { id: 'drop-in', title: 'Drop In' }],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      },
     });
   });
 
@@ -38,10 +40,12 @@ describe('My Account', () => {
       name: 'Sofia Soft Skills',
       email: 'softskills.staff@local.test',
       role: 'staff',
-      programNames: '',
-      programsLoading: false,
-      programsError: 'Could not load assigned programs.',
-      retryPrograms,
+      programData: {
+        data: undefined,
+        isLoading: false,
+        error: new Error('Could not load assigned programs.'),
+        refetch: retryPrograms,
+      },
     });
 
     render(<Account />);
