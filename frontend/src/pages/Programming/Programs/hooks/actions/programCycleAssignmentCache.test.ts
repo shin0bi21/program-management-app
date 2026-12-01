@@ -23,7 +23,7 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
   client.setQueryData(firstRosterKey, []);
   client.setQueryData(otherRosterKey, []);
 
-  syncProgramCycleAssignmentChanges(client, { updatedProgramCycles: [saved], removedProgramCycles: [removed], createdProgramCycles: [] });
+  syncProgramCycleAssignmentChanges(client, { updatedProgramCycles: [saved], removedProgramCycles: [removed] });
 
   expect(client.getQueryData(key)).toEqual([saved, other]);
   expect(client.getQueryData<ProgramCycleAssignment[]>(key)?.[1]).toBe(other);

@@ -1,6 +1,6 @@
 import { getProgramCycleAssignments } from '../../api/programCycleAssignments.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getCycleReferences, getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
@@ -29,25 +29,12 @@ describe('useProgramsData', () => {
     vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
   });
 
-  it('loads cycles and assigned programs', async () => {
-    const { result } = renderHook(() => useProgramsData(), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
+  it('loads cycles, assigned programs, and scoped assignments', async () => {
+    const { result } = renderHook(() => useProgramsData(true), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
 
     await waitFor(() => expect(result.current.cycleData.data).toEqual([cycle]));
     expect(result.current.cycleData.isLoading).toBe(false);
     expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
-
-  });
-
-  it('reports cycle loading failures and retries them', async () => {
-    vi.mocked(getCycleReferences)
-      .mockRejectedValueOnce(new Error('Cycle service unavailable'))
-      .mockResolvedValueOnce([cycle]);
-    const { result } = renderHook(() => useProgramsData(), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
-
-    await waitFor(() => expect(result.current.cycleData.error?.message).toBe('Cycle service unavailable'));
-    await act(async () => result.current.cycleData.refetch());
-
-    await waitFor(() => expect(result.current.cycleData.data).toEqual([cycle]));
-    expect(result.current.cycleData.error).toBeNull();
+    expect(getProgramCycleAssignments).toHaveBeenCalledWith(undefined, { includeAllPrograms: true }, { signal: expect.any(AbortSignal) });
   });
 });

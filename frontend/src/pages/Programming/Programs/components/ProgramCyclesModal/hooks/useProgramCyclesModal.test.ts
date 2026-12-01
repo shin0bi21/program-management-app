@@ -19,13 +19,11 @@ function deferred<T>() {
 }
 
 /** Mounts one assignment editor with already loaded program relationships.
- * @param programId - Program whose assignment command is under test.
  * @example setup().result.current.selectedCycleIds // ['cycle-1']
  */
-function setup(programId = 'program-1') {
+function setup() {
   const queryClient = createTestQueryClient();
-  const hook = renderHook(({ id, ready }) => useProgramCyclesModal(id, assignments, ready), {
-    initialProps: { id: programId, ready: true },
+  const hook = renderHook(() => useProgramCyclesModal('program-1', assignments, true), {
     wrapper: createQueryClientWrapper(queryClient),
   });
   return { ...hook, queryClient };
@@ -50,7 +48,7 @@ describe('useProgramCyclesModal', () => {
     expect(setProgramCycles).toHaveBeenCalledTimes(1);
     expect(setProgramCycles).toHaveBeenCalledWith('program-1', ['cycle-2']);
     expect(result.current.isFormLocked).toBe(true);
-    await act(async () => pending.resolve({ programId: 'program-1', cycleIds: ['cycle-2'], updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [] }));
+    await act(async () => pending.resolve({ updatedProgramCycles: [], removedProgramCycles: [] }));
 
     expect(result.current.selectedCycleIds).toEqual(['cycle-2']);
     expect(result.current.submitStatus).toBe('success');
@@ -60,7 +58,6 @@ describe('useProgramCyclesModal', () => {
   it('preserves the draft and displays the authoritative rejection for a used assignment', async () => {
     vi.mocked(setProgramCycles).mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
     const { result } = setup();
-    expect(result.current.ready).toBe(true);
     act(() => result.current.toggleCycle('cycle-1'));
     await act(async () => result.current.submit());
 

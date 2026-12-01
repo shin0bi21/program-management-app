@@ -1,6 +1,6 @@
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import HoursItem from './HoursItem';
 
 const item = makeHoursItem({
@@ -31,7 +31,7 @@ describe('HoursItem', () => {
   });
 
   it('shows complete entry details on hover', async () => {
-    render(<HoursItem item={{ ...item, cycle: 'Summer 2026' }} onEdit={vi.fn()} onDelete={vi.fn()} />);
+    render(<HoursItem item={item} />);
 
     fireEvent.mouseEnter(screen.getByRole('button', { name: /program delivery, 2 hours/i }));
 
@@ -40,10 +40,9 @@ describe('HoursItem', () => {
     expect(tooltip).toHaveTextContent('Soft Skills');
     expect(tooltip).not.toHaveTextContent('Summer 2026');
     expect(tooltip).toHaveTextContent('Workshop delivery');
-
   });
 
-  it('omits the program detail instead of labeling an unspecified program as General', async () => {
+  it('shows a placeholder instead of labeling an unspecified program as General', async () => {
     render(<HoursItem item={{ ...item, programId: null, program: null }} />);
 
     const timeItem = screen.getByRole('button', { name: /program delivery, 2 hours/i });

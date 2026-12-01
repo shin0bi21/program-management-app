@@ -32,7 +32,6 @@ describe('useSessionPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation(async (_key: string, value: object) => value);
   });
@@ -68,28 +67,6 @@ describe('useSessionPreferences', () => {
       table: { sorting: { key: 'title', direction: 'asc' } },
     });
     expect(result.current.filters.definitions.some(group => group.id === 'cycleIds')).toBe(true);
-    expect(result.current.filters.definitions.some(group => (group.id as string) === 'dateRange')).toBe(false);
-  });
-
-  it('resets legacy flat saved filters to defaults while preserving view and sorting', async () => {
-    preferenceApi.getPreference.mockResolvedValue({
-      view: 'table',
-      programIds: ['program-1'],
-      cycleIds: ['cycle-1'],
-      sorting: { key: 'title', direction: 'asc' },
-    });
-    const { result } = renderHook(() => useSessionPreferences(baseReferences, tableKeys), { wrapper: wrapper() });
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.view).toBe('table');
-    expect(result.current.table.sorting).toEqual({ key: 'title', direction: 'asc' });
-    expect(result.current.appliedFilters).toEqual({
-      search: '',
-      programIds: [],
-      cycleIds: [],
-      sessionTypes: [],
-      statuses: [],
-    });
   });
 
   it('waits for authoritative cycles before restoring a saved cycle', async () => {

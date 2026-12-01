@@ -19,7 +19,6 @@ export interface ProgramRosterYouth {
 export interface ProgramCycleAssignmentChanges {
   updatedProgramCycles: ProgramCycleAssignment[];
   removedProgramCycles: ProgramCycleKey[];
-  createdProgramCycles: ProgramCycleKey[];
   updatedYouth?: YouthProfile[];
 }
 
@@ -35,31 +34,30 @@ export interface RosterMutationResult {
  * @example getProgramRosterYouth(assignment) // all eligible candidates, including retained members
  */
 export function getProgramRosterYouth(assignment: ProgramCycleKey, opts?: RequestOptions) {
-  const path = `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`;
-  return opts
-    ? apiClient.get<ProgramRosterYouth[]>(path, opts)
-    : apiClient.get<ProgramRosterYouth[]>(path);
+  return apiClient.get<ProgramRosterYouth[]>(
+    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
+    opts,
+  );
 }
 
 /**
  * Loads program-cycle assignments within the caller's requested scope.
  * @param programId - Optional program to restrict the returned assignments.
- * @param options - All-program scope or a selected cycle.
+ * @param options - Whether to include unassigned programs.
  * @param opts - Optional cancellation and request controls.
  * @example getProgramCycleAssignments('program-1') // assignments for one program
  */
 export function getProgramCycleAssignments(
   programId?: string,
-  { includeAllPrograms = false, cycleId }: { includeAllPrograms?: boolean; cycleId?: string } = {},
+  { includeAllPrograms = false }: { includeAllPrograms?: boolean } = {},
   opts?: RequestOptions,
 ) {
   const query = new URLSearchParams();
   if (programId) query.set('programId', programId);
   if (includeAllPrograms) query.set('scope', 'all');
-  if (cycleId) query.set('cycleId', cycleId);
   const suffix = query.toString();
   const path = `/programs/cycle-assignments${suffix ? `?${suffix}` : ''}`;
-  return opts ? apiClient.get<ProgramCycleAssignment[]>(path, opts) : apiClient.get<ProgramCycleAssignment[]>(path);
+  return apiClient.get<ProgramCycleAssignment[]>(path, opts);
 }
 
 /**
@@ -70,24 +68,4 @@ export function getProgramCycleAssignments(
  */
 export function setProgramRoster(assignment: ProgramCycleKey, data: { youthIds: string[] }) {
   return apiClient.put<RosterMutationResult>(`/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`, data);
-}
-
-/**
- * Enrolls a batch of youth in one assignment.
- * @param assignment - Program and cycle to join.
- * @param data - Youth IDs to enroll together.
- * @example enrollYouth(assignment, { youthIds: ['youth-1'] })
- */
-export function enrollYouth(assignment: ProgramCycleKey, data: { youthIds: string[] }) {
-  return apiClient.post<RosterMutationResult>(`/programs/${assignment.programId}/cycles/${assignment.cycleId}/enrollments`, data);
-}
-
-/**
- * Withdraws one youth from an assignment while preserving attendance history.
- * @param assignment - Program and cycle to leave.
- * @param youthId - Current member being withdrawn.
- * @example withdrawYouth(assignment, 'youth-1')
- */
-export function withdrawYouth(assignment: ProgramCycleKey, youthId: string) {
-  return apiClient.patch<RosterMutationResult>(`/programs/${assignment.programId}/cycles/${assignment.cycleId}/enrollments/${youthId}/withdraw`);
 }

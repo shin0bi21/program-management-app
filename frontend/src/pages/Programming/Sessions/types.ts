@@ -24,7 +24,7 @@ export interface SessionType {
   name: string;
 }
 
-export interface SessionLinkedYouth {
+interface SessionLinkedYouth {
   youthId: string;
   firstName: string;
   lastName: string;

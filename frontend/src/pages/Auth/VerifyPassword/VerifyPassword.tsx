@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useVerifyPassword } from './hooks/useVerifyPassword';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
 import Button from '../../../common/components/Button/Button';
+import { formatTime } from '../../../common/utils/time';
 import './VerifyPassword.css';
 
 /**
@@ -19,7 +20,6 @@ export default function VerifyPassword(): ReactElement {
     timeRemaining,
     onSubmit,
     handleResendCode,
-    formatTime,
   } = useVerifyPassword();
   const navigate = useNavigate();
 

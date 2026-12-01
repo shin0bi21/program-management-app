@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import HeroSection from './components/HeroSection/HeroSection';
 import HistorySection from './components/HistorySection/HistorySection';
@@ -25,12 +25,16 @@ export default function PublicHomepage(): ReactElement {
   const programQuery = useHomepagePrograms();
   useSectionRouting({ disabled: imageQuery.loading || programQuery.loading });
 
-  const managedPhotos = imageQuery.images.map((image) => ({
-    src: image.imageUrl,
-    mobileSrc: image.mobileUrl,
-    alt: image.altText,
-    caption: image.caption,
-  }));
+  const managedPhotos = useMemo(
+    () =>
+      imageQuery.images.map((image) => ({
+        src: image.imageUrl,
+        mobileSrc: image.mobileUrl,
+        alt: image.altText,
+        caption: image.caption,
+      })),
+    [imageQuery.images],
+  );
 
   // Page body.
   const body = (
@@ -58,7 +62,7 @@ export default function PublicHomepage(): ReactElement {
   return (
     <div className="homepage-theme">
       <PublicTopBar />
-      <main className="homepage-container homepage-theme">
+      <main className="homepage-container">
         {body}
       </main>
     </div>

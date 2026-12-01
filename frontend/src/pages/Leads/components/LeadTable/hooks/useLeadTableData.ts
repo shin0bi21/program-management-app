@@ -12,19 +12,18 @@ import type { ListSort } from '../../../../../common/components/Table/Table.type
  */
 export function useLeadTableData(
   queryKey: readonly unknown[],
-  filters: LeadFilters | null,
+  filters: LeadFilters,
   sorting: ListSort<LeadSortKey>,
 ) {
   const query = useInfiniteListQuery<Lead>({
     ordering: { direction: sorting.direction, getValue: lead => getLeadSortValue(lead, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: async ({ signal, pageParam }) => {
-      if (filters === null) throw new Error('Lead filters must be initialized before loading leads.');
-
-      return getLeads(filters, { ...sorting, cursor: pageParam ?? undefined }, { signal });
-    },
+    queryFn: ({ signal, pageParam }) => getLeads(
+      filters,
+      { ...sorting, cursor: pageParam ?? undefined },
+      { signal },
+    ),
     errorMessage: 'Failed to load leads',
-    enabled: filters !== null,
   });
 
   return {
@@ -38,7 +37,7 @@ export function useLeadTableData(
     retryNextPage: query.retryNextPage,
     loadNextPage: query.loadNextPage,
     retry: query.retry,
-    ...(query.refreshNotice ? { refreshNotice: query.refreshNotice } : {}),
+    refreshNotice: query.refreshNotice,
   };
 }
 
@@ -48,7 +47,7 @@ export function useLeadTableData(
  * @param key - Active table sort column.
  * @example getLeadSortValue(lead, 'firstName') // lower-case youth first name
  */
-export function getLeadSortValue(lead: Lead, key: LeadSortKey) {
+function getLeadSortValue(lead: Lead, key: LeadSortKey) {
   return {
     firstName: lead.youthFirstName.toLowerCase(),
     lastName: lead.youthLastName.toLowerCase(),

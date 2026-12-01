@@ -18,9 +18,9 @@ interface CycleModalProps {
   assignmentsReady: boolean;
   assignmentsError: string;
   onRetryAssignments: () => void;
-  programsReady?: boolean;
-  programsError?: string | null;
-  onRetryPrograms?: () => void;
+  programsReady: boolean;
+  programsError: string;
+  onRetryPrograms: () => void;
   onClose: () => void;
   onSaved: (result: SetCycleResult, operation: 'create' | 'update') => void | Promise<void>;
 }
@@ -49,7 +49,7 @@ export default function CycleModal({ isOpen, ...props }: CycleModalProps) {
  * @param props - Saved cycle and assignments, program choices, and save/close actions.
  * @example <CycleForm {...loadedCycleProps} />
  */
-function CycleForm({ cycle, programs, assignments, programsReady = true, programsError, onRetryPrograms, onClose, onSaved }: Omit<CycleModalProps, 'isOpen'>) {
+function CycleForm({ cycle, programs, assignments, programsReady, programsError, onRetryPrograms, onClose, onSaved }: Omit<CycleModalProps, 'isOpen'>) {
   const workflow = useCycleModal({ cycle, assignments, programsReady, onSaved });
 
   return (

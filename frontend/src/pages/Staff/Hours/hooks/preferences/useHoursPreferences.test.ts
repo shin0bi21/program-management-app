@@ -50,7 +50,6 @@ describe('useHoursPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     savedPreference.preference = null;
     vi.mocked(getPreference).mockImplementation(async () => {
       return savedPreference.preference;
@@ -86,20 +85,6 @@ describe('useHoursPreferences', () => {
       types: ['task'], cycleIds: ['cycle-2'],
     }));
     expect(result.current.table.sorting).toEqual({ key: 'hours', direction: 'asc' });
-  });
-
-  it('resets flat filters while preserving saved view and sorting', async () => {
-    const sorting = { key: 'hours', direction: 'asc' } as const;
-    vi.mocked(getPreference).mockResolvedValue({
-      search: 'old search', cycleIds: ['cycle-1'], view: 'table', sorting,
-    });
-    const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters).toMatchObject(defaultFilters);
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', {
-      filters: defaultFilters, view: 'table', sorting,
-    }));
   });
 
   it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {

@@ -18,10 +18,6 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 vi.mock('../../../common/features/SchoolModal/api/schoolModal.api', () => ({
   createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
 }));
-vi.mock('./api/accounts.api', () => ({
-  revokeAccountInvite: vi.fn(),
-  toggleAccountStatus: vi.fn(),
-}));
 
 const accounts = [
   {

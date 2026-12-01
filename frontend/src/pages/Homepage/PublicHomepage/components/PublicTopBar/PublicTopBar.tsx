@@ -30,10 +30,6 @@ export default function PublicTopBar() {
     { widthEstimate: 220, heightEstimate: 240 },
   );
 
-  const handleSectionClick = () => {
-    close();
-  };
-
   const handleLogoClick = () => {
     close();
     scrollToHomepageSection('home');
@@ -64,7 +60,7 @@ export default function PublicTopBar() {
             to={path}
             className={`topbar-link${activeSectionId === id ? ' topbar-link--active' : ''}`}
             aria-current={activeSectionId === id ? 'page' : undefined}
-            onClick={handleSectionClick}
+            onClick={close}
           >
             {label}
           </Link>
@@ -99,7 +95,7 @@ export default function PublicTopBar() {
                 role="menuitem"
                 className={activeSectionId === id ? 'topbar-mobile-link--active' : undefined}
                 aria-current={activeSectionId === id ? 'page' : undefined}
-                onClick={handleSectionClick}
+                onClick={close}
               >
                 {label}
               </Link>

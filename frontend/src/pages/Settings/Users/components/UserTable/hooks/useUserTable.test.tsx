@@ -36,7 +36,6 @@ function renderCell(column: ColumnDef<User>, account: User) {
 describe('useUserTable', () => {
   beforeEach(() => {
     menu.items = [];
-    vi.clearAllMocks();
   });
 
   it('omits management actions for read-only users', () => {

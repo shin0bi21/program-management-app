@@ -4,9 +4,7 @@ import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage, type HomepageImage } from '../../common/homepageImage';
 import type { HomepageProgram } from '../types';
 
-export type { HomepageImage } from '../../common/homepageImage';
-
-export type PublicLeadPayload = Omit<PublicOutreachFormValues, 'notes'> & { notes?: string };
+type PublicLeadPayload = Omit<PublicOutreachFormValues, 'notes'> & { notes?: string };
 
 /**
  * Submits an expression of interest from the public signup form.

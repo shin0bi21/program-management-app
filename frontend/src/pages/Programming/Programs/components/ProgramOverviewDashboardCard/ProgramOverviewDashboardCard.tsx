@@ -7,21 +7,20 @@ import Button from '../../../../../common/components/Button/Button';
 import { DashboardCard, DashboardCardLoading } from '../../../../../common/components/DashboardCard/DashboardCard';
 import type { Program, ProgramCycleKey } from '../../types';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import ManageRosterModal from '../ManageRosterModal/ManageRosterModal';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import './ProgramOverviewDashboardCard.css';
 
 /**
  * Loads the selected program's summaries and resolves roster/report targets from that query.
- * @param props - Selected program context, permissions, and message reporter.
+ * @param props - Selected program context and permissions.
  * @example <ProgramOverviewDashboardCard program={selectedProgram} {...permissions} />
  */
-export default function ProgramOverviewDashboardCard({ program, canManageRoster, canViewYouthReport, onMessageChange }: {
+export default function ProgramOverviewDashboardCard({ program, canManageRoster, canViewYouthReport }: {
   program: Program | null;
   canManageRoster: boolean;
   canViewYouthReport: boolean;
-  onMessageChange?: PageMessageChangeHandler;
 }) {
   const programId = program?.id;
   const query = useProgramCycleAssignments(programId, Boolean(programId));
@@ -55,12 +54,12 @@ export default function ProgramOverviewDashboardCard({ program, canManageRoster,
   const attendanceQuery = useQuery({
     queryKey: ['programs', 'cycle-attendance', programId, assignment?.cycleId],
     queryFn: ({ signal }) => getAttendance(assignment!, { signal }),
-    enabled: Boolean(program && canViewYouthReport && assignment),
+    enabled: Boolean(canViewYouthReport && assignment),
   });
   const attendance = attendanceQuery.data?.groups.find(group => group.programCycle.programId === programId
     && group.programCycle.cycleId === assignment?.cycleId);
   const reportError = attendanceQuery.error ? getErrorMessage(attendanceQuery.error, 'Could not load attendance report data.') : null;
-  usePageMessageReporter(onMessageChange, error || reportError, {
+  usePageMessageReporter(undefined, error || reportError, {
     label: 'Retry', onClick: error ? query.refresh : attendanceQuery.refetch,
   });
 
@@ -71,11 +70,10 @@ export default function ProgramOverviewDashboardCard({ program, canManageRoster,
     const cycleSuffix = cycle ? ` - ${cycle}` : '';
     title = `${program.title}${cycleSuffix} Overview`;
   }
-  const metricsLoading = Boolean(program) && loading;
-  const attendanceLoading = metricsLoading || Boolean(assignment && canViewYouthReport && attendanceQuery.isLoading);
+  const attendanceLoading = loading || Boolean(assignment && canViewYouthReport && attendanceQuery.isLoading);
   let enrollmentValue: ReactNode = '—';
   let attendanceValue: ReactNode = '—';
-  if (metricsLoading) {
+  if (loading) {
     enrollmentValue = <DashboardCardLoading label="Loading program rosters…" />;
   } else if (assignment) {
     enrollmentValue = enrolled ? assignment.enrolledCount : assignment.uniqueAttendeeCount;
@@ -110,7 +108,7 @@ export default function ProgramOverviewDashboardCard({ program, canManageRoster,
       </div>}
     >
       <section aria-label={assignment ? assignment.cycle : 'Program metrics'} className="program-dashboard__cohort">
-        <dl className="program-dashboard__metrics" aria-busy={metricsLoading}>
+        <dl className="program-dashboard__metrics" aria-busy={loading}>
           <div><dt>{enrolled ? 'Enrollment' : 'Youth attended'}</dt><dd>{enrollmentValue}</dd></div>
           <div><dt>Average attendance</dt><dd>{attendanceValue}</dd></div>
         </dl>
@@ -125,7 +123,7 @@ export default function ProgramOverviewDashboardCard({ program, canManageRoster,
         onSuccess={query.refresh}
       />
     )}
-    {canViewYouthReport && report && attendance
+    {report && attendance
       && report.cycleId === attendance.programCycle.cycleId && (
       <ViewAttendanceModal
         data={attendance}

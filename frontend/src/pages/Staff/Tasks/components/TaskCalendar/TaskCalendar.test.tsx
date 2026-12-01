@@ -1,7 +1,6 @@
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject, ReactElement } from 'react';
-import { act, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
@@ -160,7 +159,7 @@ describe('TaskCalendar', () => {
     expect(rendered.onStaffSelect).not.toHaveBeenCalled();
   });
 
-  it('builds lifecycle actions from task state and write capability', async () => {
+  it('builds lifecycle actions from task state and write capability', () => {
     const rendered = renderCalendar();
     const openTask: Task = { ...task, state: 'open', hoursLogged: 1 };
     const element = calendarState.props?.buildItem({
@@ -261,6 +260,7 @@ function renderCalendar({
   const rendered = render(<TaskCalendar
     staff={staff}
     filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses: [] }}
+    dateRange={{ start: '2026-08-01', end: '2026-08-31' }}
     canWrite={canWrite}
     actions={actions}
     selection={{

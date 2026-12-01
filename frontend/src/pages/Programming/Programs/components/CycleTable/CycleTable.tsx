@@ -14,7 +14,7 @@ interface CycleTableProps {
   enabled: boolean;
   onClose: () => void;
   onAdd: () => void;
-  onMessageChange?: PageMessageChangeHandler;
+  onMessageChange: PageMessageChangeHandler;
 }
 
 /**
@@ -32,7 +32,7 @@ export default function CycleTable({ enabled, ...props }: CycleTableProps) {
  * @example <CycleManagement {...managementProps} />
  */
 function CycleManagement({ onEdit, onDelete, isOpen, onClose, onAdd, onMessageChange }: Omit<CycleTableProps, 'enabled'>) {
-  const query = useCycleTableData(true);
+  const query = useCycleTableData();
   const { columns } = useCycleTable({ onEdit, onDelete });
   usePageMessageReporter(onMessageChange, query.error || query.nextPageError, {
     label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry,

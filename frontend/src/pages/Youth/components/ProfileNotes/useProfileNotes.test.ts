@@ -49,7 +49,7 @@ describe('useProfileNotes', () => {
     expect(result.current.confirmAction).toBeNull();
   });
 
-  it('reconciles a saved edit without closing the editor before its success lifecycle completes', async () => {
+  it('reconciles a saved edit without closing the editor before its success lifecycle completes', () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
     const { result } = renderHook(() => useProfileNotes('youth-1'), {

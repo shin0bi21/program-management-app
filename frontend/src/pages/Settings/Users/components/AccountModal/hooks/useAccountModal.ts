@@ -47,16 +47,9 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
   const onValid = async (data: AccountFormData) => {
     let savedAccount: User;
     try {
-      const payload = {
-        firstName: data.firstName.trim(),
-        lastName: data.lastName.trim(),
-        email: data.email.trim(),
-        role: data.role,
-        programIds: data.programIds,
-      };
       savedAccount = account
-        ? await updateAccount({ id: account.id, ...payload })
-        : await inviteAccount(payload);
+        ? await updateAccount({ id: account.id, ...data })
+        : await inviteAccount(data);
     } catch (error) {
       setError('root.submission', { message: getErrorMessage(error, account ? 'Failed to update account' : 'Failed to send invitation') });
       return;

@@ -1,11 +1,11 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
 import type { SessionAttachment } from '../../../../types';
 
-export type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
+type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
   youthIds: string[];
 };
 
-export type CreateSessionAttachmentInput = SessionAttachmentInput & {
+type CreateSessionAttachmentInput = SessionAttachmentInput & {
   file: File;
 };
 

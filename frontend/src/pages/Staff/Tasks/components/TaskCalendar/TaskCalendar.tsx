@@ -30,7 +30,7 @@ const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 interface TaskCalendarProps {
   staff: StaffReference[];
   filters: TaskFilters;
-  dateRange?: DateRange;
+  dateRange: DateRange;
   canWrite: boolean;
   actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
   selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;

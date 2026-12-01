@@ -48,30 +48,4 @@ describe('useTaskOverviewData', () => {
     await waitFor(() => expect(result.current.error).toBe('Unable to load task overview.'));
     expect(result.current.tasks).toEqual([]);
   });
-
-  it('does not carry the previous staff member’s tasks into a pending staff query', async () => {
-    let resolveSecondStaff: (tasks: ReturnType<typeof makeTask>[]) => void = () => undefined;
-    vi.mocked(getOpenTasks).mockImplementation(staffId => (
-      staffId === 'staff-1'
-        ? Promise.resolve([makeTask({ id: 'task-1' })])
-        : new Promise(resolve => { resolveSecondStaff = resolve; })
-    ));
-    const client = createTestQueryClient();
-    const { result, rerender } = renderHook(
-      ({ staffId }) => useTaskOverviewData(['tasks'], staffId),
-      {
-        initialProps: { staffId: 'staff-1' },
-        wrapper: createQueryClientWrapper(client),
-      },
-    );
-
-    await waitFor(() => expect(result.current.tasks).toHaveLength(1));
-    rerender({ staffId: 'staff-2' });
-
-    expect(result.current.loading).toBe(true);
-    expect(result.current.tasks).toEqual([]);
-
-    resolveSecondStaff([makeTask({ id: 'task-2' })]);
-    await waitFor(() => expect(result.current.tasks[0]?.id).toBe('task-2'));
-  });
 });

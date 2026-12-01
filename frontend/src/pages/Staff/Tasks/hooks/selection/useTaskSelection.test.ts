@@ -13,7 +13,7 @@ const staff = [
 describe('useTaskSelection', () => {
   it('selects a task and clears task state when the staff member changes directly', async () => {
     const task = makeTask();
-    const { result } = renderHook(() => useTaskSelection({ staff }));
+    const { result } = renderHook(() => useTaskSelection({ staff, staffReady: true }));
 
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
 
@@ -34,7 +34,7 @@ describe('useTaskSelection', () => {
       title: 'Updated workshop',
       staffId: 'staff-2', firstName: 'Alex', lastName: 'Smith',
     });
-    const { result } = renderHook(() => useTaskSelection({ staff }));
+    const { result } = renderHook(() => useTaskSelection({ staff, staffReady: true }));
 
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
 
@@ -49,7 +49,7 @@ describe('useTaskSelection', () => {
 
   it('falls back to a valid readable staff member when options change', async () => {
     const { result, rerender } = renderHook(
-      ({ currentStaff }) => useTaskSelection({ staff: currentStaff }),
+      ({ currentStaff }) => useTaskSelection({ staff: currentStaff, staffReady: true }),
       { initialProps: { currentStaff: staff } },
     );
 

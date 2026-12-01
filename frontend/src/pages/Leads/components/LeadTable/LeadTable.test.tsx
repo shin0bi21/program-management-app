@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
+import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useLeadTableData } from './hooks/useLeadTableData';
 import LeadTable from './LeadTable';
 
@@ -16,9 +16,9 @@ vi.mock('../../../../common/components/Table/Table', () => ({
 it('selects the empty message from the applied lead filters', () => {
   vi.mocked(useLeadTableData).mockReturnValue({
     leads: [], loading: false, refreshing: false, error: '',
-    hasNextPage: false, loadingNextPage: false, nextPageError: '', retryNextPage: vi.fn(), loadNextPage: vi.fn(), retry: vi.fn(),
+    hasNextPage: false, loadingNextPage: false, nextPageError: '', retryNextPage: vi.fn(), loadNextPage: vi.fn(), retry: vi.fn(), refreshNotice: undefined,
   });
-  renderWithQueryClient(<LeadTable
+  render(<LeadTable
     queryKey={['leads', 'table']}
     columns={[]}
     filters={{ statuses: ['new'] }}

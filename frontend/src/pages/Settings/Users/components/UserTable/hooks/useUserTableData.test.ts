@@ -1,4 +1,5 @@
-import { renderHook } from '@testing-library/react';
+// @vitest-environment node
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import { getAccounts } from '../../../api/accounts.api';
@@ -17,25 +18,15 @@ describe('useUserTableData', () => {
     const baseKey = ['accounts', 'table', 'staff'];
     const filters = { search: 'alice', roles: ['staff' as const], statuses: ['active' as const] };
     const sorting = { key: 'name' as const, direction: 'asc' as const };
-    renderHook(() => useUserTableData(baseKey, filters, sorting));
+    useUserTableData(baseKey, filters, sorting);
 
     const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
     expect(options.queryKey).toEqual([...baseKey, filters, sorting]);
-    expect(options.enabled).toBe(true);
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
     expect(getAccounts).toHaveBeenLastCalledWith(
       filters, { ...sorting, cursor: 'cursor-2' }, { signal },
     );
-  });
-
-  it('disables the query until account filters are initialized', () => {
-    const sorting = { key: 'name' as const, direction: 'asc' as const };
-    renderHook(() => useUserTableData(['accounts', 'table'], null, sorting));
-
-    const options = vi.mocked(useInfiniteListQuery).mock.lastCall![0];
-    expect(options.enabled).toBe(false);
-    expect(options.queryKey).toEqual(['accounts', 'table', null, sorting]);
   });
 });

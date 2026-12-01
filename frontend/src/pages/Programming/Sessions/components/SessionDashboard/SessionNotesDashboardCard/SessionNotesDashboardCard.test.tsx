@@ -114,6 +114,6 @@ describe('SessionNotesDashboardCard', () => {
     fireEvent.click(within(deleteModal as HTMLElement).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id));
-    await waitFor(() => expect(screen.queryByText(note.details)).not.toBeInTheDocument());
+    expect(await screen.findByText('No notes.')).toBeInTheDocument();
   });
 });

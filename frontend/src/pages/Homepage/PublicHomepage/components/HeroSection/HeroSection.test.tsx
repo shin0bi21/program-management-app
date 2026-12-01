@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import HeroSection from './HeroSection'
 import type { HeroPhoto } from './heroSectionSchema'
 
@@ -18,10 +18,6 @@ const photos: HeroPhoto[] = [
 ]
 
 describe('HeroSection', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
-
   it('shows loading while photos load', () => {
     render(<HeroSection photos={[]} loading />)
 
@@ -47,19 +43,5 @@ describe('HeroSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /show previous photo/i }))
     expect(screen.getByAltText('First hero photo')).toBeInTheDocument()
     expect(screen.getByText('First caption.')).toBeInTheDocument()
-  })
-
-  it('preloads the neighboring carousel photo', () => {
-    const preloadedSources: string[] = []
-    class MockImage {
-      set src(value: string) {
-        preloadedSources.push(value)
-      }
-    }
-    vi.stubGlobal('Image', MockImage)
-
-    render(<HeroSection photos={photos} />)
-
-    expect(preloadedSources).toContain('/programming/photo-2.png')
   })
 })

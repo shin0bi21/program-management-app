@@ -6,7 +6,7 @@ import type { YouthProfileNote, YouthProfileNoteCategory } from '../../types';
 
 interface ProfileNoteModalProps {
   youthId: string;
-  note?: YouthProfileNote | null;
+  note?: YouthProfileNote;
   onClose: () => void;
   onSaved: (note: YouthProfileNote) => void;
 }

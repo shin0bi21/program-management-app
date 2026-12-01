@@ -82,7 +82,6 @@ function AttendanceForm({ session, roster, onSave, onClose }: AttendanceFormProp
           />
         ) : (
           <SessionAttendanceRoster
-            loading={workflow.attendanceLoading}
             roster={workflow.roster}
             selections={workflow.selections}
             disabled={workflow.controlsDisabled}

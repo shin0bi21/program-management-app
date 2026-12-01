@@ -11,7 +11,7 @@ import {
 } from './manageHomepage.api';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
 vi.mock('../../../../http/transport', () => ({
@@ -38,7 +38,7 @@ describe('manageHomepage API', () => {
 
     const result = await getManagedHomepage();
 
-    expect(apiClient.get).toHaveBeenCalledWith('/homepage');
+    expect(apiClient.get).toHaveBeenCalledWith('/homepage', undefined);
     expect(result.images[0].thumbnailUrl).toBe(
       'https://api.example.test/public/image-thumbnail.webp',
     );

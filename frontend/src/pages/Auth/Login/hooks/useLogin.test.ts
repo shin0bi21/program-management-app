@@ -1,5 +1,3 @@
-import type { PropsWithChildren } from 'react';
-import { MemoryRouter } from 'react-router-dom';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -21,10 +19,7 @@ vi.mock('../../../../auth/storage', () => ({
   getLastAuthPath: vi.fn(),
   setAuthData: vi.fn(),
 }));
-vi.mock('react-router-dom', async () => ({
-  ...await vi.importActual<typeof import('react-router-dom')>('react-router-dom'),
-  useNavigate: () => navigate,
-}));
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 
 const user = {
   id: 'user-1',
@@ -32,10 +27,6 @@ const user = {
   lastName: 'User',
   email: 'test@example.com',
 };
-
-function wrapper({ children }: PropsWithChildren) {
-  return <MemoryRouter>{children}</MemoryRouter>;
-}
 
 describe('useLogin', () => {
   beforeEach(() => {
@@ -45,7 +36,7 @@ describe('useLogin', () => {
 
   it('stores a direct-login session and returns the user to their saved page', async () => {
     vi.mocked(login).mockResolvedValue({ message: 'Signed in', token: 'token', user });
-    const { result } = renderHook(() => useLogin(), { wrapper });
+    const { result } = renderHook(() => useLogin());
 
     await act(() => result.current.onSubmit({ email: user.email, password: 'password123' }));
 
@@ -62,7 +53,7 @@ describe('useLogin', () => {
       requiresVerification: true,
       userId: 'user-1',
     });
-    const { result } = renderHook(() => useLogin(), { wrapper });
+    const { result } = renderHook(() => useLogin());
 
     await act(() => result.current.onSubmit({ email: user.email, password: 'password123' }));
 
@@ -73,7 +64,7 @@ describe('useLogin', () => {
 
   it('exposes login failures without changing authentication state', async () => {
     vi.mocked(login).mockRejectedValue(new Error('Incorrect email or password'));
-    const { result } = renderHook(() => useLogin(), { wrapper });
+    const { result } = renderHook(() => useLogin());
 
     await act(() => result.current.onSubmit({ email: user.email, password: 'wrong-password' }));
 
