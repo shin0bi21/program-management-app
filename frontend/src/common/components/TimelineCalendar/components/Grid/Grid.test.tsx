@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 // This suite owns virtual row offsets and row-to-row data mapping.
 import { render, screen } from '@testing-library/react';
@@ -7,17 +8,9 @@ import Grid from './Grid';
 
 vi.mock('../Row/Row', () => ({
   default: ({
-    row,
-    rowIndex,
-    items,
-    selected,
-  }: {
-    row: { id: string; name: string };
-    rowIndex: number;
-    items: readonly { id: string }[];
-    selected: boolean;
-  }) => <div role="row">
-    {row.name}:{rowIndex}:{items.map(item => item.id).join(',')}:{String(selected)}
+    row, rowIndex, items, selected, renderRow, getItemId,
+  }: ComponentProps<typeof import('../Row/Row').default>) => <div role="row">
+    {renderRow({ row, index: rowIndex })}:{rowIndex}:{items.map(getItemId).join(',')}:{String(selected)}
   </div>,
 }));
 

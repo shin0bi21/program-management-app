@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
@@ -8,7 +9,7 @@ import YouthAttendanceDashboardCard from './YouthAttendanceDashboardCard';
 
 vi.mock('./hooks/useYouthAttendanceData', () => ({ default: vi.fn() }));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: { data: AttendanceGroup }) => <div role="dialog" aria-label="Attendance report">{data.programCycle.program} · {data.programCycle.cycle}</div>,
+  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label="Attendance report">{data.programCycle.program} · {data.programCycle.cycle}</div>,
 }));
 
 const attendance: AttendanceGroup = {

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useLeadTableData } from './hooks/useLeadTableData';
@@ -6,7 +7,7 @@ import LeadTable from './LeadTable';
 vi.mock('./hooks/useLeadTableData', () => ({ useLeadTableData: vi.fn() }));
 const tableMessage = vi.hoisted(() => ({ current: undefined as string | undefined }));
 vi.mock('../../../../common/components/Table/Table', () => ({
-  default: ({ emptyMessage }: { emptyMessage?: string }) => {
+  default: ({ emptyMessage }: ComponentProps<typeof import('../../../../common/components/Table/Table').default>) => {
     tableMessage.current = emptyMessage;
     return null;
   },

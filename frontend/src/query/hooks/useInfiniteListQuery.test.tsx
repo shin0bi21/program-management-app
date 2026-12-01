@@ -4,8 +4,11 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from './useInfiniteListQuery';
+import type { CursorPage } from '../types';
 
 interface Row { id: string; name: string }
+
+type ListQueryContext = Parameters<Parameters<typeof useInfiniteListQuery<Row>>[0]['queryFn']>[0];
 
 /**
  * Holds a test response until its request should complete.
@@ -20,8 +23,8 @@ function deferred<T>() {
 
 describe('useInfiniteListQuery', () => {
   it('requests and appends the next cursor page', async () => {
-    const nextPage = deferred<{ rows: Row[]; nextCursor: null }>();
-    const queryFn = vi.fn(({ pageParam }: { pageParam: string | null }) => pageParam === null
+    const nextPage = deferred<CursorPage<Row>>();
+    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => pageParam === null
       ? Promise.resolve({ rows: [{ id: '1', name: 'First' }], nextCursor: 'cursor-2' })
       : nextPage.promise);
     const client = createTestQueryClient();
@@ -48,7 +51,7 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('deduplicates stable row IDs across cursor page boundaries', async () => {
-    const queryFn = vi.fn(({ pageParam }: { pageParam: string | null }) => Promise.resolve(
+    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(
       pageParam === null
         ? { rows: [{ id: '1', name: 'Original' }], nextCursor: 'cursor-2' }
         : { rows: [{ id: '1', name: 'Updated' }, { id: '2', name: 'Second' }], nextCursor: null },
@@ -68,8 +71,8 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('discards the previous list when the query key changes and the current list on unmount', async () => {
-    const first = deferred<{ rows: Row[]; nextCursor: null }>();
-    const second = deferred<{ rows: Row[]; nextCursor: null }>();
+    const first = deferred<CursorPage<Row>>();
+    const second = deferred<CursorPage<Row>>();
     const client = createTestQueryClient();
     const wrapper = createQueryClientWrapper(client);
     const { result, rerender, unmount } = renderHook(
@@ -191,7 +194,7 @@ for (const mode of ['next-page', 'refetch'] as const) {
     const firstPage: { rows: typeof first[]; nextCursor: string | null } = { rows: [first], nextCursor: 'page-2' };
     const secondPage = { rows: [second], nextCursor: null };
     const pending = deferred<typeof secondPage>();
-    const queryFn = vi.fn(({ pageParam }: { pageParam: string | null }) => Promise.resolve(pageParam ? secondPage : firstPage));
+    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam ? secondPage : firstPage));
     const client = createTestQueryClient();
     const key = ['concurrent-list', mode];
     const { result } = renderHook(() => useInfiniteListQuery<Row>({
@@ -229,7 +232,7 @@ it('preserves a saved row while next-page loading is paused offline before the r
   const second = { id: 'row-2', name: 'Second' };
   const client = createTestQueryClient();
   const key = ['paused-list'];
-  const queryFn = vi.fn(({ pageParam }: { pageParam: string | null }) => Promise.resolve(pageParam
+  const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam
     ? { rows: [second], nextCursor: null }
     : { rows: [first], nextCursor: 'next' }));
   const { result } = renderHook(() => useInfiniteListQuery<Row>({ queryKey: key, queryFn, errorMessage: 'Unavailable' }), {
@@ -267,7 +270,7 @@ describe('out-of-order refresh notice', () => {
   function renderList() {
     const client = createTestQueryClient();
     const key = ['refreshable-rows'];
-    const queryFn = vi.fn(({ pageParam }: { pageParam: string | null }) => Promise.resolve(pageParam ? secondPage : firstPage));
+    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam ? secondPage : firstPage));
     const hook = renderHook(() => useInfiniteListQuery({ queryKey: key, queryFn, ordering, errorMessage: 'Unavailable' }), {
       wrapper: createQueryClientWrapper(client),
     });
@@ -460,7 +463,7 @@ describe('out-of-order refresh notice', () => {
     const next = deferred<typeof secondPage>();
     const refreshed = deferred<typeof firstPage>();
     let firstPageReads = 0;
-    const queryFn = vi.fn(({ pageParam, signal }: { pageParam: string | null; signal: AbortSignal }) => {
+    const queryFn = vi.fn(({ pageParam, signal }: ListQueryContext) => {
       void signal;
       if (pageParam) return next.promise;
       firstPageReads += 1;
