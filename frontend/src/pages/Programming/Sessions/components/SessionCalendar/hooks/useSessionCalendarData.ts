@@ -29,7 +29,7 @@ export function getSessionRange(session: Session): DateRange {
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
-  dateRange: DateRange | undefined,
+  dateRange: DateRange,
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
 ): ReturnType<typeof useDataBuffer<Session>> {
   const { cycleIds } = filters;

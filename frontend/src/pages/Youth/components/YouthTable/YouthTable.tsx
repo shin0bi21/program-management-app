@@ -3,36 +3,31 @@ import Table from '../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
+import type { YouthPreferences } from '../../hooks/preferences/useYouthPreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthSortKey } from '../../types';
 import type { YouthProfile } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
 
 interface YouthTableProps {
   columns: TableColumnDef<YouthProfile>[];
-  filters: YouthFilters | null;
-  hiddenColumnKeys: string[];
-  sorting: ListSort<YouthSortKey>;
-  columnWidths: Record<string, number>;
+  filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
-  onSortingChange: (sorting: ListSort<YouthSortKey>) => void;
-  onColumnWidthsChange: (widths: Record<string, number>) => void;
-  onMessageChange?: PageMessageChangeHandler;
+  preferences: Pick<YouthPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  onMessageChange: PageMessageChangeHandler;
 }
 
 /**
  * Displays loaded Youth profiles and emits selection without owning the selected record.
- * @param props - Applied filters, layout controls, selected ID, and page callbacks.
+ * @param props - Applied filters, layout preferences, selected ID, and page callbacks.
  * @example <YouthTable {...tableProps} selectedProfileId={selectedId} />
  */
 export default function YouthTable({
-  columns, filters,
-  hiddenColumnKeys, sorting, columnWidths, selectedProfileId,
-  onRowSelect, onSortingChange, onColumnWidthsChange, onMessageChange,
+  columns, filters, preferences, selectedProfileId, onRowSelect, onMessageChange,
 }: YouthTableProps) {
-  const tableData = useYouthTableData(filters, sorting);
+  const tableData = useYouthTableData(filters, preferences.sorting);
   const hasFilters = Boolean(
-    filters?.search || filters?.programIds?.length || filters?.cycleIds?.length,
+    filters.search || filters.programIds?.length || filters.cycleIds?.length,
   );
   usePageMessageReporter(onMessageChange, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
 
@@ -40,7 +35,7 @@ export default function YouthTable({
     enableColumnResizing
     ariaLabel="Youth profiles"
     columns={columns}
-    hiddenColumnKeys={hiddenColumnKeys}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={tableData.rows}
     loading={tableData.loading}
     refreshing={tableData.refreshing}
@@ -51,11 +46,11 @@ export default function YouthTable({
     keyExtractor={profile => profile.id}
     selectedKey={selectedProfileId}
     onRowSelect={onRowSelect}
-    sorting={sorting}
+    sorting={preferences.sorting}
     sortableColumns={YOUTH_TABLE_KEYS}
-    onSortingChange={next => onSortingChange(next as ListSort<YouthSortKey>)}
-    columnWidths={columnWidths}
-    onColumnWidthsChange={onColumnWidthsChange}
+    onSortingChange={next => preferences.setSorting(next as ListSort<YouthSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={tableData.hasNextPage}
     loadingNextPage={tableData.loadingNextPage}
     nextPageUnavailable={tableData.nextPageError ? { onRetry: tableData.retryNextPage } : undefined}

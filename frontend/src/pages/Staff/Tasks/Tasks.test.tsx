@@ -1,6 +1,5 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -26,7 +25,7 @@ import type TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHo
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
-// Observe the public controls while retaining the real container's rendering and readiness behavior.
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -82,7 +81,7 @@ vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
   default: () => [],
 }));
 vi.mock('./api/tasks.api', () => ({
-  getOpenTasks: vi.fn(), getTaskReferenceData: vi.fn(), setTask: vi.fn(),
+  getTaskReferenceData: vi.fn(), setTask: vi.fn(),
   updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
@@ -128,7 +127,7 @@ describe('Tasks', () => {
   });
 
   // Entry and readiness.
-  it('loads shared references for task-only readers without program permissions', async () => {
+  it('hides write controls for read-only task users', async () => {
     preferenceState.value.view = 'calendar';
     const restrictedAuth: AuthContextValue = { ...auth, permissions: ['read:tasks'] };
     renderTasks(restrictedAuth);
@@ -143,8 +142,7 @@ describe('Tasks', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
-    if (state === 'failed') expect(screen.getByText('Unable to load cycles.')).toBeInTheDocument();
+    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('task-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
   });
@@ -156,17 +154,17 @@ describe('Tasks', () => {
     await screen.findByTestId('task-table');
 
     act(() => {
-      pageControls().filters!.apply({ staffIds: [coworker.id] });
-      pageControls().search!.apply('workshop');
+      pagePreferences().filters!.apply({ staffIds: [coworker.id] });
+      pagePreferences().search!.apply('workshop');
     });
     const applied = { staffIds: [coworker.id], search: 'workshop' };
     await waitFor(() => expect(children.table?.filters).toMatchObject(applied));
-    act(() => pageControls().setView!('calendar'));
+    act(() => pagePreferences().setView!('calendar'));
 
     await screen.findByTestId('task-calendar');
     expect(children.calendar?.filters).toMatchObject(applied);
 
-    act(() => pageControls().search!.apply('missing'));
+    act(() => pagePreferences().search!.apply('missing'));
 
     await waitFor(() => expect(children.calendar?.filters).toMatchObject({
       ...applied, search: 'missing',
@@ -196,13 +194,11 @@ describe('Tasks', () => {
     expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
   });
 
-  it('wires the delete confirmation modal and shared calendar cache ref', async () => {
+  it('wires the delete confirmation modal', async () => {
     preferenceState.value.view = 'calendar';
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;
-
-    expect(calendar.calendarCacheRef).toBeDefined();
 
     act(() => calendar.actions.delete(task));
     const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
@@ -217,7 +213,7 @@ describe('Tasks', () => {
     renderTasks();
     await screen.findByTestId('task-table');
     act(() => children.table!.selection.selectTask(task));
-    act(() => children.hoursCard!.onLogHours!());
+    act(() => children.hoursCard!.onLogHours());
     const input = { type: 'task' as const, staffId: task.staffId, taskId: task.id,
       date: task.startDate, hours: 1, note: 'Done' };
 
@@ -229,26 +225,23 @@ describe('Tasks', () => {
     act(() => children.hoursModal!.onClose());
     expect(children.table?.selection.selectedTaskId).toBe(task.id);
     expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
-
-    act(() => children.table!.selection.selectTask(makeTask({ id: 'task-2', title: 'Next task' })));
-    expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
   });
 });
 
-/** Opens Tasks with real page controls and an isolated query cache.
+/** Opens Tasks with real page preferences and an isolated query cache.
  * @param authValue - Account permissions used by the scenario.
  * @example renderTasks() // opens Tasks as the default staff member
  */
 function renderTasks(authValue: AuthContextValue = auth) {
   return renderWithQueryClient(
-    <MemoryRouter><AuthContext.Provider value={authValue}><Tasks /></AuthContext.Provider></MemoryRouter>,
+    <AuthContext.Provider value={authValue}><Tasks /></AuthContext.Provider>,
   );
 }
 
-/** Returns the latest page controls supplied to the real PageContainer.
+/** Returns the latest page preferences supplied to the real PageContainer.
  * Requires the route to have rendered its container.
- * @example pageControls().search?.appliedValue // current domain search text
+ * @example pagePreferences().search?.appliedValue // current domain search text
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }

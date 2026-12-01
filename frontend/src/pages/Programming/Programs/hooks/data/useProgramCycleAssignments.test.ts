@@ -28,7 +28,7 @@ describe('useProgramCycleAssignments', () => {
 
   it('loads program-scoped programCycle options through the shared list lifecycle', async () => {
     const queryClient = createTestQueryClient();
-    const { result } = renderHook(() => useProgramCycleAssignments('program-1'), {
+    const { result } = renderHook(() => useProgramCycleAssignments('program-1', true), {
       wrapper: createQueryClientWrapper(queryClient),
     });
 

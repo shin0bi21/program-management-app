@@ -34,7 +34,7 @@ describe('useYouthActions', () => {
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
-    act(() => rendered.result.current.reconcileCreatedYouth(makeYouthProfile({ id: 'youth-new' })));
+    act(() => rendered.result.current.reconcileCreatedYouth());
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(rendered.onYouthSynced).not.toHaveBeenCalled();

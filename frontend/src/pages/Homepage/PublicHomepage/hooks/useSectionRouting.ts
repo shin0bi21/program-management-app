@@ -10,13 +10,13 @@ type UseSectionRoutingOptions = {
   disabled?: boolean
 }
 
-export function scrollToHomepageSection(sectionId: string, behavior: ScrollBehavior = 'smooth') {
+export function scrollToHomepageSection(sectionId: string) {
   const el = document.getElementById(sectionId)
   if (!el) return
 
   const topBarHeight = document.querySelector<HTMLElement>('.public-topbar')?.offsetHeight ?? 0
   const top = el.getBoundingClientRect().top + window.scrollY - topBarHeight
-  window.scrollTo({ top: Math.max(0, top), behavior })
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
 }
 
 export function useSectionRouting({ disabled = false }: UseSectionRoutingOptions = {}) {

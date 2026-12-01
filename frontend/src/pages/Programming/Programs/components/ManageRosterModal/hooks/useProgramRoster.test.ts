@@ -43,7 +43,7 @@ describe('useProgramRoster', () => {
       { initialProps: { target: assignment }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
     );
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.ready).toBe(true));
     expect(getProgramRosterYouth).toHaveBeenCalledWith({ programId: assignment.programId, cycleId: assignment.cycleId }, { signal: expect.any(AbortSignal) });
     expect(result.current.youth.map((profile) => profile.id)).toEqual(['enrolled', 'available']);
 

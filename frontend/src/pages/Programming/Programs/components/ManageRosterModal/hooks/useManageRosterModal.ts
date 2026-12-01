@@ -55,7 +55,7 @@ export function useManageRosterModal({ assignment, youth, refresh, onSuccess }: 
     }
 
     try {
-      syncProgramCycleAssignmentChanges(queryClient, { updatedProgramCycles: [saved.programCycle], updatedYouth: saved.updatedYouth, createdProgramCycles: [], removedProgramCycles: [] });
+      syncProgramCycleAssignmentChanges(queryClient, { updatedProgramCycles: [saved.programCycle], updatedYouth: saved.updatedYouth, removedProgramCycles: [] });
       await Promise.all([refresh(), onSuccess(saved)]);
     } catch {
       setError('root.submission', { message: 'Roster saved, but it could not refresh. Reload to see the changes.' });

@@ -8,8 +8,8 @@ import './TaskHoursLoggedDashboardCard.css';
 
 interface TaskHoursLoggedDashboardCardProps {
   task: Task | null;
-  canWrite?: boolean;
-  onLogHours?: () => void;
+  canWrite: boolean;
+  onLogHours: () => void;
 }
 
 /**
@@ -18,13 +18,13 @@ interface TaskHoursLoggedDashboardCardProps {
  * @example <TaskHoursLoggedDashboardCard task={task} canWrite onLogHours={openHours} />
  */
 export default function TaskHoursLoggedDashboardCard({
-  task, canWrite = false, onLogHours,
+  task, canWrite, onLogHours,
 }: TaskHoursLoggedDashboardCardProps): ReactElement {
   const [openTaskId, setOpenTaskId] = useState<string | null>(null);
 
   useEffect(() => setOpenTaskId(null), [task?.id]);
 
-  const canLogHours = canWrite && task?.writable && task.state === 'open' && Boolean(onLogHours);
+  const canLogHours = canWrite && task?.writable && task.state === 'open';
   const maxDailyHours = task ? Math.max(...task.loggedHoursByDate.map(entry => entry.hours), 1) : 1;
 
   return <>
@@ -48,27 +48,27 @@ export default function TaskHoursLoggedDashboardCard({
     >
       {!task && <p className="task-hours-breakdown__empty">Click a task to view its logged hours.</p>}
     </DashboardCard>
-    <Modal
-      isOpen={Boolean(task) && openTaskId === task?.id}
+    {task && <Modal
+      isOpen={openTaskId === task.id}
       onClose={() => setOpenTaskId(null)}
-      title={task?.title ?? 'Hours Logged'}
+      title={task.title}
       maxWidth="520px"
     >
-      {task && <dl className="task-hours-breakdown__details">
+      <dl className="task-hours-breakdown__details">
         <div><dt>Start</dt><dd>{formatShortDate(task.startDate)}</dd></div>
         <div><dt>End</dt><dd>{formatShortDate(task.dueDate)}</dd></div>
         <div><dt>Logged</dt><dd>{formatHours(task.hoursLogged)}</dd></div>
-      </dl>}
+      </dl>
       <section className="task-hours-breakdown__section" aria-labelledby="task-hours-breakdown-title">
         <h3 id="task-hours-breakdown-title" className="task-hours-breakdown__subtitle">Hours breakdown</h3>
-        {task?.loggedHoursByDate.length ? <dl className="task-hours-breakdown__list">
+        {task.loggedHoursByDate.length ? <dl className="task-hours-breakdown__list">
           {task.loggedHoursByDate.map(entry => <div key={entry.date}>
             <dt>{formatShortDate(entry.date)}</dt>
             <dd><progress max={maxDailyHours} value={entry.hours} aria-label={`${formatHours(entry.hours)} on ${formatShortDate(entry.date)}`} /><strong>{formatHours(entry.hours)}</strong></dd>
           </div>)}
         </dl> : <p className="task-hours-breakdown__empty">No hours recorded.</p>}
-        {task && <div className="task-hours-breakdown__total"><span>Total</span><strong>{formatHours(task.hoursLogged)}</strong></div>}
+        <div className="task-hours-breakdown__total"><span>Total</span><strong>{formatHours(task.hoursLogged)}</strong></div>
       </section>
-    </Modal>
+    </Modal>}
   </>;
 }

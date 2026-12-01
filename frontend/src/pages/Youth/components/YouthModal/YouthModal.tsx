@@ -65,8 +65,7 @@ function YouthForm({
     contacts,
     submitStatus,
     error,
-    handleClose,
-  } = useYouthModal({ youthData, onClose, onSuccess, inviteYouth, mode });
+  } = useYouthModal({ youthData, onSuccess, inviteYouth, mode });
 
   const contactOnly = mode === 'contact';
   const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
@@ -86,21 +85,21 @@ function YouthForm({
   const success = youthData ? 'Youth profile updated successfully!' : 'Youth profile created successfully!';
   /** Opens school management while preserving the current selection. @example manageSchool({ type: 'add' }) */
   const manageSchool = (action: SchoolAction) => {
-    onManageSchool?.(action, { schoolId: schoolId ?? '', onChange: setSchoolId });
+    onManageSchool?.(action, { schoolId, onChange: setSchoolId });
   };
 
   const footer = (
     <ModalFormFooter
       formId="youth-form"
       submitStatus={submitStatus}
-      onClose={handleClose}
+      onClose={onClose}
     />
   );
 
   return (
     <Modal
       isOpen={!suspended}
-      onClose={handleClose}
+      onClose={onClose}
       title={title}
       footer={footer}
       status={submitStatus}
@@ -147,7 +146,7 @@ function YouthForm({
             <FormField id="school" label="School" error={schoolsError || undefined}>
               <FloatingSelect
                 id="school"
-                value={schoolId ?? ''}
+                value={schoolId}
                 options={schools.map(({ id, name }) => ({ id, label: name }))}
                 onChange={setSchoolId}
                 placeholder={schoolsLoading ? 'Loading schools...' : 'Select a school'}
@@ -190,38 +189,36 @@ function YouthForm({
 
           <div className="section-content">
             {contacts.map((contact, index) => (
-              <div key={contact.id} className="contact-form-item">
-                <div className="form-row">
-                  <FormField id={`phoneNumber-${index}`} label="Phone Number *">
-                    <input
-                      id={`phoneNumber-${index}`}
-                      type="tel"
-                      {...register(`contacts.${index}.phoneNumber`)}
-                      placeholder="(416) 555-1234"
-                      disabled={isFormLocked}
-                    />
-                  </FormField>
-                  <FormField id={`type-${index}`} label="Relationship *">
-                    <Controller
-                      control={control}
-                      name={`contacts.${index}.type`}
-                      render={({ field }) => (
-                        <FloatingSelect
-                          id={`type-${index}`}
-                          ariaLabel={`Relationship ${index + 1}`}
-                          value={field.value}
-                          options={[
-                            { id: 'parent', label: 'Parent' },
-                            { id: 'guardian', label: 'Guardian' },
-                            { id: 'sibling', label: 'Sibling' },
-                          ]}
-                          onChange={field.onChange}
-                          disabled={isFormLocked}
-                        />
-                      )}
-                    />
-                  </FormField>
-                </div>
+              <div key={contact.id} className="form-row">
+                <FormField id={`phoneNumber-${index}`} label="Phone Number *">
+                  <input
+                    id={`phoneNumber-${index}`}
+                    type="tel"
+                    {...register(`contacts.${index}.phoneNumber`)}
+                    placeholder="(416) 555-1234"
+                    disabled={isFormLocked}
+                  />
+                </FormField>
+                <FormField id={`type-${index}`} label="Relationship *">
+                  <Controller
+                    control={control}
+                    name={`contacts.${index}.type`}
+                    render={({ field }) => (
+                      <FloatingSelect
+                        id={`type-${index}`}
+                        ariaLabel={`Relationship ${index + 1}`}
+                        value={field.value}
+                        options={[
+                          { id: 'parent', label: 'Parent' },
+                          { id: 'guardian', label: 'Guardian' },
+                          { id: 'sibling', label: 'Sibling' },
+                        ]}
+                        onChange={field.onChange}
+                        disabled={isFormLocked}
+                      />
+                    )}
+                  />
+                </FormField>
               </div>
             ))}
           </div>

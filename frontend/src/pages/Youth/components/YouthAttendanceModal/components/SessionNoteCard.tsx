@@ -17,8 +17,8 @@ export default function SessionNoteCard({
     note={note}
     date={note.createdAt}
     onView={onView}
-    onEdit={onEdit ? () => onEdit() : undefined}
-    onDelete={onUnlink ? () => onUnlink() : undefined}
+    onEdit={onEdit}
+    onDelete={onUnlink}
     deleteActionLabel="Unlink session note"
     deleteActionIcon={faLinkSlash}
   />;

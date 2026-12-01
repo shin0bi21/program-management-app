@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ConfirmAction } from '../types';
 import { useConfirmModal } from './useConfirmModal';
 
 function deferred() {
@@ -15,10 +14,7 @@ function deferred() {
 function ConfirmHarness({
   action,
   onClose,
-}: {
-  action: ConfirmAction;
-  onClose: () => void;
-}) {
+}: Parameters<typeof useConfirmModal>[0]) {
   const confirmation = useConfirmModal({ action, onClose });
 
   return <>

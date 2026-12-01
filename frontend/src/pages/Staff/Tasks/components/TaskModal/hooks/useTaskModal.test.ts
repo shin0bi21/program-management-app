@@ -1,13 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../../tests/factories/task';
 import useTaskModal from './useTaskModal';
 import { getDate } from '../../../../../../common/utils/date';
 
 describe('useTaskModal', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it.each([undefined, '2026-08-10'])('defaults missing dates from the supplied start date %s or today', startDate => {
     const date = startDate ?? getDate();
     const { result } = renderHook(() => useTaskModal({

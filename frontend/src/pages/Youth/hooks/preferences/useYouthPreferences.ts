@@ -1,6 +1,4 @@
 import { useMemo } from 'react';
-import type { ProgramReference, SchoolReference } from '../../../../common/features/referenceData/api/referenceData.api';
-import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
 import usePreferences from '../../../../common/features/Preferences/hooks/usePreferences';
 import useTableLayout from '../../../../common/features/Preferences/hooks/useTableLayout';
 import {
@@ -8,58 +6,59 @@ import {
   preferenceText,
   preferenceSorting,
 } from '../../../../common/features/Preferences/preferences';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
 import type { YouthFilters, YouthSortKey } from '../../types';
 
-interface UseYouthControlsOptions {
+import type { YouthReferences } from '../data/useYouthReferenceData';
+
+interface UseYouthPreferencesOptions extends YouthReferences {
   role: string | null;
-  programs: ProgramReference[];
-  programsLoading: boolean;
-  programsError?: string | null;
-  cycles: ProgramCycle[];
-  cyclesLoading: boolean;
-  cyclesError?: string | null;
-  schools: SchoolReference[];
-  schoolsLoading: boolean;
-  schoolsError?: string | null;
   tableKeys: readonly YouthSortKey[];
 }
 
 const DEFAULT_SORTING: ListSort<YouthSortKey> = { key: 'firstName', direction: 'asc' };
 
+
+export interface YouthPreferences {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: YouthFilters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<YouthFilters, 'search'>>;
+  table: ReturnType<typeof useTableLayout> & {
+    sorting: ListSort<YouthSortKey>;
+    setSorting: (sorting: ListSort<YouthSortKey>) => void;
+  };
+}
+
 /**
- * Restores youth controls and supplies applied filters with role-specific program defaults.
+ * Restores youth preferences and supplies applied filters with role-specific program defaults.
  * @param options - Role, available programs, cycles, and schools, dependency status, and table keys.
- * @example A staff user without saved controls starts with their available programs selected.
+ * @example A staff user without saved preferences starts with their available programs selected.
  */
-export function useYouthControls({
+export function useYouthPreferences({
   role,
-  programs,
-  programsLoading,
-  programsError,
-  cycles,
-  cyclesLoading,
-  cyclesError,
-  schools,
-  schoolsLoading,
-  schoolsError,
+  programData,
+  cycleData,
+  schoolData,
   tableKeys,
-}: UseYouthControlsOptions) {
+}: UseYouthPreferencesOptions): YouthPreferences {
   const layout = useTableLayout({ key: 'youth-profile-filters', tableKeys });
   const { preferences, applyPreferences, ready, error } = usePreferences({
     key: 'youth-profile-filters',
-    waiting: programsLoading || cyclesLoading || schoolsLoading || role === null,
+    waiting: programData.isLoading || cycleData.isLoading || schoolData.isLoading || role === null,
     fields: {
       search: preferenceText(),
       programIds: preferenceIds(
-        programsLoading || programsError ? undefined : programs.map(program => program.id),
-        role === 'staff' ? programs.map(program => program.id) : [],
+        programData.isLoading || programData.error ? undefined : (programData.data ?? []).map(program => program.id),
+        role === 'staff' ? (programData.data ?? []).map(program => program.id) : [],
       ),
       cycleIds: preferenceIds(
-        cyclesLoading || cyclesError ? undefined : cycles.map(cycle => cycle.id),
+        cycleData.isLoading || cycleData.error ? undefined : (cycleData.data ?? []).map(cycle => cycle.id),
       ),
       schoolIds: preferenceIds(
-        schoolsLoading || schoolsError ? undefined : schools.map(school => school.id),
+        schoolData.isLoading || schoolData.error ? undefined : (schoolData.data ?? []).map(school => school.id),
       ),
       sorting: preferenceSorting(tableKeys, DEFAULT_SORTING),
     },
@@ -69,19 +68,19 @@ export function useYouthControls({
     {
       id: 'programIds' as const,
       label: 'Program',
-      options: programs.map(({ id, title }) => ({ id, label: title })),
+      options: (programData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
     {
       id: 'cycleIds' as const,
       label: 'Cycle',
-      options: cycles.map(({ id, title }) => ({ id, label: title })),
+      options: (cycleData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
     {
       id: 'schoolIds' as const,
       label: 'School',
-      options: schools.map(({ id, name }) => ({ id, label: name })),
+      options: (schoolData.data ?? []).map(({ id, name }) => ({ id, label: name })),
     },
-  ], [programs, cycles, schools]);
+  ], [programData.data, cycleData.data, schoolData.data]);
 
   const appliedFilters: YouthFilters = {
     search: preferences.search,

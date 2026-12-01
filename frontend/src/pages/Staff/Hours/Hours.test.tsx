@@ -24,7 +24,7 @@ import type HoursCycleSummary from './components/HoursDashboard/HoursCycleSummar
 import { deleteHours, getHoursReferenceData } from './api/hours.api';
 import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
 
-// Observe the public controls while retaining the real container's rendering and readiness behavior.
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -103,7 +103,6 @@ describe('Hours', () => {
     Object.assign(children, {
       calendar: null, table: null, modal: null, payPeriod: null, cycleSummary: null,
     });
-    auth.role = 'staff';
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
       view: 'calendar',
@@ -141,7 +140,13 @@ describe('Hours', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
+    if (state === 'empty') {
+      expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
+    } else {
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
+      await waitFor(() => expect(screen.queryByText('Loading page preferences…')).not.toBeInTheDocument());
+      expect(screen.queryByText('No cycles available.')).not.toBeInTheDocument();
+    }
     expect(screen.queryByTestId('hours-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
   });
@@ -151,15 +156,15 @@ describe('Hours', () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
     renderHours();
     await screen.findByTestId('hours-calendar');
-    act(() => pageControls().setView!('table'));
+    act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
     const selectedEntry = makeHoursItem({ staffId: coworker.id });
     act(() => children.table!.selection.selectRow(selectedEntry));
     expect(children.table?.selection.selectedRowId).toBe(selectedEntry.id);
 
-    act(() => pageControls().search!.apply('missing'));
+    act(() => pagePreferences().search!.apply('missing'));
     await waitFor(() => expect(children.table?.filters.search).toBe('missing'));
-    act(() => pageControls().setView!('calendar'));
+    act(() => pagePreferences().setView!('calendar'));
 
     await screen.findByTestId('hours-calendar');
     expect(children.calendar?.selection.selectedStaff?.id).toBe(coworker.id);
@@ -170,14 +175,14 @@ describe('Hours', () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
 
-    act(() => pageControls().search!.apply('workshop'));
+    act(() => pagePreferences().search!.apply('workshop'));
 
     await waitFor(() => expect(children.calendar?.filters).toEqual(expect.objectContaining({
       search: 'workshop', cycleIds: ['cycle-1'],
     })));
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
 
-    act(() => pageControls().setView!('table'));
+    act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
 
     expect(children.table?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
@@ -185,7 +190,6 @@ describe('Hours', () => {
 
   // Selection and coordination.
   it('shares staff selection from calendar rows and table entries with both dashboards', async () => {
-    auth.role = 'admin';
     vi.mocked(getStaffReferences).mockResolvedValue([{ ...coworker, writable: true }, staffMember]);
     renderHours();
     await screen.findByTestId('hours-calendar');
@@ -194,7 +198,7 @@ describe('Hours', () => {
     act(() => children.calendar!.selection.selectStaff(coworker.id));
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
     expect(children.cycleSummary?.staff?.id).toBe(coworker.id);
-    act(() => pageControls().setView!('table'));
+    act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
 
     act(() => children.table!.selection.selectRow(entry));
@@ -214,13 +218,11 @@ describe('Hours', () => {
     expect(children.modal?.target).toEqual({ mode: 'add', context: { type: 'regular' } });
   });
 
-  it('wires the delete confirmation modal and shared calendar cache ref', async () => {
+  it('wires the delete confirmation modal', async () => {
     vi.mocked(deleteHours).mockResolvedValue({ message: 'Deleted' });
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;
-
-    expect(calendar.calendarCacheRef).toBeDefined();
 
     act(() => calendar.actions.delete(entry));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -230,7 +232,7 @@ describe('Hours', () => {
 });
 
 /**
- * Opens the Hours route with real page controls and the scenario's account.
+ * Opens the Hours route with real page preferences and the scenario's account.
  * @param authValue - Account permissions supplied to the route.
  * @example renderHours() // opens Hours as the default staff member
  */
@@ -240,12 +242,12 @@ function renderHours(authValue: AuthContextValue = auth) {
   );
 }
 
-/** Returns the latest page controls supplied to the real PageContainer.
+/** Returns the latest page preferences supplied to the real PageContainer.
  * Requires the route to have rendered its container.
- * @example pageControls().search?.appliedValue // current domain search text
+ * @example pagePreferences().search?.appliedValue // current domain search text
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }
 
 /**

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,7 +14,7 @@ const tableMessage = vi.hoisted(() => ({ current: undefined as string | undefine
 
 vi.mock('./hooks/useTaskTableData', () => ({ default: useTaskTableData }));
 vi.mock('../../../../../common/components/Table/Table', () => ({
-  default: ({ emptyMessage }: { emptyMessage?: string }) => {
+  default: ({ emptyMessage }: ComponentProps<typeof import('../../../../../common/components/Table/Table').default>) => {
     tableMessage.current = emptyMessage;
     return null;
   },
@@ -24,7 +25,7 @@ const baseProps = {
   today: '2026-08-11',
   columns: [],
   filters: { cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [], search: '' },
-  controls: {
+  preferences: {
     hiddenColumns: [],
     sorting: { key: 'dueDate' as const, direction: 'asc' as const },
     setSorting: vi.fn(),

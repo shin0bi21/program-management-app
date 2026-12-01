@@ -17,11 +17,10 @@ import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
 import type SessionAttendanceDashboardCard from './components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard';
 import type SessionNotesDashboardCard from './components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDashboardCard';
-import type SessionAttachmentsDashboardCard from './components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard';
 import type SessionModal from './components/SessionModal/SessionModal';
 import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
-// Observe the public controls while retaining the real container's rendering and readiness behavior.
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -32,7 +31,6 @@ const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof SessionTable> | null,
   attendance: null as ComponentProps<typeof SessionAttendanceDashboardCard> | null,
   notes: null as ComponentProps<typeof SessionNotesDashboardCard> | null,
-  attachments: null as ComponentProps<typeof SessionAttachmentsDashboardCard> | null,
   editor: null as ComponentProps<typeof SessionModal> | null,
   attendanceModal: null as ComponentProps<typeof SessionAttendanceModal> | null,
 }));
@@ -63,10 +61,7 @@ vi.mock('./components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDas
   },
 }));
 vi.mock('./components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard', () => ({
-  default: (props: ComponentProps<typeof SessionAttachmentsDashboardCard>) => {
-    children.attachments = props;
-    return null;
-  },
+  default: () => null,
 }));
 vi.mock('./components/SessionModal/SessionModal', () => ({
   default: (props: ComponentProps<typeof SessionModal>) => {
@@ -81,8 +76,8 @@ vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
   },
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
-vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), deleteSession: vi.fn(), setSession: vi.fn() }));
-const auth = vi.hoisted(() => ({ role: 'admin', permissions: [] as string[] }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
+const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
   value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
@@ -106,9 +101,8 @@ describe('Sessions', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, attendance: null, notes: null, attachments: null, editor: null, attendanceModal: null,
+      calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
     });
-    auth.role = 'admin';
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     preferences.value = {
       view: 'table',
@@ -154,7 +148,7 @@ describe('Sessions', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
@@ -168,7 +162,7 @@ describe('Sessions', () => {
     await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
 
     expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
-    expect(await screen.findByText('Cycles unavailable.')).toBeInTheDocument();
+    expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
@@ -178,9 +172,9 @@ describe('Sessions', () => {
     renderPage();
     await screen.findByTestId('sessions-table');
 
-    act(() => pageControls().filters!.apply({ cycleIds: ['cycle-1', 'cycle-2'] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-1', 'cycle-2'] }));
     await waitFor(() => expect(children.table?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']));
-    act(() => pageControls().setView!('calendar'));
+    act(() => pagePreferences().setView!('calendar'));
 
     await screen.findByTestId('sessions-calendar');
     expect(children.calendar?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']);
@@ -193,13 +187,13 @@ describe('Sessions', () => {
     await screen.findByTestId('sessions-calendar');
     act(() => children.calendar!.selection.selectSession(session));
 
-    act(() => pageControls().filters!.apply({ cycleIds: ['cycle-2'] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-2'] }));
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
     expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
     expect(children.attendance?.session).toBe(session);
 
-    act(() => pageControls().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
 
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
@@ -239,22 +233,16 @@ describe('Sessions', () => {
   });
 });
 
-/** Opens Sessions at the scenario URL with real controls and isolated queries.
+/** Opens Sessions at the scenario URL with real preferences and isolated queries.
  * @param path - Route including any linked session identity.
  * @example renderPage('/programming/sessions?session=session-1')
  */
 function renderPage(path = '/programming/sessions') {
-  return renderWithQueryClient(page(path));
-}
-
-/** Supplies the same router context for initial rendering and permission rerenders.
- * @param path - Initial route including any selection query string.
- * @example page() // Sessions with a visible URL probe
- */
-function page(path = '/programming/sessions') {
-  return <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-    <Sessions /><LocationProbe />
-  </MemoryRouter>;
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Sessions /><LocationProbe />
+    </MemoryRouter>,
+  );
 }
 
 /** Displays the current route so selection-link changes are observable.
@@ -266,10 +254,10 @@ function LocationProbe() {
   return <span data-testid="location">{location.pathname}{location.search}</span>;
 }
 
-/** Returns the latest page controls supplied to the real PageContainer.
+/** Returns the latest page preferences supplied to the real PageContainer.
  * Requires the route to have rendered its container.
- * @example pageControls().search?.appliedValue // current domain search text
+ * @example pagePreferences().search?.appliedValue // current domain search text
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }

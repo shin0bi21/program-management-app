@@ -8,13 +8,13 @@ type UserTableData = ReturnType<typeof useInfiniteListQuery<User>>;
 /**
  * Loads account rows for the selected filters and server-compatible order.
  * @param queryKey - List-only cache scope for the account table.
- * @param filters - Applied filters; null waits for initialization.
+ * @param filters - Applied account filters.
  * @param sorting - Selected account column and direction.
  * @example useUserTableData(['accounts', 'table'], filters, sorting) // paginated account rows
  */
 export default function useUserTableData(
   queryKey: readonly unknown[],
-  filters: UserFilters | null,
+  filters: UserFilters,
   sorting: ListSort<UserSortKey>,
 ): UserTableData {
   return useInfiniteListQuery<User>({
@@ -23,13 +23,9 @@ export default function useUserTableData(
       getValue: account => getUserSortValue(account, sorting.key),
     },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => {
-      if (filters === null) throw new Error('User table filters are not initialized');
-
-      return getAccounts(filters, { ...sorting, cursor: pageParam ?? undefined }, { signal });
-    },
+    queryFn: ({ signal, pageParam }) =>
+      getAccounts(filters, { ...sorting, cursor: pageParam ?? undefined }, { signal }),
     errorMessage: 'Failed to fetch accounts',
-    enabled: filters !== null,
   });
 }
 
@@ -39,7 +35,7 @@ export default function useUserTableData(
  * @param key - Active table sort column.
  * @example getUserSortValue(account, 'email') // lowercase account email
  */
-export function getUserSortValue(account: User, key: UserSortKey): string {
+function getUserSortValue(account: User, key: UserSortKey): string {
   return {
     name: `${account.firstName} ${account.lastName}`.toLowerCase(),
     email: account.email.toLowerCase(),

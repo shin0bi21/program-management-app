@@ -1,7 +1,6 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import SessionModal, { type SessionModalProps } from './SessionModal';
@@ -15,13 +14,9 @@ const sessionTypes: SessionModalProps['sessionTypes'] = [
 ];
 
 describe('SessionModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('disables Save without a selected program when adding a session', async () => {
     const user = userEvent.setup();
-    renderWithQueryClient(
+    render(
       <SessionModal
         target={{ mode: 'add', context: {} }}
         programs={[]}
@@ -40,7 +35,7 @@ describe('SessionModal', () => {
   it('submits edits with the saved date and minute-based clock times', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    renderWithQueryClient(
+    render(
       <SessionModal
         target={{ mode: 'edit', session }}
         programs={[]}
@@ -50,7 +45,7 @@ describe('SessionModal', () => {
       />,
     );
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Type' })).toHaveTextContent('Regular'));
+    expect(screen.getByRole('button', { name: 'Type' })).toHaveTextContent('Regular');
     await user.click(screen.getByRole('button', { name: 'Type' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'Guest Speaker' }));
     await user.clear(screen.getByRole('textbox', { name: 'Title' }));

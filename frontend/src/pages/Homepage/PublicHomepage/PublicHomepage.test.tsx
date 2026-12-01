@@ -7,19 +7,11 @@ const homepageState = vi.hoisted(() => ({
   imagesLoading: false,
   imagesError: null as string | null,
   programsLoading: false,
-  programsError: null as string | null,
 }));
 const mockUseSectionRouting = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../auth/authContext', () => ({
-  useAuth: () => ({
-    isAuthenticated: false,
-    loading: false,
-    permissions: [],
-    role: null,
-    login: vi.fn(),
-    logout: vi.fn(),
-  }),
+  useAuth: () => ({ isAuthenticated: false }),
 }));
 
 vi.mock('./hooks/useHomepageImages', () => ({
@@ -45,7 +37,7 @@ vi.mock('./hooks/useHomepagePrograms', () => ({
   useHomepagePrograms: () => ({
     programs: [],
     loading: homepageState.programsLoading,
-    error: homepageState.programsError,
+    error: null,
     refresh: vi.fn(),
   }),
 }));
@@ -59,7 +51,6 @@ describe('PublicHomepage', () => {
     homepageState.imagesLoading = false;
     homepageState.imagesError = null;
     homepageState.programsLoading = false;
-    homepageState.programsError = null;
     mockUseSectionRouting.mockClear();
   });
 

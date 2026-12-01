@@ -10,12 +10,12 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 | A temporary choice shared by page children | Route page or focused page hook | selected row, open modal target |
 | An unfinished form value | Modal or form workflow | fields, validation, submission state |
 | A live value that should not trigger rendering | Ref inside the behavior that uses it | drag session, pending request identifier |
-| Persisted controls | [Preferences](03-preferences.md) | saved search, filters, sorting, table layout |
+| Saved preferences | [Preferences](03-preferences.md) | saved search, filters, sorting, table layout |
 
 ## Separate Page Controls from View Data
 
-1. Obtain one typed `appliedFilters` object from the page preference/control hook using the [page controls contract](03-preferences.md#expose-page-controls). It includes applied page search and normalized filter fields; the route does not reconstruct it.
-2. Supply it directly to every table and calendar after controls are ready. Keep the draft search input separate from submitted, saved search.
+1. Obtain one typed `appliedFilters` object from the page preference hook using the [page preferences contract](03-preferences.md#expose-page-preferences). It includes applied page search and normalized filter fields.
+2. Supply it directly to every table and calendar after preferences are ready. Keep the draft search input separate from submitted, saved search.
 3. Let each view add pagination or visible range and consume page-owned sorting for its request.
 4. Keep page-wide reference data with the page and collection queries with the consuming view.
 
@@ -85,8 +85,8 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 - **Query keys (`<Page>.tsx`):**
   - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboard cards so reads and invalidations share one source of truth.
 - **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
-  - Call once in the route; pass directly to preferences.
-  - Reuse `ReferenceDataQuery<T>` per lookup.
+  - Destructure the route's reference queries directly from the hook and pass them to preferences. Use names such as `staffData`, `programData`, and `cycleData` in the hook's return contract.
+  - Reuse `ReferenceDataQuery<T>` per lookup. Retain refetch where the route offers retry.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
   - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
@@ -95,12 +95,17 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
   - Return `<Domain>Preferences` and `<Domain>Selection`.
-  - Pass `controls={preferences.table}` and `selection={selection}` directly to views; narrow with `Pick` instead of re-declaring flat props.
-  - Gate cycle-bounded views with `hasCycleBounds` so requests never fall back to an unbounded query.
+  - Pass `preferences={preferences.table}` and `selection={selection}` directly to views and narrow with `Pick`.
+  - Gate cycle-bounded views on a successful lookup and a valid date range. Report failed lookups in page messages and show the empty state when there is no range.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
   - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
 - **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
+
+Compose collection routes in render order after hook setup. Define page messages,
+dashboard cards, the body, then actions and dialogs. Keep the final return for
+`PageContainer` and its sibling dialogs. Pass the table and calendar separately
+when both exist. Use the route's existing layout for public and authentication pages.
 
 ```text
 <Page>/

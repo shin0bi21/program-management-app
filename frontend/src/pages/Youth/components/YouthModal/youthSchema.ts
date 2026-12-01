@@ -13,14 +13,14 @@ export const youthSchema = z.object({
   lastName: z.string().trim().min(1, 'Last name is required').max(120, 'Last name is too long'),
   email: z.union([z.literal(''), z.string().email('Invalid email address')]),
   dateOfBirth: z.union([z.literal(''), outreachFormSchema.shape.dateOfBirth]),
-  schoolId: z.string().optional(),
+  schoolId: z.string(),
   addresses: z.array(z.object({
     id: z.string().optional(),
     address: z.string().trim(),
   }).refine(address => !address.id || address.address.length > 0, {
     message: 'Street address is required',
     path: ['address'],
-  })).optional(),
+  })),
   contacts,
 });
 
@@ -31,6 +31,10 @@ export const youthContactSchema = z.object({
   lastName: z.string(),
   email: z.string(),
   dateOfBirth: z.string(),
-  schoolId: z.string().optional(),
+  schoolId: z.string(),
+  addresses: z.array(z.object({
+    id: z.string().optional(),
+    address: z.string(),
+  })),
   contacts,
 });

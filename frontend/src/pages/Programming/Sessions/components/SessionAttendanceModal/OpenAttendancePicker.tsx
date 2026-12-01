@@ -30,16 +30,11 @@ export default function OpenAttendancePicker({
   if (unavailable) return null;
   if (youth.length === 0) return <p className="page-empty">No youth profiles available.</p>;
 
-  const options = youth.map(profile => ({
-    id: profile.id,
-    name: `${profile.firstName} ${profile.lastName}`,
-  }));
-
   return (
     <Checklist
       variant="form"
       ariaLabel="Youth attendance"
-      options={options.map(({ id, name }) => ({ id, label: name }))}
+      options={youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
       value={selectedYouthIds}
       onToggle={onToggle}
       disabled={disabled}

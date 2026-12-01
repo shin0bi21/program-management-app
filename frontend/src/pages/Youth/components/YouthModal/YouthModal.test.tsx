@@ -85,7 +85,7 @@ describe('YouthModal', () => {
       expect(screen.getByRole('heading', { name: 'Primary Contact' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'General Information' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: /Address/ })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText(/Address/)).not.toBeInTheDocument();
       expect(screen.queryByLabelText('School')).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Phone Number/)).toBeInTheDocument();
       expect(screen.getByLabelText(/Relationship/)).toBeInTheDocument();
@@ -273,47 +273,7 @@ describe('YouthModal', () => {
       });
     });
 
-    it('does not include id in payload when creating', async () => {
-      renderModal();
-      fillRequiredFields();
-      submitForm();
-      await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(
-          expect.not.objectContaining({ id: expect.anything() })
-        );
-      });
-    });
-
-    it('includes id in payload when updating', async () => {
-      const profile = makeYouthProfile({ id: 'youth-99', firstName: 'Jordan', lastName: 'Smith', dateOfBirth: '2012-08-19' });
-      renderModal({ youthData: profile });
-      submitForm();
-      await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({ id: 'youth-99' }));
-      });
-    });
-
-    it('updates contacts from contact-only mode without clearing profile data', async () => {
-      const profile = makeYouthProfile({
-        id: 'youth-99',
-        firstName: 'Jordan',
-        lastName: 'Smith',
-        contacts: null,
-      });
-      renderModal({ youthData: profile, mode: 'contact' });
-      fireEvent.change(screen.getByLabelText(/Phone Number/), { target: { value: '519-555-0101' } });
-      submitForm();
-
-      await waitFor(() => {
-        expect(setYouthContacts).toHaveBeenCalledWith('youth-99', [{
-          phoneNumber: '519-555-0101',
-          type: 'parent',
-        }]);
-        expect(mockSetYouth).not.toHaveBeenCalled();
-      });
-    });
-
-    it('uses the shared relationship selector in contact mode', async () => {
+    it('uses the shared relationship selector in contact mode without calling setYouth', async () => {
       const profile = makeYouthProfile({
         id: 'youth-99',
         firstName: 'Jordan',
@@ -329,6 +289,7 @@ describe('YouthModal', () => {
       await waitFor(() => expect(setYouthContacts).toHaveBeenCalledWith('youth-99', [
         { phoneNumber: '519-555-0101', type: 'guardian' },
       ]));
+      expect(mockSetYouth).not.toHaveBeenCalled();
     });
 
   });

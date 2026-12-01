@@ -29,10 +29,7 @@ const account: User = {
 function AccountFormHarness({
   account: target,
   onSuccess,
-}: {
-  account?: User;
-  onSuccess: (saved: User) => void;
-}) {
+}: Parameters<typeof useAccountModal>[0]) {
   const modal = useAccountModal({ account: target, onSuccess });
 
   return (

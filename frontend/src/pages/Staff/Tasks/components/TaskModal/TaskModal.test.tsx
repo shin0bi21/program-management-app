@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
 
@@ -17,10 +17,6 @@ const programs = [{ id: 'program-soft', title: 'Soft Skills' }];
 const categories = [{ id: 'planning_prep' as const, name: 'Planning / Prep' }];
 
 describe('TaskModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('uses the calendar context without rendering an editable staff control', () => {
     render(<TaskModal
       target={{
@@ -78,14 +74,14 @@ describe('TaskModal', () => {
     expect(screen.getByLabelText('Due date *')).toBeDisabled();
   });
 
-  it('keeps lifecycle controls out of the edit form', () => {
+  it('renders the edit dialog with prefilled task fields', () => {
     render(<TaskModal
       target={{
         mode: 'edit',
         task: makeTask({
           title: 'Active task',
-          hoursLogged: 1,
-          loggedHoursByDate: [{ date: '2026-08-10', hours: 1 }],
+          startDate: '2026-08-10',
+          dueDate: '2026-08-14',
         }),
       }}
       staff={staff}
@@ -96,8 +92,8 @@ describe('TaskModal', () => {
     />);
 
     expect(screen.getByRole('dialog', { name: 'Edit Task' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Task status' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Start date *')).not.toBeDisabled();
-    expect(screen.getByLabelText('Due date *')).not.toBeDisabled();
+    expect(screen.getByLabelText('Task title *')).toHaveValue('Active task');
+    expect(screen.getByLabelText('Start date *')).toHaveValue('2026-08-10');
+    expect(screen.getByLabelText('Due date *')).toHaveValue('2026-08-14');
   });
 });

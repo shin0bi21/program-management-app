@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HoursCalendar from './HoursCalendar';
-import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type {
@@ -82,7 +81,7 @@ function renderCalendar({
   staffIds = [],
   search = '',
   filters = {},
-  dateRange,
+  dateRange = { start: '2026-08-01', end: '2026-08-31' },
   canWrite = true,
   onAdd = vi.fn(),
   onEdit = vi.fn(),
@@ -105,7 +104,7 @@ function renderCalendar({
 } = {}) {
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
   const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
-  const result = renderWithQueryClient(
+  const result = render(
       <HoursCalendar
         staff={staff}
         filters={{ staffIds, categories: [], programIds: [], types: [], cycleIds: ['cycle-1'], search, ...filters }}
@@ -251,8 +250,7 @@ describe('HoursCalendar', () => {
 
     expect(props.onItemMove).toBeUndefined();
     expect(props.getCellActions).toBeUndefined();
-    const entry = buildItem();
-    const data = entry;
+    const data = buildItem();
     const range = { start: periods[1].key, end: periods[1].key };
     expect(props.getItemCapabilities?.({ row: staffMember, data, range })).toEqual({ draggable: false });
     const item = props.buildItem({
@@ -270,8 +268,8 @@ describe('HoursCalendar', () => {
 
   it('forwards calendar load failures and retry to TimelineCalendar with the Hours title', async () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
-    vi.mocked(getHoursCalendarData).mockRejectedValueOnce(new Error('offline'));
     renderCalendar();
+    vi.mocked(getHoursCalendarData).mockRejectedValueOnce(new Error('offline'));
 
     act(() => calendarState.props?.onInitialPeriods?.(periods));
     await waitFor(() => expect(calendarState.props?.error).toBe('offline'));

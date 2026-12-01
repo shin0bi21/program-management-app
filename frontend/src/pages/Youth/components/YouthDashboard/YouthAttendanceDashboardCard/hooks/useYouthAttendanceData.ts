@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { getErrorMessage } from '../../../../../../http/errors';
-import { getAttendance, type AttendanceFilters } from '../../../../../../common/features/Attendance/api/attendance.api';
+import { getAttendance } from '../../../../../../common/features/Attendance/api/attendance.api';
 
 /**
  * Loads grouped attendance for the selected youth.
@@ -8,16 +8,16 @@ import { getAttendance, type AttendanceFilters } from '../../../../../../common/
  * @returns Complete cycle attendance, request state, and the dashboard's retry action.
  * @example useYouthAttendanceData(selectedProfileId) // one read shared with the attendance editor
  */
-export default function useYouthAttendanceData(youthId: string | null, filters: AttendanceFilters = {}) {
+export default function useYouthAttendanceData(youthId: string | null) {
   const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ['youth', 'attendance', youthId, filters],
-    queryFn: ({ signal }) => getAttendance({ ...filters, youthIds: [youthId!] }, { signal }),
+    queryKey: ['youth', 'attendance', youthId],
+    queryFn: ({ signal }) => getAttendance({ youthIds: [youthId!] }, { signal }),
     enabled: Boolean(youthId),
   });
 
   return {
     attendance: data ?? null,
-    loading: Boolean(youthId) && isLoading,
+    loading: isLoading,
     error: error ? getErrorMessage(error, 'Could not load attendance.') : null,
     retry: refetch,
   };

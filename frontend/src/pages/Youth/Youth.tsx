@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
@@ -16,15 +16,15 @@ import YouthTable from './components/YouthTable/YouthTable';
 import useYouthTable from './components/YouthTable/hooks/useYouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
-import { useYouthControls } from './hooks/controls/useYouthControls';
-import useYouthData from './hooks/data/useYouthData';
-import './Youth.css';
+import { useYouthPreferences } from './hooks/preferences/useYouthPreferences';
+import useYouthReferenceData from './hooks/data/useYouthReferenceData';
+import { getErrorMessage } from '../../http/errors';
 
 /**
- * Coordinates saved Youth selection, collection controls, and profile workflows.
+ * Coordinates saved Youth selection, collection preferences, and profile workflows.
  * @example <Youth /> // selected profiles remain available when table filters change
  */
-export default function Youth() {
+export default function Youth(): ReactElement {
   // Page-local errors.
   const [viewError, setViewError] = useState<PageMessageValue>(null);
 
@@ -32,33 +32,16 @@ export default function Youth() {
   const { permissions, role } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
   const canReadAttendance = permissions.includes('read:attendance') && permissions.includes('read:sessions');
-  const canManageAttendance = canReadAttendance
-    && permissions.includes('write:attendance')
-    && permissions.includes('read:sessions');
+  const canManageAttendance = canReadAttendance && permissions.includes('write:attendance');
   const canViewAttendanceReport = permissions.includes('read:programs')
     && permissions.includes('read:attendance')
     && permissions.includes('read:sessions');
 
-  // Page data and preferences.
-  const {
-    programs, programsLoading, programsError,
-    cycles, cyclesLoading, cyclesError,
-    schools, schoolsLoading, schoolsError,
-  } = useYouthData(role === 'staff');
-  const controls = useYouthControls({
-    role,
-    programs,
-    programsLoading,
-    programsError,
-    cycles,
-    cyclesLoading,
-    cyclesError,
-    schools,
-    schoolsLoading,
-    schoolsError,
-    tableKeys: YOUTH_TABLE_KEYS,
+  // Reference data and preferences.
+  const { programData, cycleData, schoolData } = useYouthReferenceData(role === 'staff');
+  const preferences = useYouthPreferences({
+    role, programData, cycleData, schoolData, tableKeys: YOUTH_TABLE_KEYS,
   });
-  const { table, error: preferencesError } = controls;
 
   // Selection and selection-dependent workflow synchronization.
   const { selectedProfile, selectedProfileId, selectProfile, updateSelectedProfile } = useYouthSelection();
@@ -95,98 +78,121 @@ export default function Youth() {
     onAddNote: addProfileNote,
   });
 
-  // Render.
-  return (
+  // Page messages.
+  const pageMessages: PageMessageValue[] = [
+    preferences.error,
+    programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
+    cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : null,
+    schoolData.error ? getErrorMessage(schoolData.error, 'Could not load schools') : null,
+    viewError,
+  ];
+
+  // Dashboard.
+  const dashboard = (
     <>
-      <PageContainer
-        title="Profiles"
-        actions={canWrite ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined}
-        ariaLabel="Youth profiles"
-        controls={controls}
-        loadingLabel="Loading saved youth preferences…"
-        search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
-        columns={youthColumns}
-        messages={[
-          preferencesError,
-          programsError,
-          cyclesError,
-          schoolsError,
-          viewError,
-        ]}
-        dashboard={<>
-          <ContactDashboardCard
-            contact={selectedProfile?.contacts?.[0] ? {
-              phoneNumber: selectedProfile.contacts[0].phoneNumber,
-              relationship: selectedProfile.contacts[0].type,
-            } : null}
-            selected={selectedProfile !== null}
-            action={canWrite ? <Button
-              size="sm"
-              variant="secondary"
-              disabled={!selectedProfile}
-              aria-label="Manage primary contact"
-              onClick={() => { if (selectedProfile) setContactTarget(selectedProfile); }}
-            >Manage</Button> : undefined}
-          />
-          {canReadAttendance && <YouthAttendanceDashboardCard
-            youthId={selectedProfileId}
-            canManage={canManageAttendance}
-            youth={selectedProfile}
-            onSaved={reconcileAttendance}
-            canViewReport={canViewAttendanceReport}
-          />}
-          <YouthNotesDashboardCard
-            youthId={selectedProfileId}
-            canManageProfileNotes={canWrite}
-            onSelectProfileNote={profileNotes.openDetails}
-            onAddProfileNote={() => profileNotes.openEditor('new')}
-            onEditProfileNote={profileNotes.openEditor}
-            onDeleteProfileNote={profileNotes.requestDelete}
-          />
-        </>}
-        table={<YouthTable
-          columns={youthColumns}
-          filters={controls.appliedFilters}
-          hiddenColumnKeys={table.hiddenColumns}
-          selectedProfileId={selectedProfileId}
-          onRowSelect={selectProfile}
-          sorting={table.sorting}
-          onSortingChange={table.setSorting}
-          columnWidths={table.columnWidths}
-          onColumnWidthsChange={table.setColumnWidths}
-          onMessageChange={setViewError}
-        />}
+      <ContactDashboardCard
+        contact={selectedProfile?.contacts?.[0] ? {
+          phoneNumber: selectedProfile.contacts[0].phoneNumber,
+          relationship: selectedProfile.contacts[0].type,
+        } : null}
+        selected={selectedProfile !== null}
+        action={canWrite ? <Button
+          size="sm"
+          variant="secondary"
+          disabled={!selectedProfile}
+          aria-label="Manage primary contact"
+          onClick={() => { if (selectedProfile) setContactTarget(selectedProfile); }}
+        >Manage</Button> : undefined}
       />
-
-      <YouthModal
-        isOpen={isYouthModalOpen}
-        suspended={schoolModal.action !== null}
-        onManageSchool={schoolModal.open}
-        youthData={modalYouthData}
-        onClose={closeYouthModal}
-        onSuccess={modalTarget === 'new' ? reconcileCreatedYouth : reconcileSavedYouth}
-      />
-      <SchoolModal workflow={schoolModal} />
-      <YouthModal
-        isOpen={isContactModalOpen}
-        youthData={contactTarget ?? undefined}
-        mode="contact"
-        onClose={closeContactModal}
-        onSuccess={reconcileSavedYouth}
-      />
-
-      <ProfileNoteDialogs
-        editorTarget={profileNotes.editorTarget}
-        selectedNote={profileNotes.selectedNote}
-        canManage={canWrite}
-        confirmAction={profileNotes.confirmAction}
-        onCloseEditor={profileNotes.closeEditor}
-        onSaved={profileNotes.handleSaved}
-        onCloseDetails={profileNotes.closeDetails}
-        onEdit={profileNotes.openEditor}
-        onRequestDelete={profileNotes.requestDelete}
-        onCloseConfirmation={profileNotes.closeConfirmation}
+      {canReadAttendance && <YouthAttendanceDashboardCard
+        youthId={selectedProfileId}
+        canManage={canManageAttendance}
+        youth={selectedProfile}
+        onSaved={reconcileAttendance}
+        canViewReport={canViewAttendanceReport}
+      />}
+      <YouthNotesDashboardCard
+        youthId={selectedProfileId}
+        canManageProfileNotes={canWrite}
+        onSelectProfileNote={profileNotes.openDetails}
+        onAddProfileNote={() => profileNotes.openEditor('new')}
+        onEditProfileNote={profileNotes.openEditor}
+        onDeleteProfileNote={profileNotes.requestDelete}
       />
     </>
   );
+
+  // Page body.
+  const body = (
+    <YouthTable
+      columns={youthColumns}
+      filters={preferences.appliedFilters}
+      preferences={preferences.table}
+      selectedProfileId={selectedProfileId}
+      onRowSelect={selectProfile}
+      onMessageChange={setViewError}
+    />
+  );
+
+  // Actions and dialogs.
+  const youthModal = (
+    <YouthModal
+      isOpen={isYouthModalOpen}
+      suspended={schoolModal.action !== null}
+      onManageSchool={schoolModal.open}
+      youthData={modalYouthData}
+      onClose={closeYouthModal}
+      onSuccess={modalTarget === 'new' ? reconcileCreatedYouth : reconcileSavedYouth}
+    />
+  );
+
+  const schoolDialog = (
+    <SchoolModal workflow={schoolModal} />
+  );
+
+  const contactModal = (
+    <YouthModal
+      isOpen={isContactModalOpen}
+      youthData={contactTarget ?? undefined}
+      mode="contact"
+      onClose={closeContactModal}
+      onSuccess={reconcileSavedYouth}
+    />
+  );
+
+  const noteDialogs = (
+    <ProfileNoteDialogs
+      editorTarget={profileNotes.editorTarget}
+      selectedNote={profileNotes.selectedNote}
+      canManage={canWrite}
+      confirmAction={profileNotes.confirmAction}
+      onCloseEditor={profileNotes.closeEditor}
+      onSaved={profileNotes.handleSaved}
+      onCloseDetails={profileNotes.closeDetails}
+      onEdit={profileNotes.openEditor}
+      onRequestDelete={profileNotes.requestDelete}
+      onCloseConfirmation={profileNotes.closeConfirmation}
+    />
+  );
+
+  const addYouthAction = canWrite ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined;
+
+  return <>
+    <PageContainer
+      title="Profiles"
+      ariaLabel="Youth profiles"
+      loadingLabel="Loading saved youth preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
+      dashboard={dashboard}
+      columns={youthColumns}
+      table={body}
+      actions={addYouthAction}
+    />
+    {youthModal}
+    {schoolDialog}
+    {contactModal}
+    {noteDialogs}
+  </>;
 }

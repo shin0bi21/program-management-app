@@ -10,28 +10,28 @@ import type { CycleReference, ProgramReference, StaffReference } from '../../../
 import { getHoursReferenceData, type HoursReferenceData } from '../../api/hours.api';
 
 export interface HoursReferences {
-  staff: ReferenceDataQuery<StaffReference[]>;
-  programs: ReferenceDataQuery<ProgramReference[]>;
-  cycles: ReferenceDataQuery<CycleReference[]>;
-  hoursOptions: ReferenceDataQuery<HoursReferenceData>;
+  hoursData: ReferenceDataQuery<HoursReferenceData>;
+  staffData: ReferenceDataQuery<StaffReference[]>;
+  programData: ReferenceDataQuery<ProgramReference[]>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
- * Supplies shared staff, program, cycle, and hour choices.
- * @example const { staff, cycles } = useHoursReferenceData()
+ * Supplies shared staff, program, cycle, and Hours reference queries.
+ * @example const { staffData, cycleData } = useHoursReferenceData()
  */
 export default function useHoursReferenceData(): HoursReferences {
-  const hoursOptions = useQuery({
+  const hoursData = useQuery({
     queryKey: ['hours-reference-data'],
     queryFn: ({ signal }) => getHoursReferenceData({ signal }),
   });
-  const cycles = useCycleReferences();
-  const programs = useProgramReferences();
-  const staff = useStaffReferences('hours');
+  const cycleData = useCycleReferences();
+  const programData = useProgramReferences();
+  const staffData = useStaffReferences('hours');
   return {
-    staff,
-    programs,
-    cycles,
-    hoursOptions,
+    hoursData,
+    staffData,
+    programData,
+    cycleData,
   };
 }

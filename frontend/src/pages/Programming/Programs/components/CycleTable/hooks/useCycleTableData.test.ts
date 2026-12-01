@@ -13,17 +13,12 @@ beforeEach(() => {
   vi.mocked(getCycleList).mockResolvedValue({ rows: [], nextCursor: null });
 });
 
-it('keys and gates the cycle list and forwards the domain request', async () => {
-  const { rerender } = renderHook(({ enabled }) => useCycleTableData(enabled), {
-    initialProps: { enabled: false },
-  });
+it('keys the cycle list and forwards the domain request', async () => {
+  renderHook(() => useCycleTableData());
   const options = vi.mocked(useInfiniteListQuery).mock.calls[0][0];
   const signal = new AbortController().signal;
 
-  expect(options.enabled).toBe(false);
   expect(options.queryKey).toEqual([...CYCLE_TABLE_QUERY_KEY, { key: 'startsOn', direction: 'desc' }]);
-  rerender({ enabled: true });
-  expect(vi.mocked(useInfiniteListQuery).mock.lastCall![0].enabled).toBe(true);
 
   await options.queryFn({ signal, pageParam: 'next-page' } as Parameters<typeof options.queryFn>[0]);
 

@@ -12,7 +12,6 @@ const values = {
   youthLastName: ' Outreach ',
   dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
   school: ' Test School ',
-  programId: 'program-1',
   contactPhoneNumber: ' 416-555-0142 ',
   contactRelationship: 'guardian' as const,
   discoverySource: 'online' as const,

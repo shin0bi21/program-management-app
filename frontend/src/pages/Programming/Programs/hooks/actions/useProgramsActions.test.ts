@@ -29,14 +29,14 @@ describe('useProgramsActions', () => {
       defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
     };
     const tableKey = ['programs', 'table'];
-    const derivedKeys = [['programs', 'options'], ['programs', 'cycle-assignments'], referenceDataKeys.programs(false), referenceDataKeys.programs(true), referenceDataKeys.sessionScheduling];
+    const derivedKeys = [['programs', 'cycle-assignments'], referenceDataKeys.programs(false), referenceDataKeys.programs(true), referenceDataKeys.sessionScheduling];
     derivedKeys.forEach(key => client.setQueryData(key, []));
     const onProgramSynced = vi.fn();
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
     const saved = { ...program, title: 'Zulu' };
-    act(() => result.current.syncProgram({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'update'));
+    act(() => result.current.syncProgram({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] }, 'update'));
 
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
     derivedKeys.forEach(key => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
@@ -57,7 +57,7 @@ describe('useProgramsActions', () => {
       defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
     };
 
-    act(() => result.current.syncProgram({ program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'create'));
+    act(() => result.current.syncProgram({ program, updatedProgramCycles: [], removedProgramCycles: [] }, 'create'));
 
     expect(client.getQueryData(tableKey)).toBe(rows);
     expect(client.getQueryState(tableKey)?.isInvalidated).toBe(true);
@@ -73,7 +73,7 @@ describe('useProgramsActions', () => {
     client.setQueryData(referenceDataKeys.cycles, [cycle]);
     const saved = { ...cycle, title: 'Updated cycle' };
 
-    act(() => result.current.syncCycle({ cycle: saved, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] }, 'update'));
+    act(() => result.current.syncCycle({ cycle: saved, updatedProgramCycles: [], removedProgramCycles: [] }, 'update'));
 
     expect(client.getQueryData(referenceDataKeys.cycles)).toEqual([saved]);
   });

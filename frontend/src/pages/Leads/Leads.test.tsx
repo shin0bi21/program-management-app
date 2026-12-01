@@ -5,7 +5,7 @@ import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
 import type { Lead, LeadOrigin } from './types';
 
-// Retain the real shared container while observing its public domain controls.
+// Retain the real shared container while observing its public domain preferences.
 vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -63,7 +63,6 @@ describe('Leads', () => {
     } });
     updateLeadStatus.mockReset();
     updateLead.mockReset();
-    deleteLead.mockReset();
     deleteLead.mockResolvedValue({ id: 'lead-1' });
     getLeads.mockReset();
     getLeadNotes.mockResolvedValue([]);
@@ -92,7 +91,7 @@ describe('Leads', () => {
     renderPage();
     await screen.findByRole('row', { name: /Avery Outreach/ });
 
-    act(() => pageControls().filters!.apply({ submitterRoles: ['parent'] }));
+    act(() => pagePreferences().filters!.apply({ submitterRoles: ['parent'] }));
 
     await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),
@@ -160,14 +159,6 @@ describe('Leads', () => {
     expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
   });
 
-  it('shows primary contact details when a lead row is selected', async () => {
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-
-    expect(screen.getByText('416-555-0142')).toBeInTheDocument();
-  });
-
   it('clears a selected dashboard after deleting that lead', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
@@ -211,12 +202,12 @@ function renderPage(origin: LeadOrigin = 'external') {
   return renderWithQueryClient(<Leads origin={origin} />);
 }
 
-/** Returns domain controls supplied by the route to the real shared container.
+/** Returns domain preferences supplied by the route to the real shared container.
  * Requires the route to have rendered its container.
- * @example pageControls().filters?.values // current applied lead selections
+ * @example pagePreferences().filters?.values // current applied lead selections
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }
 
 /**

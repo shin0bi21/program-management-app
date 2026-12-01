@@ -20,9 +20,7 @@ export function getHoursTableData(
   });
   if (pagination.cursor) params.set('cursor', pagination.cursor);
   applyHoursFilters(params, filters);
-  if (dateRange) {
-    params.set('start', dateRange.start);
-    params.set('end', dateRange.end);
-  }
+  params.set('start', dateRange.start);
+  params.set('end', dateRange.end);
   return apiClient.get<CursorPage<Hours>>(`/hours/table?${params}`, opts);
 }

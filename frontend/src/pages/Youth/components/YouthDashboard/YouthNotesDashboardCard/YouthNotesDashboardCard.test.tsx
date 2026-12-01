@@ -7,6 +7,13 @@ import YouthNotesDashboardCard from './YouthNotesDashboardCard';
 
 vi.mock('../../../api/youth.api', () => ({ getYouthProfileNotes: vi.fn() }));
 
+const noteActions = {
+  canManageProfileNotes: false,
+  onAddProfileNote: vi.fn(),
+  onEditProfileNote: vi.fn(),
+  onDeleteProfileNote: vi.fn(),
+};
+
 describe('YouthNotesDashboardCard', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -18,7 +25,7 @@ describe('YouthNotesDashboardCard', () => {
     };
     vi.mocked(getYouthProfileNotes).mockResolvedValue([note]);
     const onSelectProfileNote = vi.fn();
-    renderWithQueryClient(<YouthNotesDashboardCard youthId="youth-1" onSelectProfileNote={onSelectProfileNote} />);
+    renderWithQueryClient(<YouthNotesDashboardCard {...noteActions} youthId="youth-1" onSelectProfileNote={onSelectProfileNote} />);
 
     const viewNote = await screen.findByRole('button', { name: 'View profile note' });
     expect(screen.queryByText(note.details)).not.toBeInTheDocument();
@@ -31,10 +38,10 @@ describe('YouthNotesDashboardCard', () => {
     let finishRead!: (notes: YouthProfileNote[]) => void;
     vi.mocked(getYouthProfileNotes).mockReturnValue(new Promise(resolve => { finishRead = resolve; }));
     const onSelectProfileNote = vi.fn();
-    const { rerender } = renderWithQueryClient(<YouthNotesDashboardCard youthId={null} onSelectProfileNote={onSelectProfileNote} />);
+    const { rerender } = renderWithQueryClient(<YouthNotesDashboardCard {...noteActions} youthId={null} onSelectProfileNote={onSelectProfileNote} />);
     expect(getYouthProfileNotes).not.toHaveBeenCalled();
 
-    rerender(<YouthNotesDashboardCard youthId="youth-1" onSelectProfileNote={onSelectProfileNote} />);
+    rerender(<YouthNotesDashboardCard {...noteActions} youthId="youth-1" onSelectProfileNote={onSelectProfileNote} />);
 
     expect(screen.getByRole('status', { name: 'Loading profile notes…' })).toBeInTheDocument();
     expect(screen.queryByText('No profile notes recorded.')).not.toBeInTheDocument();
@@ -51,6 +58,7 @@ describe('YouthNotesDashboardCard', () => {
       .mockRejectedValueOnce(new Error('Unavailable'))
       .mockResolvedValueOnce([]);
     renderWithQueryClient(<YouthNotesDashboardCard
+      {...noteActions}
       youthId="youth-1"
       onSelectProfileNote={vi.fn()}
     />);

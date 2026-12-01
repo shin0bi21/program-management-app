@@ -1,9 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../types';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
-import { renderWithQueryClient } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal';
 
 const api = vi.hoisted(() => ({
@@ -57,7 +56,7 @@ describe('SessionAttachmentViewerModal', () => {
   });
 
   it('loads an image preview through the shared viewer', async () => {
-    renderWithQueryClient(
+    render(
       <SessionAttachmentViewerModal
         session={session}
         attachment={attachment}
@@ -85,7 +84,7 @@ describe('SessionAttachmentViewerModal', () => {
       originalFilename: 'workshop.docx',
     };
     const onClose = vi.fn();
-    renderWithQueryClient(
+    render(
       <SessionAttachmentViewerModal
         session={session}
         attachment={documentAttachment}
@@ -106,7 +105,7 @@ describe('SessionAttachmentViewerModal', () => {
 
   it('shows preview failures without closing the viewer', async () => {
     api.getSessionAttachmentFile.mockRejectedValue(new Error('Preview unavailable'));
-    renderWithQueryClient(
+    render(
       <SessionAttachmentViewerModal
         session={session}
         attachment={attachment}

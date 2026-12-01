@@ -18,21 +18,21 @@ interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
   taskTableQueryKey: readonly unknown[];
   hoursQueryKey: readonly unknown[];
-  selectedTask?: Task | null;
-  onTaskSynced?: (task: Task) => void;
-  onTaskRemoved?: (taskId: Task['id']) => void;
+  selectedTask: Task | null;
+  onTaskSynced: (task: Task) => void;
+  onTaskRemoved: (taskId: Task['id']) => void;
 }
 
 /**
  * Coordinates task modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes, selected task context, and callbacks that notify the page of saved and deleted tasks.
- * @example actions.hoursModal.save(input) // saves Hours and refreshes affected task and Hours views
+ * @example actions.hoursModal.save(input, false) // saves Hours and refreshes affected task and Hours views
  */
 export default function useTaskActions({
   taskQueryKey,
   taskTableQueryKey,
   hoursQueryKey,
-  selectedTask = null,
+  selectedTask,
   onTaskRemoved,
   onTaskSynced,
 }: UseTaskActionsOptions): TaskActions {
@@ -53,7 +53,7 @@ export default function useTaskActions({
     }
 
     calendarCacheRef.current?.upsert(task);
-    onTaskSynced?.(task);
+    onTaskSynced(task);
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
@@ -86,21 +86,17 @@ export default function useTaskActions({
   const openHoursModal = useCallback(() => setHoursModalOpen(true), []);
   const closeHoursModal = useCallback(() => setHoursModalOpen(false), []);
 
-  const logHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
+  const logHours = useCallback(async (input: Partial<Hours>, completeTask: boolean) => {
     const saved = await setHours(input, undefined, completeTask);
     const { updatedTasks } = saved;
 
     setActionError(null);
 
-    if (input.type === 'task') {
-      if (updatedTasks?.length) {
-        updatedTasks.forEach(task => syncTask(task));
-      } else {
-        // A committed save must not invite duplicate submission if its task projection is unavailable.
-        setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-      }
+    if (updatedTasks?.length) {
+      updatedTasks.forEach(task => syncTask(task));
     } else {
-      refreshTaskOverview();
+      // A committed save must not invite duplicate submission if its task projection is unavailable.
+      setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
     }
 
     await Promise.all([
@@ -108,7 +104,7 @@ export default function useTaskActions({
       queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
       queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] }),
     ]);
-  }, [hoursQueryKey, queryClient, refreshTaskOverview, syncTask, taskQueryKey]);
+  }, [hoursQueryKey, queryClient, syncTask, taskQueryKey]);
 
   // Placement and status workflows.
   const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
@@ -158,7 +154,7 @@ export default function useTaskActions({
       current?.mode === 'edit' && current.task.id === task.id ? null : current
     ));
     calendarCacheRef.current?.remove(task.id);
-    onTaskRemoved?.(task.id);
+    onTaskRemoved(task.id);
     refreshTaskOverview();
   }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);
 

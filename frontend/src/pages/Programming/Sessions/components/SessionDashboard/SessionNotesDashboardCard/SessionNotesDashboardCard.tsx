@@ -101,7 +101,7 @@ export default function SessionNotesDashboardCard({
       title="Notes"
       loading={Boolean(session) && query.isLoading}
       loadingLabel="Loading notes…"
-      emptyMessage={session ? 'No notes.' : 'No session selected.'}
+      emptyMessage="No session selected."
       action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={openAdd}>+ Add</Button> : undefined}
     >
       {content}

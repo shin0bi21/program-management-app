@@ -45,7 +45,7 @@ export default function SessionItem<TRow, TItemData>({
     detailTitle={<span className="session-item__detail-title">
       <span>{session.title}</span>
       <span className="session-item__detail-badges">
-        <SessionTypeLabel name={session.sessionType} appearance="calendar" />
+        <SessionTypeLabel name={session.sessionType} />
         <StatusLabel status={session.state} label={status} />
       </span>
     </span>}

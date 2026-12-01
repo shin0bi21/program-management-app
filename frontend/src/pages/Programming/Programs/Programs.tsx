@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
+import { getErrorMessage } from '../../../http/errors';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
@@ -23,7 +24,7 @@ const PROGRAM_FILTERS: ProgramFilters = { assignedOnly: true };
  * Composes shared choices, table queries, and the selected program overview.
  * @example <Programs /> // program management route
  */
-export default function Programs() {
+export default function Programs(): ReactElement {
   const [cycleTableError, setCycleTableError] = useState<PageMessageValue>(null);
   const [tableError, setTableError] = useState<PageMessageValue>(null);
   const [assignmentsError, setAssignmentsError] = useState<PageMessageValue>(null);
@@ -32,7 +33,8 @@ export default function Programs() {
   const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
   const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
 
-  const data = useProgramsData(canWritePrograms);
+  // Reference data and assignments.
+  const { programData, cycleData, assignments } = useProgramsData(canWritePrograms);
 
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
   const actions = useProgramsActions({
@@ -43,46 +45,47 @@ export default function Programs() {
   const modals = useProgramsModals();
   const [cyclesOpen, setCyclesOpen] = useState(false);
 
-  return <>
-    <PageContainer
-      className="programs-page"
-      title="Programs"
-      ariaLabel="Programs and overview"
-      actions={canWritePrograms ? <>
-        <Button onClick={() => modals.program.open(null)}>+ Add Program</Button>
-        <Button variant="secondary" onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>
-      </> : undefined}
-      messages={[
-        tableError,
-        cycleTableError,
-        data.programsError ? { message: data.programsError, action: { label: 'Retry', onClick: data.retryPrograms } } : null,
-        data.cyclesError ? { message: data.cyclesError, action: { label: 'Retry', onClick: data.retryCycles } } : null,
-        assignmentsError,
-      ]}
-      dashboard={
-        <ProgramOverviewDashboardCard
-          program={selectedProgram}
-          canManageRoster={canManageRoster}
-          canViewYouthReport={canViewYouthReport}
-        />
-      }
-      table={
-        <ProgramTable
-          assignments={data.assignments}
-          canWrite={canWritePrograms}
-          onEdit={modals.program.open}
-          onManageCycles={modals.assignments.open}
-          queryKey={PROGRAM_TABLE_QUERY_KEY}
-          filters={PROGRAM_FILTERS}
-          onMessageChange={setTableError}
-          onAssignmentsMessageChange={setAssignmentsError}
-          selectedProgramId={selectedProgram?.id}
-          onProgramSelect={setSelectedProgram}
-        />
-      }
-    />
+  // Page messages.
+  const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
+  const cycleError = cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : '';
+  const retryPrograms = async () => { await programData.refetch(); };
+  const retryCycles = async () => { await cycleData.refetch(); };
+  const pageMessages: PageMessageValue[] = [
+    tableError,
+    cycleTableError,
+    programError ? { message: programError, action: { label: 'Retry', onClick: retryPrograms } } : null,
+    cycleError ? { message: cycleError, action: { label: 'Retry', onClick: retryCycles } } : null,
+    assignmentsError,
+  ];
 
-    {canWritePrograms && <>
+  // Dashboard.
+  const dashboard = (
+    <ProgramOverviewDashboardCard
+      program={selectedProgram}
+      canManageRoster={canManageRoster}
+      canViewYouthReport={canViewYouthReport}
+    />
+  );
+
+  // Page body.
+  const body = (
+    <ProgramTable
+      assignments={assignments}
+      canWrite={canWritePrograms}
+      onEdit={modals.program.open}
+      onManageCycles={modals.assignments.open}
+      queryKey={PROGRAM_TABLE_QUERY_KEY}
+      filters={PROGRAM_FILTERS}
+      onMessageChange={setTableError}
+      onAssignmentsMessageChange={setAssignmentsError}
+      selectedProgramId={selectedProgram?.id}
+      onProgramSelect={setSelectedProgram}
+    />
+  );
+
+  // Actions and dialogs.
+  const dialogs = canWritePrograms && (
+    <>
       <CycleTable
         onEdit={modals.cycle.open}
         onDelete={actions.requestCycleDeletion}
@@ -104,14 +107,14 @@ export default function Programs() {
         <ProgramCyclesModal
           key={modals.assignments.target.id}
           program={modals.assignments.target}
-          assignments={data.assignments.assignments}
-          assignmentsReady={data.assignments.ready}
-          assignmentsError={data.assignments.error}
-          onRetryAssignments={data.assignments.refresh}
-          cycles={data.cycles}
-          cyclesLoading={data.cyclesLoading}
-          cyclesError={data.cyclesError}
-          onRetryCycles={data.retryCycles}
+          assignments={assignments.assignments}
+          assignmentsReady={assignments.ready}
+          assignmentsError={assignments.error}
+          onRetryAssignments={assignments.refresh}
+          cycles={cycleData.data ?? []}
+          cyclesLoading={cycleData.isLoading}
+          cyclesError={cycleError}
+          onRetryCycles={retryCycles}
           onClose={modals.assignments.close}
         />
       )}
@@ -119,14 +122,14 @@ export default function Programs() {
       <CycleModal
         isOpen={modals.cycle.target !== undefined}
         cycle={modals.cycle.target ?? null}
-        assignments={data.assignments.assignments}
-        assignmentsReady={data.assignments.ready}
-        assignmentsError={data.assignments.error}
-        onRetryAssignments={data.assignments.refresh}
-        programs={data.programs}
-        programsReady={!data.programsLoading && !data.programsError}
-        programsError={data.programsError}
-        onRetryPrograms={data.retryPrograms}
+        assignments={assignments.assignments}
+        assignmentsReady={assignments.ready}
+        assignmentsError={assignments.error}
+        onRetryAssignments={assignments.refresh}
+        programs={programData.data ?? []}
+        programsReady={!programData.isLoading && !programError}
+        programsError={programError}
+        onRetryPrograms={retryPrograms}
         onClose={modals.cycle.close}
         onSaved={actions.syncCycle}
       />
@@ -135,6 +138,25 @@ export default function Programs() {
         action={actions.confirmAction}
         onClose={actions.closeConfirmation}
       />
-    </>}
+    </>
+  );
+
+  const pageActions = canWritePrograms ? (
+    <>
+      <Button onClick={() => modals.program.open(null)}>+ Add Program</Button>
+      <Button variant="secondary" onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>
+    </>
+  ) : undefined;
+
+  return <>
+    <PageContainer
+      title="Programs"
+      ariaLabel="Programs and overview"
+      messages={pageMessages}
+      dashboard={dashboard}
+      table={body}
+      actions={pageActions}
+    />
+    {dialogs}
   </>;
 }

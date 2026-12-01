@@ -43,11 +43,15 @@ describe('sessionTable API', () => {
     );
   });
 
-  it('omits empty filters and date bounds when not selected', () => {
-    getSessionsTableData({ filters: emptyFilters }, undefined, { key: 'date', direction: 'asc' });
+  it('omits empty filters while preserving required date bounds', () => {
+    getSessionsTableData(
+      { filters: emptyFilters, dateRange: { start: '2026-03-01', end: '2026-03-31' } },
+      undefined,
+      { key: 'date', direction: 'asc' },
+    );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/sessions?sort=date&direction=asc&paginate=true',
+      '/sessions?start=2026-03-01&end=2026-03-31&sort=date&direction=asc&paginate=true',
       undefined,
     );
   });

@@ -90,7 +90,7 @@ export default function SessionAttachmentsDashboardCard({
       title="Attachments"
       loading={Boolean(session) && query.isLoading}
       loadingLabel="Loading attachments…"
-      emptyMessage={session ? 'No attachments.' : 'No session selected.'}
+      emptyMessage="No session selected."
       action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={openAdd}>+ Add</Button> : undefined}
     >
       {content}

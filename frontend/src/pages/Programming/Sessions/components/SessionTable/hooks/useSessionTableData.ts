@@ -18,7 +18,7 @@ type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
 export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
-  dateRange: DateRange | undefined,
+  dateRange: DateRange,
   sorting: ListSort<SessionSortKey>,
 ): SessionTableData {
   return useInfiniteListQuery<Session>({
@@ -39,7 +39,7 @@ export default function useSessionTableData(
  * @param key - Active table sort column.
  * @example getSessionSortValue(session, 'date') // session.date
  */
-export function getSessionSortValue(session: Session, key: SessionSortKey): string {
+function getSessionSortValue(session: Session, key: SessionSortKey): string {
   switch (key) {
     case 'program':
       return session.program.toLowerCase();
