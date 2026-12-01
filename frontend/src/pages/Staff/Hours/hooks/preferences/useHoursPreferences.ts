@@ -19,7 +19,7 @@ import {
   type HoursFilters,
   type HoursSortKey,
 } from '../../types';
-import type { PageFilterControls, PageSearchControls } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../../../../common/components/PageContainer/PageContainer.types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { HoursReferences } from '../data/useHoursReferenceData';
 
@@ -38,8 +38,8 @@ export interface HoursPreferences {
   dateRange: DateRange | undefined;
   view: HoursView;
   setView: (view: HoursView) => void;
-  search: PageSearchControls;
-  filters: PageFilterControls<Omit<HoursFilters, 'search'>>;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<Omit<HoursFilters, 'search'>>;
   table: ReturnType<typeof useTableLayout> & {
     sorting: ListSort<HoursSortKey>;
     setSorting: (sorting: ListSort<HoursSortKey>) => void;
@@ -47,7 +47,7 @@ export interface HoursPreferences {
 }
 
 /**
- * Restores hours controls and supplies applied filters with cycle-derived calendar bounds.
+ * Restores Hours preferences and supplies applied filters with cycle-derived calendar bounds.
  * @param references - Reference choices and availability from the Hours reference data hook.
  * @param tableKeys - Supported sort and layout columns.
  * @example Submitting search.apply('workshop') saves the applied hours search.
@@ -82,7 +82,7 @@ export default function useHoursPreferences(
     ? (types ?? []).map(type => type.id)
     : null;
 
-  // Saved controls.
+  // Saved preferences.
   const { preferences, applyPreferences, ready, error } = usePreferences<SavedHoursPreferences>({
     key: 'hours-filters',
     waiting: loadingDependencies,
@@ -100,7 +100,7 @@ export default function useHoursPreferences(
     },
   });
 
-  // Filter controls and applied query inputs.
+  // Filter preferences and applied query inputs.
   const filterDefinitions = useMemo(() => [
     {
       id: 'staffIds' as const,
@@ -147,7 +147,7 @@ export default function useHoursPreferences(
     applyPreferences(current => ({ filters: { ...current.filters, ...patch } }));
   };
 
-  // View, search, and table controls.
+  // View, search, and table preferences.
   const setView = (view: HoursView) => {
     applyPreferences({ view });
   };

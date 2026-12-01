@@ -22,7 +22,7 @@ const SESSION_QUERY_KEY = ['sessions'] as const;
 const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
 
 /**
- * Coordinates session controls, selection, dialogs, and collection views.
+ * Coordinates session preferences, selection, dialogs, and collection views.
  * @example <Sessions /> // programming sessions route
  */
 export default function Sessions(): ReactElement {
@@ -77,7 +77,7 @@ export default function Sessions(): ReactElement {
     columns={columns}
     filters={preferences.appliedFilters}
     dateRange={preferences.dateRange}
-    controls={preferences.table}
+    preferences={preferences.table}
     selection={selection}
   />;
 
@@ -104,7 +104,7 @@ export default function Sessions(): ReactElement {
         className="sessions-page"
         data-view={preferences.view}
         ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-        controls={preferences}
+        preferences={preferences}
         loadingSpinner
         actions={
           canWriteSessions ? (

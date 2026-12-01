@@ -1,6 +1,6 @@
 # Preferences
 
-Own persisted controls in a page preference or control hook. Keep its fields,
+Own saved preferences in a page preference hook. Keep its fields,
 defaults, allowed values, role rules, and option sources together.
 
 | Value | Owner | Lifetime |
@@ -18,12 +18,12 @@ defaults, allowed values, role rules, and option sources together.
 - Shape `filters` from the page's request filter contract. Persist selected
   cycle IDs and derive date ranges from the current cycles at read time.
 - Expose only category selections to `FilterCard`. Keep search in the saved
-  `filters` object and pass it to `SearchInput` through the search controls.
+  `filters` object and pass the applied search to `SearchInput` through `preferences.search`.
   Clear all empties the category selections and preserves search. Clearing
   search preserves the category selections.
 - **Contract names:**
   - `Saved<Domain>Preferences`: persisted DB JSON shape (`Partial<Saved<Domain>Preferences>` for incomplete test fixtures).
-  - `<Domain>Preferences`: live controls returned by `use<Domain>Preferences`.
+  - `<Domain>Preferences`: live preferences returned by `use<Domain>Preferences`.
 
 ### Declare Fields
 
@@ -65,11 +65,11 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 
 ### Gate Initial Requests
 
-1. Restore and normalize controls before collection requests start.
-2. Pass the hook result as `controls` to `PageContainer` (`controls.ready` gates view mounting until inputs are restored).
+1. Restore and normalize preferences before collection requests start.
+2. Pass the hook result as `preferences` to `PageContainer`. Views mount when `preferences.ready` is true.
 3. Gate preference-dependent queries outside those views separately.
 4. Settle readiness after restoration, including failed loads that supply defaults.
-5. Keep preference and option errors visible without blocking all controls.
+5. Keep preference and option errors visible without blocking the whole toolbar.
 
 ### Derive Timeline Bounds from Cycles
 
@@ -82,8 +82,8 @@ Dashboard cards own their reporting scope independently of collection filters.
 
 ## Table Layout Preferences
 
-1. Call `useTableLayout({ key, tableKeys })` with the account controls' stable preference key and page-owned column keys.
-2. Compose widths, visibility, and their setters into `controls.table` alongside account sorting.
+1. Call `useTableLayout({ key, tableKeys })` with the account preferences' stable key and page-owned column keys.
+2. Compose widths, visibility, and their setters into `preferences.table` alongside account sorting.
 3. Keep layout fields out of the preference API; do not add page-owned storage effects.
 
 - Layout survives reloads and logout; clearing site data resets it.
@@ -95,9 +95,9 @@ Dashboard cards own their reporting scope independently of collection filters.
 2. Use the canonical column key in `tableKeys`. Browser-local layouts ignore retired keys and use default width and visibility for the renamed column.
 3. Preserve widths and visibility saved under current keys; do not reset the whole layout.
 
-## Expose Page Controls
+## Expose Page Preferences
 
-Return these groups from the page preference or control hook, without flat aliases:
+Return these groups from `hooks/preferences/use<Domain>Preferences`.
 
 | Group | Members |
 |---|---|
@@ -106,8 +106,8 @@ Return these groups from the page preference or control hook, without flat alias
 | `table` | `sorting`, `setSorting`, `columnWidths`, `setColumnWidths`, `hiddenColumns`, `setHiddenColumns` |
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
-- Pass the hook result as `controls` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
-- Pass `controls={preferences.table}` to table views; narrow with `Pick<DomainPreferences['table'], ...>` instead of re-declaring sorting/layout props.
+- Pass the hook result as `preferences` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
+- Pass `preferences={preferences.table}` to table views and narrow with `Pick<DomainPreferences['table'], ...>`.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
 - Persist submitted search with `preferenceText()` through `usePreferences`.
@@ -128,8 +128,8 @@ Return these groups from the page preference or control hook, without flat alias
 ### Define Filters
 
 1. Supply filter `values`, `definitions`, and an `apply` callback in the page
-   controls. For nested filters, pass a function to `applyPreferences` so it
-   merges the filter patch with the latest saved-control values.
+   preferences. For nested filters, pass a function to `applyPreferences` so it
+   merges the filter patch with the latest saved values.
 2. Match definition IDs to persisted fields and `values` keys. `PageContainer`
    sends a patch for the selected category on Apply or Clear, and one patch for
    every field in `values` on Clear all.

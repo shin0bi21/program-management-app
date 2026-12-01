@@ -21,7 +21,7 @@ import type SessionAttachmentsDashboardCard from './components/SessionDashboard/
 import type SessionModal from './components/SessionModal/SessionModal';
 import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
-// Observe the public controls while retaining the real container's rendering and readiness behavior.
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
   const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
   return { default: vi.fn(original.default) };
@@ -178,9 +178,9 @@ describe('Sessions', () => {
     renderPage();
     await screen.findByTestId('sessions-table');
 
-    act(() => pageControls().filters!.apply({ cycleIds: ['cycle-1', 'cycle-2'] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-1', 'cycle-2'] }));
     await waitFor(() => expect(children.table?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']));
-    act(() => pageControls().setView!('calendar'));
+    act(() => pagePreferences().setView!('calendar'));
 
     await screen.findByTestId('sessions-calendar');
     expect(children.calendar?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']);
@@ -193,13 +193,13 @@ describe('Sessions', () => {
     await screen.findByTestId('sessions-calendar');
     act(() => children.calendar!.selection.selectSession(session));
 
-    act(() => pageControls().filters!.apply({ cycleIds: ['cycle-2'] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-2'] }));
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
     expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
     expect(children.attendance?.session).toBe(session);
 
-    act(() => pageControls().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
+    act(() => pagePreferences().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
 
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
@@ -239,7 +239,7 @@ describe('Sessions', () => {
   });
 });
 
-/** Opens Sessions at the scenario URL with real controls and isolated queries.
+/** Opens Sessions at the scenario URL with real preferences and isolated queries.
  * @param path - Route including any linked session identity.
  * @example renderPage('/programming/sessions?session=session-1')
  */
@@ -266,10 +266,10 @@ function LocationProbe() {
   return <span data-testid="location">{location.pathname}{location.search}</span>;
 }
 
-/** Returns the latest page controls supplied to the real PageContainer.
+/** Returns the latest page preferences supplied to the real PageContainer.
  * Requires the route to have rendered its container.
- * @example pageControls().search?.appliedValue // current domain search text
+ * @example pagePreferences().search?.appliedValue // current domain search text
  */
-function pageControls() {
-  return vi.mocked(PageContainer).mock.lastCall![0].controls!;
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
 }

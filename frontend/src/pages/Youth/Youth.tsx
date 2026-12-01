@@ -16,12 +16,12 @@ import YouthTable from './components/YouthTable/YouthTable';
 import useYouthTable from './components/YouthTable/hooks/useYouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
-import { useYouthControls } from './hooks/controls/useYouthControls';
+import { useYouthPreferences } from './hooks/preferences/useYouthPreferences';
 import useYouthData from './hooks/data/useYouthData';
 import './Youth.css';
 
 /**
- * Coordinates saved Youth selection, collection controls, and profile workflows.
+ * Coordinates saved Youth selection, collection preferences, and profile workflows.
  * @example <Youth /> // selected profiles remain available when table filters change
  */
 export default function Youth() {
@@ -45,7 +45,7 @@ export default function Youth() {
     cycles, cyclesLoading, cyclesError,
     schools, schoolsLoading, schoolsError,
   } = useYouthData(role === 'staff');
-  const controls = useYouthControls({
+  const preferences = useYouthPreferences({
     role,
     programs,
     programsLoading,
@@ -58,7 +58,6 @@ export default function Youth() {
     schoolsError,
     tableKeys: YOUTH_TABLE_KEYS,
   });
-  const { table, error: preferencesError } = controls;
 
   // Selection and selection-dependent workflow synchronization.
   const { selectedProfile, selectedProfileId, selectProfile, updateSelectedProfile } = useYouthSelection();
@@ -102,12 +101,12 @@ export default function Youth() {
         title="Profiles"
         actions={canWrite ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined}
         ariaLabel="Youth profiles"
-        controls={controls}
+        preferences={preferences}
         loadingLabel="Loading saved youth preferences…"
         search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
         columns={youthColumns}
         messages={[
-          preferencesError,
+          preferences.error,
           programsError,
           cyclesError,
           schoolsError,
@@ -146,14 +145,10 @@ export default function Youth() {
         </>}
         table={<YouthTable
           columns={youthColumns}
-          filters={controls.appliedFilters}
-          hiddenColumnKeys={table.hiddenColumns}
+          filters={preferences.appliedFilters}
+          preferences={preferences.table}
           selectedProfileId={selectedProfileId}
           onRowSelect={selectProfile}
-          sorting={table.sorting}
-          onSortingChange={table.setSorting}
-          columnWidths={table.columnWidths}
-          onColumnWidthsChange={table.setColumnWidths}
           onMessageChange={setViewError}
         />}
       />

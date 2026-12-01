@@ -3,33 +3,29 @@ import Table from '../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
+import type { LeadPreferences } from '../../hooks/preferences/useLeadPreferences';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
 import { useLeadTableData } from './hooks/useLeadTableData';
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Lead>[];
-  hiddenColumnKeys: string[];
   filters: LeadFilters | null;
-  sorting: ListSort<LeadSortKey>;
-  columnWidths: Record<string, number>;
   selectedLeadId: string | null;
   onLeadSelect: (lead: Lead) => void;
-  onSortingChange: (sorting: ListSort<LeadSortKey>) => void;
-  onColumnWidthsChange: (widths: Record<string, number>) => void;
+  preferences: Pick<LeadPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
  * Displays paginated lead rows and their loading and retry states.
- * @param props - Applied filters, table controls, selection, and page callbacks.
+ * @param props - Applied filters, table preferences, selection, and page callbacks.
  * @example <LeadTable {...tableProps} filters={{ statuses: ['new'] }} />
  */
 export default function LeadTable({
-  queryKey, columns, hiddenColumnKeys, filters, sorting, columnWidths,
-  selectedLeadId, onLeadSelect, onSortingChange, onColumnWidthsChange, onMessageChange,
+  queryKey, columns, filters, preferences, selectedLeadId, onLeadSelect, onMessageChange,
 }: LeadTableProps) {
-  const query = useLeadTableData(queryKey, filters, sorting);
+  const query = useLeadTableData(queryKey, filters, preferences.sorting);
   usePageMessageReporter(onMessageChange, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
   const hasFilters = Boolean(filters && (
     filters.search?.trim()
@@ -43,7 +39,7 @@ export default function LeadTable({
     enableColumnResizing
     ariaLabel="Leads"
     columns={columns}
-    hiddenColumnKeys={hiddenColumnKeys}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={query.leads}
     loading={query.loading}
     refreshing={query.refreshing}
@@ -52,11 +48,11 @@ export default function LeadTable({
     keyExtractor={lead => lead.id}
     selectedKey={selectedLeadId ?? undefined}
     onRowSelect={onLeadSelect}
-    sorting={sorting}
+    sorting={preferences.sorting}
     sortableColumns={LEAD_TABLE_KEYS}
-    onSortingChange={next => onSortingChange(next as ListSort<LeadSortKey>)}
-    columnWidths={columnWidths}
-    onColumnWidthsChange={onColumnWidthsChange}
+    onSortingChange={next => preferences.setSorting(next as ListSort<LeadSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}
     nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}

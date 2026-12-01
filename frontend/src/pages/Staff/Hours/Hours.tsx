@@ -70,7 +70,7 @@ export default function Hours(): ReactElement {
       columns={columns}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      controls={preferences.table}
+      preferences={preferences.table}
       selection={selection}
     />
   );
@@ -97,7 +97,7 @@ export default function Hours(): ReactElement {
     <PageContainer
       className="hours-page"
       ariaLabel="Hours overview and records"
-      controls={preferences}
+      preferences={preferences}
       loadingSpinner
       title="Hours"
       actions={canWrite ? <ActionsMenu

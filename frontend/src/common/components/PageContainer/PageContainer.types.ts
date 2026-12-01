@@ -2,34 +2,34 @@ import type { FilterCardCategory, FilterCardValues } from '../FilterCard/types';
 
 type PageView = 'table' | 'calendar';
 
-export interface PageSearchControls {
+export interface PageSearchPreferences {
   appliedValue: string;
   apply: (search: string) => void;
 }
 
-export interface PageFilterControls<Values extends FilterCardValues = FilterCardValues> {
+export interface PageFilterPreferences<Values extends FilterCardValues = FilterCardValues> {
   definitions: (Omit<FilterCardCategory, 'id'> & { id: Extract<keyof NoInfer<Values>, string> })[];
   values: Values;
   apply: (patch: Partial<NoInfer<Values>>) => void;
 }
 
-interface PageControlGroups<Values extends FilterCardValues> {
-  /** Whether saved page inputs have finished restoring; false keeps controls and data views unmounted. */
+interface PagePreferenceGroups<Values extends FilterCardValues> {
+  /** Whether page preferences have restored. The toolbar inputs and data views mount when ready. */
   ready: boolean;
-  search?: PageSearchControls;
-  filters?: PageFilterControls<Values>;
+  search?: PageSearchPreferences;
+  filters?: PageFilterPreferences<Values>;
   table?: {
     hiddenColumns: string[];
     setHiddenColumns: (keys: string[]) => void;
   };
 }
 
-export type PageControls<Values extends FilterCardValues = FilterCardValues> = PageControlGroups<Values> & (
+export type PagePreferences<Values extends FilterCardValues = FilterCardValues> = PagePreferenceGroups<Values> & (
   | { view?: never; setView?: never }
   | { view: PageView; setView: (view: PageView) => void }
 );
 
-export type PageViewControls<Values extends FilterCardValues = FilterCardValues> = PageControlGroups<Values> & {
+export type PageViewPreferences<Values extends FilterCardValues = FilterCardValues> = PagePreferenceGroups<Values> & {
   view: PageView;
   setView: (view: PageView) => void;
 };

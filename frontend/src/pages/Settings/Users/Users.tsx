@@ -13,14 +13,14 @@ import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
-import { useAccountControls } from './hooks/useAccountControls';
+import { useUserPreferences } from './hooks/preferences/useUserPreferences';
 import useAccountModals from './hooks/useAccountModals';
 import './Users.css';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
 
 /**
- * Composes account controls, permitted invitation actions, and mounted editors.
+ * Composes account preferences, permitted invitation actions, and mounted editors.
  * @example <Users /> // account records and invitation workflows
  */
 export default function Users() {
@@ -34,8 +34,7 @@ export default function Users() {
   const canInviteYouth = permissions.includes('write:youth_profiles');
 
   // Page data and preferences.
-  const controls = useAccountControls(isAdmin, USER_TABLE_KEYS);
-  const { table, error: preferencesError } = controls;
+  const preferences = useUserPreferences(isAdmin, USER_TABLE_KEYS);
 
   // Page-spanning account actions and cache reconciliation.
   const { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation } = useAccountActions({
@@ -84,7 +83,7 @@ export default function Users() {
         title="Users"
         className="manage-accounts-page"
         ariaLabel="Account records"
-        controls={controls}
+        preferences={preferences}
         loadingLabel="Loading saved account preferences…"
         actions={<div className="users-actions">{addAction}</div>}
         search={{
@@ -92,16 +91,12 @@ export default function Users() {
           placeholder: 'Search by name or email',
         }}
         columns={columns}
-        messages={[preferencesError, viewError]}
+        messages={[preferences.error, viewError]}
         table={<UserTable
           queryKey={ACCOUNTS_TABLE_QUERY_KEY}
-          filters={controls.appliedFilters}
+          filters={preferences.appliedFilters}
           columns={columns}
-          hiddenColumnKeys={table.hiddenColumns}
-          sorting={table.sorting}
-          onSortingChange={table.setSorting}
-          columnWidths={table.columnWidths}
-          onColumnWidthsChange={table.setColumnWidths}
+          preferences={preferences.table}
           onMessageChange={setViewError}
         />}
       />

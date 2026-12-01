@@ -19,7 +19,7 @@ interface SessionTableProps {
   columns: TableColumnDef<Session>[];
   filters: SessionFilters;
   dateRange: DateRange | undefined;
-  controls: Pick<SessionPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<SessionPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<SessionSelection, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
 }
 
@@ -32,11 +32,11 @@ export default function SessionTable({
   columns,
   filters,
   dateRange,
-  controls,
+  preferences,
   selection,
 }: SessionTableProps): ReactElement {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
-  const query = useSessionTableData(queryKey, filters, dateRange, controls.sorting);
+  const query = useSessionTableData(queryKey, filters, dateRange, preferences.sorting);
   usePageMessageReporter(
     undefined,
     query.error || query.nextPageError,
@@ -58,7 +58,7 @@ export default function SessionTable({
     enableColumnResizing
     ariaLabel="Sessions"
     columns={columns}
-    hiddenColumnKeys={controls.hiddenColumns}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={query.rows}
     loading={query.loading}
     refreshing={query.refreshing}
@@ -68,11 +68,11 @@ export default function SessionTable({
     selectedKey={selectedSessionId}
     scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
-    sorting={controls.sorting}
+    sorting={preferences.sorting}
     sortableColumns={SESSION_TABLE_KEYS}
-    onSortingChange={next => controls.setSorting(next as ListSort<SessionSortKey>)}
-    columnWidths={controls.columnWidths}
-    onColumnWidthsChange={controls.setColumnWidths}
+    onSortingChange={next => preferences.setSorting(next as ListSort<SessionSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}
     nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}

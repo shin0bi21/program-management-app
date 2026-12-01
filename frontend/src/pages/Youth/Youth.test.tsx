@@ -1,10 +1,16 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
+import PageContainer from '../../common/components/PageContainer/PageContainer';
 import type { SchoolAction, SchoolSelection } from '../../common/features/SchoolModal/types';
 import { getCycleReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
 import { makeYouthProfile } from '../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../tests/queryClientTestUtils';
+
+vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
+  const original = await importOriginal<typeof import('../../common/components/PageContainer/PageContainer')>();
+  return { default: vi.fn(original.default) };
+});
 
 const mockUseYouthTableData = vi.fn();
 const schoolSelectionChanged = vi.hoisted(() => vi.fn());
@@ -136,18 +142,15 @@ describe('Youth', () => {
       programIds: ['program-1'], cycleIds: ['cycle-1'], statuses: ['active'],
     });
     render(<Youth />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
-    expect(screen.queryByRole('menuitem', { name: 'ProgramCycle' })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /^Program/ })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /^Status/ })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitem', { name: /^School/ }));
-
-    expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
+    await waitFor(() => expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
       search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: [],
-    });
+    }));
+    const filters = vi.mocked(PageContainer).mock.lastCall![0].preferences!.filters!;
+    expect(filters.definitions.map(category => category.id)).toEqual(['programIds', 'cycleIds', 'schoolIds']);
+    expect(filters.definitions.find(category => category.id === 'schoolIds')?.options)
+      .toEqual([{ id: 'school-1', label: 'Central School' }]);
 
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Central School' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
+    act(() => filters.apply({ schoolIds: ['school-1'] }));
     await waitFor(() => expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
       search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1'],
     }));
