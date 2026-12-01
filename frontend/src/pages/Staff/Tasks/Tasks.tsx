@@ -1,6 +1,7 @@
 import { useMemo, type ReactElement } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal from '../Hours/components/HoursModal/HoursModal';
@@ -36,20 +37,19 @@ export default function Tasks(): ReactElement {
   const today = getDate();
 
   // Reference data and preferences.
-  const referenceData = useTaskReferenceData();
-  const { staff, programs, cycles, taskOptions } = referenceData;
-  const staffRows = staff.data ?? [];
-  const categories = taskOptions.data?.categories ?? [];
+  const { taskData, staffData, programData, cycleData } = useTaskReferenceData();
+  const staffRows = staffData.data ?? [];
+  const categories = taskData.data?.categories ?? [];
   const writableStaff = useMemo(
-    () => (staff.data ?? []).filter(staffMember => staffMember.writable),
-    [staff.data],
+    () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
+    [staffData.data],
   );
-  const preferences = useTaskPreferences(referenceData, TASK_TABLE_KEYS);
+  const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData }, TASK_TABLE_KEYS);
 
   // Selection and actions.
   const selection = useTaskSelection({
     staff: staffRows,
-    staffReady: !staff.isLoading && !staff.error,
+    staffReady: !staffData.isLoading && !staffData.error,
   });
 
   const actions = useTaskActions({
@@ -62,100 +62,119 @@ export default function Tasks(): ReactElement {
   });
   const columns = useTaskTable({ canWrite, actions });
 
-  // View configuration.
-  const taskTable = (
-    <TaskTable
-      queryKey={TASK_TABLE_QUERY_KEY}
-      columns={columns}
-      filters={preferences.appliedFilters}
-      today={today}
-      preferences={preferences.table}
-      selection={selection}
-    />
+  // Page messages.
+  const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
+  const pageMessages: PageMessageValue[] = [
+    actions.actionError,
+    preferences.error,
+    hasReferenceDataError ? 'Could not load Tasks reference data.' : null,
+    cycleData.error ? {
+      message: 'Unable to load cycles.',
+      details: 'Cycle date bounds could not be loaded.',
+    } : null,
+  ];
+
+  // Dashboard.
+  const dashboard = (
+    <>
+      <TaskOverviewDashboardCard
+        queryKey={TASK_QUERY_KEY}
+        staff={selection.selectedStaff}
+      />
+      <TaskHoursLoggedDashboardCard
+        task={selection.selectedTask}
+        canWrite={canWrite}
+        onLogHours={actions.hoursModal.open}
+      />
+    </>
   );
 
-  const taskCalendar = (
-    <TaskCalendar
-      key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
-      staff={staffRows}
-      filters={preferences.appliedFilters}
-      dateRange={preferences.dateRange}
-      canWrite={canWrite}
-      actions={actions}
-      selection={selection}
-      calendarCacheRef={actions.calendarCacheRef}
-    />
-  );
+  // Page body.
+  const body = (() => {
+    if (cycleData.error) return { table: null, calendar: null };
 
-  const viewUnavailable = cycles.error ? <p>Cycles unavailable.</p> : <p>No cycles available.</p>;
-  const hasCycleBounds = Boolean(preferences.dateRange) && !cycles.error;
+    if (!preferences.dateRange) {
+      const emptyCycleView = <p>No cycles available.</p>;
+      return { table: emptyCycleView, calendar: emptyCycleView };
+    }
 
-  // Render.
-  return <>
-    <PageContainer
-      title="Tasks"
-      ariaLabel="Task overview and assignments"
-      preferences={preferences}
-      loadingLabel="Loading saved task preferences…"
+    const table = (
+      <TaskTable
+        queryKey={TASK_TABLE_QUERY_KEY}
+        columns={columns}
+        filters={preferences.appliedFilters}
+        today={today}
+        preferences={preferences.table}
+        selection={selection}
+      />
+    );
 
-      actions={canWrite ? <Button
-        onClick={() => actions.add({})}
-      >+ Add</Button> : undefined}
+    const calendar = (
+      <TaskCalendar
+        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
+        staff={staffRows}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        canWrite={canWrite}
+        actions={actions}
+        selection={selection}
+        calendarCacheRef={actions.calendarCacheRef}
+      />
+    );
 
-      search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-      columns={columns}
-      messages={[
-        actions.actionError,
-        preferences.error,
-        taskOptions.error ? {
-          message: 'Unable to load task options.',
-          details: 'Task categories and statuses could not be loaded.',
-        } : null,
-        staff.error ? { message: 'Unable to load task staff.' } : null,
-        programs.error ? { message: 'Unable to load task programs.' } : null,
-        cycles.error ? {
-          message: 'Unable to load cycles.',
-          details: 'Cycle date bounds could not be loaded.',
-        } : null,
-      ]}
-      dashboard={<>
-        <TaskOverviewDashboardCard
-          queryKey={TASK_QUERY_KEY}
-          staff={selection.selectedStaff}
-        />
-        <TaskHoursLoggedDashboardCard
-          task={selection.selectedTask}
-          canWrite={canWrite}
-          onLogHours={actions.hoursModal.open}
-        />
-      </>}
-      table={hasCycleBounds ? taskTable : viewUnavailable}
-      calendar={hasCycleBounds ? taskCalendar : viewUnavailable}
-    />
+    return { table, calendar };
+  })();
 
-    {canWrite && actions.taskModal.target && <TaskModal
+  // Actions and dialogs.
+  const taskModal = canWrite && actions.taskModal.target && (
+    <TaskModal
       key={actions.taskModal.target.mode === 'edit' ? actions.taskModal.target.task.id : 'new'}
       target={actions.taskModal.target}
       staff={writableStaff}
-      programs={programs.data ?? []}
+      programs={programData.data ?? []}
       categories={categories}
       onSave={actions.taskModal.save}
       onClose={actions.taskModal.close}
-    />}
+    />
+  );
 
-    {actions.hoursModal.target && <HoursModal
+  const hoursModal = actions.hoursModal.target && (
+    <HoursModal
       target={{ mode: 'task', task: actions.hoursModal.target }}
       canCompleteTask={canWrite}
       staff={staffRows}
-      programs={programs.data ?? []}
+      programs={programData.data ?? []}
       categories={categories}
       onSave={actions.hoursModal.save}
       onClose={actions.hoursModal.close}
-    />}
+    />
+  );
 
+  const confirmationModal = (
     <ConfirmModal
       action={actions.confirmation.action}
       onClose={actions.confirmation.close}
     />
+  );
+
+  const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
+
+  return <>
+    <PageContainer
+      title="Tasks"
+      ariaLabel="Task overview and assignments"
+      loadingLabel="Loading saved task preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
+      dashboard={dashboard}
+      columns={columns}
+      table={body.table}
+      calendar={body.calendar}
+      actions={addTaskAction}
+    />
+    {taskModal}
+    {hoursModal}
+    {confirmationModal}
   </>;
 }

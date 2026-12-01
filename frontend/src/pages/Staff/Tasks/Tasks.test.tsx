@@ -143,8 +143,7 @@ describe('Tasks', () => {
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Cycles unavailable.')).toBeInTheDocument();
-    if (state === 'failed') expect(screen.getByText('Unable to load cycles.')).toBeInTheDocument();
+    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
     expect(screen.queryByTestId('task-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
   });

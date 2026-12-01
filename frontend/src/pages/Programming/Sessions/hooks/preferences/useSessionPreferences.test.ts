@@ -24,8 +24,8 @@ const sessionTypes: SessionType[] = [{ id: 'Regular', name: 'Regular' }];
 const tableKeys = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
 
 const baseReferences: SessionReferences = {
-  sessionOptions: { data: { programs, sessionTypes }, isLoading: false, error: null },
-  cycles: { data: cycles, isLoading: false, error: null },
+  sessionData: { data: { programs, sessionTypes }, isLoading: false, error: null },
+  cycleData: { data: cycles, isLoading: false, error: null },
 };
 
 describe('useSessionPreferences', () => {
@@ -96,7 +96,7 @@ describe('useSessionPreferences', () => {
     preferenceApi.getPreference.mockResolvedValue({ filters: { cycleIds: ['cycle-2'] } });
     const { result, rerender } = renderHook(({ loading }) => useSessionPreferences({
       ...baseReferences,
-      cycles: { data: loading ? undefined : cycles, isLoading: loading, error: null },
+      cycleData: { data: loading ? undefined : cycles, isLoading: loading, error: null },
     }, tableKeys), { wrapper: wrapper(), initialProps: { loading: true } });
 
     expect(result.current.ready).toBe(false);
@@ -111,10 +111,10 @@ describe('useSessionPreferences', () => {
       filters: { programIds: ['saved-program'], cycleIds: ['saved-cycle'], sessionTypes: ['Regular'] },
     });
     const { result, rerender } = renderHook(({ optionsError, cyclesError }) => useSessionPreferences({
-      sessionOptions: optionsError
+      sessionData: optionsError
         ? { data: undefined, isLoading: false, error: new Error('offline') }
         : { data: { programs: [], sessionTypes: [] }, isLoading: false, error: null },
-      cycles: cyclesError
+      cycleData: cyclesError
         ? { data: undefined, isLoading: false, error: new Error('offline') }
         : { data: [], isLoading: false, error: null },
     }, tableKeys), { wrapper: wrapper(), initialProps: { optionsError: true, cyclesError: true } });

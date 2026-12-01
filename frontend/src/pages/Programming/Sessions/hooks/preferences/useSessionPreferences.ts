@@ -53,21 +53,21 @@ export default function useSessionPreferences(
   references: SessionReferences,
   tableKeys: readonly SessionSortKey[],
 ): SessionPreferences {
-  const { sessionOptions, cycles } = references;
-  const programs = sessionOptions.data?.programs;
-  const sessionTypes = sessionOptions.data?.sessionTypes;
-  const loadingDependencies = sessionOptions.isLoading || cycles.isLoading;
+  const { sessionData, cycleData } = references;
+  const programs = sessionData.data?.programs;
+  const sessionTypes = sessionData.data?.sessionTypes;
+  const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableProgramIds = !loadingDependencies && !sessionOptions.error
+  const availableProgramIds = !loadingDependencies && !sessionData.error
     ? (programs ?? []).map(program => program.id)
     : undefined;
 
-  const availableCycleIds = !loadingDependencies && !cycles.error
-    ? (cycles.data ?? []).map(cycle => cycle.id)
+  const availableCycleIds = !loadingDependencies && !cycleData.error
+    ? (cycleData.data ?? []).map(cycle => cycle.id)
     : undefined;
 
-  const availableSessionTypes = !loadingDependencies && !sessionOptions.error
+  const availableSessionTypes = !loadingDependencies && !sessionData.error
     ? (sessionTypes ?? []).map(type => type.id)
     : null;
 
@@ -98,7 +98,7 @@ export default function useSessionPreferences(
     {
       id: 'cycleIds' as const,
       label: 'Cycle',
-      options: (cycles.data ?? []).map(({ id, title }) => ({ id, label: title })),
+      options: (cycleData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
     {
       id: 'sessionTypes' as const,
@@ -110,13 +110,13 @@ export default function useSessionPreferences(
       label: 'Status',
       options: [{ id: 'upcoming', label: 'Upcoming' }, { id: 'completed', label: 'Completed' }],
     },
-  ], [cycles.data, programs, sessionTypes]);
+  ], [cycleData.data, programs, sessionTypes]);
 
   const appliedFilters = preferences.filters;
   const { search: appliedSearch, ...filterValues } = appliedFilters;
   const dateRange = useMemo(
-    () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
-    [cycles.data, appliedFilters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], appliedFilters.cycleIds),
+    [cycleData.data, appliedFilters.cycleIds],
   );
 
   /**
