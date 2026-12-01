@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Program, ProgramCycleAssignment } from '../../types';
@@ -11,10 +12,10 @@ vi.mock('@tanstack/react-query', async importOriginal => ({
 }));
 vi.mock('../../hooks/data/useProgramCycleAssignments', () => ({ useProgramCycleAssignments: vi.fn() }));
 vi.mock('../ManageRosterModal/ManageRosterModal', () => ({
-  default: ({ assignment }: { assignment: ProgramCycleAssignment | null }) => assignment ? <div role="dialog" aria-label={`Roster for ${assignment.cycle}`} /> : null,
+  default: ({ assignment }: ComponentProps<typeof import('../ManageRosterModal/ManageRosterModal').default>) => assignment ? <div role="dialog" aria-label={`Roster for ${assignment.cycle}`} /> : null,
 }));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: { data: { programCycle: ProgramCycleAssignment } }) => <div role="dialog" aria-label={`Report for ${data.programCycle.cycle}`} />,
+  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label={`Report for ${data.programCycle.cycle}`} />,
 }));
 
 const program: Program = {

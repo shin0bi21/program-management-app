@@ -1,15 +1,15 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { Task, TaskActions } from '../../types';
 import TaskActionsMenu from './TaskActionsMenu';
 
-const menu = vi.hoisted<{ ariaLabel?: string; items: ActionItem[] }>(() => ({ items: [] }));
+const menu = vi.hoisted<Pick<ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>, 'ariaLabel' | 'items'>>(() => ({ items: [] }));
 
 vi.mock('../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ ariaLabel, items }: { ariaLabel?: string; items: ActionItem[] }) => {
+  default: ({ ariaLabel, items }: ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>) => {
     menu.ariaLabel = ariaLabel;
     menu.items = items;
     return <div data-testid="task-actions-menu" />;

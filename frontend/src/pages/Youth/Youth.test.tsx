@@ -1,8 +1,8 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
-import type { SchoolAction, SchoolSelection } from '../../common/features/SchoolModal/types';
 import { getCycleReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
 import { makeYouthProfile } from '../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../tests/queryClientTestUtils';
@@ -50,14 +50,7 @@ vi.mock('../../auth/authContext', () => ({
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSuccess }: {
-    isOpen: boolean;
-    suspended?: boolean;
-    onManageSchool?: (action: SchoolAction, selection: SchoolSelection) => void;
-    mode?: string;
-    youthData?: ReturnType<typeof makeYouthProfile>;
-    onSuccess: (profile: ReturnType<typeof makeYouthProfile>) => void;
-  }) => isOpen && !suspended
+  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSuccess }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => isOpen && !suspended
     ? <div data-testid="youth-modal">
       {mode ?? 'full'}
       {onManageSchool && <button onClick={() => onManageSchool({ type: 'add' }, { schoolId: '', onChange: schoolSelectionChanged })}>Manage school</button>}
@@ -70,10 +63,7 @@ vi.mock('./components/YouthModal/YouthModal', () => ({
     : null,
 }));
 vi.mock('../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ ariaLabel, items }: {
-    ariaLabel: string;
-    items: Array<{ id: string; label: string; onClick: () => void }>;
-  }) => <>
+  default: ({ ariaLabel, items }: ComponentProps<typeof import('../../common/components/ActionsMenu/ActionsMenu').default>) => <>
     <button aria-label={ariaLabel} onClick={items[0].onClick}>{items[0].label}</button>
     {items.slice(1).map(item => <button key={item.id} onClick={item.onClick}>{item.label}</button>)}
   </>,
