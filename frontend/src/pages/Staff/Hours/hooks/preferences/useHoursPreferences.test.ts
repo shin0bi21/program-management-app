@@ -40,10 +40,10 @@ const categories = [{ id: 'meeting' as const, name: 'Meeting' }];
 const types = [{ id: 'task' as const, name: 'Task' }];
 const tableKeys = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note', 'type'] as const;
 const references = {
-  staff: { data: staff, isLoading: false, error: null },
-  programs: { data: programs, isLoading: false, error: null },
-  cycles: { data: cycles, isLoading: false, error: null },
-  hoursOptions: { data: { categories, types }, isLoading: false, error: null },
+  staffData: { data: staff, isLoading: false, error: null },
+  programData: { data: programs, isLoading: false, error: null },
+  cycleData: { data: cycles, isLoading: false, error: null },
+  hoursData: { data: { categories, types }, isLoading: false, error: null },
 } satisfies Parameters<typeof useHoursPreferences>[0];
 
 describe('useHoursPreferences', () => {
@@ -71,7 +71,7 @@ describe('useHoursPreferences', () => {
     const { result, rerender } = renderHook(
       ({ loading }) => useHoursPreferences({
         ...references,
-        hoursOptions: { ...references.hoursOptions, isLoading: loading },
+        hoursData: { ...references.hoursData, isLoading: loading },
       }, tableKeys),
       { initialProps: { loading: true } },
     );
@@ -115,12 +115,12 @@ describe('useHoursPreferences', () => {
     };
     const { result, rerender } = renderHook(
       ({ optionsError, cyclesError }) => useHoursPreferences({
-        staff: optionsError ? { data: undefined, isLoading: false, error: new Error('Staff unavailable') } : references.staff,
-        programs: optionsError ? { data: undefined, isLoading: false, error: new Error('Programs unavailable') } : references.programs,
-        hoursOptions: optionsError
+        staffData: optionsError ? { data: undefined, isLoading: false, error: new Error('Staff unavailable') } : references.staffData,
+        programData: optionsError ? { data: undefined, isLoading: false, error: new Error('Programs unavailable') } : references.programData,
+        hoursData: optionsError
           ? { data: undefined, isLoading: false, error: new Error('Hours options unavailable') }
-          : references.hoursOptions,
-        cycles: cyclesError ? { data: undefined, isLoading: false, error: new Error('Cycles unavailable') } : references.cycles,
+          : references.hoursData,
+        cycleData: cyclesError ? { data: undefined, isLoading: false, error: new Error('Cycles unavailable') } : references.cycleData,
       }, tableKeys),
       { initialProps: { optionsError: true, cyclesError: true } },
     );

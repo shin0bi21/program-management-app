@@ -56,29 +56,29 @@ export default function useHoursPreferences(
   references: HoursReferences,
   tableKeys: readonly HoursSortKey[],
 ): HoursPreferences {
-  const { hoursOptions, staff, programs, cycles } = references;
-  const categories = hoursOptions.data?.categories;
-  const types = hoursOptions.data?.types;
-  const loadingDependencies = hoursOptions.isLoading || staff.isLoading || programs.isLoading || cycles.isLoading;
+  const { hoursData, staffData, programData, cycleData } = references;
+  const categories = hoursData.data?.categories;
+  const types = hoursData.data?.types;
+  const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableStaffIds = !loadingDependencies && !staff.error
-    ? (staff.data ?? []).map(member => member.id)
+  const availableStaffIds = !loadingDependencies && !staffData.error
+    ? (staffData.data ?? []).map(member => member.id)
     : undefined;
 
-  const availableProgramIds = !loadingDependencies && !programs.error
-    ? ['general', ...(programs.data ?? []).map(program => program.id)]
+  const availableProgramIds = !loadingDependencies && !programData.error
+    ? ['general', ...(programData.data ?? []).map(program => program.id)]
     : undefined;
 
-  const availableCycleIds = !loadingDependencies && !cycles.error
-    ? (cycles.data ?? []).map(cycle => cycle.id)
+  const availableCycleIds = !loadingDependencies && !cycleData.error
+    ? (cycleData.data ?? []).map(cycle => cycle.id)
     : undefined;
 
-  const availableCategories = !loadingDependencies && !hoursOptions.error
+  const availableCategories = !loadingDependencies && !hoursData.error
     ? (categories ?? []).map(category => category.id)
     : null;
 
-  const availableTypes = !loadingDependencies && !hoursOptions.error
+  const availableTypes = !loadingDependencies && !hoursData.error
     ? (types ?? []).map(type => type.id)
     : null;
 
@@ -105,20 +105,20 @@ export default function useHoursPreferences(
     {
       id: 'staffIds' as const,
       label: 'Staff',
-      options: (staff.data ?? []).map(({ id, name }) => ({ id, label: name })),
+      options: (staffData.data ?? []).map(({ id, name }) => ({ id, label: name })),
     },
     {
       id: 'programIds' as const,
       label: 'Program',
       options: [
         { id: 'general', label: 'General' },
-        ...(programs.data ?? []).map(({ id, title }) => ({ id, label: title })),
+        ...(programData.data ?? []).map(({ id, title }) => ({ id, label: title })),
       ],
     },
     {
       id: 'cycleIds' as const,
       label: 'Cycle',
-      options: (cycles.data ?? []).map(({ id, title }) => ({ id, label: title })),
+      options: (cycleData.data ?? []).map(({ id, title }) => ({ id, label: title })),
     },
     {
       id: 'types' as const,
@@ -130,13 +130,13 @@ export default function useHoursPreferences(
       label: 'Category',
       options: (categories ?? []).map(({ id, name }) => ({ id, label: name })),
     },
-  ], [categories, cycles.data, programs.data, staff.data, types]);
+  ], [categories, cycleData.data, programData.data, staffData.data, types]);
 
   const appliedFilters = preferences.filters;
   const { search: appliedSearch, ...filterValues } = appliedFilters;
   const dateRange = useMemo(
-    () => getCycleDateRange(cycles.data ?? [], appliedFilters.cycleIds),
-    [cycles.data, appliedFilters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], appliedFilters.cycleIds),
+    [cycleData.data, appliedFilters.cycleIds],
   );
 
   /**
