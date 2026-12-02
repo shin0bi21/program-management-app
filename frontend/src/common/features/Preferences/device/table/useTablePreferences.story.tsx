@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import Table from '../../../components/Table/Table';
-import type { TableColumnDef } from '../../../components/Table/Table.types';
-import useTableLayout from './useTableLayout';
+import Table from '../../../../components/Table/Table';
+import type { TableColumnDef } from '../../../../components/Table/Table.types';
+import useTablePreferences from './useTablePreferences';
 
 interface LayoutRow {
   id: string;
@@ -19,15 +19,19 @@ const columns: TableColumnDef<LayoutRow>[] = [
 const rows: LayoutRow[] = [{ id: '1', name: 'Taylor', status: 'Active', notes: 'Follow up next week' }];
 
 function LocalLayoutTable() {
-  const layout = useTableLayout({ key: 'task-preferences', tableKeys: ['name', 'status', 'notes'] });
+  const table = useTablePreferences({
+    key: 'task-preferences',
+    tableKeys: ['name', 'status', 'notes'] as const,
+    defaultSorting: { key: 'name', direction: 'asc' },
+  });
 
   return <div style={{ padding: 16, maxWidth: 900 }}>
-    <button onClick={() => layout.setHiddenColumns(layout.hiddenColumns.includes('status') ? [] : ['status'])}>
+    <button onClick={() => table.setHiddenColumns(table.hiddenColumns.includes('status') ? [] : ['status'])}>
       Toggle status column
     </button>
-    <Table ariaLabel="Device layout table" columns={columns} data={rows} keyExtractor={row => row.id}
-      hiddenColumnKeys={layout.hiddenColumns} columnWidths={layout.columnWidths}
-      enableColumnResizing onColumnWidthsChange={layout.setColumnWidths} />
+    <Table ariaLabel="Device table preferences" columns={columns} data={rows} keyExtractor={row => row.id}
+      hiddenColumnKeys={table.hiddenColumns} columnWidths={table.columnWidths}
+      enableColumnResizing onColumnWidthsChange={table.setColumnWidths} />
   </div>;
 }
 

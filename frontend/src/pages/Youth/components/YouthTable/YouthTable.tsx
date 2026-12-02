@@ -3,7 +3,7 @@ import Table from '../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
-import type { YouthPreferences } from '../../hooks/preferences/useYouthPreferences';
+import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthSortKey } from '../../types';
 import type { YouthProfile } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
@@ -13,7 +13,7 @@ interface YouthTableProps {
   filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
-  preferences: Pick<YouthPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<YouthSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   onMessageChange: PageMessageChangeHandler;
 }
 

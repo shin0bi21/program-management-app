@@ -6,7 +6,7 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 
 import { AuthContext, type AuthContextValue } from '../../../auth/authContext';
 import { getUser } from '../../../auth/storage';
-import { getPreference, setPreference } from '../../../common/features/Preferences/api/preferences.api';
+import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import {
   getCycleReferences,
   getProgramReferences,
@@ -80,7 +80,7 @@ vi.mock('./api/hours.api', () => ({
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
-vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
 
 const preferenceState: { value: Partial<SavedHoursPreferences> } = { value: {} };
@@ -105,8 +105,8 @@ describe('Hours', () => {
     });
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
-      view: 'calendar',
-      filters: { search: '', staffIds: [], programIds: [], categories: [], types: [], cycleIds: ['cycle-1'] },
+      search: '',
+      filters: { staffIds: [], programIds: [], categories: [], types: [], cycleIds: ['cycle-1'] },
     };
 
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
@@ -135,7 +135,7 @@ describe('Hours', () => {
   });
 
   it.each(['empty', 'failed'])('does not mount unbounded views when cycles are %s', async state => {
-    preferenceState.value.view = 'table';
+    localStorage.setItem('page-view:v1:staff-1:hours-filters', JSON.stringify({ view: 'table' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
@@ -171,20 +171,17 @@ describe('Hours', () => {
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
   });
 
-  it('supplies applied filters and the derived cycle bounds to both views', async () => {
+  it('supplies restored filters and derived cycle bounds to both views', async () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
 
-    act(() => pagePreferences().search!.apply('workshop'));
-
-    await waitFor(() => expect(children.calendar?.filters).toEqual(expect.objectContaining({
-      search: 'workshop', cycleIds: ['cycle-1'],
-    })));
+    expect(children.calendar?.filters).toEqual(expect.objectContaining({ cycleIds: ['cycle-1'] }));
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
 
     act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
 
+    expect(children.table?.filters).toEqual(expect.objectContaining({ cycleIds: ['cycle-1'] }));
     expect(children.table?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
   });
 

@@ -4,7 +4,7 @@ import tableRefreshMessage from '../../../../../common/components/Table/tableRef
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef, ListSort } from '../../../../../common/components/Table/Table.types';
-import type { HoursPreferences } from '../../hooks/preferences/useHoursPreferences';
+import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import { HOURS_TABLE_KEYS, type Hours, type HoursFilters, type HoursSortKey } from '../../types';
 import useHoursTableData from './hooks/useHoursTableData';
@@ -14,7 +14,7 @@ interface HoursTableProps {
   columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
   dateRange: DateRange;
-  preferences: Pick<HoursPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<HoursSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<HoursSelection, 'selectedRowId' | 'selectRow'>;
 }
 

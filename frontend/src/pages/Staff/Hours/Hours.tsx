@@ -12,6 +12,7 @@ import HoursTable from './components/HoursTable/HoursTable';
 
 import { useAuth } from '../../../auth/authContext';
 import { getUser } from '../../../auth/storage';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import useHoursTable from './components/HoursTable/hooks/useHoursTable';
 import useHoursActions from './hooks/actions/useHoursActions';
 import useHoursReferenceData from './hooks/data/useHoursReferenceData';
@@ -43,7 +44,12 @@ export default function Hours(): ReactElement {
     () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
     [staffData.data],
   );
-  const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData }, HOURS_TABLE_KEYS);
+  const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData });
+  const tablePreferences = useTablePreferences({
+    key: 'hours-filters',
+    tableKeys: HOURS_TABLE_KEYS,
+    defaultSorting: { key: 'date', direction: 'desc' },
+  });
 
   // Selection and actions.
   const selection = useHoursSelection({
@@ -106,7 +112,7 @@ export default function Hours(): ReactElement {
         columns={columns}
         filters={preferences.appliedFilters}
         dateRange={preferences.dateRange}
-        preferences={preferences.table}
+        preferences={tablePreferences}
         selection={selection}
       />
     );
@@ -168,6 +174,7 @@ export default function Hours(): ReactElement {
       search={{ label: 'Search hours', placeholder: 'Search hours' }}
       dashboard={dashboard}
       columns={columns}
+      tablePreferences={tablePreferences}
       table={body.table}
       calendar={body.calendar}
       actions={addHoursMenu}

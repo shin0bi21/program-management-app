@@ -6,22 +6,21 @@ const preferenceKeys = [
   'session-filters',
   'hours-filters',
   'task-preferences',
-  'lead-filters',
   'outreach-external-leads-filters',
   'outreach-internal-leads-filters',
-  'expression-interest-filters',
 ] as const;
 
 export type PreferenceKey = (typeof preferenceKeys)[number];
 
 export const preferenceKeySchema = z.enum(preferenceKeys);
-const preferenceValueSchema = z.record(z.string().min(1), z.json()).transform(value => {
-  // Older clients may still submit browser-local layout with account preferences.
-  const accountPreferences = { ...value };
-  delete accountPreferences.columnWidths;
-  delete accountPreferences.hiddenColumns;
-  return accountPreferences;
+
+const preferenceFiltersSchema = z.record(z.string().min(1), z.array(z.string()));
+
+export const preferenceValueSchema = z.strictObject({
+  search: z.string(),
+  filters: preferenceFiltersSchema,
 });
+
 export type PreferenceValue = z.infer<typeof preferenceValueSchema>;
 
 export const getPreferenceSchema = z.object({

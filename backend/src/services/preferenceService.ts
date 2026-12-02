@@ -2,7 +2,7 @@ import { sql } from '../db/client';
 import { InternalServerError } from '../errors';
 import type { PreferenceKey, PreferenceValue } from '../validation/preferenceSchemas';
 
-export async function getPreference(userId: string, preferenceKey: PreferenceKey) {
+export async function getPreference(userId: string, preferenceKey: PreferenceKey): Promise<PreferenceValue | null> {
   const rows = await sql<{ value: PreferenceValue }[]>`
     SELECT value
     FROM user_preferences
@@ -15,7 +15,7 @@ export async function setPreference(
   userId: string,
   preferenceKey: PreferenceKey,
   value: PreferenceValue,
-) {
+): Promise<PreferenceValue> {
   const rows = await sql<{ value: PreferenceValue }[]>`
     INSERT INTO user_preferences (user_id, preference_key, value)
     VALUES (${userId}, ${preferenceKey}, ${sql.json(value)})
