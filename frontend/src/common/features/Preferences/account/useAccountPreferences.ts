@@ -1,7 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getPreference, setPreference, type PreferenceKey } from '../api/preferences.api';
-import { normalizePreferences, type PreferenceFields } from '../preferences';
+import { getPreference, setPreference, type PreferenceKey } from './api/preferences.api';
+import {
+  equalPreferenceValues,
+  isPreferenceObject,
+  normalizePreferences,
+  preferenceText,
+  type InferPreferenceRules,
+  type PreferenceRules,
+} from '../preferences';
 
 interface SaveQueue<T> {
   key: PreferenceKey;
@@ -11,18 +18,54 @@ interface SaveQueue<T> {
   saving: boolean;
 }
 
-interface UsePreferencesOptions<T extends object> {
+interface UseAccountPreferencesOptions<F extends PreferenceRules> {
   key: PreferenceKey;
-  fields: PreferenceFields<T>;
+  filters: F;
   waiting?: boolean;
 }
 
-type PreferencePatch<T> = Partial<T> | ((current: T) => Partial<T>);
+interface SavedAccountPreferences<Filters> {
+  search: string;
+  filters: Filters;
+}
 
-export default function usePreferences<T extends object>({ key, fields, waiting = false }: UsePreferencesOptions<T>) {
+interface AccountPreferencePatch<Filters> {
+  search?: string;
+  filters?: Partial<Filters>;
+}
+
+const normalizeSearch = preferenceText();
+
+function normalizeAccountPreferences<F extends PreferenceRules>(
+  filters: F,
+  stored: unknown,
+): SavedAccountPreferences<InferPreferenceRules<F>> {
+  const source = isPreferenceObject(stored) ? stored : {};
+  const record: SavedAccountPreferences<InferPreferenceRules<F>> = {
+    search: normalizeSearch(source.search),
+    filters: normalizePreferences(filters, source.filters),
+  };
+
+  return equalPreferenceValues(stored, record)
+    ? stored as SavedAccountPreferences<InferPreferenceRules<F>>
+    : record;
+}
+
+/**
+ * Restores and persists account-scoped search and filter preferences for a page.
+ * @param options - Preference key, filter normalization rules, and dependency readiness flag.
+ * @example useAccountPreferences({ key: 'youth-profile-filters', filters: { programIds: preferenceIds(ids) } })
+ */
+export default function useAccountPreferences<F extends PreferenceRules>({
+  key,
+  filters,
+  waiting = false,
+}: UseAccountPreferencesOptions<F>) {
+  type Filters = InferPreferenceRules<F>;
+  type Saved = SavedAccountPreferences<Filters>;
   const queryClient = useQueryClient();
   const queryKey = useMemo(() => ['user-preference', key] as const, [key]);
-  const queue = useMemo<SaveQueue<T>>(() => ({ key, timer: null, latest: null, pending: null, saving: false }), [key]);
+  const queue = useMemo<SaveQueue<Saved>>(() => ({ key, timer: null, latest: null, pending: null, saving: false }), [key]);
   const [restoration, setRestoration] = useState<{ key: PreferenceKey; error: string | null } | null>(null);
   const [saveErrors, setSaveErrors] = useState<Partial<Record<PreferenceKey, string | null>>>({});
   const ready = restoration?.key === key;
@@ -33,7 +76,7 @@ export default function usePreferences<T extends object>({ key, fields, waiting 
     // The cache owns edits for this session; a background GET must not replace them.
     staleTime: Infinity,
   });
-  const preferences = normalizePreferences(fields, query.data);
+  const preferences = normalizeAccountPreferences(filters, query.data);
 
   const flush = useCallback(async () => {
     if (queue.saving) return;
@@ -57,7 +100,7 @@ export default function usePreferences<T extends object>({ key, fields, waiting 
     queue.saving = false;
   }, [key, queue]);
 
-  const save = useCallback((value: T) => {
+  const save = useCallback((value: Saved) => {
     void queryClient.cancelQueries({ queryKey, exact: true });
     queryClient.setQueryData(queryKey, value);
     setSaveErrors(current => ({ ...current, [key]: null }));
@@ -71,11 +114,15 @@ export default function usePreferences<T extends object>({ key, fields, waiting 
     }, 250);
   }, [flush, key, queryClient, queryKey, queue]);
 
-  const applyPreferences = useCallback((change: PreferencePatch<T>) => {
-    const current = normalizePreferences(fields, queryClient.getQueryData(queryKey));
-    const patch = typeof change === 'function' ? change(current) : change;
-    save(normalizePreferences(fields, { ...current, ...patch }));
-  }, [fields, queryClient, queryKey, save]);
+  const applyPreferences = useCallback((patch: AccountPreferencePatch<Filters>) => {
+    const current = normalizeAccountPreferences(filters, queryClient.getQueryData(queryKey));
+    const next = {
+      ...current,
+      ...patch,
+      filters: patch.filters ? { ...current.filters, ...patch.filters } : current.filters,
+    };
+    save(normalizeAccountPreferences(filters, next));
+  }, [filters, queryClient, queryKey, save]);
 
   useEffect(() => {
     if (waiting || query.isLoading) return;

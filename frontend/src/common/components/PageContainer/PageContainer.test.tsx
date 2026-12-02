@@ -26,7 +26,6 @@ function makePreferences() {
       values: { statuses: ['active'], roles: ['staff'] },
       apply: vi.fn(),
     },
-    table: { hiddenColumns: [], setHiddenColumns: vi.fn() },
     ready: true,
     view: 'table' as 'table' | 'calendar',
     setView: vi.fn(),
@@ -44,6 +43,7 @@ describe('PageContainer', () => {
     }
     const props = {
       preferences,
+      tablePreferences: { hiddenColumns: [], setHiddenColumns: vi.fn() },
       columns,
       search: { label: 'Search records', placeholder: 'Find records' },
       title: 'Records',
@@ -79,11 +79,13 @@ describe('PageContainer', () => {
 
   it('selects the active view and exposes columns only for the table', () => {
     const preferences = makePreferences();
+    const tablePreferences = { hiddenColumns: [], setHiddenColumns: vi.fn() };
     function Harness() {
       const [view, setView] = useState<'table' | 'calendar'>('calendar');
       return (
         <PageContainer
           preferences={{ ...preferences, view, setView }}
+          tablePreferences={tablePreferences}
           columns={columns}
           search={{ label: 'Search records' }}
           title="Records"
@@ -107,7 +109,7 @@ describe('PageContainer', () => {
     expect(screen.queryByText('Calendar content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
-    expect(preferences.table.setHiddenColumns).toHaveBeenCalledWith(['status']);
+    expect(tablePreferences.setHiddenColumns).toHaveBeenCalledWith(['status']);
   });
 
   it('applies one filter on Apply and clears every supplied filter in one patch', () => {

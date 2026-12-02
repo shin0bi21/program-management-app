@@ -1,5 +1,6 @@
 import { type ReactElement, type ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
@@ -12,7 +13,7 @@ import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
-import { useUserPreferences } from './hooks/preferences/useUserPreferences';
+import useUserPreferences from './hooks/preferences/useUserPreferences';
 import useAccountModals from './hooks/useAccountModals';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
@@ -29,7 +30,12 @@ export default function Users(): ReactElement {
   const canInviteYouth = permissions.includes('write:youth_profiles');
 
   // Page data and preferences.
-  const preferences = useUserPreferences(isAdmin, USER_TABLE_KEYS);
+  const preferences = useUserPreferences(isAdmin);
+  const tablePreferences = useTablePreferences({
+    key: 'account-filters',
+    tableKeys: USER_TABLE_KEYS,
+    defaultSorting: { key: 'name', direction: 'asc' },
+  });
 
   // Page-spanning account actions and cache reconciliation.
   const { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation } = useAccountActions({
@@ -67,7 +73,7 @@ export default function Users(): ReactElement {
       queryKey={ACCOUNTS_TABLE_QUERY_KEY}
       filters={preferences.appliedFilters}
       columns={columns}
-      preferences={preferences.table}
+      preferences={tablePreferences}
     />
   );
 
@@ -129,6 +135,7 @@ export default function Users(): ReactElement {
         placeholder: 'Search by name or email',
       }}
       columns={columns}
+      tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
     />

@@ -2,10 +2,10 @@ import { act, renderHook as renderHookBase, waitFor } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 
-import { useUserPreferences } from './useUserPreferences';
+import useUserPreferences from './useUserPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 /**
  * Mounts the supplied hook with an isolated preference query cache.
@@ -18,69 +18,47 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
   wrapper: createQueryClientWrapper(createTestQueryClient()),
 });
 
-const tableKeys = ['name', 'email', 'role', 'status', 'createdAt'] as const;
-
 describe('useUserPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
   });
 
-  it('combines account sorting and filters with the account table layout', async () => {
-    localStorage.setItem('table-layout:v1:user-1:account-filters', JSON.stringify({
-      columnWidths: { email: 260 }, hiddenColumns: ['createdAt'],
-    }));
+  it('restores and saves admin role and status filters', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      statuses: ['active'], roles: ['staff'], sorting: { key: 'email', direction: 'desc' },
+      filters: { statuses: ['active'], roles: ['staff', 'project_manager'] },
     });
-    const { result } = renderHook(() => useUserPreferences(true, tableKeys));
+    const { result } = renderHook(() => useUserPreferences(true));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.roles).toEqual(['staff']);
+    expect(result.current.appliedFilters.roles).toEqual(['staff', 'project_manager']);
     expect(result.current.appliedFilters.statuses).toEqual(['active']);
-    expect(result.current.table).toMatchObject({
-      sorting: { key: 'email', direction: 'desc' }, columnWidths: { email: 260 }, hiddenColumns: ['createdAt'],
-    });
 
-    act(() => {
-      result.current.filters.apply({ statuses: ['inactive'] });
-      result.current.filters.apply({ roles: ['youth'] });
-      result.current.table.setSorting({ key: 'status', direction: 'asc' });
-    });
+    act(() => result.current.filters.apply({ statuses: ['inactive'], roles: ['youth'] }));
 
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'account-filters', expect.objectContaining({
-        statuses: ['inactive'], roles: ['youth'], sorting: { key: 'status', direction: 'asc' },
-      }),
+      'account-filters', {
+        search: '',
+        filters: { statuses: ['inactive'], roles: ['youth'] },
+      },
     ));
-  });
-
-  it('restores the project manager account filter for administrators', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ roles: ['project_manager'] });
-    const { result } = renderHook(() => useUserPreferences(true, tableKeys));
-
-    await waitFor(() => expect(result.current.ready).toBe(true));
-
-    expect(result.current.appliedFilters.roles).toEqual(['project_manager']);
   });
 
   it('removes admin-only role filters for staff', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      statuses: ['active'],
-      roles: ['admin'],
+      filters: { statuses: ['active'], roles: ['admin'] },
     });
-    const { result } = renderHook(() => useUserPreferences(false, tableKeys));
+    const { result } = renderHook(() => useUserPreferences(false));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
 
     expect(result.current.filters.definitions.some(category => category.id === 'roles')).toBe(false);
     expect(result.current.appliedFilters.roles).toEqual([]);
     expect(result.current.appliedFilters.statuses).toEqual(['active']);
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(expect.any(String), expect.objectContaining({
-      roles: [],
-    })));
+    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('account-filters', {
+      search: '',
+      filters: { statuses: ['active'], roles: [] },
+    }));
   });
 });

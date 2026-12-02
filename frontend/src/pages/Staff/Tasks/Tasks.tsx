@@ -12,6 +12,7 @@ import TaskTable from './components/TaskTable/TaskTable';
 import TaskModal from './components/TaskModal/TaskModal';
 
 import { useAuth } from '../../../auth/authContext';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import useTaskTable from './components/TaskTable/hooks/useTaskTable';
 import useTaskActions from './hooks/actions/useTaskActions';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
@@ -44,7 +45,12 @@ export default function Tasks(): ReactElement {
     () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
     [staffData.data],
   );
-  const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData }, TASK_TABLE_KEYS);
+  const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData });
+  const tablePreferences = useTablePreferences({
+    key: 'task-preferences',
+    tableKeys: TASK_TABLE_KEYS,
+    defaultSorting: { key: 'startDate', direction: 'asc' },
+  });
 
   // Selection and actions.
   const selection = useTaskSelection({
@@ -104,7 +110,7 @@ export default function Tasks(): ReactElement {
         columns={columns}
         filters={preferences.appliedFilters}
         today={today}
-        preferences={preferences.table}
+        preferences={tablePreferences}
         selection={selection}
       />
     );
@@ -168,6 +174,7 @@ export default function Tasks(): ReactElement {
       preferences={preferences}
       search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
       dashboard={dashboard}
+      tablePreferences={tablePreferences}
       columns={columns}
       table={body.table}
       calendar={body.calendar}
