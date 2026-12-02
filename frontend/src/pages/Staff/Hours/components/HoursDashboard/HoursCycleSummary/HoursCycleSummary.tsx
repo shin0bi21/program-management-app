@@ -1,7 +1,7 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
-import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
@@ -12,7 +12,7 @@ import useHoursCycleSummaryData from './hooks/useHoursCycleSummaryData';
 interface HoursCycleSummaryProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
-  cycles: readonly ProgramCycle[];
+  cycles: readonly CycleReference[];
 }
 
 /**

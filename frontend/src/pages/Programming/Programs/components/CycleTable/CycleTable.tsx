@@ -3,13 +3,13 @@ import Modal from '../../../../../common/components/Modal/Modal';
 import Button from '../../../../../common/components/Button/Button';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useCycleTableData from './hooks/useCycleTableData';
 import useCycleTable from './hooks/useCycleTable';
 
 interface CycleTableProps {
-  onEdit: (cycle: ProgramCycle) => void;
-  onDelete: (cycle: ProgramCycle) => void;
+  onEdit: (cycle: CycleReference) => void;
+  onDelete: (cycle: CycleReference) => void;
   isOpen: boolean;
   enabled: boolean;
   onClose: () => void;

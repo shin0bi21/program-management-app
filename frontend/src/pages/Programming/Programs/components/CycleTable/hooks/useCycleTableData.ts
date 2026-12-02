@@ -1,5 +1,5 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { getCycleList } from '../../../api/cycles.api';
 import { CYCLE_TABLE_QUERY_KEY } from '../queryKeys';
 
@@ -8,7 +8,7 @@ import { CYCLE_TABLE_QUERY_KEY } from '../queryKeys';
  * @example useCycleTableData().rows
  */
 export default function useCycleTableData() {
-  return useInfiniteListQuery<ProgramCycle>({
+  return useInfiniteListQuery<CycleReference>({
     ordering: { getValue: cycle => cycle.startsOn, direction: 'desc' },
     queryKey: [...CYCLE_TABLE_QUERY_KEY, { key: 'startsOn', direction: 'desc' }],
     queryFn: ({ signal, pageParam }) => getCycleList({

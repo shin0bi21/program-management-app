@@ -1,6 +1,6 @@
 import { renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import useYouthPreferences from './useYouthPreferences';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
@@ -20,7 +20,7 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
 });
 
 const programs: ProgramReference[] = [{ id: 'program-1', title: 'Soft Skills' }];
-const cycles: ProgramCycle[] = [{
+const cycles: CycleReference[] = [{
   id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
 }];
 const schools = [{ id: 'school-1', name: 'Central School' }, { id: 'school-2', name: 'West School' }];
