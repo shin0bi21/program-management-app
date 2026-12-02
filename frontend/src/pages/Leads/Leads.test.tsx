@@ -33,7 +33,7 @@ vi.mock('./api/leads.api', () => ({
 vi.mock('../../auth/authContext', () => ({
   useAuth: () => ({ permissions: ['read:outreach', 'write:outreach'] }),
 }));
-vi.mock('../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
   ...await importOriginal<typeof import('../../common/features/referenceData/hooks/useReferenceData')>(),

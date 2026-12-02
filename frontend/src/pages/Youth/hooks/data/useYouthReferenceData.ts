@@ -14,11 +14,11 @@ export interface YouthReferences {
 
 /**
  * Supplies the reference queries used by Youth filters and forms.
- * @param assignedOnly - Whether programs are limited to the current staff assignments.
- * @example const { programData, schoolData } = useYouthReferenceData(true)
+ * Program access scoping is enforced by the backend policy.
+ * @example const { programData, schoolData } = useYouthReferenceData()
  */
-export default function useYouthReferenceData(assignedOnly: boolean): YouthReferences {
-  const programData = useProgramReferences({ assignedOnly });
+export default function useYouthReferenceData(): YouthReferences {
+  const programData = useProgramReferences({ assignedOnly: true });
   const cycleData = useCycleReferences();
   const schoolData = useSchoolReferences();
 

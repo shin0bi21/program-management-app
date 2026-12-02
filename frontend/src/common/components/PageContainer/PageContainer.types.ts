@@ -1,6 +1,6 @@
 import type { FilterCardCategory, FilterCardValues } from '../FilterCard/types';
 
-type PageView = 'table' | 'calendar';
+export type PageView = 'table' | 'calendar';
 
 export interface PageSearchPreferences {
   appliedValue: string;
@@ -8,28 +8,16 @@ export interface PageSearchPreferences {
 }
 
 export interface PageFilterPreferences<Values extends FilterCardValues = FilterCardValues> {
-  definitions: (Omit<FilterCardCategory, 'id'> & { id: Extract<keyof NoInfer<Values>, string> })[];
+  definitions: FilterCardCategory<Extract<keyof NoInfer<Values>, string>>[];
   values: Values;
   apply: (patch: Partial<NoInfer<Values>>) => void;
 }
 
-interface PagePreferenceGroups<Values extends FilterCardValues> {
+export interface PagePreferences<Values extends FilterCardValues = FilterCardValues> {
   /** Whether page preferences have restored. The toolbar inputs and data views mount when ready. */
   ready: boolean;
   search?: PageSearchPreferences;
   filters?: PageFilterPreferences<Values>;
-  table?: {
-    hiddenColumns: string[];
-    setHiddenColumns: (keys: string[]) => void;
-  };
+  view?: PageView;
+  setView?: (view: PageView) => void;
 }
-
-export type PagePreferences<Values extends FilterCardValues = FilterCardValues> = PagePreferenceGroups<Values> & (
-  | { view?: never; setView?: never }
-  | { view: PageView; setView: (view: PageView) => void }
-);
-
-export type PageViewPreferences<Values extends FilterCardValues = FilterCardValues> = PagePreferenceGroups<Values> & {
-  view: PageView;
-  setView: (view: PageView) => void;
-};

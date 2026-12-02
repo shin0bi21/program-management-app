@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
+import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
@@ -14,7 +15,7 @@ import SignUpLeadModal from './components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './hooks/actions/useLeadActions';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
-import { useLeadPreferences } from './hooks/preferences/useLeadPreferences';
+import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
 import { LEAD_TABLE_KEYS, type Lead, type LeadOrigin } from './types';
 
@@ -44,8 +45,12 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
     programData.data ?? [],
     programData.isLoading,
     programError,
-    LEAD_TABLE_KEYS,
   );
+  const tablePreferences = useTablePreferences({
+    key: preferenceKey,
+    tableKeys: LEAD_TABLE_KEYS,
+    defaultSorting: { key: 'created', direction: 'desc' },
+  });
 
   // Selection and actions.
   const selection = useLeadSelection();
@@ -107,7 +112,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
       queryKey={tableQueryKey}
       columns={columns}
       filters={preferences.appliedFilters}
-      preferences={preferences.table}
+      preferences={tablePreferences}
       selectedLeadId={selection.selectedLeadId}
       onLeadSelect={selection.selectLead}
       onMessageChange={setViewError}
@@ -154,6 +159,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboard={dashboard}
       columns={columns}
+      tablePreferences={tablePreferences}
       table={body}
       actions={addLeadAction}
     />

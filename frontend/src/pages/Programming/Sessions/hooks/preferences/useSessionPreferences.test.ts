@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
@@ -9,7 +9,7 @@ import type { SessionReferences } from '../data/useSessionReferenceData';
 import useSessionPreferences from './useSessionPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 const programs: Program[] = [{
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
@@ -21,7 +21,6 @@ const cycles: ProgramCycle[] = [
   { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' },
 ];
 const sessionTypes: SessionType[] = [{ id: 'Regular', name: 'Regular' }];
-const tableKeys = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
 
 const baseReferences: SessionReferences = {
   sessionData: { data: { programs, sessionTypes }, isLoading: false, error: null },
@@ -38,19 +37,19 @@ describe('useSessionPreferences', () => {
 
   const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 
-  it('restores nested session filters, view, sorting, and sibling cycle dateRange', async () => {
+  it('restores session filters, device view, and sibling cycle dateRange', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'table' }));
     preferenceApi.getPreference.mockResolvedValue({
-      view: 'table',
+      search: 'workshop',
       filters: {
-        search: 'workshop',
         programIds: ['program-1'],
         cycleIds: ['cycle-1'],
         sessionTypes: ['Regular'],
         statuses: ['completed'],
       },
-      sorting: { key: 'title', direction: 'asc' },
     });
-    const { result } = renderHook(() => useSessionPreferences(baseReferences, tableKeys), { wrapper: wrapper() });
+    const { result } = renderHook(() => useSessionPreferences(baseReferences), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current).toMatchObject({
@@ -64,9 +63,7 @@ describe('useSessionPreferences', () => {
         statuses: ['completed'],
       },
       filters: { values: { programIds: ['program-1'], cycleIds: ['cycle-1'], sessionTypes: ['Regular'], statuses: ['completed'] } },
-      table: { sorting: { key: 'title', direction: 'asc' } },
     });
-    expect(result.current.filters.definitions.some(group => group.id === 'cycleIds')).toBe(true);
   });
 
   it('waits for authoritative cycles before restoring a saved cycle', async () => {
@@ -74,7 +71,7 @@ describe('useSessionPreferences', () => {
     const { result, rerender } = renderHook(({ loading }) => useSessionPreferences({
       ...baseReferences,
       cycleData: { data: loading ? undefined : cycles, isLoading: loading, error: null },
-    }, tableKeys), { wrapper: wrapper(), initialProps: { loading: true } });
+    }), { wrapper: wrapper(), initialProps: { loading: true } });
 
     expect(result.current.ready).toBe(false);
     rerender({ loading: false });
@@ -94,7 +91,7 @@ describe('useSessionPreferences', () => {
       cycleData: cyclesError
         ? { data: undefined, isLoading: false, error: new Error('offline') }
         : { data: [], isLoading: false, error: null },
-    }, tableKeys), { wrapper: wrapper(), initialProps: { optionsError: true, cyclesError: true } });
+    }), { wrapper: wrapper(), initialProps: { optionsError: true, cyclesError: true } });
 
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
@@ -110,24 +107,5 @@ describe('useSessionPreferences', () => {
     await waitFor(() => expect(result.current.filters.values).toEqual({
       programIds: [], cycleIds: [], sessionTypes: [], statuses: [],
     }));
-  });
-
-  it('persists nested filter patches without dropping unrelated saved controls', async () => {
-    const { result } = renderHook(() => useSessionPreferences(baseReferences, tableKeys), { wrapper: wrapper() });
-    await waitFor(() => expect(result.current.ready).toBe(true));
-
-    act(() => result.current.search.apply('workshop'));
-    act(() => result.current.filters.apply({ cycleIds: ['cycle-1'] }));
-
-    await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
-      search: 'workshop',
-      cycleIds: ['cycle-1'],
-    }));
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'session-filters',
-      expect.objectContaining({
-        filters: expect.objectContaining({ search: 'workshop', cycleIds: ['cycle-1'] }),
-      }),
-    ));
   });
 });

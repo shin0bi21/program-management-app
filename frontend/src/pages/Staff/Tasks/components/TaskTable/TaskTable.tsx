@@ -3,7 +3,7 @@ import tableRefreshMessage from '../../../../../common/components/Table/tableRef
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef, ListSort } from '../../../../../common/components/Table/Table.types';
-import type { TaskPreferences } from '../../hooks/preferences/useTaskPreferences';
+import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
 import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
@@ -13,7 +13,7 @@ interface TaskTableProps {
   columns: TableColumnDef<Task>[];
   filters: TaskFilters;
   today: string;
-  preferences: Pick<TaskPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<TaskSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
 }
 

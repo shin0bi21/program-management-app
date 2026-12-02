@@ -13,17 +13,17 @@ describe('useYouthReferenceData', () => {
     vi.mocked(getSchoolReferences).mockResolvedValue([]);
   });
 
-  it.each([true, false])('preserves assignedOnly=%s when loading youth references', async assignedOnly => {
+  it('loads policy-scoped programs alongside cycles and schools', async () => {
     const cycles = [{
       id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' as const,
     }];
     vi.mocked(getCycleReferences).mockResolvedValue(cycles);
-    const { result } = renderHook(() => useYouthReferenceData(assignedOnly), {
+    const { result } = renderHook(() => useYouthReferenceData(), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
     await waitFor(() => expect(result.current.cycleData.data).toEqual(cycles));
-    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
     expect(getCycleReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
   });
 });
