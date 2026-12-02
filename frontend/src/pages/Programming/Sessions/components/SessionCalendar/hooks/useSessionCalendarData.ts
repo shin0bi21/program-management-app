@@ -31,7 +31,7 @@ export default function useSessionCalendarData(
   filters: SessionFilters,
   dateRange: DateRange,
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
-): ReturnType<typeof useDataBuffer<Session>> {
+) {
   const { cycleIds } = filters;
 
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {

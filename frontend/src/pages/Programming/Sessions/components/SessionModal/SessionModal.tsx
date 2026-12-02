@@ -3,7 +3,6 @@ import type { SessionType } from '../../types';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import useSessionModal, { type SessionModalOptions } from './hooks/useSessionModal';
 
 export interface SessionModalProps extends SessionModalOptions {
@@ -20,10 +19,15 @@ export default function SessionModal({ onClose, sessionTypes, ...options }: Sess
   const workflow = useSessionModal(options);
   const isEdit = options.target.mode === 'edit';
 
-  return <Modal isOpen onClose={onClose} title={isEdit ? 'Edit Session' : 'Add Session'} status={workflow.submitStatus}
+  return <Modal
+    isOpen
+    onClose={onClose}
+    title={isEdit ? 'Edit Session' : 'Add Session'}
+    formId="session-form"
+    submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)}
+    status={workflow.submitStatus}
     statusMessages={workflow.statusMessages}
-    footer={<ModalFormFooter formId="session-form"
-      submitStatus={workflow.submitStatus} submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)} onClose={onClose} />}>
+  >
     <form id="session-form" onSubmit={workflow.submit}>
       {!isEdit && <FormField id="session-program" label="Program">
         <FloatingSelect id="session-program" value={workflow.draft.programId} onChange={workflow.selectProgram}

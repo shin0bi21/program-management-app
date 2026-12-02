@@ -146,6 +146,7 @@ export default function Tasks(): ReactElement {
 
   const hoursModal = actions.hoursModal.target && (
     <HoursModal
+      key={`task:${actions.hoursModal.target.id}`}
       target={{ mode: 'task', task: actions.hoursModal.target }}
       canCompleteTask={canWrite}
       staff={staffRows}

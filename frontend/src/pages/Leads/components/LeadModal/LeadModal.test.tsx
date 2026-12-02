@@ -6,7 +6,7 @@ import type { Lead } from '../../types';
 describe('LeadModal', () => {
   it('validates and submits a normalized direct lead', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
-    render(<LeadModal isOpen onClose={vi.fn()} onSave={onSave} />);
+    render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
 
     fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: ' Avery ' } });
     fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: ' Outreach ' } });
@@ -42,7 +42,7 @@ describe('LeadModal', () => {
     };
     const onSave = vi.fn().mockResolvedValue(undefined);
 
-    render(<LeadModal isOpen lead={lead} onClose={vi.fn()} onSave={onSave} />);
+    render(<LeadModal lead={lead} onClose={vi.fn()} onSave={onSave} />);
     expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();
     expect(document.getElementById('lead-youthFirstName')).toHaveValue('Avery');
 

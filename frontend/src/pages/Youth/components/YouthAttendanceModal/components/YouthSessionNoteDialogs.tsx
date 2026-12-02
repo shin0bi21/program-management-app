@@ -38,14 +38,17 @@ export default function YouthSessionNoteDialogs({
 }) {
   return (
     <>
-      <SessionNoteModal
-        session={noteTarget ? { id: noteTarget.session.id, enrollmentRequired } : null}
-        note={noteTarget?.note ?? null}
-        youthId={youth?.id}
-        hideYouthSelection
-        onSave={onSaveNote}
-        onClose={onCloseNote}
-      />
+      {noteTarget && (
+        <SessionNoteModal
+          key={`${noteTarget.session.id}:${noteTarget.note?.id ?? 'new'}:${youth?.id ?? ''}`}
+          session={{ id: noteTarget.session.id, enrollmentRequired }}
+          note={noteTarget.note ?? null}
+          youthId={youth?.id}
+          hideYouthSelection
+          onSave={onSaveNote}
+          onClose={onCloseNote}
+        />
+      )}
 
       <Modal
         isOpen={detailTarget !== null}

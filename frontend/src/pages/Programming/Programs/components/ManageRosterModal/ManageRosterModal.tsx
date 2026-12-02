@@ -2,7 +2,6 @@ import type { RosterMutationResult } from '../../api/programCycleAssignments.api
 import { useMemo } from 'react';
 
 import Button from '../../../../../common/components/Button/Button';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import Modal from '../../../../../common/components/Modal/Modal';
 import SearchInput from '../../../../../common/components/SearchInput/SearchInput';
 import type { ProgramCycleAssignment } from '../../types';
@@ -62,9 +61,9 @@ function RosterForm({ assignment, onClose, onSuccess, roster }: Omit<ManageRoste
       isOpen
       onClose={onClose}
       title={`${assignment.program} - ${assignment.cycle} Roster`}
+      formId="manage-roster-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={<ModalFormFooter formId="manage-roster-form" submitStatus={workflow.submitStatus} onClose={onClose} />}
     >
       <form id="manage-roster-form" onSubmit={workflow.submit} aria-busy={workflow.isFormLocked}>
         {error && <p className="form-error" role="alert">{error}</p>}
