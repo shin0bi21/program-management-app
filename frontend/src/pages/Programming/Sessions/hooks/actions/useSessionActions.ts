@@ -13,7 +13,7 @@ import {
 } from '../../api/sessions.api';
 import type { ProgramCycleAssignment } from '../../../Programs/types';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type {
   AddSessionFormContext,
   SessionActions,

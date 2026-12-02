@@ -3,7 +3,7 @@ import type { Program } from '../../../../Programs/types';
 import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import type { SessionModalState } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';
 

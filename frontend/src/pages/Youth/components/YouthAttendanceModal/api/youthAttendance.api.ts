@@ -1,5 +1,5 @@
 import type { YouthProfile } from '../../../types';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
 import { apiClient } from '../../../../../http/client';
 import type { SetYouthAttendanceRecord } from '../types';

@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { SessionRosterMember } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';

@@ -1,4 +1,4 @@
-import type { Session } from '../../../common/features/programming/sessions/types';
+import type { Session } from '../../../common/types/session';
 
 export type HomepageSession = Pick<Session, 'id' | 'title' | 'date'>;
 

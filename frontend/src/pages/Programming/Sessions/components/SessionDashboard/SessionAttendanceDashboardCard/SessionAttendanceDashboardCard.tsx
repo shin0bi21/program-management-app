@@ -1,7 +1,7 @@
 import { useMemo, type ReactElement, type ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import type { SessionRosterMember } from '../../../types';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';

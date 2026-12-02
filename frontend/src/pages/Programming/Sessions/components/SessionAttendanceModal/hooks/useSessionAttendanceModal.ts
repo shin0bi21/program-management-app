@@ -9,7 +9,7 @@ import {
 } from '../api/sessionAttendance.api';
 import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import type { SessionRosterMember } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
 

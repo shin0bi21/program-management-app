@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
 import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../../../common/components/Modal/submitStatus';
-import type { Session } from '../../../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../../../common/types/session';
 import type { SessionAttachment, SessionRosterMember } from '../../../../../types';
 
 interface SessionAttachmentDraft {

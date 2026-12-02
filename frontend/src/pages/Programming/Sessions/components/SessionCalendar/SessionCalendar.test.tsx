@@ -7,7 +7,7 @@ import { buildDayPeriod } from '../../../../../common/components/TimelineCalenda
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../Programs/types';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { SessionCalendarCache, SessionFilters } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';

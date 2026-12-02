@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
-import { SESSION_TYPES, type Session } from '../../../../../common/features/programming/sessions/types';
+import { SESSION_TYPES, type Session } from '../../../../../common/types/session';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
