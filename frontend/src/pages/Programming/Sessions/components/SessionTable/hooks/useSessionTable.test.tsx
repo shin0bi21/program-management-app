@@ -4,7 +4,7 @@ import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import useSessionTable from './useSessionTable';
 
