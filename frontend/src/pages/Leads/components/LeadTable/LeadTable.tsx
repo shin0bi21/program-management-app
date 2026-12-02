@@ -3,7 +3,7 @@ import Table from '../../../../common/components/Table/Table';
 import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
-import type { LeadPreferences } from '../../hooks/preferences/useLeadPreferences';
+import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
 import { useLeadTableData } from './hooks/useLeadTableData';
 
@@ -13,7 +13,7 @@ interface LeadTableProps {
   filters: LeadFilters;
   selectedLeadId: string | null;
   onLeadSelect: (lead: Lead) => void;
-  preferences: Pick<LeadPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<LeadSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   onMessageChange?: PageMessageChangeHandler;
 }
 

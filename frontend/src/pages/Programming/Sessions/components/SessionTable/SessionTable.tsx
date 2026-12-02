@@ -5,7 +5,7 @@ import usePageMessageReporter from '../../../../../common/components/PageMessage
 import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/features/programming/sessions/types';
-import type { SessionPreferences } from '../../hooks/preferences/useSessionPreferences';
+import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
 import {
   SESSION_TABLE_KEYS,
@@ -19,7 +19,7 @@ interface SessionTableProps {
   columns: TableColumnDef<Session>[];
   filters: SessionFilters;
   dateRange: DateRange;
-  preferences: Pick<SessionPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<SessionSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
   selection: Pick<SessionSelection, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
 }
 

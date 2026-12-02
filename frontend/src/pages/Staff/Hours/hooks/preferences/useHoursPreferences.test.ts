@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
+import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
 
-vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => ({
+vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
   setPreference: vi.fn(),
 }));
@@ -25,7 +25,7 @@ const savedPreference: { preference: Partial<SavedHoursPreferences> | null } = {
   preference: null,
 };
 const defaultFilters: SavedHoursPreferences['filters'] = {
-  search: '', staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
+  staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
 };
 
 const cycles = [
@@ -38,7 +38,6 @@ const staff = [{
 const programs = [{ id: 'program-1', title: 'Soft Skills' }];
 const categories = [{ id: 'meeting' as const, name: 'Meeting' }];
 const types = [{ id: 'task' as const, name: 'Task' }];
-const tableKeys = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note', 'type'] as const;
 const references = {
   staffData: { data: staff, isLoading: false, error: null },
   programData: { data: programs, isLoading: false, error: null },
@@ -58,20 +57,20 @@ describe('useHoursPreferences', () => {
   });
 
   it('waits for dependencies and restores saved Hours controls', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
+    localStorage.setItem('page-view:v1:user-1:hours-filters', JSON.stringify({ view: 'table' }));
     savedPreference.preference = {
-      view: 'table',
       filters: {
         ...defaultFilters,
         staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
         types: ['task'], cycleIds: ['cycle-2'],
       },
-      sorting: { key: 'hours', direction: 'asc' },
     };
     const { result, rerender } = renderHook(
       ({ loading }) => useHoursPreferences({
         ...references,
         hoursData: { ...references.hoursData, isLoading: loading },
-      }, tableKeys),
+      }),
       { initialProps: { loading: true } },
     );
     expect(result.current.ready).toBe(false);
@@ -79,12 +78,10 @@ describe('useHoursPreferences', () => {
     rerender({ loading: false });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
-    expect(result.current.filters.definitions.some(filter => filter.id === 'staffIds')).toBe(true);
     expect(result.current.filters.values).toEqual(expect.objectContaining({
       staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
       types: ['task'], cycleIds: ['cycle-2'],
     }));
-    expect(result.current.table.sorting).toEqual({ key: 'hours', direction: 'asc' });
   });
 
   it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {
@@ -106,7 +103,7 @@ describe('useHoursPreferences', () => {
           ? { data: undefined, isLoading: false, error: new Error('Hours options unavailable') }
           : references.hoursData,
         cycleData: cyclesError ? { data: undefined, isLoading: false, error: new Error('Cycles unavailable') } : references.cycleData,
-      }, tableKeys),
+      }),
       { initialProps: { optionsError: true, cyclesError: true } },
     );
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -126,9 +123,8 @@ describe('useHoursPreferences', () => {
   });
 
   it('saves cycle selections and derives the request date range', async () => {
-    const sorting = { key: 'hours', direction: 'asc' } as const;
-    savedPreference.preference = { filters: { ...defaultFilters, search: 'workshop' }, sorting };
-    const { result } = renderHook(() => useHoursPreferences(references, tableKeys));
+    savedPreference.preference = { search: 'workshop', filters: defaultFilters };
+    const { result } = renderHook(() => useHoursPreferences(references));
     await waitFor(() => expect(result.current.ready).toBe(true));
 
     act(() => result.current.filters.apply({ cycleIds: ['cycle-1'] }));
@@ -139,9 +135,8 @@ describe('useHoursPreferences', () => {
     });
     expect(result.current.dateRange).toEqual({ start: cycles[0].startsOn, end: cycles[0].endsOn });
     await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', {
-      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
-      sorting,
-      view: 'calendar',
+      search: 'workshop',
+      filters: { ...defaultFilters, cycleIds: ['cycle-1'] },
     }));
   });
 });

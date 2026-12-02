@@ -82,7 +82,7 @@ vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
   value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
 }));
-vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: preferences.getPreference, setPreference: preferences.setPreference,
 }));
 
@@ -104,9 +104,11 @@ describe('Sessions', () => {
       calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
     });
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
+    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'table' }));
     preferences.value = {
-      view: 'table',
-      filters: { search: '', programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
+      search: '',
+      filters: { programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
     };
     preferences.getPreference.mockImplementation(async () => preferences.value);
     preferences.setPreference.mockImplementation(async (_key: string, value: SavedSessionPreferences) => {
@@ -125,7 +127,7 @@ describe('Sessions', () => {
   // Entry and readiness.
   it('keeps session filters and calendar available with session read permission alone and gates write actions', async () => {
     auth.permissions = ['read:sessions'];
-    preferences.value!.view = 'calendar';
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
 
@@ -143,7 +145,7 @@ describe('Sessions', () => {
     ['table', 'failed'],
     ['calendar', 'empty'],
   ] as const)('does not mount an unbounded %s when cycle metadata is %s', async (view, state) => {
-    preferences.value!.view = view;
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
@@ -154,7 +156,7 @@ describe('Sessions', () => {
   });
 
   it.each(['table', 'calendar'] as const)('blocks the %s after cycle refresh fails even with cached dates', async view => {
-    preferences.value!.view = view;
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
     const { queryClient } = renderPage();
     await screen.findByTestId(`sessions-${view}`);
     vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle refresh unavailable'));
@@ -182,7 +184,7 @@ describe('Sessions', () => {
 
   // Selection and coordination.
   it('preserves session and program context when filters are applied and cleared', async () => {
-    preferences.value!.view = 'calendar';
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
     act(() => children.calendar!.selection.selectSession(session));
@@ -216,7 +218,7 @@ describe('Sessions', () => {
   });
 
   it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
-    preferences.value!.view = 'calendar';
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
 

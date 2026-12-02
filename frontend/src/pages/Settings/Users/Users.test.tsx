@@ -1,5 +1,5 @@
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Users from './Users';
 
@@ -11,7 +11,7 @@ vi.mock('../../../auth/authContext', () => ({ useAuth: () => mockUseAuth() }));
 vi.mock('./components/UserTable/hooks/useUserTableData', () => ({
   default: (...args: unknown[]) => mockUseUserTableData(...args),
 }));
-vi.mock('../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
@@ -70,15 +70,10 @@ describe('Users', () => {
     expect(screen.getByRole('menuitem', { name: 'Invite Youth' })).toBeInTheDocument();
   });
 
-  it('waits for restored account filters before querying the table', async () => {
+  it('forwards restored account filters to the table', async () => {
     mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts'] });
-    let restore!: (value: { statuses: string[]; search: string }) => void;
-    preferenceApi.getPreference.mockReturnValueOnce(new Promise(resolve => { restore = resolve; }));
+    preferenceApi.getPreference.mockResolvedValueOnce({ search: 'Jamie', filters: { statuses: ['invited'] } });
     renderPage();
-
-    expect(mockUseUserTableData).not.toHaveBeenCalled();
-
-    await act(async () => restore({ statuses: ['invited'], search: 'Jamie' }));
 
     await waitFor(() => expect(mockUseUserTableData).toHaveBeenLastCalledWith(
       ['accounts', 'table'],

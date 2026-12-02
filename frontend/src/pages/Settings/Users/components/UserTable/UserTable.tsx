@@ -4,14 +4,14 @@ import usePageMessageReporter from '../../../../../common/components/PageMessage
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
-import type { UserPreferences } from '../../hooks/preferences/useUserPreferences';
+import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useUserTableData from './hooks/useUserTableData';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
   filters: UserFilters;
   columns: TableColumnDef<User>[];
-  preferences: Pick<UserPreferences['table'], 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: Pick<TablePreferences<UserSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
 }
 
 export default function UserTable(props: UserTableProps) {

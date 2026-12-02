@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
+import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
 import { type PageMessageValue } from '../../common/components/PageMessageOverlay/PageMessageOverlay';
@@ -16,7 +17,7 @@ import YouthTable from './components/YouthTable/YouthTable';
 import useYouthTable from './components/YouthTable/hooks/useYouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
-import { useYouthPreferences } from './hooks/preferences/useYouthPreferences';
+import useYouthPreferences from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
 
@@ -29,7 +30,7 @@ export default function Youth(): ReactElement {
   const [viewError, setViewError] = useState<PageMessageValue>(null);
 
   // Permissions and services.
-  const { permissions, role } = useAuth();
+  const { permissions } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
   const canReadAttendance = permissions.includes('read:attendance') && permissions.includes('read:sessions');
   const canManageAttendance = canReadAttendance && permissions.includes('write:attendance');
@@ -38,9 +39,12 @@ export default function Youth(): ReactElement {
     && permissions.includes('read:sessions');
 
   // Reference data and preferences.
-  const { programData, cycleData, schoolData } = useYouthReferenceData(role === 'staff');
-  const preferences = useYouthPreferences({
-    role, programData, cycleData, schoolData, tableKeys: YOUTH_TABLE_KEYS,
+  const { programData, cycleData, schoolData } = useYouthReferenceData();
+  const preferences = useYouthPreferences({ programData, cycleData, schoolData });
+  const tablePreferences = useTablePreferences({
+    key: 'youth-profile-filters',
+    tableKeys: YOUTH_TABLE_KEYS,
+    defaultSorting: { key: 'firstName', direction: 'asc' },
   });
 
   // Selection and selection-dependent workflow synchronization.
@@ -127,7 +131,7 @@ export default function Youth(): ReactElement {
     <YouthTable
       columns={youthColumns}
       filters={preferences.appliedFilters}
-      preferences={preferences.table}
+      preferences={tablePreferences}
       selectedProfileId={selectedProfileId}
       onRowSelect={selectProfile}
       onMessageChange={setViewError}
@@ -187,6 +191,7 @@ export default function Youth(): ReactElement {
       search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
       dashboard={dashboard}
       columns={youthColumns}
+      tablePreferences={tablePreferences}
       table={body}
       actions={addYouthAction}
     />

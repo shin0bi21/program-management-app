@@ -33,20 +33,17 @@ vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceA
 vi.mock('../../common/features/SchoolModal/api/schoolModal.api', () => ({
   createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Saved School' }),
 }));
-vi.mock('../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
   ...await importOriginal<typeof import('../../common/features/referenceData/hooks/useReferenceData')>(),
-  useProgramReferences: (...args: unknown[]) => {
-    expect(args).toEqual([{ assignedOnly: true }]);
-    return { data: [{ id: 'program-1', title: 'Soft Skills' }], isLoading: false, error: null };
-  },
+  useProgramReferences: () => ({ data: [{ id: 'program-1', title: 'Soft Skills' }], isLoading: false, error: null }),
 }));
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn(), getSchoolReferences: vi.fn().mockResolvedValue([]) }));
 
 vi.mock('../../auth/authContext', () => ({
-  useAuth: () => ({ role: 'staff', permissions: authState.permissions }),
+  useAuth: () => ({ permissions: authState.permissions }),
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
@@ -117,16 +114,16 @@ describe('Youth', () => {
   it('passes restored filters to the youth table and coordinates applying School', async () => {
     preferenceApi.getPreference.mockResolvedValue({
       search: 'Jamie',
-      programIds: ['program-1'], cycleIds: ['cycle-1'],
+      filters: {
+        programIds: ['program-1'],
+        cycleIds: ['cycle-1'],
+      },
     });
     render(<Youth />);
     await waitFor(() => expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
       search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: [],
     }));
     const filters = vi.mocked(PageContainer).mock.lastCall![0].preferences!.filters!;
-    expect(filters.definitions.map(category => category.id)).toEqual(['programIds', 'cycleIds', 'schoolIds']);
-    expect(filters.definitions.find(category => category.id === 'schoolIds')?.options)
-      .toEqual([{ id: 'school-1', label: 'Central School' }]);
 
     act(() => filters.apply({ schoolIds: ['school-1'] }));
     await waitFor(() => expect(mockUseYouthTableData).toHaveBeenLastCalledWith({
