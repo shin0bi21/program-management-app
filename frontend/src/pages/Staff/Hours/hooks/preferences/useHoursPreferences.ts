@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';

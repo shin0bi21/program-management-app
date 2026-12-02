@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgramCycle } from '../../api/cycles.api';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import CycleModal from './CycleModal';
 
 vi.mock('../../api/cycles.api', () => ({ setProgramCycle: vi.fn() }));
@@ -20,7 +20,7 @@ const modalProps = {
   onRetryPrograms: vi.fn(),
 };
 
-const cycle: ProgramCycle = {
+const cycle: CycleReference = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming',
 };
 

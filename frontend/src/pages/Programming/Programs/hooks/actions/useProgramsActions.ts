@@ -9,7 +9,7 @@ import { deleteProgramCycle, type SetCycleResult } from '../../api/cycles.api';
 import type { ProgramMutationResult } from '../../api/programs.api';
 import { CYCLE_TABLE_QUERY_KEY } from '../../components/CycleTable/queryKeys';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 
 interface UseProgramsActionsOptions {
   programTableQueryKey: readonly unknown[];
@@ -47,7 +47,7 @@ export default function useProgramsActions({ programTableQueryKey, onProgramSync
       replaceInfiniteListRow(queryClient, CYCLE_TABLE_QUERY_KEY, result.cycle);
     }
     syncProgramCycleAssignmentChanges(queryClient, result);
-    const choices = queryClient.getQueryData<ProgramCycle[]>(referenceDataKeys.cycles);
+    const choices = queryClient.getQueryData<CycleReference[]>(referenceDataKeys.cycles);
     if (choices) {
       queryClient.setQueryData(referenceDataKeys.cycles, choices.some(cycle => cycle.id === result.cycle.id)
         ? choices.map(cycle => cycle.id === result.cycle.id ? result.cycle : cycle)
@@ -57,7 +57,7 @@ export default function useProgramsActions({ programTableQueryKey, onProgramSync
     }
   };
 
-  const requestCycleDeletion = useCallback((cycle: ProgramCycle) => {
+  const requestCycleDeletion = useCallback((cycle: CycleReference) => {
     setConfirmAction({
       title: 'Delete Cycle',
       message: `Delete ${cycle.title}? Cycles assigned to programs or logged hours cannot be deleted.`,
@@ -67,7 +67,7 @@ export default function useProgramsActions({ programTableQueryKey, onProgramSync
         await deleteProgramCycle(cycle.id);
 
         removeInfiniteListRow(queryClient, CYCLE_TABLE_QUERY_KEY, cycle.id);
-        queryClient.setQueryData<ProgramCycle[]>(referenceDataKeys.cycles, current => (
+        queryClient.setQueryData<CycleReference[]>(referenceDataKeys.cycles, current => (
           (current ?? []).filter(choice => choice.id !== cycle.id)
         ));
       },

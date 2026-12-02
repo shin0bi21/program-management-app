@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
 import type { CursorPage, CursorRequest } from '../../../../query/types';
 import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';
 
@@ -11,7 +11,7 @@ interface SetProgramCycleInput {
 }
 
 export interface SetCycleResult extends ProgramCycleAssignmentChanges {
-  cycle: ProgramCycle;
+  cycle: CycleReference;
 }
 
 export function getCycleList(pagination: CursorRequest<'title' | 'startsOn'>, opts?: RequestOptions) {
@@ -20,7 +20,7 @@ export function getCycleList(pagination: CursorRequest<'title' | 'startsOn'>, op
     direction: pagination.direction,
   });
   if (pagination.cursor) params.set('cursor', pagination.cursor);
-  return apiClient.get<CursorPage<ProgramCycle>>(`/cycles/list?${params}`, opts);
+  return apiClient.get<CursorPage<CycleReference>>(`/cycles/list?${params}`, opts);
 }
 
 export function setProgramCycle(data: SetProgramCycleInput, cycleId?: string) {

@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { setProgramCycle, type SetCycleResult } from '../../../api/cycles.api';
 import type { ProgramCycleAssignment } from '../../../types';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
-import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface CycleFields {
@@ -14,7 +14,7 @@ interface CycleFields {
 }
 
 interface UseCycleModalOptions {
-  cycle: ProgramCycle | null;
+  cycle: CycleReference | null;
   assignments: ProgramCycleAssignment[];
   programsReady: boolean;
   onSaved: (result: SetCycleResult, operation: 'create' | 'update') => void | Promise<void>;
