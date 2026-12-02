@@ -4,8 +4,6 @@ import type { ListSort } from '../../../../../../common/components/Table/Table.t
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 
-type HoursTableDataResult = ReturnType<typeof useInfiniteListQuery<Hours>>;
-
 /**
  * Loads complete Hours rows for the applied table controls.
  * @param queryKey - Hours list-only key prefix.
@@ -19,7 +17,7 @@ export default function useHoursTableData(
   filters: HoursFilters,
   dateRange: DateRange,
   sorting: ListSort<HoursSortKey>,
-): HoursTableDataResult {
+) {
   return useInfiniteListQuery<Hours>({
     ordering: { direction: sorting.direction, getValue: item => getHoursSortValue(item, sorting.key) },
     queryKey: [...queryKey, filters, dateRange, sorting],

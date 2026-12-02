@@ -94,11 +94,11 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
-  - Return `<Domain>Preferences` and `<Domain>Selection`.
-  - Pass `preferences={preferences.table}` and `selection={selection}` directly to views and narrow with `Pick`.
+  - Return `<Domain>Preferences` and `<Domain>Selection`. Keep `<Domain>Filters` fields non-optional so views rely on normalized preference defaults.
+  - Pass `preferences={tablePreferences}` and `selection={selection}` directly to views and narrow with `Pick`.
   - Gate cycle-bounded views on a successful lookup and a valid date range. Report failed lookups in page messages and show the empty state when there is no range.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
-  - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
+  - Define table columns in the table's `hooks/` directory, returning `TableColumnDef<Domain>[]` directly, and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
 - **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 

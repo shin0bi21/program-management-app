@@ -1,37 +1,36 @@
+import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import type { ListSort } from '../../../../common/components/Table/Table.types';
+import usePageMessageReporter from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
+import type { LeadSelection } from '../../hooks/selection/useLeadSelection';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
-import { useLeadTableData } from './hooks/useLeadTableData';
+import useLeadTableData from './hooks/useLeadTableData';
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Lead>[];
   filters: LeadFilters;
-  selectedLeadId: string | null;
-  onLeadSelect: (lead: Lead) => void;
+  selection: Pick<LeadSelection, 'selectedLeadId' | 'selectLead'>;
   preferences: Pick<TablePreferences<LeadSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  onMessageChange?: PageMessageChangeHandler;
 }
 
 /**
  * Displays paginated lead rows and their loading and retry states.
- * @param props - Applied filters, table preferences, selection, and page callbacks.
- * @example <LeadTable {...tableProps} filters={{ statuses: ['new'] }} />
+ * @param props - Applied filters, table preferences, and row selection.
+ * @example <LeadTable {...tableProps} filters={filters} />
  */
 export default function LeadTable({
-  queryKey, columns, filters, preferences, selectedLeadId, onLeadSelect, onMessageChange,
-}: LeadTableProps) {
+  queryKey, columns, filters, preferences, selection,
+}: LeadTableProps): ReactElement {
   const query = useLeadTableData(queryKey, filters, preferences.sorting);
-  usePageMessageReporter(onMessageChange, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
+  usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
   const hasFilters = Boolean(
-    filters.search?.trim()
-    || filters.statuses?.length
-    || filters.programIds?.length
-    || filters.submitterRoles?.length,
+    filters.search.trim()
+    || filters.statuses.length
+    || filters.programIds.length
+    || filters.submitterRoles.length,
   );
 
   return <Table
@@ -39,14 +38,14 @@ export default function LeadTable({
     ariaLabel="Leads"
     columns={columns}
     hiddenColumnKeys={preferences.hiddenColumns}
-    data={query.leads}
+    data={query.rows}
     loading={query.loading}
     refreshing={query.refreshing}
-    unavailable={query.error && !query.leads.length ? { title: 'Leads unavailable', onRetry: query.retry } : undefined}
+    unavailable={query.error && !query.rows.length ? { title: 'Leads unavailable', onRetry: query.retry } : undefined}
     emptyMessage={hasFilters ? 'No leads match these filters' : 'No leads yet'}
     keyExtractor={lead => lead.id}
-    selectedKey={selectedLeadId ?? undefined}
-    onRowSelect={onLeadSelect}
+    selectedKey={selection.selectedLeadId}
+    onRowSelect={selection.selectLead}
     sorting={preferences.sorting}
     sortableColumns={LEAD_TABLE_KEYS}
     onSortingChange={next => preferences.setSorting(next as ListSort<LeadSortKey>)}

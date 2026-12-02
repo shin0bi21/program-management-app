@@ -52,7 +52,7 @@ export default function useSessionActions({
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [calendarRevision, setCalendarRevision] = useState(0);
   const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Cache reconciliation helpers.
   const refreshProgramOverviews = useCallback(() => {
@@ -143,7 +143,7 @@ export default function useSessionActions({
 
   // Calendar move workflow.
   const move = useCallback(async (session: Session, date: string): Promise<Session | null> => {
-    setMoveError(null);
+    setActionError(null);
 
     try {
       const saved = await setSession({ id: session.id, date });
@@ -158,7 +158,7 @@ export default function useSessionActions({
       }
       return saved;
     } catch (cause) {
-      setMoveError(getErrorMessage(cause, 'Could not move session'));
+      setActionError(getErrorMessage(cause, 'Could not move session'));
       return null;
     }
   }, [queryClient, sessionTableQueryKey, syncUpdatedSession]);
@@ -209,7 +209,7 @@ export default function useSessionActions({
       action: confirmAction,
       close: closeConfirmation,
     },
-    moveError,
+    actionError,
     calendarRevision,
     calendarCacheRef,
   };

@@ -26,7 +26,7 @@ export default function useSessionTable({
 }: SessionTableOptions): TableColumnDef<Session>[] {
   const { edit, delete: remove } = actions;
 
-  return useMemo<TableColumnDef<Session>[]>(() => [
+  return useMemo(() => [
     { id: 'program', header: 'Program', accessorFn: session => session.program },
     { id: 'cycle', header: 'Cycle', accessorFn: session => session.cycle },
     { id: 'title', header: 'Title', accessorFn: session => session.title },

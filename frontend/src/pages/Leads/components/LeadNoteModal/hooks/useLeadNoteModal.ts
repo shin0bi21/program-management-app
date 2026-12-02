@@ -2,29 +2,23 @@ import { useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
+import type { LeadNote } from '../../../types';
 
-import { createLeadNote, updateLeadNote } from '../../../api/leads.api';
-import type { Lead, LeadNote } from '../../../types';
-
-interface LeadNoteDraft {
-  details: string;
-}
+type LeadNoteDraft = Pick<LeadNote, 'details'>;
 
 interface UseLeadNoteModalOptions {
-  lead: Pick<Lead, 'id'>;
   note?: LeadNote;
-  onSaved: (note: LeadNote) => void;
+  onSave: (details: LeadNote['details']) => Promise<void>;
 }
 
 /**
- * Initializes and saves one follow-up note draft for the mounted editor.
- * @param options - Lead to add a note to, or its saved note to edit, and the save callback.
- * @example useLeadNoteModal({ lead, note, onSaved }) // starts with the saved note's details
+ * Initializes one follow-up note draft and delegates validated saves to its opening owner.
+ * @param options - Optional saved note to edit and the owner save callback.
+ * @example useLeadNoteModal({ note, onSave }) // starts with the saved note's details
  */
 export default function useLeadNoteModal({
-  lead,
   note,
-  onSaved,
+  onSave,
 }: UseLeadNoteModalOptions) {
   const { register, setValue, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
     defaultValues: { details: note?.details ?? '' },
@@ -44,17 +38,11 @@ export default function useLeadNoteModal({
       return;
     }
 
-    let result: LeadNote;
     try {
-      result = note
-        ? await updateLeadNote(lead.id, note.id, normalizedDetails)
-        : await createLeadNote(lead.id, normalizedDetails);
+      await onSave(normalizedDetails);
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save the follow-up note') });
-      return;
     }
-
-    onSaved(result);
   }
 
   const statusMessages = {

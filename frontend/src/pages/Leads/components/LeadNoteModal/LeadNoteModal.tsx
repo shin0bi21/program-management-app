@@ -1,26 +1,27 @@
+import type { ReactElement } from 'react';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
-import type { Lead, LeadNote } from '../../types';
+import type { LeadNote } from '../../types';
 
 import useLeadNoteModal from './hooks/useLeadNoteModal';
 
-/**
- * Adds or edits a follow-up note for a lead while the editor is mounted.
- * @param props - Selected lead, optional saved note, and close/save callbacks.
- * @example <LeadNoteModal lead={lead} note={note} onClose={close} onSaved={save} />
- */
-export default function LeadNoteModal({
-  lead,
-  note,
-  onClose,
-  onSaved,
-}: {
-  lead: Lead;
+interface LeadNoteModalProps {
   note?: LeadNote;
   onClose: () => void;
-  onSaved: (note: LeadNote) => void;
-}) {
-  const workflow = useLeadNoteModal({ lead, note, onSaved });
+  onSave: (details: LeadNote['details']) => Promise<void>;
+}
+
+/**
+ * Adds or edits a follow-up note for a lead while the editor is mounted.
+ * @param props - Optional saved note and close/save callbacks.
+ * @example <LeadNoteModal note={note} onClose={close} onSave={save} />
+ */
+export default function LeadNoteModal({
+  note,
+  onClose,
+  onSave,
+}: LeadNoteModalProps): ReactElement {
+  const workflow = useLeadNoteModal({ note, onSave });
 
   return (
     <NoteModal

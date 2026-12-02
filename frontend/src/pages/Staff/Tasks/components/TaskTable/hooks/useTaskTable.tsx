@@ -26,7 +26,7 @@ export default function useTaskTable({
     [deleteTask, edit, setState],
   );
 
-  return useMemo<TableColumnDef<Task>[]>(() => [
+  return useMemo(() => [
     {
       id: 'firstName',
       header: 'First Name',

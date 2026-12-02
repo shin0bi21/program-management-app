@@ -1,13 +1,19 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getLeadNotes } from '../../../api/leads.api';
-import type { Lead, LeadNote } from '../../../types';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
+import { getLeadNotes } from '../api/leadNotes.api';
+import type { Lead, LeadNote } from '../../../../types';
 import useLeadNotes from './useLeadNotes';
 
-vi.mock('../../../api/leads.api', () => ({ getLeadNotes: vi.fn() }));
+vi.mock('../api/leadNotes.api', () => ({
+  getLeadNotes: vi.fn(),
+  createLeadNote: vi.fn(),
+  updateLeadNote: vi.fn(),
+  deleteLeadNote: vi.fn(),
+}));
 
+const LEADS_QUERY_KEY = ['leads'] as const;
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach' } as Lead;
 const otherLead = { ...lead, id: 'lead-2', youthFirstName: 'Taylor' };
 const note: LeadNote = {
@@ -24,7 +30,7 @@ describe('useLeadNotes', () => {
 
   it('loads the selected lead and clears opened details when selection changes', async () => {
     const { result, rerender } = renderHook(
-      ({ selectedLead }: { selectedLead: Lead | null }) => useLeadNotes(selectedLead),
+      ({ selectedLead }: { selectedLead: Lead | null }) => useLeadNotes(selectedLead, LEADS_QUERY_KEY),
       { initialProps: { selectedLead: lead as Lead | null }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
     );
 

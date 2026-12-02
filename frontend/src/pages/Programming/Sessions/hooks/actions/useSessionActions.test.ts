@@ -76,7 +76,7 @@ describe('useSessionActions', () => {
 
     await act(async () => { expect(await result.current.move(makeProgramSession(), '2027-01-12')).toBeNull(); });
 
-    expect(result.current.moveError).toBe('Session has already started');
+    expect(result.current.actionError).toBe('Session has already started');
     expect(calendar.upsert).not.toHaveBeenCalled();
     expect(onSessionSynced).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();

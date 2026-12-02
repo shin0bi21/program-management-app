@@ -101,8 +101,8 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const hook = context.sourceFile(
     join(directory, `hooks/${hookName}.ts`),
     `
-    import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
-    import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '${submitStatusImport}';
+    import { useForm } from 'react-hook-form';
+    import { getFormSubmitStatus } from '${submitStatusImport}';
     import { getErrorMessage } from '${errorHelperImport}';
 
     export interface ${title}Input {
@@ -117,19 +117,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       onSave: (input: ${title}Input) => Promise<void>;
     }
 
-    interface ${name}Result {
-      register: UseFormRegister<${name}Draft>;
-      submit: ReturnType<UseFormHandleSubmit<${name}Draft>>;
-      isFormLocked: boolean;
-      submitStatus: SubmitStatus;
-      statusMessages: SubmitStatusMessages;
-    }
-
     /**
      * Owns the mounted ${name} draft, validation, feedback, and save handoff.
      * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
      */
-    export default function ${hookName}({ onSave }: ${name}Options): ${name}Result {
+    export default function ${hookName}({ onSave }: ${name}Options) {
       // TODO: Initialize once from the supplied edit record or add defaults.
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.

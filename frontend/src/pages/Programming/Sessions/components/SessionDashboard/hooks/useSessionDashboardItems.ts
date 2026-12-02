@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
@@ -76,8 +76,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   const detailItem = query.data?.find(item => item.id === detailId) ?? null;
   const isEditorAvailable = editId === null || editItem !== null;
   const editorTarget = session?.id === editorSessionId && isEditorAvailable ? session : null;
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, retryAction);
+  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, { label: 'Retry', onClick: query.refetch });
 
   useEffect(() => {
     setEditorSessionId(null);

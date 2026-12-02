@@ -1,12 +1,25 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../common/utils/dateRange';
-import type { Hours, HoursCategory } from '../Hours/types';
+import type { HoursCategory, SaveHoursHandler } from '../Hours/types';
 import type { SetTaskInput } from './api/tasks.api';
 
 // Domain values and types.
 type TaskState = 'open' | 'completed' | 'cancelled';
-export type TaskStatus = 'upcoming' | 'in_progress' | 'overdue' | Exclude<TaskState, 'open'>;
+
+export const TASK_STATUSES = [
+  'upcoming',
+  'in_progress',
+  'overdue',
+  'completed',
+  'cancelled',
+] as const;
+export type TaskStatus = typeof TASK_STATUSES[number];
+
+export interface TaskDailyHours {
+  date: string;
+  hours: number;
+}
 
 export interface Task {
   id: string;
@@ -22,7 +35,7 @@ export interface Task {
   startDate: string;
   dueDate: string;
   hoursLogged: number;
-  loggedHoursByDate: Array<{ date: string; hours: number }>;
+  loggedHoursByDate: TaskDailyHours[];
   completedAt: string | null;
   staffId: string;
   firstName: string;
@@ -34,8 +47,8 @@ export interface Task {
 export interface TaskFilters {
   cycleIds: string[];
   search: string;
-  staffIds: string[];
-  programIds: string[];
+  staffIds: Task['staffId'][];
+  programIds: NonNullable<Task['programId']>[];
   categories: Task['category'][];
   statuses: TaskStatus[];
 }
@@ -73,7 +86,7 @@ export interface TaskActions {
   hoursModal: {
     target: Task | null;
     open: () => void;
-    save: (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
+    save: SaveHoursHandler;
     close: () => void;
   };
   confirmation: {

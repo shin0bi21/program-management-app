@@ -1,12 +1,10 @@
-import type { BaseSyntheticEvent } from 'react';
-import { useForm, type UseFormRegister, type UseFormSetValue } from 'react-hook-form';
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
-import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../../common/types/session';
-import type { SessionAttachment, SessionRosterMember } from '../../../../../types';
+import type { SessionAttachment } from '../../../../../types';
 
 interface SessionAttachmentDraft {
   title: string;
@@ -22,19 +20,6 @@ interface SessionAttachmentModalOptions {
   onSave: (data: SaveSessionAttachmentInput) => Promise<void>;
 }
 
-interface SessionAttachmentModalWorkflow {
-  roster: SessionRosterMember[];
-  rosterQuery: UseQueryResult<SessionRosterMember[]>;
-  selectedYouthIds: string[];
-  register: UseFormRegister<SessionAttachmentDraft>;
-  setValue: UseFormSetValue<SessionAttachmentDraft>;
-  submitStatus: SubmitStatus;
-  statusMessages: SubmitStatusMessages;
-  isFormLocked: boolean;
-  toggleYouth: (youthId: string) => void;
-  submit: (event?: BaseSyntheticEvent) => Promise<void>;
-}
-
 /**
  * Owns attachment upload or metadata-edit drafts and submission feedback.
  * Same-ID saved-record refreshes preserve the draft.
@@ -46,7 +31,7 @@ export default function useSessionAttachmentModal({
   session,
   attachment,
   onSave,
-}: SessionAttachmentModalOptions): SessionAttachmentModalWorkflow {
+}: SessionAttachmentModalOptions) {
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttachmentDraft>({
     defaultValues: {
       title: attachment?.title ?? '',
