@@ -1,12 +1,11 @@
 import { act, renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
-import { LEAD_TABLE_KEYS } from '../../types';
-import { useLeadPreferences } from './useLeadPreferences';
+import useLeadPreferences from './useLeadPreferences';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../../common/features/Preferences/api/preferences.api', () => preferenceApi);
+vi.mock('../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 /**
  * Mounts the supplied hook with an isolated preference query cache.
@@ -20,20 +19,20 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
 });
 
 const programs: ProgramReference[] = [{ id: 'program-1', title: 'Future Ready' }];
-const tableKeys = LEAD_TABLE_KEYS;
 
 describe('useLeadPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
   });
 
   it('restricts internal leads to their origin and removes saved submitter roles', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ origins: ['external'], submitterRoles: ['parent'] });
+    preferenceApi.getPreference.mockResolvedValue({
+      filters: { origins: ['external'], submitterRoles: ['parent'] },
+    });
     const { result } = renderHook(() => (
-      useLeadPreferences('internal', 'outreach-internal-leads-filters', programs, false, null, tableKeys)
+      useLeadPreferences('internal', 'outreach-internal-leads-filters', programs, false, null)
     ));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -44,17 +43,23 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.submitterRoles).toEqual([]);
     expect(result.current.appliedFilters.origins).toEqual(['internal']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-internal-leads-filters', expect.objectContaining({ origins: ['internal'], submitterRoles: [] }),
+      'outreach-internal-leads-filters', {
+        search: '',
+        filters: { statuses: [], programIds: [], submitterRoles: [] },
+      },
     ));
   });
 
   it('restores external lead statuses and submitter roles with the external origin', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      search: 'school', statuses: ['contacted'], programIds: ['program-1'],
-      origins: ['internal'], submitterRoles: ['parent'],
+      search: 'school',
+      filters: {
+        statuses: ['contacted'], programIds: ['program-1'],
+        origins: ['internal'], submitterRoles: ['parent'],
+      },
     });
     const { result } = renderHook(() => (
-      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, null, tableKeys)
+      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, null)
     ));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -64,14 +69,21 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.programIds).toEqual(['program-1']);
     expect(result.current.appliedFilters.submitterRoles).toEqual(['parent']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-external-leads-filters', expect.objectContaining({ origins: ['external'] }),
+      'outreach-external-leads-filters', {
+        search: 'school',
+        filters: {
+          statuses: ['contacted'], programIds: ['program-1'], submitterRoles: ['parent'],
+        },
+      },
     ));
   });
 
   it('repairs program availability while preserving applied controls', async () => {
-    preferenceApi.getPreference.mockResolvedValue({ programIds: ['removed-program'] });
+    preferenceApi.getPreference.mockResolvedValue({
+      filters: { programIds: ['removed-program'] },
+    });
     const { result, rerender } = renderHook(({ error }: { error: string | null }) => (
-      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, error, tableKeys)
+      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, error)
     ), { initialProps: { error: 'offline' as string | null } });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters.programIds).toEqual(['removed-program']);
@@ -83,7 +95,12 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.statuses).toEqual(['contacted']);
     expect(result.current.appliedFilters.search).toBe('');
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-external-leads-filters', expect.objectContaining({ programIds: [], statuses: ['contacted'], search: '' }),
+      'outreach-external-leads-filters', {
+        search: '',
+        filters: {
+          statuses: ['contacted'], programIds: [], submitterRoles: [],
+        },
+      },
     ));
   });
 });

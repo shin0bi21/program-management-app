@@ -4,9 +4,9 @@ export interface FilterCardOption {
   label: string;
 }
 
-export interface FilterCardCategory {
+export interface FilterCardCategory<Id extends string = string> {
   /** Unique group key matching its entry in FilterCardValues, e.g. 'status'. */
-  id: string;
+  id: Id;
   label: string;
   options: readonly FilterCardOption[];
   /** Defaults to multiple; single replaces the draft choice until it is cleared. */

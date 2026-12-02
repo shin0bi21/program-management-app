@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
-import type { PagePreferences, PageViewPreferences } from './PageContainer.types';
+import type { PagePreferences, PageView } from './PageContainer.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
@@ -18,7 +18,7 @@ interface PageSearch {
 
 type PageContent<Filters extends FilterCardValues> =
   | { table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
-  | { table: ReactNode; calendar: ReactNode; preferences: PageViewPreferences<Filters> };
+  | { table: ReactNode; calendar: ReactNode; preferences: PagePreferences<Filters> & { view: PageView; setView: (view: PageView) => void } };
 
 type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
@@ -32,6 +32,10 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   dashboard?: ReactNode;
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
+  tablePreferences?: {
+    hiddenColumns: string[];
+    setHiddenColumns: (keys: string[]) => void;
+  };
 };
 
 const VIEW_OPTIONS = [
@@ -66,6 +70,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   dashboard,
   search: searchConfig,
   columns,
+  tablePreferences,
   table,
   calendar,
 }: PageContainerProps<T, Filters>): ReactElement {
@@ -122,11 +127,11 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
             onChange={preferences.setView}
             options={VIEW_OPTIONS}
           /> : undefined}
-          columns={ready && activeView === 'table' && columns && preferences?.table
+          columns={ready && activeView === 'table' && columns && tablePreferences
             ? <ColumnVisibilityMenu
               columns={columns}
-              hiddenColumnKeys={preferences.table.hiddenColumns}
-              onHiddenColumnKeysChange={preferences.table.setHiddenColumns}
+              hiddenColumnKeys={tablePreferences.hiddenColumns}
+              onHiddenColumnKeysChange={tablePreferences.setHiddenColumns}
             />
             : undefined}
         />

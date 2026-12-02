@@ -1,8 +1,28 @@
-import type { ListSort } from '../../components/Table/Table.types';
+import type { FilterCardValues } from '../../components/FilterCard/types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../components/PageContainer/PageContainer.types';
 
-export type PreferenceFields<T extends object> = { [K in keyof T]: (value: unknown) => T[K] };
+type DefaultFilterValues<Filters extends object> = Omit<Filters, 'search'> extends FilterCardValues
+  ? Omit<Filters, 'search'>
+  : FilterCardValues;
 
-function isPreferenceObject(value: unknown): value is Record<string, unknown> {
+export interface PagePreferences<
+  Filters extends object,
+  FilterValues extends FilterCardValues = DefaultFilterValues<Filters>,
+> {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: Filters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<FilterValues>;
+}
+
+export type PreferenceRule<V = unknown> = (value: unknown) => V;
+export type PreferenceRules = Record<string, PreferenceRule>;
+export type InferPreferenceRules<R extends PreferenceRules> = {
+  [K in keyof R]: ReturnType<R[K]>;
+};
+
+export function isPreferenceObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -16,13 +36,6 @@ export function preferenceOption<T extends string>(allowed: readonly T[], fallba
   return (value: unknown): T => (
     typeof value === 'string' && allowed.includes(value as T) ? value as T : fallback
   );
-}
-
-export function optionalPreferenceOption<T extends string>(allowed: readonly T[], fallback: T | null = null) {
-  return (value: unknown): T | null => {
-    if (value === null) return null;
-    return typeof value === 'string' && allowed.includes(value as T) ? value as T : fallback;
-  };
 }
 
 export function preferenceOptions<T extends string>(
@@ -42,48 +55,11 @@ export function preferenceIds(available: readonly string[] | undefined, fallback
   };
 }
 
-export function optionalPreferenceId(available: readonly string[] | undefined, fallback: string | null = null) {
-  return (value: unknown): string | null => {
-    if (value === null) return null;
-    const selected = typeof value === 'string' ? value : fallback;
-    if (selected === null || available === undefined) return selected;
-    return available.includes(selected) ? selected : null;
-  };
-}
-
-export function preferenceSorting<T extends string>(keys: readonly T[], fallback: ListSort<T>) {
-  return (value: unknown): ListSort<T> => {
-    if (!isPreferenceObject(value)) return fallback;
-    const { key, direction } = value;
-    if (typeof key !== 'string' || !keys.includes(key as T)) return fallback;
-    if (direction !== 'asc' && direction !== 'desc') return fallback;
-    return { key: key as T, direction };
-  };
-}
-
-export function preferenceColumnWidths(keys: readonly string[]) {
-  return (value: unknown): Record<string, number> => {
-    if (!isPreferenceObject(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(
-      (entry): entry is [string, number] => keys.includes(entry[0])
-        && typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
-    ));
-  };
-}
-
 export function preferenceText(fallback = '') {
   return (value: unknown) => typeof value === 'string' ? value.trim() : fallback;
 }
 
-export function fixedPreference<T>(value: T) {
-  return (_stored: unknown): T => value;
-}
-
-export function preferenceHiddenColumns(keys: readonly string[]) {
-  return preferenceIds(keys);
-}
-
-function equalPreferenceValues(left: unknown, right: unknown): boolean {
+export function equalPreferenceValues(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left) && Array.isArray(right)) {
     return left.length === right.length && left.every((item, index) => equalPreferenceValues(item, right[index]));
@@ -94,12 +70,12 @@ function equalPreferenceValues(left: unknown, right: unknown): boolean {
     && keys.every(key => Object.prototype.hasOwnProperty.call(right, key) && equalPreferenceValues(left[key], right[key]));
 }
 
-// Persisted JSON is untrusted. Each field repairs itself without discarding valid sibling fields.
-export function normalizePreferences<T extends object>(fields: PreferenceFields<T>, stored: unknown): T {
+// Persisted JSON is untrusted. Each field repairs itself without discarding valid siblings.
+export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown): InferPreferenceRules<R> {
   const source = isPreferenceObject(stored) ? stored : {};
   const normalized = Object.fromEntries(
-    Object.entries<(value: unknown) => unknown>(fields).map(([key, normalize]) => [key, normalize(source[key])]),
-  ) as T;
+    Object.entries(rules).map(([key, rule]) => [key, rule(source[key])]),
+  ) as InferPreferenceRules<R>;
 
-  return equalPreferenceValues(stored, normalized) ? stored as T : normalized;
+  return equalPreferenceValues(stored, normalized) ? stored as InferPreferenceRules<R> : normalized;
 }

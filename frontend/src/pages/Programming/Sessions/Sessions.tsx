@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
 import { useAuth } from '../../../auth/authContext';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
@@ -37,7 +38,12 @@ export default function Sessions(): ReactElement {
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
   const sessionTypes = sessionData.data?.sessionTypes ?? [];
-  const preferences = useSessionPreferences({ sessionData, cycleData }, SESSION_TABLE_KEYS);
+  const preferences = useSessionPreferences({ sessionData, cycleData });
+  const tablePreferences = useTablePreferences({
+    key: 'session-filters',
+    tableKeys: SESSION_TABLE_KEYS,
+    defaultSorting: { key: 'date', direction: 'desc' },
+  });
 
   // Selection and actions.
   const selection = useSessionSelection({
@@ -100,7 +106,7 @@ export default function Sessions(): ReactElement {
         columns={columns}
         filters={preferences.appliedFilters}
         dateRange={preferences.dateRange}
-        preferences={preferences.table}
+        preferences={tablePreferences}
         selection={selection}
       />
     );
@@ -168,6 +174,7 @@ export default function Sessions(): ReactElement {
       }}
       dashboard={dashboard}
       columns={columns}
+      tablePreferences={tablePreferences}
       table={body.table}
       calendar={body.calendar}
       actions={addSessionAction}

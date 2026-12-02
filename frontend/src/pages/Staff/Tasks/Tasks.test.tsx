@@ -10,7 +10,7 @@ import {
   getStaffReferences,
   type StaffReference,
 } from '../../../common/features/referenceData/api/referenceData.api';
-import { getPreference, setPreference } from '../../../common/features/Preferences/api/preferences.api';
+import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import { makeTask } from '../../../tests/factories/task';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -85,7 +85,7 @@ vi.mock('./api/tasks.api', () => ({
   updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
-vi.mock('../../../common/features/Preferences/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
@@ -111,7 +111,9 @@ describe('Tasks', () => {
       calendar: null, table: null, taskModal: null, overview: null,
       hoursCard: null, hoursModal: null,
     });
-    preferenceState.value = { view: 'table' };
+    preferenceState.value = {};
+    localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
+    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
     vi.mocked(getCycleReferences).mockResolvedValue([{
@@ -128,7 +130,7 @@ describe('Tasks', () => {
 
   // Entry and readiness.
   it('hides write controls for read-only task users', async () => {
-    preferenceState.value.view = 'calendar';
+    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
     const restrictedAuth: AuthContextValue = { ...auth, permissions: ['read:tasks'] };
     renderTasks(restrictedAuth);
 
@@ -148,7 +150,7 @@ describe('Tasks', () => {
   });
 
   // Controls and views.
-  it('shares applied filters across views and updates search on the active calendar', async () => {
+  it('shares applied filters across views', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
     renderTasks();
     await screen.findByTestId('task-table');
@@ -163,12 +165,6 @@ describe('Tasks', () => {
 
     await screen.findByTestId('task-calendar');
     expect(children.calendar?.filters).toMatchObject(applied);
-
-    act(() => pagePreferences().search!.apply('missing'));
-
-    await waitFor(() => expect(children.calendar?.filters).toMatchObject({
-      ...applied, search: 'missing',
-    }));
   });
 
   // Selection and coordination.
@@ -195,7 +191,7 @@ describe('Tasks', () => {
   });
 
   it('wires the delete confirmation modal', async () => {
-    preferenceState.value.view = 'calendar';
+    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;

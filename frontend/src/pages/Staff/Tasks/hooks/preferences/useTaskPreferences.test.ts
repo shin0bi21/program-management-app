@@ -1,13 +1,13 @@
-import { act, renderHook as renderBase, waitFor } from '@testing-library/react';
+import { renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TaskReferences } from '../data/useTaskReferenceData';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { getPreference, setPreference } from '../../../../../common/features/Preferences/api/preferences.api';
+import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
 
-vi.mock('../../../../../common/features/Preferences/api/preferences.api', () => ({
+vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
   setPreference: vi.fn(),
 }));
@@ -26,7 +26,7 @@ const savedPreference: { preference: Partial<SavedTaskPreferences> | null } = {
   preference: null,
 };
 const defaultFilters: SavedTaskPreferences['filters'] = {
-  cycleIds: [], search: '', staffIds: [], programIds: [], categories: [], statuses: [],
+  cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [],
 };
 
 const references = {
@@ -65,10 +65,6 @@ const references = {
   },
 } satisfies TaskReferences;
 
-const tableKeys = [
-  'firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status',
-] as const;
-
 describe('useTaskPreferences', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -80,21 +76,20 @@ describe('useTaskPreferences', () => {
 
   it('waits for options and restores saved task controls', async () => {
     savedPreference.preference = {
+      search: 'workshop',
       filters: {
         ...defaultFilters,
-        search: 'workshop',
         staffIds: ['staff-1'],
         programIds: ['program-1'],
         categories: ['planning_prep'],
         statuses: ['in_progress'],
       },
-      sorting: { key: 'startDate', direction: 'asc' },
     };
     const { result, rerender } = renderHook(
       ({ optionsLoading }) => useTaskPreferences({
         ...references,
         taskData: { ...references.taskData, isLoading: optionsLoading },
-      }, tableKeys),
+      }),
       { initialProps: { optionsLoading: true } },
     );
 
@@ -108,32 +103,8 @@ describe('useTaskPreferences', () => {
       filters: {
         values: { staffIds: ['staff-1'], programIds: ['program-1'], categories: ['planning_prep'], statuses: ['in_progress'] },
       },
-      table: {
-        sorting: { key: 'startDate', direction: 'asc' },
-        columnWidths: {},
-        hiddenColumns: [],
-      },
     });
     expect(getPreference).toHaveBeenCalledWith('task-preferences', expect.anything());
-  });
-
-  it('saves cycle and search updates together while preserving view', async () => {
-    savedPreference.preference = { view: 'table', filters: { ...defaultFilters, cycleIds: ['cycle-1'] } };
-    const { result } = renderHook(() => useTaskPreferences(references, tableKeys));
-    await waitFor(() => expect(result.current.ready).toBe(true));
-
-    act(() => result.current.search.apply('workshop'));
-    expect(result.current.appliedFilters).toMatchObject({ search: 'workshop', cycleIds: ['cycle-1'] });
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
-      filters: { ...defaultFilters, search: 'workshop', cycleIds: ['cycle-1'] },
-      view: 'table',
-    })));
-
-    act(() => result.current.filters.apply({ cycleIds: [] }));
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('task-preferences', expect.objectContaining({
-      filters: { ...defaultFilters, search: 'workshop', cycleIds: [] },
-      view: 'table',
-    })));
   });
 
   it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {
@@ -147,7 +118,7 @@ describe('useTaskPreferences', () => {
     };
     const unavailable = { data: undefined, isLoading: false, error: new Error('Reference data unavailable') };
     const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, TaskReferences>(
-      referenceData => useTaskPreferences(referenceData, tableKeys),
+      referenceData => useTaskPreferences(referenceData),
       {
         initialProps: {
           staffData: unavailable,

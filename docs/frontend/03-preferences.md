@@ -5,44 +5,40 @@ defaults, allowed values, role rules, and option sources together.
 
 | Value | Owner | Lifetime |
 |---|---|---|
-| Account filters, search, sorting, and view | `usePreferences` through a page hook | Across navigation and devices |
-| Table column widths and visibility | `useTableLayout` through a page hook | Browser-local, isolated by user and table |
+| Account search and filters | `useAccountPreferences` through a page hook | Across navigation and devices |
+| Page view (`calendar`/`table`) and table sorting, widths, visibility | `useViewPreference` and `useTablePreferences` (built on `useDevicePreferences`) | Browser-local, isolated by user and page |
 
-## Data Preferences
+## Account Preferences
 
 ### Shape Saved Page Preferences
 
-- Save filter selections and submitted search together under `filters`. Save
-  `view` and `sorting` as sibling fields when the page supports them. Hours,
-  Tasks, and Sessions all use `{ filters, view, sorting }`.
-- Shape `filters` from the page's request filter contract. Persist selected
+- Save submitted `search` and category `filters` (`Record<string, string[]>`)
+  at the top level (`{ search, filters }`).
+- The preferences API enforces this `{ search, filters }` shape across every
+  preference key.
+- Shape `filters` from the page's `FilterCard` categories. Persist selected
   cycle IDs and derive date ranges from the current cycles at read time.
-- Expose only category selections to `FilterCard`. Keep search in the saved
-  `filters` object and pass the applied search to `SearchInput` through `preferences.search`.
-  Clear all empties the category selections and preserves search. Clearing
-  search preserves the category selections.
+- Expose category selections to `FilterCard` and applied search to `SearchInput`
+  through `preferences.search`. Clear all empties the category selections and
+  preserves search; clearing search preserves the category selections.
 - **Contract names:**
   - `Saved<Domain>Preferences`: persisted DB JSON shape (`Partial<Saved<Domain>Preferences>` for incomplete test fixtures).
   - `<Domain>Preferences`: live preferences returned by `use<Domain>Preferences`.
 
 ### Declare Fields
 
-1. Declare `fields` with named exports from `common/features/Preferences/preferences.ts`.
+1. Declare `filters` with named exports from `common/features/Preferences/preferences.ts`.
 2. Use the rule names directly; each supplies a default and repairs invalid values.
 
 | Rule | Use |
 |---|---|
 | `preferenceOption(allowed, fallback)` | One finite option |
-| `optionalPreferenceOption(allowed, fallback?)` | One finite option or `null` |
 | `preferenceOptions(allowed, fallback?, available?)` | Multiple finite options |
 | `preferenceIds(available, fallback?)` | Multiple record IDs |
-| `optionalPreferenceId(available, fallback?)` | One record ID or `null` |
 | `preferenceText(fallback?)` | Trimmed text |
-| `preferenceSorting(tableKeys, fallback)` | Valid sort key and direction |
-| `fixedPreference(value)` | A page-owned constant |
 
-- Use `normalizePreferences` inside the `filters` field rule to validate each
-  nested field and supply defaults when the group is missing or malformed.
+- Pass `filters` to `useAccountPreferences`; it owns top-level `search`
+  normalization and merges partial `filters` updates automatically.
 - Read `preferences` and submit partial changes with `applyPreferences`.
 - Do not mirror persisted fields in local state or add restoration, save-merging, or option-recovery effects.
 
@@ -80,20 +76,20 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 
 Dashboard cards own their reporting scope independently of collection filters.
 
-## Table Layout Preferences
+## Device Preferences
 
-1. Call `useTableLayout({ key, tableKeys })` with the account preferences' stable key and page-owned column keys.
-2. Compose widths, visibility, and their setters into `preferences.table` alongside account sorting.
-3. Keep layout fields out of the preference API; do not add page-owned storage effects.
+1. Use `useDevicePreferences({ namespace, key, fields })` for browser-local preferences scoped by signed-in user.
+2. Call `useTablePreferences({ key, tableKeys, defaultSorting })` directly in the page for table sorting, column widths, and visibility, and pass `tablePreferences` directly to `<PageContainer>` and `<*Table>`.
+3. Call `useViewPreference(key, defaultView)` for pages that switch between calendar and table views.
+4. Keep device/display fields out of the preference API; do not add page-owned storage effects.
 
-- Layout survives reloads and logout; clearing site data resets it.
+- Device preferences survive reloads and logout; clearing site data resets them.
 - Storage failures leave edits usable in memory.
 
 ### Rename a Persisted Column
 
-1. Migrate account sorting with a forward database migration.
-2. Use the canonical column key in `tableKeys`. Browser-local layouts ignore retired keys and use default width and visibility for the renamed column.
-3. Preserve widths and visibility saved under current keys; do not reset the whole layout.
+1. Use the canonical column key in `tableKeys` and `defaultSorting`. Browser-local table preferences ignore retired keys and fall back to default sorting, width, and visibility for the renamed column.
+2. Preserve sorting, widths, and visibility saved under current keys; do not reset the whole table preference record.
 
 ## Expose Page Preferences
 
@@ -103,14 +99,13 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
 |---|---|
 | `search` | `appliedValue`, `apply(search)` |
 | `filters` | `values`, `definitions`, `apply(patch)` |
-| `table` | `sorting`, `setSorting`, `columnWidths`, `setColumnWidths`, `hiddenColumns`, `setHiddenColumns` |
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
 - Pass the hook result as `preferences` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
-- Pass `preferences={preferences.table}` to table views and narrow with `Pick<DomainPreferences['table'], ...>`.
+- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`, narrowing with `Pick<TablePreferences<SortKey>, ...>`.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
-- Persist submitted search with `preferenceText()` through `usePreferences`.
+- Persist submitted search through `useAccountPreferences` (normalized automatically).
   Keep the draft inside `SearchInput`.
 - Keep `appliedFilters` available as a normalized projection; `ready` gates its consumers through `PageContainer`. Gate any consumer outside that container separately.
 - Keep `appliedFilters` derived rather than separately stored or cached. Preserve domain field names and preference keys; do not add fields for controls a page does not have.
@@ -128,11 +123,11 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
 ### Define Filters
 
 1. Supply filter `values`, `definitions`, and an `apply` callback in the page
-   preferences. For nested filters, pass a function to `applyPreferences` so it
-   merges the filter patch with the latest saved values.
-2. Match definition IDs to persisted fields and `values` keys. `PageContainer`
+   preferences (`filters => applyPreferences({ filters })`).
+2. Reuse shared reference-data category builders from [referenceData/filters.ts](../../frontend/src/common/features/referenceData/filters.ts) (`programFilter`, `cycleFilter`, `staffFilter`, `schoolFilter`) when filtering by those domains.
+3. Match definition IDs to persisted fields and `values` keys. `PageContainer`
    sends a patch for the selected category on Apply or Clear, and one patch for
    every field in `values` on Clear all.
-3. Use `Ids` for record-ID arrays and plural enum names. Use `Id` or singular enum names for single selections. Preserve existing persisted names.
+4. Use `Ids` for record-ID arrays and plural enum names. Use `Id` or singular enum names for single selections. Preserve existing persisted names.
 
 Follow [FilterCard](../../frontend/src/common/components/FilterCard/FilterCard.tsx) and its [category owner](../../frontend/src/common/components/FilterCard/components/FilterCategoryCard.tsx) for filter drafts and dismissal.

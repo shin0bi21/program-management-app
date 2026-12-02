@@ -10,7 +10,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 | A temporary choice shared by page children | Route page or focused page hook | selected row, open modal target |
 | An unfinished form value | Modal or form workflow | fields, validation, submission state |
 | A live value that should not trigger rendering | Ref inside the behavior that uses it | drag session, pending request identifier |
-| Saved preferences | [Preferences](03-preferences.md) | saved search, filters, sorting, table layout |
+| Saved preferences | [Preferences](03-preferences.md) | account search and filters (`useAccountPreferences`), device view and table preferences (`useViewPreference`, `useTablePreferences`) |
 
 ## Separate Page Controls from View Data
 
