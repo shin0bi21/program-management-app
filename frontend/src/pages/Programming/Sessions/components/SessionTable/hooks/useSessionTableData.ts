@@ -5,8 +5,6 @@ import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQ
 import type { SessionFilters, SessionSortKey } from '../../../types';
 import { getSessionsTableData } from '../api/sessionTable.api';
 
-type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
-
 /**
  * Loads complete paginated session rows.
  * @param queryKey - List-only session query prefix.
@@ -20,7 +18,7 @@ export default function useSessionTableData(
   filters: SessionFilters,
   dateRange: DateRange,
   sorting: ListSort<SessionSortKey>,
-): SessionTableData {
+) {
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
     queryKey: [...queryKey, filters, dateRange, sorting],

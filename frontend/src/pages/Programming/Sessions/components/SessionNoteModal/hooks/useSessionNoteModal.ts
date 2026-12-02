@@ -1,14 +1,12 @@
-import type { BaseSyntheticEvent } from 'react';
-import { useForm, type UseFormRegisterReturn, type UseFormSetValue } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import type { SessionNoteInput } from '../../../api/sessions.api';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../common/types/session';
 import type {
   SessionNote,
   SessionNoteCategory,
-  SessionRosterMember,
 } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -26,21 +24,6 @@ export interface UseSessionNoteModalOptions {
   onSave: (data: SessionNoteInput) => Promise<void>;
 }
 
-interface SessionNoteModalWorkflow {
-  draft: SessionNoteDraft;
-  roster: SessionRosterMember[];
-  rosterLoading: boolean;
-  rosterError: string | undefined;
-  submitStatus: SubmitStatus;
-  statusMessages: SubmitStatusMessages;
-  isFormLocked: boolean;
-  updateCategory: (category: SessionNoteCategory) => void;
-  detailsField: UseFormRegisterReturn<'details'>;
-  setValue: UseFormSetValue<SessionNoteDraft>;
-  toggleYouth: (youthId: string) => void;
-  submit: (event?: BaseSyntheticEvent) => Promise<void>;
-}
-
 /**
  * Owns one mounted note draft from supplied values and loads optional youth choices.
  * @param options - Saved session/note, optional youth context, and save callback.
@@ -52,7 +35,7 @@ export default function useSessionNoteModal({
   youthId,
   hideYouthSelection = false,
   onSave,
-}: UseSessionNoteModalOptions): SessionNoteModalWorkflow {
+}: UseSessionNoteModalOptions) {
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',

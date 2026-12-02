@@ -43,20 +43,20 @@ describe('useLeadTable', () => {
   });
 
   it('owns origin-specific data columns without actions for read-only users', () => {
-    const callbacks = { onEdit: vi.fn(), onDelete: vi.fn(), onSignUp: vi.fn(), onStatusChange: vi.fn() };
-    const external = renderHook(() => useLeadTable({ origin: 'external', canWrite: false, ...callbacks }));
-    const internal = renderHook(() => useLeadTable({ origin: 'internal', canWrite: false, ...callbacks }));
+    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+    const external = renderHook(() => useLeadTable({ origin: 'external', canWrite: false, actions }));
+    const internal = renderHook(() => useLeadTable({ origin: 'internal', canWrite: false, actions }));
 
-    expect(external.result.current.columns.some(column => column.id === 'submittedByRole')).toBe(true);
-    expect(internal.result.current.columns.some(column => column.id === 'submittedByRole')).toBe(false);
-    expect(external.result.current.columns.some(column => column.id === 'actions')).toBe(false);
-    expect(internal.result.current.columns.some(column => column.id === 'actions')).toBe(false);
+    expect(external.result.current.some(column => column.id === 'submittedByRole')).toBe(true);
+    expect(internal.result.current.some(column => column.id === 'submittedByRole')).toBe(false);
+    expect(external.result.current.some(column => column.id === 'actions')).toBe(false);
+    expect(internal.result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
   it('maps writable row actions and emits exact lead commands', () => {
-    const callbacks = { onEdit: vi.fn(), onDelete: vi.fn(), onSignUp: vi.fn(), onStatusChange: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, ...callbacks }));
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderCell(actionsColumn, lead)}</>);
 
@@ -64,33 +64,33 @@ describe('useLeadTable', () => {
     menu.items.find(item => item.id === 'delete')!.onClick();
     menu.items.find(item => item.id === 'sign-up')!.onClick();
     menu.items.find(item => item.id === 'contacted')!.onClick();
-    expect(callbacks.onEdit).toHaveBeenCalledWith(lead);
-    expect(callbacks.onDelete).toHaveBeenCalledWith(lead);
-    expect(callbacks.onSignUp).toHaveBeenCalledWith(lead);
-    expect(callbacks.onStatusChange).toHaveBeenCalledWith(lead, 'contacted');
+    expect(actions.edit).toHaveBeenCalledWith(lead);
+    expect(actions.delete).toHaveBeenCalledWith(lead);
+    expect(actions.signUp).toHaveBeenCalledWith(lead);
+    expect(actions.setStatus).toHaveBeenCalledWith(lead, 'contacted');
   });
 
   it.each([
     { ...lead, status: 'signed_up' as const, convertedYouthId: 'youth-1' },
     { ...lead, convertedYouthId: 'youth-1' },
   ])('offers only intake editing for converted lead $id with status $status', converted => {
-    const callbacks = { onEdit: vi.fn(), onDelete: vi.fn(), onSignUp: vi.fn(), onStatusChange: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, ...callbacks }));
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderCell(actionsColumn, converted)}</>);
 
     expect(menu.items.map(item => item.id)).toEqual(['edit']);
     menu.items[0].onClick();
-    expect(callbacks.onEdit).toHaveBeenCalledWith(converted);
+    expect(actions.edit).toHaveBeenCalledWith(converted);
   });
 
   it.each(['new', 'contacted', 'eligible', 'ineligible', 'deferred', 'closed'] as const)(
     'does not offer Mark New for a %s lead',
     status => {
-      const callbacks = { onEdit: vi.fn(), onDelete: vi.fn(), onSignUp: vi.fn(), onStatusChange: vi.fn() };
-      const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, ...callbacks }));
-      const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+      const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+      const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+      const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
       render(<>{renderCell(actionsColumn, { ...lead, status })}</>);
 

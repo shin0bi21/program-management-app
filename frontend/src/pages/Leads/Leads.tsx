@@ -1,10 +1,9 @@
-import { useMemo, useState, type ReactElement } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../common/components/PageMessageOverlay/PageMessageOverlay';
 import ContactDashboardCard from '../../common/features/ContactDashboardCard/ContactDashboardCard';
 import IntakeInformationDashboardCard from './components/LeadDashboard/IntakeInformationDashboardCard';
 import LeadNotesDashboardCard from './components/LeadDashboard/LeadNotesDashboardCard/LeadNotesDashboardCard';
@@ -17,26 +16,28 @@ import { useProgramReferences } from '../../common/features/referenceData/hooks/
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { LEAD_TABLE_KEYS, type Lead, type LeadOrigin } from './types';
+import { LEAD_TABLE_KEYS, type LeadOrigin } from './types';
 
+const LEADS_QUERY_KEY = ['leads'] as const;
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
+
+interface LeadsProps {
+  origin: LeadOrigin;
+}
 
 /**
  * Displays outreach leads with current saved selection and independent edit drafts.
  * @param props - The internal or external outreach collection to display.
  * @example <Leads origin="external" />
  */
-export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement {
-  // Page-local errors.
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
+export default function Leads({ origin }: LeadsProps): ReactElement {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:outreach');
 
   // Page data and preferences.
   const preferenceKey = origin === 'external' ? 'outreach-external-leads-filters' : 'outreach-internal-leads-filters';
-  const tableQueryKey = useMemo(() => ['leads', 'table', origin] as const, [origin]);
+  const tableQueryKey = useMemo(() => [...LEADS_QUERY_KEY, 'table', origin] as const, [origin]);
   const programData = useProgramReferences();
   const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
   const preferences = useLeadPreferences(
@@ -60,30 +61,19 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
     onLeadSynced: selection.updateSelectedLead,
   });
 
-  // Lead modal.
-  const [modalTarget, setModalTarget] = useState<Lead | 'new' | null>(null);
-  const modalLead = modalTarget && modalTarget !== 'new' ? modalTarget : undefined;
-  const closeLeadModal = () => setModalTarget(null);
-
-  // Sign-up modal.
-  const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
-  const closeSignUpModal = () => setSignUpTarget(null);
-
   // Table configuration.
-  const { columns } = useLeadTable({
+  const columns = useLeadTable({
     origin,
     canWrite,
-    onEdit: setModalTarget,
-    onDelete: actions.requestDelete,
-    onSignUp: setSignUpTarget,
-    onStatusChange: actions.setStatus,
+    actions,
   });
 
   // Derived presentation.
   const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
+  const editedLead = actions.leadModal.target?.mode === 'edit' ? actions.leadModal.target.lead : undefined;
 
   // Page messages.
-  const pageMessages = [preferences.error, programError, actions.actionError, viewError];
+  const pageMessages = [preferences.error, programError, actions.actionError];
 
   // Dashboard.
   const dashboard = (
@@ -100,6 +90,7 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
         selected={selection.selectedLead !== null}
       />
       <LeadNotesDashboardCard
+        queryKey={LEADS_QUERY_KEY}
         lead={selection.selectedLead}
         canWrite={canWrite}
       />
@@ -113,40 +104,38 @@ export default function Leads({ origin }: { origin: LeadOrigin }): ReactElement 
       columns={columns}
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
-      selectedLeadId={selection.selectedLeadId}
-      onLeadSelect={selection.selectLead}
-      onMessageChange={setViewError}
+      selection={selection}
     />
   );
 
   // Actions and dialogs.
   const leadModal = (
     <LeadModal
-      isOpen={modalTarget === 'new' || Boolean(modalLead)}
-      lead={modalLead}
-      onClose={closeLeadModal}
-      onSuccess={lead => actions.syncLead(lead, modalTarget === 'new' ? 'create' : 'update')}
+      isOpen={actions.leadModal.target !== null}
+      lead={editedLead}
+      onClose={actions.leadModal.close}
+      onSave={actions.leadModal.save}
     />
   );
 
   const signUpModal = (
     <SignUpLeadModal
       queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY}
-      lead={signUpTarget}
-      onClose={closeSignUpModal}
-      onSuccess={actions.reconcileSignUp}
+      lead={actions.signUpModal.target}
+      onClose={actions.signUpModal.close}
+      onSave={actions.signUpModal.save}
     />
   );
 
   const confirmationModal = (
     <ConfirmModal
-      action={actions.confirmAction}
-      onClose={actions.closeConfirmation}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
   );
 
   const addLeadAction = canWrite && origin === 'internal'
-    ? <Button onClick={() => setModalTarget('new')}>+ Add</Button>
+    ? <Button onClick={actions.add}>+ Add</Button>
     : undefined;
 
   return <>

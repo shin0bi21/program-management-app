@@ -1,49 +1,47 @@
-import { formatShortDate, getDate } from '../../../../common/utils/date';
-import FormField from '../../../../common/components/FormField/FormField';
+import type { ReactElement } from 'react';
+import { formatShortDate } from '../../../../common/utils/date';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 
 import type { Lead } from '../../types';
-import type { LeadSignUpResult } from '../../api/leads.api';
+import type { LeadEnrollmentTarget } from '../../api/leads.api';
 
-import useSignUpLeadModal, { type LeadNoteCategory } from './hooks/useSignUpLeadModal';
+import useSignUpLeadModal from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
-
-const noteCategoryOptions: Array<{ id: LeadNoteCategory; label: string }> = [
-  { id: 'general', label: 'General' },
-  { id: 'health', label: 'Health' },
-  { id: 'preference', label: 'Preference' },
-];
 
 interface SignUpLeadModalProps {
   queryKey: readonly unknown[];
   lead: Lead | null;
   onClose: () => void;
-  onSuccess: (result: LeadSignUpResult) => void | Promise<void>;
+  onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
+}
+
+interface SignUpFormProps extends Omit<SignUpLeadModalProps, 'lead'> {
+  lead: Lead;
 }
 
 /**
  * Mounts the signup interaction only while its saved lead target is open.
- * @param props - Lead target, assignment-query scope, and completion actions.
- * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSuccess={sync} />
+ * @param props - Lead target, assignment-query scope, and close/save actions.
+ * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
  */
-export default function SignUpLeadModal({ lead, ...props }: SignUpLeadModalProps) {
+export default function SignUpLeadModal({ lead, ...props }: SignUpLeadModalProps): ReactElement | null {
   return lead ? <SignUpForm key={lead.id} lead={lead} {...props} /> : null;
 }
 
 /**
- * Owns one lead's enrollment and intake-note choices until signup completes or closes.
- * @param props - Saved lead, assignment-query scope, and completion actions.
- * @example <SignUpForm queryKey={queryKey} lead={lead} onClose={close} onSuccess={sync} />
+ * Owns one lead's program enrollment choice until signup completes or closes.
+ * @param props - Saved lead, assignment-query scope, and close/save actions.
+ * @example <SignUpForm queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
  */
-function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModalProps, 'lead'> & { lead: Lead }) {
+function SignUpForm({ queryKey, lead, onClose, onSave }: SignUpFormProps): ReactElement {
   const workflow = useSignUpLeadModal({
     queryKey,
     lead,
-    onSuccess,
+    onSave,
   });
 
   const programCycleOptions = [
@@ -89,7 +87,7 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
           <dl className="sign-up-lead-details">
             <div>
               <dt>Date of Birth</dt>
-              <dd>{workflow.age !== null ? formatShortDate(workflow.dateOfBirth) : '—'}</dd>
+              <dd>{lead.dateOfBirth ? formatShortDate(lead.dateOfBirth) : '—'}</dd>
             </div>
             <div>
               <dt>Eligible Program</dt>
@@ -97,10 +95,6 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
             </div>
           </dl>
         </section>
-
-        <FormField id="sign-up-dateOfBirth" label="Date of Birth *">
-          <input id="sign-up-dateOfBirth" type="date" required max={getDate(-1)} value={workflow.dateOfBirth} onChange={event => workflow.changeDateOfBirth(event.target.value)} disabled={workflow.isFormLocked} />
-        </FormField>
 
         <section className="sign-up-lead-enrollment" aria-labelledby="sign-up-lead-enrollment-title">
           <h3 id="sign-up-lead-enrollment-title">Program and cycle enrollment</h3>
@@ -124,20 +118,6 @@ function SignUpForm({ queryKey, lead, onClose, onSuccess }: Omit<SignUpLeadModal
             </p>
           )}
         </section>
-
-        {lead.notes?.trim() && (
-          <section className="sign-up-lead-enrollment" aria-labelledby="sign-up-lead-note-title">
-            <h3 id="sign-up-lead-note-title">Intake Information</h3>
-            <FloatingSelect
-              id="sign-up-note-category"
-              ariaLabel="Type of note"
-              value={workflow.noteCategory}
-              onChange={value => workflow.selectNoteCategory(value as LeadNoteCategory)}
-              options={noteCategoryOptions}
-              disabled={workflow.isFormLocked}
-            />
-          </section>
-        )}
       </form>
     </Modal>
   );

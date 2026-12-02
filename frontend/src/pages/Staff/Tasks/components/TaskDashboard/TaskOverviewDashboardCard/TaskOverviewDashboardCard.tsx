@@ -36,8 +36,7 @@ export default function TaskOverviewDashboardCard({
   const staffId = staff?.id ?? null;
   const overviewData = useTaskOverviewData(queryKey, staffId);
   const { tasks, loading, error, retry: onRetry } = overviewData;
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: onRetry }), [onRetry]);
-  usePageMessageReporter(undefined, error, retryAction);
+  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: onRetry });
 
   const today = getDate();
   const [openStaffId, setOpenStaffId] = useState<string | null>(null);

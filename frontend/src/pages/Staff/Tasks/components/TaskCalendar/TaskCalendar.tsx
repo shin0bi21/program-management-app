@@ -1,6 +1,5 @@
-import type { ReactElement } from 'react';
+import { useMemo, type MutableRefObject, type ReactElement } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,

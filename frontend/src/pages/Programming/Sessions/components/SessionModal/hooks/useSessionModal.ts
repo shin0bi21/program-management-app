@@ -1,6 +1,6 @@
-import { useForm, type UseFormSetValue, type UseFormRegister, type UseFormHandleSubmit } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import type { Program } from '../../../../Programs/types';
-import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/types/session';
@@ -15,18 +15,6 @@ export interface SessionModalOptions {
   onSave: (input: SetSessionInput) => Promise<void>;
 }
 
-interface SessionModalWorkflow {
-  program: Program | undefined;
-  draft: ReturnType<typeof createSessionDraft>;
-  register: UseFormRegister<SessionModalWorkflow['draft']>;
-  setValue: UseFormSetValue<SessionModalWorkflow['draft']>;
-  selectProgram: (id: string) => void;
-  submitStatus: SubmitStatus;
-  statusMessages: SubmitStatusMessages;
-  submit: ReturnType<UseFormHandleSubmit<SessionModalWorkflow['draft']>>;
-  isFormLocked: boolean;
-}
-
 /**
  * Initializes one session draft from a saved session or the selected program's defaults.
  * @param options - Page-owned programs, active add/edit modal target, and save callback.
@@ -36,7 +24,7 @@ export default function useSessionModal({
   target,
   programs,
   onSave,
-}: SessionModalOptions): SessionModalWorkflow {
+}: SessionModalOptions) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
 

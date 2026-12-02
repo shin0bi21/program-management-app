@@ -9,10 +9,11 @@ Document constraints and behavior that types cannot express using
 - Explicitly type function inputs. Allow contextual inference for callbacks when
   a typed caller establishes their parameter types, such as array methods,
   query callbacks, and component event handlers.
-- Explicitly annotate return types at API adapters, exported hooks, shared
-  utilities, and exported components. Use the actual async contract, such as
-  `Promise<Task>`, and include `null` when a component can render nothing.
-  Private helper returns may use inference.
+- Explicitly annotate return types at API adapters, shared/page-level hooks,
+  shared utilities, and exported components. Use the actual async contract, such
+  as `Promise<Task>`, and include `null` when a component can render nothing.
+  Private helpers and single-caller component hooks may use inference for their
+  return values while still typing their inputs.
 - Use named interfaces or type aliases for object contracts at API, component,
   and hook boundaries. Reuse the canonical domain or library contract instead
   of repeating its structure. Keep types beside their owner; follow

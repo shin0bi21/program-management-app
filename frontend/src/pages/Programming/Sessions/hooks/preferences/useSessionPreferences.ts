@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import { SESSION_TYPES, type Session } from '../../../../../common/types/session';
+import { SESSION_TYPES } from '../../../../../common/types/session';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
@@ -12,7 +12,7 @@ import {
   type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
 import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
-import type { SessionFilters, SessionStatusFilter } from '../../types';
+import { SESSION_STATUS_FILTERS, type SessionFilters } from '../../types';
 import type { SessionReferences } from '../data/useSessionReferenceData';
 
 export interface SavedSessionPreferences {
@@ -57,8 +57,8 @@ export default function useSessionPreferences(
     filters: {
       programIds: preferenceIds(availableProgramIds),
       cycleIds: preferenceIds(availableCycleIds),
-      sessionTypes: preferenceOptions<Session['sessionType']>(SESSION_TYPES, [], availableSessionTypes),
-      statuses: preferenceOptions<SessionStatusFilter>(['upcoming', 'completed']),
+      sessionTypes: preferenceOptions(SESSION_TYPES, [], availableSessionTypes),
+      statuses: preferenceOptions(SESSION_STATUS_FILTERS),
     },
   });
 
@@ -69,7 +69,7 @@ export default function useSessionPreferences(
     { id: 'statuses' as const, label: 'Status', options: [{ id: 'upcoming', label: 'Upcoming' }, { id: 'completed', label: 'Completed' }] },
   ], [cycleData.data, programs, sessionTypes]);
 
-  const appliedFilters = useMemo<SessionFilters>(
+  const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),
     [preferences.filters, preferences.search],
   );

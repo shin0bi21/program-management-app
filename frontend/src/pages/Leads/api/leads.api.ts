@@ -1,87 +1,68 @@
 import type { ProgramCycleAssignment } from '../../Programming/Programs/types';
-import type { ContactRelationship } from '../../../common/types/contact';
 import { apiClient } from '../../../http/client';
-import type { RequestOptions } from '../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../query/types';
-import type {
-  DiscoverySource,
+import type { EditableLeadStatus, Lead } from '../types';
+
+export type SaveLeadInput = Pick<
   Lead,
-  LeadFilters,
-  LeadNote,
-  LeadSortKey,
-  EditableLeadStatus,
-} from '../types';
-
-interface CreateLeadInput {
-  youthFirstName: string;
-  youthLastName: string;
-  dateOfBirth: string;
-  school: string;
-  contactPhoneNumber: string;
-  contactRelationship: ContactRelationship;
-  discoverySource: DiscoverySource;
+  | 'youthFirstName'
+  | 'youthLastName'
+  | 'school'
+  | 'contactPhoneNumber'
+  | 'contactRelationship'
+  | 'discoverySource'
+> & {
+  dateOfBirth: NonNullable<Lead['dateOfBirth']>;
   notes?: string;
-}
-
-type UpdateLeadInput = CreateLeadInput;
-
-/**
- * Loads one filtered lead page in the requested table order.
- * @param filters - Applied lead search and filter selections.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @param opts - Request cancellation options.
- * @example getLeads({}, { key: 'created', direction: 'desc' }) // { rows, nextCursor }
- */
-export const getLeads = (
-  filters: LeadFilters,
-  pagination: CursorRequest<LeadSortKey>,
-  opts?: RequestOptions,
-) => {
-  const params = new URLSearchParams();
-  if (filters.search?.trim()) params.set('search', filters.search.trim());
-  if (filters.statuses?.length) params.set('statuses', filters.statuses.join(','));
-  if (filters.programIds?.length) params.set('programIds', filters.programIds.join(','));
-  if (filters.origins?.length) params.set('origins', filters.origins.join(','));
-  if (filters.submitterRoles?.length) params.set('submitterRoles', filters.submitterRoles.join(','));
-
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
-
-  const path = `/leads?${params.toString()}`;
-  return opts
-    ? apiClient.get<CursorPage<Lead>>(path, opts)
-    : apiClient.get<CursorPage<Lead>>(path);
 };
 
-export const createLead = (data: CreateLeadInput) => apiClient.post<Lead>('/leads', data);
-export const updateLead = (id: string, data: UpdateLeadInput) => apiClient.put<Lead>(`/leads/${id}`, data);
-export const updateLeadStatus = (id: string, status: EditableLeadStatus) =>
-  apiClient.patch<Lead>(`/leads/${id}/status`, { status });
-export const deleteLead = (id: string) => apiClient.delete<{ id: string }>(`/leads/${id}`);
-export interface LeadSignUpResult { lead: Lead; updatedProgramCycle?: ProgramCycleAssignment }
+export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 
-export const signUpLead = (
-  id: string,
-  programCycle: { programId: string; cycleId: string } | null,
-  noteCategory?: 'general' | 'health' | 'preference',
-  dateOfBirth?: string,
-) =>
-  apiClient.post<LeadSignUpResult>(`/leads/${id}/sign-up`, {
+export interface LeadSignUpResult {
+  lead: Lead;
+  updatedProgramCycle?: ProgramCycleAssignment;
+}
+
+/**
+ * Creates a new internal lead or updates an existing lead and returns the saved record.
+ * @param data - Normalized lead intake fields.
+ * @param id - Existing lead ID; omit to create a new lead.
+ * @example setLead(input, 'lead-1') // updates an existing lead
+ */
+export function setLead(data: SaveLeadInput, id?: Lead['id']): Promise<Lead> {
+  return id ? apiClient.put<Lead>(`/leads/${id}`, data) : apiClient.post<Lead>('/leads', data);
+}
+
+/**
+ * Updates a lead's lifecycle status and returns the saved record.
+ * @param id - Saved lead ID to update.
+ * @param status - Editable lifecycle status.
+ * @example updateLeadStatus('lead-1', 'contacted')
+ */
+export function updateLeadStatus(id: Lead['id'], status: EditableLeadStatus): Promise<Lead> {
+  return apiClient.patch<Lead>(`/leads/${id}/status`, { status });
+}
+
+/**
+ * Deletes a lead and all of its follow-up notes.
+ * @param id - Saved lead ID to delete.
+ * @example deleteLead('lead-1')
+ */
+export function deleteLead(id: Lead['id']): Promise<Pick<Lead, 'id'>> {
+  return apiClient.delete<Pick<Lead, 'id'>>(`/leads/${id}`);
+}
+
+/**
+ * Converts a lead into a youth profile, optionally enrolling them in a program cycle.
+ * @param id - Saved lead ID to convert.
+ * @param programCycle - Target program/cycle pair, or null to create the profile without enrolling.
+ * @example signUpLead('lead-1', { programId: 'p-1', cycleId: 'c-1' })
+ */
+export function signUpLead(
+  id: Lead['id'],
+  programCycle: LeadEnrollmentTarget | null,
+): Promise<LeadSignUpResult> {
+  return apiClient.post<LeadSignUpResult>(`/leads/${id}/sign-up`, {
     programId: programCycle?.programId ?? null,
     cycleId: programCycle?.cycleId ?? null,
-    ...(noteCategory && { noteCategory }),
-    ...(dateOfBirth && { dateOfBirth }),
   });
-
-export const getLeadNotes = (leadId: string, opts?: RequestOptions) =>
-  opts
-    ? apiClient.get<LeadNote[]>(`/leads/${leadId}/notes`, opts)
-    : apiClient.get<LeadNote[]>(`/leads/${leadId}/notes`);
-export const createLeadNote = (leadId: string, details: string) =>
-  apiClient.post<LeadNote>(`/leads/${leadId}/notes`, { details });
-export const updateLeadNote = (leadId: string, noteId: string, details: string) =>
-  apiClient.put<LeadNote>(`/leads/${leadId}/notes/${noteId}`, { details });
-export const deleteLeadNote = (leadId: string, noteId: string) =>
-  apiClient.delete<{ id: string }>(`/leads/${leadId}/notes/${noteId}`);
+}

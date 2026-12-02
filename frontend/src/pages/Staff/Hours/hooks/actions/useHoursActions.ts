@@ -8,7 +8,6 @@ import {
   setHours,
   type HoursMutationResult,
 } from '../../api/hours.api';
-import type { HoursFormTarget } from '../../components/HoursModal/hooks/useHoursModal';
 
 import type { Task } from '../../../Tasks/types';
 
@@ -17,6 +16,7 @@ import type {
   Hours,
   HoursActions,
   HoursCalendarCache,
+  HoursFormTarget,
 } from '../../types';
 
 interface UseHoursActionsOptions {
@@ -87,11 +87,11 @@ export default function useHoursActions({
   }, [editedItemId, syncHours]);
 
   // Placement workflow (drag-and-drop move).
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
     const previous = item;
-    setMoveError(null);
+    setActionError(null);
     calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
@@ -99,7 +99,7 @@ export default function useHoursActions({
       syncHours(updated);
     } catch {
       calendarCacheRef.current?.upsert(previous);
-      setMoveError('Unable to move logged hours. The hours were returned to their original day.');
+      setActionError('Unable to move logged hours. The hours were returned to their original day.');
     }
   }, [syncHours]);
 
@@ -142,7 +142,7 @@ export default function useHoursActions({
       action: confirmation,
       close: closeConfirmation,
     },
-    moveError,
+    actionError,
     calendarCacheRef,
   };
 }

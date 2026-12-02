@@ -20,7 +20,7 @@ export default function useHoursCalendarData(
   filters: HoursFilters,
   dateRange: DateRange,
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
-): ReturnType<typeof useDataBuffer<Hours>> {
+) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const rows = await getHoursCalendarData({ filters, dateRange }, { start: start.key, end: end.key }, { signal });
     signal.throwIfAborted();

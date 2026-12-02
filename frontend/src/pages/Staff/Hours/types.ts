@@ -1,6 +1,6 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-import type { HoursFormTarget, UseHoursModalOptions } from './components/HoursModal/hooks/useHoursModal';
+import type { Task } from '../Tasks/types';
 
 export const HOURS_CATEGORIES = [
   'program_delivery',
@@ -13,6 +13,9 @@ export const HOURS_CATEGORIES = [
 ] as const;
 
 export type HoursCategory = typeof HOURS_CATEGORIES[number];
+
+export const HOURS_TYPES = ['task', 'session', 'regular'] as const;
+export type HoursType = typeof HOURS_TYPES[number];
 
 export interface Hours {
   id: string;
@@ -40,7 +43,7 @@ export interface Hours {
   sessionTitle: string | null;
 
   categoryLabel: string;
-  type: 'task' | 'session' | 'regular';
+  type: HoursType;
 }
 
 // Table and filter values.
@@ -49,6 +52,13 @@ export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
+export type HoursFormTarget =
+  | { mode: 'add'; context: Partial<AddHoursFormContext> }
+  | { mode: 'edit'; item: Hours }
+  | { mode: 'task'; task: Pick<Task, 'id' | 'staffId' | 'title'> };
+
+export type SaveHoursHandler = (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
+
 export interface HoursActions {
   add: (context: Partial<AddHoursFormContext>) => void;
   edit: (item: Hours) => void;
@@ -56,14 +66,14 @@ export interface HoursActions {
   delete: (item: Hours) => void;
   modal: {
     target: HoursFormTarget | null;
-    save: UseHoursModalOptions['onSave'];
+    save: SaveHoursHandler;
     close: () => void;
   };
   confirmation: {
     action: ConfirmAction | null;
     close: () => void;
   };
-  moveError: string | null;
+  actionError: string | null;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
 }
 

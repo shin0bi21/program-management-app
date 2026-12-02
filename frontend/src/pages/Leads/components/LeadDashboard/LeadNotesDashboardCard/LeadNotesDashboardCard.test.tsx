@@ -11,7 +11,9 @@ const api = vi.hoisted(() => ({
   deleteLeadNote: vi.fn(),
 }));
 
-vi.mock('../../../api/leads.api', () => api);
+vi.mock('./api/leadNotes.api', () => api);
+
+const LEADS_QUERY_KEY = ['leads'] as const;
 
 const lead: Lead = {
   id: 'lead-1',
@@ -54,10 +56,10 @@ describe('LeadNotesDashboardCard', () => {
     let resolveNotes!: (notes: typeof existingNote[]) => void;
     const pendingNotes = new Promise<typeof existingNote[]>(resolve => { resolveNotes = resolve; });
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(pendingNotes);
-    const { rerender } = render(<LeadNotesDashboardCard lead={lead} canWrite />);
+    const { rerender } = render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
     await screen.findByText('Notes (1)');
 
-    rerender(<LeadNotesDashboardCard lead={{ ...lead, id: 'lead-2' }} canWrite />);
+    rerender(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, id: 'lead-2' }} canWrite />);
 
     expect(screen.getByRole('status', { name: 'Loading follow-up notes…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View follow-up note' })).not.toBeInTheDocument();
@@ -70,7 +72,7 @@ describe('LeadNotesDashboardCard', () => {
 
   it('keeps cached notes visible during a same-lead background refresh', async () => {
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(new Promise(() => {}));
-    const { queryClient } = render(<LeadNotesDashboardCard lead={lead} canWrite />);
+    const { queryClient } = render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
     await screen.findByText('Notes (1)');
 
     act(() => { void queryClient.invalidateQueries({ queryKey: ['leads', lead.id, 'notes'] }); });
@@ -81,7 +83,7 @@ describe('LeadNotesDashboardCard', () => {
   });
 
   it('edits note details without offering category changes', async () => {
-    render(<LeadNotesDashboardCard lead={lead} canWrite />);
+    render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
 
     await screen.findByText('Follow-up');
     expect(screen.getByRole('button', { name: 'Delete follow-up note' })).toBeInTheDocument();
@@ -95,7 +97,7 @@ describe('LeadNotesDashboardCard', () => {
 
   it('confirms deletion and removes the note from the card count', async () => {
     api.deleteLeadNote.mockResolvedValue({ id: existingNote.id });
-    render(<LeadNotesDashboardCard lead={lead} canWrite />);
+    render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
 
     await screen.findByText('Notes (1)');
     fireEvent.click(screen.getByRole('button', { name: 'Delete follow-up note' }));
@@ -106,7 +108,7 @@ describe('LeadNotesDashboardCard', () => {
   });
 
   it('shows status metadata only and opens full details', async () => {
-    render(<LeadNotesDashboardCard lead={lead} canWrite />);
+    render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
 
     expect(await screen.findByText('Follow-up')).toBeInTheDocument();
     expect(screen.queryByText(existingNote.details)).not.toBeInTheDocument();
@@ -116,7 +118,7 @@ describe('LeadNotesDashboardCard', () => {
   });
 
   it('opens the follow-up note form for signed-up leads', async () => {
-    render(<LeadNotesDashboardCard lead={{ ...lead, status: 'signed_up' }} canWrite />);
+    render(<LeadNotesDashboardCard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, status: 'signed_up' }} canWrite />);
     await screen.findByText('Follow-up');
     fireEvent.click(screen.getByRole('button', { name: 'Add follow-up note' }));
     expect(screen.getByRole('dialog', { name: 'Add Follow-up Note' })).toBeInTheDocument();

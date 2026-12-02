@@ -1,6 +1,6 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
-import { getHoursCycleSummaryData, type HoursCycleSummaryData } from '../api/hoursCycleSummary.api';
+import { getHoursCycleSummaryData } from '../api/hoursCycleSummary.api';
 import type { Hours } from '../../../../types';
 
 /**
@@ -14,7 +14,7 @@ export default function useHoursCycleSummaryData(
   queryKey: readonly unknown[],
   staffId: Hours['staffId'] | null,
   cycleId: Hours['cycleId'] | null,
-): UseQueryResult<HoursCycleSummaryData> {
+) {
   return useQuery({
     queryKey: [...queryKey, 'dashboard', 'cycle-summary', staffId, cycleId],
     queryFn: ({ signal }) => getHoursCycleSummaryData(staffId!, cycleId!, { signal }),
