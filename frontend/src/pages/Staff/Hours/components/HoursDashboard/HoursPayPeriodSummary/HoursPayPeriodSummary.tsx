@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
@@ -27,8 +27,7 @@ export default function HoursPayPeriodSummary({
   const query = useHoursPayPeriodData(queryKey, staffId);
   const queryError = staffId ? query.error : null;
   const error = queryError ? getErrorMessage(queryError, 'Could not load pay-period hours.') : null;
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(undefined, error, retryAction);
+  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: query.refetch });
 
   const payPeriod = staffId && !queryError ? query.data : undefined;
   const loading = Boolean(staffId && !queryError && !payPeriod);

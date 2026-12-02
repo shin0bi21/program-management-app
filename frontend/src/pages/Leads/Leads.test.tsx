@@ -11,8 +11,8 @@ vi.mock('../../common/components/PageContainer/PageContainer', async importOrigi
   return { default: vi.fn(original.default) };
 });
 
-const getLeads = vi.fn();
-const updateLead = vi.fn();
+const getLeadsTableData = vi.fn();
+const setLead = vi.fn();
 const updateLeadStatus = vi.fn();
 const deleteLead = vi.fn();
 const signUpLead = vi.fn();
@@ -20,13 +20,19 @@ const getLeadNotes = vi.fn();
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 let lead: Lead;
 
+vi.mock('./components/LeadTable/api/leadTable.api', () => ({
+  getLeadsTableData: (...args: unknown[]) => getLeadsTableData(...args),
+}));
+vi.mock('./components/LeadDashboard/LeadNotesDashboardCard/api/leadNotes.api', () => ({
+  getLeadNotes: (...args: unknown[]) => getLeadNotes(...args),
+  createLeadNote: vi.fn(),
+  updateLeadNote: vi.fn(),
+  deleteLeadNote: vi.fn(),
+}));
 vi.mock('./api/leads.api', () => ({
-  getLeads: (...args: unknown[]) => getLeads(...args),
-  createLead: vi.fn(),
-  updateLead: (...args: unknown[]) => updateLead(...args),
+  setLead: (...args: unknown[]) => setLead(...args),
   deleteLead: (...args: unknown[]) => deleteLead(...args),
   signUpLead: (...args: unknown[]) => signUpLead(...args),
-  getLeadNotes: (...args: unknown[]) => getLeadNotes(...args),
   updateLeadStatus: (...args: unknown[]) => updateLeadStatus(...args),
 }));
 
@@ -62,11 +68,11 @@ describe('Leads', () => {
       ...lead, convertedYouthId: 'youth-1', status: 'signed_up',
     } });
     updateLeadStatus.mockReset();
-    updateLead.mockReset();
+    setLead.mockReset();
     deleteLead.mockResolvedValue({ id: 'lead-1' });
-    getLeads.mockReset();
+    getLeadsTableData.mockReset();
     getLeadNotes.mockResolvedValue([]);
-    getLeads.mockResolvedValue({ rows: [lead], nextCursor: null });
+    getLeadsTableData.mockResolvedValue({ rows: [lead], nextCursor: null });
   });
 
   // Controls and views.
@@ -76,14 +82,14 @@ describe('Leads', () => {
       origin: 'internal',
       submittedByRole: 'staff',
     };
-    getLeads.mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
+    getLeadsTableData.mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
     renderPage('internal');
 
     await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(getLeads).toHaveBeenLastCalledWith(
+    expect(getLeadsTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['internal'] }),
-      expect.any(Object),
       { signal: expect.any(AbortSignal) },
+      expect.any(Object),
     );
   });
 
@@ -93,10 +99,10 @@ describe('Leads', () => {
 
     act(() => pagePreferences().filters!.apply({ submitterRoles: ['parent'] }));
 
-    await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(
+    await waitFor(() => expect(getLeadsTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),
-      expect.any(Object),
       { signal: expect.any(AbortSignal) },
+      expect.any(Object),
     ));
   });
 
@@ -119,17 +125,17 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     openLeadEditor();
     fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0188' } });
-    const readsBeforeRefresh = getLeads.mock.calls.length;
-    getLeads.mockResolvedValue({ rows: [{ ...lead, contactPhoneNumber: '416-555-0199' }], nextCursor: null });
+    const readsBeforeRefresh = getLeadsTableData.mock.calls.length;
+    getLeadsTableData.mockResolvedValue({ rows: [{ ...lead, contactPhoneNumber: '416-555-0199' }], nextCursor: null });
 
     await act(async () => queryClient.invalidateQueries({ queryKey: ['leads', 'table'] }));
 
     expect(screen.getByLabelText('Phone Number *')).toHaveValue('416-555-0188');
-    expect(getLeads).toHaveBeenCalledTimes(readsBeforeRefresh + 1);
+    expect(getLeadsTableData).toHaveBeenCalledTimes(readsBeforeRefresh + 1);
   });
 
   it('keeps the selected dashboard synchronized after editing', async () => {
-    updateLead.mockResolvedValue({ ...lead, contactPhoneNumber: '416-555-0188' });
+    setLead.mockResolvedValue({ ...lead, contactPhoneNumber: '416-555-0188' });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     openLeadEditor();
@@ -179,7 +185,7 @@ describe('Leads', () => {
       youthLastName: 'Stable',
       contactPhoneNumber: '416-555-0101',
     };
-    getLeads.mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
+    getLeadsTableData.mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
     deleteLead.mockResolvedValue({ id: 'lead-2' });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));

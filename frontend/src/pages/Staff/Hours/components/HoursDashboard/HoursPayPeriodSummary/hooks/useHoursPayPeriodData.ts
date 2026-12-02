@@ -1,6 +1,6 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
-import { getHoursPayPeriodData, type HoursPayPeriodData } from '../api/hoursPayPeriod.api';
+import { getHoursPayPeriodData } from '../api/hoursPayPeriod.api';
 import type { Hours } from '../../../../types';
 
 /**
@@ -12,7 +12,7 @@ import type { Hours } from '../../../../types';
 export default function useHoursPayPeriodData(
   queryKey: readonly unknown[],
   staffId: Hours['staffId'] | null,
-): UseQueryResult<HoursPayPeriodData> {
+) {
   return useQuery({
     queryKey: [...queryKey, 'dashboard', 'pay-period', staffId],
     queryFn: ({ signal }) => getHoursPayPeriodData(staffId!, { signal }),

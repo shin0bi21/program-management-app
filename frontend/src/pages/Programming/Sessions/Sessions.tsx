@@ -61,7 +61,7 @@ export default function Sessions(): ReactElement {
   // Page messages.
   const pageMessages: PageMessageValue[] = [
     preferences.error,
-    actions.moveError,
+    actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,
     cycleData.error ? {
       message: 'Unable to load cycles.',

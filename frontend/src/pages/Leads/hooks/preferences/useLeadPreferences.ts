@@ -7,10 +7,15 @@ import {
   preferenceIds,
   type PagePreferences,
 } from '../../../../common/features/Preferences/preferences';
-import type { LeadFilters, LeadOrigin, LeadStatus, LeadSubmitterRole } from '../../types';
-
-const statuses: LeadStatus[] = ['new', 'contacted', 'eligible', 'ineligible', 'deferred', 'closed', 'signed_up'];
-const externalSubmitterRoles: LeadSubmitterRole[] = ['youth', 'parent', 'guardian'];
+import {
+  EXTERNAL_LEAD_SUBMITTER_ROLES,
+  LEAD_STATUSES,
+  type LeadFilters,
+  type LeadOrigin,
+  type LeadPreferenceKey,
+  type LeadSubmitterRole,
+} from '../../types';
+import { formatLeadLabel } from '../../utils/leadLabels';
 
 export type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'search' | 'origins'>>;
 
@@ -25,7 +30,7 @@ export type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'se
  */
 export default function useLeadPreferences(
   origin: LeadOrigin,
-  preferenceKey: 'outreach-external-leads-filters' | 'outreach-internal-leads-filters',
+  preferenceKey: LeadPreferenceKey,
   programs: ProgramReference[],
   programsLoading: boolean,
   programsError: string | null,
@@ -34,19 +39,21 @@ export default function useLeadPreferences(
     key: preferenceKey,
     waiting: programsLoading,
     filters: {
-      statuses: preferenceOptions(statuses),
+      statuses: preferenceOptions(LEAD_STATUSES),
       programIds: preferenceIds(programsLoading || programsError ? undefined : programs.map(program => program.id)),
-      submitterRoles: preferenceOptions(origin === 'external' ? externalSubmitterRoles : []),
+      submitterRoles: preferenceOptions<LeadSubmitterRole>(
+        origin === 'external' ? EXTERNAL_LEAD_SUBMITTER_ROLES : [],
+      ),
     },
   });
 
   const filterDefinitions = useMemo(() => [
     programFilter(programs),
-    { id: 'statuses' as const, label: 'Status', options: statuses.map(status => ({ id: status, label: statusLabel(status) })) },
+    { id: 'statuses' as const, label: 'Status', options: LEAD_STATUSES.map(status => ({ id: status, label: formatLeadLabel(status) })) },
     ...(origin === 'external' ? [{
       id: 'submitterRoles' as const,
       label: 'Filled Out By',
-      options: externalSubmitterRoles.map(role => ({ id: role, label: statusLabel(role) })),
+      options: EXTERNAL_LEAD_SUBMITTER_ROLES.map(role => ({ id: role, label: formatLeadLabel(role) })),
     }] : []),
   ], [origin, programs]);
 
@@ -69,16 +76,4 @@ export default function useLeadPreferences(
       apply: filters => applyPreferences({ filters }),
     },
   };
-}
-
-/**
- * Displays an underscore-separated filter value as capitalized words.
- * @param value - A nonempty status or submitter-role key.
- * @example statusLabel('signed_up') // "Signed Up"
- */
-function statusLabel(value: string) {
-  return value
-    .split('_')
-    .map(part => part[0].toUpperCase() + part.slice(1))
-    .join(' ');
 }

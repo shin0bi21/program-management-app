@@ -6,7 +6,8 @@ import Modal from '../../../../../common/components/Modal/Modal';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursReferenceData } from '../../api/hours.api';
 import type { HoursCategory } from '../../types';
-import useHoursModal, { type HoursFormTarget, type UseHoursModalOptions } from './hooks/useHoursModal';
+import type { HoursFormTarget } from '../../types';
+import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
 type HoursFormProps = UseHoursModalOptions & {

@@ -12,8 +12,7 @@ import {
 } from '../../../../../common/features/Preferences/preferences';
 import {
   HOURS_CATEGORIES,
-  type Hours,
-  type HoursCategory,
+  HOURS_TYPES,
   type HoursFilters,
 } from '../../types';
 import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
@@ -67,8 +66,8 @@ export default function useHoursPreferences(
     filters: {
       staffIds: preferenceIds(availableStaffIds),
       programIds: preferenceIds(availableProgramIds),
-      categories: preferenceOptions<HoursCategory>(HOURS_CATEGORIES, [], availableCategories),
-      types: preferenceOptions<Hours['type']>(['task', 'session', 'regular'], [], availableTypes),
+      categories: preferenceOptions(HOURS_CATEGORIES, [], availableCategories),
+      types: preferenceOptions(HOURS_TYPES, [], availableTypes),
       cycleIds: preferenceIds(availableCycleIds),
     },
   });
@@ -81,7 +80,7 @@ export default function useHoursPreferences(
     { id: 'categories' as const, label: 'Category', options: (categories ?? []).map(({ id, name }) => ({ id, label: name })) },
   ], [categories, cycleData.data, programData.data, staffData.data, types]);
 
-  const appliedFilters = useMemo<HoursFilters>(
+  const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),
     [preferences.filters, preferences.search],
   );

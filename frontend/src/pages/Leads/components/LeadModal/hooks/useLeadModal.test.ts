@@ -1,11 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLead, updateLead } from '../../../api/leads.api';
 import type { Lead } from '../../../types';
-import { useLeadModal } from './useLeadModal';
-
-vi.mock('../../../api/leads.api', () => ({ createLead: vi.fn(), updateLead: vi.fn() }));
+import useLeadModal from './useLeadModal';
 
 const values = {
   youthFirstName: ' Avery ',
@@ -28,16 +25,13 @@ describe('useLeadModal', () => {
     vi.clearAllMocks();
   });
 
-  it('normalizes creation input and immediately reconciles the saved lead', async () => {
-    vi.mocked(createLead).mockResolvedValue(lead);
-    const onSuccess = vi.fn();
-    const { result } = renderHook(() => useLeadModal({
-      onSuccess,
-    }));
+  it('normalizes creation input and delegates saving to its owner', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useLeadModal({ onSave }));
 
     await act(() => result.current.onValid(values));
 
-    expect(createLead).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledWith({
       youthFirstName: 'Avery',
       youthLastName: 'Outreach',
       dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
@@ -47,37 +41,26 @@ describe('useLeadModal', () => {
       discoverySource: 'online',
       notes: 'Call next week.',
     });
-    expect(onSuccess).toHaveBeenCalledWith(lead);
   });
 
-  it('updates the targeted lead and reconciles the authoritative response', async () => {
-    const saved = { ...lead, school: 'Updated School' } as Lead;
-    vi.mocked(updateLead).mockResolvedValue(saved);
-    const onSuccess = vi.fn();
-    const { result } = renderHook(() => useLeadModal({
-      lead,
-      onSuccess,
-    }));
+  it('submits updated fields for an existing lead', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useLeadModal({ lead, onSave }));
 
     await act(() => result.current.onValid({ ...values, school: ' Updated School ' }));
 
-    expect(updateLead).toHaveBeenCalledWith(lead.id, expect.objectContaining({
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       school: 'Updated School',
     }));
-    expect(onSuccess).toHaveBeenCalledWith(saved);
   });
 
-  it('reports request failures without reconciling the lead', async () => {
-    vi.mocked(createLead).mockRejectedValue(new Error('Could not create lead'));
-    const onSuccess = vi.fn();
-    const { result } = renderHook(() => useLeadModal({
-      onSuccess,
-    }));
+  it('reports save failures in submission state', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('Could not create lead'));
+    const { result } = renderHook(() => useLeadModal({ onSave }));
 
     await act(() => result.current.onValid(values));
 
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.error).toBe('Could not create lead');
-    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

@@ -1,12 +1,13 @@
 import type { ReactElement } from 'react';
 import Label from '../../../../../common/components/Label/Label';
+import type { Session } from '../../../../../common/types/session';
 import './SessionTypeLabel.css';
 
 interface SessionTypeLabelProps {
-  name: string;
+  name: Session['sessionType'];
 }
 
-const modifiersByName: Record<string, string> = {
+const modifiersByName: Partial<Record<Session['sessionType'], string>> = {
   'Guest Speaker': 'guest-speaker',
   'Field Trip': 'field-trip',
 };

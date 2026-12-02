@@ -1,15 +1,10 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { getOpenTasks } from '../../../../api/tasks.api';
 
 import type { Task } from '../../../../types';
 
-interface TaskOverviewDataResult {
-  tasks: Task[];
-  loading: boolean;
-  error: string | null;
-  retry: UseQueryResult<Task[], Error>['refetch'];
-}
+const EMPTY_TASKS: Task[] = [];
 
 /**
  * Loads complete overview tasks for the selected staff member.
@@ -19,8 +14,8 @@ interface TaskOverviewDataResult {
  */
 export default function useTaskOverviewData(
   taskQueryKey: readonly unknown[],
-  staffId: string | null,
-): TaskOverviewDataResult {
+  staffId: Task['staffId'] | null,
+) {
   const query = useQuery({
     queryKey: [...taskQueryKey, 'overview', staffId],
     enabled: Boolean(staffId),
@@ -28,7 +23,7 @@ export default function useTaskOverviewData(
   });
 
   return {
-    tasks: query.data ?? [],
+    tasks: query.data ?? EMPTY_TASKS,
     loading: query.isLoading,
     error: query.error ? 'Unable to load task overview.' : null,
     retry: query.refetch,

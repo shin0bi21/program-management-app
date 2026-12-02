@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { DashboardCard } from '../../../../../../common/components/DashboardCard/DashboardCard';
 import type { Session } from '../../../../../../common/types/session';
@@ -26,8 +26,7 @@ export default function SessionAttendanceDashboardCard({
   onManage,
 }: SessionAttendanceDashboardCardProps): ReactElement {
   const query = useSessionRoster(session?.id, queryKey);
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, retryAction);
+  usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, { label: 'Retry', onClick: query.refetch });
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
   let content: ReactNode;
   if (session) {

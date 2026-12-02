@@ -1,17 +1,17 @@
-import { useForm, type UseFormHandleSubmit, type UseFormRegister, type UseFormSetValue } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { getUser } from '../../../../../../auth/storage';
 
-import { getFormSubmitStatus, type SubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
-import type { Task } from '../../../../Tasks/types';
 import { getHoursSessions } from '../api/hoursModal.api';
 import type {
-  AddHoursFormContext,
-  HoursCategory,
   Hours,
+  HoursCategory,
+  HoursFormTarget,
+  SaveHoursHandler,
 } from '../../../types';
 
 type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
@@ -23,34 +23,10 @@ type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
   hours: string;
 };
 
-export type HoursFormTarget =
-  | { mode: 'add'; context: Partial<AddHoursFormContext> }
-  | { mode: 'edit'; item: Hours }
-  | { mode: 'task'; task: Pick<Task, 'id' | 'staffId' | 'title'> };
-
 export interface UseHoursModalOptions {
   target: HoursFormTarget;
-  onSave: (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
+  onSave: SaveHoursHandler;
   canCompleteTask?: boolean;
-}
-
-interface HoursModalResult {
-  draft: HoursDraft;
-  register: UseFormRegister<HoursDraft>;
-  setValue: UseFormSetValue<HoursDraft>;
-  taskLocked: boolean;
-  taskOptions: readonly Pick<Task, 'id' | 'title'>[];
-  tasksLoading: boolean;
-  tasksError: string | undefined;
-  sessionOptions: Awaited<ReturnType<typeof getHoursSessions>>;
-  sessionsLoading: boolean;
-  sessionsError: string | undefined;
-  submitStatus: SubmitStatus;
-  error: string | undefined;
-  selectStaff: (staffId: HoursDraft['staffId']) => void;
-  selectSession: (sessionId: HoursDraft['sessionId']) => void;
-  updateDate: (date: HoursDraft['date']) => void;
-  submit: ReturnType<UseFormHandleSubmit<HoursDraft>>;
 }
 
 /**
@@ -58,7 +34,7 @@ interface HoursModalResult {
  * @param options - Form target, task completion capability, and save callback. Add targets default to the signed-in staff member and today's date.
  * @example useHoursModal({ ...options, target: { mode: 'edit', item } }) // initializes the edit draft once
  */
-export default function useHoursModal(options: UseHoursModalOptions): HoursModalResult {
+export default function useHoursModal(options: UseHoursModalOptions) {
   const { target, onSave, canCompleteTask = false } = options;
   const item = target.mode === 'edit' ? target.item : undefined;
   const task = target.mode === 'task' ? target.task : undefined;

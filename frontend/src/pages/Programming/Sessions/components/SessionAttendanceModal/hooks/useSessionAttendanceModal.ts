@@ -1,4 +1,3 @@
-import type { BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
@@ -7,7 +6,7 @@ import {
   getAttendanceYouth,
   type AttendanceYouth,
 } from '../api/sessionAttendance.api';
-import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../../../../common/types/session';
 import type { SessionRosterMember } from '../../../types';
@@ -26,26 +25,6 @@ interface UseSessionAttendanceModalOptions {
   onSave: (records: SessionAttendanceRecord[]) => Promise<void>;
 }
 
-interface SessionAttendanceModalWorkflow {
-  roster: SessionRosterMember[];
-  selectedYouthIds: string[];
-  hasAttendanceChanges: boolean;
-  selections: Record<string, AttendanceStatus | ''>;
-  youth: AttendanceYouth[];
-  isOpenRoster: boolean;
-  attendanceLoading: boolean;
-  attendanceUnavailable: boolean;
-  controlsDisabled: boolean;
-  submitDisabled: boolean;
-  youthUnavailable: boolean;
-  youthError: string | null;
-  submitStatus: SubmitStatus;
-  statusMessages: SubmitStatusMessages;
-  toggleOpenAttendee: (youthId: string) => void;
-  updateAttendanceStatus: (youthId: string, status: AttendanceStatus | '') => void;
-  submit: (event?: BaseSyntheticEvent) => Promise<void>;
-}
-
 /**
  * Edits attendance supplied by the opening dashboard for one mounted session form.
  * Open sessions check youth in as present; enrolled sessions edit roster statuses.
@@ -58,7 +37,7 @@ export default function useSessionAttendanceModal({
   session,
   roster,
   onSave,
-}: UseSessionAttendanceModalOptions): SessionAttendanceModalWorkflow {
+}: UseSessionAttendanceModalOptions) {
   const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttendanceDraft>({
     defaultValues: {
       selectedYouthIds: roster.map(member => member.youthId),
@@ -73,7 +52,7 @@ export default function useSessionAttendanceModal({
   const isOpenRoster = !session.enrollmentRequired;
   const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-  const youthQuery = useQuery<AttendanceYouth[]>({
+  const youthQuery = useQuery({
     queryKey: [...SESSION_QUERY_KEY, 'attendance-youth'],
     queryFn: ({ signal }) => getAttendanceYouth({ signal }),
     enabled: isOpenRoster,

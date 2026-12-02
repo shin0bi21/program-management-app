@@ -79,7 +79,7 @@ export default function Hours(): ReactElement {
       details: 'Cycle filters and cycle-based totals may be unavailable.',
     } : null,
     preferences.error,
-    actions.moveError,
+    actions.actionError,
   ];
 
   // Dashboard.
