@@ -6,13 +6,13 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useCycleModal from './hooks/useCycleModal';
 import type { SetCycleResult } from '../../api/cycles.api';
 
 interface CycleModalProps {
   isOpen: boolean;
-  cycle: ProgramCycle | null;
+  cycle: CycleReference | null;
   programs: ProgramReference[];
   assignments: ProgramCycleAssignment[];
   assignmentsReady: boolean;

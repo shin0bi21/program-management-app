@@ -4,7 +4,7 @@ import FormFieldGroup from '../../../../../common/components/FormField/FormField
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useProgramCyclesModal from './hooks/useProgramCyclesModal';
 
 interface ProgramCyclesModalProps {
@@ -13,7 +13,7 @@ interface ProgramCyclesModalProps {
   assignmentsReady: boolean;
   assignmentsError: string;
   onRetryAssignments: () => void;
-  cycles: ProgramCycle[];
+  cycles: CycleReference[];
   cyclesLoading: boolean;
   cyclesError: string;
   onRetryCycles: () => void;

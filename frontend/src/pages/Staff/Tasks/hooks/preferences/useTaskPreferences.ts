@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { TaskReferences } from '../data/useTaskReferenceData';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';

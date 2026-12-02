@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 interface UseCycleTableOptions {
-  onEdit: (cycle: ProgramCycle) => void;
-  onDelete: (cycle: ProgramCycle) => void;
+  onEdit: (cycle: CycleReference) => void;
+  onDelete: (cycle: CycleReference) => void;
 }
 
 /**
@@ -16,7 +16,7 @@ interface UseCycleTableOptions {
  * @example useCycleTable({ onEdit, onDelete }).columns
  */
 export default function useCycleTable({ onEdit, onDelete }: UseCycleTableOptions) {
-  const columns = useMemo<TableColumnDef<ProgramCycle>[]>(() => [
+  const columns = useMemo<TableColumnDef<CycleReference>[]>(() => [
     { id: 'title', header: 'Cycle', accessorFn: cycle => cycle.title },
     { id: 'start', header: 'Start', size: 140, accessorFn: cycle => formatShortDate(cycle.startsOn) },
     { id: 'end', header: 'End', size: 140, accessorFn: cycle => formatShortDate(cycle.endsOn) },
