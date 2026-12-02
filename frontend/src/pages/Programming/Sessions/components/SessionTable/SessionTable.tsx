@@ -4,7 +4,7 @@ import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
 import {

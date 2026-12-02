@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import FormField from '../../../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../../../common/components/Modal/components/ModalFormFooter';
-import type { Session } from '../../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../../common/types/session';
 import type { SessionAttachment } from '../../../../types';
 import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 import SessionYouthChecklist from '../../../SessionNoteModal/SessionYouthChecklist';

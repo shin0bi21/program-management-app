@@ -1,4 +1,4 @@
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { Hours } from '../../../types';
 

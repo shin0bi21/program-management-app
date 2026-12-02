@@ -8,7 +8,7 @@ import Modal from '../../../../../../common/components/Modal/Modal';
 import SessionNoteDetails from '../../SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNoteRow/SessionNoteRow';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import {
   createSessionNote,

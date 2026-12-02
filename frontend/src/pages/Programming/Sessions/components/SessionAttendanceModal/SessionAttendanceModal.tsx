@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import type { SessionAttendanceRecord } from '../../api/sessions.api';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { SessionRosterMember } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 

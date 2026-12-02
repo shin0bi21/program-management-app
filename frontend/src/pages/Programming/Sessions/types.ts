@@ -1,7 +1,7 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
-import type { Session } from '../../../common/features/programming/sessions/types';
+import type { Session } from '../../../common/types/session';
 import type { SessionAttendanceRecord, SetSessionInput } from './api/sessions.api';
 
 // Applied controls shared by session collection views.

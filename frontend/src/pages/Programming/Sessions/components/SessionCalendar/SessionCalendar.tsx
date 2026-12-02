@@ -8,7 +8,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../Programs/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../common/types/session';
 import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
 import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
