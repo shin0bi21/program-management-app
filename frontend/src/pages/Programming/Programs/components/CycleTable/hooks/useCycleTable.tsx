@@ -13,10 +13,10 @@ interface UseCycleTableOptions {
 /**
  * Builds cycle columns and delegates edit/delete actions with the selected saved cycle.
  * @param options - Callbacks for the table's permitted cycle management actions.
- * @example useCycleTable({ onEdit, onDelete }).columns
+ * @example const columns = useCycleTable({ onEdit, onDelete })
  */
-export default function useCycleTable({ onEdit, onDelete }: UseCycleTableOptions) {
-  const columns = useMemo<TableColumnDef<CycleReference>[]>(() => [
+export default function useCycleTable({ onEdit, onDelete }: UseCycleTableOptions): TableColumnDef<CycleReference>[] {
+  return useMemo<TableColumnDef<CycleReference>[]>(() => [
     { id: 'title', header: 'Cycle', accessorFn: cycle => cycle.title },
     { id: 'start', header: 'Start', size: 140, accessorFn: cycle => formatShortDate(cycle.startsOn) },
     { id: 'end', header: 'End', size: 140, accessorFn: cycle => formatShortDate(cycle.endsOn) },
@@ -35,6 +35,4 @@ export default function useCycleTable({ onEdit, onDelete }: UseCycleTableOptions
       />,
     },
   ], [onDelete, onEdit]);
-
-  return { columns };
 }

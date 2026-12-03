@@ -1,19 +1,11 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { ProgramCycleAssignment, ProgramCycleKey } from '../types';
+import type { Program, ProgramCycleAssignment, ProgramCycleKey } from '../types';
 import type { YouthProfile } from '../../../Youth/types';
 
-export interface ProgramRosterYouth {
-  id: string;
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string | null;
+export interface ProgramRosterYouth
+  extends Pick<YouthProfile, 'id' | 'firstName' | 'lastName' | 'dateOfBirth' | 'schoolName'> {
   age: number | null;
-  schoolName: string | null;
-  programCycles: Array<{
-    programId: string;
-    cycleId: string;
-    withdrawnOn: string | null;
-  }>;
+  programCycles: Array<ProgramCycleKey & { withdrawnOn: string | null }>;
 }
 
 export interface ProgramCycleAssignmentChanges {
@@ -33,7 +25,10 @@ export interface RosterMutationResult {
  * @param opts - Optional cancellation and request controls.
  * @example getProgramRosterYouth(assignment) // all eligible candidates, including retained members
  */
-export function getProgramRosterYouth(assignment: ProgramCycleKey, opts?: RequestOptions) {
+export function getProgramRosterYouth(
+  assignment: ProgramCycleKey,
+  opts?: RequestOptions,
+): Promise<ProgramRosterYouth[]> {
   return apiClient.get<ProgramRosterYouth[]>(
     `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
     opts,
@@ -48,10 +43,10 @@ export function getProgramRosterYouth(assignment: ProgramCycleKey, opts?: Reques
  * @example getProgramCycleAssignments('program-1') // assignments for one program
  */
 export function getProgramCycleAssignments(
-  programId?: string,
+  programId?: Program['id'],
   { includeAllPrograms = false }: { includeAllPrograms?: boolean } = {},
   opts?: RequestOptions,
-) {
+): Promise<ProgramCycleAssignment[]> {
   const query = new URLSearchParams();
   if (programId) query.set('programId', programId);
   if (includeAllPrograms) query.set('scope', 'all');
@@ -66,6 +61,12 @@ export function getProgramCycleAssignments(
  * @param data - Selected youth IDs, including retained members.
  * @example setProgramRoster(assignment, { youthIds: [] }) // withdraw all current members
  */
-export function setProgramRoster(assignment: ProgramCycleKey, data: { youthIds: string[] }) {
-  return apiClient.put<RosterMutationResult>(`/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`, data);
+export function setProgramRoster(
+  assignment: ProgramCycleKey,
+  data: { youthIds: YouthProfile['id'][] },
+): Promise<RosterMutationResult> {
+  return apiClient.put<RosterMutationResult>(
+    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
+    data,
+  );
 }

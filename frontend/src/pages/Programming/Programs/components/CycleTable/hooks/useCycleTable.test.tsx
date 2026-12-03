@@ -23,7 +23,7 @@ it('routes edit and delete actions to the selected cycle', () => {
   const onDelete = vi.fn();
   const { result } = renderHook(() => useCycleTable({ onEdit, onDelete }));
 
-  const actionColumn = result.current.columns.find(column => column.id === 'actions') as ColumnDef<CycleReference>;
+  const actionColumn = result.current.find(column => column.id === 'actions') as ColumnDef<CycleReference>;
   const content = (actionColumn.cell as (context: CellContext<CycleReference, unknown>) => unknown)(
     { row: { original: cycle } } as CellContext<CycleReference, unknown>,
   );

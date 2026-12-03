@@ -1,10 +1,13 @@
-import { useProgramCycleAssignments } from './useProgramCycleAssignments';
+import type { UseQueryResult } from '@tanstack/react-query';
+import type { CycleReference, ProgramReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { useCycleReferences, useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { ProgramCycleAssignmentsState } from '../../types';
+import { useProgramCycleAssignments } from './useProgramCycleAssignments';
 
-interface ProgramsData {
-  assignments: ReturnType<typeof useProgramCycleAssignments>;
-  programData: ReturnType<typeof useProgramReferences>;
-  cycleData: ReturnType<typeof useCycleReferences>;
+export interface ProgramsData {
+  assignments: ProgramCycleAssignmentsState;
+  programData: UseQueryResult<ProgramReference[]>;
+  cycleData: UseQueryResult<CycleReference[]>;
 }
 
 /**
