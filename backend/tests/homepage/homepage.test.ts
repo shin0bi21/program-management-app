@@ -153,6 +153,8 @@ describe('Homepage management API', () => {
     expect(thumbnail.headers['content-type']).toBe('image/webp');
     expect(mobile.headers['content-type']).toBe('image/webp');
     expect(display.headers['content-type']).toBe('image/webp');
+    expect(file.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(display.headers['cross-origin-resource-policy']).toBe('cross-origin');
 
     const deleted = await request(app)
       .delete(`/api/homepage/images/${uploadedImageId}`)
@@ -166,7 +168,9 @@ describe('Homepage management API', () => {
       .send({ imageIds: originalImageIds });
     expect(restored.status).toBe(200);
 
-    expect((await request(app).get(`/api/public/homepage/images/${created.body.id}/file`)).status).toBe(404);
+    const deletedFile = await request(app).get(`/api/public/homepage/images/${created.body.id}/file`);
+    expect(deletedFile.status).toBe(404);
+    expect(deletedFile.headers['cache-control']).toBeUndefined();
     expect((await request(app).get(`/api/public/homepage/images/${created.body.id}/thumbnail`)).status).toBe(404);
     expect((await request(app).get(`/api/public/homepage/images/${created.body.id}/display`)).status).toBe(404);
   });
