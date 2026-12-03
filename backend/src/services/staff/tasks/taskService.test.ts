@@ -11,14 +11,18 @@ describe('Task service', () => {
   afterAll(async () => { await deleteTaskFixture(fixture); });
 
   describe('Reads and write scope', () => {
-    it('returns the canonical row when a staff member creates and reads their own task', async () => {
+    it.each([
+      ['outreach', 'Outreach'],
+      ['accounting', 'Accounting'],
+      ['marketing', 'Marketing'],
+    ] as const)('returns the canonical row when a staff member creates and reads their own %s task', async (category, categoryLabel) => {
       const { firstStaff } = fixture;
-      const input = taskInput(fixture, { title: 'General outreach' });
+      const input = taskInput(fixture, { category });
       const saved = await setTask(input, firstStaff.auth);
 
       expect(saved).toEqual({
         ...input, id: expect.any(String), firstName: 'Zoe', lastName: 'Wilson', program: null,
-        categoryLabel: 'Outreach', state: 'open', status: 'in_progress', statusLabel: 'In Progress',
+        categoryLabel, state: 'open', status: 'in_progress', statusLabel: 'In Progress',
         hoursLogged: 0, loggedHoursByDate: [], completedAt: null, writable: true,
       });
       await expect(getTask(saved.id, firstStaff.auth)).resolves.toEqual(saved);

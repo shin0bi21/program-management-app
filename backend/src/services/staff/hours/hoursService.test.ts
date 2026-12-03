@@ -50,12 +50,17 @@ describe('Hours service', () => {
   });
 
   describe('Regular entries and placement', () => {
-    it('creates a canonical own entry that agrees with subsequent reads', async () => {
+    it.each([
+      ['meeting', 'Meeting'],
+      ['accounting', 'Accounting'],
+      ['marketing', 'Marketing'],
+    ] as const)('creates a canonical own %s entry that agrees with subsequent reads', async (category, categoryLabel) => {
       const { firstStaff, programId, program } = fixture;
-      const entry = await setHours(regularHoursInput(fixture, { hours: 2.5, note: 'Program meeting' }), firstStaff.auth);
+      const entry = await setHours(regularHoursInput(fixture, { category, hours: 2.5, note: 'Direct program time' }), firstStaff.auth);
+
       expect(entry).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, firstName: 'Zoe', lastName: 'Wilson', programId, program,
-        category: 'meeting', type: 'regular', taskId: null, sessionId: null, hours: 2.5, note: 'Program meeting',
+        category, categoryLabel, type: 'regular', taskId: null, sessionId: null, hours: 2.5, note: 'Direct program time',
       }));
       expect(entry).not.toHaveProperty('name');
       expect(entry).not.toHaveProperty('staffName');
