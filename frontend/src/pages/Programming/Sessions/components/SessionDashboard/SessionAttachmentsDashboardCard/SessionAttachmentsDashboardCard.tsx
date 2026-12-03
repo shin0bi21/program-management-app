@@ -95,7 +95,16 @@ export default function SessionAttachmentsDashboardCard({
     >
       {content}
     </DashboardCard>
-    <SessionAttachmentModal queryKey={queryKey} session={editorTarget} attachment={editItem} onSave={save} onClose={closeEditor} />
+    {editorTarget && (
+      <SessionAttachmentModal
+        key={`${editorTarget.id}:${editItem?.id ?? 'new'}`}
+        queryKey={queryKey}
+        session={editorTarget}
+        attachment={editItem}
+        onSave={save}
+        onClose={closeEditor}
+      />
+    )}
     <SessionAttachmentViewerModal session={session} attachment={detailItem} onClose={() => setDetailItem(null)} />
     <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
   </>;

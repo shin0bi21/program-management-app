@@ -4,7 +4,6 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { User } from '../../types';
 import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { useAccountModal } from './hooks/useAccountModal';
@@ -42,13 +41,13 @@ function AccountForm({ account, onClose, onSuccess }: Omit<AccountModalProps, 'i
       isOpen
       onClose={onClose}
       title={isEdit ? 'Edit Account' : 'Invite Staff Account'}
+      formId="account-form"
       status={submitStatus}
       statusMessages={{
         submitting: isEdit ? 'Updating account...' : 'Sending invitation...',
         success: isEdit ? 'Account updated!' : 'Invitation sent!',
         error,
       }}
-      footer={<ModalFormFooter formId="account-form" submitStatus={submitStatus} onClose={onClose} />}
     >
       <form id="account-form" onSubmit={onSubmit}>
         <div className="form-row">

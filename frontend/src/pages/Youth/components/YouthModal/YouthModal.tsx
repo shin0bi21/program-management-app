@@ -4,7 +4,6 @@ import { faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import FormField from '../../../../common/components/FormField/FormField';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Modal from '../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 import { useAuth } from '../../../../auth/authContext';
 import type { YouthProfile } from '../../types';
 import type { SchoolAction, SchoolSelection } from '../../../../common/features/SchoolModal/types';
@@ -88,20 +87,12 @@ function YouthForm({
     onManageSchool?.(action, { schoolId, onChange: setSchoolId });
   };
 
-  const footer = (
-    <ModalFormFooter
-      formId="youth-form"
-      submitStatus={submitStatus}
-      onClose={onClose}
-    />
-  );
-
   return (
     <Modal
       isOpen={!suspended}
       onClose={onClose}
       title={title}
-      footer={footer}
+      formId="youth-form"
       status={submitStatus}
       statusMessages={{
         submitting: contactOnly ? 'Saving primary contact...' : submitting,

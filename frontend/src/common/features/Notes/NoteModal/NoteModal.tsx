@@ -3,7 +3,6 @@ import type { FormEvent, ReactNode } from 'react';
 import FloatingSelect from '../../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../../components/FormField/FormField';
 import Modal from '../../../components/Modal/Modal';
-import ModalFormFooter from '../../../components/Modal/components/ModalFormFooter';
 import type { SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
 
 interface NoteModalProps {
@@ -54,9 +53,9 @@ export default function NoteModal({
       isOpen={isOpen}
       onClose={onClose}
       title={title}
+      formId={formId}
       status={submitStatus}
       statusMessages={statusMessages}
-      footer={<ModalFormFooter formId={formId} submitStatus={submitStatus} onClose={onClose} />}
     >
       <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>

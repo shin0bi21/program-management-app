@@ -132,8 +132,9 @@ export default function Hours(): ReactElement {
   })();
 
   // Actions and dialogs.
-  const hoursModal = (
+  const hoursModal = actions.modal.target && (
     <HoursModal
+      key={actions.modal.target.mode === 'edit' ? `entry:${actions.modal.target.item.id}` : 'new'}
       target={actions.modal.target}
       staff={writableStaff}
       programs={programData.data ?? []}

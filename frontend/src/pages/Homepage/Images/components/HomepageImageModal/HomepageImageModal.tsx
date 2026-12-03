@@ -1,6 +1,5 @@
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { ManagedHomepageImage } from '../../types';
 import useHomepageImageModal from './hooks/useHomepageImageModal';
 
@@ -33,15 +32,9 @@ function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'i
       isOpen
       onClose={onClose}
       title="Manage Images"
+      formId="homepage-image-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={(
-        <ModalFormFooter
-          formId="homepage-image-form"
-          submitStatus={workflow.submitStatus}
-          onClose={onClose}
-        />
-      )}
     >
       <form id="homepage-image-form" onSubmit={workflow.submit}>
         {!image && (

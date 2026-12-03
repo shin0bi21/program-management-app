@@ -106,7 +106,15 @@ export default function SessionNotesDashboardCard({
     >
       {content}
     </DashboardCard>
-    <SessionNoteModal session={editorTarget} note={editItem} onSave={save} onClose={closeEditor} />
+    {editorTarget && (
+      <SessionNoteModal
+        key={`${editorTarget.id}:${editItem?.id ?? 'new'}`}
+        session={editorTarget}
+        note={editItem}
+        onSave={save}
+        onClose={closeEditor}
+      />
+    )}
     <Modal
       isOpen={detailItem !== null}
       onClose={() => setDetailItem(null)}

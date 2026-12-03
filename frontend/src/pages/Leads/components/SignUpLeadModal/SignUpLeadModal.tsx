@@ -3,7 +3,6 @@ import { formatShortDate } from '../../../../common/utils/date';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 
 import type { Lead } from '../../types';
 import type { LeadEnrollmentTarget } from '../../api/leads.api';
@@ -14,30 +13,18 @@ import './SignUpLeadModal.css';
 
 interface SignUpLeadModalProps {
   queryKey: readonly unknown[];
-  lead: Lead | null;
+  lead: Lead;
   onClose: () => void;
   onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
 }
 
-interface SignUpFormProps extends Omit<SignUpLeadModalProps, 'lead'> {
-  lead: Lead;
-}
-
-/**
- * Mounts the signup interaction only while its saved lead target is open.
- * @param props - Lead target, assignment-query scope, and close/save actions.
- * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
- */
-export default function SignUpLeadModal({ lead, ...props }: SignUpLeadModalProps): ReactElement | null {
-  return lead ? <SignUpForm key={lead.id} lead={lead} {...props} /> : null;
-}
-
 /**
  * Owns one lead's program enrollment choice until signup completes or closes.
+ * Callers mount this modal only while open (e.g. `{target && <SignUpLeadModal key={target.id} ... />}`).
  * @param props - Saved lead, assignment-query scope, and close/save actions.
- * @example <SignUpForm queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
+ * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
  */
-function SignUpForm({ queryKey, lead, onClose, onSave }: SignUpFormProps): ReactElement {
+export default function SignUpLeadModal({ queryKey, lead, onClose, onSave }: SignUpLeadModalProps): ReactElement {
   const workflow = useSignUpLeadModal({
     queryKey,
     lead,
@@ -66,14 +53,8 @@ function SignUpForm({ queryKey, lead, onClose, onSave }: SignUpFormProps): React
         error: workflow.submitStatus === 'idle' ? workflow.loadError : workflow.statusMessages.error,
       }}
       maxWidth="600px"
-      footer={(
-        <ModalFormFooter
-          formId="sign-up-lead-form"
-          submitStatus={workflow.submitStatus}
-          submitDisabled={workflow.loading}
-          onClose={onClose}
-        />
-      )}
+      formId="sign-up-lead-form"
+      submitDisabled={workflow.loading}
     >
       <form
         id="sign-up-lead-form"

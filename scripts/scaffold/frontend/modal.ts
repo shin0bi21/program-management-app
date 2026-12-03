@@ -25,10 +25,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     directory,
     join(context.frontendRoot, 'common/components/FormField/FormField'),
   );
-  const footerImport = context.relativeImport(
-    directory,
-    join(context.frontendRoot, 'common/components/Modal/components/ModalFormFooter'),
-  );
   const hookName = `use${name}`;
   const title = name.replace(/Modal$/, '');
   const submitStatusImport = context.relativeImport(
@@ -46,46 +42,31 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import type { ReactElement } from 'react';
     import FormField from '${fieldImport}';
     import Modal from '${modalImport}';
-    import ModalFormFooter from '${footerImport}';
 
     import ${hookName}, { type ${title}Input } from './hooks/${hookName}';
 
     interface ${name}Props {
-      isOpen: boolean;
       onSave: (input: ${title}Input) => Promise<void>;
       onClose: () => void;
     }
 
     /**
-     * Displays the ${name} form placeholder with feedback supplied by its workflow hook.
-     * @example <${name} isOpen onSave={saveItem} onClose={closeModal} />
-     */
-    export default function ${name}({ isOpen, onSave, onClose }: ${name}Props): ReactElement | null {
-      // TODO: For add/edit modals, represent mutually exclusive targets with a discriminated state plus null for closed.
-      return isOpen ? <${name}Form onSave={onSave} onClose={onClose} /> : null;
-    }
-
-    /**
      * Owns one mounted ${name} draft until close or successful save completion.
-     * @example <${name}Form onSave={saveItem} onClose={closeModal} />
+     * Callers mount this modal only while open (e.g. \`{target && <${name} key={targetKey} ... />}\`).
+     * @example <${name} onSave={saveItem} onClose={closeModal} />
      */
-    function ${name}Form({ onSave, onClose }: Pick<${name}Props, 'onSave' | 'onClose'>) {
+    export default function ${name}({ onSave, onClose }: ${name}Props): ReactElement {
+      // TODO: For add/edit modals, accept a non-null discriminated target prop and let the caller guard and key it.
       const workflow = ${hookName}({ onSave });
 
       return (
         <Modal
           isOpen
           title="${title}"
+          formId="${name}-form"
           status={workflow.submitStatus}
           statusMessages={workflow.statusMessages}
           onClose={onClose}
-          footer={(
-            <ModalFormFooter
-              formId="${name}-form"
-              submitStatus={workflow.submitStatus}
-              onClose={onClose}
-            />
-          )}
         >
           <form id="${name}-form" onSubmit={workflow.submit}>
             <FormField id="${name}-title" label="Title">

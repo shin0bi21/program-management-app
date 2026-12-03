@@ -1,35 +1,23 @@
 import type { ReactElement } from 'react';
 import Modal from '../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
 import type { SaveLeadInput } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import useLeadModal from './hooks/useLeadModal';
 
 interface LeadModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onSave: (input: SaveLeadInput) => Promise<void>;
   lead?: Lead;
 }
 
-type LeadFormProps = Omit<LeadModalProps, 'isOpen'>;
-
-/**
- * Mounts a fresh lead editor for the supplied open target.
- * @param props - Visibility, optional saved lead, and close/save actions.
- * @example <LeadModal isOpen lead={lead} onClose={close} onSave={save} />
- */
-export default function LeadModal({ isOpen, ...props }: LeadModalProps): ReactElement | null {
-  return isOpen ? <LeadForm key={props.lead?.id ?? 'new'} {...props} /> : null;
-}
-
 /**
  * Edits one supplied lead or an empty intake form until close or save completion.
+ * Callers mount this modal only while open (e.g. `{target && <LeadModal key={targetKey} ... />}`).
  * @param props - Initial saved values and completion actions.
- * @example <LeadForm onClose={close} onSave={save} />
+ * @example <LeadModal lead={lead} onClose={close} onSave={save} />
  */
-function LeadForm({ onClose, onSave, lead }: LeadFormProps): ReactElement {
+export default function LeadModal({ onClose, onSave, lead }: LeadModalProps): ReactElement {
   const isEdit = lead !== undefined;
   const {
     register,
@@ -42,20 +30,12 @@ function LeadForm({ onClose, onSave, lead }: LeadFormProps): ReactElement {
   } = useLeadModal({ onSave, lead });
   const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-  const footer = (
-    <ModalFormFooter
-      formId="lead-form"
-      submitStatus={submitStatus}
-      onClose={onClose}
-    />
-  );
-
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={isEdit ? 'Edit Lead' : 'Create Lead'}
-      footer={footer}
+      formId="lead-form"
       status={submitStatus}
       statusMessages={{
         submitting: isEdit ? 'Updating lead...' : 'Creating lead...',
