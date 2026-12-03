@@ -49,7 +49,7 @@ export function getTaskReferenceData() {
 }
 
 /**
- * Creates or updates an open task and returns the saved record.
+ * Creates or updates an open task and returns the saved record. Category changes also update linked hours.
  * @param input - Validated task details.
  * @param user - User whose write access is checked.
  * @param id - Existing task ID; omit to create.
@@ -261,7 +261,7 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
 }
 
 /**
- * Replaces an open task's details while preserving its logged time.
+ * Replaces an open task's details and applies category changes to its linked hours.
  * @param id - Task to lock and update.
  * @param input - Validated replacement details.
  * @param user - User whose write access is checked.
@@ -280,20 +280,19 @@ async function updateTaskRecord(id: string, input: SetTaskInput, user: AccessTok
     await assertProgramExists(input.programId, trx);
 
     // 3. Lock the task and check whether it can be edited.
-    const existingRows = await trx<TaskRow[]>`
+    const [existing] = await trx<TaskRow[]>`
       ${getTaskRows(user, trx`
         task.id = ${id}
         AND ${taskWriteScopePredicate(user, trx`task.staff_id`)}
       `, trx)}
       FOR UPDATE OF task
     `;
-    if (!existingRows.length) throw new NotFoundError('Task not found');
-    if (isTerminalTask(existingRows[0])) {
+    if (!existing) throw new NotFoundError('Task not found');
+    if (isTerminalTask(existing)) {
       throw new ConflictError('Completed or cancelled tasks must be reopened before they can be edited');
     }
-    const oldStaffId = existingRows[0].staffId;
-    const assigneeChanged = oldStaffId !== input.staffId;
-    if (assigneeChanged && existingRows[0].hoursLogged > 0) {
+    const assigneeChanged = existing.staffId !== input.staffId;
+    if (assigneeChanged && existing.hoursLogged > 0) {
       throw new ConflictError('Only open tasks without logged time can be reassigned');
     }
 
@@ -308,15 +307,60 @@ async function updateTaskRecord(id: string, input: SetTaskInput, user: AccessTok
       RETURNING id
     `;
     if (!rows[0]) throw new InternalServerError('Task update returned no record');
+
+    // 5. Apply category changes to the task's logged time.
+    if (input.category !== existing.category) {
+      await updateLinkedHoursCategory(trx, id, input.category, user.userId, transactionId);
+    }
+
+    // 6. Read and audit the saved task before committing.
     const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
     if (!updated) throw new InternalServerError('Saved task record is unavailable');
+    await audit(trx, user.userId, transactionId, 'tasks', id, 'UPDATE', { ...existing }, { ...updated });
 
-    // 5. Record the change.
-    await audit(trx, user.userId, transactionId, 'tasks', id, 'UPDATE', { ...existingRows[0] }, { ...updated });
-
-    // 6. Return the complete saved task before commit.
     return updated;
   });
+}
+
+/**
+ * Updates the category on linked hours and records each change in the task's audit group.
+ * @param trx - Transaction holding the lock on the edited task.
+ * @param taskId - Task whose logged hours follow the saved category.
+ * @param category - Category saved to the task.
+ * @param userId - User who changed the task category.
+ * @param transactionId - Audit group shared with the task save.
+ * @example await updateLinkedHoursCategory(trx, taskId, 'accounting', userId, transactionId)
+ */
+async function updateLinkedHoursCategory(
+  trx: typeof sql,
+  taskId: TaskRow['id'],
+  category: TaskRow['category'],
+  userId: string,
+  transactionId: string,
+): Promise<void> {
+  // 1. Update linked entries whose categories differ from the saved task category.
+  const entries = await trx<Array<{ id: string; previousCategory: TaskRow['category'] }>>`
+    WITH previous AS (
+      SELECT id, category
+      FROM time_entries
+      WHERE task_id = ${taskId} AND category <> ${category}
+      ORDER BY id
+      FOR UPDATE
+    )
+    UPDATE time_entries entry
+    SET category = ${category},
+      updated_at = NOW(),
+      updated_by = ${userId}
+    FROM previous
+    WHERE entry.id = previous.id
+    RETURNING entry.id, previous.category AS previous_category
+  `;
+
+  // 2. Record the previous category of each updated entry.
+  for (const { id, previousCategory } of entries) {
+    await audit(trx, userId, transactionId, 'time_entries', id, 'UPDATE',
+      { taskId, category: previousCategory }, { taskId, category });
+  }
 }
 
 /**
