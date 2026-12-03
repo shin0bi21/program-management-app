@@ -1,6 +1,6 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getProgramList, type ProgramFilters } from '../../../api/programs.api';
-import type { Program } from '../../../types';
+import type { Program, ProgramFilters } from '../../../types';
+import { getProgramTableData } from '../api/programTable.api';
 
 /**
  * Loads complete program table rows for the supplied scope.
@@ -12,16 +12,14 @@ export default function useProgramTableData(
   queryKey: readonly unknown[],
   filters: ProgramFilters,
 ) {
-  const query = useInfiniteListQuery<Program>({
+  return useInfiniteListQuery<Program>({
     ordering: { getValue: program => program.title.toLowerCase(), direction: 'asc' },
     queryKey: [...queryKey, filters],
-    queryFn: ({ signal, pageParam }) => getProgramList(
+    queryFn: ({ signal, pageParam }) => getProgramTableData(
       filters,
-      { key: 'title', direction: 'asc', cursor: pageParam ?? undefined },
       { signal },
+      { key: 'title', direction: 'asc', cursor: pageParam ?? undefined },
     ),
     errorMessage: 'Could not load programs',
   });
-
-  return query;
 }

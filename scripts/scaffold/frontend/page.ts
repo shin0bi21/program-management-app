@@ -48,10 +48,10 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
      */
     export default function ${name}(): ReactElement {
       // TODO: Import and destructure named reference queries directly when the route needs them.
-      // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboard cards.
+      // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboards.
       // TODO: Place page-shared endpoints and filter serializers in api/<page>.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
       // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
-      // Define page messages and dashboard before the body when the route needs them.
+      // Define page messages and dashboardContainer before the body when the route needs them.
       const body = <p>TODO: Add the ${name} table.</p>;
       // Gate cycle-bounded views and define actions and dialogs before the final return.
       return <PageContainer

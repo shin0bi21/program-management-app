@@ -50,7 +50,7 @@ describe('PageContainer', () => {
       ariaLabel: 'Record overview',
       actions: <button onClick={onAdd}>Add record</button>,
       messages: ['Reference options unavailable'],
-      dashboard: <Content />,
+      dashboardContainer: <Content />,
       table: <Content />,
       calendar: <Content />,
       loadingLabel: 'Restoring records…',
@@ -90,7 +90,7 @@ describe('PageContainer', () => {
           search={{ label: 'Search records' }}
           title="Records"
           ariaLabel="Record overview"
-          dashboard={<p>Summary</p>}
+          dashboardContainer={<p>Summary</p>}
           table={<p>Table content</p>}
           calendar={<p>Calendar content</p>}
         />
@@ -98,14 +98,18 @@ describe('PageContainer', () => {
     }
     render(<Harness />);
 
-    expect(screen.getByText('Summary')).toBeInTheDocument();
-    expect(screen.getByText('Calendar content')).toBeInTheDocument();
+    const dashboardContainer = screen.getByRole('complementary');
+    const calendar = screen.getByText('Calendar content');
+    expect(dashboardContainer).toHaveClass('dashboard-container');
+    expect(within(dashboardContainer).getByText('Summary')).toBeInTheDocument();
+    expect(dashboardContainer.nextElementSibling).toContainElement(calendar);
     expect(screen.queryByText('Table content')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View: Calendar' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Table' }));
 
     expect(screen.getByText('Table content')).toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toBe(dashboardContainer);
     expect(screen.queryByText('Calendar content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
@@ -147,7 +151,7 @@ describe('PageContainer child messages', () => {
         title="Records"
         ariaLabel="Records"
         messages={['Reference options unavailable']}
-        dashboard={<section><MessageReporter message={first} /></section>}
+        dashboardContainer={<section><MessageReporter message={first} /></section>}
         table={showSecond ? <MessageReporter message="Records unavailable" /> : null}
       />;
     }
@@ -178,7 +182,7 @@ describe('PageContainer child messages', () => {
         ariaLabel="Records"
         preferences={{ ready, view, setView: vi.fn() }}
         messages={['Page error']}
-        dashboard={<MessageReporter message="Dashboard error" />}
+        dashboardContainer={<MessageReporter message="Dashboard error" />}
         table={<MessageReporter message="Table error" />}
         calendar={<MessageReporter message="Calendar error" />}
       />;
@@ -206,7 +210,7 @@ describe('PageContainer child messages', () => {
     render(<PageContainer
       title="Outer"
       ariaLabel="Outer"
-      dashboard={<><MessageReporter message="Outer error" /><CallbackReporter /></>}
+      dashboardContainer={<><MessageReporter message="Outer error" /><CallbackReporter /></>}
       table={<PageContainer title="Inner" ariaLabel="Inner" table={<MessageReporter message="Inner error" />} />}
     />);
 

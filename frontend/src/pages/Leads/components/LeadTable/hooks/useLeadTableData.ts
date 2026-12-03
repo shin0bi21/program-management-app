@@ -1,44 +1,30 @@
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getLeads } from '../../../api/leads.api';
+import { getLeadsTableData } from '../api/leadTable.api';
 import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 
 /**
  * Loads paginated lead rows for the applied filters and sorting.
  * @param queryKey - List-only scope for this outreach collection.
- * @param filters - Applied filters; null waits for page controls to initialize.
+ * @param filters - Applied search and filter selections.
  * @param sorting - Server-compatible table order.
  * @example useLeadTableData(['leads', 'table', 'external'], filters, sorting)
  */
-export function useLeadTableData(
+export default function useLeadTableData(
   queryKey: readonly unknown[],
   filters: LeadFilters,
   sorting: ListSort<LeadSortKey>,
 ) {
-  const query = useInfiniteListQuery<Lead>({
+  return useInfiniteListQuery<Lead>({
     ordering: { direction: sorting.direction, getValue: lead => getLeadSortValue(lead, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => getLeads(
+    queryFn: ({ signal, pageParam }) => getLeadsTableData(
       filters,
-      { ...sorting, cursor: pageParam ?? undefined },
       { signal },
+      { ...sorting, cursor: pageParam ?? undefined },
     ),
     errorMessage: 'Failed to load leads',
   });
-
-  return {
-    leads: query.rows,
-    loading: query.loading,
-    refreshing: query.refreshing,
-    error: query.error,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage: query.loadingNextPage,
-    nextPageError: query.nextPageError,
-    retryNextPage: query.retryNextPage,
-    loadNextPage: query.loadNextPage,
-    retry: query.retry,
-    refreshNotice: query.refreshNotice,
-  };
 }
 
 /**

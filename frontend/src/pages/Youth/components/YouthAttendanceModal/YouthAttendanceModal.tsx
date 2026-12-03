@@ -4,7 +4,6 @@ import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../common/components/Modal/components/ModalFormFooter';
 import type { YouthProfile } from '../../types';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
 import YouthSessionNoteDialogs from './components/YouthSessionNoteDialogs';
@@ -63,16 +62,10 @@ function AttendanceForm({ youth, attendance, participant, refresh, canManageSess
         onClose={onClose}
         title="Manage Attendance"
         maxWidth="720px"
+        formId="youth-attendance-form"
+        submitDisabled={!participant.sessions.length}
         status={submitStatus}
         statusMessages={statusMessages}
-        footer={(
-          <ModalFormFooter
-            formId="youth-attendance-form"
-            submitStatus={submitStatus}
-            submitDisabled={!participant.sessions.length}
-            onClose={onClose}
-          />
-        )}
       >
         <form id="youth-attendance-form" onSubmit={save} aria-busy={isFormLocked}>
           <fieldset className="youth-attendance-modal__fields" disabled={isFormLocked}>

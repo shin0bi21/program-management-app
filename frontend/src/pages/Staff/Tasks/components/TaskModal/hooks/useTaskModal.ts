@@ -1,8 +1,8 @@
-import { useForm, type UseFormHandleSubmit, type UseFormSetValue, type UseFormRegister } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalState } from '../../../types';
-import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 
@@ -17,17 +17,6 @@ type TaskDraft = Pick<Task, 'title' | 'staffId' | 'startDate' | 'dueDate'> & {
   details: string;
 };
 
-interface TaskModalResult {
-  draft: TaskDraft;
-  register: UseFormRegister<TaskDraft>;
-  setValue: UseFormSetValue<TaskDraft>;
-  updateStartDate: (value: Task['startDate']) => void;
-  isFormLocked: boolean;
-  submitStatus: SubmitStatus;
-  statusMessages: SubmitStatusMessages;
-  submit: ReturnType<UseFormHandleSubmit<TaskDraft>>;
-}
-
 /**
  * Owns one mounted task draft and its submission feedback.
  * Missing add dates default to today for the start and the start date for the due date.
@@ -36,7 +25,7 @@ interface TaskModalResult {
 export default function useTaskModal({
   target,
   onSave,
-}: UseTaskModalOptions): TaskModalResult {
+}: UseTaskModalOptions) {
   const task = target.mode === 'edit' ? target.task : undefined;
   const addContext = target.mode === 'add' ? target.context : undefined;
   const startDate = task?.startDate ?? addContext?.startDate ?? getDate();

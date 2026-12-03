@@ -25,6 +25,7 @@ it('shows failed assignment loading without presenting unchecked cycles as saved
     cyclesLoading: false,
     cyclesError: '',
     onRetryCycles: vi.fn(),
+    onSave: vi.fn(),
     onClose: vi.fn(),
   };
 

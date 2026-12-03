@@ -1,5 +1,6 @@
-// Scope: verifies Modal-owned dismissal, nested-dialog coordination, and delayed-success closure.
+// Scope: verifies Modal-owned dismissal, built-in form footer, nested-dialog coordination, and delayed-success closure.
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Modal from './Modal';
@@ -201,5 +202,53 @@ describe('Modal Escape ownership', () => {
     rerender(<Modal isOpen title="Editor" onClose={onClose} dismissible={false}>Content</Modal>);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('Modal form footer', () => {
+  it('connects the submit button to its form and closes from Cancel', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <Modal isOpen title="Edit item" formId="example-form" onClose={onClose}>
+        <form id="example-form" />
+      </Modal>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('form', 'example-form');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('disables both actions while a submission is in progress or complete', () => {
+    const { rerender } = render(
+      <Modal isOpen title="Edit item" formId="example-form" status="submitting" onClose={vi.fn()}>
+        <form id="example-form" />
+      </Modal>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+    rerender(
+      <Modal isOpen title="Edit item" formId="example-form" status="success" successDelay={0} onClose={vi.fn()}>
+        <form id="example-form" />
+      </Modal>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('can disable only submit for form-specific validation', () => {
+    render(
+      <Modal isOpen title="Edit item" formId="example-form" submitDisabled onClose={vi.fn()}>
+        <form id="example-form" />
+      </Modal>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

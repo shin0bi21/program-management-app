@@ -1,5 +1,5 @@
 import type { AttendanceStatus } from '../../../../common/features/AttendanceStatusSelect/types';
-import type { Session } from '../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../common/types/session';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { YouthProfile } from '../../../Youth/types';

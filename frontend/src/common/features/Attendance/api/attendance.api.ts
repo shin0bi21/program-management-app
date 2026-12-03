@@ -1,6 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { AttendanceStatus } from '../../AttendanceStatusSelect/types';
-import type { Session } from '../../programming/sessions/types';
+import type { Session } from '../../../types/session';
 
 /** Attendance is always grouped by its program/cycle assignment. */
 export interface AttendanceData {

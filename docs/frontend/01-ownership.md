@@ -43,7 +43,7 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 
 - **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
 - **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
-- **API adapters:** Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and cards.
+- **API adapters:** Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers in `api/<page>.api.ts`, view-, modal-, and dashboard-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`. Keep browser DOM helpers (such as file downloads) in `utils/`, not API files. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and dashboards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **One canonical contract per page hook** (no parallel `*Result` duplicates):
   - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
@@ -74,7 +74,10 @@ Do not create hooks merely to rename state or forward props.
 - Separate unrelated lifecycles.
 - Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
 - Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
-- Mount modal and form content on open and unmount on close or completion so drafts, submission state, and instance resources reset naturally. Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership.
+- Mount modal and form content only while open (`{target && <Modal ... />}`) and unmount on close so drafts, submission state, and instance resources reset naturally without outer wrapper components or `isOpen` props. Key the mounted modal by target identity at the call site when the target can change within an open interaction (see [TaskModal](../../frontend/src/pages/Staff/Tasks/Tasks.tsx#L135-L145) and [HoursModal](../../frontend/src/pages/Staff/Hours/Hours.tsx#L135-L146)).
+- Keep the open target mounted through success feedback and clear it when the shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx#L79-L87) calls `onClose`.
+- When a child dialog interrupts a form, suspend the parent dialog while keeping its form mounted so its draft stays intact (see the [Youth modal suspension test](../../frontend/src/pages/Youth/components/YouthModal/YouthModal.test.tsx#L146-L157)).
+- Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership and the [modal scaffold](../../scripts/scaffold/frontend/modal.ts) for form implementation.
 
 ## Add Sidebar Navigation
 

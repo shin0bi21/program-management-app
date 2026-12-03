@@ -6,8 +6,8 @@ import type { PageMessageValue } from '../../../common/components/PageMessageOve
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal from './components/HoursModal/HoursModal';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
-import HoursPayPeriodSummary from './components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary';
-import HoursCycleSummary from './components/HoursDashboard/HoursCycleSummary/HoursCycleSummary';
+import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
+import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import HoursTable from './components/HoursTable/HoursTable';
 
 import { useAuth } from '../../../auth/authContext';
@@ -79,17 +79,17 @@ export default function Hours(): ReactElement {
       details: 'Cycle filters and cycle-based totals may be unavailable.',
     } : null,
     preferences.error,
-    actions.moveError,
+    actions.actionError,
   ];
 
   // Dashboard.
-  const dashboard = (
+  const dashboardContainer = (
     <>
-      <HoursPayPeriodSummary
+      <HoursPayPeriodDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
       />
-      <HoursCycleSummary
+      <HoursCycleDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
         cycles={cycleData.data ?? []}
@@ -132,8 +132,9 @@ export default function Hours(): ReactElement {
   })();
 
   // Actions and dialogs.
-  const hoursModal = (
+  const hoursModal = actions.modal.target && (
     <HoursModal
+      key={actions.modal.target.mode === 'edit' ? `entry:${actions.modal.target.item.id}` : 'new'}
       target={actions.modal.target}
       staff={writableStaff}
       programs={programData.data ?? []}
@@ -172,7 +173,7 @@ export default function Hours(): ReactElement {
       messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search hours', placeholder: 'Search hours' }}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       columns={columns}
       tablePreferences={tablePreferences}
       table={body.table}

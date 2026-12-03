@@ -4,8 +4,8 @@
    ============================================================ */
 
 :root {
-  --dashboard-card-height: 125px;
-  --dashboard-card-height-short: 75px;
+  --dashboard-height: 125px;
+  --dashboard-height-short: 75px;
 
   /* ── Brand palette ──────────────────────────────────────── */
   --color-ink:          #12161f;

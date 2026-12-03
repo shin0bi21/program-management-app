@@ -1,7 +1,7 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
-import type { Session } from '../../../common/features/programming/sessions/types';
+import type { Session } from '../../../common/types/session';
 import type { SessionAttendanceRecord, SetSessionInput } from './api/sessions.api';
 
 // Applied controls shared by session collection views.
@@ -13,7 +13,8 @@ export interface SessionFilters {
   search: string;
 }
 
-export type SessionStatusFilter = 'upcoming' | 'completed';
+export const SESSION_STATUS_FILTERS = ['upcoming', 'completed'] as const;
+export type SessionStatusFilter = typeof SESSION_STATUS_FILTERS[number];
 
 // Shared table contracts.
 export const SESSION_TABLE_KEYS = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
@@ -35,11 +36,13 @@ export interface SessionRosterMember extends SessionLinkedYouth {
   notes: string | null;
 }
 
-export type SessionNoteCategory =
-  | 'general'
-  | 'attendance'
-  | 'behaviour'
-  | 'achievement';
+export const SESSION_NOTE_CATEGORIES = [
+  'general',
+  'attendance',
+  'behaviour',
+  'achievement',
+] as const;
+export type SessionNoteCategory = typeof SESSION_NOTE_CATEGORIES[number];
 
 export interface SessionNote {
   id: string;
@@ -50,16 +53,6 @@ export interface SessionNote {
   updatedAt: string;
   createdByName: string | null;
   youth: SessionLinkedYouth[];
-}
-
-export interface YouthSessionNote extends SessionNote {
-  cycleId: string;
-  sessionTitle: string | null;
-  date: string;
-  cycle: string;
-  programId: string;
-  program: string;
-  enrollmentRequired: boolean;
 }
 
 export interface SessionAttachment {
@@ -114,7 +107,7 @@ export interface SessionActions {
     action: ConfirmAction | null;
     close: () => void;
   };
-  moveError: string | null;
+  actionError: string | null;
   calendarRevision: number;
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }

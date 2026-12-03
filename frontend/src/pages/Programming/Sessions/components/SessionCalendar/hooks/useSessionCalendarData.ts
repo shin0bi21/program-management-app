@@ -1,7 +1,7 @@
 import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type { SessionCalendarCache, SessionFilters } from '../../../types';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
@@ -31,7 +31,7 @@ export default function useSessionCalendarData(
   filters: SessionFilters,
   dateRange: DateRange,
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
-): ReturnType<typeof useDataBuffer<Session>> {
+) {
   const { cycleIds } = filters;
 
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {

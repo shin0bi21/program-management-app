@@ -133,7 +133,7 @@ describe('useHoursActions', () => {
       [{ ...item, date: '2026-08-19' }],
       [item],
     ]);
-    expect(rendered.result.current.moveError).toBe(
+    expect(rendered.result.current.actionError).toBe(
       'Unable to move logged hours. The hours were returned to their original day.',
     );
   });

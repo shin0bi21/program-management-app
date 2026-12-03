@@ -1,15 +1,15 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getProgramList } from '../../../api/programs.api';
+import { getProgramTableData } from '../api/programTable.api';
 import useProgramTableData from './useProgramTableData';
 
 vi.mock('../../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../api/programs.api', () => ({ getProgramList: vi.fn() }));
+vi.mock('../api/programTable.api', () => ({ getProgramTableData: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(getProgramList).mockResolvedValue({ rows: [], nextCursor: null });
+  vi.mocked(getProgramTableData).mockResolvedValue({ rows: [], nextCursor: null });
 });
 
 it('keys the assigned scope and forwards the domain request to the program adapter', async () => {
@@ -23,7 +23,9 @@ it('keys the assigned scope and forwards the domain request to the program adapt
 
   await options.queryFn({ signal, pageParam: 'next-page' } as Parameters<typeof options.queryFn>[0]);
 
-  expect(getProgramList).toHaveBeenCalledWith(
+  expect(getProgramTableData).toHaveBeenCalledWith(
     filters,
-    { key: 'title', direction: 'asc', cursor: 'next-page' }, { signal });
+    { signal },
+    { key: 'title', direction: 'asc', cursor: 'next-page' },
+  );
 });

@@ -2,13 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { updateProgram } from '../../api/programs.api';
 import type { Program } from '../../types';
 import ProgramModal from './ProgramModal';
-
-vi.mock('../../api/programs.api', () => ({
-  updateProgram: vi.fn(),
-}));
 
 const program: Program = {
   id: 'program-1',
@@ -27,24 +22,23 @@ describe('ProgramModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('saves No as enrollmentRequired false', async () => {
-    vi.mocked(updateProgram).mockResolvedValue({ program: { ...program, enrollmentRequired: false }, updatedProgramCycles: [], removedProgramCycles: [] });
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    render(<ProgramModal isOpen program={program} onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 
     await user.click(screen.getByRole('button', { name: 'Enrollment Required' }));
     await user.click(screen.getByRole('menuitemradio', { name: 'No' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(updateProgram).toHaveBeenCalledWith(
-      program.id,
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({ enrollmentRequired: false }),
     ));
   });
 
   it('disables the complete form while saving', async () => {
-    vi.mocked(updateProgram).mockReturnValue(new Promise(() => undefined));
+    const onSave = vi.fn(() => new Promise<void>(() => undefined));
     const user = userEvent.setup();
-    render(<ProgramModal isOpen program={program} onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
 

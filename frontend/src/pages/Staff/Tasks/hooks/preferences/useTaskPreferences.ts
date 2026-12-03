@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getCycleDateRange } from '../../../../../common/features/programming/cycles/cycleDateRange';
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { TaskReferences } from '../data/useTaskReferenceData';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
@@ -15,7 +15,7 @@ import {
 import { HOURS_CATEGORIES } from '../../../Hours/types';
 
 import {
-  type TaskStatus,
+  TASK_STATUSES,
   type TaskFilters,
 } from '../../types';
 
@@ -54,8 +54,8 @@ export default function useTaskPreferences(
         [],
         options?.categories.map(category => category.id) ?? null,
       ),
-      statuses: preferenceOptions<TaskStatus>(
-        ['upcoming', 'in_progress', 'overdue', 'completed', 'cancelled'],
+      statuses: preferenceOptions(
+        TASK_STATUSES,
         [],
         options?.statuses.map(status => status.id) ?? null,
       ),
@@ -70,7 +70,7 @@ export default function useTaskPreferences(
     { id: 'statuses' as const, label: 'Status', options: (taskData.data?.statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
   ], [taskData.data, cycleData.data, staffData.data, programData.data]);
 
-  const appliedFilters = useMemo<TaskFilters>(
+  const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),
     [preferences.filters, preferences.search],
   );

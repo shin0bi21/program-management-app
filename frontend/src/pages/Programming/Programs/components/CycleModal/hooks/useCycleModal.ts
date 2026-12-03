@@ -1,9 +1,8 @@
 import { useForm } from 'react-hook-form';
 
-import { setProgramCycle, type SetCycleResult } from '../../../api/cycles.api';
-import type { ProgramCycleAssignment } from '../../../types';
+import type { CycleModalTarget, Program, ProgramCycleAssignment } from '../../../types';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
-import type { ProgramCycle } from '../../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface CycleFields {
@@ -13,25 +12,28 @@ interface CycleFields {
   selectedProgramIds: string[];
 }
 
-interface UseCycleModalOptions {
-  cycle: ProgramCycle | null;
+export interface UseCycleModalOptions {
+  target: CycleModalTarget;
   assignments: ProgramCycleAssignment[];
   programsReady: boolean;
-  onSaved: (result: SetCycleResult, operation: 'create' | 'update') => void | Promise<void>;
+  onSave: (data: Partial<CycleReference> & { programIds: Program['id'][] }) => Promise<void>;
 }
 
 /**
- * Saves one mounted cycle editor with its supplied program assignments.
- * @param options - Saved cycle, loaded assignments, selectable-program readiness, and save callback.
- * @example useCycleModal({ cycle, assignments, programsReady: true, onSaved }).selectedProgramIds
+ * Owns one mounted cycle editor and delegates validated saves to the page owner.
+ * @param options - Active add/edit target, loaded assignments, program readiness, and save callback.
+ * @example useCycleModal({ target: { mode: 'add' }, assignments, programsReady: true, onSave })
  */
-export default function useCycleModal({ cycle, assignments, programsReady, onSaved }: UseCycleModalOptions) {
+export default function useCycleModal({ target, assignments, programsReady, onSave }: UseCycleModalOptions) {
+  const cycle = target.mode === 'edit' ? target.cycle : null;
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<CycleFields>({
     defaultValues: {
       title: cycle?.title ?? '',
       startsOn: cycle?.startsOn ?? '',
       endsOn: cycle?.endsOn ?? '',
-      selectedProgramIds: assignments.filter(assignment => assignment.cycleId === cycle?.id).map(assignment => assignment.programId),
+      selectedProgramIds: assignments
+        .filter(assignment => assignment.cycleId === cycle?.id)
+        .map(assignment => assignment.programId),
     },
   });
   const error = formState.errors.root?.submission?.message;
@@ -53,12 +55,9 @@ export default function useCycleModal({ cycle, assignments, programsReady, onSav
     }
 
     try {
-      const command = { ...input, programIds: selectedProgramIds };
-      const saved = cycle ? await setProgramCycle(command, cycle.id) : await setProgramCycle(command);
-      await onSaved(saved, cycle ? 'update' : 'create');
+      await onSave({ ...input, programIds: selectedProgramIds });
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save cycle') });
-      return;
     }
   });
 

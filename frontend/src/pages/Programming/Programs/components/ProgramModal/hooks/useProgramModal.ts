@@ -1,7 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import { createProgram, updateProgram, type CreateProgramInput, type ProgramMutationResult } from '../../../api/programs.api';
-import type { Program, ProgramWeekday } from '../../../types';
+import type { Program, ProgramModalTarget, ProgramWeekday } from '../../../types';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -17,9 +16,9 @@ interface ProgramDraft {
   enrollmentRequired: boolean;
 }
 
-interface UseProgramModalOptions {
-  program: Program | null;
-  onSaved: (result: ProgramMutationResult, operation: 'create' | 'update') => void;
+export interface UseProgramModalOptions {
+  target: ProgramModalTarget;
+  onSave: (data: Partial<Program>) => Promise<void>;
 }
 
 type ParsedAges =
@@ -27,65 +26,62 @@ type ParsedAges =
   | { minAge: number | null; maxAge: number | null };
 
 /**
- * Owns one mounted program editor and saves its supplied record or a new program.
- * @param options - Saved program, if editing, and authoritative save callback.
- * @example useProgramModal({ program: null, onSaved }) // empty new-program draft
+ * Owns one mounted program editor and delegates validated saves to the page owner.
+ * @param options - Active add/edit target and save callback.
+ * @example useProgramModal({ target: { mode: 'add' }, onSave }) // empty new-program draft
  */
-export default function useProgramModal({ program, onSaved }: UseProgramModalOptions) {
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({ defaultValues: {
-    title: program?.title ?? '',
-    description: program?.description ?? '',
-    minAge: program?.minAge == null ? '' : String(program.minAge),
-    maxAge: program?.maxAge == null ? '' : String(program.maxAge),
-    defaultDayOfWeek: program?.defaultDayOfWeek ?? '',
-    defaultStartTime: program?.defaultStartTime ?? '',
-    defaultEndTime: program?.defaultEndTime ?? '',
-    timezone: program?.timezone ?? 'America/Toronto',
-    enrollmentRequired: program?.enrollmentRequired ?? false,
-  } });
+export default function useProgramModal({ target, onSave }: UseProgramModalOptions) {
+  const program = target.mode === 'edit' ? target.program : null;
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({
+    defaultValues: {
+      title: program?.title ?? '',
+      description: program?.description ?? '',
+      minAge: program?.minAge == null ? '' : String(program.minAge),
+      maxAge: program?.maxAge == null ? '' : String(program.maxAge),
+      defaultDayOfWeek: program?.defaultDayOfWeek ?? '',
+      defaultStartTime: program?.defaultStartTime ?? '',
+      defaultEndTime: program?.defaultEndTime ?? '',
+      timezone: program?.timezone ?? 'America/Toronto',
+      enrollmentRequired: program?.enrollmentRequired ?? false,
+    },
+  });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
 
-  const submit = handleSubmit(async draft => {
-    const title = draft.title.trim();
+  const submit = handleSubmit(async values => {
+    const title = values.title.trim();
     if (!title) {
       setError('root.submission', { message: 'Program title is required.' });
       return;
     }
 
-    const ages = parseAges(draft);
+    const ages = parseAges(values);
     if ('error' in ages) {
       setError('root.submission', { message: ages.error });
       return;
     }
-    if (!draft.defaultStartTime || !draft.defaultEndTime || draft.defaultEndTime <= draft.defaultStartTime) {
+    if (!values.defaultStartTime || !values.defaultEndTime || values.defaultEndTime <= values.defaultStartTime) {
       setError('root.submission', { message: 'Default end time must be after the start time.' });
       return;
     }
-
-    if (!draft.defaultDayOfWeek) {
+    if (!values.defaultDayOfWeek) {
       setError('root.submission', { message: 'Default session day is required.' });
       return;
     }
 
-    const input: CreateProgramInput = {
-      title,
-      description: draft.description.trim() || null,
-      enrollmentRequired: draft.enrollmentRequired,
-      minAge: ages.minAge,
-      maxAge: ages.maxAge,
-      defaultDayOfWeek: draft.defaultDayOfWeek,
-      defaultStartTime: draft.defaultStartTime,
-      defaultEndTime: draft.defaultEndTime,
-      timezone: draft.timezone,
-    };
-
-    let saved;
     try {
-      saved = program
-        ? await updateProgram(program.id, input)
-        : await createProgram(input);
+      await onSave({
+        title,
+        description: values.description.trim() || null,
+        enrollmentRequired: values.enrollmentRequired,
+        minAge: ages.minAge,
+        maxAge: ages.maxAge,
+        defaultDayOfWeek: values.defaultDayOfWeek,
+        defaultStartTime: values.defaultStartTime,
+        defaultEndTime: values.defaultEndTime,
+        timezone: values.timezone,
+      });
     } catch (cause) {
       setError('root.submission', {
         message: getErrorMessage(
@@ -93,10 +89,7 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
           program ? 'Could not update program' : 'Could not create program',
         ),
       });
-      return;
     }
-
-    onSaved(saved, program ? 'update' : 'create');
   });
 
   return {
@@ -114,11 +107,7 @@ export default function useProgramModal({ program, onSaved }: UseProgramModalOpt
   };
 }
 
-/**
- * Validates the optional paired age limits as whole years from zero through thirty.
- * @param draft - The form's minimum and maximum age text.
- * @example parseAges({ minAge: '', maxAge: '' }) // no age limits
- */
+/** Validates the optional paired age limits as whole years from zero through thirty. @example parseAges({ minAge: '', maxAge: '' }) */
 function parseAges(draft: Pick<ProgramDraft, 'minAge' | 'maxAge'>): ParsedAges {
   const hasMinAge = draft.minAge !== '';
   const hasMaxAge = draft.maxAge !== '';

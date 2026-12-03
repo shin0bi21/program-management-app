@@ -21,9 +21,14 @@ it('routes program management actions to the selected row', () => {
   } as Program;
   const onEdit = vi.fn();
   const onManageCycles = vi.fn();
-  const { result } = renderHook(() => useProgramTable(onEdit, onManageCycles, true, { assignments: [], loading: false, error: null }));
+  const { result } = renderHook(() => useProgramTable({
+    onEdit,
+    onManageCycles,
+    canWrite: true,
+    status: { assignments: [], loading: false, error: null },
+  }));
 
-  const actionColumn = result.current.columns.find(column => column.id === 'actions') as ColumnDef<Program>;
+  const actionColumn = result.current.find(column => column.id === 'actions') as ColumnDef<Program>;
   const content = (actionColumn.cell as (context: CellContext<Program, unknown>) => unknown)(
     { row: { original: program } } as CellContext<Program, unknown>,
   );
@@ -35,9 +40,14 @@ it('routes program management actions to the selected row', () => {
 });
 
 it('omits program management actions for read-only viewers', () => {
-  const { result } = renderHook(() => useProgramTable(vi.fn(), vi.fn(), false, { assignments: [], loading: false, error: null }));
+  const { result } = renderHook(() => useProgramTable({
+    onEdit: vi.fn(),
+    onManageCycles: vi.fn(),
+    canWrite: false,
+    status: { assignments: [], loading: false, error: null },
+  }));
 
-  expect(result.current.columns.some(column => column.id === 'actions')).toBe(false);
+  expect(result.current.some(column => column.id === 'actions')).toBe(false);
 });
 
 it.each([
@@ -51,8 +61,13 @@ it.each([
     ...states.map(state => ({ programId: 'program-1', state })),
     { programId: 'another-program', state: 'active' as const },
   ];
-  const { result } = renderHook(() => useProgramTable(vi.fn(), vi.fn(), false, { assignments, loading, error }));
-  const statusColumn = result.current.columns.find(column => column.id === 'status');
+  const { result } = renderHook(() => useProgramTable({
+    onEdit: vi.fn(),
+    onManageCycles: vi.fn(),
+    canWrite: false,
+    status: { assignments, loading, error },
+  }));
+  const statusColumn = result.current.find(column => column.id === 'status');
 
   expect(statusColumn && 'accessorFn' in statusColumn && statusColumn.accessorFn?.({ id: 'program-1' } as Program, 0))
     .toBe(expected);

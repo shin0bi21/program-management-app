@@ -25,10 +25,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     directory,
     join(context.frontendRoot, 'common/components/FormField/FormField'),
   );
-  const footerImport = context.relativeImport(
-    directory,
-    join(context.frontendRoot, 'common/components/Modal/components/ModalFormFooter'),
-  );
   const hookName = `use${name}`;
   const title = name.replace(/Modal$/, '');
   const submitStatusImport = context.relativeImport(
@@ -46,46 +42,30 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import type { ReactElement } from 'react';
     import FormField from '${fieldImport}';
     import Modal from '${modalImport}';
-    import ModalFormFooter from '${footerImport}';
 
-    import ${hookName}, { type ${title}Input } from './hooks/${hookName}';
+    import ${hookName}, { type Use${name}Options } from './hooks/${hookName}';
 
-    interface ${name}Props {
-      isOpen: boolean;
-      onSave: (input: ${title}Input) => Promise<void>;
+    interface ${name}Props extends Use${name}Options {
       onClose: () => void;
     }
 
     /**
-     * Displays the ${name} form placeholder with feedback supplied by its workflow hook.
-     * @example <${name} isOpen onSave={saveItem} onClose={closeModal} />
-     */
-    export default function ${name}({ isOpen, onSave, onClose }: ${name}Props): ReactElement | null {
-      // TODO: For add/edit modals, represent mutually exclusive targets with a discriminated state plus null for closed.
-      return isOpen ? <${name}Form onSave={onSave} onClose={onClose} /> : null;
-    }
-
-    /**
      * Owns one mounted ${name} draft until close or successful save completion.
-     * @example <${name}Form onSave={saveItem} onClose={closeModal} />
+     * Callers mount this modal only while open (e.g. \`{target && <${name} key={targetKey} ... />}\`).
+     * @example <${name} onSave={saveItem} onClose={closeModal} />
      */
-    function ${name}Form({ onSave, onClose }: Pick<${name}Props, 'onSave' | 'onClose'>) {
+    export default function ${name}({ onSave, onClose }: ${name}Props): ReactElement {
+      // TODO: For add/edit modals, accept a non-null discriminated target prop (e.g. { mode: 'add' } | { mode: 'edit'; item }) and let the caller guard and key it.
       const workflow = ${hookName}({ onSave });
 
       return (
         <Modal
           isOpen
           title="${title}"
+          formId="${name}-form"
           status={workflow.submitStatus}
           statusMessages={workflow.statusMessages}
           onClose={onClose}
-          footer={(
-            <ModalFormFooter
-              formId="${name}-form"
-              submitStatus={workflow.submitStatus}
-              onClose={onClose}
-            />
-          )}
         >
           <form id="${name}-form" onSubmit={workflow.submit}>
             <FormField id="${name}-title" label="Title">
@@ -101,11 +81,12 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const hook = context.sourceFile(
     join(directory, `hooks/${hookName}.ts`),
     `
-    import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
-    import { getFormSubmitStatus, type SubmitStatus, type SubmitStatusMessages } from '${submitStatusImport}';
+    import { useForm } from 'react-hook-form';
+    import { getFormSubmitStatus } from '${submitStatusImport}';
     import { getErrorMessage } from '${errorHelperImport}';
 
-    export interface ${title}Input {
+    // TODO: Prefer Partial<Domain> (or Pick<Domain, ...>) directly at onSave when saving a canonical domain record; keep a named input type only for distinct shapes.
+    interface ${title}Input {
       title: string;
     }
 
@@ -113,23 +94,15 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       title: string;
     }
 
-    interface ${name}Options {
+    export interface Use${name}Options {
       onSave: (input: ${title}Input) => Promise<void>;
-    }
-
-    interface ${name}Result {
-      register: UseFormRegister<${name}Draft>;
-      submit: ReturnType<UseFormHandleSubmit<${name}Draft>>;
-      isFormLocked: boolean;
-      submitStatus: SubmitStatus;
-      statusMessages: SubmitStatusMessages;
     }
 
     /**
      * Owns the mounted ${name} draft, validation, feedback, and save handoff.
      * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
      */
-    export default function ${hookName}({ onSave }: ${name}Options): ${name}Result {
+    export default function ${hookName}({ onSave }: Use${name}Options) {
       // TODO: Initialize once from the supplied edit record or add defaults.
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.

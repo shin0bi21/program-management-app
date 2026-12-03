@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import Button from '../../../../../common/components/Button/Button';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -42,20 +41,10 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
       onClose={onClose}
       title={isEdit ? 'Edit Task' : 'Add Task'}
       maxWidth="620px"
+      formId="task-form"
+      submitDisabled={!modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
       status={modal.submitStatus}
       statusMessages={modal.statusMessages}
-      footer={(
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={modal.isFormLocked}>Cancel</Button>
-          <Button
-            type="submit"
-            form="task-form"
-            disabled={modal.isFormLocked || !modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
-          >
-            Save
-          </Button>
-        </>
-      )}
     >
       <form id="task-form" className="task-modal__form" onSubmit={modal.submit}>
         <FormField id="task-title" label="Task title *">

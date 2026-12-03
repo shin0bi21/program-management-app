@@ -1,34 +1,19 @@
-import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { ProgramCycle } from '../../../../common/features/programming/cycles/types';
-import type { CursorPage, CursorRequest } from '../../../../query/types';
+import { apiClient } from '../../../../http/client';
+import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { Program } from '../types';
 import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';
 
-interface SetProgramCycleInput {
-  title: string;
-  startsOn: string;
-  endsOn: string;
-  programIds: string[];
-}
-
-export interface SetCycleResult extends ProgramCycleAssignmentChanges {
-  cycle: ProgramCycle;
-}
-
-export function getCycleList(pagination: CursorRequest<'title' | 'startsOn'>, opts?: RequestOptions) {
-  const params = new URLSearchParams({
-    sort: pagination.key,
-    direction: pagination.direction,
-  });
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
-  return apiClient.get<CursorPage<ProgramCycle>>(`/cycles/list?${params}`, opts);
-}
-
-export function setProgramCycle(data: SetProgramCycleInput, cycleId?: string) {
+/** Creates or updates a cycle and its assigned programs. @example setProgramCycle(data, 'cycle-1') */
+export function setProgramCycle(
+  data: Partial<CycleReference> & { programIds: Program['id'][] },
+  cycleId?: CycleReference['id'],
+): Promise<ProgramCycleAssignmentChanges & { cycle: CycleReference }> {
   return cycleId
-    ? apiClient.put<SetCycleResult>(`/cycles/${cycleId}`, data)
-    : apiClient.post<SetCycleResult>('/cycles', data);
+    ? apiClient.put<ProgramCycleAssignmentChanges & { cycle: CycleReference }>(`/cycles/${cycleId}`, data)
+    : apiClient.post<ProgramCycleAssignmentChanges & { cycle: CycleReference }>('/cycles', data);
 }
 
-export function deleteProgramCycle(cycleId: string) {
-  return apiClient.delete<{ id: string }>(`/cycles/${cycleId}`);
+/** Deletes an unused program cycle. @example deleteProgramCycle('cycle-1') */
+export function deleteProgramCycle(cycleId: CycleReference['id']): Promise<Pick<CycleReference, 'id'>> {
+  return apiClient.delete<Pick<CycleReference, 'id'>>(`/cycles/${cycleId}`);
 }

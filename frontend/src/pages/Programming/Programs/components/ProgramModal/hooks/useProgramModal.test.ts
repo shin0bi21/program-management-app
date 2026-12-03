@@ -1,17 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  createProgram,
-  updateProgram,
-} from '../../../api/programs.api';
 import type { Program } from '../../../types';
 import useProgramModal from './useProgramModal';
-
-vi.mock('../../../api/programs.api', () => ({
-  createProgram: vi.fn(),
-  updateProgram: vi.fn(),
-}));
 
 const program: Program = {
   id: 'program-1',
@@ -27,19 +18,13 @@ const program: Program = {
 };
 
 describe('useProgramModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(createProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, updatedProgramCycles: [], removedProgramCycles: [] });
-    vi.mocked(updateProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [] });
-  });
+  beforeEach(() => vi.clearAllMocks());
 
-  it('creates a normalized program and returns the saved record', async () => {
-    const saved = { ...program, id: 'program-2', title: 'Job Readiness' };
-    vi.mocked(createProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] });
-    const onSaved = vi.fn();
+  it('normalizes a new program and delegates to onSave', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
-      program: null,
-      onSaved,
+      target: { mode: 'add' },
+      onSave,
     }));
     act(() => {
       result.current.setValue('title', '  Job Readiness  ');
@@ -54,7 +39,7 @@ describe('useProgramModal', () => {
 
     await act(async () => result.current.submit());
 
-    expect(createProgram).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledWith({
       title: 'Job Readiness',
       description: null,
       enrollmentRequired: true,
@@ -65,14 +50,13 @@ describe('useProgramModal', () => {
       defaultEndTime: '19:30',
       timezone: 'America/Toronto',
     });
-    expect(onSaved).toHaveBeenCalledWith({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] }, 'create');
   });
 
-  it('initializes and updates an existing program', async () => {
-    const onSaved = vi.fn();
+  it('initializes and submits updates for an existing program', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
-      program,
-      onSaved,
+      target: { mode: 'edit', program },
+      onSave,
     }));
     expect(result.current.draft).toEqual({
       title: 'Soft Skills',
@@ -89,7 +73,7 @@ describe('useProgramModal', () => {
 
     await act(async () => result.current.submit());
 
-    expect(updateProgram).toHaveBeenCalledWith(program.id, {
+    expect(onSave).toHaveBeenCalledWith({
       title: 'Soft Skills',
       description: 'Life skills',
       enrollmentRequired: false,
@@ -100,7 +84,6 @@ describe('useProgramModal', () => {
       defaultEndTime: '19:30',
       timezone: 'America/Toronto',
     });
-    expect(onSaved).toHaveBeenCalledWith({ program, updatedProgramCycles: [], removedProgramCycles: [] }, 'update');
   });
 
   it.each([
@@ -109,9 +92,10 @@ describe('useProgramModal', () => {
     ['12', '31', 'Ages must be whole numbers from 0 to 30.'],
     ['16', '15', 'Minimum age cannot be greater than maximum age.'],
   ])('rejects invalid age values %s and %s', async (minAge, maxAge, message) => {
+    const onSave = vi.fn();
     const { result } = renderHook(() => useProgramModal({
-      program: null,
-      onSaved: vi.fn(),
+      target: { mode: 'add' },
+      onSave,
     }));
     act(() => {
       result.current.setValue('title', 'Job Readiness');
@@ -121,27 +105,29 @@ describe('useProgramModal', () => {
 
     await act(async () => result.current.submit());
 
-    expect(createProgram).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe(message);
   });
 
   it('rejects a default end time that is not after the start time', async () => {
-    const { result } = renderHook(() => useProgramModal({ program, onSaved: vi.fn() }));
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useProgramModal({ target: { mode: 'edit', program }, onSave }));
     act(() => result.current.setValue('defaultEndTime', '16:00'));
 
     await act(async () => result.current.submit());
 
-    expect(updateProgram).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.statusMessages.error).toBe('Default end time must be after the start time.');
   });
 
   it('reports a save failure and allows retry', async () => {
-    vi.mocked(createProgram).mockRejectedValueOnce(new Error('Program title already exists'));
-    const onSaved = vi.fn();
+    const onSave = vi.fn()
+      .mockRejectedValueOnce(new Error('Program title already exists'))
+      .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useProgramModal({
-      program: null,
-      onSaved,
+      target: { mode: 'add' },
+      onSave,
     }));
     act(() => {
       result.current.setValue('title', 'Soft Skills');
@@ -153,11 +139,9 @@ describe('useProgramModal', () => {
     await act(async () => result.current.submit());
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Program title already exists');
-    expect(onSaved).not.toHaveBeenCalled();
 
     await act(async () => result.current.submit());
-    expect(createProgram).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledOnce();
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.submitStatus).toBe('success');
   });
 });

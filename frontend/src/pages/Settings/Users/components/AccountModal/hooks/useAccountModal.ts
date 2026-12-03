@@ -1,24 +1,23 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { inviteAccount, updateAccount } from '../../../api/accounts.api';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { User } from '../../../types';
 import { accountSchema, type AccountFormData } from '../accountSchema';
 
-interface AccountModalControllerProps {
-  onSuccess: (account: User) => void;
+export interface UseAccountModalOptions {
+  onSave: (data: Partial<User>) => Promise<void>;
   account?: User;
 }
 
 /**
- * Initializes one mounted account invitation or edit form and saves validated fields.
- * @param props.account - Saved non-youth account to edit; omit it to invite staff.
- * @param props.onSuccess - Receives the authoritative account returned after saving.
+ * Initializes one mounted account invitation or edit form and delegates validated saves to the owner.
+ * @param options - Optional saved non-youth account and save callback.
  * @returns Form controls, validation messages, and submission feedback.
- * @example useAccountModal({ account, onSuccess }) // edits the supplied staff account
+ * @example useAccountModal({ account, onSave }) // edits the supplied staff account
  */
-export function useAccountModal({ onSuccess, account }: AccountModalControllerProps) {
+export default function useAccountModal({ onSave, account }: UseAccountModalOptions) {
+  const isEdit = account !== undefined;
   const {
     register,
     control,
@@ -40,30 +39,32 @@ export function useAccountModal({ onSuccess, account }: AccountModalControllerPr
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   /**
-   * Saves the form and reports the account returned by the server.
+   * Delegates the validated account payload to the opening owner's save action.
    * @param data - Validated name, email, role, and selected program IDs from the form.
-   * @example onValid(data) // calls onSuccess after an invitation or update
+   * @example onValid(data) // calls onSave for an invitation or update
    */
   const onValid = async (data: AccountFormData) => {
-    let savedAccount: User;
     try {
-      savedAccount = account
-        ? await updateAccount({ id: account.id, ...data })
-        : await inviteAccount(data);
-    } catch (error) {
-      setError('root.submission', { message: getErrorMessage(error, account ? 'Failed to update account' : 'Failed to send invitation') });
-      return;
+      await onSave(data);
+    } catch (cause) {
+      setError('root.submission', {
+        message: getErrorMessage(cause, isEdit ? 'Failed to update account' : 'Failed to send invitation'),
+      });
     }
-
-    onSuccess(savedAccount);
   };
 
   return {
     register,
     control,
     errors,
-    onSubmit: handleSubmit(onValid),
+    submit: handleSubmit(onValid),
     submitStatus,
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
+    statusMessages: {
+      submitting: isEdit ? 'Updating account...' : 'Sending invitation...',
+      success: isEdit ? 'Account updated!' : 'Invitation sent!',
+      error,
+    },
     error,
   };
 }

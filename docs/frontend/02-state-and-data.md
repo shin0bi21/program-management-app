@@ -56,7 +56,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### API Adapters
 
 - Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
-- Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-/modal-/card-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
+- Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-, modal-, and dashboard-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
 - Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
 - Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).
@@ -83,27 +83,28 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 ### Page Data Flow
 
 - **Query keys (`<Page>.tsx`):**
-  - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboard cards so reads and invalidations share one source of truth.
+  - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboards so reads and invalidations share one source of truth.
 - **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
   - Destructure the route's reference queries directly from the hook and pass them to preferences. Use names such as `staffData`, `programData`, and `cycleData` in the hook's return contract.
   - Reuse `ReferenceDataQuery<T>` per lookup. Retain refetch where the route offers retry.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
-  - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
+  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state. Export `<Domain>Actions` from `types.ts` when multiple views (such as a table and calendar) narrow it with `Pick`; single-caller page action hooks may infer their return type and pass individual callbacks.
+  - Pass `actions` to multi-view children (narrow with `Pick`; depend on picked callbacks).
+  - Keep discriminated modal target types non-null (for example `{ mode: 'add' } | { mode: 'edit'; item: Domain }`) and add `| null` at the open/closed state so mounted modals never need `NonNullable<>` or `Exclude<..., null>`.
   - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
-  - Return `<Domain>Preferences` and `<Domain>Selection`.
-  - Pass `preferences={preferences.table}` and `selection={selection}` directly to views and narrow with `Pick`.
+  - Return `<Domain>Preferences` and `<Domain>Selection`. Keep `<Domain>Filters` fields non-optional so views rely on normalized preference defaults.
+  - Pass `preferences={tablePreferences}` and `selection={selection}` directly to views and narrow with `Pick`.
   - Gate cycle-bounded views on a successful lookup and a valid date range. Report failed lookups in page messages and show the empty state when there is no range.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
-  - Define table columns in the table's `hooks/` directory and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
+  - Define table columns in the table's `hooks/` directory, returning `TableColumnDef<Domain>[]` directly, and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
 - **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 
 Compose collection routes in render order after hook setup. Define page messages,
-dashboard cards, the body, then actions and dialogs. Keep the final return for
+the dashboard container, the body, then actions and dialogs. Keep the final return for
 `PageContainer` and its sibling dialogs. Pass the table and calendar separately
 when both exist. Use the route's existing layout for public and authentication pages.
 
@@ -131,44 +132,43 @@ when both exist. Use the route's existing layout for public and authentication p
       hooks/use<Domain>Modal.ts
       hooks/use<Domain>Modal.test.ts
       api/<domain>Modal.api.ts (when the modal owns a lookup)
-    <Domain>Dashboard/<Card>/ (or <DashboardCard>/)
-      api/<card>.api.ts
-      hooks/use<Card>Data.ts
+    <Name>Dashboard/ (or <Domain>Dashboard/<Name>Dashboard/)
+      api/<summary>.api.ts
+      hooks/use<Summary>Data.ts
 ```
 
 Create only the hooks the page needs. Table and calendar data hooks belong to
-their components. Compose independent cards directly in `PageContainer`'s
-`dashboard` slot. Add a domain dashboard directory (`components/<Domain>Dashboard/`)
-or shared hook only when sibling cards share workflow state, queries, or
-coordination; private queries stay with each card. `PageContainer` supplies the
-summary region's DOM structure and layout. Do not add a dashboard wrapper merely
-to group independent cards, forward props, resolve dates, or gate card actions.
-Each card resolves its own defaults, reporting dates, display configuration, and
-private action eligibility from shared context. Collection filters must neither
-choose dashboard defaults nor clear its selection. Keep clicked-record context and selection shared with tables,
-calendars, or forms at their nearest common owner; interpret dashboard-specific
-fallbacks inside the dashboard or card.
+their components. Give each dashboard a `<Name>Dashboard` component name. Pass
+the dashboards directly to `PageContainer` through `dashboardContainer`.
+`PageContainer` supplies the `dashboard-container` region above the table or
+calendar. Use a domain dashboard directory (`components/<Domain>Dashboard/`)
+or a shared hook when dashboards share workflow state, queries, or coordination.
+Each dashboard owns its private queries, defaults, reporting dates, display
+configuration, and action eligibility. Keep dashboard defaults and selected
+records independent of collection filters. Keep clicked-record context and selection
+shared with tables, calendars, or forms at their nearest common owner and
+resolve dashboard-specific fallbacks inside the dashboard.
 
 The selected-record dashboard query flows through these owners:
 
 ```text
 Page selected record / ID + queryKey
-  → Dashboard card (components/<DashboardCard>/ or components/<Domain>Dashboard/<Card>/)
-  → Card data hook (use<Card>Data(selectedId, queryKey))
+  → Dashboard (components/<Name>Dashboard/ or components/<Domain>Dashboard/<Name>Dashboard/)
+  → Dashboard data hook (use<Summary>Data(selectedId, queryKey))
   → Query keyed by [...queryKey, ..., selectedId]
-  → Card API request for selectedId
+  → Dashboard API request for selectedId
 ```
 
-The card data hook receives the selected ID and page `queryKey`, includes both
+The dashboard data hook receives the selected ID and page `queryKey`, includes both
 in its query key, and passes the selected ID and query `AbortSignal` to its
 colocated API adapter. Enable the query only when its required ID is present.
-Each card handles its own selection, error/empty (`UnavailableState compact`),
-and page-message reporting; sibling cards share a dashboard hook only when they
-share a request or CRUD workflow.
+Each dashboard handles its own selection, error and empty states (`UnavailableState compact`),
+and page-message reporting. Sibling dashboards share a hook when they share a
+request or CRUD workflow.
 
 - **Table:** Own the paginated query, complete returned rows, loading/retry state, and ordering.
 - **Calendar:** Own range requests and the buffer of complete returned rows.
-- **Dashboard:** Receive selected IDs and required page context. Query its own summaries or children; use supplied fields that are already available. Sibling cards sharing a request use one dashboard data hook; independent requests stay with their cards.
+- **Dashboard:** Receive selected IDs and required page context. Query the summaries it owns and reuse supplied fields that are already available.
 - **Selection and forms:** Retain the selected ID and any clicked row needed as temporary UI context. Initialize a form from supplied data for editing or empty defaults for adding. Keep its draft for the mounted form's lifetime.
 - **Mutations:** Reconcile saved records with their owning queries and invalidate affected reference or summary queries. Cursor tables retain edited row positions and use the shared out-of-order notice; reload membership when filters or creation require it. Update the mounted calendar buffer or selected context when the workflow already requires it. Do not add custom submission locks, read revision, or record-store synchronization machinery.
 
@@ -178,7 +178,7 @@ query results and targeted invalidation to refresh their server data.
 ## Handle Request Failures
 
 - Follow the [error-handling policy](../backend/errors.md#error-semantics-and-user-messages) for contextual messages and recovery using typed HTTP status and validation details.
-- Descendant views and dashboard cards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
+- Descendant views and dashboards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
 - Keep rejected requests distinct from successful empty results.
 - For a missing selected record, use `This <record name> is no longer available.`
 - For an existing record with no children, show its normal empty state.

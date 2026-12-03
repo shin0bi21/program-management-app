@@ -1,44 +1,45 @@
+import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Modal from '../../../../../common/components/Modal/Modal';
 import Button from '../../../../../common/components/Button/Button';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useCycleTableData from './hooks/useCycleTableData';
 import useCycleTable from './hooks/useCycleTable';
 
 interface CycleTableProps {
-  onEdit: (cycle: ProgramCycle) => void;
-  onDelete: (cycle: ProgramCycle) => void;
-  isOpen: boolean;
-  enabled: boolean;
+  onEdit: (cycle: CycleReference) => void;
+  onDelete: (cycle: CycleReference) => void;
+  suspended?: boolean;
   onClose: () => void;
   onAdd: () => void;
-  onMessageChange: PageMessageChangeHandler;
 }
 
 /**
- * Keeps cycle membership loaded through child dialogs and displays complete cycle rows.
- * @param props - Management-session state, and permitted edit/delete actions.
- * @example <CycleTable {...managementProps} />
+ * Keeps the cycle table query mounted while a child editor or confirmation suspends the dialog.
+ * Callers mount this dialog only while cycle management is open (e.g. `{cyclesOpen && <CycleTable ... />}`).
+ * @param props - Suspension state and permitted cycle management actions.
+ * @example <CycleTable suspended={hasChildDialog} onEdit={edit} onDelete={remove} onAdd={add} onClose={close} />
  */
-export default function CycleTable({ enabled, ...props }: CycleTableProps) {
-  return enabled ? <CycleManagement {...props} /> : null;
-}
-
-/**
- * Keeps the cycle query mounted while an edit or confirmation suspends its dialog.
- * @param props - Management visibility and actions for the active session.
- * @example <CycleManagement {...managementProps} />
- */
-function CycleManagement({ onEdit, onDelete, isOpen, onClose, onAdd, onMessageChange }: Omit<CycleTableProps, 'enabled'>) {
+export default function CycleTable({
+  onEdit,
+  onDelete,
+  suspended = false,
+  onClose,
+  onAdd,
+}: CycleTableProps): ReactElement {
   const query = useCycleTableData();
-  const { columns } = useCycleTable({ onEdit, onDelete });
-  usePageMessageReporter(onMessageChange, query.error || query.nextPageError, {
-    label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry,
-  }, tableRefreshMessage(query.refreshNotice));
+  const columns = useCycleTable({ onEdit, onDelete });
 
-  return <Modal isOpen={isOpen} title="Manage Cycles" maxWidth="900px" onClose={onClose}>
+  usePageMessageReporter(
+    undefined,
+    query.error || query.nextPageError,
+    { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
+    tableRefreshMessage(query.refreshNotice),
+  );
+
+  return <Modal isOpen={!suspended} title="Manage Cycles" maxWidth="900px" onClose={onClose}>
     <Button onClick={onAdd}>+ Add Cycle</Button>
     <Table
       ariaLabel="Cycles"

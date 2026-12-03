@@ -1,10 +1,10 @@
+import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
-import type { ListSort } from '../../../../../common/components/Table/Table.types';
+import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
 import useUserTableData from './hooks/useUserTableData';
 
 interface UserTableProps {
@@ -14,15 +14,31 @@ interface UserTableProps {
   preferences: Pick<TablePreferences<UserSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
 }
 
-export default function UserTable(props: UserTableProps) {
-  const { preferences } = props;
-  const tableData = useUserTableData(props.queryKey, props.filters, preferences.sorting);
-  const hasFilters = Boolean(props.filters.search || props.filters.roles?.length || props.filters.statuses?.length);
-  usePageMessageReporter(undefined, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
+/**
+ * Displays paginated account rows with device-saved column preferences and error reporting.
+ * @param props - Query scope, applied filters, table columns, and device preferences.
+ * @example <UserTable queryKey={['accounts', 'table']} filters={filters} columns={columns} preferences={tablePreferences} />
+ */
+export default function UserTable({
+  queryKey,
+  filters,
+  columns,
+  preferences,
+}: UserTableProps): ReactElement {
+  const tableData = useUserTableData(queryKey, filters, preferences.sorting);
+  const hasFilters = Boolean(filters.search || filters.roles.length || filters.statuses.length);
+
+  usePageMessageReporter(
+    undefined,
+    tableData.error || tableData.nextPageError,
+    { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry },
+    tableRefreshMessage(tableData.refreshNotice),
+  );
+
   return <Table
     enableColumnResizing
     ariaLabel="Accounts"
-    columns={props.columns}
+    columns={columns}
     hiddenColumnKeys={preferences.hiddenColumns}
     data={tableData.rows}
     loading={tableData.loading}

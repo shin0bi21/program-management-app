@@ -1,4 +1,9 @@
-import type { SessionNoteCategory } from '../types';
+import { SESSION_NOTE_CATEGORIES, type SessionNoteCategory } from '../types';
+
+export interface SessionNoteCategoryOption {
+  id: SessionNoteCategory;
+  name: string;
+}
 
 const sessionNoteCategoryLabels: Record<SessionNoteCategory, string> = {
   general: 'General',
@@ -6,17 +11,8 @@ const sessionNoteCategoryLabels: Record<SessionNoteCategory, string> = {
   behaviour: 'Behaviour',
   achievement: 'Achievement',
 };
-const sessionNoteCategories: SessionNoteCategory[] = [
-  'general',
-  'attendance',
-  'behaviour',
-  'achievement',
-];
 
-export const sessionNoteCategoryOptions: Array<{
-  id: SessionNoteCategory;
-  name: string;
-}> = sessionNoteCategories.map(value => ({
+export const sessionNoteCategoryOptions: SessionNoteCategoryOption[] = SESSION_NOTE_CATEGORIES.map(value => ({
   id: value,
   name: sessionNoteCategoryLabels[value],
 }));

@@ -27,7 +27,7 @@ export default function useHoursTable({
   const { edit, delete: deleteHours } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 
-  return useMemo<TableColumnDef<Hours>[]>(() => {
+  return useMemo(() => {
     /**
      * Displays edit/delete actions when the entry's staff member is writable.
      * @param row - Hours entry and its owning staff member.
