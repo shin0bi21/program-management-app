@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
-import { formatHours } from '../../../../../../common/utils/date';
+import { formatHours, formatShortDate } from '../../../../../../common/utils/date';
 import type { Task } from '../../../types';
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import './TaskItem.css';
@@ -26,12 +26,14 @@ export default function TaskItem<TRow, TItemData>({
   calendar, task, selected = false, onComplete, onCancel, onReopen, onEdit, onDelete,
 }: TaskItemProps<TRow, TItemData>): ReactElement {
   const className = `task-item--${task.status}`;
+  const startDate = formatShortDate(task.startDate);
+  const dueDate = formatShortDate(task.dueDate);
 
   return <Item
     calendar={calendar}
     id={task.id}
     selected={selected}
-    ariaLabel={`${task.title}, ${task.statusLabel}, ${task.startDate} to ${task.dueDate}`}
+    ariaLabel={`${task.title}, ${task.statusLabel}, ${startDate} to ${dueDate}`}
     summary={<>{task.title} · {task.categoryLabel}</>}
     detailTitle={(
       <span className="task-item__detail-title">
@@ -44,8 +46,8 @@ export default function TaskItem<TRow, TItemData>({
     details={[
       { label: 'Program', value: task.program ?? '—' },
       { label: 'Category', value: task.categoryLabel },
-      { label: 'Start', value: task.startDate, sectionStart: true },
-      { label: 'End', value: task.dueDate },
+      { label: 'Start', value: startDate, sectionStart: true },
+      { label: 'End', value: dueDate },
       { label: 'Logged', value: formatHours(task.hoursLogged) },
       ...(task.details ? [{ label: 'Notes', value: task.details, multiline: true }] : []),
     ]}

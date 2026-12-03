@@ -28,13 +28,15 @@ describe('TaskItem', () => {
   it('shows task details through the shared calendar-item hover behavior', () => {
     render(<TaskItem task={{ ...task, program: 'Soft Skills', details: 'Prepare activities.' }} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
-    const item = screen.getByRole('button', { name: /Prepare workshop.*Open actions/ });
+    const item = screen.getByRole('button', { name: /Prepare workshop, In Progress, Aug 10, 2026 to Aug 12, 2026.*Open actions/ });
     expect(item).toHaveTextContent('Prepare workshop · Planning / Prep');
     const tooltip = showDetails();
     expect(tooltip).toHaveTextContent('Prepare workshop');
     expect(within(tooltip).getByText('In Progress', { selector: '.status-label' })).toBeInTheDocument();
     expect(tooltip).toHaveTextContent('Planning / Prep');
     expect(tooltip).toHaveTextContent('Soft Skills');
+    expect(tooltip).toHaveTextContent('Aug 10, 2026');
+    expect(tooltip).toHaveTextContent('Aug 12, 2026');
     expect(tooltip).toHaveTextContent('Logged');
     expect(tooltip).toHaveTextContent('1.5 hours');
     expect(tooltip).toHaveTextContent('Prepare activities.');
