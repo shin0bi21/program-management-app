@@ -169,6 +169,26 @@ describe('useTaskActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
   });
 
+  it('refreshes cached Hours rows and summaries after editing a task with logged time', async () => {
+    const edited = makeTask({ hoursLogged: 2, loggedHoursByDate: [{ date: task.startDate, hours: 2 }] });
+    const saved = { ...edited, category: 'marketing' as const, categoryLabel: 'Marketing' };
+    vi.mocked(setTask).mockResolvedValue(saved);
+    const rendered = renderActions();
+    const hoursTable = ['hours', 'table', 'filters'];
+    const hoursSummary = ['hours', 'dashboard', 'pay-period'];
+    rendered.client.setQueryData(hoursTable, [makeHoursItem()]);
+    rendered.client.setQueryData(hoursSummary, { totalHours: 2 });
+
+    act(() => rendered.result.current.edit(edited));
+    await act(async () => rendered.result.current.taskModal.save({
+      title: saved.title, details: saved.details, category: saved.category, programId: saved.programId,
+      startDate: saved.startDate, dueDate: saved.dueDate, staffId: saved.staffId,
+    }));
+
+    expect(rendered.client.getQueryState(hoursTable)?.isInvalidated).toBe(true);
+    expect(rendered.client.getQueryState(hoursSummary)?.isInvalidated).toBe(true);
+  });
+
   it('reports an unavailable task projection without rejecting the saved hours', async () => {
     vi.mocked(setHours).mockResolvedValue(makeHoursItem());
     const rendered = renderActions();

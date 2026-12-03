@@ -81,6 +81,45 @@ describe('Task service', () => {
       await expect(getTask(id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
     });
 
+    it('recategorizes all linked hours and audits them with the task update', async () => {
+      const { firstStaff, programId, date, nextDate, cycleId } = fixture;
+      const taskId = await seedTask(fixture, { programId, category: 'outreach' });
+      const otherTaskId = await seedTask(fixture, { programId, category: 'outreach' });
+      const firstEntryId = await seedTaskHours(fixture, taskId);
+      const secondEntryId = await seedTaskHours(fixture, taskId, { date: nextDate, hours: 2.5 });
+      const otherEntryId = await seedTaskHours(fixture, otherTaskId);
+
+      const saved = await setTask(taskInput(fixture, { programId, category: 'marketing' }), firstStaff.auth, taskId);
+
+      expect(saved).toMatchObject({ id: taskId, category: 'marketing', hoursLogged: 3.5 });
+      const entries = await sql`
+        SELECT id, task_id, category, date, hours::double precision, program_id, cycle_id, note
+        FROM time_entries
+        WHERE id IN ${sql([firstEntryId, secondEntryId, otherEntryId])}
+      `;
+      const details = { programId, cycleId, note: 'Worked on task' };
+      expect(entries).toEqual(expect.arrayContaining([
+        { ...details, id: firstEntryId, taskId, category: 'marketing', date, hours: 1 },
+        { ...details, id: secondEntryId, taskId, category: 'marketing', date: nextDate, hours: 2.5 },
+        { ...details, id: otherEntryId, taskId: otherTaskId, category: 'outreach', date, hours: 1 },
+      ]));
+
+      const audits = await sql`
+        SELECT transaction_id, table_name, record_id, old_data->>'category' AS previous_category,
+          new_data->>'category' AS category
+        FROM audit_log
+        WHERE user_id = ${firstStaff.userId} AND action = 'UPDATE'
+      `;
+      const change = { previousCategory: 'outreach', category: 'marketing', transactionId: expect.any(String) };
+      expect(audits).toHaveLength(3);
+      expect(audits).toEqual(expect.arrayContaining([
+        { ...change, tableName: 'tasks', recordId: taskId },
+        { ...change, tableName: 'time_entries', recordId: firstEntryId },
+        { ...change, tableName: 'time_entries', recordId: secondEntryId },
+      ]));
+      expect(new Set(audits.map(audit => audit.transactionId)).size).toBe(1);
+    });
+
     it('requires an assignee at the database boundary', async () => {
       await expect(sql`
         INSERT INTO tasks (title, category, state, start_date, due_date)
