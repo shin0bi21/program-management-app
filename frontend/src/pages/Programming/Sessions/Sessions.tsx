@@ -128,10 +128,11 @@ export default function Sessions(): ReactElement {
   })();
 
   // Actions and dialogs.
-  const attendanceModal = (
+  const attendanceModal = actions.attendanceModal.target && (
     <SessionAttendanceModal
-      session={actions.attendanceModal.target?.session ?? null}
-      roster={actions.attendanceModal.target?.roster ?? []}
+      key={actions.attendanceModal.target.session.id}
+      session={actions.attendanceModal.target.session}
+      roster={actions.attendanceModal.target.roster}
       onSave={actions.attendanceModal.save}
       onClose={actions.attendanceModal.close}
     />

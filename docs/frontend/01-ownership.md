@@ -74,7 +74,10 @@ Do not create hooks merely to rename state or forward props.
 - Separate unrelated lifecycles.
 - Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
 - Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
-- Mount modal and form content on open and unmount on close or completion so drafts, submission state, and instance resources reset naturally. Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership.
+- Mount modal and form content only while open (`{target && <Modal ... />}`) and unmount on close so drafts, submission state, and instance resources reset naturally without outer wrapper components or `isOpen` props. Key the mounted modal by target identity at the call site when the target can change within an open interaction (see [TaskModal](../../frontend/src/pages/Staff/Tasks/Tasks.tsx#L135-L145) and [HoursModal](../../frontend/src/pages/Staff/Hours/Hours.tsx#L135-L146)).
+- Keep the open target mounted through success feedback and clear it when the shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx#L79-L87) calls `onClose`.
+- When a child dialog interrupts a form, suspend the parent dialog while keeping its form mounted so its draft stays intact (see the [Youth modal suspension test](../../frontend/src/pages/Youth/components/YouthModal/YouthModal.test.tsx#L146-L157)).
+- Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership and the [modal scaffold](../../scripts/scaffold/frontend/modal.ts) for form implementation.
 
 ## Add Sidebar Navigation
 

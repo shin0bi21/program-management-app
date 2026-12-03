@@ -5,7 +5,6 @@ import type { ProgramReference } from '../../../../../common/features/referenceD
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useCycleModal from './hooks/useCycleModal';
 import type { SetCycleResult } from '../../api/cycles.api';
@@ -57,9 +56,10 @@ function CycleForm({ cycle, programs, assignments, programsReady, programsError,
       isOpen
       onClose={onClose}
       title={cycle ? 'Edit Cycle' : 'Add Cycle'}
+      formId="cycle-form"
+      submitDisabled={!workflow.assignmentsReady}
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={<ModalFormFooter formId="cycle-form" submitStatus={workflow.submitStatus} submitDisabled={!workflow.assignmentsReady} onClose={onClose} />}
     >
       <form
         id="cycle-form"

@@ -2,7 +2,6 @@ import type { ProgramMutationResult } from '../../api/programs.api';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { Program, ProgramWeekday } from '../../types';
 import useProgramModal from './hooks/useProgramModal';
 
@@ -35,15 +34,9 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
       isOpen
       onClose={onClose}
       title={program ? 'Edit Program' : 'Add Program'}
+      formId="program-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={(
-        <ModalFormFooter
-          formId="program-form"
-          submitStatus={workflow.submitStatus}
-          onClose={onClose}
-        />
-      )}
     >
       <form
         id="program-form"

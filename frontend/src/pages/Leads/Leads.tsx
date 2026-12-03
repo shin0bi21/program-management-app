@@ -109,17 +109,18 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
   );
 
   // Actions and dialogs.
-  const leadModal = (
+  const leadModal = actions.leadModal.target && (
     <LeadModal
-      isOpen={actions.leadModal.target !== null}
+      key={editedLead?.id ?? 'new'}
       lead={editedLead}
       onClose={actions.leadModal.close}
       onSave={actions.leadModal.save}
     />
   );
 
-  const signUpModal = (
+  const signUpModal = actions.signUpModal.target && (
     <SignUpLeadModal
+      key={actions.signUpModal.target.id}
       queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY}
       lead={actions.signUpModal.target}
       onClose={actions.signUpModal.close}

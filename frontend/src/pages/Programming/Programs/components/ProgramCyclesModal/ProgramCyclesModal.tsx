@@ -3,7 +3,6 @@ import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useProgramCyclesModal from './hooks/useProgramCyclesModal';
 
@@ -51,14 +50,10 @@ function ProgramCyclesForm({
     isOpen
     title={`Assigned Cycles — ${program.title}`}
     onClose={onClose}
+    formId="program-cycles-form"
+    submitDisabled={!workflow.ready}
     status={workflow.submitStatus}
     statusMessages={workflow.statusMessages}
-    footer={<ModalFormFooter
-      formId="program-cycles-form"
-      submitStatus={workflow.submitStatus}
-      submitDisabled={!workflow.ready}
-      onClose={onClose}
-    />}
   >
     <form id="program-cycles-form" onSubmit={workflow.submit} aria-busy={cyclesLoading || workflow.isFormLocked}>
       {cyclesError && <div role="alert">{cyclesError} <Button onClick={onRetryCycles}>Retry cycles</Button></div>}

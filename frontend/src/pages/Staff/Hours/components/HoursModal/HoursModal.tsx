@@ -1,41 +1,28 @@
 import type { ReactElement } from 'react';
-import Button from '../../../../../common/components/Button/Button';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursReferenceData } from '../../api/hours.api';
 import type { HoursCategory } from '../../types';
-import type { HoursFormTarget } from '../../types';
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
-type HoursFormProps = UseHoursModalOptions & {
+type HoursModalProps = UseHoursModalOptions & {
   onClose: () => void;
   staff: readonly StaffReference[];
   programs: readonly ProgramReference[];
   categories: Readonly<HoursReferenceData['categories']>;
 };
 
-type HoursModalProps = Omit<HoursFormProps, 'target'> & { target: HoursFormTarget | null };
-
 /**
- * Mounts an Hours form only while its add/edit interaction is open.
+ * Owns one mounted Hours add/edit draft until close or save completion.
  * Saved entries and contextual staff/task targets lock staff; other additions default to the signed-in staff member.
- * @param props - Visibility, supplied entry/context, page references and save/close callbacks.
+ * Callers mount this modal only while open (e.g. `{target && <HoursModal key={targetKey} target={target} ... />}`).
+ * @param props - Supplied entry/context, page references, and save/close callbacks.
  * @example <HoursModal target={{ mode: 'edit', item }} {...options} />
  */
-export default function HoursModal({ target, ...props }: HoursModalProps): ReactElement | null {
-  if (!target) return null;
-
-  let targetKey = 'new';
-  if (target.mode === 'task') targetKey = `task:${target.task.id}`;
-  if (target.mode === 'edit') targetKey = `entry:${target.item.id}`;
-  return <HoursForm key={targetKey} target={target} {...props} />;
-}
-
-/** Owns the mounted Hours form and its draft. @example <HoursForm {...options} /> */
-function HoursForm({
+export default function HoursModal({
   staff,
   programs,
   target,
@@ -43,7 +30,7 @@ function HoursForm({
   onClose,
   canCompleteTask = false,
   categories,
-}: HoursFormProps) {
+}: HoursModalProps): ReactElement {
   const workflow = useHoursModal({ target, onSave, canCompleteTask });
   const { draft } = workflow;
   const isFormLocked = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
@@ -55,22 +42,9 @@ function HoursForm({
   const staffLocked = target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
   const sourceMissing = (isTaskEntry && !draft.taskId) || (isSessionEntry && !draft.sessionId);
-  const submitDisabled = isFormLocked || !staff.length || !draft.staffId || sourceMissing;
+  const submitDisabled = !staff.length || !draft.staffId || sourceMissing;
   let sessionPlaceholder = workflow.sessionOptions.length ? 'Select session' : 'No sessions on this date';
   if (workflow.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
-
-  const footer = <>
-    <Button variant="secondary" onClick={onClose} disabled={isFormLocked}>
-      Cancel
-    </Button>
-    <Button
-      type="submit"
-      form="hours-form"
-      disabled={submitDisabled}
-    >
-      Save
-    </Button>
-  </>;
 
   return (
     <Modal
@@ -78,13 +52,14 @@ function HoursForm({
       onClose={onClose}
       title={isEdit ? 'Edit Logged Hours' : 'Log Hours'}
       maxWidth="620px"
+      formId="hours-form"
+      submitDisabled={submitDisabled}
       status={workflow.submitStatus}
       statusMessages={{
         submitting: isEdit ? 'Updating logged hours...' : 'Logging hours...',
         success: isEdit ? 'Logged hours updated.' : 'Hours logged successfully.',
         error: workflow.error,
       }}
-      footer={footer}
     >
       <form id="hours-form" className="hours-form" onSubmit={workflow.submit}>
         <div className="hours-form__staff">
