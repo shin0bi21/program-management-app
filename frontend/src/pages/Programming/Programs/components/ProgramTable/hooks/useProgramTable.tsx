@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { ProgramCycleAssignment, Program } from '../../../types';
+import type { Program, ProgramCycleAssignment } from '../../../types';
 
 interface ProgramCycleStatus {
   assignments: readonly Pick<ProgramCycleAssignment, 'programId' | 'state'>[];
@@ -11,22 +11,28 @@ interface ProgramCycleStatus {
   error: string | null;
 }
 
+interface UseProgramTableOptions {
+  onEdit: (program: Program) => void;
+  onManageCycles: (program: Program) => void;
+  canWrite: boolean;
+  status: ProgramCycleStatus;
+}
+
 /**
  * Builds program columns from current assignment status and permitted row actions.
- * @param onEdit - Opens the saved program selected from an action cell.
- * @param onManageCycles - Opens cycle assignment editing for that program.
- * @param canWrite - Whether program edit actions are available.
- * @param status - Current aggregate rows and their loading/failure state.
- * @example useProgramTable(edit, manageCycles, true, status).columns
+ * @param options - Action handlers, write permission, and assignment status state.
+ * @example const columns = useProgramTable({ onEdit, onManageCycles, canWrite, status })
  */
-export default function useProgramTable(
-  onEdit: (program: Program) => void,
-  onManageCycles: (program: Program) => void,
-  canWrite: boolean,
-  { assignments, loading, error }: ProgramCycleStatus,
-) {
+export default function useProgramTable({
+  onEdit,
+  onManageCycles,
+  canWrite,
+  status: { assignments, loading, error },
+}: UseProgramTableOptions): TableColumnDef<Program>[] {
   const statusColumn = useMemo<TableColumnDef<Program>>(() => {
-    const activeProgramIds = new Set(assignments.filter(programCycle => programCycle.state === 'active').map(programCycle => programCycle.programId));
+    const activeProgramIds = new Set(
+      assignments.filter(programCycle => programCycle.state === 'active').map(programCycle => programCycle.programId),
+    );
     const getStatus = (program: Program) => {
       if (error) return 'Unavailable';
       if (loading) return 'Loading…';
@@ -78,11 +84,9 @@ export default function useProgramTable(
     } satisfies TableColumnDef<Program>] : []),
   ], [onEdit, onManageCycles, canWrite]);
 
-  const columns = useMemo(() => {
+  return useMemo(() => {
     const fields = programColumns.filter(column => column.id !== 'actions');
     const actions = programColumns.filter(column => column.id === 'actions');
     return [...fields, statusColumn, ...actions];
   }, [programColumns, statusColumn]);
-
-  return { columns };
 }

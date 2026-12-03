@@ -95,8 +95,8 @@ describe('ManageRosterModal', () => {
     expect(onClose).toHaveBeenCalledOnce();
     expect(api.setProgramRoster).not.toHaveBeenCalled();
 
-    view.rerender(<ManageRosterModal {...props} assignment={null} />);
-    view.rerender(<ManageRosterModal {...props} />);
+    view.unmount();
+    render(<ManageRosterModal {...props} />);
     expect(await screen.findByRole('checkbox', { name: /Already Enrolled/ })).toBeChecked();
   });
 

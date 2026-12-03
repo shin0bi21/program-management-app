@@ -1,6 +1,18 @@
-import type { ProgramReference } from '../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference, ProgramReference } from '../../../common/features/referenceData/api/referenceData.api';
 
-export type ProgramWeekday = 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday';
+export const PROGRAM_WEEKDAYS = [
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+] as const;
+export type ProgramWeekday = (typeof PROGRAM_WEEKDAYS)[number];
+
+export const PROGRAM_TIMEZONES = ['America/Toronto'] as const;
+export type ProgramTimezone = (typeof PROGRAM_TIMEZONES)[number];
 
 export interface Program extends ProgramReference {
   description?: string | null;
@@ -10,23 +22,40 @@ export interface Program extends ProgramReference {
   defaultDayOfWeek: ProgramWeekday;
   defaultStartTime: string;
   defaultEndTime: string;
-  timezone: 'America/Toronto';
+  timezone: ProgramTimezone;
+}
+
+export interface ProgramFilters {
+  assignedOnly?: boolean;
 }
 
 export interface ProgramCycleKey {
-  programId: string;
-  cycleId: string;
+  programId: Program['id'];
+  cycleId: CycleReference['id'];
 }
 
-export interface ProgramCycleAssignment extends ProgramCycleKey {
-  program: string;
-  enrollmentRequired: boolean;
-  minAge: number | null;
-  maxAge: number | null;
-  cycle: string;
-  startsOn: string;
-  endsOn: string;
-  state: 'upcoming' | 'active' | 'completed';
+export interface ProgramCycleAssignment
+  extends ProgramCycleKey,
+  Pick<Program, 'enrollmentRequired' | 'minAge' | 'maxAge'>,
+  Pick<CycleReference, 'startsOn' | 'endsOn' | 'state'> {
+  program: Program['title'];
+  cycle: CycleReference['title'];
   enrolledCount: number;
   uniqueAttendeeCount: number;
 }
+
+export interface ProgramCycleAssignmentsState {
+  assignments: ProgramCycleAssignment[];
+  loading: boolean;
+  ready: boolean;
+  error: string;
+  refresh: () => Promise<void>;
+}
+
+export type ProgramModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; program: Program };
+
+export type CycleModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; cycle: CycleReference };

@@ -16,7 +16,7 @@ export function updateProgramCycleAssignments(
   queryClient: QueryClient,
   assignments: readonly ProgramCycleAssignment[],
   removedPairs: readonly ProgramCycleKey[] = [],
-) {
+): void {
   const updated = new Map(assignments.map(assignment => [`${assignment.programId}:${assignment.cycleId}`, assignment]));
   const removed = new Set(removedPairs.map(pair => `${pair.programId}:${pair.cycleId}`));
 
@@ -33,7 +33,10 @@ export function updateProgramCycleAssignments(
  * @param changes - Authoritative assignment changes and affected youth returned by the save.
  * @example syncProgramCycleAssignmentChanges(client, saved) // updates rows and refreshes affected views
  */
-export function syncProgramCycleAssignmentChanges(queryClient: QueryClient, changes: ProgramCycleAssignmentChanges) {
+export function syncProgramCycleAssignmentChanges(
+  queryClient: QueryClient,
+  changes: ProgramCycleAssignmentChanges,
+): void {
   updateProgramCycleAssignments(queryClient, changes.updatedProgramCycles, changes.removedProgramCycles);
 
   for (const youth of changes.updatedYouth ?? []) {
