@@ -43,7 +43,7 @@ describe('useUserTable', () => {
       canWrite: false, isAdmin: true, onEdit: vi.fn(), onRevoke: vi.fn(), onToggleStatus: vi.fn(),
     }));
 
-    expect(result.current.columns.some(column => column.id === 'actions')).toBe(false);
+    expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
   it.each([
@@ -55,7 +55,7 @@ describe('useUserTable', () => {
   ])('maps actions for an %s', (_scenario, value, isAdmin, ids) => {
     const callbacks = { onEdit: vi.fn(), onRevoke: vi.fn(), onToggleStatus: vi.fn() };
     const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin, ...callbacks }));
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderCell(actionsColumn, value)}</>);
     expect(menu.items.map(item => item.id)).toEqual(ids);
@@ -64,7 +64,7 @@ describe('useUserTable', () => {
   it('emits exact edit, revoke, and status-toggle callbacks', () => {
     const callbacks = { onEdit: vi.fn(), onRevoke: vi.fn(), onToggleStatus: vi.fn() };
     const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin: true, ...callbacks }));
-    const actionsColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderCell(actionsColumn, account)}</>);
     menu.items.find(item => item.id === 'edit')!.onClick();
@@ -73,7 +73,7 @@ describe('useUserTable', () => {
     expect(callbacks.onToggleStatus).toHaveBeenCalledWith(account);
 
     const invited = { ...account, status: 'invited' as const };
-    render(<>{renderCell(result.current.columns.find(column => column.id === 'actions')!, invited)}</>);
+    render(<>{renderCell(result.current.find(column => column.id === 'actions')!, invited)}</>);
     menu.items.find(item => item.id === 'revoke')!.onClick();
     expect(callbacks.onRevoke).toHaveBeenCalledWith(invited);
   });

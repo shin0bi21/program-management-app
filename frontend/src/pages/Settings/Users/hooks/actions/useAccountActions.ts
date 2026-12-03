@@ -1,47 +1,55 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { User } from '../../types';
-import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import { revokeAccountInvite, toggleAccountStatus } from '../../api/accounts.api';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
+import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import type { AccountModalTarget, User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 
-interface AccountActionOptions {
+interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
 }
 
-export default function useAccountActions({ accountTableQueryKey }: AccountActionOptions) {
+/**
+ * Owns account editor, youth-invitation, and confirmation workflows with cache reconciliation.
+ * @param options - Table cache prefix updated after account mutations.
+ * @example const actions = useAccountActions({ accountTableQueryKey })
+ */
+export default function useAccountActions({ accountTableQueryKey }: UseAccountActionsOptions) {
   const queryClient = useQueryClient();
+  const [accountTarget, setAccountTarget] = useState<AccountModalTarget | null>(null);
+  const [youthInviteOpen, setYouthInviteOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
-  // Account mutations and table-cache reconciliation.
-  const revokeInvite = useCallback(async (account: User) => {
-    await revokeAccountInvite(account.id);
-    removeInfiniteListRow(queryClient, accountTableQueryKey, account.id);
-  }, [accountTableQueryKey, queryClient]);
+  const add = useCallback(() => setAccountTarget({ mode: 'add' }), []);
+  const edit = useCallback((account: User) => setAccountTarget({ mode: 'edit', account }), []);
+  const closeAccountModal = useCallback(() => setAccountTarget(null), []);
+  const inviteYouth = useCallback(() => setYouthInviteOpen(true), []);
+  const closeYouthInvite = useCallback(() => setYouthInviteOpen(false), []);
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
-  const toggleStatus = useCallback(async (account: User) => {
-    const savedAccount = await toggleAccountStatus(account.id);
-    replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
-  }, [accountTableQueryKey, queryClient]);
+  const saveAccount = useCallback(async (data: Partial<User>) => {
+    const isEdit = accountTarget?.mode === 'edit';
+    const savedAccount = isEdit
+      ? await setAccount(data, accountTarget.account.id)
+      : await setAccount(data);
 
-  const syncSavedAccount = useCallback((savedAccount: User, isNew: boolean) => {
     // Identity and assignments affect both resource labels and authorized reference scope.
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(true) });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
 
-    if (isNew) {
-      void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
+    if (isEdit) {
+      replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
       return;
     }
 
-    replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
-  }, [accountTableQueryKey, queryClient]);
+    void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
+  }, [accountTableQueryKey, accountTarget, queryClient]);
 
   // Youth invitations affect both the account list and youth-profile data.
   const syncYouthInvitation = useCallback(() => {
@@ -49,5 +57,41 @@ export default function useAccountActions({ accountTableQueryKey }: AccountActio
     void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
 
-  return { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation };
+  const revoke = useCallback((account: User) => setConfirmation({
+    title: 'Revoke Invitation',
+    message: `Revoke the invitation for ${account.firstName} ${account.lastName}?`,
+    confirmVariant: 'danger',
+    successMessage: 'Invitation revoked',
+    onConfirm: async () => {
+      await revokeAccountInvite(account.id);
+      removeInfiniteListRow(queryClient, accountTableQueryKey, account.id);
+    },
+  }), [accountTableQueryKey, queryClient]);
+
+  const toggleStatus = useCallback((account: User) => {
+    const activating = account.status === 'inactive';
+    setConfirmation({
+      title: activating ? 'Activate Account' : 'Deactivate Account',
+      message: `${activating ? 'Activate' : 'Deactivate'} login access for ${account.firstName} ${account.lastName}?`,
+      confirmVariant: activating ? 'primary' : 'danger',
+      successMessage: activating ? 'Account activated' : 'Account deactivated',
+      onConfirm: async () => {
+        const savedAccount = await toggleAccountStatus(account.id);
+        replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
+        void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
+        void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
+      },
+    });
+  }, [accountTableQueryKey, queryClient]);
+
+  return {
+    add,
+    edit,
+    inviteYouth,
+    revoke,
+    toggleStatus,
+    accountModal: { target: accountTarget, close: closeAccountModal, save: saveAccount },
+    youthInviteModal: { open: youthInviteOpen, close: closeYouthInvite, sync: syncYouthInvitation },
+    confirmation: { action: confirmation, close: closeConfirmation },
+  };
 }
