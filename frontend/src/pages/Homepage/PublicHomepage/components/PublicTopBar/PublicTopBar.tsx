@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactElement } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import logoUrl from '../../../../../assets/logo.webp';
 import logo160Url from '../../../../../assets/logo-160.webp';
@@ -11,7 +11,11 @@ import { getHomepageSectionByPath, HOMEPAGE_NAV_SECTIONS } from '../../utils/hom
 import usePublicTopBarScroll from './hooks/usePublicTopBarScroll';
 import './PublicTopBar.css';
 
-export default function PublicTopBar() {
+/**
+ * Renders the sticky public homepage navigation bar with section links, mobile menu, and account CTA.
+ * @example <PublicTopBar />
+ */
+export default function PublicTopBar(): ReactElement {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const activeSectionId = getHomepageSectionByPath(location.pathname)?.id;
@@ -45,7 +49,7 @@ export default function PublicTopBar() {
         <img
           src={logo160Url}
           srcSet={`${logo160Url} 160w, ${logo320Url} 320w, ${logoUrl} 512w`}
-          sizes="(min-width: 1360px) 5.1vw, 70px"
+          sizes="70px"
           width="160"
           height="101"
           alt="Be Original Youth Group"
