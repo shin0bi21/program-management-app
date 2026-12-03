@@ -1,0 +1,78 @@
+import crypto from 'crypto';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../tests/shared/taskFixtures';
+import { sql } from '../../../db/client';
+import { buildTaskFilters, resolveTaskDateRange } from './taskRowFilters';
+import { getTaskRows } from './taskRowQuery';
+
+describe('Task row filters', () => {
+  let fixture: TaskFixture;
+  beforeAll(async () => { fixture = await createTaskFixture(); });
+  afterEach(async () => { await clearTaskRecords(fixture); });
+  afterAll(async () => { await deleteTaskFixture(fixture); });
+
+  it('searches titles and displayed category labels and narrows results to selected readable staff', async () => {
+    const { firstStaff, secondStaff, unrelatedStaff } = fixture;
+    const firstId = await seedTask(fixture, { title: 'Workshop poster' });
+    const secondId = await seedTask(fixture, { title: 'Workshop schedule', category: 'planning_prep', staffId: secondStaff.userId });
+    await seedTask(fixture, { title: 'Workshop notes', category: 'planning_prep', staffId: unrelatedStaff.userId });
+    await seedTask(fixture, { title: 'General outreach' });
+
+    const titleMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'workshop' }));
+    const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'Planning / Prep' }));
+    const staffMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({
+      ...emptyTaskFilters, search: 'workshop', staffIds: [secondStaff.userId, unrelatedStaff.userId],
+    }));
+
+    expect(titleMatches.map(row => row.id).sort()).toEqual([firstId, secondId].sort());
+    expect(categoryMatches.map(row => row.id)).toEqual([secondId]);
+    expect(staffMatches.map(row => row.id)).toEqual([secondId]);
+  });
+
+  it('filters open tasks by the same date-derived status shown on their rows', async () => {
+    const { firstStaff, date, nextDate } = fixture;
+    const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
+      SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
+    `;
+    const cases = [
+      { status: 'upcoming', statusLabel: 'Upcoming', startDate: nextDate, dueDate: dates.upcomingDueDate },
+      { status: 'in_progress', statusLabel: 'In Progress', startDate: date, dueDate: date },
+      { status: 'overdue', statusLabel: 'Overdue', startDate: dates.yesterday, dueDate: dates.yesterday },
+    ] as const;
+    const rows = [];
+    for (const { status, statusLabel, startDate, dueDate } of cases) {
+      const id = await seedTask(fixture, { startDate, dueDate });
+      rows.push({ id, status, statusLabel });
+    }
+    await seedTask(fixture, { state: 'cancelled' });
+
+    for (const row of rows) {
+      const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [row.status] });
+
+      await expect(getTaskRows(firstStaff.auth, appliedFilters)).resolves.toEqual([
+        expect.objectContaining({ ...row, state: 'open' }),
+      ]);
+    }
+  });
+
+  it('intersects inclusive request bounds with the span of selected cycles', async () => {
+    const [early, late] = await sql<Array<{ id: string }>>`
+      INSERT INTO program_cycles (title, starts_on, ends_on)
+      VALUES ('Tasks early boundary', '2081-01-01', '2081-01-31'), ('Tasks late boundary', '2081-03-01', '2081-03-31')
+      RETURNING id
+    `;
+    try {
+      const request = { start: '2081-01-15', end: '2081-03-15' };
+
+      await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id, late.id] })).resolves.toEqual(request);
+      await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id] }))
+        .resolves.toEqual({ start: request.start, end: '2081-01-31' });
+      await expect(resolveTaskDateRange({ cycleIds: [late.id] }))
+        .resolves.toEqual({ start: '2081-03-01', end: '2081-03-31' });
+      await expect(resolveTaskDateRange({ start: '2081-03-01', end: request.end, cycleIds: [early.id] })).resolves.toBeNull();
+      await expect(resolveTaskDateRange({ ...request, cycleIds: [crypto.randomUUID()] })).resolves.toBeNull();
+      await expect(resolveTaskDateRange({ ...request, cycleIds: [] })).resolves.toEqual(request);
+    } finally {
+      await sql`DELETE FROM program_cycles WHERE id IN (${early.id}, ${late.id})`;
+    }
+  });
+});
