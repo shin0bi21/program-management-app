@@ -1,6 +1,7 @@
+import type { ReactElement } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
-import type { HomepageProgram, HomepageSession } from '../../../types';
+import type { HomepageProgram } from '../../../types';
 
 interface ProgramCardProps {
   program: HomepageProgram;
@@ -10,9 +11,7 @@ interface ProgramCardProps {
  * Displays one public program with its age range and upcoming Session dates.
  * @example <ProgramCard program={program} /> // program description and upcoming days
  */
-export default function ProgramCard({ program }: ProgramCardProps) {
-  const dropIn = !program.enrollmentRequired;
-
+export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
   return (
     <article className="program-card">
       <header className="program-card-head">
@@ -24,7 +23,7 @@ export default function ProgramCard({ program }: ProgramCardProps) {
       </div>
       <div className="program-sessions">
         <p className="program-sessions-label">Upcoming</p>
-        <UpcomingSessions sessions={program.sessions} dropIn={dropIn} />
+        <UpcomingSessions sessions={program.sessions} />
       </div>
     </article>
   );
@@ -41,29 +40,17 @@ function formatAgeRange(minAge: number | null, maxAge: number | null) {
 }
 
 /**
- * Lists the saved upcoming dates and relative day labels for one program.
- * @param props - Ordered sessions and whether the program uses open attendance.
- * @example <UpcomingSessions sessions={[]} dropIn /> // no upcoming drop-in message
+ * Lists the saved titles and dates for one program's upcoming sessions.
+ * @param props.sessions - Upcoming sessions in date order.
+ * @example <UpcomingSessions sessions={program.sessions} />
  */
-function UpcomingSessions({
-  sessions,
-  dropIn,
-}: {
-  sessions: HomepageSession[];
-  dropIn: boolean;
-}) {
-  const [next] = sessions;
-
-  if (!next) {
-    return (
-      <p className="program-empty">
-        {dropIn ? 'No upcoming drop-in days scheduled.' : 'No upcoming sessions scheduled.'}
-      </p>
-    );
+function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>): ReactElement {
+  if (sessions.length === 0) {
+    return <p className="program-empty">No upcoming sessions scheduled.</p>;
   }
 
   return (
-    <ul className="upcoming-rows" aria-label={dropIn ? 'Upcoming drop-in days' : 'Upcoming sessions'}>
+    <ul className="upcoming-rows" aria-label="Upcoming sessions">
       {sessions.map((session, index) => {
         const date = Temporal.PlainDate.from(session.date);
         const days = daysUntil(session.date);
@@ -77,7 +64,7 @@ function UpcomingSessions({
               <span className="next-session-month">{date.toLocaleString('en-CA', { month: 'short' })}</span>
             </time>
             <div className="next-session-body">
-              <p className="next-session-topic">{dropIn ? 'Drop-in Day' : session.title}</p>
+              <p className="next-session-topic">{session.title}</p>
               <span className="next-session-tag">
                 {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
               </span>
