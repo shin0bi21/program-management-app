@@ -12,6 +12,8 @@ export interface Hours {
     | 'planning_prep'
     | 'meeting'
     | 'administration'
+    | 'accounting'
+    | 'marketing'
     | 'outreach'
     | 'maintenance'
     | 'other';

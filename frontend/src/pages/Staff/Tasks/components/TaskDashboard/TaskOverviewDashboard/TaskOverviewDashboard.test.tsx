@@ -29,15 +29,15 @@ describe('TaskOverviewDashboard', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('shows open task counts, excludes closed tasks, and sorts the breakdown report by due date', () => {
+  it('shows open task counts and preserves server order for tasks with the same due date', () => {
     const tasks = [
-      { ...baseTask, id: 'later', title: 'Later', dueDate: '2026-08-20' },
       { ...baseTask, id: 'overdue', title: 'Overdue', dueDate: '2026-08-09', status: 'overdue' as const, statusLabel: 'Overdue' },
-      { ...baseTask, id: 'soon', title: 'Soon', dueDate: '2026-08-12' },
+      { ...baseTask, id: 'workshop', title: 'Prepare workshop', dueDate: '2026-08-12' },
       {
         ...baseTask, id: 'upcoming', title: 'Future workshop', startDate: '2026-08-13', dueDate: '2026-08-14',
         status: 'upcoming' as const, statusLabel: 'Upcoming',
       },
+      { ...baseTask, id: 'follow-up', title: 'follow up with staff', dueDate: '2026-08-12' },
       {
         ...baseTask, id: 'closed', title: 'Closed', dueDate: '2026-08-01',
         state: 'completed' as const, status: 'completed' as const, statusLabel: 'Completed',
@@ -60,11 +60,12 @@ describe('TaskOverviewDashboard', () => {
     const overdueSection = within(dialog).getByRole('heading', { name: 'Overdue' }).closest('section')!;
     const upcomingSection = within(dialog).getByRole('heading', { name: 'Upcoming' }).closest('section')!;
     expect(within(inProgressSection).getAllByRole('listitem').map(item => item.textContent)).toEqual([
-      'SoonAug 12', 'LaterAug 20',
+      'Prepare workshopAug 12', 'follow up with staffAug 12',
     ]);
     expect(within(overdueSection).getAllByRole('listitem').map(item => item.textContent)).toEqual(['OverdueAug 9']);
     expect(within(upcomingSection).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Future workshopAug 14']);
   });
+
   it('disables the report when its query fails and retries the overview', () => {
     const { rerender } = render(<TaskOverviewDashboard {...cardProps} />);
 

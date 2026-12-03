@@ -8,6 +8,8 @@ export const hoursCategorySchema = z.enum([
   'planning_prep',
   'meeting',
   'administration',
+  'accounting',
+  'marketing',
   'outreach',
   'maintenance',
   'other',
