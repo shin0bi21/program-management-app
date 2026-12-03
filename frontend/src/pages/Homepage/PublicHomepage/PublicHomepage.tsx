@@ -1,12 +1,12 @@
 import { useMemo, type ReactElement } from 'react';
 
+import FooterSection from './components/FooterSection/FooterSection';
 import HeroSection from './components/HeroSection/HeroSection';
 import HistorySection from './components/HistorySection/HistorySection';
 import PartnersSection from './components/PartnersSection/PartnersSection';
 import ProgrammingSection from './components/ProgrammingSection/ProgrammingSection';
 import PublicTopBar from './components/PublicTopBar/PublicTopBar';
 import SignupSection from './components/SignupSection/SignupSection';
-import SiteFooter from './components/SiteFooter/SiteFooter';
 import TeamSection from './components/TeamSection/TeamSection';
 
 import { useHomepageImages } from './hooks/useHomepageImages';
@@ -55,7 +55,7 @@ export default function PublicHomepage(): ReactElement {
       <HistorySection />
       <TeamSection />
       <PartnersSection />
-      <SiteFooter />
+      <FooterSection />
     </>
   );
 

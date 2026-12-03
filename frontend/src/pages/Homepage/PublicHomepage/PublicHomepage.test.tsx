@@ -78,7 +78,6 @@ describe('PublicHomepage', () => {
   });
 
   // Rendered states.
-
   it('renders hero images independently while programming loads', () => {
     homepageState.programsLoading = true;
     render(
