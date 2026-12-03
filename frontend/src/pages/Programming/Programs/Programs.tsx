@@ -1,21 +1,19 @@
-import { useState, type ReactElement } from 'react';
+import { useCallback, useState, type ReactElement } from 'react';
 import { getErrorMessage } from '../../../http/errors';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { type PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
-import type { Program } from './types';
-import type { ProgramFilters } from './api/programs.api';
+import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { Program, ProgramFilters } from './types';
 import CycleModal from './components/CycleModal/CycleModal';
 import CycleTable from './components/CycleTable/CycleTable';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from './components/ProgramModal/ProgramModal';
-import ProgramOverviewDashboardCard from './components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard';
+import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import useProgramsActions from './hooks/actions/useProgramsActions';
 import useProgramsData from './hooks/data/useProgramsData';
-import useProgramsModals from './hooks/useProgramsModals';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
 const PROGRAM_FILTERS: ProgramFilters = { assignedOnly: true };
@@ -25,9 +23,6 @@ const PROGRAM_FILTERS: ProgramFilters = { assignedOnly: true };
  * @example <Programs /> // program management route
  */
 export default function Programs(): ReactElement {
-  const [cycleTableError, setCycleTableError] = useState<PageMessageValue>(null);
-  const [tableError, setTableError] = useState<PageMessageValue>(null);
-  const [assignmentsError, setAssignmentsError] = useState<PageMessageValue>(null);
   const { permissions } = useAuth();
   const canWritePrograms = permissions.includes('write:programs');
   const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
@@ -37,12 +32,15 @@ export default function Programs(): ReactElement {
   const { programData, cycleData, assignments } = useProgramsData(canWritePrograms);
 
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const syncSelectedProgram = useCallback(
+    (program: Program) => setSelectedProgram(current => current?.id === program.id ? program : current),
+    [],
+  );
   const actions = useProgramsActions({
     programTableQueryKey: PROGRAM_TABLE_QUERY_KEY,
-    onProgramSynced: program => setSelectedProgram(current => current?.id === program.id ? program : current),
+    onProgramSynced: syncSelectedProgram,
   });
 
-  const modals = useProgramsModals();
   const [cyclesOpen, setCyclesOpen] = useState(false);
 
   // Page messages.
@@ -51,16 +49,13 @@ export default function Programs(): ReactElement {
   const retryPrograms = async () => { await programData.refetch(); };
   const retryCycles = async () => { await cycleData.refetch(); };
   const pageMessages: PageMessageValue[] = [
-    tableError,
-    cycleTableError,
     programError ? { message: programError, action: { label: 'Retry', onClick: retryPrograms } } : null,
     cycleError ? { message: cycleError, action: { label: 'Retry', onClick: retryCycles } } : null,
-    assignmentsError,
   ];
 
   // Dashboard.
-  const dashboard = (
-    <ProgramOverviewDashboardCard
+  const dashboardContainer = (
+    <ProgramOverviewDashboard
       program={selectedProgram}
       canManageRoster={canManageRoster}
       canViewYouthReport={canViewYouthReport}
@@ -72,12 +67,10 @@ export default function Programs(): ReactElement {
     <ProgramTable
       assignments={assignments}
       canWrite={canWritePrograms}
-      onEdit={modals.program.open}
-      onManageCycles={modals.assignments.open}
+      onEdit={actions.editProgram}
+      onManageCycles={actions.manageProgramCycles}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
       filters={PROGRAM_FILTERS}
-      onMessageChange={setTableError}
-      onAssignmentsMessageChange={setAssignmentsError}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}
     />
@@ -86,27 +79,29 @@ export default function Programs(): ReactElement {
   // Actions and dialogs.
   const dialogs = canWritePrograms && (
     <>
-      <CycleTable
-        onEdit={modals.cycle.open}
-        onDelete={actions.requestCycleDeletion}
-        onMessageChange={setCycleTableError}
-        isOpen={cyclesOpen && modals.cycle.target === undefined && !actions.confirmAction}
-        enabled={cyclesOpen}
-        onClose={() => setCyclesOpen(false)}
-        onAdd={() => modals.cycle.open(null)}
-      />
+      {cyclesOpen && (
+        <CycleTable
+          onEdit={actions.editCycle}
+          onDelete={actions.deleteCycle}
+          suspended={actions.cycleModal.target !== null || actions.confirmation.action !== null}
+          onClose={() => setCyclesOpen(false)}
+          onAdd={actions.addCycle}
+        />
+      )}
 
-      <ProgramModal
-        isOpen={modals.program.target !== undefined}
-        program={modals.program.target ?? null}
-        onClose={modals.program.close}
-        onSaved={actions.syncProgram}
-      />
+      {actions.programModal.target && (
+        <ProgramModal
+          key={actions.programModal.target.mode === 'edit' ? actions.programModal.target.program.id : 'new'}
+          target={actions.programModal.target}
+          onClose={actions.programModal.close}
+          onSave={actions.programModal.save}
+        />
+      )}
 
-      {modals.assignments.target && (
+      {actions.assignmentsModal.target && (
         <ProgramCyclesModal
-          key={modals.assignments.target.id}
-          program={modals.assignments.target}
+          key={actions.assignmentsModal.target.id}
+          program={actions.assignmentsModal.target}
           assignments={assignments.assignments}
           assignmentsReady={assignments.ready}
           assignmentsError={assignments.error}
@@ -115,35 +110,38 @@ export default function Programs(): ReactElement {
           cyclesLoading={cycleData.isLoading}
           cyclesError={cycleError}
           onRetryCycles={retryCycles}
-          onClose={modals.assignments.close}
+          onSave={actions.assignmentsModal.save}
+          onClose={actions.assignmentsModal.close}
         />
       )}
 
-      <CycleModal
-        isOpen={modals.cycle.target !== undefined}
-        cycle={modals.cycle.target ?? null}
-        assignments={assignments.assignments}
-        assignmentsReady={assignments.ready}
-        assignmentsError={assignments.error}
-        onRetryAssignments={assignments.refresh}
-        programs={programData.data ?? []}
-        programsReady={!programData.isLoading && !programError}
-        programsError={programError}
-        onRetryPrograms={retryPrograms}
-        onClose={modals.cycle.close}
-        onSaved={actions.syncCycle}
-      />
+      {actions.cycleModal.target && (
+        <CycleModal
+          key={actions.cycleModal.target.mode === 'edit' ? actions.cycleModal.target.cycle.id : 'new'}
+          target={actions.cycleModal.target}
+          assignments={assignments.assignments}
+          assignmentsReady={assignments.ready}
+          assignmentsError={assignments.error}
+          onRetryAssignments={assignments.refresh}
+          programs={programData.data ?? []}
+          programsReady={!programData.isLoading && !programError}
+          programsError={programError}
+          onRetryPrograms={retryPrograms}
+          onClose={actions.cycleModal.close}
+          onSave={actions.cycleModal.save}
+        />
+      )}
 
       <ConfirmModal
-        action={actions.confirmAction}
-        onClose={actions.closeConfirmation}
+        action={actions.confirmation.action}
+        onClose={actions.confirmation.close}
       />
     </>
   );
 
   const pageActions = canWritePrograms ? (
     <>
-      <Button onClick={() => modals.program.open(null)}>+ Add Program</Button>
+      <Button onClick={actions.addProgram}>+ Add Program</Button>
       <Button variant="secondary" onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>
     </>
   ) : undefined;
@@ -153,7 +151,7 @@ export default function Programs(): ReactElement {
       title="Programs"
       ariaLabel="Programs and overview"
       messages={pageMessages}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       table={body}
       actions={pageActions}
     />

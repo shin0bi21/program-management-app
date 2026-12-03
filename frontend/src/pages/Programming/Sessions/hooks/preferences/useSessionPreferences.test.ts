@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../Programs/types';
 import type { SessionType } from '../../types';
@@ -16,7 +16,7 @@ const programs: Program[] = [{
   defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
   enrollmentRequired: true, minAge: 12, maxAge: 15,
 }];
-const cycles: ProgramCycle[] = [
+const cycles: CycleReference[] = [
   { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' },
   { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' },
 ];

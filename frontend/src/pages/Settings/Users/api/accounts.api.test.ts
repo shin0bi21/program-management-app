@@ -1,32 +1,37 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getAccounts } from './accounts.api';
+import { revokeAccountInvite, setAccount, toggleAccountStatus } from './accounts.api';
 import { apiClient } from '../../../../http/client';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { get: vi.fn() },
+  apiClient: { post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
 describe('accounts API', () => {
-  beforeEach(() => vi.mocked(apiClient.get).mockReset());
+  beforeEach(() => vi.clearAllMocks());
 
-  it('serializes account filters into the backend query contract', () => {
-    const options = { signal: new AbortController().signal };
-    getAccounts(
-      { search: 'Alex + Lee', roles: ['admin', 'staff'], statuses: ['active', 'invited'] },
-      { key: 'name', direction: 'asc', cursor: 'cursor-2' },
-      options,
-    );
+  it('posts invite and update payloads to /accounts', () => {
+    const input = {
+      firstName: 'Sam',
+      lastName: 'Staff',
+      email: 'sam@example.com',
+      role: 'staff' as const,
+      programIds: [],
+    };
 
-    expect(apiClient.get).toHaveBeenCalledWith(
-      '/accounts?search=Alex+%2B+Lee&roles=admin%2Cstaff&statuses=active%2Cinvited&sort=name&direction=asc&paginate=true&cursor=cursor-2',
-      options,
-    );
+    setAccount(input);
+    expect(apiClient.post).toHaveBeenLastCalledWith('/accounts', input);
+
+    setAccount(input, 'account-1');
+    expect(apiClient.post).toHaveBeenLastCalledWith('/accounts', { id: 'account-1', ...input });
   });
 
-  it('omits empty filters', () => {
-    getAccounts({ search: '  ', roles: [], statuses: [] }, { key: 'name', direction: 'asc' });
-    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true', undefined);
+  it('targets the account endpoint for status toggle and invite revocation', () => {
+    toggleAccountStatus('account-1');
+    expect(apiClient.patch).toHaveBeenCalledWith('/accounts/account-1');
+
+    revokeAccountInvite('account-1');
+    expect(apiClient.delete).toHaveBeenCalledWith('/accounts/account-1');
   });
 });

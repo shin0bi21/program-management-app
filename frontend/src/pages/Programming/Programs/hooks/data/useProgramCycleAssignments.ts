@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getProgramCycleAssignments } from '../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../types';
+import type { Program, ProgramCycleAssignment, ProgramCycleAssignmentsState } from '../../types';
 import { getErrorMessage } from '../../../../../http/errors';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../actions/programCycleAssignmentCache';
 
@@ -14,7 +14,11 @@ const noAssignments: ProgramCycleAssignment[] = [];
  * @param includeAllPrograms - Includes unassigned programs for assignment management.
  * @example useProgramCycleAssignments('program-1', true).assignments
  */
-export function useProgramCycleAssignments(programId: string | undefined, enabled: boolean, includeAllPrograms = false) {
+export function useProgramCycleAssignments(
+  programId: Program['id'] | undefined,
+  enabled: boolean,
+  includeAllPrograms = false,
+): ProgramCycleAssignmentsState {
   const query = useQuery({
     queryKey: [...PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, { programId, includeAllPrograms }],
     queryFn: ({ signal }) => getProgramCycleAssignments(programId, { includeAllPrograms }, { signal }),

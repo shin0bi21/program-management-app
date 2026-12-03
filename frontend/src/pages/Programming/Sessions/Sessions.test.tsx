@@ -15,8 +15,8 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getSessionReferenceData } from './api/sessions.api';
 import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
-import type SessionAttendanceDashboardCard from './components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard';
-import type SessionNotesDashboardCard from './components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDashboardCard';
+import type SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
+import type SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import type SessionModal from './components/SessionModal/SessionModal';
 import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
@@ -29,8 +29,8 @@ vi.mock('../../../common/components/PageContainer/PageContainer', async importOr
 const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof SessionCalendar> | null,
   table: null as ComponentProps<typeof SessionTable> | null,
-  attendance: null as ComponentProps<typeof SessionAttendanceDashboardCard> | null,
-  notes: null as ComponentProps<typeof SessionNotesDashboardCard> | null,
+  attendance: null as ComponentProps<typeof SessionAttendanceDashboard> | null,
+  notes: null as ComponentProps<typeof SessionNotesDashboard> | null,
   editor: null as ComponentProps<typeof SessionModal> | null,
   attendanceModal: null as ComponentProps<typeof SessionAttendanceModal> | null,
 }));
@@ -48,19 +48,19 @@ vi.mock('./components/SessionTable/SessionTable', () => ({
     return <div data-testid="sessions-table" />;
   },
 }));
-vi.mock('./components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard', () => ({
-  default: (props: ComponentProps<typeof SessionAttendanceDashboardCard>) => {
+vi.mock('./components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard', () => ({
+  default: (props: ComponentProps<typeof SessionAttendanceDashboard>) => {
     children.attendance = props;
     return <div data-testid="session-attendance" />;
   },
 }));
-vi.mock('./components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDashboardCard', () => ({
-  default: (props: ComponentProps<typeof SessionNotesDashboardCard>) => {
+vi.mock('./components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard', () => ({
+  default: (props: ComponentProps<typeof SessionNotesDashboard>) => {
     children.notes = props;
     return null;
   },
 }));
-vi.mock('./components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard', () => ({
+vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard', () => ({
   default: () => null,
 }));
 vi.mock('./components/SessionModal/SessionModal', () => ({

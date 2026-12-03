@@ -1,4 +1,4 @@
-import type { Session } from '../../common/features/programming/sessions/types';
+import type { Session } from '../../common/types/session';
 
 export function makeProgramSession(overrides: Partial<Session> = {}): Session {
   return {

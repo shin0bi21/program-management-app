@@ -1,27 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import LeadModal from './LeadModal';
 import type { Lead } from '../../types';
 
-const createLead = vi.fn();
-const updateLead = vi.fn();
-
-vi.mock('../../api/leads.api', () => ({
-  createLead: (...args: unknown[]) => createLead(...args),
-  updateLead: (...args: unknown[]) => updateLead(...args),
-}));
-
 describe('LeadModal', () => {
-  beforeEach(() => {
-    createLead.mockReset();
-    updateLead.mockReset();
-    createLead.mockResolvedValue({ id: 'lead-1' });
-  });
-
-
   it('validates and submits a normalized direct lead', async () => {
-    const onSuccess = vi.fn();
-    render(<LeadModal isOpen onClose={vi.fn()} onSuccess={onSuccess} />);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
 
     fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: ' Avery ' } });
     fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: ' Outreach ' } });
@@ -34,7 +19,16 @@ describe('LeadModal', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Online' }));
     fireEvent.submit(document.getElementById('lead-form')!);
 
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledWith({ id: 'lead-1' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      youthFirstName: 'Avery',
+      youthLastName: 'Outreach',
+      dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
+      school: 'Test School',
+      contactPhoneNumber: '416-555-0142',
+      contactRelationship: 'parent',
+      discoverySource: 'online',
+      notes: undefined,
+    }));
   });
 
   it('prefills and updates an existing Lead', async () => {
@@ -46,19 +40,18 @@ describe('LeadModal', () => {
       contactRelationship: 'guardian' as const, discoverySource: 'online' as const, notes: null,
       status: 'new' as const, statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
     };
-    updateLead.mockResolvedValue(lead);
+    const onSave = vi.fn().mockResolvedValue(undefined);
 
-    render(<LeadModal isOpen lead={lead} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    render(<LeadModal lead={lead} onClose={vi.fn()} onSave={onSave} />);
     expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();
     expect(document.getElementById('lead-youthFirstName')).toHaveValue('Avery');
 
     fireEvent.change(document.getElementById('lead-school')!, { target: { value: ' Updated School ' } });
     fireEvent.submit(document.getElementById('lead-form')!);
 
-    await waitFor(() => expect(updateLead).toHaveBeenCalledWith(lead.id, expect.objectContaining({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       dateOfBirth: lead.dateOfBirth,
       school: 'Updated School',
     })));
-    expect(createLead).not.toHaveBeenCalled();
   });
 });

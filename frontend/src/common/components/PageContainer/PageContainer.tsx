@@ -29,7 +29,7 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   messages?: readonly PageMessageValue[];
   loadingLabel?: string;
   loadingSpinner?: boolean;
-  dashboard?: ReactNode;
+  dashboardContainer?: ReactNode;
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
   tablePreferences?: {
@@ -44,13 +44,13 @@ const VIEW_OPTIONS = [
 ];
 
 /**
- * Displays a collection page with a toolbar, summary cards, and a table or calendar.
+ * Displays a collection page with a toolbar, dashboard container, and table or calendar.
  * Actions and messages are available during preference restoration. The toolbar inputs,
- * summary cards, and data views mount when preferences are ready.
+ * dashboards, and data views mount when preferences are ready.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
- * @param props.dashboard - Summary cards displayed above the table/calendar. Pass cards directly;
- * children using usePageMessageReporter report to this page without message callbacks.
+ * @param props.dashboardContainer - Dashboards displayed above the table or calendar. Pass dashboards directly so
+ * usePageMessageReporter can report to this page.
  * @param props.columns - Table columns offered in the visibility menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
  * @param props.table - The page's table.
@@ -67,7 +67,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   preferences,
   loadingLabel = 'Loading page preferences…',
   loadingSpinner = false,
-  dashboard,
+  dashboardContainer,
   search: searchConfig,
   columns,
   tablePreferences,
@@ -139,7 +139,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
         {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
         {ready ? (
           <>
-            {dashboard != null && <aside className="page-dashboard">{dashboard}</aside>}
+            {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
             <div className={contentClassName}>{content}</div>
           </>
         ) : (

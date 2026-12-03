@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
+import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
 import type { SubmitStatus, SubmitStatusMessages } from './submitStatus';
@@ -10,6 +11,8 @@ interface ModalProps {
   title: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  formId?: string;
+  submitDisabled?: boolean;
   maxWidth?: string;
   status?: SubmitStatus;
   statusMessage?: string;
@@ -23,15 +26,17 @@ interface ModalProps {
 /**
  * Displays a dialog that keeps focus inside it and restores focus when it closes.
  * Escape bubbling from content is consumed here; child popups consume their own Escape first.
- * @param props.status - Submission feedback; submitting/success block user dismissal.
+ * @param props.formId - Renders Cancel and Save actions wired to this form ID when no custom footer is supplied.
+ * @param props.submitDisabled - Disables only the built-in Save button, for example while required data loads.
+ * @param props.status - Submission feedback; submitting/success block user dismissal and built-in form actions.
  * @param props.statusMessage - Feedback text shown above the dialog content.
  * @param props.statusMessages - Overrides for specific submission phases.
  * @param props.successDelay - Milliseconds before closing after success (1000); 0 disables it.
- * @param props.disableClose - Blocks the close button and Escape; callers must also lock custom footer actions.
+ * @param props.disableClose - Blocks the close button, built-in Cancel action, and Escape; callers must also lock custom footers.
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
  * @param props.ariaDescribedBy - ID of an existing element describing the dialog.
  * @param props.onClose - Requests closing; the caller changes isOpen or unmounts the dialog.
- * @example <Modal isOpen title="Edit task" onClose={close} status={workflow.status} footer={footer}>{form}</Modal>
+ * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" status={workflow.status}>{form}</Modal>
  */
 export default function Modal({
   isOpen,
@@ -39,6 +44,8 @@ export default function Modal({
   title,
   children,
   footer,
+  formId,
+  submitDisabled = false,
   maxWidth = '500px',
   status = 'idle',
   statusMessage,
@@ -50,8 +57,19 @@ export default function Modal({
 }: ModalProps): ReactElement | null {
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
-  const closeDisabled = !dismissible || disableClose || status === 'submitting' || status === 'success';
+  const actionsDisabled = status === 'submitting' || status === 'success';
+  const closeDisabled = !dismissible || disableClose || actionsDisabled;
   const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] ?? statusMessage;
+  const modalFooter = footer ?? (formId ? (
+    <>
+      <Button type="button" variant="secondary" onClick={onClose} disabled={closeDisabled}>
+        Cancel
+      </Button>
+      <Button type="submit" form={formId} disabled={actionsDisabled || submitDisabled}>
+        Save
+      </Button>
+    </>
+  ) : undefined);
 
   // Use the latest close callback without restarting the success countdown.
   const onCloseRef = useRef(onClose);
@@ -136,9 +154,9 @@ export default function Modal({
         <div className="modal-body">
           {children}
         </div>
-        {footer && (
+        {modalFooter && (
           <div className="modal-footer">
-            {footer}
+            {modalFooter}
           </div>
         )}
       </div>

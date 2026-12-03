@@ -5,8 +5,6 @@ import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
 import type { Task, TaskCalendarCache, TaskFilters } from '../../../types';
 
-type TaskCalendarBuffer = ReturnType<typeof useDataBuffer<Task>>;
-
 /**
  * Loads complete task rows into the calendar range buffer.
  * Registers mutation callbacks for the mounted view and removes them on teardown.
@@ -17,7 +15,7 @@ type TaskCalendarBuffer = ReturnType<typeof useDataBuffer<Task>>;
 export default function useTaskCalendarData(
   filters: TaskFilters,
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>,
-): TaskCalendarBuffer {
+) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const tasks = await getTasksCalendarData(filters, { start: start.key, end: end.key }, { signal });
     signal.throwIfAborted();

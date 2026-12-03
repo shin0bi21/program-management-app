@@ -1,4 +1,4 @@
-import { type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -14,7 +14,6 @@ import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
-import useAccountModals from './hooks/useAccountModals';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
 
@@ -28,6 +27,7 @@ export default function Users(): ReactElement {
   const isAdmin = role === 'admin';
   const canWrite = permissions.includes('write:accounts');
   const canInviteYouth = permissions.includes('write:youth_profiles');
+  const canManageStaff = isAdmin && canWrite;
 
   // Page data and preferences.
   const preferences = useUserPreferences(isAdmin);
@@ -37,32 +37,28 @@ export default function Users(): ReactElement {
     defaultSorting: { key: 'name', direction: 'asc' },
   });
 
-  // Page-spanning account actions and cache reconciliation.
-  const { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation } = useAccountActions({
+  // Page-spanning account actions, dialogs, and cache reconciliation.
+  const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
-
-  // Account, youth-invitation, and confirmation modal workflows.
-  const modals = useAccountModals({ revokeInvite, toggleStatus });
   const schoolModal = useSchoolModal();
   const closeYouthInvite = () => {
     schoolModal.close();
-    modals.youthInvite.close();
+    actions.youthInviteModal.close();
   };
 
   // Table configuration.
-  const { columns } = useUserTable({
+  const columns = useUserTable({
     canWrite,
     isAdmin,
-    onEdit: modals.account.open,
-    onRevoke: modals.confirmation.requestRevoke,
-    onToggleStatus: modals.confirmation.requestStatusToggle,
+    onEdit: actions.edit,
+    onRevoke: actions.revoke,
+    onToggleStatus: actions.toggleStatus,
   });
 
-  const canManageStaff = isAdmin && canWrite;
-  const isAccountModalOpen = canManageStaff && modals.account.target !== null;
-  const accountTarget = modals.account.target;
-  const editedAccount = accountTarget && accountTarget !== 'new' ? accountTarget : undefined;
+  const editedAccount = actions.accountModal.target?.mode === 'edit'
+    ? actions.accountModal.target.account
+    : undefined;
 
   // Page messages.
   const pageMessages = [preferences.error];
@@ -78,23 +74,23 @@ export default function Users(): ReactElement {
   );
 
   // Actions and dialogs.
-  const accountModal = (
+  const accountModal = canManageStaff && actions.accountModal.target && (
     <AccountModal
-      isOpen={isAccountModalOpen}
+      key={editedAccount?.id ?? 'new'}
       account={editedAccount}
-      onClose={modals.account.close}
-      onSuccess={savedAccount => syncSavedAccount(savedAccount, accountTarget === 'new')}
+      onClose={actions.accountModal.close}
+      onSave={actions.accountModal.save}
     />
   );
 
   const youthInviteModal = (
     <YouthModal
-      isOpen={modals.youthInvite.open}
+      isOpen={actions.youthInviteModal.open}
       inviteYouth
       suspended={schoolModal.action !== null}
       onManageSchool={schoolModal.open}
       onClose={closeYouthInvite}
-      onSuccess={syncYouthInvitation}
+      onSuccess={actions.youthInviteModal.sync}
     />
   );
 
@@ -104,8 +100,8 @@ export default function Users(): ReactElement {
 
   const confirmationModal = (
     <ConfirmModal
-      action={modals.confirmation.action}
-      onClose={modals.confirmation.close}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
   );
 
@@ -114,15 +110,16 @@ export default function Users(): ReactElement {
     addAction = <ActionsMenu
       triggerLabel="+ Add"
       items={[
-        { id: 'invite-staff', label: 'Invite Staff', onClick: modals.account.openNew },
-        { id: 'invite-youth', label: 'Invite Youth', onClick: modals.youthInvite.show },
+        { id: 'invite-staff', label: 'Invite Staff', onClick: actions.add },
+        { id: 'invite-youth', label: 'Invite Youth', onClick: actions.inviteYouth },
       ]}
     />;
   } else if (canInviteYouth) {
-    addAction = <Button onClick={modals.youthInvite.show}>+ Add</Button>;
+    addAction = <Button onClick={actions.inviteYouth}>+ Add</Button>;
   } else if (canManageStaff) {
-    addAction = <Button onClick={modals.account.openNew}>+ Add</Button>;
+    addAction = <Button onClick={actions.add}>+ Add</Button>;
   }
+
   return <>
     <PageContainer
       title="Users"

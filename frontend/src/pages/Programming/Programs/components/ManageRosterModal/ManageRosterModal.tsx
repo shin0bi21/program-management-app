@@ -1,59 +1,71 @@
-import type { RosterMutationResult } from '../../api/programCycleAssignments.api';
-import { useMemo } from 'react';
-
+import { useMemo, type ReactElement } from 'react';
+import type { ProgramRosterYouth, RosterMutationResult } from '../../api/programCycleAssignments.api';
 import Button from '../../../../../common/components/Button/Button';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
 import Modal from '../../../../../common/components/Modal/Modal';
 import SearchInput from '../../../../../common/components/SearchInput/SearchInput';
 import type { ProgramCycleAssignment } from '../../types';
-
 import { useProgramRoster } from './hooks/useProgramRoster';
 import { useManageRosterModal } from './hooks/useManageRosterModal';
-
 import './ManageRosterModal.css';
 
 interface ManageRosterModalProps {
-  assignment: ProgramCycleAssignment | null;
+  assignment: ProgramCycleAssignment;
   onClose: () => void;
   onSuccess: (result: RosterMutationResult) => void | Promise<void>;
 }
 
-/**
- * Mounts the selected roster interaction and discards its state when closed.
- * @param props - Loaded assignment and roster completion actions.
- * @example <ManageRosterModal assignment={assignment} onClose={close} onSuccess={sync} />
- */
-export default function ManageRosterModal({ assignment, ...props }: ManageRosterModalProps) {
-  return assignment ? <Roster key={`${assignment.programId}:${assignment.cycleId}`} assignment={assignment} {...props} /> : null;
+interface RosterFormProps extends ManageRosterModalProps {
+  youth: ProgramRosterYouth[];
+  appliedSearch: string;
+  setAppliedSearch: (value: string) => void;
+  filterYouth: (profiles: ProgramRosterYouth[]) => ProgramRosterYouth[];
+  error: string | null;
+  refresh: () => Promise<void>;
 }
 
 /**
- * Waits for roster data before mounting its state-owning form.
- * @param props - Selected assignment and completion actions.
- * @example A failed initial lookup shows Retry without creating an empty enrollment draft.
+ * Loads eligible youth for the selected assignment before mounting its roster draft.
+ * Callers mount this modal only while open (e.g. `{roster && <ManageRosterModal key={rosterKey} ... />}`).
+ * @param props - Selected assignment and roster completion actions.
+ * @example <ManageRosterModal assignment={assignment} onClose={close} onSuccess={sync} />
  */
-function Roster(props: Omit<ManageRosterModalProps, 'assignment'> & { assignment: ProgramCycleAssignment }) {
-  const roster = useProgramRoster(props.assignment);
+export default function ManageRosterModal({ assignment, onClose, onSuccess }: ManageRosterModalProps): ReactElement {
+  const roster = useProgramRoster(assignment);
   if (!roster.ready) {
-    return <Modal isOpen onClose={props.onClose} title={`${props.assignment.program} - ${props.assignment.cycle} Roster`}>
+    return <Modal isOpen onClose={onClose} title={`${assignment.program} - ${assignment.cycle} Roster`}>
       {roster.error
         ? <p role="alert">{roster.error} <Button onClick={() => { void roster.refresh().catch(() => undefined); }}>Retry</Button></p>
         : <p className="page-empty">Loading youth…</p>}
     </Modal>;
   }
-  return <RosterForm {...props} roster={roster} />;
+
+  return (
+    <RosterForm
+      assignment={assignment}
+      onClose={onClose}
+      onSuccess={onSuccess}
+      youth={roster.youth}
+      appliedSearch={roster.appliedSearch}
+      setAppliedSearch={roster.setAppliedSearch}
+      filterYouth={roster.filterYouth}
+      error={roster.error}
+      refresh={roster.refresh}
+    />
+  );
 }
 
-/**
- * Edits a mounted roster selection and submits it through the modal's Save action.
- * @param props - Loaded roster choices, assignment, and completion actions.
- * @example Unchecking a member changes only the local draft until Save is pressed.
- */
-function RosterForm({ assignment, onClose, onSuccess, roster }: Omit<ManageRosterModalProps, 'assignment'> & {
-  assignment: ProgramCycleAssignment;
-  roster: ReturnType<typeof useProgramRoster>;
-}) {
-  const { youth, appliedSearch, setAppliedSearch, filterYouth, error, refresh } = roster;
+/** Edits a mounted roster selection and submits it through the modal's Save action. @example <RosterForm {...props} /> */
+function RosterForm({
+  assignment,
+  onClose,
+  onSuccess,
+  youth,
+  appliedSearch,
+  setAppliedSearch,
+  filterYouth,
+  error,
+  refresh,
+}: RosterFormProps): ReactElement {
   const visibleYouth = useMemo(() => filterYouth(youth), [filterYouth, youth]);
   const workflow = useManageRosterModal({ assignment, youth, refresh, onSuccess });
 
@@ -62,9 +74,9 @@ function RosterForm({ assignment, onClose, onSuccess, roster }: Omit<ManageRoste
       isOpen
       onClose={onClose}
       title={`${assignment.program} - ${assignment.cycle} Roster`}
+      formId="manage-roster-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={<ModalFormFooter formId="manage-roster-form" submitStatus={workflow.submitStatus} onClose={onClose} />}
     >
       <form id="manage-roster-form" onSubmit={workflow.submit} aria-busy={workflow.isFormLocked}>
         {error && <p className="form-error" role="alert">{error}</p>}

@@ -3,8 +3,6 @@ import type { ListSort } from '../../../../../../common/components/Table/Table.t
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { Task, TaskFilters, TaskSortKey } from '../../../types';
 
-type TaskTableDataResult = ReturnType<typeof useInfiniteListQuery<Task>>;
-
 /**
  * Loads complete task rows in the selected server order.
  * @param queryKey - List-only task query prefix.
@@ -18,7 +16,7 @@ export default function useTaskTableData(
   filters: TaskFilters,
   sorting: ListSort<TaskSortKey>,
   today: string,
-): TaskTableDataResult {
+) {
   return useInfiniteListQuery<Task>({
     ordering: { direction: sorting.direction, getValue: task => getTaskSortValue(task, sorting.key) },
     queryKey: [...queryKey, filters, sorting, today],

@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
-import Label from '../../../../../../common/components/Label/Label';
+import Label, { type LabelTone } from '../../../../../../common/components/Label/Label';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { User, UserStatus } from '../../../types';
 import { formatShortDate } from '../../../../../../common/utils/date';
+import type { User, UserStatus } from '../../../types';
 
 interface UseUserTableOptions {
   canWrite: boolean;
@@ -14,14 +14,19 @@ interface UseUserTableOptions {
   onToggleStatus: (account: User) => void;
 }
 
+/**
+ * Builds account table columns and permitted row actions for the Users table.
+ * @param options - Permissions and row action handlers.
+ * @example const columns = useUserTable({ canWrite, isAdmin, onEdit, onRevoke, onToggleStatus })
+ */
 export default function useUserTable({
   canWrite,
   isAdmin,
   onEdit,
   onRevoke,
   onToggleStatus,
-}: UseUserTableOptions) {
-  const columns = useMemo<TableColumnDef<User>[]>(() => {
+}: UseUserTableOptions): TableColumnDef<User>[] {
+  return useMemo<TableColumnDef<User>[]>(() => {
     const accountColumns: TableColumnDef<User>[] = [
       {
         id: 'name',
@@ -29,7 +34,12 @@ export default function useUserTable({
         accessorFn: account => `${account.firstName} ${account.lastName}`,
       },
       { id: 'email', header: 'Email', accessorFn: account => account.email },
-      { id: 'role', header: 'Role', size: 110, accessorFn: account => account.role === 'project_manager' ? 'Project Manager' : titleCase(account.role) },
+      {
+        id: 'role',
+        header: 'Role',
+        size: 110,
+        accessorFn: account => account.role === 'project_manager' ? 'Project Manager' : titleCase(account.role),
+      },
       {
         id: 'status',
         header: 'Status',
@@ -72,16 +82,18 @@ export default function useUserTable({
       />,
     }];
   }, [canWrite, isAdmin, onEdit, onRevoke, onToggleStatus]);
-
-  return { columns };
 }
 
-function titleCase(value: string) {
+function titleCase(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function statusLabel(status: UserStatus) {
-  const tones = { active: 'positive', inactive: 'negative', invited: 'attention' } as const;
+function statusLabel(status: UserStatus): ReactElement {
+  const tones: Record<UserStatus, LabelTone> = {
+    active: 'positive',
+    inactive: 'negative',
+    invited: 'attention',
+  };
 
   return <Label tone={tones[status]}>{titleCase(status)}</Label>;
 }

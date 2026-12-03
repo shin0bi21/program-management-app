@@ -20,8 +20,8 @@ import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskModal from './components/TaskModal/TaskModal';
-import type TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
-import type TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHoursLoggedDashboardCard/TaskHoursLoggedDashboardCard';
+import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
+import type TaskHoursLoggedDashboard from './components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard';
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
@@ -35,8 +35,8 @@ const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof TaskCalendar> | null,
   table: null as ComponentProps<typeof TaskTable> | null,
   taskModal: null as ComponentProps<typeof TaskModal> | null,
-  overview: null as ComponentProps<typeof TaskOverviewDashboardCard> | null,
-  hoursCard: null as ComponentProps<typeof TaskHoursLoggedDashboardCard> | null,
+  overview: null as ComponentProps<typeof TaskOverviewDashboard> | null,
+  hoursDashboard: null as ComponentProps<typeof TaskHoursLoggedDashboard> | null,
   hoursModal: null as ComponentProps<typeof HoursModal> | null,
 }));
 
@@ -59,15 +59,15 @@ vi.mock('./components/TaskModal/TaskModal', () => ({
     return <div role="dialog" aria-label="Task editor" />;
   },
 }));
-vi.mock('./components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard', () => ({
-  default: (props: ComponentProps<typeof TaskOverviewDashboardCard>) => {
+vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard', () => ({
+  default: (props: ComponentProps<typeof TaskOverviewDashboard>) => {
     children.overview = props;
     return null;
   },
 }));
-vi.mock('./components/TaskDashboard/TaskHoursLoggedDashboardCard/TaskHoursLoggedDashboardCard', () => ({
-  default: (props: ComponentProps<typeof TaskHoursLoggedDashboardCard>) => {
-    children.hoursCard = props;
+vi.mock('./components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard', () => ({
+  default: (props: ComponentProps<typeof TaskHoursLoggedDashboard>) => {
+    children.hoursDashboard = props;
     return null;
   },
 }));
@@ -109,7 +109,7 @@ describe('Tasks', () => {
     localStorage.clear();
     Object.assign(children, {
       calendar: null, table: null, taskModal: null, overview: null,
-      hoursCard: null, hoursModal: null,
+      hoursDashboard: null, hoursModal: null,
     });
     preferenceState.value = {};
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
@@ -209,7 +209,7 @@ describe('Tasks', () => {
     renderTasks();
     await screen.findByTestId('task-table');
     act(() => children.table!.selection.selectTask(task));
-    act(() => children.hoursCard!.onLogHours());
+    act(() => children.hoursDashboard!.onLogHours());
     const input = { type: 'task' as const, staffId: task.staffId, taskId: task.id,
       date: task.startDate, hours: 1, note: 'Done' };
 

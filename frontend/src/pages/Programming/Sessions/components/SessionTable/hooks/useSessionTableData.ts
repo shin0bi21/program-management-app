@@ -1,11 +1,9 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { SessionFilters, SessionSortKey } from '../../../types';
 import { getSessionsTableData } from '../api/sessionTable.api';
-
-type SessionTableData = ReturnType<typeof useInfiniteListQuery<Session>>;
 
 /**
  * Loads complete paginated session rows.
@@ -20,7 +18,7 @@ export default function useSessionTableData(
   filters: SessionFilters,
   dateRange: DateRange,
   sorting: ListSort<SessionSortKey>,
-): SessionTableData {
+) {
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
     queryKey: [...queryKey, filters, dateRange, sorting],

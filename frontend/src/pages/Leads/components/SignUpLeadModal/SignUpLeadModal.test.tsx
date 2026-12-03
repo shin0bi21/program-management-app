@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import { signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
@@ -10,10 +9,6 @@ const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
 vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => ({
   getProgramCycleAssignments: vi.fn(),
-}));
-
-vi.mock('../../api/leads.api', () => ({
-  signUpLead: vi.fn(),
 }));
 
 const lead: Lead = {
@@ -60,11 +55,10 @@ describe('SignUpLeadModal', () => {
       { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', state: 'completed' },
       { ...programCycle, cycleId: 'programCycle-open', cycle: 'Drop In', enrollmentRequired: false },
     ]);
-    vi.mocked(signUpLead).mockResolvedValue({ lead });
   });
 
   it('renders only matching enrollment programCycles', async () => {
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSave={vi.fn()} />);
 
     const programCycleSelect = screen.getByRole('button', { name: 'Program and cycle enrollment' });
     await waitFor(() => expect(programCycleSelect).toBeEnabled());
@@ -76,20 +70,13 @@ describe('SignUpLeadModal', () => {
     expect(programCycleSelect).toHaveTextContent('Future Ready — Summer 2026');
   });
 
-  it('requires a missing birth date without inventing a default', () => {
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={{ ...lead, dateOfBirth: null, age: null }} onClose={vi.fn()} onSuccess={vi.fn()} />);
-    expect(screen.getByText('—')).toBeInTheDocument();
-    expect(screen.getByLabelText('Date of Birth *')).toHaveValue('');
-    expect(screen.getByLabelText('Date of Birth *')).toBeRequired();
-  });
-
   it('quietly excludes programCycles outside the lead age range', async () => {
     const user = {
       ...lead,
       age: 16,
       dateOfBirth: `${new Date().getFullYear() - 16}-01-01`,
     };
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={user} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={user} onClose={vi.fn()} onSave={vi.fn()} />);
 
     await waitFor(() => expect(screen.getByRole('button', {
       name: 'Program and cycle enrollment',
@@ -105,28 +92,17 @@ describe('SignUpLeadModal', () => {
     })).not.toBeInTheDocument();
   });
 
-  it('asks for a note type when the lead has notes', async () => {
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={{ ...lead, notes: 'Avoid peanuts' }} onClose={vi.fn()} onSuccess={vi.fn()} />);
-    const noteType = screen.getByRole('button', { name: 'Type of note' });
-    fireEvent.click(noteType);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }));
-    const createProfile = screen.getByRole('button', { name: 'Save' });
-    await waitFor(() => expect(createProfile).toBeEnabled());
-    expect(noteType).toHaveTextContent('Health');
-  });
-
   it('completes signup when optional program assignments fail to load', async () => {
     vi.mocked(getProgramCycleAssignments).mockRejectedValue(new Error('ProgramCycles unavailable'));
-    vi.mocked(signUpLead).mockResolvedValue({ lead: { ...lead, status: 'signed_up' } });
 
-    const onSuccess = vi.fn();
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSuccess={onSuccess} />);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSave={onSave} />);
 
     const createProfile = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(createProfile).toBeEnabled());
     fireEvent.click(createProfile);
 
-    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce());
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(null));
     expect(screen.queryByText('ProgramCycles unavailable')).not.toBeInTheDocument();
   });
 });

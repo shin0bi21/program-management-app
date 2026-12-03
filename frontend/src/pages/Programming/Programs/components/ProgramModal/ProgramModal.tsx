@@ -1,49 +1,32 @@
-import type { ProgramMutationResult } from '../../api/programs.api';
+import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { Program, ProgramWeekday } from '../../types';
-import useProgramModal from './hooks/useProgramModal';
+import { PROGRAM_WEEKDAYS, type Program, type ProgramWeekday } from '../../types';
+import useProgramModal, { type UseProgramModalOptions } from './hooks/useProgramModal';
 
-interface ProgramModalProps {
-  isOpen: boolean;
-  program: Program | null;
+interface ProgramModalProps extends UseProgramModalOptions {
   onClose: () => void;
-  onSaved: (result: ProgramMutationResult, operation: 'create' | 'update') => void;
-}
-
-/**
- * Mounts a fresh program editor for each open target.
- * @param props - Visibility, supplied saved program and completion actions.
- * @example <ProgramModal isOpen program={program} onClose={close} onSaved={save} />
- */
-export default function ProgramModal({ isOpen, ...props }: ProgramModalProps) {
-  return isOpen ? <ProgramForm key={props.program?.id ?? 'new'} {...props} /> : null;
 }
 
 /**
  * Edits one program for the lifetime of its open dialog.
- * @param props - Saved values or an empty add target, with close/save callbacks.
- * @example <ProgramForm program={null} onClose={close} onSaved={save} />
+ * Callers mount this modal only while open (e.g. `{target && <ProgramModal key={targetKey} ... />}`).
+ * @param props - Active add/edit target and save/close callbacks.
+ * @example <ProgramModal target={{ mode: 'add' }} onClose={close} onSave={save} />
  */
-function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isOpen'>) {
-  const workflow = useProgramModal({ program, onSaved });
+export default function ProgramModal({ target, onClose, onSave }: ProgramModalProps): ReactElement {
+  const workflow = useProgramModal({ target, onSave });
+  const isEdit = target.mode === 'edit';
 
   return (
     <Modal
       isOpen
       onClose={onClose}
-      title={program ? 'Edit Program' : 'Add Program'}
+      title={isEdit ? 'Edit Program' : 'Add Program'}
+      formId="program-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
-      footer={(
-        <ModalFormFooter
-          formId="program-form"
-          submitStatus={workflow.submitStatus}
-          onClose={onClose}
-        />
-      )}
     >
       <form
         id="program-form"
@@ -96,7 +79,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
             value={workflow.draft.defaultDayOfWeek}
             disabled={workflow.isFormLocked}
             onChange={value => workflow.setValue('defaultDayOfWeek', value as ProgramWeekday)}
-            options={['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => ({
+            options={PROGRAM_WEEKDAYS.map(day => ({
               id: day,
               label: day[0].toUpperCase() + day.slice(1),
             }))}
@@ -136,10 +119,7 @@ function ProgramForm({ program, onClose, onSaved }: Omit<ProgramModalProps, 'isO
             id="program-enrollment-required"
             value={workflow.draft.enrollmentRequired ? 'yes' : 'no'}
             disabled={workflow.isFormLocked}
-            onChange={value => workflow.setValue(
-              'enrollmentRequired',
-              value === 'yes',
-            )}
+            onChange={value => workflow.setValue('enrollmentRequired', value === 'yes')}
             options={[
               { id: 'yes', label: 'Yes' },
               { id: 'no', label: 'No' },

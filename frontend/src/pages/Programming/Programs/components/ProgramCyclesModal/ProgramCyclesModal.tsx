@@ -1,10 +1,10 @@
-import type { ProgramCycleAssignment, Program } from '../../types';
+import type { ReactElement } from 'react';
+import type { Program, ProgramCycleAssignment } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { ProgramCycle } from '../../../../../common/features/programming/cycles/types';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import useProgramCyclesModal from './hooks/useProgramCyclesModal';
 
 interface ProgramCyclesModalProps {
@@ -13,19 +13,21 @@ interface ProgramCyclesModalProps {
   assignmentsReady: boolean;
   assignmentsError: string;
   onRetryAssignments: () => void;
-  cycles: ProgramCycle[];
+  cycles: CycleReference[];
   cyclesLoading: boolean;
   cyclesError: string;
   onRetryCycles: () => void;
+  onSave: (cycleIds: CycleReference['id'][]) => Promise<void>;
   onClose: () => void;
 }
 
 /**
- * Edits a program's assigned cycles from the collection already loaded by the page.
- * @param props - Saved program, assignment rows and choices, load recovery, and close action.
+ * Edits a program's assigned cycles once assignments are ready.
+ * Callers mount this modal only while open (e.g. `{program && <ProgramCyclesModal key={program.id} ... />}`).
+ * @param props - Saved program, assignment rows and choices, load recovery, and save/close actions.
  * @example <ProgramCyclesModal {...loadedProgramProps} />
  */
-export default function ProgramCyclesModal(props: ProgramCyclesModalProps) {
+export default function ProgramCyclesModal(props: ProgramCyclesModalProps): ReactElement {
   if (!props.assignmentsReady) {
     return <Modal isOpen title={`Assigned Cycles — ${props.program.title}`} onClose={props.onClose}>
       {props.assignmentsError
@@ -34,31 +36,35 @@ export default function ProgramCyclesModal(props: ProgramCyclesModalProps) {
     </Modal>;
   }
 
-  return <ProgramCyclesForm key={props.program.id} {...props} />;
+  return <ProgramCyclesForm {...props} />;
 }
 
-/**
- * Owns one program's assigned-cycle draft while its editor is mounted.
- * @param props - Supplied assignments, current cycle choices, and close action.
- * @example <ProgramCyclesForm {...loadedProgramProps} />
- */
+/** Owns one program's assigned-cycle draft once assignments have loaded. @example <ProgramCyclesForm {...props} /> */
 function ProgramCyclesForm({
-  program, assignments, cycles, cyclesLoading, cyclesError, onRetryCycles, onClose,
-}: ProgramCyclesModalProps) {
-  const workflow = useProgramCyclesModal(program.id, assignments, !cyclesLoading && !cyclesError);
+  program,
+  assignments,
+  cycles,
+  cyclesLoading,
+  cyclesError,
+  onRetryCycles,
+  onSave,
+  onClose,
+}: ProgramCyclesModalProps): ReactElement {
+  const workflow = useProgramCyclesModal({
+    programId: program.id,
+    assignments,
+    cyclesReady: !cyclesLoading && !cyclesError,
+    onSave,
+  });
 
   return <Modal
     isOpen
     title={`Assigned Cycles — ${program.title}`}
     onClose={onClose}
+    formId="program-cycles-form"
+    submitDisabled={!workflow.ready}
     status={workflow.submitStatus}
     statusMessages={workflow.statusMessages}
-    footer={<ModalFormFooter
-      formId="program-cycles-form"
-      submitStatus={workflow.submitStatus}
-      submitDisabled={!workflow.ready}
-      onClose={onClose}
-    />}
   >
     <form id="program-cycles-form" onSubmit={workflow.submit} aria-busy={cyclesLoading || workflow.isFormLocked}>
       {cyclesError && <div role="alert">{cyclesError} <Button onClick={onRetryCycles}>Retry cycles</Button></div>}

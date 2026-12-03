@@ -1,76 +1,50 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLeadNote } from '../../../api/leads.api';
-import type { LeadNote } from '../../../types';
 import useLeadNoteModal from './useLeadNoteModal';
 
-vi.mock('../../../api/leads.api', () => ({ createLeadNote: vi.fn() }));
-
-const lead = { id: 'lead-1' };
-const note: LeadNote = {
-  id: 'note-1',
-  leadId: lead.id,
-  category: 'follow_up',
-  details: 'Called and left a message.',
-  createdAt: '2026-08-07T13:00:00.000Z',
-  updatedAt: '2026-08-07T13:00:00.000Z',
-  createdByName: 'Quinton Macnevin',
-};
+const details = 'Called and left a message.';
 
 describe('useLeadNoteModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(createLeadNote).mockResolvedValue(note);
   });
 
-  it('creates a normalized note', async () => {
-    const onSaved = vi.fn();
-    const { result } = renderHook(() => useLeadNoteModal({
-      lead,
-      onSaved,
-    }));
+  it('submits a normalized note through its owner', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useLeadNoteModal({ onSave }));
 
-    act(() => result.current.setValue('details', '  Called and left a message.  '));
+    act(() => result.current.setValue('details', `  ${details}  `));
     await act(() => result.current.submit());
 
-    expect(createLeadNote).toHaveBeenCalledWith(lead.id, note.details);
-    expect(onSaved).toHaveBeenCalledWith(note);
+    expect(onSave).toHaveBeenCalledWith(details);
   });
 
   it('rejects a whitespace-only direct submission', async () => {
-    const { result } = renderHook(() => useLeadNoteModal({
-      lead,
-      onSaved: vi.fn(),
-    }));
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useLeadNoteModal({ onSave }));
 
     act(() => result.current.setValue('details', '   '));
     await act(() => result.current.submit());
 
-    expect(createLeadNote).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Enter a follow-up note.');
   });
 
   it('shows a save failure and permits a retry', async () => {
-    vi.mocked(createLeadNote)
+    const onSave = vi.fn()
       .mockRejectedValueOnce(new Error('Could not save note'))
-      .mockResolvedValueOnce(note);
-    const onSaved = vi.fn();
-    const { result } = renderHook(() => useLeadNoteModal({
-      lead,
-      onSaved,
-    }));
-    act(() => result.current.setValue('details', note.details));
+      .mockResolvedValueOnce(undefined);
+    const { result } = renderHook(() => useLeadNoteModal({ onSave }));
+    act(() => result.current.setValue('details', details));
 
     await act(() => result.current.submit());
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Could not save note');
-    expect(onSaved).not.toHaveBeenCalled();
 
     await act(() => result.current.submit());
-    expect(createLeadNote).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledWith(note);
+    expect(onSave).toHaveBeenCalledTimes(2);
     expect(result.current.submitStatus).toBe('success');
   });
 });

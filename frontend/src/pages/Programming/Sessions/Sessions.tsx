@@ -8,9 +8,9 @@ import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import { SESSION_TABLE_KEYS } from './types';
 import SessionModal from './components/SessionModal/SessionModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
-import SessionAttendanceDashboardCard from './components/SessionDashboard/SessionAttendanceDashboardCard/SessionAttendanceDashboardCard';
-import SessionNotesDashboardCard from './components/SessionDashboard/SessionNotesDashboardCard/SessionNotesDashboardCard';
-import SessionAttachmentsDashboardCard from './components/SessionDashboard/SessionAttachmentsDashboardCard/SessionAttachmentsDashboardCard';
+import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
+import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
+import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
 import SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import SessionTable from './components/SessionTable/SessionTable';
 import useSessionTable from './components/SessionTable/hooks/useSessionTable';
@@ -61,7 +61,7 @@ export default function Sessions(): ReactElement {
   // Page messages.
   const pageMessages: PageMessageValue[] = [
     preferences.error,
-    actions.moveError,
+    actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,
     cycleData.error ? {
       message: 'Unable to load cycles.',
@@ -70,20 +70,20 @@ export default function Sessions(): ReactElement {
   ];
 
   // Dashboard.
-  const dashboard = (
+  const dashboardContainer = (
     <>
-      {canReadAttendance && <SessionAttendanceDashboardCard
+      {canReadAttendance && <SessionAttendanceDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
         canWrite={canWriteAttendance}
         onManage={actions.attendanceModal.open}
       />}
-      <SessionNotesDashboardCard
+      <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
         canWrite={canWriteSessions}
       />
-      <SessionAttachmentsDashboardCard
+      <SessionAttachmentsDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
         canWrite={canWriteSessions}
@@ -128,10 +128,11 @@ export default function Sessions(): ReactElement {
   })();
 
   // Actions and dialogs.
-  const attendanceModal = (
+  const attendanceModal = actions.attendanceModal.target && (
     <SessionAttendanceModal
-      session={actions.attendanceModal.target?.session ?? null}
-      roster={actions.attendanceModal.target?.roster ?? []}
+      key={actions.attendanceModal.target.session.id}
+      session={actions.attendanceModal.target.session}
+      roster={actions.attendanceModal.target.roster}
       onSave={actions.attendanceModal.save}
       onClose={actions.attendanceModal.close}
     />
@@ -172,7 +173,7 @@ export default function Sessions(): ReactElement {
         label: 'Search sessions',
         placeholder: 'Search titles, descriptions, or program cycles',
       }}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       columns={columns}
       tablePreferences={tablePreferences}
       table={body.table}

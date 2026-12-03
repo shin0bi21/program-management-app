@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { RequestOptions } from '../../../../../../http/client';
-import type { Session } from '../../../../../../common/features/programming/sessions/types';
+import type { Session } from '../../../../../../common/types/session';
 
 interface SessionDashboardItem {
   id: string;
@@ -42,7 +42,7 @@ interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInp
 }
 
 /**
- * Owns a selected session's dashboard-card item query and ID-based editor, viewer, and delete targets.
+ * Owns a selected session's dashboard item query and ID-based editor, viewer, and delete targets.
  * Saved items resolve from the current session and complete query result; drafts stay with modals.
  * @param options - Current saved session, resource endpoints, and delete confirmation copy.
  * @example useSessionDashboardItems({ queryKey: ['sessions'], resourceKey: 'notes', ... })
@@ -76,8 +76,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   const detailItem = query.data?.find(item => item.id === detailId) ?? null;
   const isEditorAvailable = editId === null || editItem !== null;
   const editorTarget = session?.id === editorSessionId && isEditorAvailable ? session : null;
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: query.refetch }), [query.refetch]);
-  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, retryAction);
+  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, { label: 'Retry', onClick: query.refetch });
 
   useEffect(() => {
     setEditorSessionId(null);

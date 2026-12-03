@@ -7,18 +7,20 @@ import {
 } from '../../../../../common/features/OutreachForm/outreachFormSchema';
 import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
-import { createLead, updateLead } from '../../../api/leads.api';
+import type { SaveLeadInput } from '../../../api/leads.api';
 import type { Lead } from '../../../types';
 
-/**
- * Initializes one mounted lead editor from supplied values and saves normalized fields.
- * @param options - Saved target, if editing, and authoritative save callback.
- * @example useLeadModal({ lead, onSuccess }) // starts from the supplied lead
- */
-export function useLeadModal({ onSuccess, lead }: {
-  onSuccess: (lead: Lead) => void;
+interface UseLeadModalOptions {
+  onSave: (input: SaveLeadInput) => Promise<void>;
   lead?: Lead;
-}) {
+}
+
+/**
+ * Initializes one mounted lead editor from supplied values and delegates normalized saves to its owner.
+ * @param options - Saved target, if editing, and owner save callback.
+ * @example useLeadModal({ lead, onSave }) // starts from the supplied lead
+ */
+export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
   const { register, handleSubmit, control, setError, formState } = useForm<OutreachFormValues>({
     resolver: zodResolver(outreachFormSchema),
     defaultValues: {
@@ -36,10 +38,9 @@ export function useLeadModal({ onSuccess, lead }: {
   const error = errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  const onValid = async (data: OutreachFormValues) => {
-    let savedLead: Lead;
+  const onValid = async (data: OutreachFormValues): Promise<void> => {
     try {
-      const payload = {
+      const payload: SaveLeadInput = {
         youthFirstName: data.youthFirstName.trim(),
         youthLastName: data.youthLastName.trim(),
         dateOfBirth: data.dateOfBirth,
@@ -49,13 +50,10 @@ export function useLeadModal({ onSuccess, lead }: {
         discoverySource: data.discoverySource,
         notes: data.notes.trim() || undefined,
       };
-      savedLead = lead ? await updateLead(lead.id, payload) : await createLead(payload);
+      await onSave(payload);
     } catch (err) {
       setError('root.submission', { message: getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead') });
-      return;
     }
-
-    onSuccess(savedLead);
   };
 
   return { register, control, errors, handleSubmit, onValid, submitStatus, error };

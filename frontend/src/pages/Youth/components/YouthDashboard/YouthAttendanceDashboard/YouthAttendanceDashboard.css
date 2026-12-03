@@ -1,0 +1,42 @@
+.attendance-dashboard__cohort {
+  display: grid;
+}
+
+.attendance-dashboard__cohort-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.attendance-dashboard__cohort-header > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attendance-dashboard__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+.attendance-dashboard__view.btn,
+.attendance-dashboard__manage.btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 0.7rem;
+}
+
+.attendance-dashboard__cohort-header > span,
+.attendance-dashboard__cohort p {
+  font-size: 0.875rem;
+}
+
+.attendance-dashboard__breakdown {
+  color: var(--color-ink);
+}

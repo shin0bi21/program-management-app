@@ -58,22 +58,17 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
     // TODO: Replace this outline with the complete domain API row type.
     interface ${title}Row { id: string }
 
-    interface ${title}TableData {
-      rows: ${title}Row[];
-      loading: boolean;
-    }
-
     /**
      * Supplies complete ${title} rows for the table's applied filters and sorting.
      * @returns An empty row list with loading disabled; no request is made yet.
      * @example ${hookName}() returns { rows: [], loading: false }.
      */
-    export default function ${hookName}(): ${title}TableData {
-      // TODO: Use useInfiniteListQuery<${title}Row> under the page-owned table-only queryKey prefix.
+    export default function ${hookName}() {
+      // TODO: Return useInfiniteListQuery<${title}Row> directly under the page-owned table-only queryKey prefix.
       // Receive applied filters, sorting, and enabled gate as arguments; place table-only endpoints in api/ (tested under // @vitest-environment node).
       // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
-      // Export a pure get${title}SortValue helper and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
-      // Keep column definitions in hooks/use${name}.tsx (with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
+      // Keep a pure get${title}SortValue helper and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
+      // Keep column definitions in hooks/use${name}.tsx (returning TableColumnDef<${title}Row>[] directly, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
       const rows: ${title}Row[] = [];
       return { rows, loading: false };
     }

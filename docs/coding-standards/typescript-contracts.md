@@ -9,13 +9,21 @@ Document constraints and behavior that types cannot express using
 - Explicitly type function inputs. Allow contextual inference for callbacks when
   a typed caller establishes their parameter types, such as array methods,
   query callbacks, and component event handlers.
-- Explicitly annotate return types at API adapters, exported hooks, shared
-  utilities, and exported components. Use the actual async contract, such as
-  `Promise<Task>`, and include `null` when a component can render nothing.
-  Private helper returns may use inference.
-- Use named interfaces or type aliases for object contracts at API, component,
-  and hook boundaries. Reuse the canonical domain or library contract instead
-  of repeating its structure. Keep types beside their owner; follow
+- Explicitly annotate return types at API adapters, shared/multi-consumer hooks
+  (including page contracts narrowed across views, `use*Preferences`, and
+  `use*Table`), shared utilities, and exported components. Use the actual async
+  contract, such as `Promise<Task>`, and include `null` when a component can
+  render nothing. Private helpers and single-caller hooks (including component
+  hooks and single-caller page action hooks) may use inference for their return
+  values while still typing their inputs.
+- Use named interfaces or type aliases for distinct object contracts at API,
+  component, and hook boundaries. Reuse the canonical domain or library contract
+  instead of repeating its structure. Derive subsets and endpoint shapes directly
+  at method boundaries (`Partial<Domain>`, `Pick<Domain, ...>`, or an inline
+  intersection like `AssignmentChanges & { program: Program }`) instead of
+  introducing single-use wrapper aliases; reserve named `*Input` / `*Result`
+  contracts for distinct shapes that need their own identity. Keep types beside
+  their owner; follow
   [frontend type ownership](../frontend/01-ownership.md#place-types-and-utilities).
 - Reuse an existing field's type directly, for example `Hours['type']`.
 - Derive a union from its runtime list, for example
