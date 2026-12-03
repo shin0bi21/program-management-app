@@ -18,6 +18,13 @@ const photos: HeroPhoto[] = [
 ]
 
 describe('HeroSection', () => {
+  it('links to programming and signup from the hero', () => {
+    render(<HeroSection photos={photos} />)
+
+    expect(screen.getByRole('link', { name: /explore programs/i })).toHaveAttribute('href', '/programming')
+    expect(screen.getByRole('link', { name: /sign up/i })).toHaveAttribute('href', '/sign-up')
+  })
+
   it('shows loading while photos load', () => {
     render(<HeroSection photos={[]} loading />)
 
