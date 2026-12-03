@@ -2,16 +2,16 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getAccounts } from '../../../api/accounts.api';
+import { getUserTableData } from '../api/userTable.api';
 import useUserTableData from './useUserTableData';
 
 vi.mock('../../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../api/accounts.api', () => ({ getAccounts: vi.fn() }));
+vi.mock('../api/userTable.api', () => ({ getUserTableData: vi.fn() }));
 
 describe('useUserTableData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getAccounts).mockResolvedValue({ rows: [], nextCursor: null });
+    vi.mocked(getUserTableData).mockResolvedValue({ rows: [], nextCursor: null });
   });
 
   it('configures the account table key and forwards filters, sorting, and cancellation', async () => {
@@ -25,8 +25,8 @@ describe('useUserTableData', () => {
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
-    expect(getAccounts).toHaveBeenLastCalledWith(
-      filters, { ...sorting, cursor: 'cursor-2' }, { signal },
+    expect(getUserTableData).toHaveBeenLastCalledWith(
+      filters, { signal }, { ...sorting, cursor: 'cursor-2' },
     );
   });
 });

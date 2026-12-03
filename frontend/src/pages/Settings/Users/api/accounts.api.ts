@@ -1,54 +1,17 @@
 import { apiClient } from '../../../../http/client';
-import type { RequestOptions } from '../../../../http/client';
-import type { User, UserFilters, UserSortKey } from '../types';
-import type { CursorPage, CursorRequest } from '../../../../query/types';
+import type { User } from '../types';
 
-interface InviteUserInput {
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: 'staff' | 'project_manager' | 'admin';
-  programIds: string[];
+/** Invites a new staff account or updates an existing one and returns the saved record. @example setAccount(data, 'account-1') */
+export function setAccount(data: Partial<User>, id?: User['id']): Promise<User> {
+  return apiClient.post<User>('/accounts', id ? { id, ...data } : data);
 }
 
-interface UpdateUserInput extends InviteUserInput {
-  id: string;
-}
-
-/**
- * Loads one filtered account page in the requested table order.
- * @param filters - Applied account search, role, and status selections.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @param opts - Request cancellation options.
- * @example getAccounts({}, { key: 'name', direction: 'asc' }) // { rows, nextCursor }
- */
-export function getAccounts(filters: UserFilters, pagination: CursorRequest<UserSortKey>, opts?: RequestOptions) {
-  const params = new URLSearchParams();
-  if (filters.search?.trim()) params.set('search', filters.search.trim());
-  if (filters.roles?.length) params.set('roles', filters.roles.join(','));
-  if (filters.statuses?.length) params.set('statuses', filters.statuses.join(','));
-
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
-
-  const path = `/accounts?${params.toString()}`;
-  return apiClient.get<CursorPage<User>>(path, opts);
-}
-
-export function inviteAccount(data: InviteUserInput) {
-  return apiClient.post<User>('/accounts', data);
-}
-
-export function updateAccount(data: UpdateUserInput) {
-  return apiClient.post<User>('/accounts', data);
-}
-
-export function toggleAccountStatus(id: string) {
+/** Toggles an account's active/inactive login access and returns the updated record. @example toggleAccountStatus('account-1') */
+export function toggleAccountStatus(id: User['id']): Promise<User> {
   return apiClient.patch<User>(`/accounts/${id}`);
 }
 
-export function revokeAccountInvite(id: string) {
+/** Revokes a pending account invitation. @example revokeAccountInvite('account-1') */
+export function revokeAccountInvite(id: User['id']): Promise<void> {
   return apiClient.delete(`/accounts/${id}`);
 }
