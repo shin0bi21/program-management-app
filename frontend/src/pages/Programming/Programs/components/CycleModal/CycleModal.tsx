@@ -1,61 +1,58 @@
-import type { ProgramCycleAssignment } from '../../types';
+import type { ReactElement } from 'react';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import Button from '../../../../../common/components/Button/Button';
 import type { ProgramReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import useCycleModal from './hooks/useCycleModal';
-import type { SetCycleResult } from '../../api/cycles.api';
+import useCycleModal, { type UseCycleModalOptions } from './hooks/useCycleModal';
 
-interface CycleModalProps {
-  isOpen: boolean;
-  cycle: CycleReference | null;
+interface CycleModalProps extends UseCycleModalOptions {
   programs: ProgramReference[];
-  assignments: ProgramCycleAssignment[];
   assignmentsReady: boolean;
   assignmentsError: string;
   onRetryAssignments: () => void;
-  programsReady: boolean;
   programsError: string;
   onRetryPrograms: () => void;
   onClose: () => void;
-  onSaved: (result: SetCycleResult, operation: 'create' | 'update') => void | Promise<void>;
 }
 
 /**
- * Displays a cycle editor with page-supplied program labels and its independent assignment draft.
- * @param props - Open/edit target, program choices and readiness, close action, and saved-result callback.
- * @example <CycleModal isOpen cycle={cycle} programs={programs} {...actions} />
+ * Displays a cycle editor once assignment data is ready so its draft initializes from loaded rows.
+ * Callers mount this modal only while open (e.g. `{target && <CycleModal key={targetKey} ... />}`).
+ * @param props - Active add/edit target, program choices, readiness/retry handlers, and save/close actions.
+ * @example <CycleModal target={{ mode: 'add' }} programs={programs} {...actions} />
  */
-export default function CycleModal({ isOpen, ...props }: CycleModalProps) {
-  if (!isOpen) return null;
-
+export default function CycleModal(props: CycleModalProps): ReactElement {
   if (!props.assignmentsReady) {
-    return <Modal isOpen title={props.cycle ? 'Edit Cycle' : 'Add Cycle'} onClose={props.onClose}>
+    return <Modal isOpen title={props.target.mode === 'edit' ? 'Edit Cycle' : 'Add Cycle'} onClose={props.onClose}>
       {props.assignmentsError
         ? <div role="alert">{props.assignmentsError} <Button onClick={props.onRetryAssignments}>Retry assignments</Button></div>
         : <p role="status">Loading assigned programs...</p>}
     </Modal>;
   }
 
-  return <CycleForm key={props.cycle?.id ?? 'new'} {...props} />;
+  return <CycleForm {...props} />;
 }
 
-/**
- * Owns one cycle's fields and assignment choices until its editor closes.
- * @param props - Saved cycle and assignments, program choices, and save/close actions.
- * @example <CycleForm {...loadedCycleProps} />
- */
-function CycleForm({ cycle, programs, assignments, programsReady, programsError, onRetryPrograms, onClose, onSaved }: Omit<CycleModalProps, 'isOpen'>) {
-  const workflow = useCycleModal({ cycle, assignments, programsReady, onSaved });
+/** Owns one cycle's fields and assignment choices once assignments have loaded. @example <CycleForm {...props} /> */
+function CycleForm({
+  target,
+  programs,
+  assignments,
+  programsReady,
+  programsError,
+  onRetryPrograms,
+  onClose,
+  onSave,
+}: CycleModalProps): ReactElement {
+  const workflow = useCycleModal({ target, assignments, programsReady, onSave });
 
   return (
     <Modal
       isOpen
       onClose={onClose}
-      title={cycle ? 'Edit Cycle' : 'Add Cycle'}
+      title={target.mode === 'edit' ? 'Edit Cycle' : 'Add Cycle'}
       formId="cycle-form"
       submitDisabled={!workflow.assignmentsReady}
       status={workflow.submitStatus}

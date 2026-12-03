@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { getErrorMessage } from '../../../../../http/errors';
@@ -12,16 +12,22 @@ import ManageRosterModal from '../ManageRosterModal/ManageRosterModal';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import './ProgramOverviewDashboardCard.css';
 
+interface ProgramOverviewDashboardCardProps {
+  program: Program | null;
+  canManageRoster: boolean;
+  canViewYouthReport: boolean;
+}
+
 /**
  * Loads the selected program's summaries and resolves roster/report targets from that query.
  * @param props - Selected program context and permissions.
  * @example <ProgramOverviewDashboardCard program={selectedProgram} {...permissions} />
  */
-export default function ProgramOverviewDashboardCard({ program, canManageRoster, canViewYouthReport }: {
-  program: Program | null;
-  canManageRoster: boolean;
-  canViewYouthReport: boolean;
-}) {
+export default function ProgramOverviewDashboardCard({
+  program,
+  canManageRoster,
+  canViewYouthReport,
+}: ProgramOverviewDashboardCardProps): ReactElement {
   const programId = program?.id;
   const query = useProgramCycleAssignments(programId, Boolean(programId));
   const [rosterTarget, setRosterTarget] = useState<ProgramCycleKey | null>(null);
@@ -116,8 +122,9 @@ export default function ProgramOverviewDashboardCard({ program, canManageRoster,
       </section>
     </DashboardCard>
 
-    {canManageRoster && (
+    {canManageRoster && roster && (
       <ManageRosterModal
+        key={`${roster.programId}:${roster.cycleId}`}
         assignment={roster}
         onClose={() => setRosterTarget(null)}
         onSuccess={query.refresh}

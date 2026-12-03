@@ -1,14 +1,13 @@
-import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
-import type { Program } from '../../types';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramFilters } from '../../api/programs.api';
+import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import type { Program, ProgramCycleAssignmentsState, ProgramFilters } from '../../types';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable from './hooks/useProgramTable';
 
 interface ProgramTableProps {
-  assignments: ReturnType<typeof useProgramCycleAssignments>;
+  assignments: ProgramCycleAssignmentsState;
   queryKey: readonly unknown[];
   filters: ProgramFilters;
   canWrite: boolean;
@@ -16,24 +15,37 @@ interface ProgramTableProps {
   onManageCycles: (program: Program) => void;
   selectedProgramId: string | undefined;
   onProgramSelect: (program: Program) => void;
-  onMessageChange: PageMessageChangeHandler;
-  onAssignmentsMessageChange: PageMessageChangeHandler;
 }
 
 /**
  * Displays component-owned program rows with page-supplied assignment statuses.
- * @param props - Applied scope, selection, edit actions, and message reporter.
+ * @param props - Applied scope, selection, edit actions, and assignment status state.
  * @example <ProgramTable {...tableProps} />
  */
-export default function ProgramTable(props: ProgramTableProps) {
-  const query = useProgramTableData(props.queryKey, props.filters);
-  const { columns } = useProgramTable(props.onEdit, props.onManageCycles, props.canWrite, props.assignments);
-  usePageMessageReporter(props.onMessageChange, query.error || query.nextPageError, {
-    label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry,
-  }, tableRefreshMessage(query.refreshNotice));
-  usePageMessageReporter(props.onAssignmentsMessageChange, props.assignments.error, {
-    label: 'Retry', onClick: props.assignments.refresh,
-  });
+export default function ProgramTable({
+  assignments,
+  queryKey,
+  filters,
+  canWrite,
+  onEdit,
+  onManageCycles,
+  selectedProgramId,
+  onProgramSelect,
+}: ProgramTableProps): ReactElement {
+  const query = useProgramTableData(queryKey, filters);
+  const columns = useProgramTable({ onEdit, onManageCycles, canWrite, status: assignments });
+
+  usePageMessageReporter(
+    undefined,
+    query.error || query.nextPageError,
+    { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
+    tableRefreshMessage(query.refreshNotice),
+  );
+  usePageMessageReporter(
+    undefined,
+    assignments.error,
+    { label: 'Retry', onClick: assignments.refresh },
+  );
 
   return <Table
     ariaLabel="Programs"
@@ -43,8 +55,8 @@ export default function ProgramTable(props: ProgramTableProps) {
     refreshing={query.refreshing}
     unavailable={query.error && !query.rows.length ? { title: 'Programs unavailable', onRetry: query.retry } : undefined}
     keyExtractor={program => program.id}
-    selectedKey={props.selectedProgramId}
-    onRowSelect={props.onProgramSelect}
+    selectedKey={selectedProgramId}
+    onRowSelect={onProgramSelect}
     emptyMessage="No programs yet"
     hasNextPage={query.hasNextPage}
     loadingNextPage={query.loadingNextPage}

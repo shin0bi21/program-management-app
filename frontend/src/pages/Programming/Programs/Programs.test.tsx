@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getCycleReferences, getProgramReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
-import { deleteProgramCycle } from './api/cycles.api';
+import { deleteProgramCycle, setProgramCycle } from './api/cycles.api';
+import { setProgram } from './api/programs.api';
 import type { Program } from './types';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
@@ -34,7 +35,7 @@ vi.mock('./components/ProgramTable/ProgramTable', () => ({
 vi.mock('./components/CycleTable/CycleTable', () => ({
   default: (props: ComponentProps<typeof CycleTable>) => {
     children.cycles = props;
-    return props.enabled && props.isOpen ? <div role="dialog" aria-label="Manage Cycles" /> : null;
+    return !props.suspended ? <div role="dialog" aria-label="Manage Cycles" /> : null;
   },
 }));
 vi.mock('./components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard', () => ({
@@ -46,13 +47,13 @@ vi.mock('./components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard'
 vi.mock('./components/ProgramModal/ProgramModal', () => ({
   default: (props: ComponentProps<typeof ProgramModal>) => {
     children.programModal = props;
-    return props.isOpen ? <div role="dialog" aria-label="Program editor" /> : null;
+    return <div role="dialog" aria-label="Program editor" />;
   },
 }));
 vi.mock('./components/CycleModal/CycleModal', () => ({
   default: (props: ComponentProps<typeof CycleModal>) => {
     children.cycleModal = props;
-    return props.isOpen ? <div role="dialog" aria-label="Cycle editor" /> : null;
+    return <div role="dialog" aria-label="Cycle editor" />;
   },
 }));
 vi.mock('./components/ProgramCyclesModal/ProgramCyclesModal', () => ({
@@ -62,7 +63,8 @@ vi.mock('./components/ProgramCyclesModal/ProgramCyclesModal', () => ({
   },
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
-vi.mock('./api/cycles.api', () => ({ deleteProgramCycle: vi.fn() }));
+vi.mock('./api/cycles.api', () => ({ deleteProgramCycle: vi.fn(), setProgramCycle: vi.fn() }));
+vi.mock('./api/programs.api', () => ({ setProgram: vi.fn(), setProgramCycles: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(),
 }));
@@ -100,7 +102,7 @@ describe('Programs', () => {
     act(() => children.cycles!.onEdit(cycle));
 
     expect(screen.getByRole('dialog', { name: 'Cycle editor' })).toBeInTheDocument();
-    expect(children.cycleModal?.cycle).toBe(cycle);
+    expect(children.cycleModal?.target).toEqual({ mode: 'edit', cycle });
     expect(children.table?.canWrite).toBe(true);
   });
 
@@ -163,13 +165,14 @@ describe('Programs', () => {
   });
 
   it('updates the selected program overview after editing', async () => {
+    const saved = { ...program, title: 'Updated Skills' };
+    vi.mocked(setProgram).mockResolvedValue({ program: saved, ...assignmentChanges });
     renderPage();
     await screen.findByTestId('program-table');
     act(() => children.table!.onProgramSelect!(program));
     act(() => children.table!.onEdit(program));
-    const saved = { ...program, title: 'Updated Skills' };
 
-    act(() => children.programModal!.onSaved({ program: saved, ...assignmentChanges }, 'update'));
+    await act(() => children.programModal!.onSave({ title: 'Updated Skills' }));
     act(() => children.programModal!.onClose());
 
     expect(children.overview?.program).toBe(saved);
@@ -178,35 +181,36 @@ describe('Programs', () => {
   });
 
   it('refreshes the program list after creation and returns to the page', async () => {
+    vi.mocked(setProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, ...assignmentChanges });
     const { queryClient } = renderPage();
     await screen.findByTestId('program-table');
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
-    expect(children.programModal?.program).toBeNull();
+    expect(children.programModal?.target).toEqual({ mode: 'add' });
 
-    act(() => children.programModal!.onSaved({ program: { ...program, id: 'program-2' }, ...assignmentChanges }, 'create'));
+    await act(() => children.programModal!.onSave({ title: 'Soft Skills' }));
     act(() => children.programModal!.onClose());
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] });
     expect(screen.queryByRole('dialog', { name: 'Program editor' })).not.toBeInTheDocument();
   });
 
-  it('keeps cycle management enabled while its editor suspends the dialog', async () => {
+  it('keeps cycle management mounted while its editor suspends the dialog', async () => {
+    const saved = { ...cycle, title: 'Updated cycle' };
+    vi.mocked(setProgramCycle).mockResolvedValue({ cycle: saved, ...assignmentChanges });
     renderPage();
     await screen.findByTestId('program-table');
-    expect(children.cycles?.enabled).toBe(false);
+    expect(children.cycles).toBeNull();
     openCycleManagement();
     act(() => children.cycles!.onEdit(cycle));
-    expect(children.cycles?.enabled).toBe(true);
-    expect(children.cycles?.isOpen).toBe(false);
-    const saved = { ...cycle, title: 'Updated cycle' };
+    expect(children.cycles?.suspended).toBe(true);
 
-    await act(async () => children.cycleModal!.onSaved({ cycle: saved, ...assignmentChanges }, 'update'));
+    await act(() => children.cycleModal!.onSave({ title: 'Updated cycle', programIds: [] }));
     act(() => children.cycleModal!.onClose());
 
-    expect(children.cycles?.enabled).toBe(true);
+    expect(children.cycles?.suspended).toBe(false);
     expect(screen.getByRole('dialog', { name: 'Manage Cycles' })).toBeInTheDocument();
-    expect(children.cycleModal?.cycle).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Cycle editor' })).not.toBeInTheDocument();
   });
 
   it('deletes an unused cycle after confirmation', async () => {
@@ -235,21 +239,16 @@ describe('Programs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(screen.getByRole('dialog', { name: 'Manage Cycles' })).toBeInTheDocument();
-    expect(children.cycles?.enabled).toBe(true);
+    expect(children.cycles?.suspended).toBe(false);
   });
 });
 
-/** Opens Programs with its real page data, actions, and an isolated query cache.
- * @example renderPage() // renders the program management route
- */
+/** Opens Programs with its real page data, actions, and an isolated query cache. @example renderPage() */
 function renderPage() {
   return renderWithQueryClient(<Programs />);
 }
 
-/** Opens the page-owned cycle management interaction through its header action.
- * Requires the program table to be ready.
- * @example openCycleManagement() // enables and displays the cycle table
- */
+/** Opens the page-owned cycle management interaction through its header action. @example openCycleManagement() */
 function openCycleManagement() {
   fireEvent.click(screen.getByRole('button', { name: 'Manage Cycles' }));
 }

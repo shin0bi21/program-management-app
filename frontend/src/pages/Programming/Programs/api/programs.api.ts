@@ -1,45 +1,22 @@
+import { apiClient } from '../../../../http/client';
+import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { Program } from '../types';
 import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';
-import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../query/types';
-import type { Program, ProgramWeekday } from '../types';
 
-export interface CreateProgramInput {
-  title: string;
-  description?: string | null;
-  enrollmentRequired?: boolean;
-  minAge?: number | null;
-  maxAge?: number | null;
-  defaultDayOfWeek?: ProgramWeekday;
-  defaultStartTime?: string;
-  defaultEndTime?: string;
-  timezone?: 'America/Toronto';
+/** Creates or updates a program and returns the saved record with assignment changes. @example setProgram(data, 'program-1') */
+export function setProgram(
+  data: Partial<Program>,
+  programId?: Program['id'],
+): Promise<ProgramCycleAssignmentChanges & { program: Program }> {
+  return programId
+    ? apiClient.put<ProgramCycleAssignmentChanges & { program: Program }>(`/programs/${programId}`, data)
+    : apiClient.post<ProgramCycleAssignmentChanges & { program: Program }>('/programs', data);
 }
 
-export interface ProgramMutationResult extends ProgramCycleAssignmentChanges { program: Program }
-
-export function createProgram(data: CreateProgramInput) {
-  return apiClient.post<ProgramMutationResult>('/programs', data);
-}
-
-export function updateProgram(programId: string, data: CreateProgramInput) {
-  return apiClient.put<ProgramMutationResult>(`/programs/${programId}`, data);
-}
-
-export function setProgramCycles(programId: string, cycleIds: string[]) {
+/** Replaces the complete set of cycles assigned to one program atomically. @example setProgramCycles('program-1', ['cycle-1']) */
+export function setProgramCycles(
+  programId: Program['id'],
+  cycleIds: CycleReference['id'][],
+): Promise<ProgramCycleAssignmentChanges> {
   return apiClient.put<ProgramCycleAssignmentChanges>(`/programs/${programId}/cycles`, { cycleIds });
-}
-
-export interface ProgramFilters {
-  assignedOnly?: boolean;
-}
-
-export function getProgramList(filters: ProgramFilters, pagination: CursorRequest<'title'>, opts?: RequestOptions) {
-  const params = new URLSearchParams({
-    sort: pagination.key,
-    direction: pagination.direction,
-  });
-  if (filters.assignedOnly) params.set('scope', 'assigned');
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
-
-  return apiClient.get<CursorPage<Program>>(`/programs/list?${params}`, opts);
 }

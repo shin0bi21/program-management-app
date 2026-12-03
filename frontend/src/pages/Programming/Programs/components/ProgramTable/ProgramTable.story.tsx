@@ -3,7 +3,6 @@ import { useState, type ReactElement } from 'react';
 
 import Button from '../../../../../common/components/Button/Button';
 import PageContainer from '../../../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import type { Program } from '../../types';
 import CycleTable from '../CycleTable/CycleTable';
 import { CYCLE_TABLE_QUERY_KEY } from '../CycleTable/queryKeys';
@@ -25,9 +24,6 @@ const cycle = {
 export function ManagementTables(): ReactElement {
   const [cyclesOpen, setCyclesOpen] = useState(false);
   const [selectedProgram, setSelectedProgram] = useState<Program>();
-  const [programTableMessage, setProgramTableMessage] = useState<PageMessageValue>(null);
-  const [assignmentsMessage, setAssignmentsMessage] = useState<PageMessageValue>(null);
-  const [cycleTableMessage, setCycleTableMessage] = useState<PageMessageValue>(null);
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, { assignedOnly: true }], { pages: [{ rows: [program], nextCursor: null }], pageParams: [null] });
@@ -39,7 +35,6 @@ export function ManagementTables(): ReactElement {
     <PageContainer
       title="Programs"
       ariaLabel="Program management"
-      messages={[programTableMessage, assignmentsMessage, cycleTableMessage]}
       actions={<Button onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>}
       table={<ProgramTable
         assignments={{
@@ -55,18 +50,15 @@ export function ManagementTables(): ReactElement {
         filters={{ assignedOnly: true }}
         selectedProgramId={selectedProgram?.id}
         onProgramSelect={setSelectedProgram}
-        onMessageChange={setProgramTableMessage}
-        onAssignmentsMessageChange={setAssignmentsMessage}
         canWrite onEdit={() => {}} onManageCycles={() => {}}
       />}
     />
-    <CycleTable
-      onEdit={() => {}} onDelete={() => {}}
-      onMessageChange={setCycleTableMessage}
-      isOpen={cyclesOpen}
-      enabled={cyclesOpen}
-      onClose={() => setCyclesOpen(false)}
-      onAdd={() => {}}
-    />
+    {cyclesOpen && (
+      <CycleTable
+        onEdit={() => {}} onDelete={() => {}}
+        onClose={() => setCyclesOpen(false)}
+        onAdd={() => {}}
+      />
+    )}
   </QueryClientProvider>;
 }

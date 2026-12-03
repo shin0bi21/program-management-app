@@ -1,23 +1,34 @@
 import { useForm } from 'react-hook-form';
-import { useQueryClient } from '@tanstack/react-query';
 
-import { setProgramCycles } from '../../../api/programs.api';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { getErrorMessage } from '../../../../../../http/errors';
-import type { ProgramCycleAssignment } from '../../../types';
-import { syncProgramCycleAssignmentChanges } from '../../../hooks/actions/programCycleAssignmentCache';
+import type { Program, ProgramCycleAssignment } from '../../../types';
+
+interface UseProgramCyclesModalOptions {
+  programId: Program['id'];
+  assignments: ProgramCycleAssignment[];
+  cyclesReady: boolean;
+  onSave: (cycleIds: CycleReference['id'][]) => Promise<void>;
+}
 
 /**
- * Edits assigned cycles for the program draft owned by this keyed modal instance.
- * @param programId - Program whose supplied assignments are edited.
- * @param assignments - Loaded program-cycle rows supplied by the opening page.
- * @param cyclesReady - Whether selectable cycle reference data is available.
- * @example useProgramCyclesModal('program-1', assignments, true) // one program's assigned-cycle draft
+ * Edits assigned cycles for one mounted program draft and delegates persistence to the owner.
+ * @param options - Program ID, loaded assignments, cycle readiness, and save callback.
+ * @example useProgramCyclesModal({ programId: 'program-1', assignments, cyclesReady: true, onSave })
  */
-export default function useProgramCyclesModal(programId: string, assignments: ProgramCycleAssignment[], cyclesReady: boolean) {
-  const queryClient = useQueryClient();
+export default function useProgramCyclesModal({
+  programId,
+  assignments,
+  cyclesReady,
+  onSave,
+}: UseProgramCyclesModalOptions) {
   const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm({
-    defaultValues: { selectedCycleIds: assignments.filter(assignment => assignment.programId === programId).map(assignment => assignment.cycleId) },
+    defaultValues: {
+      selectedCycleIds: assignments
+        .filter(assignment => assignment.programId === programId)
+        .map(assignment => assignment.cycleId),
+    },
   });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
@@ -39,8 +50,7 @@ export default function useProgramCyclesModal(programId: string, assignments: Pr
     }
 
     try {
-      const saved = await setProgramCycles(programId, selectedCycleIds);
-      syncProgramCycleAssignmentChanges(queryClient, saved);
+      await onSave(selectedCycleIds);
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save assigned cycles') });
     }
