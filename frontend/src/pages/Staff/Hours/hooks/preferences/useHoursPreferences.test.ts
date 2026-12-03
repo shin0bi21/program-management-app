@@ -36,7 +36,11 @@ const staff = [{
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
 }];
 const programs = [{ id: 'program-1', title: 'Soft Skills' }];
-const categories = [{ id: 'meeting' as const, name: 'Meeting' }];
+const categories = [
+  { id: 'meeting' as const, name: 'Meeting' },
+  { id: 'accounting' as const, name: 'Accounting' },
+  { id: 'marketing' as const, name: 'Marketing' },
+];
 const types = [{ id: 'task' as const, name: 'Task' }];
 const references = {
   staffData: { data: staff, isLoading: false, error: null },
@@ -62,7 +66,7 @@ describe('useHoursPreferences', () => {
     savedPreference.preference = {
       filters: {
         ...defaultFilters,
-        staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
+        staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
         types: ['task'], cycleIds: ['cycle-2'],
       },
     };
@@ -79,7 +83,7 @@ describe('useHoursPreferences', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
     expect(result.current.filters.values).toEqual(expect.objectContaining({
-      staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting'],
+      staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
       types: ['task'], cycleIds: ['cycle-2'],
     }));
   });
