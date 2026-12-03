@@ -32,11 +32,17 @@ describe('ProgramCard', () => {
     expect(screen.getByText('Ages 12–15')).toBeInTheDocument();
   });
 
-  it('labels open attendance as drop-in days with unrestricted ages', () => {
+  it('renders saved session titles for open-attendance programs', () => {
     render(<ProgramCard program={{ ...program, enrollmentRequired: false, minAge: null, maxAge: null,
       sessions: program.sessions.slice(0, 1) }} />);
 
     expect(screen.getByText('All Ages')).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Upcoming drop-in days' })).getByText('Drop-in Day')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Upcoming sessions' })).getByText('Communication')).toBeInTheDocument();
+  });
+
+  it('uses the standard empty state for open-attendance programs', () => {
+    render(<ProgramCard program={{ ...program, enrollmentRequired: false, sessions: [] }} />);
+
+    expect(screen.getByText('No upcoming sessions scheduled.')).toBeInTheDocument();
   });
 });
