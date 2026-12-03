@@ -47,6 +47,8 @@ describe('useTaskTable', () => {
 
     expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
     expect(renderCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('—');
+    expect(renderCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
+    expect(renderCell(rendered.result.current.find(column => column.id === 'dueDate')!, task)).toBe('Aug 12, 2026');
   });
 
   it('adds the action column for writers and wires its task and action contract', () => {

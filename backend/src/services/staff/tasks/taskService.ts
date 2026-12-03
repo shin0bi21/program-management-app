@@ -24,7 +24,7 @@ export async function getTask(id: string, user: AccessTokenPayload, query = sql)
 }
 
 /**
- * Lists accessible open tasks for logging hours.
+ * Lists accessible open tasks ordered by due date for task overviews and logging hours.
  * @param user - User whose staff scope is checked.
  * @param query - Optional staff selection.
  * @example getOpenTasks(user, query)
@@ -36,7 +36,7 @@ export async function getOpenTasks(user: AccessTokenPayload, query: OpenTaskQuer
       ${query.staffId ? sql`task.staff_id = ${query.staffId}` : sql`TRUE`}
       AND task.state = 'open'
     `)}
-    ORDER BY task.start_date, task.due_date, task.title, task.id
+    ORDER BY task.due_date, task.title, task.id
   `;
 }
 

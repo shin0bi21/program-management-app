@@ -199,4 +199,19 @@ describe('Task service', () => {
       await expect(getTask(task.id, admin.auth)).rejects.toBeInstanceOf(NotFoundError);
     });
   });
+
+  it('orders open tasks by due date, then title and ID', async () => {
+    const { firstStaff } = fixture;
+    const laterDates = { startDate: '2026-08-10', dueDate: '2026-08-20' };
+    const laterTitle = await seedTask(fixture, { ...laterDates, title: 'Workshop supplies' });
+    const firstTitleIds = await Promise.all([
+      seedTask(fixture, { ...laterDates, title: 'Arrange transport' }),
+      seedTask(fixture, { ...laterDates, title: 'Arrange transport' }),
+    ]);
+    const dueSooner = await seedTask(fixture, { title: 'Write reminder', startDate: '2026-08-12', dueDate: '2026-08-13' });
+
+    const rows = await getOpenTasks(firstStaff.auth, { staffId: firstStaff.userId });
+
+    expect(rows.map(row => row.id)).toEqual([dueSooner, ...firstTitleIds.sort(), laterTitle]);
+  });
 });

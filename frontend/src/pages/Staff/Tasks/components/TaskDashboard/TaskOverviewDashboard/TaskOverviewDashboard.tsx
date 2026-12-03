@@ -119,7 +119,7 @@ export default function TaskOverviewDashboard({
 
 /**
  * Groups open tasks by their server-derived status and identifies those due this week.
- * @param tasks - Current saved tasks for the selected staff member.
+ * @param tasks - Current saved tasks for the selected staff member in server order.
  * @param today - Current local calendar date used for the week boundary.
  * @example groupTasksForOverview(tasks, '2026-08-11').overdueTasks // open overdue tasks
  */
@@ -134,9 +134,9 @@ function groupTasksForOverview(tasks: readonly Task[], today: string) {
 
   return {
     assignedCount: assignedTasks.length,
-    upcomingTasks: sortByDueDate(upcomingTasks),
-    inProgressTasks: sortByDueDate(inProgressTasks),
-    overdueTasks: sortByDueDate(overdueTasks),
+    upcomingTasks,
+    inProgressTasks,
+    overdueTasks,
     dueThisWeekTasks,
   };
 }
@@ -149,17 +149,6 @@ function groupTasksForOverview(tasks: readonly Task[], today: string) {
 function currentWeekEnd(today: string) {
   const date = Temporal.PlainDate.from(today);
   return date.add({ days: 7 - date.dayOfWeek }).toString();
-}
-
-/**
- * Orders tasks by due date and then title without changing the supplied array.
- * @param tasks - Saved tasks to order for the report.
- * @example sortByDueDate(tasks) // earliest due task first
- */
-function sortByDueDate(tasks: readonly Task[]) {
-  return [...tasks].sort((left, right) => (
-    left.dueDate.localeCompare(right.dueDate) || left.title.localeCompare(right.title)
-  ));
 }
 
 /**
