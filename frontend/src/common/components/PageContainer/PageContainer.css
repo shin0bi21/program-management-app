@@ -1,4 +1,4 @@
-.page-dashboard {
+.dashboard-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 14px;
@@ -7,8 +7,8 @@
   flex-shrink: 0;
 }
 
-.page-dashboard + .page-table,
-.page-dashboard + .page-calendar {
+.dashboard-container + .page-table,
+.dashboard-container + .page-calendar {
   margin-top: var(--space-4);
 }
 
@@ -25,7 +25,7 @@
 }
 
 @media (max-width: 1000px) {
-  .page-dashboard {
+  .dashboard-container {
     grid-template-columns: minmax(0, 1fr);
   }
 }

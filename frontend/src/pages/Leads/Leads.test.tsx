@@ -23,7 +23,7 @@ let lead: Lead;
 vi.mock('./components/LeadTable/api/leadTable.api', () => ({
   getLeadsTableData: (...args: unknown[]) => getLeadsTableData(...args),
 }));
-vi.mock('./components/LeadDashboard/LeadNotesDashboardCard/api/leadNotes.api', () => ({
+vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () => ({
   getLeadNotes: (...args: unknown[]) => getLeadNotes(...args),
   createLeadNote: vi.fn(),
   updateLeadNote: vi.fn(),

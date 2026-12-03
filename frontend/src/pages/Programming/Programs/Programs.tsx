@@ -11,7 +11,7 @@ import CycleTable from './components/CycleTable/CycleTable';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from './components/ProgramModal/ProgramModal';
-import ProgramOverviewDashboardCard from './components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard';
+import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import useProgramsActions from './hooks/actions/useProgramsActions';
 import useProgramsData from './hooks/data/useProgramsData';
 
@@ -54,8 +54,8 @@ export default function Programs(): ReactElement {
   ];
 
   // Dashboard.
-  const dashboard = (
-    <ProgramOverviewDashboardCard
+  const dashboardContainer = (
+    <ProgramOverviewDashboard
       program={selectedProgram}
       canManageRoster={canManageRoster}
       canViewYouthReport={canViewYouthReport}
@@ -151,7 +151,7 @@ export default function Programs(): ReactElement {
       title="Programs"
       ariaLabel="Programs and overview"
       messages={pageMessages}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       table={body}
       actions={pageActions}
     />

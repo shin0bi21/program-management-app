@@ -6,8 +6,8 @@ import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal from '../Hours/components/HoursModal/HoursModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
-import TaskOverviewDashboardCard from './components/TaskDashboard/TaskOverviewDashboardCard/TaskOverviewDashboardCard';
-import TaskHoursLoggedDashboardCard from './components/TaskDashboard/TaskHoursLoggedDashboardCard/TaskHoursLoggedDashboardCard';
+import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
+import TaskHoursLoggedDashboard from './components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 import TaskModal from './components/TaskModal/TaskModal';
 
@@ -81,13 +81,13 @@ export default function Tasks(): ReactElement {
   ];
 
   // Dashboard.
-  const dashboard = (
+  const dashboardContainer = (
     <>
-      <TaskOverviewDashboardCard
+      <TaskOverviewDashboard
         queryKey={TASK_QUERY_KEY}
         staff={selection.selectedStaff}
       />
-      <TaskHoursLoggedDashboardCard
+      <TaskHoursLoggedDashboard
         task={selection.selectedTask}
         canWrite={canWrite}
         onLogHours={actions.hoursModal.open}
@@ -174,7 +174,7 @@ export default function Tasks(): ReactElement {
       messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       tablePreferences={tablePreferences}
       columns={columns}
       table={body.table}

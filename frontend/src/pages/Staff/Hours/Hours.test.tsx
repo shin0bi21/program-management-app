@@ -19,8 +19,8 @@ import Hours from './Hours';
 import type HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import type HoursModal from './components/HoursModal/HoursModal';
 import type HoursTable from './components/HoursTable/HoursTable';
-import type HoursPayPeriodSummary from './components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary';
-import type HoursCycleSummary from './components/HoursDashboard/HoursCycleSummary/HoursCycleSummary';
+import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
+import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import { deleteHours, getHoursReferenceData } from './api/hours.api';
 import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
 
@@ -34,8 +34,8 @@ const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof HoursCalendar> | null,
   table: null as ComponentProps<typeof HoursTable> | null,
   modal: null as ComponentProps<typeof HoursModal> | null,
-  payPeriod: null as ComponentProps<typeof HoursPayPeriodSummary> | null,
-  cycleSummary: null as ComponentProps<typeof HoursCycleSummary> | null,
+  payPeriod: null as ComponentProps<typeof HoursPayPeriodDashboard> | null,
+  cycleSummary: null as ComponentProps<typeof HoursCycleDashboard> | null,
 }));
 
 // Observe page-owned inputs and invoke child events without implementing child behavior.
@@ -60,14 +60,14 @@ vi.mock('./components/HoursModal/HoursModal', () => ({
     return props.target ? <div role="dialog" aria-label="Hours editor" /> : null;
   },
 }));
-vi.mock('./components/HoursDashboard/HoursPayPeriodSummary/HoursPayPeriodSummary', () => ({
-  default: (props: ComponentProps<typeof HoursPayPeriodSummary>) => {
+vi.mock('./components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard', () => ({
+  default: (props: ComponentProps<typeof HoursPayPeriodDashboard>) => {
     children.payPeriod = props;
     return null;
   },
 }));
-vi.mock('./components/HoursDashboard/HoursCycleSummary/HoursCycleSummary', () => ({
-  default: (props: ComponentProps<typeof HoursCycleSummary>) => {
+vi.mock('./components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard', () => ({
+  default: (props: ComponentProps<typeof HoursCycleDashboard>) => {
     children.cycleSummary = props;
     return null;
   },
