@@ -74,7 +74,7 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 3. Derive bounds with [getCycleDateRange](../../frontend/src/common/utils/cycleDateRange.ts); do not persist a second range.
 4. Mount cycle-bounded views only when cycle loading succeeds and `dateRange` exists.
 
-Dashboard cards own their reporting scope independently of collection filters.
+Dashboards own their reporting scope independently of collection filters.
 
 ## Device Preferences
 

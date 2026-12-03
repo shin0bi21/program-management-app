@@ -8,7 +8,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Project, QuoteKind } from 'ts-morph';
 import { calendarPlan } from './calendar.ts';
-import { dashboardCardPlan } from './dashboard-card.ts';
+import { dashboardPlan } from './dashboard.ts';
 import { modalPlan } from './modal.ts';
 import { pagePlan } from './page.ts';
 import { tablePlan } from './table.ts';
@@ -67,7 +67,7 @@ function usage(): string {
   npm run scaffold:frontend -- modal <owner-path> <NameModal> [--dry-run]
   npm run scaffold:frontend -- table <owner-path> <NameTable> [--dry-run]
   npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--dry-run]
-  npm run scaffold:frontend -- dashboard <owner-path> <NameDashboardCard> [--dry-run]
+  npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
 
 Every preset generates implementation files and colocated test outlines together.
 
@@ -77,8 +77,8 @@ Examples:
   npm run scaffold:frontend -- modal frontend/src/pages/Staff/Schedules/components ScheduleModal
   npm run scaffold:frontend -- table frontend/src/pages/Staff/Schedules/components ScheduleTable
   npm run scaffold:frontend -- calendar frontend/src/pages/Staff/Schedules/components ScheduleCalendar
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components ScheduleDashboardCard --dry-run
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Staff/Schedules/components/ScheduleDashboard ScheduleNotesDashboardCard --dry-run`;
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Programming/Programs/components ProgramEnrollmentDashboard --dry-run
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Programming/Sessions/components/SessionDashboard SessionParticipationDashboard --dry-run`;
 }
 
 /**
@@ -165,14 +165,14 @@ function createContext(): ScaffoldContext {
   };
 
   /**
-   * Resolves a page components or domain dashboard directory for dashboard cards, rejecting other layouts.
+   * Resolves a page components or domain dashboard directory for a dashboard.
    * @example dashboardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard') // absolute owner path
    */
   const dashboardOwner = (ownerPath: string): string => {
-    const owner = resolveOwner(ownerPath, 'Dashboard card owner');
+    const owner = resolveOwner(ownerPath, 'Dashboard owner');
     const parts = toPosix(relative(repoRoot, owner)).split('/');
-    if (!isDashboardCardOwner(parts)) {
-      throw new Error('Dashboard card owner must be a page components directory or a PascalCase dashboard directory beneath it.');
+    if (!isDashboardOwner(parts)) {
+      throw new Error('Dashboard owner must be a page components directory or a PascalCase dashboard directory beneath it.');
     }
     return owner;
   };
@@ -264,9 +264,9 @@ function isDirectPageComponentsOwner(parts: string[]): boolean {
 
 /**
  * Checks repository-relative segments for a page components owner or a direct PascalCase dashboard folder beneath it.
- * @example isDashboardCardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard'.split('/')) // true
+ * @example isDashboardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard'.split('/')) // true
  */
-function isDashboardCardOwner(parts: string[]): boolean {
+function isDashboardOwner(parts: string[]): boolean {
   if (isDirectPageComponentsOwner(parts)) return true;
 
   // Accept one PascalCase dashboard folder (e.g. SessionDashboard) directly inside a page components directory.
@@ -343,7 +343,7 @@ function parseRequest(context: ScaffoldContext, argv: string[]): ScaffoldRequest
   if (kind === 'modal' && args.length === 2) return { dryRun, plan: modalPlan(context, args[0], args[1]) };
   if (kind === 'table' && args.length === 2) return { dryRun, plan: tablePlan(context, args[0], args[1]) };
   if (kind === 'calendar' && args.length === 2) return { dryRun, plan: calendarPlan(context, args[0], args[1]) };
-  if (kind === 'dashboard' && args.length === 2) return { dryRun, plan: dashboardCardPlan(context, args[0], args[1]) };
+  if (kind === 'dashboard' && args.length === 2) return { dryRun, plan: dashboardPlan(context, args[0], args[1]) };
   throw new Error(usage());
 }
 

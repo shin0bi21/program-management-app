@@ -42,7 +42,7 @@ interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInp
 }
 
 /**
- * Owns a selected session's dashboard-card item query and ID-based editor, viewer, and delete targets.
+ * Owns a selected session's dashboard item query and ID-based editor, viewer, and delete targets.
  * Saved items resolve from the current session and complete query result; drafts stay with modals.
  * @param options - Current saved session, resource endpoints, and delete confirmation copy.
  * @example useSessionDashboardItems({ queryKey: ['sessions'], resourceKey: 'notes', ... })

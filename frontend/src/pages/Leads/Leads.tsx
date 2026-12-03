@@ -4,9 +4,9 @@ import useTablePreferences from '../../common/features/Preferences/device/table/
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
-import ContactDashboardCard from '../../common/features/ContactDashboardCard/ContactDashboardCard';
-import IntakeInformationDashboardCard from './components/LeadDashboard/IntakeInformationDashboardCard';
-import LeadNotesDashboardCard from './components/LeadDashboard/LeadNotesDashboardCard/LeadNotesDashboardCard';
+import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
+import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
+import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
 import useLeadTable from './components/LeadTable/hooks/useLeadTable';
 import LeadModal from './components/LeadModal/LeadModal';
@@ -76,20 +76,20 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
   const pageMessages = [preferences.error, programError, actions.actionError];
 
   // Dashboard.
-  const dashboard = (
+  const dashboardContainer = (
     <>
-      <ContactDashboardCard
+      <ContactDashboard
         contact={selection.selectedLead ? {
           phoneNumber: selection.selectedLead.contactPhoneNumber,
           relationship: selection.selectedLead.contactRelationship,
         } : null}
         selected={selection.selectedLead !== null}
       />
-      <IntakeInformationDashboardCard
+      <IntakeInformationDashboard
         notes={selection.selectedLead?.notes}
         selected={selection.selectedLead !== null}
       />
-      <LeadNotesDashboardCard
+      <LeadNotesDashboard
         queryKey={LEADS_QUERY_KEY}
         lead={selection.selectedLead}
         canWrite={canWrite}
@@ -147,7 +147,7 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
       messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       columns={columns}
       tablePreferences={tablePreferences}
       table={body}
