@@ -1,32 +1,23 @@
 .public-topbar {
-  position: fixed;
+  position: sticky;
   top: 0;
-  left: 0;
-  right: 0;
   width: 100%;
   height: 52px;
-  background: transparent;
-  border-bottom: none;
+  background: var(--color-white);
   display: flex;
   align-items: center;
-  padding: 0 48px;
-  gap: 0;
+  padding: 0 var(--home-pad-x, 56px);
   z-index: 1000;
-  box-sizing: border-box;
-  transition:
-    background 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: box-shadow 0.2s ease;
 }
 
 .public-topbar--scrolled {
-  background: var(--color-white);
   box-shadow: 0 1px 0 var(--ink-08);
 }
 
 .topbar-logo-btn {
   background: none;
   border: none;
-  padding: 0;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -89,7 +80,7 @@
   font-size: 0.92rem;
   font-weight: 700;
   padding: 9px 22px;
-  border-radius: 8px;
+  border-radius: var(--home-radius, 8px);
   flex-shrink: 0;
 }
 
@@ -111,7 +102,6 @@
   margin-left: auto;
 }
 
-/* Hamburger button */
 .topbar-hamburger {
   background: none;
   border: none;
@@ -150,42 +140,7 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
-@media (min-width: 1360px) {
-  .public-topbar {
-    height: 3.75vw;
-    padding-inline: 4vw;
-  }
-
-  .topbar-logo {
-    height: 3.235vw;
-  }
-
-  .topbar-nav {
-    gap: 0.294vw;
-  }
-
-  .topbar-link {
-    padding: 0.5vw 1vw;
-    border-radius: 0.375vw;
-    font-size: 1vw;
-  }
-
-  .topbar-login-btn.btn {
-    margin-left: 1.25vw;
-    min-height: 2.25vw;
-    border-width: 0.075vw;
-    padding: 0.5vw 1.5vw;
-    border-radius: 0.588vw;
-    font-size: 1vw;
-  }
-}
-
-/* Responsive breakpoints */
-@media (max-width: 980px) {
-  .public-topbar {
-    padding: 0 20px;
-  }
-
+@media (max-width: 1000px) {
   .topbar-nav {
     display: none;
   }
