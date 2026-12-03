@@ -4,7 +4,13 @@ import {
   preferenceOptions,
   type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import type { UserFilters, UserRole, UserStatus } from '../../types';
+import {
+  USER_ROLES,
+  USER_STATUSES,
+  type UserFilters,
+  type UserRole,
+  type UserStatus,
+} from '../../types';
 
 export type UserPreferences = PagePreferences<UserFilters>;
 
@@ -19,8 +25,8 @@ export default function useUserPreferences(
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'account-filters',
     filters: {
-      statuses: preferenceOptions<UserStatus>(['invited', 'active', 'inactive']),
-      roles: preferenceOptions<UserRole>(isAdmin ? ['admin', 'project_manager', 'staff', 'youth'] : []),
+      statuses: preferenceOptions<UserStatus>(USER_STATUSES),
+      roles: preferenceOptions<UserRole>(isAdmin ? USER_ROLES : []),
     },
   });
 

@@ -2,13 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { User } from '../../../types';
-import { inviteAccount, updateAccount } from '../../../api/accounts.api';
-import { useAccountModal } from './useAccountModal';
-
-vi.mock('../../../api/accounts.api', () => ({
-  inviteAccount: vi.fn(),
-  updateAccount: vi.fn(),
-}));
+import useAccountModal from './useAccountModal';
 
 const account: User = {
   id: 'account-1',
@@ -23,17 +17,17 @@ const account: User = {
 
 /**
  * Renders the hook's validated account command boundary with editable domain fields.
- * @param props - Optional saved staff account and saved-result observer.
- * @example <AccountFormHarness account={account} onSuccess={sync} />
+ * @param props - Optional saved staff account and save handler.
+ * @example <AccountFormHarness account={account} onSave={save} />
  */
 function AccountFormHarness({
   account: target,
-  onSuccess,
+  onSave,
 }: Parameters<typeof useAccountModal>[0]) {
-  const modal = useAccountModal({ account: target, onSuccess });
+  const modal = useAccountModal({ account: target, onSave });
 
   return (
-    <form aria-label="Account form" onSubmit={modal.onSubmit}>
+    <form aria-label="Account form" onSubmit={modal.submit}>
       <label>First name<input {...modal.register('firstName')} /></label>
       <label>Last name<input {...modal.register('lastName')} /></label>
       <label>Email<input {...modal.register('email')} /></label>
@@ -54,10 +48,9 @@ describe('useAccountModal', () => {
     vi.clearAllMocks();
   });
 
-  it('normalizes an invitation and immediately reconciles the saved account', async () => {
-    vi.mocked(inviteAccount).mockResolvedValue(account);
-    const onSuccess = vi.fn();
-    render(<AccountFormHarness onSuccess={onSuccess} />);
+  it('normalizes an invitation and delegates the validated payload to onSave', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<AccountFormHarness onSave={onSave} />);
 
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Sam  ' } });
     fireEvent.change(screen.getByLabelText('Last name'), { target: { value: '  Staff  ' } });
@@ -67,34 +60,32 @@ describe('useAccountModal', () => {
       fireEvent.submit(screen.getByRole('form', { name: 'Account form' }));
     });
 
-    expect(inviteAccount).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',
       lastName: 'Staff',
       email: 'sam@example.com',
       role: 'staff',
       programIds: [],
     });
-    expect(onSuccess).toHaveBeenCalledWith(account);
   });
 
   it('preserves the project manager role when editing an account', async () => {
     const manager: User = { ...account, role: 'project_manager' };
-    vi.mocked(updateAccount).mockResolvedValue(manager);
-    render(<AccountFormHarness account={manager} onSuccess={vi.fn()} />);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(<AccountFormHarness account={manager} onSave={onSave} />);
 
     await act(async () => {
       fireEvent.submit(screen.getByRole('form', { name: 'Account form' }));
     });
 
-    expect(updateAccount).toHaveBeenCalledWith(expect.objectContaining({
-      id: manager.id, role: 'project_manager', programIds: manager.programIds,
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      role: 'project_manager', programIds: manager.programIds,
     }));
   });
 
-  it('initializes edit values and reports update failures without closing', async () => {
-    vi.mocked(updateAccount).mockRejectedValue(new Error('Email already exists'));
-    const onSuccess = vi.fn();
-    render(<AccountFormHarness account={account} onSuccess={onSuccess} />);
+  it('initializes edit values and reports save failures without succeeding', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('Email already exists'));
+    render(<AccountFormHarness account={account} onSave={onSave} />);
 
     expect(screen.getByLabelText('First name')).toHaveValue('Sam');
     expect(screen.getByLabelText('Email')).toHaveValue('sam@example.com');
@@ -103,14 +94,12 @@ describe('useAccountModal', () => {
     });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Email already exists');
-    expect(updateAccount).toHaveBeenCalledWith({
-      id: 'account-1',
+    expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',
       lastName: 'Staff',
       email: 'sam@example.com',
       role: 'staff',
       programIds: ['00000000-0000-4000-8000-000000000001'],
     });
-    expect(onSuccess).not.toHaveBeenCalled();
   });
 });

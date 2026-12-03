@@ -43,10 +43,9 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import FormField from '${fieldImport}';
     import Modal from '${modalImport}';
 
-    import ${hookName}, { type ${title}Input } from './hooks/${hookName}';
+    import ${hookName}, { type Use${name}Options } from './hooks/${hookName}';
 
-    interface ${name}Props {
-      onSave: (input: ${title}Input) => Promise<void>;
+    interface ${name}Props extends Use${name}Options {
       onClose: () => void;
     }
 
@@ -56,7 +55,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} onSave={saveItem} onClose={closeModal} />
      */
     export default function ${name}({ onSave, onClose }: ${name}Props): ReactElement {
-      // TODO: For add/edit modals, accept a non-null discriminated target prop and let the caller guard and key it.
+      // TODO: For add/edit modals, accept a non-null discriminated target prop (e.g. { mode: 'add' } | { mode: 'edit'; item }) and let the caller guard and key it.
       const workflow = ${hookName}({ onSave });
 
       return (
@@ -86,7 +85,8 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import { getFormSubmitStatus } from '${submitStatusImport}';
     import { getErrorMessage } from '${errorHelperImport}';
 
-    export interface ${title}Input {
+    // TODO: Prefer Partial<Domain> (or Pick<Domain, ...>) directly at onSave when saving a canonical domain record; keep a named input type only for distinct shapes.
+    interface ${title}Input {
       title: string;
     }
 
@@ -94,7 +94,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       title: string;
     }
 
-    interface ${name}Options {
+    export interface Use${name}Options {
       onSave: (input: ${title}Input) => Promise<void>;
     }
 
@@ -102,7 +102,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
      * Owns the mounted ${name} draft, validation, feedback, and save handoff.
      * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
      */
-    export default function ${hookName}({ onSave }: ${name}Options) {
+    export default function ${hookName}({ onSave }: Use${name}Options) {
       // TODO: Initialize once from the supplied edit record or add defaults.
       // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
       // This form mounts while open; close/save completion unmounts its draft and feedback.

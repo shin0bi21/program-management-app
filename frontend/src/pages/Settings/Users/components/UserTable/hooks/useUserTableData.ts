@@ -1,9 +1,7 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getAccounts } from '../../../api/accounts.api';
 import type { User, UserFilters, UserSortKey } from '../../../types';
-
-type UserTableData = ReturnType<typeof useInfiniteListQuery<User>>;
+import { getUserTableData } from '../api/userTable.api';
 
 /**
  * Loads account rows for the selected filters and server-compatible order.
@@ -16,7 +14,7 @@ export default function useUserTableData(
   queryKey: readonly unknown[],
   filters: UserFilters,
   sorting: ListSort<UserSortKey>,
-): UserTableData {
+) {
   return useInfiniteListQuery<User>({
     ordering: {
       direction: sorting.direction,
@@ -24,7 +22,7 @@ export default function useUserTableData(
     },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) =>
-      getAccounts(filters, { ...sorting, cursor: pageParam ?? undefined }, { signal }),
+      getUserTableData(filters, { signal }, { ...sorting, cursor: pageParam ?? undefined }),
     errorMessage: 'Failed to fetch accounts',
   });
 }

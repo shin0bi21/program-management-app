@@ -89,8 +89,9 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Reuse `ReferenceDataQuery<T>` per lookup. Retain refetch where the route offers retry.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state; return `<Domain>Actions` from `types.ts`.
-  - Pass `actions` to views (narrow with `Pick`; depend on picked callbacks).
+  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state. Export `<Domain>Actions` from `types.ts` when multiple views (such as a table and calendar) narrow it with `Pick`; single-caller page action hooks may infer their return type and pass individual callbacks.
+  - Pass `actions` to multi-view children (narrow with `Pick`; depend on picked callbacks).
+  - Keep discriminated modal target types non-null (for example `{ mode: 'add' } | { mode: 'edit'; item: Domain }`) and add `| null` at the open/closed state so mounted modals never need `NonNullable<>` or `Exclude<..., null>`.
   - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
   - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
