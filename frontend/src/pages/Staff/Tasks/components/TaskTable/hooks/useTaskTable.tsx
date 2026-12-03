@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import { formatShortDate } from '../../../../../../common/utils/date';
 import type { Task, TaskActions } from '../../../types';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
@@ -59,14 +60,14 @@ export default function useTaskTable({
     {
       id: 'startDate',
       header: 'Start',
-      size: 120,
-      accessorFn: task => task.startDate,
+      size: 140,
+      accessorFn: task => formatShortDate(task.startDate),
     },
     {
       id: 'dueDate',
       header: 'Due',
-      size: 120,
-      accessorFn: task => task.dueDate,
+      size: 140,
+      accessorFn: task => formatShortDate(task.dueDate),
     },
     {
       id: 'status',
