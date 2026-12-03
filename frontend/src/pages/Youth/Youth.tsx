@@ -10,9 +10,9 @@ import YouthModal from './components/YouthModal/YouthModal';
 import { YOUTH_TABLE_KEYS, type YouthProfile } from './types';
 import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
-import ContactDashboardCard from '../../common/features/ContactDashboardCard/ContactDashboardCard';
-import YouthAttendanceDashboardCard from './components/YouthDashboard/YouthAttendanceDashboardCard/YouthAttendanceDashboardCard';
-import YouthNotesDashboardCard from './components/YouthDashboard/YouthNotesDashboardCard/YouthNotesDashboardCard';
+import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
+import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';
+import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
 import useYouthTable from './components/YouthTable/hooks/useYouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
@@ -92,9 +92,9 @@ export default function Youth(): ReactElement {
   ];
 
   // Dashboard.
-  const dashboard = (
+  const dashboardContainer = (
     <>
-      <ContactDashboardCard
+      <ContactDashboard
         contact={selectedProfile?.contacts?.[0] ? {
           phoneNumber: selectedProfile.contacts[0].phoneNumber,
           relationship: selectedProfile.contacts[0].type,
@@ -108,14 +108,14 @@ export default function Youth(): ReactElement {
           onClick={() => { if (selectedProfile) setContactTarget(selectedProfile); }}
         >Manage</Button> : undefined}
       />
-      {canReadAttendance && <YouthAttendanceDashboardCard
+      {canReadAttendance && <YouthAttendanceDashboard
         youthId={selectedProfileId}
         canManage={canManageAttendance}
         youth={selectedProfile}
         onSaved={reconcileAttendance}
         canViewReport={canViewAttendanceReport}
       />}
-      <YouthNotesDashboardCard
+      <YouthNotesDashboard
         youthId={selectedProfileId}
         canManageProfileNotes={canWrite}
         onSelectProfileNote={profileNotes.openDetails}
@@ -189,7 +189,7 @@ export default function Youth(): ReactElement {
       messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
-      dashboard={dashboard}
+      dashboardContainer={dashboardContainer}
       columns={youthColumns}
       tablePreferences={tablePreferences}
       table={body}

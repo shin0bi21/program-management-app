@@ -11,7 +11,7 @@ import type { Program } from './types';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type CycleTable from './components/CycleTable/CycleTable';
-import type ProgramOverviewDashboardCard from './components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard';
+import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import type ProgramModal from './components/ProgramModal/ProgramModal';
 import type CycleModal from './components/CycleModal/CycleModal';
 import type ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
@@ -19,7 +19,7 @@ import type ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCycl
 const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof ProgramTable> | null,
   cycles: null as ComponentProps<typeof CycleTable> | null,
-  overview: null as ComponentProps<typeof ProgramOverviewDashboardCard> | null,
+  overview: null as ComponentProps<typeof ProgramOverviewDashboard> | null,
   programModal: null as ComponentProps<typeof ProgramModal> | null,
   cycleModal: null as ComponentProps<typeof CycleModal> | null,
   assignmentsModal: null as ComponentProps<typeof ProgramCyclesModal> | null,
@@ -38,8 +38,8 @@ vi.mock('./components/CycleTable/CycleTable', () => ({
     return !props.suspended ? <div role="dialog" aria-label="Manage Cycles" /> : null;
   },
 }));
-vi.mock('./components/ProgramOverviewDashboardCard/ProgramOverviewDashboardCard', () => ({
-  default: (props: ComponentProps<typeof ProgramOverviewDashboardCard>) => {
+vi.mock('./components/ProgramOverviewDashboard/ProgramOverviewDashboard', () => ({
+  default: (props: ComponentProps<typeof ProgramOverviewDashboard>) => {
     children.overview = props;
     return null;
   },

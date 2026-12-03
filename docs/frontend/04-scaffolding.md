@@ -15,4 +15,4 @@ in [scripts/scaffold/frontend](../../scripts/scaffold/frontend).
 | `table` | Table and table-data hook |
 | `modal` | Modal form and workflow hook |
 | `calendar` | Calendar component with prompts for range loading |
-| `dashboard` | Dashboard card |
+| `dashboard` | `<Name>Dashboard` component |
