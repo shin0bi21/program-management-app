@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import PublicHomepage from './PublicHomepage';
@@ -78,7 +78,6 @@ describe('PublicHomepage', () => {
   });
 
   // Rendered states.
-
   it('renders hero images independently while programming loads', () => {
     homepageState.programsLoading = true;
     render(
@@ -96,7 +95,8 @@ describe('PublicHomepage', () => {
     homepageState.imagesError = 'Photos unavailable';
     render(<MemoryRouter><PublicHomepage /></MemoryRouter>);
 
-    expect(screen.getByRole('link', { name: 'Sign Up' })).toBeInTheDocument();
+    const navigation = screen.getByRole('navigation', { name: 'Page sections' });
+    expect(within(navigation).getByRole('link', { name: 'Sign Up' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Interested?' })).toBeInTheDocument();
   });
 });

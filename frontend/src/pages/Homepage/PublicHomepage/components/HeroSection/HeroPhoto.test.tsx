@@ -12,10 +12,14 @@ describe('HeroPhoto', () => {
     }} />);
 
     const image = screen.getByAltText('Youth event');
-    expect(document.querySelector('source')).toHaveAttribute('srcset', '/mobile.webp');
+    const sources = document.querySelectorAll('source');
+    expect(sources).toHaveLength(2);
+    sources.forEach((source) => expect(source).toHaveAttribute('srcset', '/mobile.webp'));
+
     fireEvent.error(image);
-    expect(document.querySelector('source')).not.toBeInTheDocument();
+    expect(document.querySelectorAll('source')).toHaveLength(0);
     expect(image).toHaveAttribute('src', '/desktop.webp');
+
     fireEvent.error(image);
     expect(screen.getByRole('status')).toHaveTextContent('Photo unavailable');
   });
