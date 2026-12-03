@@ -74,7 +74,11 @@ export default function useTaskActions({
   const saveTask = useCallback(async (input: SetTaskInput) => {
     const saved = await setTask(input, editedTaskId);
     syncTask(saved, editedTaskId ? 'update' : 'create');
-  }, [editedTaskId, syncTask]);
+
+    if (editedTaskId && saved.hoursLogged > 0) {
+      void queryClient.invalidateQueries({ queryKey: hoursQueryKey });
+    }
+  }, [editedTaskId, hoursQueryKey, queryClient, syncTask]);
 
   // Hours logging workflow.
   const [hoursModalOpen, setHoursModalOpen] = useState(false);
