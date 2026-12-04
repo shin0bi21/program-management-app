@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import Checklist from '../../Checklist/Checklist';
@@ -8,10 +8,7 @@ import type { FilterCardCategory } from '../types';
 interface FilterCategoryCardProps {
   category: FilterCardCategory;
   value: string[];
-  active: boolean;
-  resetVersion: number;
   onBack: () => void;
-  onDraftCountChange: (id: string, count: number) => void;
   onApply: (values: string[]) => void;
 }
 
@@ -19,36 +16,25 @@ interface FilterCategoryCardProps {
  * Displays the choices and Back/Clear/Apply buttons for one filter group.
  * @param props.category - Group being edited, such as Status; option values must be unique and contain no null characters.
  * @param props.value - Applied option values without duplicates; checkbox edits stay in a draft until Apply or Clear.
- * @param props.active - Whether this group is visible; hiding it preserves the draft.
- * @param props.resetVersion - Changing this discards unapplied checkbox edits and restores applied values.
- * @param props.onBack - Returns to the group list without discarding this draft.
- * @param props.onDraftCountChange - Receives the group ID and draft count after mounting or a count change, including while hidden.
- * @param props.onApply - Receives draft values in selection order on Apply, or [] immediately on Clear; the caller updates value.
- * @example Navigating Back and returning preserves checks until the popup closes.
+ * @param props.onBack - Returns to the group list and discards this draft.
+ * @param props.onApply - Receives draft values in selection order on Apply or [] immediately on Clear. The caller updates value.
+ * @example After Back, reopening the group shows its applied choices.
  */
 export default function FilterCategoryCard({
   category,
   value,
-  active,
-  resetVersion,
   onBack,
-  onDraftCountChange,
   onApply,
-}: FilterCategoryCardProps) {
+}: FilterCategoryCardProps): ReactElement {
   const [selected, setSelected] = useState(() => [...value]);
   const appliedKey = getSelectionKey(value);
-  const [previousInputs, setPreviousInputs] = useState({ appliedKey, resetVersion });
+  const [previousAppliedKey, setPreviousAppliedKey] = useState(appliedKey);
 
-  // Reset before committing children so they never display or report the old draft.
-  // Equivalent arrays from parent renders must not discard unapplied checkbox edits.
-  if (previousInputs.appliedKey !== appliedKey || previousInputs.resetVersion !== resetVersion) {
-    setPreviousInputs({ appliedKey, resetVersion });
+  // A change to the applied IDs replaces the open draft. Equivalent arrays preserve it.
+  if (previousAppliedKey !== appliedKey) {
+    setPreviousAppliedKey(appliedKey);
     setSelected([...value]);
   }
-
-  useEffect(() => {
-    onDraftCountChange(category.id, selected.length);
-  }, [selected.length, category.id, onDraftCountChange]);
 
   /**
    * Updates the local draft according to the category's single/multiple selection mode.
@@ -72,9 +58,6 @@ export default function FilterCategoryCard({
     setSelected([]);
     onApply([]);
   };
-
-  // Keep inactive categories mounted so Back navigation preserves their local drafts.
-  if (!active) return null;
 
   return <div>
     <div className="filter-card-header">
