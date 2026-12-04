@@ -38,6 +38,8 @@ describe('TaskModal', () => {
     expect(screen.getByLabelText('Start date *')).toHaveValue('2026-08-10');
     expect(screen.getByLabelText('Due date *')).toHaveValue('2026-08-10');
     expect(screen.getByLabelText('Due date *')).toHaveAttribute('min', '2026-08-10');
+    expect(screen.getByLabelText('Start date *')).toBeRequired();
+    expect(screen.getByLabelText('Due date *')).toBeRequired();
 
     fireEvent.change(screen.getByLabelText('Start date *'), { target: { value: '2026-08-12' } });
 
@@ -79,7 +81,7 @@ describe('TaskModal', () => {
       target={{
         mode: 'edit',
         task: makeTask({
-          title: 'Active task',
+          title: 'Open task',
           startDate: '2026-08-10',
           dueDate: '2026-08-14',
         }),
@@ -92,7 +94,7 @@ describe('TaskModal', () => {
     />);
 
     expect(screen.getByRole('dialog', { name: 'Edit Task' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Task title *')).toHaveValue('Active task');
+    expect(screen.getByLabelText('Task title *')).toHaveValue('Open task');
     expect(screen.getByLabelText('Start date *')).toHaveValue('2026-08-10');
     expect(screen.getByLabelText('Due date *')).toHaveValue('2026-08-14');
   });

@@ -10,7 +10,7 @@ import useHoursTable from './useHoursTable';
 const writable = {
   id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
 };
-const row = makeHoursItem({ id: 'entry-1', taskId: 'task-1', taskTitle: 'Prepare workshop' });
+const row = makeHoursItem({ id: 'entry-1' });
 const defaultActions: Pick<HoursActions, 'edit' | 'delete'> = {
   edit: vi.fn(),
   delete: vi.fn(),
@@ -43,7 +43,7 @@ describe('useHoursTable', () => {
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);
 
-    const trigger = screen.getByRole('button', { name: 'Actions for Prepare workshop on 2026-08-19' });
+    const trigger = screen.getByRole('button', { name: 'Actions for Meeting on 2026-08-19' });
     fireEvent.click(trigger);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
     fireEvent.click(trigger);
@@ -62,7 +62,7 @@ describe('useHoursTable', () => {
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderCell(actionsColumn, row)}</>);
 
-    expect(screen.queryByRole('button', { name: 'Actions for Prepare workshop on 2026-08-19' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
   });
 
 });

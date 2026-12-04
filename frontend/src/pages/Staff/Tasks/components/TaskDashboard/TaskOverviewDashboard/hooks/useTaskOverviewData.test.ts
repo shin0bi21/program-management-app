@@ -1,13 +1,13 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getOpenTasks } from '../../../../api/tasks.api';
+import { getAssignedTasks } from '../../../../api/tasks.api';
 import { makeTask } from '../../../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../tests/queryClientTestUtils';
 import useTaskOverviewData from './useTaskOverviewData';
 
 vi.mock('../../../../api/tasks.api', () => ({
-  getOpenTasks: vi.fn(),
+  getAssignedTasks: vi.fn(),
 }));
 
 describe('useTaskOverviewData', () => {
@@ -19,12 +19,12 @@ describe('useTaskOverviewData', () => {
       wrapper: createQueryClientWrapper(client),
     });
 
-    expect(getOpenTasks).not.toHaveBeenCalled();
+    expect(getAssignedTasks).not.toHaveBeenCalled();
   });
 
   it('loads tasks for the selected staff member under the page-owned query key', async () => {
     const task = makeTask();
-    vi.mocked(getOpenTasks).mockResolvedValue([task]);
+    vi.mocked(getAssignedTasks).mockResolvedValue([task]);
     const client = createTestQueryClient();
     renderHook(() => useTaskOverviewData(['tasks'], 'staff-1'), {
       wrapper: createQueryClientWrapper(client),
@@ -32,14 +32,14 @@ describe('useTaskOverviewData', () => {
 
     await waitFor(() => expect(client.getQueryData(['tasks', 'overview', 'staff-1'])).toEqual([task]));
 
-    expect(getOpenTasks).toHaveBeenCalledWith(
+    expect(getAssignedTasks).toHaveBeenCalledWith(
       'staff-1',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });
 
   it('owns the overview error message', async () => {
-    vi.mocked(getOpenTasks).mockRejectedValue(new Error('offline'));
+    vi.mocked(getAssignedTasks).mockRejectedValue(new Error('offline'));
     const client = createTestQueryClient();
     const { result } = renderHook(() => useTaskOverviewData(['tasks'], 'staff-1'), {
       wrapper: createQueryClientWrapper(client),

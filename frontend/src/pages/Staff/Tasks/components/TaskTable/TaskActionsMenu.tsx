@@ -1,13 +1,7 @@
 import type { ReactElement } from 'react';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { Task, TaskActions } from '../../types';
-import {
-  canCancelTask,
-  canCompleteTask,
-  canDeleteTask,
-  canEditTask,
-  canReopenTask,
-} from '../../utils/taskCapabilities';
+import { isTaskOpen } from '../../utils/taskCapabilities';
 
 interface TaskActionsMenuProps {
   task: Task;
@@ -29,11 +23,11 @@ export default function TaskActionsMenu({
   return <ActionsMenu
     ariaLabel={`Actions for ${task.title}`}
     items={[
-      ...(canCompleteTask(task) ? [{ id: 'complete', label: 'Set Completed', onClick: () => void setState(task, 'completed') }] : []),
-      ...(canCancelTask(task) ? [{ id: 'cancel', label: 'Set Cancelled', onClick: () => void setState(task, 'cancelled') }] : []),
-      ...(canReopenTask(task) ? [{ id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') }] : []),
-      ...(canEditTask(task) ? [{ id: 'edit', label: 'Edit', onClick: () => edit(task) }] : []),
-      ...(canDeleteTask(task) ? [{ id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => deleteTask(task) }] : []),
+      ...(isTaskOpen(task) ? [
+        { id: 'close', label: 'Close task', onClick: () => void setState(task, 'closed') },
+        { id: 'edit', label: 'Edit', onClick: () => edit(task) },
+      ] : [{ id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') }]),
+      { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => deleteTask(task) },
     ]}
   />;
 }

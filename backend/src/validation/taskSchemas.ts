@@ -5,14 +5,14 @@ import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds }
 
 const nullableUuid = (message: string) => z.string().uuid(message).nullable().optional().transform(value => value ?? null);
 
-export const taskStateSchema = z.enum(['open', 'completed', 'cancelled']);
-export const taskStatusSchema = z.enum(['upcoming', 'in_progress', 'overdue', 'completed', 'cancelled']);
+export const taskStateSchema = z.enum(['open', 'closed']);
+export const taskStatusSchema = z.enum(['upcoming', 'in_progress', 'overdue', 'closed']);
 
 export const taskParamsSchema = z.object({
   params: z.object({ id: z.string().uuid('Invalid task ID') }),
 });
 
-export const openTaskQuerySchema = z.object({
+export const assignedTaskQuerySchema = z.object({
   query: z.object({
     staffId: z.string().uuid('Invalid staff ID').optional(),
   }),
@@ -87,7 +87,8 @@ export const updateTaskPlacementSchema = z.object({
   }),
 });
 
-export type OpenTaskQuery = z.infer<typeof openTaskQuerySchema.shape.query>;
+export type AssignedTaskQuery = z.infer<typeof assignedTaskQuerySchema.shape.query>;
+export type TaskState = z.infer<typeof taskStateSchema>;
 export type TaskListQuery = z.infer<typeof taskListQuerySchema.shape.query>;
 export type TaskCalendarQuery = z.infer<typeof taskCalendarQuerySchema.shape.query>;
 export type SetTaskInput = z.infer<typeof setTaskSchema.shape.body>;

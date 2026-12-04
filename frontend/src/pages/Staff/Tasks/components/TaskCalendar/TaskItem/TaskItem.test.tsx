@@ -4,8 +4,6 @@ import { makeTask } from '../../../../../../tests/factories/task';
 import TaskItem from './TaskItem';
 
 const task = makeTask({
-  hoursLogged: 1.5,
-  loggedHoursByDate: [{ date: '2026-08-10', hours: 1.5 }],
 });
 
 /**
@@ -37,8 +35,6 @@ describe('TaskItem', () => {
     expect(tooltip).toHaveTextContent('Soft Skills');
     expect(tooltip).toHaveTextContent('Aug 10, 2026');
     expect(tooltip).toHaveTextContent('Aug 12, 2026');
-    expect(tooltip).toHaveTextContent('Logged');
-    expect(tooltip).toHaveTextContent('1.5 hours');
     expect(tooltip).toHaveTextContent('Prepare activities.');
   });
 
@@ -49,13 +45,13 @@ describe('TaskItem', () => {
     expect(within(tooltip).getByText('—')).toBeInTheDocument();
   });
 
-  it('emits mark complete from the task action menu', () => {
-    const onComplete = vi.fn();
-    render(<TaskItem task={task} onComplete={onComplete} onEdit={vi.fn()} onDelete={vi.fn()} />);
+  it('emits Close task from the task action menu', () => {
+    const onCloseTask = vi.fn();
+    render(<TaskItem task={task} onCloseTask={onCloseTask} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Set Completed' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Close task' }));
 
-    expect(onComplete).toHaveBeenCalledOnce();
+    expect(onCloseTask).toHaveBeenCalledOnce();
   });
 });

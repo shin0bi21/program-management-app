@@ -22,7 +22,6 @@ import useHoursSelection from './hooks/selection/useHoursSelection';
 import { HOURS_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
-const TASK_QUERY_KEY = ['tasks'] as const;
 const HOURS_QUERY_KEY = ['hours'] as const;
 const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
 
@@ -35,7 +34,6 @@ export default function Hours(): ReactElement {
   const { permissions } = useAuth();
   const currentUserId = getUser()?.id;
   const canWrite = permissions.includes('write:hours');
-  const canCompleteTask = permissions.includes('write:tasks');
 
   // Reference data and preferences.
   const { hoursData, staffData, programData, cycleData } = useHoursReferenceData();
@@ -60,7 +58,6 @@ export default function Hours(): ReactElement {
   const actions = useHoursActions({
     hoursQueryKey: HOURS_QUERY_KEY,
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
-    taskQueryKey: TASK_QUERY_KEY,
   });
 
   const columns = useHoursTable({
@@ -141,7 +138,6 @@ export default function Hours(): ReactElement {
       categories={hoursData.data?.categories ?? []}
       onSave={actions.modal.save}
       onClose={actions.modal.close}
-      canCompleteTask={canCompleteTask}
     />
   );
 
@@ -157,9 +153,8 @@ export default function Hours(): ReactElement {
       triggerLabel="+ Add"
       ariaLabel="Add hours"
       items={[
-        { id: 'session', label: 'Session Hours', onClick: () => actions.add({ type: 'session' }) },
-        { id: 'task', label: 'Task Hours', onClick: () => actions.add({ type: 'task' }) },
-        { id: 'regular', label: 'Regular Hours', onClick: () => actions.add({ type: 'regular' }) },
+        { id: 'regular', label: 'Log hours', onClick: () => actions.add({ type: 'regular' }) },
+        { id: 'session', label: 'Log session', onClick: () => actions.add({ type: 'session' }) },
       ]}
     />
   ) : undefined;

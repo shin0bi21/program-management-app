@@ -12,16 +12,12 @@ import {
 } from '../../../common/features/referenceData/api/referenceData.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import { makeTask } from '../../../tests/factories/task';
-import { makeHoursItem } from '../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { setHours } from '../Hours/api/hours.api';
-import type HoursModal from '../Hours/components/HoursModal/HoursModal';
 import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import type TaskHoursLoggedDashboard from './components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard';
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
 
@@ -36,8 +32,6 @@ const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof TaskTable> | null,
   taskModal: null as ComponentProps<typeof TaskModal> | null,
   overview: null as ComponentProps<typeof TaskOverviewDashboard> | null,
-  hoursDashboard: null as ComponentProps<typeof TaskHoursLoggedDashboard> | null,
-  hoursModal: null as ComponentProps<typeof HoursModal> | null,
 }));
 
 // Observe route inputs and invoke child events without implementing child behavior.
@@ -65,18 +59,6 @@ vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard'
     return null;
   },
 }));
-vi.mock('./components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard', () => ({
-  default: (props: ComponentProps<typeof TaskHoursLoggedDashboard>) => {
-    children.hoursDashboard = props;
-    return null;
-  },
-}));
-vi.mock('../Hours/components/HoursModal/HoursModal', () => ({
-  default: (props: ComponentProps<typeof HoursModal>) => {
-    children.hoursModal = props;
-    return <div role="dialog" aria-label="Log Hours" />;
-  },
-}));
 vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
   default: () => [],
 }));
@@ -84,7 +66,6 @@ vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
   updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
 }));
-vi.mock('../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
@@ -109,7 +90,6 @@ describe('Tasks', () => {
     localStorage.clear();
     Object.assign(children, {
       calendar: null, table: null, taskModal: null, overview: null,
-      hoursDashboard: null, hoursModal: null,
     });
     preferenceState.value = {};
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
@@ -203,25 +183,6 @@ describe('Tasks', () => {
     await waitFor(() => expect(deleteTask).toHaveBeenCalledWith(task.id));
   });
 
-  it('keeps the hours target current after completion and preserves selection when closed', async () => {
-    const completedTask = makeTask({ state: 'completed', status: 'completed' });
-    vi.mocked(setHours).mockResolvedValue({ ...makeHoursItem(), updatedTasks: [completedTask] });
-    renderTasks();
-    await screen.findByTestId('task-table');
-    act(() => children.table!.selection.selectTask(task));
-    act(() => children.hoursDashboard!.onLogHours());
-    const input = { type: 'task' as const, staffId: task.staffId, taskId: task.id,
-      date: task.startDate, hours: 1, note: 'Done' };
-
-    await act(async () => children.hoursModal!.onSave(input, true));
-
-    expect(children.hoursModal?.target).toEqual({ mode: 'task', task: completedTask });
-    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
-
-    act(() => children.hoursModal!.onClose());
-    expect(children.table?.selection.selectedTaskId).toBe(task.id);
-    expect(screen.queryByRole('dialog', { name: 'Log Hours' })).not.toBeInTheDocument();
-  });
 });
 
 /** Opens Tasks with real page preferences and an isolated query cache.

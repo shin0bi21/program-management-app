@@ -28,28 +28,28 @@ describe('Task row filters', () => {
     expect(staffMatches.map(row => row.id)).toEqual([secondId]);
   });
 
-  it('filters open tasks by the same date-derived status shown on their rows', async () => {
+  it('filters tasks by the same status shown on their rows', async () => {
     const { firstStaff, date, nextDate } = fixture;
     const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
       SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
     `;
     const cases = [
-      { status: 'upcoming', statusLabel: 'Upcoming', startDate: nextDate, dueDate: dates.upcomingDueDate },
-      { status: 'in_progress', statusLabel: 'In Progress', startDate: date, dueDate: date },
-      { status: 'overdue', statusLabel: 'Overdue', startDate: dates.yesterday, dueDate: dates.yesterday },
+      { state: 'open', status: 'upcoming', statusLabel: 'Upcoming', startDate: nextDate, dueDate: dates.upcomingDueDate },
+      { state: 'open', status: 'in_progress', statusLabel: 'In Progress', startDate: date, dueDate: date },
+      { state: 'open', status: 'overdue', statusLabel: 'Overdue', startDate: dates.yesterday, dueDate: dates.yesterday },
+      { state: 'closed', status: 'closed', statusLabel: 'Closed', startDate: date, dueDate: date },
     ] as const;
     const rows = [];
-    for (const { status, statusLabel, startDate, dueDate } of cases) {
-      const id = await seedTask(fixture, { startDate, dueDate });
-      rows.push({ id, status, statusLabel });
+    for (const { state, status, statusLabel, startDate, dueDate } of cases) {
+      const id = await seedTask(fixture, { state, startDate, dueDate });
+      rows.push({ id, state, status, statusLabel });
     }
-    await seedTask(fixture, { state: 'cancelled' });
 
     for (const row of rows) {
       const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [row.status] });
 
       await expect(getTaskRows(firstStaff.auth, appliedFilters)).resolves.toEqual([
-        expect.objectContaining({ ...row, state: 'open' }),
+        expect.objectContaining(row),
       ]);
     }
   });

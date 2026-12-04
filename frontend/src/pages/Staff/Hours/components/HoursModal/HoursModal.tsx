@@ -17,7 +17,7 @@ type HoursModalProps = UseHoursModalOptions & {
 
 /**
  * Owns one mounted Hours add/edit draft until close or save completion.
- * Saved entries and contextual staff/task targets lock staff; other additions default to the signed-in staff member.
+ * Saved entries and contextual staff targets lock staff; other additions default to the signed-in staff member.
  * Callers mount this modal only while open (e.g. `{target && <HoursModal key={targetKey} target={target} ... />}`).
  * @param props - Supplied entry/context, page references, and save/close callbacks.
  * @example <HoursModal target={{ mode: 'edit', item }} {...options} />
@@ -28,20 +28,18 @@ export default function HoursModal({
   target,
   onSave,
   onClose,
-  canCompleteTask = false,
   categories,
 }: HoursModalProps): ReactElement {
-  const workflow = useHoursModal({ target, onSave, canCompleteTask });
+  const workflow = useHoursModal({ target, onSave });
   const { draft } = workflow;
   const isFormLocked = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
-  const isTaskEntry = draft.type === 'task';
   const isSessionEntry = draft.type === 'session';
   const isRegularEntry = draft.type === 'regular';
   const isEdit = target.mode === 'edit';
   const addContext = target.mode === 'add' ? target.context : undefined;
   const staffLocked = target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
-  const sourceMissing = (isTaskEntry && !draft.taskId) || (isSessionEntry && !draft.sessionId);
+  const sourceMissing = (isSessionEntry && !draft.sessionId);
   const submitDisabled = !staff.length || !draft.staffId || sourceMissing;
   let sessionPlaceholder = workflow.sessionOptions.length ? 'Select session' : 'No sessions on this date';
   if (workflow.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
@@ -77,37 +75,6 @@ export default function HoursModal({
             />
           </FormField>
         </div>
-
-        {isTaskEntry && (
-          <div className="hours-form__source">
-            <FormField
-              id="hours-assigned-task"
-              label="Task *"
-              error={workflow.tasksError}
-            >
-              <FloatingSelect
-                id="hours-assigned-task"
-                value={draft.taskId}
-                options={workflow.taskOptions.map(task => ({ id: task.id, label: task.title }))}
-                onChange={value => workflow.setValue('taskId', value)}
-                placeholder={workflow.tasksLoading ? 'Loading assigned tasks…' : 'Select assigned task'}
-                ariaLabel="Task"
-                disabled={isFormLocked || workflow.tasksLoading || workflow.taskLocked}
-              />
-            </FormField>
-          </div>
-        )}
-
-        {isTaskEntry && !isEdit && canCompleteTask && (
-          <label className="hours-form__complete-task">
-            <input
-              type="checkbox"
-              {...workflow.register('completeTask')}
-              disabled={isFormLocked}
-            />
-            Task completed
-          </label>
-        )}
 
         {isSessionEntry && (
           <div className="hours-form__source">
@@ -145,10 +112,10 @@ export default function HoursModal({
             <FloatingSelect
               id="hours-category"
               value={draft.category}
-              options={categories.filter(option => option.id !== 'program_delivery').map(({ id, name }) => ({ id, label: name }))}
+              options={categories.map(({ id, name }) => ({ id, label: name }))}
               onChange={value => workflow.setValue(
                 'category',
-                value as Exclude<HoursCategory, 'program_delivery'>,
+                value as HoursCategory,
               )}
               ariaLabel="Category"
               disabled={isFormLocked}

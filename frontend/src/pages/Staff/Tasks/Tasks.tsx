@@ -4,10 +4,8 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import HoursModal from '../Hours/components/HoursModal/HoursModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import TaskHoursLoggedDashboard from './components/TaskDashboard/TaskHoursLoggedDashboard/TaskHoursLoggedDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 import TaskModal from './components/TaskModal/TaskModal';
 
@@ -25,7 +23,6 @@ import { TASK_TABLE_KEYS } from './types';
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
 const TASK_TABLE_QUERY_KEY = [...TASK_QUERY_KEY, 'table'] as const;
-const HOURS_QUERY_KEY = ['hours'] as const;
 
 /**
  * Coordinates task preferences, selected row context, drafts, and query views.
@@ -61,8 +58,6 @@ export default function Tasks(): ReactElement {
   const actions = useTaskActions({
     taskQueryKey: TASK_QUERY_KEY,
     taskTableQueryKey: TASK_TABLE_QUERY_KEY,
-    hoursQueryKey: HOURS_QUERY_KEY,
-    selectedTask: selection.selectedTask,
     onTaskRemoved: selection.removeSelectedTask,
     onTaskSynced: selection.onTaskSynced,
   });
@@ -82,17 +77,7 @@ export default function Tasks(): ReactElement {
 
   // Dashboard.
   const dashboardContainer = (
-    <>
-      <TaskOverviewDashboard
-        queryKey={TASK_QUERY_KEY}
-        staff={selection.selectedStaff}
-      />
-      <TaskHoursLoggedDashboard
-        task={selection.selectedTask}
-        canWrite={canWrite}
-        onLogHours={actions.hoursModal.open}
-      />
-    </>
+    <TaskOverviewDashboard queryKey={TASK_QUERY_KEY} staff={selection.selectedStaff} />
   );
 
   // Page body.
@@ -144,19 +129,6 @@ export default function Tasks(): ReactElement {
     />
   );
 
-  const hoursModal = actions.hoursModal.target && (
-    <HoursModal
-      key={`task:${actions.hoursModal.target.id}`}
-      target={{ mode: 'task', task: actions.hoursModal.target }}
-      canCompleteTask={canWrite}
-      staff={staffRows}
-      programs={programData.data ?? []}
-      categories={categories}
-      onSave={actions.hoursModal.save}
-      onClose={actions.hoursModal.close}
-    />
-  );
-
   const confirmationModal = (
     <ConfirmModal
       action={actions.confirmation.action}
@@ -182,7 +154,6 @@ export default function Tasks(): ReactElement {
       actions={addTaskAction}
     />
     {taskModal}
-    {hoursModal}
     {confirmationModal}
   </>;
 }

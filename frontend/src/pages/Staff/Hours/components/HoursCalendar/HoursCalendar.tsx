@@ -104,9 +104,8 @@ export default function HoursCalendar({
     const target = { staffId: row.id, date: period.key };
 
     return [
-      { id: 'session', label: 'Session Hours', onSelect: () => add({ ...target, type: 'session' }) },
-      { id: 'task', label: 'Task Hours', onSelect: () => add({ ...target, type: 'task' }) },
-      { id: 'regular', label: 'Regular Hours', onSelect: () => add({ ...target, type: 'regular' }) },
+      { id: 'regular', label: 'Log hours', onSelect: () => add({ ...target, type: 'regular' }) },
+      { id: 'session', label: 'Log session', onSelect: () => add({ ...target, type: 'session' }) },
     ];
   }
 
@@ -159,7 +158,6 @@ function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   );
 }
 
-
 /** Identifies a saved entry in a calendar membership index. @example getHoursItemId(entry) // entry.id */
 function getHoursItemId(item: Hours) {
   return item.id;
@@ -168,7 +166,6 @@ function getHoursItemId(item: Hours) {
 function getHoursItemRange(data: Hours) {
   return { start: data.date, end: data.date };
 }
-
 
 /**
  * Allows a move only within the same writable staff row.
