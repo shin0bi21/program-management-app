@@ -9,7 +9,7 @@ import { buildTaskFilters, resolveTaskDateRange } from './taskRowFilters';
  * Lists matching tasks.
  * @param user - User whose staff scope controls reads and per-row write capabilities.
  * @param filterValues - Validated task filters, derived-status sorting, and cursor inputs.
- * @returns A bounded page with logged-hour details; unavailable or disjoint date bounds return an empty page.
+ * @returns A bounded page of scheduled tasks; unavailable or disjoint date bounds return an empty page.
  * @example getTaskList(user, filterValues) // { rows, nextCursor }
  */
 export async function getTaskList(user: AccessTokenPayload, filterValues: TaskListQuery) {

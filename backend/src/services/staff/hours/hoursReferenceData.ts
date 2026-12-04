@@ -1,7 +1,7 @@
 import type { HoursCategory } from '../../../validation/hoursSchemas';
 
 export const HOURS_CATEGORY_OPTIONS = [
-  { id: 'program_delivery', name: 'Program Delivery' },
+  { id: 'session', name: 'Session' },
   { id: 'planning_prep', name: 'Planning / Prep' },
   { id: 'meeting', name: 'Meeting' },
   { id: 'administration', name: 'Administration' },
@@ -13,7 +13,6 @@ export const HOURS_CATEGORY_OPTIONS = [
 ] as const satisfies ReadonlyArray<{ id: HoursCategory; name: string }>;
 
 export const HOURS_ITEM_TYPE_OPTIONS = [
-  { id: 'task', name: 'Task' },
   { id: 'session', name: 'Session' },
   { id: 'regular', name: 'Regular' },
 ] as const;

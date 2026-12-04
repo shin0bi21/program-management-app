@@ -1,25 +1,19 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../common/utils/dateRange';
-import type { HoursCategory, SaveHoursHandler } from '../Hours/types';
+import type { HoursCategory } from '../Hours/types';
 import type { SetTaskInput } from './api/tasks.api';
 
 // Domain values and types.
-type TaskState = 'open' | 'completed' | 'cancelled';
+type TaskState = 'open' | 'closed';
 
 export const TASK_STATUSES = [
   'upcoming',
   'in_progress',
   'overdue',
-  'completed',
-  'cancelled',
+  'closed',
 ] as const;
 export type TaskStatus = typeof TASK_STATUSES[number];
-
-export interface TaskDailyHours {
-  date: string;
-  hours: number;
-}
 
 export interface Task {
   id: string;
@@ -34,9 +28,6 @@ export interface Task {
   statusLabel: string;
   startDate: string;
   dueDate: string;
-  hoursLogged: number;
-  loggedHoursByDate: TaskDailyHours[];
-  completedAt: string | null;
   staffId: string;
   firstName: string;
   lastName: string;
@@ -81,12 +72,6 @@ export interface TaskActions {
   taskModal: {
     target: TaskModalState;
     save: (input: SetTaskInput) => Promise<void>;
-    close: () => void;
-  };
-  hoursModal: {
-    target: Task | null;
-    open: () => void;
-    save: SaveHoursHandler;
     close: () => void;
   };
   confirmation: {

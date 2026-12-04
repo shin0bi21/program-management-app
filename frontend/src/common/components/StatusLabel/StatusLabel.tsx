@@ -5,6 +5,7 @@ const STATUS_TONES = {
   active: 'positive',
   in_progress: 'attention',
   inactive: 'neutral',
+  closed: 'neutral',
   overdue: 'negative',
   completed: 'positive',
   cancelled: 'neutral',

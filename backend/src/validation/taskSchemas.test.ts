@@ -6,12 +6,16 @@ const taskFields = {
   staffId: '00000000-0000-4000-8000-000000000001',
 };
 
-it('requires both dates when saving a task', () => {
-  const result = setTaskSchema.safeParse({ body: taskFields });
+it.each([
+  ['startDate', { dueDate: '2026-08-10' }],
+  ['dueDate', { startDate: '2026-08-10' }],
+  ['startDate', { startDate: null, dueDate: '2026-08-10' }],
+  ['dueDate', { startDate: '2026-08-10', dueDate: null }],
+])('requires a valid %s when saving a task', (field, dates) => {
+  const result = setTaskSchema.safeParse({ body: { ...taskFields, ...dates } });
 
   expect(result.error?.issues).toEqual(expect.arrayContaining([
-    expect.objectContaining({ path: ['body', 'startDate'] }),
-    expect.objectContaining({ path: ['body', 'dueDate'] }),
+    expect.objectContaining({ path: ['body', field] }),
   ]));
 });
 

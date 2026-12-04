@@ -42,6 +42,16 @@ Keep domain choices beside their feature. `/tasks/reference-data` returns only
 staff queries. Avoid a global registry for unrelated statuses or categories.
 Declare enum choices explicitly as `{ id, name }` so display wording stays visible at the feature owner.
 
+Hours and Tasks share category choices, including `session`. An Hours entry's
+type identifies its source. Regular entries can use any category, and entries
+linked to a program session use the Session category. New entries use either
+the `regular` or `session` type. Historical task-linked hours appear as regular
+entries and protect the referenced task from deletion while the link exists.
+
+Tasks store `open` or `closed` as their state. The status filter uses the displayed
+status. Open tasks appear as Upcoming, In Progress, or Overdue based on their
+start and due dates. Closed tasks appear as Closed until reopened.
+
 Sessions require complete assigned program scheduling defaults, rather than just
 labels. `GET /sessions/reference-data` requires `read:sessions` and composes
 the existing assigned-program query with session types. This feature endpoint
