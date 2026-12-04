@@ -1,9 +1,8 @@
 import type { MutableRefObject } from 'react';
 import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-import type { Task } from '../Tasks/types';
 
 export const HOURS_CATEGORIES = [
-  'program_delivery',
+  'session',
   'planning_prep',
   'meeting',
   'administration',
@@ -16,7 +15,7 @@ export const HOURS_CATEGORIES = [
 
 export type HoursCategory = typeof HOURS_CATEGORIES[number];
 
-export const HOURS_TYPES = ['task', 'session', 'regular'] as const;
+export const HOURS_TYPES = ['session', 'regular'] as const;
 export type HoursType = typeof HOURS_TYPES[number];
 
 export interface Hours {
@@ -27,7 +26,6 @@ export interface Hours {
   date: string;
   hours: number;
   note: string;
-  taskId: string | null;
   sessionId: string | null;
 
   firstName: string;
@@ -40,8 +38,6 @@ export interface Hours {
   cycleStartsOn: string;
   cycleEndsOn: string;
 
-  taskTitle: string | null;
-
   sessionTitle: string | null;
 
   categoryLabel: string;
@@ -49,17 +45,16 @@ export interface Hours {
 }
 
 // Table and filter values.
-export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note', 'type'] as const;
+export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note'] as const;
 export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
 export type HoursFormTarget =
   | { mode: 'add'; context: Partial<AddHoursFormContext> }
-  | { mode: 'edit'; item: Hours }
-  | { mode: 'task'; task: Pick<Task, 'id' | 'staffId' | 'title'> };
+  | { mode: 'edit'; item: Hours };
 
-export type SaveHoursHandler = (input: Partial<Hours>, completeTask: boolean) => Promise<void>;
+export type SaveHoursHandler = (input: Partial<Hours>) => Promise<void>;
 
 export interface HoursActions {
   add: (context: Partial<AddHoursFormContext>) => void;

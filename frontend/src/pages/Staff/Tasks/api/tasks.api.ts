@@ -6,14 +6,13 @@ export type SetTaskInput = Pick<Task, 'title' | 'details' | 'category' | 'progra
 type TaskPlacementInput = Pick<Task, 'startDate' | 'dueDate'> & Partial<Pick<Task, 'staffId'>>;
 
 /**
- * Loads accessible open tasks for a staff overview or Hours task choices.
- * @param staffId - Staff member whose open tasks are requested.
+ * Loads open tasks assigned to accessible staff.
+ * @param staffId - Staff member whose tasks are requested.
  * @param opts - Request cancellation options from the consuming query.
- * @example getOpenTasks('staff-1', { signal })
+ * @example getAssignedTasks('staff-1', { signal })
  */
-export function getOpenTasks(staffId: Task['staffId'], opts?: RequestOptions): Promise<Task[]> {
-  const params = new URLSearchParams();
-  params.set('staffId', staffId);
+export function getAssignedTasks(staffId: Task['staffId'], opts?: RequestOptions): Promise<Task[]> {
+  const params = new URLSearchParams({ staffId });
   return apiClient.get<Task[]>(`/tasks?${params}`, opts);
 }
 
@@ -53,9 +52,9 @@ export function updateTaskPlacement(id: Task['id'], input: TaskPlacementInput): 
 
 /**
  * Changes task lifecycle state and returns the complete saved task.
- * @param id - Task to complete, cancel, or reopen.
+ * @param id - Task to reopen or close.
  * @param state - Requested lifecycle state, validated by the backend.
- * @example updateTaskState('task-1', 'completed')
+ * @example updateTaskState('task-1', 'closed')
  */
 export function updateTaskState(id: Task['id'], state: Task['state']): Promise<Task> {
   return apiClient.patch<Task>(`/tasks/${id}/state`, { state });

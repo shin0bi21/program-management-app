@@ -8,7 +8,7 @@ export interface Hours {
   staffId: string;
   programId: string | null;
   category:
-    | 'program_delivery'
+    | 'session'
     | 'planning_prep'
     | 'meeting'
     | 'administration'
@@ -20,7 +20,6 @@ export interface Hours {
   date: string;
   hours: number;
   note: string;
-  taskId: string | null;
   sessionId: string | null;
 
   firstName: string;
@@ -33,12 +32,10 @@ export interface Hours {
   cycleStartsOn: string;
   cycleEndsOn: string;
 
-  taskTitle: string | null;
-
   sessionTitle: string | null;
 
   categoryLabel: string;
-  type: 'task' | 'session' | 'regular';
+  type: 'session' | 'regular';
 }
 
 const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
@@ -50,7 +47,6 @@ export const hoursSearchValue = sql`CONCAT_WS(' ',
   program.title,
   cycle.title,
   entry.category::text,
-  task.title,
   session.title,
   entry.note,
   entry.date
@@ -75,7 +71,6 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
       entry.date,
       entry.hours::double precision,
       entry.note,
-      entry.task_id,
       entry.session_id,
 
       staff.first_name,
@@ -88,13 +83,10 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
       cycle.starts_on AS cycle_starts_on,
       cycle.ends_on AS cycle_ends_on,
 
-      task.title AS task_title,
-
       session.title AS session_title,
 
       ${query.json(categoryLabels)}::jsonb ->> entry.category AS category_label,
       CASE
-        WHEN entry.task_id IS NOT NULL THEN 'task'
         WHEN entry.session_id IS NOT NULL THEN 'session'
         ELSE 'regular'
       END AS type
@@ -102,7 +94,6 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
     INNER JOIN users staff ON staff.id = entry.staff_id
     LEFT JOIN programs program ON program.id = entry.program_id
     INNER JOIN program_cycles cycle ON cycle.id = entry.cycle_id
-    LEFT JOIN tasks task ON task.id = entry.task_id
     LEFT JOIN program_sessions session ON session.id = entry.session_id
     WHERE ${hoursReadScopePredicate(user, query`entry.staff_id`)}
       AND (${appliedFilters})

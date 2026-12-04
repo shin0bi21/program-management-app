@@ -136,7 +136,7 @@ export const apiClient = {
 
   /**
    * Applies a focused endpoint change and returns its JSON result.
-   * @example apiClient.patch("/tasks/task-1", { state: "completed" })
+   * @example apiClient.patch("/tasks/task-1/state", { state: "closed" })
    */
   patch: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
     jsonRequest<T>('PATCH', path, body, opts),

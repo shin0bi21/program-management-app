@@ -6,10 +6,7 @@ import type { ConfirmAction } from '../../../../../common/components/ConfirmModa
 import {
   deleteHours,
   setHours,
-  type HoursMutationResult,
 } from '../../api/hours.api';
-
-import type { Task } from '../../../Tasks/types';
 
 import type {
   AddHoursFormContext,
@@ -22,7 +19,6 @@ import type {
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
   hoursTableQueryKey: readonly unknown[];
-  taskQueryKey: readonly unknown[];
 }
 
 /**
@@ -33,7 +29,6 @@ interface UseHoursActionsOptions {
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
-  taskQueryKey,
 }: UseHoursActionsOptions): HoursActions {
   const queryClient = useQueryClient();
   const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
@@ -43,27 +38,15 @@ export default function useHoursActions({
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
 
-  const syncTasks = useCallback((tasks: Task[] = []) => {
-    if (!tasks.length) return;
-
-    for (const task of tasks) {
-      replaceInfiniteListRow(queryClient, [...taskQueryKey, 'table'], task);
-    }
-    void queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'overview'] });
-    void queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] });
-  }, [queryClient, taskQueryKey]);
-
-  const syncHours = useCallback((saved: HoursMutationResult, operation: 'create' | 'update' = 'update') => {
-    const { updatedTasks, ...entry } = saved;
+  const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {
     if (operation === 'create') {
       void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
     } else {
       replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
     }
     calendarCacheRef.current?.upsert(entry);
-    syncTasks(updatedTasks);
     refreshOverview();
-  }, [hoursTableQueryKey, queryClient, refreshOverview, syncTasks]);
+  }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
   // Modal workflow (add, edit, save).
   const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
@@ -79,10 +62,8 @@ export default function useHoursActions({
 
   const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
 
-  const saveHours = useCallback(async (input: Partial<Hours>, completeTask = false) => {
-    const saved = editedItemId
-      ? await setHours(input, editedItemId)
-      : await setHours(input, undefined, completeTask);
+  const saveHours = useCallback(async (input: Partial<Hours>) => {
+    const saved = await setHours(input, editedItemId);
     syncHours(saved, editedItemId ? 'update' : 'create');
   }, [editedItemId, syncHours]);
 
@@ -107,15 +88,14 @@ export default function useHoursActions({
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
   const deleteHoursAction = useCallback(async (target: Hours) => {
-    const deleted = await deleteHours(target.id);
+    await deleteHours(target.id);
     removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
     setHoursModalTarget(current => (
       current?.mode === 'edit' && current.item.id === target.id ? null : current
     ));
     calendarCacheRef.current?.remove(target.id);
     refreshOverview();
-    syncTasks(deleted.updatedTasks);
-  }, [hoursTableQueryKey, queryClient, refreshOverview, syncTasks]);
+  }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
   const requestDelete = useCallback((target: Hours) => {
     setConfirmation({

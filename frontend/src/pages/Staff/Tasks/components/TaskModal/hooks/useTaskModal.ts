@@ -46,7 +46,7 @@ export default function useTaskModal({
 
   const updateStartDate = (value: string) => {
     setValue('startDate', value);
-    setValue('dueDate', value);
+    if (value) setValue('dueDate', value);
   };
 
   const submit = handleSubmit(async draft => {
@@ -59,7 +59,11 @@ export default function useTaskModal({
       setError('root.submission', { message: 'Select a category.' });
       return;
     }
-    if (draft.startDate && draft.dueDate && draft.dueDate < draft.startDate) {
+    if (!draft.startDate || !draft.dueDate) {
+      setError('root.submission', { message: 'Enter a start date and due date.' });
+      return;
+    }
+    if (draft.dueDate < draft.startDate) {
       setError('root.submission', { message: 'Due date must be on or after start date.' });
       return;
     }

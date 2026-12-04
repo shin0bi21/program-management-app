@@ -77,8 +77,7 @@ export async function handleGetHoursSessions(req: Request, res: Response) {
 export async function handleSetHours(req: Request, res: Response) {
   const user = (req as AuthRequest).user!;
   const { id } = req.params;
-  const { completeTask, ...fields } = req.body;
-  const saved = await setHours({ ...fields, ...(id ? { id } : {}) }, user, completeTask);
+  const saved = await setHours({ ...req.body, ...(id ? { id } : {}) }, user);
   res.status(id ? 200 : 201).json(saved);
 }
 

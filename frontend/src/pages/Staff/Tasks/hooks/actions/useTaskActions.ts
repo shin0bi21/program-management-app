@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
-import { setHours } from '../../../Hours/api/hours.api';
-import type { Hours } from '../../../Hours/types';
 import {
   deleteTask,
   setTask,
@@ -17,8 +15,6 @@ import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModa
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
   taskTableQueryKey: readonly unknown[];
-  hoursQueryKey: readonly unknown[];
-  selectedTask: Task | null;
   onTaskSynced: (task: Task) => void;
   onTaskRemoved: (taskId: Task['id']) => void;
 }
@@ -26,13 +22,11 @@ interface UseTaskActionsOptions {
 /**
  * Coordinates task modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes, selected task context, and callbacks that notify the page of saved and deleted tasks.
- * @example actions.hoursModal.save(input, false) // saves Hours and refreshes affected task and Hours views
+ * @example actions.setState(task, 'closed')
  */
 export default function useTaskActions({
   taskQueryKey,
   taskTableQueryKey,
-  hoursQueryKey,
-  selectedTask,
   onTaskRemoved,
   onTaskSynced,
 }: UseTaskActionsOptions): TaskActions {
@@ -75,40 +69,7 @@ export default function useTaskActions({
     const saved = await setTask(input, editedTaskId);
     syncTask(saved, editedTaskId ? 'update' : 'create');
 
-    if (editedTaskId && saved.hoursLogged > 0) {
-      void queryClient.invalidateQueries({ queryKey: hoursQueryKey });
-    }
-  }, [editedTaskId, hoursQueryKey, queryClient, syncTask]);
-
-  // Hours logging workflow.
-  const [hoursModalOpen, setHoursModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (!selectedTask?.id) setHoursModalOpen(false);
-  }, [selectedTask?.id]);
-
-  const openHoursModal = useCallback(() => setHoursModalOpen(true), []);
-  const closeHoursModal = useCallback(() => setHoursModalOpen(false), []);
-
-  const logHours = useCallback(async (input: Partial<Hours>, completeTask: boolean) => {
-    const saved = await setHours(input, undefined, completeTask);
-    const { updatedTasks } = saved;
-
-    setActionError(null);
-
-    if (updatedTasks?.length) {
-      updatedTasks.forEach(task => syncTask(task));
-    } else {
-      // A committed save must not invite duplicate submission if its task projection is unavailable.
-      setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'table'] }),
-      queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] }),
-      queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'hours-options'] }),
-    ]);
-  }, [hoursQueryKey, queryClient, syncTask, taskQueryKey]);
+  }, [editedTaskId, syncTask]);
 
   // Placement and status workflows.
   const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
@@ -164,7 +125,7 @@ export default function useTaskActions({
 
   const requestDelete = useCallback((task: Task) => setConfirmation({
     title: 'Delete Task',
-    message: `Delete “${task.title}”? Tasks with logged time cannot be deleted.`,
+    message: `Delete “${task.title}”?`,
     confirmVariant: 'danger',
     successMessage: 'Task deleted',
     onConfirm: () => deleteTaskAction(task),
@@ -182,12 +143,6 @@ export default function useTaskActions({
       target: taskModalState,
       save: saveTask,
       close: closeTaskModal,
-    },
-    hoursModal: {
-      target: hoursModalOpen ? selectedTask : null,
-      open: openHoursModal,
-      save: logHours,
-      close: closeHoursModal,
     },
     confirmation: {
       action: confirmation,

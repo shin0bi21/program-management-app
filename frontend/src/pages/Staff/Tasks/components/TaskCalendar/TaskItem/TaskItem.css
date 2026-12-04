@@ -8,14 +8,9 @@
   background: var(--color-danger-bg);
 }
 
-.calendar-item.task-item--completed {
+.calendar-item.task-item--closed {
   border-color: var(--color-success);
   background: var(--color-success-bg);
-}
-
-.calendar-item.task-item--cancelled {
-  border-color: var(--color-border);
-  background: var(--ink-06);
 }
 
 .task-item__detail-title {

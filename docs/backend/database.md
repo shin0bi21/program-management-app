@@ -30,6 +30,8 @@ docker compose exec backend npm run db:migrate -- --dry-run
 
 Once a migration is committed or applied to a shared environment, never edit or rename it. Add a forward migration instead. The explicit [database collapse workflow](../workflows/delivery/collapse-database.md) is the sole exception for retiring history: it exports the current PostgreSQL state, verifies a replacement database with the same data, and replaces the ledger and covered files only after a successful switch. Uncommitted migrations used only in confirmed-disposable local databases may be folded before shipping; reset every affected database to match the final checksums. Keep independently shippable concerns in separate migrations.
 
+Write the final migration from the last committed schema to the intended result. When preserving local data during a draft reset, verify the old draft checksums, apply the equivalent changes to each affected local database, and reconcile those draft ledger rows in the same transaction. Replay the final migration on a fresh database with representative old values and compare the result. Run `db:migrate -- --dry-run --check` against each reconciled database.
+
 The runner applies each file and its tracking record in one transaction. A failed file rolls back; previously applied files remain committed. An advisory lock prevents parallel migration runs, and strict checksum validation rejects changed or missing applied files. The runner does not automatically clear or adopt history. Use `db:migrate -- --dry-run` to inspect the same plan without applying it, and add `--check` for a nonzero exit on pending files. Drift always fails validation. `db:status` remains an alias for dry-run mode. Runner details live in [update_schemas.ts](../../backend/db/scripts/update_schemas.ts).
 
 The schema runner, collapse workflow, and migration immutability check use the same
@@ -92,7 +94,7 @@ WHERE category = 'promotion';
 
 ALTER TABLE time_entries
   ADD CONSTRAINT time_entries_category_check
-  CHECK (category IN ('program_delivery', 'planning_prep', 'outreach'));
+  CHECK (category IN ('session', 'planning_prep', 'outreach'));
 ```
 
 Do not support both spellings merely to avoid migrating data. After the migration, backend validation and frontend types should accept only the new value. Verify the actual constraint name in the defining migration or PostgreSQL catalog rather than guessing it.
