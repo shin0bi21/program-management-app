@@ -2,7 +2,7 @@ import request from 'supertest';
 import { createApp } from '../../tests/shared/app';
 import { generateToken } from '../../tests/shared/tokenHelpers';
 import {
-  createHoursFixture, clearHoursRecords, deleteHoursFixture, regularHoursInput, seedHoursTask, type HoursFixture,
+  createHoursFixture, clearHoursRecords, deleteHoursFixture, regularHoursInput, type HoursFixture,
 } from '../../tests/shared/hoursFixtures';
 
 const app = createApp();
@@ -48,7 +48,7 @@ describe('Hours HTTP boundary', () => {
 
   it('rejects empty edits and fields outside the save contract', async () => {
     const endpoint = `/api/hours/${crypto.randomUUID()}`;
-    const invalidEdits = [{}, { id: crypto.randomUUID() }, { cycleId: fixture.activeCycleId }, { completeTask: true }];
+    const invalidEdits = [{}, { id: crypto.randomUUID() }, { cycleId: fixture.activeCycleId }];
     for (const input of invalidEdits) {
       const response = await request(app).patch(endpoint).set('Authorization', `Bearer ${token}`).send(input);
       expect(response.status).toBe(400);
@@ -56,18 +56,6 @@ describe('Hours HTTP boundary', () => {
 
     const incomplete = await request(app).post('/api/hours').set('Authorization', `Bearer ${token}`).send({ hours: 1 });
     expect(incomplete.status).toBe(400);
-  });
-
-  it('passes task completion through the create request', async () => {
-    const taskId = await seedHoursTask(fixture, 'Complete task through Hours');
-    const saved = await request(app).post('/api/hours').set('Authorization', `Bearer ${token}`).send({
-      type: 'task', taskId, staffId: fixture.firstStaff.userId, date: fixture.date, hours: 1, note: 'Done', completeTask: true,
-    });
-
-    expect(saved.status).toBe(201);
-    expect(saved.body).toMatchObject({
-      type: 'task', taskId, updatedTasks: [expect.objectContaining({ id: taskId, state: 'completed' })],
-    });
   });
 
   it('returns logged hours for a calendar range spanning more than one year', async () => {
@@ -129,8 +117,8 @@ describe('Hours HTTP boundary', () => {
     expect((await request(app).delete('/api/hours/not-a-uuid').set('Authorization', `Bearer ${token}`)).status).toBe(400);
   });
 
-  it('rejects missing notes and Program Delivery through the regular workflow', async () => {
-    for (const input of [regularHoursInput(fixture, { note: ' ' }), { ...regularHoursInput(fixture), category: 'program_delivery' }]) {
+  it('rejects missing notes and unknown categories through the regular workflow', async () => {
+    for (const input of [regularHoursInput(fixture, { note: ' ' }), { ...regularHoursInput(fixture), category: 'unknown' }]) {
       const response = await request(app).post('/api/hours').set('Authorization', `Bearer ${token}`).send(input);
       expect(response.status).toBe(400);
     }

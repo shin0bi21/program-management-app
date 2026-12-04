@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
 import { audit } from '../../shared/auditService';
-import { ConflictError, ForbiddenError, InternalServerError, NotFoundError, createValidationError } from '../../../errors';
+import { ConflictError, InternalServerError, NotFoundError, createValidationError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import {
   hoursRecordSchema,
@@ -9,9 +9,6 @@ import {
   type HoursSessionQuery,
 } from '../../../validation/hoursSchemas';
 import { assertHoursWriteAccess } from '../../../policies/hoursPolicy';
-import { canWriteTaskFor } from '../../../policies/taskPolicy';
-import { getTask } from '../tasks/taskService';
-import type { TaskRow } from '../tasks/taskRowQuery';
 import type { SessionRow } from '../../programming/sessions/sessionRowQuery';
 import {
   getHoursRows,
@@ -83,17 +80,13 @@ export async function getHoursSessions(user: AccessTokenPayload, query: HoursSes
   `;
 }
 
-type HoursMutationResult = Hours & { updatedTasks?: Awaited<ReturnType<typeof getTask>>[] };
-
 /**
- * Saves an hours entry and returns the complete row and readable affected tasks.
- * A date-only move keeps the saved task link even when the task is closed.
+ * Saves an hours entry and returns the complete row.
  * @param input - Creation fields, or an existing ID and changes. Omitted edit fields retain stored values.
  * @param user - User whose access to the current and requested staff members is enforced.
- * @param completeTask - Whether creating task-linked hours should also complete the task.
  * @example await setHours({ id, date: '2030-03-10' }, user) // moves an existing entry
  */
-export async function setHours(input: Partial<Hours>, user: AccessTokenPayload, completeTask = false): Promise<HoursMutationResult> {
+export async function setHours(input: Partial<Hours>, user: AccessTokenPayload): Promise<Hours> {
   // 1. Authorize any requested staff reassignment before reading existing records.
   if (input.staffId) assertHoursWriteAccess(user, input.staffId);
 
@@ -102,27 +95,22 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload, 
     const transactionId = crypto.randomUUID();
     const { id } = input;
 
-    // 2. Lock the requested source before the entry. A task-linked move keeps its saved source.
+    // 2. Lock the requested source before the entry.
     const draft = id
       ? mergeHoursEdit(input, await readOwnedHoursEntry(trx, id, user))
       : validateHoursRecord(input);
     await assertStaffActive(draft.staffId, trx);
-    const movesLinkedTask = id && draft.type === 'task' && input.date !== undefined && Object.keys(input).length === 2;
-    const resolvedScope = movesLinkedTask ? null : await resolveHoursScope(draft, trx);
+    const scope = await resolveHoursScope(draft, trx);
 
     // 3. Merge against the locked entry so a concurrent edit cannot erase omitted fields.
     const previous = id ? await getOwnedEntry(trx, id, user) : null;
     const record = previous ? mergeHoursEdit(input, previous) : draft;
     const sourceChanged = draft.type !== record.type
       || draft.staffId !== record.staffId
-      || (draft.type === 'task' && record.type === 'task' && draft.taskId !== record.taskId)
       || (draft.type === 'session' && record.type === 'session' && draft.sessionId !== record.sessionId);
     if (sourceChanged) throw new ConflictError('The hours source changed. Reload and try again.');
 
     // 4. Resolve the final program, category, work date and cycle.
-    const scope = resolvedScope ?? previous;
-    if (!scope) throw new InternalServerError('Hours source is unavailable');
-
     const programId = record.type === 'regular' ? record.programId : scope.programId;
     const category = record.type === 'regular' ? record.category : scope.category;
     const date = record.type === 'session' ? scope.date : record.date;
@@ -139,8 +127,8 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload, 
       programId,
       cycleId,
       category,
-      taskId: scope.taskId,
       sessionId: scope.sessionId,
+      ...(record.type === 'session' ? { taskId: null } : {}),
       date,
       hours: record.hours,
       note: record.note,
@@ -161,8 +149,6 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload, 
     const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved hours record is unavailable');
 
-    // 6. Complete a task when requested on creation and audit the change.
-    await completeTaskFromHours(scope.taskId, !id && completeTask, record.staffId, trx, user, transactionId);
     await audit(
       trx,
       user.userId,
@@ -174,9 +160,7 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload, 
       { ...saved },
     );
 
-    // 7. Return the saved entry and tasks affected by the write.
-    const updatedTasks = await getAffectedTasks([previous?.taskId, saved.taskId], user, trx);
-    return { ...saved, ...(updatedTasks.length ? { updatedTasks } : {}) };
+    return saved;
   });
 }
 
@@ -222,14 +206,13 @@ export async function syncSessionHoursDate(
 }
 
 /**
- * Deletes an accessible hours entry and returns affected tasks.
+ * Deletes an accessible hours entry.
  * @param id - Entry to delete.
  * @param user - User whose write access is enforced.
  * @example deleteHours(id, user) // deletion result
  */
 export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
   const transactionId = crypto.randomUUID();
-  let updatedTasks: Awaited<ReturnType<typeof getTask>>[] = [];
   await sql.begin(async tx => {
     const trx = asTransactionSql(tx);
 
@@ -243,11 +226,8 @@ export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
       WHERE id = ${id}
     `;
     await audit(trx, user.userId, transactionId, 'time_entries', id, 'DELETE', { ...existing }, null);
-
-    // 3. Load the affected tasks.
-    updatedTasks = await getAffectedTasks([existing.taskId], user, trx);
   });
-  return { message: 'Logged hours deleted', ...(updatedTasks.length ? { updatedTasks } : {}) };
+  return { message: 'Logged hours deleted' };
 }
 
 /**
@@ -260,9 +240,7 @@ function mergeHoursEdit(
   { id: _id, date, ...changes }: Partial<Hours>,
   existing: Awaited<ReturnType<typeof readOwnedHoursEntry>>,
 ) {
-  let existingSource: Hours['type'] = 'regular';
-  if (existing.taskId) existingSource = 'task';
-  if (existing.sessionId) existingSource = 'session';
+  const existingSource = existing.sessionId ? 'session' : 'regular';
 
   const source = changes.type ?? existingSource;
   const fields = {
@@ -286,9 +264,6 @@ function mergeHoursEdit(
         category: changes.category ?? (sameSource ? existing.category : undefined),
       };
       break;
-    case 'task':
-      draft = { ...fields, date: workDate, taskId: changes.taskId ?? (sameSource ? existing.taskId : undefined) };
-      break;
     case 'session':
       draft = { ...fields, sessionId: changes.sessionId ?? (sameSource ? existing.sessionId : undefined) };
       break;
@@ -300,7 +275,7 @@ function mergeHoursEdit(
 /**
  * Validates the fields needed to save hours for their requested source.
  * @param input - Fields from creation or a merged edit.
- * @example validateHoursRecord({ ...fields, type: 'task', taskId })
+ * @example validateHoursRecord({ ...fields, type: 'session', sessionId })
  */
 function validateHoursRecord(input: unknown) {
   const parsed = hoursRecordSchema.safeParse(input);
@@ -314,7 +289,7 @@ function validateHoursRecord(input: unknown) {
 }
 
 /**
- * Resolves an entry source and locks its task or session.
+ * Resolves an entry source and locks the selected session.
  * @param input - Validated entry.
  * @param trx - Owning transaction.
  * @example resolveHoursScope(input, trx) // source, category, and work date
@@ -323,88 +298,32 @@ async function resolveHoursScope(input: ReturnType<typeof validateHoursRecord>, 
   // 1. Use the supplied details for regular time.
   if (input.type === 'regular') return {
     programId: input.programId, category: input.category,
-    taskId: null, sessionId: null, date: input.date,
+    sessionId: null, date: input.date,
   };
 
   // 2. Load the assigned session.
-  if (input.type === 'session') {
-    const rows = await trx<Pick<SessionRow, 'programId' | 'date'>[]>`
-      SELECT
-        session.program_id,
-        session.date
-      FROM program_sessions session
-      INNER JOIN users target_staff ON target_staff.id = ${input.staffId}
-      WHERE session.id = ${input.sessionId}
-        AND session.cancelled_at IS NULL
-        AND EXISTS (
-          SELECT 1
-          FROM user_program_assignments assignment
-          WHERE assignment.program_id = session.program_id
-            AND assignment.user_id = target_staff.id
-        )
-      LIMIT 1
-      FOR UPDATE OF session
-    `;
-    if (!rows.length) throw new NotFoundError('Assigned session not found');
-    return {
-      ...rows[0], category: 'program_delivery' as const,
-      taskId: null, sessionId: input.sessionId,
-    };
-  }
-
-  // 3. Load the assigned task.
-  const rows = await trx<Pick<TaskRow, 'category' | 'programId'>[]>`
+  const rows = await trx<Pick<SessionRow, 'programId' | 'date'>[]>`
     SELECT
-      task.category,
-      task.program_id
-    FROM tasks task
-    WHERE task.id = ${input.taskId}
-      AND task.staff_id = ${input.staffId}
-      AND task.state = 'open'
+      session.program_id,
+      session.date
+    FROM program_sessions session
+    INNER JOIN users target_staff ON target_staff.id = ${input.staffId}
+    WHERE session.id = ${input.sessionId}
+      AND session.cancelled_at IS NULL
+      AND EXISTS (
+        SELECT 1
+        FROM user_program_assignments assignment
+        WHERE assignment.program_id = session.program_id
+          AND assignment.user_id = target_staff.id
+      )
     LIMIT 1
-    FOR UPDATE OF task
+    FOR UPDATE OF session
   `;
-  if (!rows.length) throw new NotFoundError('Assigned task not found');
-  const task = rows[0];
+  if (!rows.length) throw new NotFoundError('Assigned session not found');
   return {
-    programId: task.programId, category: task.category,
-    taskId: input.taskId, sessionId: null, date: input.date,
+    ...rows[0], category: 'session' as const,
+    sessionId: input.sessionId,
   };
-}
-
-/**
- * Completes a task when requested while logging new hours.
- * @param taskId - Linked task, if any.
- * @param completeTask - Whether completion was requested.
- * @param staffId - Staff member who owns the task.
- * @param trx - Owning transaction.
- * @param user - User whose task-write access is enforced.
- * @param transactionId - Audit group for this save.
- * @example completeTaskFromHours(taskId, false, staffId, trx, user, transactionId) // no change
- */
-async function completeTaskFromHours(
-  taskId: Hours['taskId'],
-  completeTask: boolean,
-  staffId: Hours['staffId'],
-  trx: typeof sql,
-  user: AccessTokenPayload,
-  transactionId: string,
-) {
-  // 1. Complete the task when requested.
-  if (!taskId || !completeTask) return;
-  if (!canWriteTaskFor(user, staffId)) {
-    throw new ForbiddenError('Task write permission is required to complete a task');
-  }
-  await trx`
-    UPDATE tasks
-    SET state = 'completed',
-      completed_at = NOW(),
-      updated_by = ${user.userId},
-      updated_at = NOW()
-    WHERE id = ${taskId}
-  `;
-  await audit(trx, user.userId, transactionId, 'tasks', taskId, 'UPDATE',
-    { state: 'open', staffId }, { state: 'completed', staffId });
 }
 
 /**
@@ -501,9 +420,9 @@ async function getOwnedEntry(trx: typeof sql, id: Hours['id'], user: AccessToken
  */
 async function readOwnedHoursEntry(trx: typeof sql, id: Hours['id'], user: AccessTokenPayload, lock = false) {
   const [entry] = await trx<Pick<Hours,
-    'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note' | 'taskId' | 'sessionId'
+    'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note' | 'sessionId'
   >[]>`
-    SELECT staff_id, program_id, category, date, hours::double precision, note, task_id, session_id
+    SELECT staff_id, program_id, category, date, hours::double precision, note, session_id
     FROM time_entries
     WHERE id = ${id}
     ${lock ? trx`FOR UPDATE` : trx``}
@@ -511,23 +430,4 @@ async function readOwnedHoursEntry(trx: typeof sql, id: Hours['id'], user: Acces
   if (!entry) throw new NotFoundError('Logged hours not found');
   assertHoursWriteAccess(user, entry.staffId);
   return entry;
-}
-
-/**
- * Loads affected tasks when the user can read tasks.
- * @param taskIds - Previous and new linked tasks; missing IDs are ignored.
- * @param user - User whose read access is enforced.
- * @param trx - Owning transaction.
- * @example getAffectedTasks([taskId, taskId], user, trx) // one task
- */
-async function getAffectedTasks(
-  taskIds: Array<Hours['taskId'] | undefined>,
-  user: AccessTokenPayload,
-  trx: typeof sql,
-) {
-  // 1. Load each affected task once.
-  if (!user.permissions.includes('read:tasks')) return [];
-
-  const ids = [...new Set(taskIds.filter((id): id is string => Boolean(id)))];
-  return Promise.all(ids.map(id => getTask(id, user, trx)));
 }

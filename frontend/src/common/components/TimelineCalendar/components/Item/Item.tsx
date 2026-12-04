@@ -137,7 +137,7 @@ export default function Item<TRow, TItemData>({
           className="calendar-item-details"
           style={{ top: itemDetails.position.top, left: itemDetails.position.left }}
         >
-          <strong>{detailTitle}</strong>
+          {detailTitle != null && <strong>{detailTitle}</strong>}
           <dl>
             {details.map(detail => (
               <div

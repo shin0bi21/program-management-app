@@ -22,6 +22,24 @@ describe('Hours collection queries', () => {
     expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, search: 'missing-entry' })).toEqual([]);
   });
 
+  it.each([
+    ['session', 'sEsSiOn', 'Session'],
+    ['planning_prep', 'Planning / Prep', 'Planning / Prep'],
+  ])('finds regular %s entries by their category label in both views', async (category, search, categoryLabel) => {
+    const { firstStaff, activeCycleId, programId, date } = fixture;
+    const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      (staff_id, program_id, cycle_id, category, date, hours, note)
+      VALUES (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${category}, ${date}, 1, 'Workshop') RETURNING id`;
+    const query: HoursCalendarQuery = { ...emptyHoursFilters, search, types: ['regular'] };
+
+    const table = await getHoursList(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
+    const calendar = await getHoursCalendarData(firstStaff.auth, query);
+
+    const expected = [expect.objectContaining({ id: entry.id, category, categoryLabel, type: 'regular' })];
+    expect(table.rows).toEqual(expected);
+    expect(calendar).toEqual(expected);
+  });
+
   it('applies inclusive date bounds to calendar and paginated table reads', async () => {
     const { firstStaff, activeCycleId, programId, date, linkedDate, placementDate } = fixture;
     const ids: string[] = [];
@@ -77,7 +95,7 @@ describe('Hours collection queries', () => {
     const [general, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
       (staff_id, program_id, cycle_id, session_id, category, date, hours, note) VALUES
       (${firstStaff.userId}, NULL, ${activeCycleId}, NULL, 'other', ${date}, 1, 'General'),
-      (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${sessionId}, 'program_delivery', ${date}, 1, 'Session'),
+      (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${sessionId}, 'session', ${date}, 1, 'Session'),
       (${secondStaff.userId}, ${programId}, ${activeCycleId}, NULL, 'meeting', ${date}, 1, 'Shared') RETURNING id`;
 
     const cases: Array<{ filters: Partial<HoursCalendarQuery>; expected: string[] }> = [
@@ -103,7 +121,7 @@ describe('Hours collection queries', () => {
     const { firstStaff, secondStaff, activeCycleId, upcomingCycleId, sessionId, programId, date, upcomingDate } = fixture;
     const entries = await sql<Array<{ id: string }>>`INSERT INTO time_entries
       (staff_id, program_id, cycle_id, session_id, category, date, hours, note) VALUES
-      (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${sessionId}, 'program_delivery', ${date}, 2, 'Delivered workshop'),
+      (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${sessionId}, 'session', ${date}, 2, 'Delivered workshop'),
       (${secondStaff.userId}, ${programId}, ${upcomingCycleId}, NULL, 'outreach', ${upcomingDate}, 1, 'Campaign materials') RETURNING id`;
     const rows = await getHoursCalendarData(firstStaff.auth, emptyHoursFilters);
     expect(rows.map(row => row.id).sort()).toEqual(entries.map(entry => entry.id).sort());

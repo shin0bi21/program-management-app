@@ -7,8 +7,7 @@ import type { Hours } from '../../pages/Staff/Hours/types';
  */
 export function makeHoursItem(overrides: Partial<Hours> = {}): Hours {
   let type = overrides.type ?? 'regular';
-  if (!overrides.type && overrides.taskId) type = 'task';
-  if (!overrides.type && !overrides.taskId && overrides.sessionId) type = 'session';
+  if (!overrides.type && overrides.sessionId) type = 'session';
 
   return {
     type,
@@ -25,8 +24,7 @@ export function makeHoursItem(overrides: Partial<Hours> = {}): Hours {
     cycle: 'Summer 2026',
     category: 'meeting',
     categoryLabel: 'Meeting',
-    taskId: null,
-    taskTitle: null,
+
     sessionId: null,
     sessionTitle: null,
     hours: 1,

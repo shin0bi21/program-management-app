@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 
 const hoursItemStoryId = 'pages/Staff/Hours/components/HoursCalendar/HoursItem/HoursItem/InteractiveHoursItems';
 
-test('renders hours-item type information on the trailing edge', async ({ mount }) => {
+test('renders hours-item category on the trailing edge', async ({ mount }) => {
   const component = await mount(hoursItemStoryId);
-  const item = component.getByRole('button', { name: /Program Delivery, 2 hours/ });
-  const type = item.locator('.hours-item__type');
+  const item = component.getByRole('button', { name: /Session, 2 hours/ });
+  const category = item.getByText('Session', { exact: true });
 
   const itemBox = await item.boundingBox();
-  const typeBox = await type.boundingBox();
-  if (!itemBox || !typeBox) throw new Error('Hours item layout geometry is unavailable');
-  expect(itemBox.x + itemBox.width - (typeBox.x + typeBox.width)).toBeCloseTo(7, 0);
+  const categoryBox = await category.boundingBox();
+  if (!itemBox || !categoryBox) throw new Error('Hours item layout geometry is unavailable');
+  expect(itemBox.x + itemBox.width - (categoryBox.x + categoryBox.width)).toBeCloseTo(7, 0);
 });
 
 test('selects an hours item owning row without redundant selection', async ({ page, mount }) => {

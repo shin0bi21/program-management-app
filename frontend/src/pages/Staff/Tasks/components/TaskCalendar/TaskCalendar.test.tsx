@@ -34,7 +34,7 @@ const staffMember: StaffReference = {
 const coworker: StaffReference = {
   id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', name: 'Alex Morgan', role: 'staff', writable: true,
 };
-const task = makeTask();
+const task = { ...makeTask(), startDate: '2026-08-10', dueDate: '2026-08-12' };
 
 describe('TaskCalendar', () => {
   beforeEach(() => {
@@ -123,7 +123,7 @@ describe('TaskCalendar', () => {
   });
 
   it('marks only the task matching the selected ID as selected', () => {
-    const tasks = [task, makeTask({ id: 'task-2' })];
+    const tasks = [task, { ...task, id: 'task-2' }];
     renderCalendar({ selectedTaskId: task.id });
 
     const selectedFlags = tasks.map(data => {
@@ -132,7 +132,7 @@ describe('TaskCalendar', () => {
         row: staffMember,
         data,
         range,
-        calendar: makeItemCalendarProps({ row: staffMember, data, range }),
+        calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data, range }),
         visibleStart: { key: data.startDate, start: data.startDate, end: data.startDate },
         visibleEnd: { key: data.dueDate, start: data.dueDate, end: data.dueDate },
       }) as ReactElement<ComponentProps<typeof TaskItem>>;
@@ -161,52 +161,42 @@ describe('TaskCalendar', () => {
 
   it('builds lifecycle actions from task state and write capability', () => {
     const rendered = renderCalendar();
-    const openTask: Task = { ...task, state: 'open', hoursLogged: 1 };
+    const openTask = task;
     const element = calendarState.props?.buildItem({
       row: staffMember,
       data: openTask,
       range: { start: openTask.startDate, end: openTask.dueDate },
-      calendar: makeItemCalendarProps({ row: staffMember, data: openTask, range: { start: openTask.startDate, end: openTask.dueDate } }),
+      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: openTask, range: { start: openTask.startDate, end: openTask.dueDate } }),
       visibleStart: { key: openTask.startDate, start: openTask.startDate, end: openTask.dueDate },
       visibleEnd: { key: openTask.dueDate, start: openTask.startDate, end: openTask.dueDate },
     }) as ReactElement<ComponentProps<typeof TaskItem>>;
 
-    act(() => element.props.onComplete!());
-    act(() => element.props.onCancel!());
+    act(() => element.props.onCloseTask!());
     act(() => element.props.onEdit!());
-    expect(rendered.actions.setState).toHaveBeenCalledWith(openTask, 'completed');
-    expect(rendered.actions.setState).toHaveBeenCalledWith(openTask, 'cancelled');
+    expect(rendered.actions.setState).toHaveBeenCalledWith(openTask, 'closed');
     expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
   });
 
   it('limits date changes and reassignment by task lifecycle', () => {
     renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
-    const openTaskWithHours = { ...task, state: 'open' as const, hoursLogged: 1 };
-    const completed = { ...task, state: 'completed' as const, status: 'completed' as const, hoursLogged: 1 };
+    const closed = { ...task, state: 'closed' as const, status: 'closed' as const };
 
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
       draggable: true,
       resizable: true,
     });
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: completed, range })).toEqual({
+    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: closed, range })).toEqual({
       draggable: false,
       resizable: false,
     });
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: staffMember,
-      item: openTaskWithHours,
+      item: task,
       originalRange: range,
       nextRange: range,
     })).toBe(true);
-    expect(calendarState.props?.canItemMove?.({
-      row: staffMember,
-      destinationRow: coworker,
-      item: openTaskWithHours,
-      originalRange: range,
-      nextRange: range,
-    })).toBe(false);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: coworker,

@@ -63,8 +63,8 @@ function buildItem(overrides: Partial<Hours> = {}): Hours {
     id: 'entry-1',
     programId: 'program-1',
     program: 'Soft Skills',
-    category: 'program_delivery',
-    categoryLabel: 'Program Delivery',
+    category: 'session',
+    categoryLabel: 'Session',
     hours: 2,
     note: 'Workshop',
     ...overrides,
@@ -202,7 +202,7 @@ describe('HoursCalendar', () => {
     renderCalendar({
       data: [item],
       search: 'workshop',
-      filters: { staffIds: ['staff-1'], categories: ['program_delivery'], programIds: ['program-1'], types: ['regular'] },
+      filters: { staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'], types: ['regular'] },
       dateRange: { start: '2026-08-01', end: '2026-08-31' },
     });
 
@@ -211,7 +211,7 @@ describe('HoursCalendar', () => {
     expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
     expect(getHoursCalendarData).toHaveBeenCalledWith({
       filters: {
-        staffIds: ['staff-1'], categories: ['program_delivery'], programIds: ['program-1'],
+        staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
         types: ['regular'], cycleIds: ['cycle-1'], search: 'workshop',
       },
       dateRange: { start: '2026-08-01', end: '2026-08-31' },
@@ -262,7 +262,7 @@ describe('HoursCalendar', () => {
       visibleEnd: periods[1],
     });
     render(<>{item}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Program Delivery, 2 hours/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Session, 2 hours/ }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 

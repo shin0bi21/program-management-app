@@ -50,7 +50,7 @@ const references = {
       ],
       statuses: [
         { id: 'in_progress', name: 'In Progress' },
-        { id: 'completed', name: 'Completed' },
+        { id: 'closed', name: 'Closed' },
       ],
     },
     isLoading: false,

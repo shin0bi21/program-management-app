@@ -1,4 +1,4 @@
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, seedTaskHours, type TaskFixture } from '../../../../tests/shared/taskFixtures';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../tests/shared/taskFixtures';
 import { sql } from '../../../db/client';
 import { getTasksCalendarData } from './taskCalendarService';
 
@@ -27,19 +27,6 @@ describe('Task calendar service', () => {
       expect.objectContaining({ id: inside, startDate: date, dueDate: date }),
       expect.objectContaining({ id: boundary, startDate: nextDate, dueDate: dates.endDate }),
     ]);
-  });
-
-  it('filters completed tasks and returns their logged hours in the calendar', async () => {
-    const { firstStaff, date, cycleId } = fixture;
-    const completed = await seedTask(fixture, { state: 'completed' });
-    await seedTaskHours(fixture, completed);
-    await seedTask(fixture);
-
-    const rows = await getTasksCalendarData(firstStaff.auth, {
-      ...emptyTaskFilters, cycleIds: [cycleId], start: date, end: date, statuses: ['completed'],
-    });
-
-    expect(rows).toEqual([expect.objectContaining({ id: completed, state: 'completed', status: 'completed', hoursLogged: 1 })]);
   });
 
   it('includes leap-day tasks and later tasks in a multi-year range', async () => {

@@ -126,8 +126,8 @@ export function regularHoursInput(fixture: HoursFixture, overrides: Partial<Regu
 }
 
 /**
- * Seeds a task for Hours integration without replaying task creation HTTP behavior.
- * @example await seedHoursTask(fixture, 'Poster') // open task assigned to the first staff member
+ * Seeds the task referenced by a historical Hours entry.
+ * @example await seedHoursTask(fixture, 'Poster') // task ID for the historical entry
  */
 export async function seedHoursTask(fixture: HoursFixture, title: string): Promise<string> {
   const [task] = await sql<Array<{ id: string }>>`

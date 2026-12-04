@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { getOpenTasks } from '../../../../api/tasks.api';
+import { getAssignedTasks } from '../../../../api/tasks.api';
 
 import type { Task } from '../../../../types';
 
@@ -19,7 +19,7 @@ export default function useTaskOverviewData(
   const query = useQuery({
     queryKey: [...taskQueryKey, 'overview', staffId],
     enabled: Boolean(staffId),
-    queryFn: ({ signal }) => getOpenTasks(staffId!, { signal }),
+    queryFn: ({ signal }) => getAssignedTasks(staffId!, { signal }),
   });
 
   return {

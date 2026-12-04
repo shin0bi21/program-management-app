@@ -41,7 +41,7 @@ const categories = [
   { id: 'accounting' as const, name: 'Accounting' },
   { id: 'marketing' as const, name: 'Marketing' },
 ];
-const types = [{ id: 'task' as const, name: 'Task' }];
+const types = [{ id: 'session' as const, name: 'Session' }];
 const references = {
   staffData: { data: staff, isLoading: false, error: null },
   programData: { data: programs, isLoading: false, error: null },
@@ -67,7 +67,7 @@ describe('useHoursPreferences', () => {
       filters: {
         ...defaultFilters,
         staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
-        types: ['task'], cycleIds: ['cycle-2'],
+        types: ['session'], cycleIds: ['cycle-2'],
       },
     };
     const { result, rerender } = renderHook(
@@ -84,7 +84,7 @@ describe('useHoursPreferences', () => {
     expect(result.current.view).toBe('table');
     expect(result.current.filters.values).toEqual(expect.objectContaining({
       staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
-      types: ['task'], cycleIds: ['cycle-2'],
+      types: ['session'], cycleIds: ['cycle-2'],
     }));
   });
 
@@ -95,7 +95,7 @@ describe('useHoursPreferences', () => {
         staffIds: ['removed-staff'],
         programIds: ['removed-program'],
         categories: ['planning_prep'],
-        types: ['session'],
+        types: ['regular'],
         cycleIds: ['removed-cycle'],
       },
     };
@@ -113,7 +113,7 @@ describe('useHoursPreferences', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
       staffIds: ['removed-staff'], programIds: ['removed-program'],
-      categories: ['planning_prep'], types: ['session'], cycleIds: ['removed-cycle'],
+      categories: ['planning_prep'], types: ['regular'], cycleIds: ['removed-cycle'],
     });
 
     rerender({ optionsError: false, cyclesError: true });

@@ -4,13 +4,10 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeTask } from '../../../../../tests/factories/task';
-import { getOpenTasks } from '../../../Tasks/api/tasks.api';
 import { getHoursSessions } from './api/hoursModal.api';
 import { getUser } from '../../../../../auth/storage';
 import HoursModal from './HoursModal';
 
-vi.mock('../../../Tasks/api/tasks.api', () => ({ getOpenTasks: vi.fn() }));
 vi.mock('./api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
 
@@ -20,14 +17,12 @@ const staff = [
 ] as const;
 const programs = [{ id: 'program-1', title: 'Soft Skills' }];
 const categories = [
-  { id: 'program_delivery' as const, name: 'Program Delivery' },
+  { id: 'session' as const, name: 'Session' },
   { id: 'meeting' as const, name: 'Meeting' },
 ];
-const task = makeTask();
 
 /**
  * Opens an Hours form with reference choices and the supplied entry context.
- * @example renderModal({ target: { mode: 'task', task } }) // locked task and staff
  */
 function renderModal(overrides: Partial<ComponentProps<typeof HoursModal>> = {}) {
   const props: ComponentProps<typeof HoursModal> = {
@@ -47,7 +42,6 @@ describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getUser).mockReturnValue({ id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', email: 'zoe@example.com' });
-    vi.mocked(getOpenTasks).mockResolvedValue([]);
     vi.mocked(getHoursSessions).mockResolvedValue([]);
   });
 
@@ -66,20 +60,9 @@ describe('HoursModal', () => {
     expect(screen.queryByRole('menuitemradio', { name: 'General' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Program' }));
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    expect(screen.queryByRole('menuitemradio', { name: 'Program Delivery' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Meeting' }));
     expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent('Meeting');
-  });
-
-  it('selects an assigned task through the rendered control', async () => {
-    vi.mocked(getOpenTasks).mockResolvedValue([task]);
-    renderModal({ target: { mode: 'add', context: { type: 'task', date: '2026-08-18' } } });
-
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Task' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Task' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Prepare workshop' }));
-    expect(screen.getByRole('button', { name: 'Task' })).toHaveTextContent('Prepare workshop');
-    expect(screen.queryByRole('checkbox', { name: 'Task completed' })).not.toBeInTheDocument();
   });
 
   it('reloads rendered session options for an editable date', async () => {
@@ -108,14 +91,6 @@ describe('HoursModal', () => {
     expect(screen.getByLabelText('Date')).toBeDisabled();
   });
 
-  it('locks a contextual task and its assigned staff while logging task time', () => {
-    renderModal({ staff: [staff[0]], programs: [], target: { mode: 'task', task }, canCompleteTask: true });
-
-    expect(screen.getByRole('button', { name: 'Task' })).toHaveTextContent('Prepare workshop');
-    expect(screen.getByRole('button', { name: 'Task' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Staff member' })).toBeDisabled();
-  });
-
   it('renders initialized edit values', () => {
     const item = makeHoursItem({
       id: 'entry-1',
@@ -125,8 +100,6 @@ describe('HoursModal', () => {
       program: 'Soft Skills',
       cycleId: '',
       cycle: '',
-      taskId: null,
-      taskTitle: null,
       sessionId: null,
       sessionTitle: null,
       hours: 2,

@@ -13,13 +13,7 @@ import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
 import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
-import {
-  canCancelTask,
-  canCompleteTask,
-  canDeleteTask,
-  canEditTask,
-  canReopenTask,
-} from '../../utils/taskCapabilities';
+import { isTaskOpen } from '../../utils/taskCapabilities';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
@@ -65,17 +59,17 @@ export default function TaskCalendar({
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
     const actionsAvailable = canWrite && task.writable;
+    const open = isTaskOpen(task);
 
     return (
       <TaskItem
         calendar={itemCalendar}
         task={task}
         selected={task.id === selection.selectedTaskId}
-        onComplete={actionsAvailable && canCompleteTask(task) ? () => void setState(task, 'completed') : undefined}
-        onCancel={actionsAvailable && canCancelTask(task) ? () => void setState(task, 'cancelled') : undefined}
-        onReopen={actionsAvailable && canReopenTask(task) ? () => void setState(task, 'open') : undefined}
-        onEdit={actionsAvailable && canEditTask(task) ? () => edit(task) : undefined}
-        onDelete={actionsAvailable && canDeleteTask(task) ? () => deleteTask(task) : undefined}
+        onCloseTask={actionsAvailable && open ? () => void setState(task, 'closed') : undefined}
+        onReopenTask={actionsAvailable && !open ? () => void setState(task, 'open') : undefined}
+        onEdit={actionsAvailable && open ? () => edit(task) : undefined}
+        onDelete={actionsAvailable ? () => deleteTask(task) : undefined}
       />
     );
   }
@@ -85,20 +79,17 @@ export default function TaskCalendar({
    * @example getItemCapabilities(context) // draggable and resizable flags
    */
   function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
-    const canAdjustDates = canWrite && task.writable && canEditTask(task);
+    const canAdjustDates = canWrite && task.writable && isTaskOpen(task);
 
     return { draggable: canAdjustDates, resizable: canAdjustDates };
   }
 
   /**
    * Checks destination write access and task reassignment eligibility.
-   * @example canMoveTask(context) // false for reassignment after hours are logged
+   * @example canMoveTask(context) // false for a closed task or read-only destination
    */
-  function canMoveTask({ item: task, row, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const canWriteDestination = task.writable && destinationRow.writable;
-    const canUseDestination = row.id === destinationRow.id || canReassignTask(task);
-
-    return canWriteDestination && canUseDestination;
+  function canMoveTask({ item: task, destinationRow }: ItemMoveContext<StaffReference, Task>) {
+    return canWrite && isTaskOpen(task) && task.writable && destinationRow.writable;
   }
 
   /**
@@ -176,11 +167,4 @@ function getStaffId(staffMember: StaffReference) {
  */
 function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   return <span aria-label={row.name}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
-}
-/**
- * Allows reassignment only for open tasks without logged hours.
- * @example canReassignTask(task) // false after time has been logged
- */
-function canReassignTask(task: Task) {
-  return task.state === 'open' && task.hoursLogged === 0;
 }

@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 
+import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours, HoursActions } from '../../../types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import { HOURS_ITEM_TYPE_LABELS } from '../../../utils/hoursItemType';
-import HoursTypeLabel from '../../HoursTypeLabel/HoursTypeLabel';
 
 interface UseHoursTableOptions {
   canWrite: boolean;
@@ -36,7 +35,7 @@ export default function useHoursTable({
     function renderActionsMenu(row: Hours) {
       if (!staffById.get(row.staffId)?.writable) return null;
       return <ActionsMenu
-        ariaLabel={`Actions for ${row.taskTitle ?? row.categoryLabel} on ${row.date}`}
+        ariaLabel={`Actions for ${row.categoryLabel} on ${row.date}`}
         items={[
           { id: 'edit', label: 'Edit', onClick: () => edit(row) },
           { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => deleteHours(row) },
@@ -50,7 +49,10 @@ export default function useHoursTable({
       { id: 'date', header: 'Date', size: 140, accessorFn: row => formatShortDate(row.date) },
       { id: 'cycle', header: 'Cycle', accessorFn: row => row.cycle },
       { id: 'program', header: 'Program', accessorFn: row => row.program ?? '—' },
-      { id: 'category', header: 'Category', accessorFn: row => row.categoryLabel },
+      {
+        id: 'category', header: 'Category', accessorFn: row => row.categoryLabel,
+        cell: ({ row }) => <HoursCategoryLabel item={row.original} />,
+      },
       { id: 'hours', header: 'Hours', size: 100, accessorFn: row => row.hours },
       {
         id: 'note',
@@ -59,10 +61,6 @@ export default function useHoursTable({
         cell: ({ row }) => (
           <div style={{ maxHeight: 160, overflowY: 'auto' }}>{row.original.note}</div>
         ),
-      },
-      { id: 'type', header: 'Type', size: 110,
-        accessorFn: row => HOURS_ITEM_TYPE_LABELS[row.type],
-        cell: ({ row }) => <HoursTypeLabel item={row.original} />,
       },
     ];
 

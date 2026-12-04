@@ -44,20 +44,18 @@ describe('TaskActionsMenu', () => {
   });
 
   it('emits the exact state, edit, and delete commands for their task', () => {
-    const openTask = makeTask({ hoursLogged: 1 });
+    const openTask = makeTask();
     const { actions, rerender } = renderMenu(openTask);
 
-    action('complete').onClick();
-    action('cancel').onClick();
+    action('close').onClick();
     action('edit').onClick();
-    expect(actions.setState).toHaveBeenNthCalledWith(1, openTask, 'completed');
-    expect(actions.setState).toHaveBeenNthCalledWith(2, openTask, 'cancelled');
+    expect(actions.setState).toHaveBeenNthCalledWith(1, openTask, 'closed');
     expect(actions.edit).toHaveBeenCalledWith(openTask);
 
-    const completedTask = makeTask({ state: 'completed', hoursLogged: 1 });
-    rerender(<TaskActionsMenu task={completedTask} actions={actions} />);
+    const closedTask = makeTask({ state: 'closed' });
+    rerender(<TaskActionsMenu task={closedTask} actions={actions} />);
     action('reopen').onClick();
-    expect(actions.setState).toHaveBeenNthCalledWith(3, completedTask, 'open');
+    expect(actions.setState).toHaveBeenNthCalledWith(2, closedTask, 'open');
 
     const untouchedTask = makeTask();
     rerender(<TaskActionsMenu task={untouchedTask} actions={actions} />);
