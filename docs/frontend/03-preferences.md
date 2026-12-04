@@ -130,4 +130,6 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
    every field in `values` on Clear all.
 4. Use `Ids` for record-ID arrays and plural enum names. Use `Id` or singular enum names for single selections. Preserve existing persisted names.
 
+Supply only applied choices in `values`. The open category owns its checkbox draft until Back or popup dismissal.
+
 Follow [FilterCard](../../frontend/src/common/components/FilterCard/FilterCard.tsx) and its [category owner](../../frontend/src/common/components/FilterCard/components/FilterCategoryCard.tsx) for filter drafts and dismissal.

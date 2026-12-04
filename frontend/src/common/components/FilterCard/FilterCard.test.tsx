@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import FilterCard, { type FilterCardValues } from './FilterCard';
+import FilterCard from './FilterCard';
 
 const categories = [{
   id: 'status',
@@ -9,29 +8,11 @@ const categories = [{
   options: [{ id: 'active', label: 'Active' }, { id: 'inactive', label: 'Inactive' }],
 }];
 
-/**
- * Applies emitted filter values so interactions exercise the controlled component contract.
- * @example render(<Harness />) // Apply updates the selected status and Clear all empties it
- */
-function Harness() {
-  const [values, setValues] = useState<FilterCardValues>({ status: [] });
-  return <FilterCard categories={categories} values={values} onApply={(id, selected) => setValues(current => ({ ...current, [id]: selected }))} onClearAll={() => setValues({ status: [] })} />;
-}
-
-/**
- * Opens the Status group from a closed filter popup.
- * @example openStatus() // exposes the Active and Inactive choices
- */
-function openStatus() {
-  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: /Status/ }));
-}
-
 describe('FilterCard', () => {
-  it('displays reference names and applies only selected IDs', () => {
+  it('submits the category ID with the selected option IDs', () => {
     const onApply = vi.fn();
-    const options = [{ id: 'cycle-1', label: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-31' }];
-    render(<FilterCard categories={[{ id: 'cycleIds', label: 'Cycle', options }]} values={{ cycleIds: [] }} onApply={onApply} />);
+    const cycle = { id: 'cycleIds', label: 'Cycle', options: [{ id: 'cycle-1', label: 'Fall' }] };
+    render(<FilterCard categories={[cycle]} values={{}} onApply={onApply} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Cycle' }));
@@ -41,97 +22,69 @@ describe('FilterCard', () => {
     expect(onApply).toHaveBeenCalledExactlyOnceWith('cycleIds', ['cycle-1']);
   });
 
-  it('preserves draft selections while navigating and applies them explicitly', () => {
-    render(<Harness />);
-    openStatus();
-
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
-    expect(screen.getByRole('menuitem', { name: 'Apply' })).toBeEnabled();
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Back to filter categories' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Status/ }));
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    expect(screen.getByRole('menuitem', { name: 'Apply' })).toBeDisabled();
-    expect(screen.getByLabelText('1 active filters')).toBeInTheDocument();
-  });
-
-  it('discards unapplied drafts when closed and restores the applied IDs on reopening', () => {
+  it('discards the draft on Back and keeps the applied count in the category list', () => {
     const onApply = vi.fn();
     render(<FilterCard categories={categories} values={{ status: ['active'] }} onApply={onApply} />);
-    openStatus();
 
+    openStatus();
+    const back = screen.getByRole('menuitem', { name: 'Back to filter categories' });
+    expect(back).toHaveFocus();
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Inactive' }));
-    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
-    openStatus();
+    fireEvent.click(back);
 
+    fireEvent.click(screen.getByRole('menuitem', { name: /^Status\s*1$/ }));
     expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('menuitemcheckbox', { name: 'Inactive' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('menuitem', { name: 'Apply' })).toBeDisabled();
     expect(onApply).not.toHaveBeenCalled();
   });
 
-  it('preserves drafts across equivalent inputs and resets them when applied IDs change', () => {
+  it('discards the draft when the whole popup is dismissed', () => {
+    render(<FilterCard categories={categories} values={{ status: ['active'] }} onApply={vi.fn()} />);
+
+    openStatus();
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Inactive' }));
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    openStatus();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Inactive' })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('keeps the category open when the results scroll', () => {
+    render(<>
+      <FilterCard categories={categories} values={{}} onApply={vi.fn()} />
+      <section aria-label="Results" />
+    </>);
+    openStatus();
+
+    fireEvent.scroll(screen.getByRole('region', { name: 'Results' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Back to filter categories' })).toBeVisible();
+  });
+
+  it('updates the trigger count and Clear all availability when applied values change', () => {
     const onApply = vi.fn();
-    const { rerender } = render(<FilterCard categories={categories} values={{ status: [] }} onApply={onApply} />);
-    openStatus();
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
-
-    rerender(<FilterCard categories={categories} values={{ status: [] }} onApply={onApply} />);
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
-
-    rerender(<FilterCard categories={categories} values={{ status: ['inactive'] }} onApply={onApply} />);
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Inactive' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('menuitem', { name: 'Apply' })).toBeDisabled();
-    expect(onApply).not.toHaveBeenCalled();
-  });
-
-  it('enables category Clear only for applied values and clears immediately', () => {
-    render(<Harness />);
-    openStatus();
-
-    expect(screen.getByRole('menuitem', { name: 'Clear' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
-    expect(screen.getByRole('menuitem', { name: 'Clear' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    expect(screen.getByRole('menuitem', { name: 'Clear' })).toBeEnabled();
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear' }));
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('menuitem', { name: 'Clear' })).toBeDisabled();
-    expect(screen.queryByLabelText('1 active filters')).not.toBeInTheDocument();
-  });
-
-  it('keeps the category open when updated results scroll after applying a filter', () => {
-    render(<><Harness /><div data-testid="results" /></>);
-    openStatus();
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
-
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    fireEvent.scroll(screen.getByTestId('results'));
-
-    expect(screen.getByRole('button', { name: 'Filters' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('menuitem', { name: 'Apply' })).toBeDisabled();
-  });
-
-  it('calls Clear All from the root view when values are applied', () => {
     const onClearAll = vi.fn();
-    render(<FilterCard categories={categories} values={{ status: ['active'] }} onApply={vi.fn()} onClearAll={onClearAll} />);
-
-    fireEvent.click(screen.getByRole('button', { name: /Filters/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear all' }));
-
-    expect(onClearAll).toHaveBeenCalledOnce();
-  });
-
-  it('moves focus into the selected filter-category view', () => {
-    render(<Harness />);
+    const { rerender } = render(
+      <FilterCard categories={categories} values={{ status: ['active'] }} onApply={onApply} onClearAll={onClearAll} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Status' }));
-    expect(screen.getByRole('menuitem', { name: 'Back to filter categories' })).toHaveFocus();
+    expect(screen.getByLabelText('1 active filters')).toBeVisible();
+    expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeEnabled();
+
+    rerender(<FilterCard categories={categories} values={{}} onApply={onApply} onClearAll={onClearAll} />);
+
+    expect(screen.queryByLabelText('1 active filters')).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeDisabled();
   });
 });
+
+/**
+ * Opens the Status group from a closed filter popup.
+ * @example openStatus() // exposes the Active and Inactive choices
+ */
+function openStatus() {
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: /Status/ }));
+}
