@@ -4,7 +4,6 @@ export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },
   { id: 'planning_prep', name: 'Planning / Prep' },
   { id: 'meeting', name: 'Meeting' },
-  { id: 'administration', name: 'Administration' },
   { id: 'accounting', name: 'Accounting' },
   { id: 'marketing', name: 'Marketing' },
   { id: 'outreach', name: 'Outreach' },
