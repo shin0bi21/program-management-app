@@ -1,4 +1,4 @@
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, type TaskFixture } from '../../../../tests/shared/taskFixtures';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, type TaskFixture } from '../../../../tests/shared/taskFixtures';
 import { sql } from '../../../db/client';
 import type { AccessTokenPayload } from '../../../types/auth';
 import { getTaskRows } from './taskRowQuery';
@@ -32,18 +32,14 @@ describe('Task row query', () => {
     await expect(getTaskRows(firstStaff.auth, sql`task.id = ${unrelatedId}`)).resolves.toEqual([]);
   });
 
-  it('projects completed state and numeric daily totals in business-date order', async () => {
-    const { firstStaff, date, nextDate } = fixture;
-    const id = await seedTask(fixture, { category: 'planning_prep', state: 'completed' });
-    await seedTaskHours(fixture, id, { date: nextDate, hours: 2 });
-    await seedTaskHours(fixture, id, { hours: 0.5 });
-    await seedTaskHours(fixture, id, { hours: 1 });
+  it('projects closed state independently of dates', async () => {
+    const { firstStaff } = fixture;
+    const id = await seedTask(fixture, { category: 'planning_prep', state: 'closed' });
 
     const rows = await getTaskRows(firstStaff.auth);
 
     expect(rows).toEqual([expect.objectContaining({
-      id, categoryLabel: 'Planning / Prep', state: 'completed', status: 'completed', statusLabel: 'Completed',
-      hoursLogged: 3.5, loggedHoursByDate: [{ date, hours: 1.5 }, { date: nextDate, hours: 2 }],
+      id, categoryLabel: 'Planning / Prep', state: 'closed', status: 'closed', statusLabel: 'Closed',
     })]);
   });
 });

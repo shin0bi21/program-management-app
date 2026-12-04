@@ -253,5 +253,5 @@ function pagePreferences() {
  */
 function openAddHours() {
   fireEvent.click(screen.getByRole('button', { name: 'Add hours' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Regular Hours' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Log hours' }));
 }

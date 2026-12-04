@@ -100,19 +100,19 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
             <input
               id="task-start-date"
               type="date"
+              required
               {...modal.register('startDate', { onChange: event => modal.updateStartDate(event.target.value) })}
               disabled={modal.isFormLocked}
-              required
             />
           </FormField>
           <FormField id="task-due-date" label="Due date *">
             <input
               id="task-due-date"
               type="date"
+              required
               min={modal.draft.startDate || undefined}
               {...modal.register('dueDate')}
               disabled={modal.isFormLocked}
-              required
             />
           </FormField>
         </div>

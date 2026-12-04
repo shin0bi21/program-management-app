@@ -5,7 +5,6 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import { makeTask } from '../../../../../tests/factories/task';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import {
   createQueryClientWrapper,
@@ -25,18 +24,16 @@ function renderActions() {
   const rendered = renderHook(() => useHoursActions({
     hoursQueryKey: ['hours'],
     hoursTableQueryKey: ['hours', 'table'],
-    taskQueryKey: ['tasks'],
   }), { wrapper: createQueryClientWrapper(client) });
   rendered.result.current.calendarCacheRef.current = calendar;
   return { ...rendered, client, calendar };
 }
 
 const entry = makeHoursItem({
-  id: 'entry-1', taskId: 'task-1', taskTitle: 'Prepare workshop', hours: 2, note: 'Planning',
+  id: 'entry-1', hours: 2, note: 'Planning',
 });
 
-const updatedTask = makeTask({ hoursLogged: 2 });
-const saved = { ...entry, updatedTasks: [updatedTask] };
+const saved = entry;
 
 describe('useHoursActions', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -45,7 +42,7 @@ describe('useHoursActions', () => {
     const edited = { ...entry, hours: 3, note: 'Updated planning' };
     vi.mocked(setHours)
       .mockResolvedValueOnce(saved)
-      .mockResolvedValueOnce({ ...edited, updatedTasks: [updatedTask] });
+      .mockResolvedValueOnce(edited);
     const rendered = renderActions();
     const tableKey = ['hours', 'table', 'default'] as const;
     rendered.client.setQueryData(tableKey, {
@@ -54,24 +51,24 @@ describe('useHoursActions', () => {
     });
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const input = {
-      type: 'task' as const, staffId: 'staff-1', taskId: 'task-1', date: '2026-08-19', hours: 2, note: 'Planning',
+      type: 'regular' as const, staffId: 'staff-1', date: '2026-08-19', hours: 2, note: 'Planning',
     };
 
-    act(() => rendered.result.current.add({ type: 'task' }));
-    expect(rendered.result.current.modal.target).toEqual({ mode: 'add', context: { type: 'task' } });
+    act(() => rendered.result.current.add({ type: 'regular' }));
+    expect(rendered.result.current.modal.target).toEqual({ mode: 'add', context: { type: 'regular' } });
 
-    await act(async () => rendered.result.current.modal.save(input, false));
-    expect(setHours).toHaveBeenLastCalledWith(input, undefined, false);
+    await act(async () => rendered.result.current.modal.save(input));
+    expect(setHours).toHaveBeenLastCalledWith(input, undefined);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'table'], ['tasks', 'overview'], ['tasks', 'hours-options'], ['hours', 'dashboard'],
+      ['hours', 'table'], ['hours', 'dashboard'],
     ]);
     invalidate.mockClear();
 
     act(() => rendered.result.current.edit(entry));
     expect(rendered.result.current.modal.target).toEqual({ mode: 'edit', item: entry });
 
-    await act(async () => rendered.result.current.modal.save({ ...input, hours: 3, note: 'Updated planning' }, false));
+    await act(async () => rendered.result.current.modal.save({ ...input, hours: 3, note: 'Updated planning' }));
 
     expect(setHours).toHaveBeenLastCalledWith({ ...input, hours: 3, note: 'Updated planning' }, 'entry-1');
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
@@ -80,12 +77,12 @@ describe('useHoursActions', () => {
       pageParams: [null],
     });
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['tasks', 'overview'], ['tasks', 'hours-options'], ['hours', 'dashboard'],
+      ['hours', 'dashboard'],
     ]);
   });
 
   it('notifies the calendar after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
-    vi.mocked(deleteHours).mockResolvedValue({ message: 'deleted', updatedTasks: [updatedTask] });
+    vi.mocked(deleteHours).mockResolvedValue({ message: 'deleted' });
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
@@ -101,7 +98,7 @@ describe('useHoursActions', () => {
     expect(rendered.result.current.modal.target).toBeNull();
     expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'dashboard'], ['tasks', 'overview'], ['tasks', 'hours-options'],
+      ['hours', 'dashboard'],
     ]);
   });
 
@@ -118,7 +115,7 @@ describe('useHoursActions', () => {
       [entry],
     ]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['tasks', 'overview'], ['tasks', 'hours-options'], ['hours', 'dashboard'],
+      ['hours', 'dashboard'],
     ]);
   });
 
@@ -143,11 +140,11 @@ describe('useHoursActions', () => {
     vi.mocked(deleteHours).mockRejectedValueOnce(new Error('delete failed'));
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const item = makeHoursItem({ id: 'entry-1', taskId: 'task-1' });
+    const item = makeHoursItem({ id: 'entry-1' });
     const input = {
-      type: 'task' as const,
+      type: 'regular' as const,
       staffId: 'staff-1',
-      taskId: 'task-1',
+      category: 'planning_prep' as const,
       date: '2026-08-19',
       hours: 1,
       note: 'Planning',
@@ -159,7 +156,7 @@ describe('useHoursActions', () => {
     });
 
     await act(async () => {
-      await expect(rendered.result.current.modal.save(input, false)).rejects.toThrow('save failed');
+      await expect(rendered.result.current.modal.save(input)).rejects.toThrow('save failed');
     });
     await act(async () => {
       await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');

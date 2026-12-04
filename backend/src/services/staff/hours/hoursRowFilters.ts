@@ -1,5 +1,7 @@
 import { sql } from '../../../db/client';
 import type { HoursTableQuery } from '../../../validation/hoursSchemas';
+import { getMatchingReferenceIds } from '../../shared/referenceOptions';
+import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData';
 import { hoursSearchValue } from './hoursRowQuery';
 
 /**
@@ -21,7 +23,11 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
     filters.push(sql`entry.cycle_id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])`);
   }
   if (filterValues.search) {
-    filters.push(sql`${hoursSearchValue} ILIKE ${`%${filterValues.search}%`}`);
+    const matchingCategories = getMatchingReferenceIds(HOURS_CATEGORY_OPTIONS, filterValues.search);
+    filters.push(sql`(
+      ${hoursSearchValue} ILIKE ${`%${filterValues.search}%`}
+      OR entry.category = ANY(${sql.array(matchingCategories)}::text[])
+    )`);
   }
 
   // 2. Include unassigned entries when the general program is selected.
@@ -37,11 +43,10 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
     filters.push(programFilter);
   }
 
-  // 3. Filter by the entry's task, session, or regular source.
+  // 3. Filter by the entry's session or regular source.
   if (filterValues.types.length) {
     const entryType = sql`
       CASE
-        WHEN entry.task_id IS NOT NULL THEN 'task'
         WHEN entry.session_id IS NOT NULL THEN 'session'
         ELSE 'regular'
       END

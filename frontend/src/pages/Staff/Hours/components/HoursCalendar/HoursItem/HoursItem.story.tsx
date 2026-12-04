@@ -19,10 +19,10 @@ const firstItem: Hours = makeHoursItem({
   program: 'Soft Skills',
   cycleId: 'cycle-1',
   cycle: 'Summer 2026',
-  category: 'program_delivery',
-  categoryLabel: 'Program Delivery',
-  taskId: null,
-  taskTitle: null, sessionId: null, sessionTitle: null,
+  category: 'session',
+  categoryLabel: 'Session',
+
+  sessionId: null, sessionTitle: null,
   hours: 2,
   note: 'Workshop delivery',
 });

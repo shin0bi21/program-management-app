@@ -41,38 +41,39 @@ for (const width of [1280, 390]) {
       expect(await heading.boundingBox()).toEqual(originalHeader);
     });
 
-    for (const { story, dataClass } of [
-      { story: 'TaskOverviewDashboard/TaskSummary', dataClass: '.dashboard__content' },
-      { story: 'TaskHoursLoggedDashboard/LoggedHours', dataClass: '.dashboard__content' },
-    ]) {
-      test(`${story} scrolls data while its actions stay fixed`, async ({ mount }) => {
-        const component = await mount(story);
-        const dashboard = component.locator('.dashboard');
-        const data = component.locator(dataClass);
-        const actions = component.locator('.dashboard__compact-action');
-        const actionBox = await actions.boundingBox();
-        const dashboardBox = await dashboard.boundingBox();
+    test('keeps the task summary compact and shows the schedule for open tasks', async ({ mount }) => {
+      const component = await mount('TaskOverviewDashboard/TaskSummary');
+      const dashboard = component.locator('.dashboard');
+      const content = component.locator('.dashboard__content');
+      const action = component.getByRole('button', { name: 'See Breakdown' });
+      const actionBox = await action.boundingBox();
 
-        await expect(dashboard).toHaveCSS('height', '75px');
-        await expect(dashboard).toHaveCSS('padding', '16px');
-        await expect(data).toHaveCSS('overflow-y', 'auto');
-        expect(actionBox!.y).toBeGreaterThanOrEqual(dashboardBox!.y + 16);
-        expect(actionBox!.y + actionBox!.height).toBeLessThanOrEqual(dashboardBox!.y + dashboardBox!.height - 16);
-        if (width === 390) {
-          expect(await data.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-          await data.evaluate(element => { element.scrollTop = element.scrollHeight; });
-          expect(await data.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
-        }
-        expect(await actions.boundingBox()).toEqual(actionBox);
-        for (const button of await actions.getByRole('button').all()) {
-          if (await button.isEnabled()) {
-            await button.click();
-            await expect(component.getByRole('dialog')).toBeVisible();
-            await component.getByRole('button', { name: 'Close', exact: true }).click();
-          }
-        }
-      });
-    }
+      await expect(dashboard).toHaveCSS('height', '75px');
+      await expect(dashboard).toHaveCSS('padding', '16px');
+      await expect(content).toHaveCSS('overflow-y', 'auto');
+      if (width === 390) {
+        await content.evaluate(element => { element.scrollTop = element.scrollHeight; });
+        expect(await content.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+      }
+      expect(await action.boundingBox()).toEqual(actionBox);
+
+      await action.click();
+      const dialog = component.getByRole('dialog', { name: 'Zoe Wilson' });
+      const summary = dialog.getByLabel('Task summary');
+      await expect(summary).toHaveCSS('display', 'grid');
+      for (const [name, background] of [
+        ['Upcoming', 'rgb(227, 242, 253)'],
+        ['In Progress', 'rgb(254, 243, 199)'],
+        ['Overdue', 'rgb(254, 242, 242)'],
+      ]) {
+        const section = dialog.getByRole('region', { name });
+        await expect(section).toHaveCSS('border-left-width', '4px');
+        await expect(section).toHaveCSS('background-color', background);
+      }
+      await expect(dialog.getByRole('listitem')).toHaveCount(8);
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(action).toBeFocused();
+    });
 
     test('keeps management table rows visible below their sticky headers', async ({ mount }) => {
       const component = await mount('ProgramTable/ManagementTables');

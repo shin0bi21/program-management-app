@@ -179,8 +179,8 @@ describe('setSession', () => {
     await sql`
       INSERT INTO time_entries (staff_id, program_id, cycle_id, session_id, category, date, hours, note)
       VALUES
-        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'program_delivery', ${dates.start}, 1.5, 'Delivery'),
-        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'program_delivery', ${dates.start}, 2, 'Additional delivery'),
+        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'session', ${dates.start}, 1.5, 'Delivery'),
+        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'session', ${dates.start}, 2, 'Additional delivery'),
         (${user.userId}, ${programId}, ${cycleId}, NULL, 'meeting', ${dates.start}, 1, 'Meeting')
     `;
 

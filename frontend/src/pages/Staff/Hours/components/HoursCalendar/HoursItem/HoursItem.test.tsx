@@ -9,34 +9,29 @@ const item = makeHoursItem({
   program: 'Soft Skills',
   cycleId: 'cycle-1',
   cycle: 'Summer 2026',
-  category: 'program_delivery' as const,
-  categoryLabel: 'Program Delivery',
-  taskId: null,
-  taskTitle: null, sessionId: null, sessionTitle: null,
+  category: 'session' as const,
+  categoryLabel: 'Session',
+
+  sessionId: null, sessionTitle: null,
   hours: 2,
   note: 'Workshop delivery',
 });
 
 describe('HoursItem', () => {
-  it.each([
-    ['Task', { type: 'task' as const, taskId: 'task-1', taskTitle: 'Prepare workshop', sessionId: null, sessionTitle: null }],
-    ['Session', { type: 'session' as const, taskId: null, taskTitle: null, sessionId: 'session-1', sessionTitle: 'Healthy Relationships' }],
-    ['Regular', { type: 'regular' as const, taskId: null, taskTitle: null, sessionId: null, sessionTitle: null }],
-  ])('shows hours and the %s entry type', (type, source) => {
-    render(<HoursItem item={{ ...item, ...source }} />);
-
-    const entry = screen.getByRole('button');
+  it('shows the saved category and duration on the calendar', () => {
+    render(<HoursItem item={{ ...item, category: 'marketing', categoryLabel: 'Marketing' }} />);
+    const entry = screen.getByRole('button', { name: 'Marketing, 2 hours' });
     expect(entry).toHaveTextContent('2h');
-    expect(entry).toHaveTextContent(type);
+    expect(entry).toHaveTextContent('Marketing');
   });
 
   it('shows complete entry details on hover', async () => {
     render(<HoursItem item={item} />);
 
-    fireEvent.mouseEnter(screen.getByRole('button', { name: /program delivery, 2 hours/i }));
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).toHaveTextContent('Program Delivery');
+    expect(within(tooltip).getAllByText('Session')).toHaveLength(1);
     expect(tooltip).toHaveTextContent('Soft Skills');
     expect(tooltip).not.toHaveTextContent('Summer 2026');
     expect(tooltip).toHaveTextContent('Workshop delivery');
@@ -45,7 +40,7 @@ describe('HoursItem', () => {
   it('shows a placeholder instead of labeling an unspecified program as General', async () => {
     render(<HoursItem item={{ ...item, programId: null, program: null }} />);
 
-    const timeItem = screen.getByRole('button', { name: /program delivery, 2 hours/i });
+    const timeItem = screen.getByRole('button', { name: /session, 2 hours/i });
     expect(timeItem).not.toHaveTextContent('General');
     fireEvent.mouseEnter(timeItem);
 
@@ -65,6 +60,6 @@ describe('HoursItem', () => {
 
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getAllByText('Healthy Relationships')).toHaveLength(1);
-    expect(tooltip).toHaveTextContent('Program Delivery');
+    expect(within(tooltip).getAllByText('Session')).toHaveLength(1);
   });
 });

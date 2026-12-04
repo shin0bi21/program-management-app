@@ -1,13 +1,13 @@
 import { Router } from 'express';
-import { handleDeleteTask, handleGetTask, handleGetOpenTasks, handleGetTaskList, handleGetTaskReferenceData, handleGetTasksCalendarData, handleSetTask, handleUpdateTaskPlacement, handleUpdateTaskState } from '../controllers/taskController';
+import { handleDeleteTask, handleGetTask, handleGetAssignedTasks, handleGetTaskList, handleGetTaskReferenceData, handleGetTasksCalendarData, handleSetTask, handleUpdateTaskPlacement, handleUpdateTaskState } from '../controllers/taskController';
 import { authenticateToken, requirePermission } from '../middleware/authMiddleware';
 import { generalLimiter } from '../middleware/rateLimiter';
 import { asyncHandler, validateRequest } from '../middleware/routeMiddleware';
-import { setTaskSchema, updateTaskPlacementSchema, updateTaskStateSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema, openTaskQuerySchema } from '../validation/taskSchemas';
+import { setTaskSchema, updateTaskPlacementSchema, updateTaskStateSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema, assignedTaskQuerySchema } from '../validation/taskSchemas';
 
 const router = Router();
 
-router.get('/', authenticateToken, requirePermission('read:tasks'), generalLimiter, validateRequest(openTaskQuerySchema), asyncHandler(handleGetOpenTasks));
+router.get('/', authenticateToken, requirePermission('read:tasks'), generalLimiter, validateRequest(assignedTaskQuerySchema), asyncHandler(handleGetAssignedTasks));
 router.get('/calendar', authenticateToken, requirePermission('read:tasks'), generalLimiter, validateRequest(taskCalendarQuerySchema), asyncHandler(handleGetTasksCalendarData));
 router.get('/list', authenticateToken, requirePermission('read:tasks'), generalLimiter, validateRequest(taskListQuerySchema), asyncHandler(handleGetTaskList));
 router.get('/reference-data', authenticateToken, requirePermission('read:tasks'), generalLimiter, asyncHandler(handleGetTaskReferenceData));

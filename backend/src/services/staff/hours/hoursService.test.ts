@@ -1,12 +1,10 @@
 import { sql } from '../../../db/client';
-import type { AccessTokenPayload } from '../../../types/auth';
 import { ForbiddenError, NotFoundError } from '../../../errors';
 import { deleteTestUser } from '../../../../tests/shared/db';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
   regularHoursInput, seedHoursTask, seedHoursUser, type HoursFixture,
 } from '../../../../tests/shared/hoursFixtures';
-import { getTask, updateTaskState } from '../tasks/taskService';
 import { getHoursRows } from './hoursRowQuery';
 import { deleteHours, getHoursCalendarData, getHoursSessions, setHours } from './hoursService';
 
@@ -52,6 +50,7 @@ describe('Hours service', () => {
   describe('Regular entries and placement', () => {
     it.each([
       ['meeting', 'Meeting'],
+      ['session', 'Session'],
       ['accounting', 'Accounting'],
       ['marketing', 'Marketing'],
     ] as const)('creates a canonical own %s entry that agrees with subsequent reads', async (category, categoryLabel) => {
@@ -60,12 +59,26 @@ describe('Hours service', () => {
 
       expect(entry).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, firstName: 'Zoe', lastName: 'Wilson', programId, program,
-        category, categoryLabel, type: 'regular', taskId: null, sessionId: null, hours: 2.5, note: 'Direct program time',
+        category, categoryLabel, type: 'regular', sessionId: null, hours: 2.5, note: 'Direct program time',
       }));
       expect(entry).not.toHaveProperty('name');
       expect(entry).not.toHaveProperty('staffName');
-      const { updatedTasks: _updatedTasks, ...saved } = entry;
-      expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([saved]);
+      expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([entry]);
+    });
+
+    it('reads and edits historical task time as regular hours with its recorded category', async () => {
+      const { firstStaff, programId, activeCycleId, date } = fixture;
+      const taskId = await seedHoursTask(fixture, 'Historical assignment');
+      const [entry] = await sql<Array<{ id: string }>>`
+        INSERT INTO time_entries (task_id, staff_id, program_id, cycle_id, category, date, hours, note)
+        VALUES (${taskId}, ${firstStaff.userId}, ${programId}, ${activeCycleId}, 'marketing', ${date}, 2, 'Flyers')
+        RETURNING id
+      `;
+      const [row] = await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, types: ['regular'] });
+      expect(row).toMatchObject({ id: entry.id, type: 'regular', category: 'marketing', hours: 2 });
+      const edited = await setHours({ id: entry.id, note: 'Printed flyers' }, firstStaff.auth);
+      expect(edited).toEqual({ ...row, note: 'Printed flyers' });
+      expect(await sql`SELECT task_id FROM time_entries WHERE id = ${entry.id}`).toEqual([{ taskId }]);
     });
 
     it('derives a cycle for general time without a program', async () => {
@@ -150,8 +163,7 @@ describe('Hours service', () => {
         staffId: firstStaff.userId, programId: null, cycleId: activeCycleId, category: 'planning_prep',
         date: placementDate, hours: 2.5, note: 'Newer saved note',
       }));
-      const { updatedTasks: _updatedTasks, ...saved } = moved;
-      expect(await getHoursRows(firstStaff.auth)).toEqual([saved]);
+      expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
     });
 
     it('rejects work dates without a covering cycle', async () => {
@@ -185,7 +197,7 @@ describe('Hours service', () => {
       for (const staff of [firstStaff, admin]) {
         const entry = await setHours({ type: 'session', staffId: staff.userId, sessionId, hours: 2, note: 'Workshop' }, staff.auth);
         expect(entry).toEqual(expect.objectContaining({
-          staffId: staff.userId, sessionId, type: 'session', category: 'program_delivery', programId, cycleId: activeCycleId, date,
+          staffId: staff.userId, sessionId, type: 'session', category: 'session', programId, cycleId: activeCycleId, date,
         }));
         await expect(setHours({ id: entry.id, date: fixture.placementDate }, staff.auth))
           .rejects.toMatchObject({ status: 409, message: 'Session time must stay on the session date' });
@@ -194,95 +206,6 @@ describe('Hours service', () => {
       }
       expect(await getHoursSessions(admin.auth, { staffId: admin.userId, date }))
         .toEqual([{ id: sessionId, title: 'Hours workshop', date }]);
-    });
-  });
-
-  describe('Task-linked entries', () => {
-    it('keeps the saved program when switching to regular time without a program field', async () => {
-      const { firstStaff, date, programId } = fixture;
-      const taskId = await seedHoursTask(fixture, 'Task time converted to regular time');
-      const entry = await setHours({
-        type: 'task', staffId: firstStaff.userId, taskId, date, hours: 2, note: 'Prep work',
-      }, firstStaff.auth);
-
-      const saved = await setHours({ id: entry.id, type: 'regular', category: 'planning_prep' }, firstStaff.auth);
-
-      expect(saved).toMatchObject({ id: entry.id, type: 'regular', taskId: null, programId, date, hours: 2 });
-    });
-
-    it('derives assigned task scope and allows date-only moves for closed tasks', async () => {
-      const { firstStaff, secondStaff, linkedDate, date, placementDate, programId } = fixture;
-      const taskId = await seedHoursTask(fixture, 'Create marketing poster');
-      const input = { type: 'task' as const, staffId: firstStaff.userId, taskId, date: linkedDate, hours: 2, note: 'Drafted poster' };
-      await expect(setHours({ ...input, staffId: secondStaff.userId }, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      const entry = await setHours(input, firstStaff.auth);
-      expect(entry).toEqual(expect.objectContaining({ taskId, type: 'task', taskTitle: 'Create marketing poster', category: 'outreach', programId }));
-      expect(await getTask(taskId, firstStaff.auth)).toEqual(expect.objectContaining({
-        state: 'open', hoursLogged: 2, loggedHoursByDate: [{ date: linkedDate, hours: 2 }],
-      }));
-      await updateTaskState(taskId, 'completed', firstStaff.auth);
-      await expect(setHours({ ...input, date }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      await expect(setHours({ id: entry.id, hours: 3 }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      await expect(setHours({ id: entry.id, date: placementDate }, firstStaff.auth))
-        .resolves.toMatchObject({ id: entry.id, taskId, programId, date: placementDate, hours: 2 });
-
-      await updateTaskState(taskId, 'open', firstStaff.auth);
-      await updateTaskState(taskId, 'cancelled', firstStaff.auth);
-      await expect(setHours({ ...input, date }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      await expect(setHours({ id: entry.id, date: linkedDate }, firstStaff.auth))
-        .resolves.toMatchObject({ id: entry.id, taskId, programId, date: linkedDate, hours: 2 });
-
-      expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: linkedDate, end: linkedDate }))
-        .toEqual([expect.objectContaining({ id: entry.id, taskId, taskTitle: 'Create marketing poster' })]);
-    });
-
-    it('completes an open task atomically while logging time', async () => {
-      const { firstStaff, date } = fixture;
-      const taskId = await seedHoursTask(fixture, 'Complete with time');
-      const entry = await setHours({ type: 'task', staffId: firstStaff.userId, taskId, date, hours: 1, note: 'Finished' }, firstStaff.auth, true);
-      const task = await getTask(taskId, firstStaff.auth);
-      expect(task).toEqual(expect.objectContaining({ status: 'completed', hoursLogged: 1 }));
-      expect(entry.updatedTasks).toEqual([task]);
-    });
-
-    it('returns canonical records and every affected task after moves, reassignment and deletion', async () => {
-      const { firstStaff, date, placementDate } = fixture;
-      const firstTask = await seedHoursTask(fixture, 'First hours task');
-      const secondTask = await seedHoursTask(fixture, 'Second hours task');
-      const input = { type: 'task' as const, staffId: firstStaff.userId, date, hours: 2, note: 'Canonical hours' };
-      const created = await setHours({ ...input, taskId: firstTask }, firstStaff.auth);
-      const { updatedTasks: createdTasks, ...createdEntry } = created;
-      expect(await getHoursRows(firstStaff.auth)).toEqual([createdEntry]);
-      expect(createdTasks).toEqual([await getTask(firstTask, firstStaff.auth)]);
-
-      const moved = await setHours({ id: created.id, date: placementDate }, firstStaff.auth);
-      const { updatedTasks: movedTasks, ...movedEntry } = moved;
-      expect(await getHoursRows(firstStaff.auth)).toEqual([movedEntry]);
-      expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([movedEntry]);
-      expect(movedTasks).toEqual([await getTask(firstTask, firstStaff.auth)]);
-      expect(movedTasks?.[0].loggedHoursByDate).toEqual([{ date: placementDate, hours: 2 }]);
-
-      const updated = await setHours({ id: created.id, taskId: secondTask, hours: 3 }, firstStaff.auth);
-      const { updatedTasks, ...updatedEntry } = updated;
-      expect(await getHoursRows(firstStaff.auth)).toEqual([updatedEntry]);
-      expect(updatedTasks).toEqual([await getTask(firstTask, firstStaff.auth), await getTask(secondTask, firstStaff.auth)]);
-      expect(updatedTasks?.map(task => task.hoursLogged)).toEqual([0, 3]);
-      const deleted = await deleteHours(created.id, firstStaff.auth);
-      expect(deleted.updatedTasks).toEqual([await getTask(secondTask, firstStaff.auth)]);
-      expect(deleted.updatedTasks?.[0].hoursLogged).toBe(0);
-    });
-
-    it('rolls back completion without task-write permission while permitting hours-only writes', async () => {
-      const { firstStaff, date } = fixture;
-      const taskId = await seedHoursTask(fixture, 'Protected completion');
-      const user: AccessTokenPayload = { ...firstStaff.auth, permissions: ['write:hours'] };
-      const input = { type: 'task' as const, staffId: firstStaff.userId, taskId, date, hours: 1, note: 'Protected time' };
-      await expect(setHours(input, user, true)).rejects.toBeInstanceOf(ForbiddenError);
-      expect((await getTask(taskId, firstStaff.auth)).state).toBe('open');
-      expect(await sql`SELECT id FROM time_entries WHERE task_id = ${taskId}`).toHaveLength(0);
-      expect(await sql`SELECT id FROM audit_log WHERE user_id = ${firstStaff.userId}`).toHaveLength(0);
-      const saved = await setHours(input, user);
-      expect(saved).not.toHaveProperty('updatedTasks');
     });
   });
 });

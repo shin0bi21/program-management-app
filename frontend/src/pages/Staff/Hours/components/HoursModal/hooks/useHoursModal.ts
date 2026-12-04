@@ -5,7 +5,6 @@ import { getUser } from '../../../../../../auth/storage';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
-import { getOpenTasks } from '../../../../Tasks/api/tasks.api';
 import { getHoursSessions } from '../api/hoursModal.api';
 import type {
   Hours,
@@ -15,8 +14,6 @@ import type {
 } from '../../../types';
 
 type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
-  taskId: string;
-  completeTask: boolean;
   sessionId: string;
   programId: string;
   category: HoursCategory | '';
@@ -26,27 +23,23 @@ type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
 export interface UseHoursModalOptions {
   target: HoursFormTarget;
   onSave: SaveHoursHandler;
-  canCompleteTask?: boolean;
 }
 
 /**
  * Owns one mounted Hours draft, its selector choices and save feedback.
- * @param options - Form target, task completion capability, and save callback. Add targets default to the signed-in staff member and today's date.
+ * @param options - Form target and save callback. Add targets default to the signed-in staff member and today's date.
  * @example useHoursModal({ ...options, target: { mode: 'edit', item } }) // initializes the edit draft once
  */
 export default function useHoursModal(options: UseHoursModalOptions) {
-  const { target, onSave, canCompleteTask = false } = options;
+  const { target, onSave } = options;
   const item = target.mode === 'edit' ? target.item : undefined;
-  const task = target.mode === 'task' ? target.task : undefined;
   const context = target.mode === 'add' ? target.context : undefined;
-  const type = task ? 'task' : item?.type ?? context?.type ?? 'regular';
+  const type = item?.type ?? context?.type ?? 'regular';
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<HoursDraft>({
     defaultValues: {
       type,
 
-      staffId: item?.staffId ?? task?.staffId ?? context?.staffId ?? getUser()?.id ?? '',
-      taskId: task?.id ?? item?.taskId ?? '',
-      completeTask: false,
+      staffId: item?.staffId ?? context?.staffId ?? getUser()?.id ?? '',
       sessionId: item?.sessionId ?? '',
       programId: item?.programId ?? '',
       category: item?.category ?? '',
@@ -58,18 +51,6 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const taskLocked = Boolean(task);
-
-  // Source-specific remote options.
-  const taskQuery = useQuery({
-    queryKey: ['tasks', 'hours-options', draft.staffId],
-    queryFn: ({ signal }) => getOpenTasks(draft.staffId, { signal }),
-    enabled: draft.type === 'task' && Boolean(draft.staffId) && !taskLocked,
-  });
-  const taskOptions = task
-    ? [task]
-    : (taskQuery.data ?? []).filter(task => task.state === 'open');
-
   const sessionQuery = useQuery({
     queryKey: ['hours-sessions', draft.staffId, draft.date],
     queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, { signal }),
@@ -77,10 +58,8 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   });
   const sessionOptions = sessionQuery.data ?? [];
 
-  // Dependent field events.
   const selectStaff = (staffId: string) => {
     setValue('staffId', staffId);
-    setValue('taskId', '');
     setValue('sessionId', '');
   };
   const selectSession = (sessionId: string) => {
@@ -107,14 +86,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
       note: draft.note.trim(),
     };
     let input: Partial<Hours>;
-    if (draft.type === 'task') {
-      input = {
-        ...shared,
-        type: 'task',
-        date: draft.date,
-        taskId: draft.taskId,
-      };
-    } else if (draft.type === 'session') {
+    if (draft.type === 'session') {
       input = { ...shared, type: 'session', sessionId: draft.sessionId };
     } else {
       input = {
@@ -122,7 +94,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
         type: 'regular',
         date: draft.date,
         programId: draft.programId || null,
-        category: draft.category as Exclude<HoursCategory, 'program_delivery'>,
+        category: draft.category as HoursCategory,
       };
     }
     if (item) {
@@ -132,7 +104,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
 
     try {
       if (!item || Object.keys(input).length) {
-        await onSave(input, draft.type === 'task' && canCompleteTask && draft.completeTask);
+        await onSave(input);
       }
     } catch (cause) {
       setError('root.submission', {
@@ -148,10 +120,6 @@ export default function useHoursModal(options: UseHoursModalOptions) {
     draft,
     register,
     setValue,
-    taskLocked,
-    taskOptions,
-    tasksLoading: taskQuery.isLoading,
-    tasksError: taskQuery.error ? 'Unable to load assigned tasks' : undefined,
     sessionOptions,
     sessionsLoading: sessionQuery.isLoading,
     sessionsError: sessionQuery.error ? 'Unable to load sessions' : undefined,
@@ -167,9 +135,8 @@ export default function useHoursModal(options: UseHoursModalOptions) {
 /** Validates the command fields before saving. @example getDraftError(draft) // empty when valid */
 function getDraftError(draft: HoursDraft) {
   if (!draft.staffId) return 'Select a staff member.';
-  if (draft.type === 'task' && !draft.taskId) return 'Select a task.';
   if (draft.type === 'session' && !draft.sessionId) return 'Select a session.';
-  if (draft.type === 'regular' && (!draft.category || draft.category === 'program_delivery')) {
+  if (draft.type === 'regular' && !draft.category) {
     return 'Select a category.';
   }
 

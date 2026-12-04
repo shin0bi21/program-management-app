@@ -1,7 +1,7 @@
 import { sql } from '../../../db/client';
 import { taskReadScopePredicate, taskWriteScopePredicate } from '../../../policies/taskPolicy';
 import type { AccessTokenPayload } from '../../../types/auth';
-import type { SetTaskInput } from '../../../validation/taskSchemas';
+import type { SetTaskInput, TaskState } from '../../../validation/taskSchemas';
 import {
   TASK_CATEGORY_OPTIONS,
   TASK_STATUS_OPTIONS,
@@ -13,12 +13,11 @@ export interface TaskRow {
   title: string;
   details: string | null;
   category: SetTaskInput['category'];
-  state: 'open' | 'completed' | 'cancelled';
+  state: TaskState;
   startDate: string;
   dueDate: string;
   staffId: string;
   programId: string | null;
-  completedAt: string | null;
 
   firstName: string;
   lastName: string;
@@ -28,8 +27,6 @@ export interface TaskRow {
   categoryLabel: string;
   status: TaskStatus;
   statusLabel: string;
-  hoursLogged: number;
-  loggedHoursByDate: Array<{ date: string; hours: number }>;
   writable: boolean;
 }
 
@@ -51,7 +48,7 @@ export const taskStatus = sql`
  * @param user - User whose staff scope is always enforced.
  * @param appliedFilters - SQL filters supplied by the service.
  * @param query - Database client; pass trx inside a transaction.
- * @returns Complete rows with labels, numeric totals, date-ordered daily hours, and policy-derived write access.
+ * @returns Complete rows with labels and policy-derived write access.
  * @example getTaskRows(user, appliedFilters, trx)
  */
 export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
@@ -67,7 +64,6 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       task.due_date,
       task.staff_id,
       task.program_id,
-      task.completed_at,
 
       staff.first_name,
       staff.last_name,
@@ -77,25 +73,6 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       ${query.json(categoryLabels)}::jsonb ->> task.category AS category_label,
       ${taskStatus} AS status,
       ${query.json(statusLabels)}::jsonb ->> (${taskStatus}) AS status_label,
-      (
-        SELECT COALESCE(SUM(entry.hours), 0)::double precision
-        FROM time_entries entry
-        WHERE entry.task_id = task.id
-      ) AS hours_logged,
-      (
-        SELECT COALESCE(json_agg(
-          json_build_object('date', daily.date, 'hours', daily.hours)
-          ORDER BY daily.date
-        ), '[]'::json)
-        FROM (
-          SELECT
-            entry.date,
-            SUM(entry.hours)::double precision AS hours
-          FROM time_entries entry
-          WHERE entry.task_id = task.id
-          GROUP BY entry.date
-        ) daily
-      ) AS logged_hours_by_date,
       ${taskWriteScopePredicate(user, query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id

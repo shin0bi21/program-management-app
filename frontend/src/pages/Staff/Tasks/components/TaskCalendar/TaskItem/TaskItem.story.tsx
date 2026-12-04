@@ -4,15 +4,14 @@ import type { Task } from '../../../types';
 import TaskItem from './TaskItem';
 
 const staffMember = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson' };
-const initialTask: Task = {
+const initialTask = {
   id: 'task-1', title: 'Prepare workshop', details: 'Prepare activities and materials.', category: 'planning_prep',
   categoryLabel: 'Planning / Prep', programId: 'program-1', program: 'Soft Skills', state: 'open',
   status: 'in_progress', statusLabel: 'In Progress',
-  startDate: '2026-08-09', dueDate: '2026-08-11', hoursLogged: 1.5,
-  loggedHoursByDate: [{ date: '2026-08-10', hours: 1.5 }], completedAt: null,
+  startDate: '2026-08-09', dueDate: '2026-08-11',
   staffId: staffMember.id, firstName: staffMember.firstName, lastName: staffMember.lastName,
   writable: true,
-};
+} satisfies Task;
 
 /**
  * Displays a task calendar with observable action and range changes for browser tests.
@@ -35,7 +34,7 @@ export function InteractiveTaskItem() {
       getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
       getItemCapabilities={() => ({ draggable: true, resizable: true })}
       renderRow={({ row: item }) => item.name}
-      buildItem={({ data: item, calendar }) => <TaskItem calendar={calendar} task={item} onComplete={() => setAction('complete')} onEdit={() => setAction('edit')} onDelete={() => setAction('delete')} />}
+      buildItem={({ data: item, calendar }) => <TaskItem calendar={calendar} task={item} onCloseTask={() => setAction('close')} onEdit={() => setAction('edit')} onDelete={() => setAction('delete')} />}
       onItemActivate={({ data: item }) => setActivatedTaskId(item.id)}
       onItemMove={({ nextRange }) => { setRangeChange(`move:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
       onItemResize={({ nextRange }) => { setRangeChange(`resize:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}

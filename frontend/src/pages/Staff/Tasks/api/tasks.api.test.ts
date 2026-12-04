@@ -6,7 +6,7 @@ import { apiClient } from '../../../../http/client';
 
 import {
   deleteTask,
-  getOpenTasks,
+  getAssignedTasks,
   getTaskReferenceData,
   setTask,
   type SetTaskInput,
@@ -37,13 +37,14 @@ const input: SetTaskInput = {
 describe('tasks API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('loads shared open tasks for one staff member', () => {
+  it('loads open tasks for the overview', () => {
+    const url = '/tasks?staffId=staff-1';
     const controller = new AbortController();
 
-    getOpenTasks('staff-1', { signal: controller.signal });
+    getAssignedTasks('staff-1', { signal: controller.signal });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/tasks?staffId=staff-1',
+      url,
       { signal: controller.signal },
     );
   });
@@ -67,10 +68,10 @@ describe('tasks API', () => {
   });
 
   it('sends narrow lifecycle and delete commands', () => {
-    updateTaskState('task-1', 'completed');
+    updateTaskState('task-1', 'closed');
     deleteTask('task-1');
 
-    expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/state', { state: 'completed' });
+    expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/state', { state: 'closed' });
     expect(apiClient.delete).toHaveBeenCalledWith('/tasks/task-1');
   });
 

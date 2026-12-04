@@ -1,14 +1,12 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Task } from '../../Tasks/types';
 import type {
   Hours,
   HoursCategory,
   HoursFilters,
 } from '../types';
 
-export type HoursMutationResult = Hours & { updatedTasks?: Task[] };
-type DeleteHoursResult = Pick<HoursMutationResult, 'updatedTasks'> & { message: string };
+type DeleteHoursResult = { message: string };
 
 export interface HoursReferenceData {
   categories: Array<{ id: HoursCategory; name: string }>;
@@ -33,17 +31,16 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
  * Creates or updates an Hours entry and returns its complete saved record.
  * @param input - Complete creation fields or the fields to change on an existing entry.
  * @param id - Saved entry ID to update; omit it to create an entry.
- * @param completeTask - Whether creating task-linked hours should also complete the task.
  * @example setHours(input, itemId) // omit the ID to create
  */
-export function setHours(input: Partial<Hours>, id?: Hours['id'], completeTask = false): Promise<HoursMutationResult> {
-  if (id) return apiClient.patch<HoursMutationResult>(`/hours/${id}`, input);
+export function setHours(input: Partial<Hours>, id?: Hours['id']): Promise<Hours> {
+  if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
 
-  return apiClient.post<HoursMutationResult>('/hours', completeTask ? { ...input, completeTask } : input);
+  return apiClient.post<Hours>('/hours', input);
 }
 
 /**
- * Deletes an Hours entry and returns its affected task records.
+ * Deletes an Hours entry.
  * @param id - Saved entry ID to delete.
  * @example deleteHours(itemId)
  */

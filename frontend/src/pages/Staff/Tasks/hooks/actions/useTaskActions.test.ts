@@ -4,8 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteTask, setTask, updateTaskPlacement, updateTaskState } from '../../api/tasks.api';
 import type { Task } from '../../types';
-import { setHours } from '../../../Hours/api/hours.api';
-import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useTaskActions from './useTaskActions';
@@ -13,7 +11,6 @@ import useTaskActions from './useTaskActions';
 vi.mock('../../api/tasks.api', () => ({
   deleteTask: vi.fn(), setTask: vi.fn(), updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(),
 }));
-vi.mock('../../../Hours/api/hours.api', () => ({ setHours: vi.fn() }));
 
 const task = makeTask();
 
@@ -23,8 +20,8 @@ describe('useTaskActions', () => {
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
     vi.mocked(updateTaskPlacement).mockResolvedValue(moved);
-    const cancelled = { ...moved, state: 'cancelled' as const, status: 'cancelled' as const, statusLabel: 'Cancelled' };
-    vi.mocked(updateTaskState).mockResolvedValue(cancelled);
+    const closed = { ...moved, state: 'closed' as const, status: 'closed' as const, statusLabel: 'Closed' };
+    vi.mocked(updateTaskState).mockResolvedValue(closed);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
@@ -34,15 +31,15 @@ describe('useTaskActions', () => {
         task, { start: '2026-08-11', end: '2026-08-13' }, 'move', 'staff-2',
       );
     });
-    await act(async () => rendered.result.current.setState(moved, 'cancelled'));
+    await act(async () => rendered.result.current.setState(moved, 'closed'));
 
     expect(updateTaskPlacement).toHaveBeenCalledWith('task-1', {
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
     });
-    expect(updateTaskState).toHaveBeenCalledWith('task-1', 'cancelled');
-    expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(cancelled);
+    expect(updateTaskState).toHaveBeenCalledWith('task-1', 'closed');
+    expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(closed);
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
-    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(cancelled);
+    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(closed);
     expect(rendered.calendar.upsert).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
     expect(returnedTask).toEqual(moved);
@@ -91,7 +88,7 @@ describe('useTaskActions', () => {
     vi.mocked(deleteTask).mockRejectedValueOnce(new Error('delete failed'));
     const rendered = renderActions();
 
-    await act(async () => rendered.result.current.setState(task, 'completed'));
+    await act(async () => rendered.result.current.setState(task, 'closed'));
     expect(rendered.result.current.actionError).toBe('Unable to update task status.');
     expect(rendered.onTaskSynced).not.toHaveBeenCalled();
 
@@ -100,47 +97,6 @@ describe('useTaskActions', () => {
       await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
     });
     expect(rendered.onTaskRemoved).not.toHaveBeenCalled();
-  });
-
-  it('synchronizes authoritative hours and task state after logging', async () => {
-    const updatedTask = makeTask({
-      hoursLogged: 3.5,
-      loggedHoursByDate: [{ date: '2026-08-18', hours: 3.5 }],
-      state: 'completed',
-      status: 'completed',
-      statusLabel: 'Completed',
-      completedAt: '2026-08-18T12:00:00Z',
-    });
-    vi.mocked(setHours).mockResolvedValue({ ...makeHoursItem(), updatedTasks: [updatedTask] });
-    const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const input = {
-      type: 'task' as const, staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
-    };
-
-    await act(async () => rendered.result.current.hoursModal.save(input, true));
-
-    expect(setHours).toHaveBeenCalledWith(input, undefined, true);
-    expect(rendered.onTaskSynced).toHaveBeenCalledExactlyOnceWith(updatedTask);
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks'] });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours', 'table'] });
-  });
-
-  it('does not synchronize a task when saving hours fails', async () => {
-    vi.mocked(setHours).mockRejectedValue(new Error('Save failed'));
-    const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-
-    await act(async () => {
-      await expect(rendered.result.current.hoursModal.save({
-        type: 'task', staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
-      }, false)).rejects.toThrow('Save failed');
-    });
-
-    expect(rendered.onTaskSynced).not.toHaveBeenCalled();
-    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('saves created and edited tasks through the page action owner and invalidates or replaces accordingly', async () => {
@@ -169,63 +125,6 @@ describe('useTaskActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
   });
 
-  it('refreshes cached Hours rows and summaries after editing a task with logged time', async () => {
-    const edited = makeTask({ hoursLogged: 2, loggedHoursByDate: [{ date: task.startDate, hours: 2 }] });
-    const saved = { ...edited, category: 'marketing' as const, categoryLabel: 'Marketing' };
-    vi.mocked(setTask).mockResolvedValue(saved);
-    const rendered = renderActions();
-    const hoursTable = ['hours', 'table', 'filters'];
-    const hoursSummary = ['hours', 'dashboard', 'pay-period'];
-    rendered.client.setQueryData(hoursTable, [makeHoursItem()]);
-    rendered.client.setQueryData(hoursSummary, { totalHours: 2 });
-
-    act(() => rendered.result.current.edit(edited));
-    await act(async () => rendered.result.current.taskModal.save({
-      title: saved.title, details: saved.details, category: saved.category, programId: saved.programId,
-      startDate: saved.startDate, dueDate: saved.dueDate, staffId: saved.staffId,
-    }));
-
-    expect(rendered.client.getQueryState(hoursTable)?.isInvalidated).toBe(true);
-    expect(rendered.client.getQueryState(hoursSummary)?.isInvalidated).toBe(true);
-  });
-
-  it('reports an unavailable task projection without rejecting the saved hours', async () => {
-    vi.mocked(setHours).mockResolvedValue(makeHoursItem());
-    const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-
-    await act(async () => {
-      await expect(rendered.result.current.hoursModal.save({
-        type: 'task', staffId: 'staff-1', taskId: 'task-1', date: '2026-08-18', hours: 1, note: 'Prepared',
-      }, false)).resolves.toBeUndefined();
-    });
-
-    expect(setHours).toHaveBeenCalledOnce();
-    expect(rendered.result.current.actionError).toBe('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-    expect(rendered.onTaskSynced).not.toHaveBeenCalled();
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours', 'table'] });
-  });
-
-  it('closes the hours dialog when task selection clears and keeps it closed on reselection', () => {
-    const client = createTestQueryClient();
-    const { result, rerender } = renderHook(
-      ({ selectedTask }: { selectedTask: Task | null }) => useTaskActions({
-        taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'], hoursQueryKey: ['hours'],
-        selectedTask, onTaskRemoved: vi.fn(), onTaskSynced: vi.fn(),
-      }),
-      { initialProps: { selectedTask: task as Task | null }, wrapper: createQueryClientWrapper(client) },
-    );
-
-    act(() => result.current.hoursModal.open());
-    expect(result.current.hoursModal.target).toEqual(task);
-
-    rerender({ selectedTask: null });
-    expect(result.current.hoursModal.target).toBeNull();
-
-    rerender({ selectedTask: task });
-    expect(result.current.hoursModal.target).toBeNull();
-  });
 });
 
 /** Renders actions with a fresh account cache, mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
@@ -234,8 +133,7 @@ function renderActions(client: QueryClient = createTestQueryClient()) {
   const onTaskSynced = vi.fn();
   const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const result = renderHook(() => useTaskActions({
-    taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'], hoursQueryKey: ['hours'],
-    selectedTask: null,
+    taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'],
     onTaskRemoved,
     onTaskSynced,
   }), { wrapper: createQueryClientWrapper(client) });

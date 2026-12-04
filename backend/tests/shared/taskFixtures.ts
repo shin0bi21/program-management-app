@@ -95,7 +95,7 @@ export function taskInput(fixture: TaskFixture, overrides: Partial<SetTaskInput>
 
 /**
  * Seeds a task for a read or focused mutation without exercising the create workflow.
- * @example await seedTask(fixture, { title: 'Draft poster', state: 'cancelled' }) // returns the task ID
+ * @example await seedTask(fixture, { title: 'Draft poster', state: 'closed' }) // returns the task ID
  */
 export async function seedTask(
   fixture: TaskFixture,
@@ -106,7 +106,7 @@ export async function seedTask(
   const [task] = await sql<Array<{ id: string }>>`
     INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, state, completed_at, created_by, updated_by)
     VALUES (${title}, ${details}, ${category}, ${programId}, ${staffId}, ${startDate}, ${dueDate}, ${state},
-      CASE WHEN ${state} = 'completed' THEN NOW() ELSE NULL END, ${fixture.admin.userId}, ${fixture.admin.userId})
+      CASE WHEN ${state} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId}, ${fixture.admin.userId})
     RETURNING id
   `;
 

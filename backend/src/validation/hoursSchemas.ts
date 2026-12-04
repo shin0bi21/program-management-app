@@ -4,7 +4,7 @@ import { cursorListFields } from './listQuerySchemas';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRangeValidation';
 
 export const hoursCategorySchema = z.enum([
-  'program_delivery',
+  'session',
   'planning_prep',
   'meeting',
   'administration',
@@ -15,7 +15,7 @@ export const hoursCategorySchema = z.enum([
   'other',
 ] satisfies Hours['category'][]);
 
-const hoursTypeSchema = z.enum(['regular', 'task', 'session'] satisfies Hours['type'][]);
+const hoursTypeSchema = z.enum(['regular', 'session'] satisfies Hours['type'][]);
 const dateSchema = calendarDateSchema();
 
 const hoursId = z.string().uuid('Invalid time entry ID');
@@ -98,8 +98,7 @@ const hoursFields = z.strictObject({
   type: hoursTypeSchema,
   date: dateSchema,
   programId: z.string().uuid('Invalid program ID').nullable(),
-  category: hoursCategorySchema.exclude(['program_delivery']),
-  taskId: z.string().uuid('Invalid task ID'),
+  category: hoursCategorySchema,
   sessionId: z.string().uuid('Invalid session ID'),
 });
 
@@ -112,17 +111,12 @@ const regularHours = sharedHoursFields.extend({
   programId: hoursFields.shape.programId.default(null),
   category: hoursFields.shape.category,
 });
-const taskHours = sharedHoursFields.extend({
-  type: z.literal('task'),
-  date: hoursFields.shape.date,
-  taskId: hoursFields.shape.taskId,
-});
 const sessionHours = sharedHoursFields.extend({
   type: z.literal('session'),
   sessionId: hoursFields.shape.sessionId,
 });
 
-export const hoursRecordSchema = z.discriminatedUnion('type', [regularHours, taskHours, sessionHours]);
+export const hoursRecordSchema = z.discriminatedUnion('type', [regularHours, sessionHours]);
 
 const hoursEditFields = hoursFields.extend({ note: submittedHoursNote }).partial();
 
@@ -131,12 +125,8 @@ const hoursEditBody = hoursEditFields.refine(
   { message: 'At least one hours field is required' },
 );
 
-// Normalize the submitted note and allow the task completion option on creation.
-const hoursWriteBody = z.looseObject({ note: submittedHoursNote }).pipe(z.discriminatedUnion('type', [
-  regularHours,
-  taskHours.extend({ completeTask: z.boolean().optional() }),
-  sessionHours,
-]));
+// Normalize the submitted note before validation.
+const hoursWriteBody = z.looseObject({ note: submittedHoursNote }).pipe(hoursRecordSchema);
 
 export const createHoursSchema = z.object({ body: hoursWriteBody });
 export const editHoursSchema = hoursParamsSchema.extend({ body: hoursEditBody });
