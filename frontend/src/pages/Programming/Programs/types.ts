@@ -55,7 +55,3 @@ export interface ProgramCycleAssignmentsState {
 export type ProgramModalTarget =
   | { mode: 'add' }
   | { mode: 'edit'; program: Program };
-
-export type CycleModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; cycle: CycleReference };
