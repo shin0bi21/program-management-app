@@ -14,7 +14,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { INIT_FILES as initFiles, calculateChecksum as checksum, listMigrationFiles, migrationFilePath, readBaseline } from './helpers/read-migrations';
 import type { AppliedMigration as Migration, Baseline } from './helpers/read-migrations';
@@ -48,6 +48,7 @@ interface State {
 }
 
 const initFilePaths = Object.values(initFiles);
+const freshInstallSeedHeading = '\n-- Seed required application records from tables that also hold business data.\n';
 
 const ledger = 'public.schema_migrations';
 
@@ -317,13 +318,18 @@ export function collapse(options: Options): void {
 
     // 6. Build a new baseline only when reviewed artifacts are not being reused.
     if (!baseline) {
+      const previousDataInit = readFileSync(join(databaseFiles, initFiles.data), 'utf8');
+      const seedStart = previousDataInit.indexOf(freshInstallSeedHeading);
+      const candidateDataInit = join(candidate, initFiles.data);
+
       copyMigrationFiles(join(work, 'schema.sql'), join(candidate, initFiles.schema));
-      copyMigrationFiles(join(work, 'seed.sql'), join(candidate, initFiles.data));
+      copyMigrationFiles(join(work, 'seed.sql'), candidateDataInit);
+      if (seedStart >= 0) appendFileSync(candidateDataInit, previousDataInit.slice(seedStart));
       baseline = {
         format: 1, id: state.id, replaces: sourceRecords, seedTables,
         files: {
           'schema/init.sql': checksum(join(candidate, initFiles.schema)),
-          'data/init.sql': checksum(join(candidate, initFiles.data)),
+          'data/init.sql': checksum(candidateDataInit),
         },
       };
     }
