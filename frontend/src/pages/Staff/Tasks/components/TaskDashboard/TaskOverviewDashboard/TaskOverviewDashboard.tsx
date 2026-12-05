@@ -17,9 +17,9 @@ interface TaskOverviewDashboardProps {
 }
 
 const TASK_BREAKDOWN_SECTIONS = [
-  { status: 'upcoming', label: 'Upcoming', emptyMessage: 'No upcoming tasks.' },
-  { status: 'in_progress', label: 'In Progress', emptyMessage: 'No tasks in progress.' },
-  { status: 'overdue', label: 'Overdue', emptyMessage: 'No overdue tasks.' },
+  { schedule: 'upcoming', label: 'Upcoming', emptyMessage: 'No upcoming tasks.' },
+  { schedule: 'in_progress', label: 'In Progress', emptyMessage: 'No tasks in progress.' },
+  { schedule: 'overdue', label: 'Overdue', emptyMessage: 'No overdue tasks.' },
 ] as const;
 
 type TaskBreakdownSection = typeof TASK_BREAKDOWN_SECTIONS[number] & { tasks: readonly Task[] };
@@ -30,7 +30,7 @@ interface TaskBreakdownProps {
 }
 
 /**
- * Summarizes the selected staff member’s open tasks and opens their schedule grouped by status.
+ * Summarizes the selected staff member’s open tasks and groups them by schedule in the breakdown.
  * @param props - Shared staff context and query namespace.
  * @example <TaskOverviewDashboard queryKey={['tasks']} staff={staff} />
  */
@@ -47,7 +47,7 @@ export default function TaskOverviewDashboard({
 
   const sections = TASK_BREAKDOWN_SECTIONS.map(section => ({
     ...section,
-    tasks: tasks.filter(task => task.status === section.status),
+    tasks: tasks.filter(task => task.schedule === section.schedule),
   }));
   const details = [
     { label: 'Open', value: tasks.length },
@@ -84,7 +84,7 @@ export default function TaskOverviewDashboard({
 
 /**
  * Shows summary counts and grouped task rows, emphasizing tasks due by the end of the local week.
- * @param props - Open task count and status groups in summary order.
+ * @param props - Open task count and schedule groups in summary order.
  * @example <TaskBreakdown openCount={3} sections={sections} />
  */
 function TaskBreakdown({ openCount, sections }: TaskBreakdownProps): ReactElement {
@@ -95,20 +95,20 @@ function TaskBreakdown({ openCount, sections }: TaskBreakdownProps): ReactElemen
   return <>
     <dl className="task-overview-dashboard__report" aria-label="Task summary">
       <div><dt>Open</dt><dd>{openCount}</dd></div>
-      {sections.map(({ status, label, tasks }) => <div key={status} className={`task-overview-dashboard__report-${status}`}>
+      {sections.map(({ schedule, label, tasks }) => <div key={schedule} className={`task-overview-dashboard__report-${schedule}`}>
         <dt>{label}</dt><dd>{tasks.length}</dd>
       </div>)}
     </dl>
     <div className="task-overview-dashboard__task-lists">
-      {sections.map(({ status, label, emptyMessage, tasks }) => <section
-        key={status}
-        className={`task-overview-dashboard__task-section task-overview-dashboard__task-section--${status}`}
+      {sections.map(({ schedule, label, emptyMessage, tasks }) => <section
+        key={schedule}
+        className={`task-overview-dashboard__task-section task-overview-dashboard__task-section--${schedule}`}
         aria-label={label}
       >
         <h3>{label}</h3>
         {tasks.length ? <ul>
           {tasks.map(task => {
-            const dueThisWeek = status !== 'overdue' && task.dueDate >= today && task.dueDate <= weekEnd;
+            const dueThisWeek = schedule !== 'overdue' && task.dueDate >= today && task.dueDate <= weekEnd;
 
             return <li key={task.id}>
               <div className="task-overview-dashboard__task-description">

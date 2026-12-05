@@ -41,14 +41,20 @@ export default function useTaskCalendarData(
 
   useEffect(() => {
     calendarCacheRef.current = {
-      upsert: task => upsertItem(task.staffId, task.startDate, task),
+      upsert: task => {
+        if (filters.statuses.length && !filters.statuses.includes(task.status)) {
+          removeItem(task.id);
+          return;
+        }
+        upsertItem(task.staffId, task.startDate, task);
+      },
       remove: removeItem,
     };
 
     return () => {
       calendarCacheRef.current = null;
     };
-  }, [calendarCacheRef, removeItem, upsertItem]);
+  }, [calendarCacheRef, filters.statuses, removeItem, upsertItem]);
 
   return calendar;
 }

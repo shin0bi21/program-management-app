@@ -13,7 +13,7 @@ vi.mock('../api/taskTable.api', () => ({ getTasksTableData: vi.fn() }));
 const filters = {
   cycleIds: ['cycle-1'],
   staffIds: ['staff-1'], programIds: ['program-1'], categories: ['planning_prep' as const],
-  statuses: ['in_progress' as const], search: 'workshop',
+  statuses: ['open' as const], search: 'workshop',
 };
 const sorting = { key: 'dueDate' as const, direction: 'asc' as const };
 

@@ -8,7 +8,7 @@ import type { Task, TaskFilters, TaskSortKey } from '../../../types';
  * @param queryKey - List-only task query prefix.
  * @param filters - Applied page filters.
  * @param sorting - Server-compatible table order.
- * @param today - Current local calendar date used for derived task status.
+ * @param today - Current local calendar date used to refresh the task schedule.
  * @example useTaskTableData(['tasks', 'table'], filters, sorting, today)
  */
 export default function useTaskTableData(

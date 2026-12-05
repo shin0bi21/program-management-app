@@ -7,7 +7,7 @@ interface TaskStatusLabelProps {
 }
 
 /**
- * Displays a task's server-derived status and label.
+ * Displays a task's open or closed status and label.
  * @param props - Saved task containing the current display status.
  * @example <TaskStatusLabel task={task} />
  */

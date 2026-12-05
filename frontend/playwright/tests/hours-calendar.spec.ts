@@ -15,7 +15,7 @@ test('renders hours-item category on the trailing edge', async ({ mount }) => {
 
 test('selects an hours item owning row without redundant selection', async ({ page, mount }) => {
   const component = await mount(hoursItemStoryId);
-  const item = component.getByRole('button', { name: /Administrative, 1.5 hours/ });
+  const item = component.getByRole('button', { name: /Maintenance, 1.5 hours/ });
 
   await item.click();
   await expect(component.getByTestId('selected-staff')).toHaveValue('staff-2');

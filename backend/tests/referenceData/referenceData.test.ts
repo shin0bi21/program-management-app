@@ -194,7 +194,7 @@ describe('Page-authorized reference data', () => {
     expect(Object.keys(tasks.body).sort()).toEqual(['categories', 'statuses']);
     expect(tasks.body.categories).toContainEqual({ id: 'planning_prep', name: 'Planning / Prep' });
     expect(tasks.body.categories).toContainEqual({ id: 'session', name: 'Session' });
-    expect(tasks.body.statuses).toContainEqual({ id: 'in_progress', name: 'In Progress' });
+    expect(tasks.body.statuses).toEqual([{ id: 'open', name: 'Open' }, { id: 'closed', name: 'Closed' }]);
     const hours = await get('/hours/reference-data', ['read:hours']);
     expect(hours.status).toBe(200);
     expect(Object.keys(hours.body).sort()).toEqual(['categories', 'types']);
