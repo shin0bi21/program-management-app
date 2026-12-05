@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import Label from '../../../../../common/components/Label/Label';
 import type { Hours } from '../../types';
-import './hoursCategoryColors.css';
+import '../../utils/hoursCategoryColors.css';
 import './HoursCategoryLabel.css';
 
 interface HoursCategoryLabelProps {
