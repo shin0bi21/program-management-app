@@ -43,6 +43,7 @@ export default function SessionNoteModal({
       detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
+      action={workflow.action}
       onCategoryChange={value => workflow.updateCategory(value as SessionNoteCategory)}
       onSubmit={workflow.submit}
       onClose={onClose}

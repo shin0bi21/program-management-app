@@ -4,6 +4,7 @@ import {
 } from 'react';
 import Button from '../../Button/Button';
 import { getErrorMessage } from '../../../../http/errors';
+import { SUCCESS_MESSAGES } from '../../Modal/submitStatus';
 import type { ConfirmAction } from '../types';
 
 export interface UseConfirmModalResult {
@@ -27,6 +28,7 @@ export function useConfirmModal({
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmSuccess, setConfirmSuccess] = useState(false);
+  const successMessage = action.successMessage ?? (action.action && SUCCESS_MESSAGES[action.action]);
 
   /** Executes the action and keeps failure available for retry. @example await handleConfirm() */
   const handleConfirm = async () => {
@@ -35,7 +37,7 @@ export function useConfirmModal({
 
     try {
       await action.onConfirm();
-      if (action.successMessage) {
+      if (successMessage) {
         setConfirmSuccess(true);
       } else {
         onClose();
@@ -52,9 +54,7 @@ export function useConfirmModal({
   else if (confirming) status = 'submitting';
   else if (confirmError) status = 'error';
 
-  const confirmVariant = action.confirmVariant ?? 'primary';
-  const successMessage = action.successMessage;
-
+  const confirmVariant = action.confirmVariant ?? (action.action === 'delete' ? 'danger' : 'primary');
   const statusMessage = confirmSuccess
     ? successMessage
     : confirmError || undefined;

@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import type { Program } from '../../../../Programs/types';
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/types/session';
@@ -74,6 +74,7 @@ export default function useSessionModal({
     }
   });
 
+  const action: ModalAction = session ? 'update' : 'add';
   return {
     program,
     draft,
@@ -81,9 +82,9 @@ export default function useSessionModal({
     setValue,
     selectProgram,
     submitStatus,
+    action,
     statusMessages: {
       submitting: session ? 'Updating session...' : 'Adding session...',
-      success: session ? 'Session updated successfully.' : 'Session added successfully.',
       error,
     },
     submit,

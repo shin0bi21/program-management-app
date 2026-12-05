@@ -37,9 +37,9 @@ export default function LeadModal({ onClose, onSave, lead }: LeadModalProps): Re
       title={isEdit ? 'Edit Lead' : 'Create Lead'}
       formId="lead-form"
       status={submitStatus}
+      action={isEdit ? 'update' : 'add'}
       statusMessages={{
         submitting: isEdit ? 'Updating lead...' : 'Creating lead...',
-        success: isEdit ? 'Lead updated successfully!' : 'Lead created successfully!',
         error,
       }}
     >

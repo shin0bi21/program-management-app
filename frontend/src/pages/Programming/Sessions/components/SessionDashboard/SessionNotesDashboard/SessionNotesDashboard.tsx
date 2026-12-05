@@ -62,7 +62,6 @@ export default function SessionNotesDashboard({
     deleteConfirmation: () => ({
       title: 'Delete Note',
       message: 'Delete this session note? This cannot be undone.',
-      successMessage: 'Session note successfully deleted.',
     }),
   });
 

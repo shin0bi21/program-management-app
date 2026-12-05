@@ -32,6 +32,7 @@ export default function AccountModal({ account, onClose, onSave }: AccountModalP
       formId="account-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
+      action={isEdit ? 'update' : undefined}
     >
       <form id="account-form" onSubmit={workflow.submit}>
         <div className="form-row">
