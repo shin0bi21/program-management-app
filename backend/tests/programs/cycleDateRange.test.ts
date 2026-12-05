@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { asTransactionSql } from '../../src/db/client';
 import { resolveCycleDateRange } from '../../src/services/programming/cycles/cycleDateRange';
 import { sql } from '../shared/db';

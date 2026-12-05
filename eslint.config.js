@@ -49,14 +49,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['backend/jest.config.js'],
-    languageOptions: {
-      sourceType: 'commonjs',
-      globals: globals.node,
-    },
-  },
-  {
-    files: ['backend/src/**/*.ts'],
+    files: ['backend/src/**/*.ts', 'backend/vitest.config.mts'],
     languageOptions: {
       globals: globals.node,
     },
@@ -64,10 +57,7 @@ export default tseslint.config(
   {
     files: ['backend/tests/**/*.ts'],
     languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.jest,
-      },
+      globals: globals.node,
     },
   },
   {

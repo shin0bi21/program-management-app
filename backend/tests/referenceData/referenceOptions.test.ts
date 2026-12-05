@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { getMatchingReferenceIds } from '../../src/services/shared/referenceOptions';
 
 describe('reference options', () => {

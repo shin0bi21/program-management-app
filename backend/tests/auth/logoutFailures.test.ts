@@ -1,3 +1,4 @@
+import { describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import * as revocation from '../../src/services/auth/tokenRevocationService';
 import { createApp } from '../shared/app';
@@ -13,7 +14,7 @@ describe('Logout failure propagation', () => {
   ])('reports %s failure while clearing the browser cookie', async (_label, failure, status) => {
     const user = await seedTestUser({ role: 'staff' });
     const token = generateAccessToken(user.userId, user.email, 'staff');
-    const revoke = jest.spyOn(revocation, 'revokeAccessToken').mockRejectedValueOnce(failure);
+    const revoke = vi.spyOn(revocation, 'revokeAccessToken').mockRejectedValueOnce(failure);
 
     try {
       const response = await request(app).post('/api/auth/logout')
@@ -33,7 +34,7 @@ describe('Logout failure propagation', () => {
   });
 
   it('still succeeds for invalid tokens without attempting revocation', async () => {
-    const revoke = jest.spyOn(revocation, 'revokeAccessToken');
+    const revoke = vi.spyOn(revocation, 'revokeAccessToken');
     try {
       const response = await request(app).post('/api/auth/logout')
         .set('Authorization', 'Bearer invalid-token')

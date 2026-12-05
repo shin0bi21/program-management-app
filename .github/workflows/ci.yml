@@ -196,9 +196,9 @@ jobs:
             done
 
             if [ "$BACKEND_MODE" = full ]; then
-              npm test -- --runInBand
+              npm test
             else
-              npm test -- --runInBand --findRelatedTests "${changed_paths[@]}"
+              npm run test:related -- "${changed_paths[@]}"
             fi
           fi
 

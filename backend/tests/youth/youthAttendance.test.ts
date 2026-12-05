@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { AttendanceGroup } from '../../src/services/attendanceService';
 import type { ProgramCycleKey } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import request from 'supertest';

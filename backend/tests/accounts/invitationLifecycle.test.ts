@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import request from 'supertest';
@@ -10,7 +11,7 @@ import { insertResetToken } from '../auth/helpers';
 
 const app = createApp();
 const password = 'ReplacementPassword123!';
-let invitationEmail: jest.SpiedFunction<typeof emailService.sendYouthInvite>;
+let invitationEmail: MockInstance<typeof emailService.sendYouthInvite>;
 
 interface YouthAccountFixture {
   youthId: string;
@@ -18,7 +19,7 @@ interface YouthAccountFixture {
 }
 
 beforeEach(() => {
-  invitationEmail = jest.spyOn(emailService, 'sendYouthInvite').mockResolvedValue(undefined);
+  invitationEmail = vi.spyOn(emailService, 'sendYouthInvite').mockResolvedValue(undefined);
 });
 
 afterEach(() => invitationEmail.mockRestore());
@@ -113,7 +114,7 @@ it('does not issue a password-reset link when revocation wins before issuance', 
   await withYouthAccount(async fixture => {
     const email = `forgot-${crypto.randomUUID()}@test.local`;
     await inviteYouth(fixture, email);
-    const resetEmail = jest.spyOn(emailService, 'sendEmail').mockResolvedValue(undefined);
+    const resetEmail = vi.spyOn(emailService, 'sendEmail').mockResolvedValue(undefined);
 
     try {
       const [revocation, forgotten] = await runQueuedRequests(fixture.youthId, [

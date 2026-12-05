@@ -236,7 +236,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    // Application sources and test files go directly to Jest's dependency graph.
+    // Application sources and test files go directly to Vitest's dependency graph.
     // Database, configuration, and shared test setup changes require every suite.
     if (file.startsWith('backend/')) {
       plan.static = true;
@@ -248,7 +248,8 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
 
       const isSource = file.startsWith('backend/src/');
       const isTest = file.startsWith('backend/tests/');
-      const isSharedTestSetup = file.startsWith('backend/tests/shared/') || file === 'backend/tests/setup.ts';
+      const isSharedTestSetup = file.startsWith('backend/tests/shared/')
+        || file === 'backend/tests/setup.ts' || file === 'backend/tests/env.ts';
       if ((!isSource && !isTest) || isSharedTestSetup) {
         plan.backendMode = 'full';
         continue;
@@ -289,7 +290,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     enableFullApplication(plan);
   }
 
-  // Step 3. Deduplicate changed inputs for Jest; it discovers the affected tests.
+  // Step 3. Deduplicate changed inputs for Vitest; it discovers the affected tests.
   if (plan.backendMode === 'related') {
     plan.backendChangedPaths = [...backendChangedPaths];
   }
