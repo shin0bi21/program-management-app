@@ -318,13 +318,12 @@ export function collapse(options: Options): void {
 
     // 6. Build a new baseline only when reviewed artifacts are not being reused.
     if (!baseline) {
-      const previousDataInit = readFileSync(join(databaseFiles, initFiles.data), 'utf8');
-      const seedStart = previousDataInit.indexOf(freshInstallSeedHeading);
       const candidateDataInit = join(candidate, initFiles.data);
+      const freshInstallSeed = readFreshInstallSeed(databaseFiles);
 
       copyMigrationFiles(join(work, 'schema.sql'), join(candidate, initFiles.schema));
       copyMigrationFiles(join(work, 'seed.sql'), candidateDataInit);
-      if (seedStart >= 0) appendFileSync(candidateDataInit, previousDataInit.slice(seedStart));
+      if (freshInstallSeed) appendFileSync(candidateDataInit, freshInstallSeed);
       baseline = {
         format: 1, id: state.id, replaces: sourceRecords, seedTables,
         files: {
@@ -640,6 +639,19 @@ export function collapse(options: Options): void {
       saveState();
     }
   }
+}
+
+/**
+ * Reads the latest complete fresh-install seed block in migration order.
+ * @example readFreshInstallSeed('/repo/backend/db') // seed SQL, or an empty string
+ */
+function readFreshInstallSeed(root: string): string {
+  for (const version of listMigrationFiles(root).reverse()) {
+    const contents = readFileSync(migrationFilePath(root, version), 'utf8');
+    const seedStart = contents.indexOf(freshInstallSeedHeading);
+    if (seedStart >= 0) return contents.slice(seedStart);
+  }
+  return '';
 }
 
 /**

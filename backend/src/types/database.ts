@@ -195,11 +195,11 @@ export interface Programs {
   description: string | null;
   enrollment_required: Generated<boolean | null>;
   id: Generated<string>;
-  kind: Generated<string>;
   max_age: number | null;
   min_age: number | null;
   timezone: Generated<ProgramTimezone | null>;
   title: string;
+  type: Generated<string>;
 }
 
 export interface ProgramSessions {
