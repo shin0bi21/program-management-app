@@ -6,18 +6,19 @@ import type { AccessTokenPayload } from '../types/auth';
 import type { CreateProgramInput, UpdateProgramInput } from '../validation/programSchemas';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programming/programCycles/programCycleRowQuery';
 import { getYouthRows, type YouthRow } from './youth/youthRowQuery';
-import { getProgramRows, programRowColumns, type ProgramRow } from './programming/programs/programRowQuery';
+import { getProgramRows, programRowColumns, type YouthProgramRow } from './programming/programs/programRowQuery';
 
 /**
- * Lists all program lookup rows by title, optionally restricted to the user's program scope.
+ * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
  * @param user - User whose program scope applies when assignedOnly is true.
  * @param assignedOnly - Whether to limit results to programs the user can access.
  * @example await getPrograms(assignedStaff, true) // Only programs assigned to this staff member.
  */
 export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
   // 1. Load matching programs.
-  return sql<ProgramRow[]>`
-    ${getProgramRows(assignedOnly ? programAccessPredicate(user, sql`p.id`) : sql`TRUE`)}
+  const scope = assignedOnly ? programAccessPredicate(user, sql`p.id`) : sql`TRUE`;
+  return sql<YouthProgramRow[]>`
+    ${getProgramRows(sql`p.type = 'youth' AND (${scope})`)}
     ORDER BY title ASC
   `;
 }
@@ -40,15 +41,15 @@ export async function createProgram(data: CreateProgramInput) {
   if (existing.length) throw new ConflictError('A program with this title already exists');
 
   // 2. Save the program.
-  const rows = await sql<ProgramRow[]>`
-    INSERT INTO programs AS p (title, description, enrollment_required, min_age, max_age, default_day_of_week, default_start_time, default_end_time, timezone)
+  const rows = await sql<YouthProgramRow[]>`
+    INSERT INTO programs AS p (title, description, enrollment_required, min_age, max_age, default_day_of_week, default_start_time, default_end_time)
     VALUES (
       ${title},
       ${data.description ?? null},
       ${data.enrollmentRequired},
       ${data.minAge ?? null},
       ${data.maxAge ?? null},
-      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}, ${data.timezone}
+      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}
     )
     RETURNING ${programRowColumns}
   `.catch(rethrowProgramConflict);
@@ -73,7 +74,7 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
     const [current] = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT id, enrollment_required
       FROM programs
-      WHERE id = ${id} AND kind = 'youth'
+      WHERE id = ${id} AND type = 'youth'
       FOR UPDATE
     `;
     if (!current) throw new NotFoundError('Program not found');
@@ -104,7 +105,7 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
     }
 
     // 4. Save the program settings.
-    const [program] = await trx<ProgramRow[]>`
+    const [program] = await trx<YouthProgramRow[]>`
       UPDATE programs AS p
       SET title = ${title},
           description = ${data.description ?? null},
@@ -113,8 +114,7 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
           max_age = ${data.maxAge ?? null},
           default_day_of_week = ${data.defaultDayOfWeek},
           default_start_time = ${data.defaultStartTime},
-          default_end_time = ${data.defaultEndTime},
-          timezone = ${data.timezone}
+          default_end_time = ${data.defaultEndTime}
       WHERE id = ${id}
       RETURNING ${programRowColumns}
     `;

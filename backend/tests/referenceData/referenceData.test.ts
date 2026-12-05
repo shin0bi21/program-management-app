@@ -213,7 +213,7 @@ describe('Page-authorized reference data', () => {
     expect(sessions.body.programs).toEqual([expect.objectContaining({
       id: assignedProgramId, description: 'Private scheduling detail', minAge: 12, maxAge: 19,
       defaultDayOfWeek: null, defaultStartTime: null,
-      defaultEndTime: null, timezone: 'America/Toronto', enrollmentRequired: true,
+      defaultEndTime: null, enrollmentRequired: true,
     })]);
     expect(Array.isArray(sessions.body.sessionTypes)).toBe(true);
     expect((await get('/sessions/reference-data', ['read:tasks'])).status).toBe(403);

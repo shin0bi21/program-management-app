@@ -15,7 +15,7 @@ it('shows failed assignment loading without presenting unchecked cycles as saved
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
-      timezone: 'America/Toronto',
+      type: 'youth',
     },
     cycles: [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' }],
     assignments: [],

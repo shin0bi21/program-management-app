@@ -56,7 +56,7 @@ vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const program: Program = {
   id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
   minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00',
-  defaultEndTime: '19:30', timezone: 'America/Toronto',
+  defaultEndTime: '19:30', type: 'youth',
 };
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,

@@ -62,7 +62,6 @@ describe('Programs API', () => {
         defaultDayOfWeek: 'wednesday',
         defaultStartTime: '17:30',
         defaultEndTime: '19:30',
-        timezone: 'America/Toronto',
       });
 
     expect(res.status).toBe(201);
@@ -75,7 +74,6 @@ describe('Programs API', () => {
       defaultDayOfWeek: 'wednesday',
       defaultStartTime: '17:30',
       defaultEndTime: '19:30',
-      timezone: 'America/Toronto',
     }));
     createdProgramId = res.body.program.id;
   });
@@ -219,21 +217,12 @@ describe('Programs API', () => {
       { defaultStartTime: '25:00' },
       { defaultStartTime: '20:00', defaultEndTime: '19:00' },
       { defaultDayOfWeek: 'holiday' },
-      { timezone: 'America/Vancouver' },
     ]) {
       const response = await request(app).post('/api/programs')
         .set('Authorization', `Bearer ${adminToken}`)
         .send({ title: 'Invalid scheduling defaults', ...defaults });
       expect(response.status).toBe(400);
     }
-  });
-
-  it('rejects unsupported timezones at the database boundary', async () => {
-    await expect(sql`UPDATE programs SET timezone = 'torotto' WHERE id = ${editableProgramId}`)
-      .rejects.toMatchObject({ code: '22P02' });
-
-    const [program] = await sql`SELECT timezone FROM programs WHERE id = ${editableProgramId}`;
-    expect(program.timezone).toBe('America/Toronto');
   });
 
   it('returns only assigned programs to staff', async () => {

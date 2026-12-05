@@ -71,7 +71,10 @@ describe('Programs table list', () => {
     for (const token of [managerToken, adminToken]) {
       const response = await list(token).query({ scope: 'assigned' });
       expect(response.status).toBe(200);
-      expect(response.body.rows.map((row: ProgramRow) => row.id)).toContain(unrelatedId);
+      expect(response.body.rows).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: unrelatedId, type: 'youth' }),
+        expect.objectContaining({ title: 'Operations', type: 'internal', enrollmentRequired: null }),
+      ]));
     }
   });
 
@@ -86,8 +89,8 @@ describe('Programs table list', () => {
     expect(response.status).toBe(200);
     expect(response.body.rows.find((row: ProgramRow) => row.id === program.id)).toEqual(updated.body.program);
     expect(updated.body.program).toEqual(expect.objectContaining({
-      description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
-      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, timezone: 'America/Toronto',
+      type: 'youth', description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
+      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
     }));
   });
 

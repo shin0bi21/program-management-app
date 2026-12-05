@@ -364,7 +364,7 @@ async function readHomepagePrograms() {
     LEFT JOIN ranked_sessions ranked
       ON ranked.program_id = program.id
       AND ranked.program_session_order <= 3
-    WHERE program.kind = 'youth'
+    WHERE program.type = 'youth'
     ORDER BY
       program.min_age ASC NULLS FIRST,
       program.title,

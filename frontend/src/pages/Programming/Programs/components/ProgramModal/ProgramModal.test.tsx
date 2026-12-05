@@ -15,7 +15,7 @@ const program: Program = {
   defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
-  timezone: 'America/Toronto',
+  type: 'youth',
 };
 
 describe('ProgramModal', () => {
@@ -48,7 +48,6 @@ describe('ProgramModal', () => {
     expect(screen.getByRole('button', { name: 'Default Session Day' })).toBeDisabled();
     expect(screen.getByLabelText('Default Start Time')).toBeDisabled();
     expect(screen.getByLabelText('Default End Time')).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Session Timezone' })).toBeDisabled();
     expect(screen.getByRole('spinbutton', { name: 'Minimum Age' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Enrollment Required' })).toBeDisabled();
   });
