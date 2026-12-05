@@ -13,9 +13,9 @@ import type { AccessTokenPayload } from '../../../types/auth';
 import type { SetSessionInput } from '../../../validation/programmingSchemas';
 
 interface ProgramSchedule {
-  defaultStartTime: string;
-  defaultEndTime: string;
-  nextDate: string;
+  defaultStartTime: string | null;
+  defaultEndTime: string | null;
+  nextDate: string | null;
 }
 
 /**
@@ -108,12 +108,19 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
       await lockAssignmentProgram(trx, programId, user);
 
       const schedule = await getProgramSchedule(programId, trx);
+      const date = input.date ?? schedule.nextDate;
+      const startTime = input.startTime ?? schedule.defaultStartTime;
+      const endTime = input.endTime ?? schedule.defaultEndTime;
+      if (!date || !startTime || !endTime) {
+        throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
+      }
+
       fields = {
         sessionType: input.sessionType,
         title: input.title,
-        date: input.date ?? schedule.nextDate,
-        startTime: input.startTime ?? schedule.defaultStartTime,
-        endTime: input.endTime ?? schedule.defaultEndTime,
+        date,
+        startTime,
+        endTime,
         description: input.description ?? null,
       };
     }

@@ -305,19 +305,17 @@ async function assertStaffActive(staffId: string, trx: typeof sql) {
 }
 
 /**
- * Requires the selected program when one is supplied.
- * @param programId - Selected program, or null for general tasks.
+ * Requires the selected program.
+ * @param programId - Selected program ID.
  * @param trx - Transaction owning the task change.
- * @example assertProgramExists(null, trx) // no restriction
+ * @example assertProgramExists(programId, trx)
  */
-async function assertProgramExists(programId: string | null, trx: typeof sql) {
-  if (programId) {
-    const programs = await trx<{ id: string }[]>`
-      SELECT id
-      FROM programs
-      WHERE id = ${programId}
-      LIMIT 1
-    `;
-    if (!programs.length) throw new NotFoundError('Program not found');
-  }
+async function assertProgramExists(programId: string, trx: typeof sql) {
+  const programs = await trx<{ id: string }[]>`
+    SELECT id
+    FROM programs
+    WHERE id = ${programId}
+    LIMIT 1
+  `;
+  if (!programs.length) throw new NotFoundError('Program not found');
 }

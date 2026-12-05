@@ -93,7 +93,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
         ...shared,
         type: 'regular',
         date: draft.date,
-        programId: draft.programId || null,
+        programId: draft.programId,
         category: draft.category as HoursCategory,
       };
     }
@@ -136,6 +136,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
 function getDraftError(draft: HoursDraft) {
   if (!draft.staffId) return 'Select a staff member.';
   if (draft.type === 'session' && !draft.sessionId) return 'Select a session.';
+  if (draft.type === 'regular' && !draft.programId) return 'Select a program.';
   if (draft.type === 'regular' && !draft.category) {
     return 'Select a category.';
   }

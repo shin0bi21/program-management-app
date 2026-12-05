@@ -39,7 +39,7 @@ function getTaskSortValue(task: Task, key: TaskSortKey): string | null {
     lastName: task.lastName.toLowerCase(),
     title: task.title.toLowerCase(),
     category: task.category,
-    program: task.program?.toLowerCase() ?? null,
+    program: task.program.toLowerCase(),
     startDate: task.startDate,
     dueDate: task.dueDate,
     status: task.status,

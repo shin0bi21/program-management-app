@@ -26,7 +26,7 @@ export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onD
     summary={<HoursCategoryLabel item={item} />}
     detailTitle={item.sessionTitle}
     details={[
-      { label: 'Program', value: item.program ?? '—' },
+      { label: 'Program', value: item.program },
       { label: 'Category', value: item.categoryLabel },
       { label: 'Hours', value: item.hours, sectionStart: true },
       { label: 'Notes', value: item.note, multiline: true },

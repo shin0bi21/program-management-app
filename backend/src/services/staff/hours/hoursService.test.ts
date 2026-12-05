@@ -81,18 +81,18 @@ describe('Hours service', () => {
       expect(await sql`SELECT task_id FROM time_entries WHERE id = ${entry.id}`).toEqual([{ taskId }]);
     });
 
-    it('derives a cycle for general time without a program', async () => {
-      const entry = await setHours(regularHoursInput(fixture, { programId: null, category: 'planning_prep' }), fixture.firstStaff.auth);
-      expect(entry).toEqual(expect.objectContaining({ programId: null, cycleId: fixture.activeCycleId }));
+    it('derives a reporting cycle for Operations hours', async () => {
+      const entry = await setHours(regularHoursInput(fixture, { programId: fixture.operationsId, category: 'planning_prep' }), fixture.firstStaff.auth);
+      expect(entry).toEqual(expect.objectContaining({ programId: fixture.operationsId, cycleId: fixture.activeCycleId }));
     });
 
     it('updates and deletes an own entry', async () => {
       const { firstStaff } = fixture;
       const created = await setHours(regularHoursInput(fixture), firstStaff.auth);
       const updated = await setHours({
-        id: created.id, programId: null, category: 'planning_prep', hours: 1.5, note: 'Updated note',
+        id: created.id, programId: fixture.operationsId, category: 'planning_prep', hours: 1.5, note: 'Updated note',
       }, firstStaff.auth);
-      expect(updated).toEqual(expect.objectContaining({ programId: null, category: 'planning_prep', hours: 1.5, note: 'Updated note' }));
+      expect(updated).toEqual(expect.objectContaining({ programId: fixture.operationsId, category: 'planning_prep', hours: 1.5, note: 'Updated note' }));
       await deleteHours(created.id, firstStaff.auth);
       expect(await getHoursRows(firstStaff.auth)).toEqual([]);
     });
@@ -156,18 +156,18 @@ describe('Hours service', () => {
       const { firstStaff, activeCycleId, placementDate } = fixture;
       const created = await setHours(regularHoursInput(fixture, { note: 'Original note' }), firstStaff.auth);
       await setHours({
-        id: created.id, programId: null, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
+        id: created.id, programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
       }, firstStaff.auth);
       const moved = await setHours({ id: created.id, date: placementDate }, firstStaff.auth);
       expect(moved).toEqual(expect.objectContaining({
-        staffId: firstStaff.userId, programId: null, cycleId: activeCycleId, category: 'planning_prep',
+        staffId: firstStaff.userId, programId: fixture.operationsId, cycleId: activeCycleId, category: 'planning_prep',
         date: placementDate, hours: 2.5, note: 'Newer saved note',
       }));
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
     });
 
     it('rejects work dates without a covering cycle', async () => {
-      await expect(setHours(regularHoursInput(fixture, { programId: null, date: '2025-01-15' }), fixture.firstStaff.auth))
+      await expect(setHours(regularHoursInput(fixture, { programId: fixture.operationsId, date: '2025-01-15' }), fixture.firstStaff.auth))
         .rejects.toMatchObject({ status: 409, message: 'No cycle covers the selected work date' });
     });
 

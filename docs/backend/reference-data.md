@@ -15,6 +15,7 @@ validation where applicable, and the normal error middleware still apply.
 |---|---|---|
 | `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `state` | Any consuming capability listed below |
 | `GET /reference-data/programs` | `id`, `title` | Any consuming capability below, or `write:accounts` |
+| `GET /reference-data/programs?includeInternal=true` | Youth and internal program IDs and titles | `read:hours` or `read:tasks` |
 | `GET /reference-data/programs?assignedOnly=true` | Assigned program IDs and titles | Any authenticated user; the program-access policy determines assignments |
 | `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:tasks`, with task read/write scope |
 | `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:hours`, with hours read/write scope |
@@ -52,10 +53,11 @@ Task status badges and filters use Open and Closed. An open task’s start and d
 dates determine its calendar color, dashboard schedule group, and overdue cue.
 Closing a task clears its schedule cues.
 
-Sessions require complete assigned program scheduling defaults, rather than just
-labels. `GET /sessions/reference-data` requires `read:sessions` and composes
-the existing assigned-program query with session types. This feature endpoint
-does not grant access to program management.
+`GET /sessions/reference-data` requires `read:sessions` and returns scoped youth
+program settings with session types. A youth program may omit all schedule
+defaults. A session for that program needs an explicit date and times.
+Internal programs carry no youth or schedule settings and are available through
+the staff-work program lookup.
 
 ## Frontend Ownership and Reconciliation
 
@@ -68,7 +70,8 @@ retain `name`. Shared option controls accept `{ id, label }`. Map domain rows
 once at the control boundary, using their `title` or `name` as the label. Keep
 reference rows intact in the cache, including cycle date bounds. Filters display
 `label` and persist or submit only selected IDs. Look up those IDs in reference
-data when a consumer needs additional fields.
+data when a consumer needs additional fields. Keep internal-inclusive program
+lookups in their own cache entries.
 Page hooks compose these shared hooks with their own feature choices and expose
 loading/error state per source. They do not fetch shared data from another page's
 API adapter.

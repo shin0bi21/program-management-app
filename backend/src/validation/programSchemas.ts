@@ -18,15 +18,23 @@ export type ProgramListQuery = z.infer<typeof programListQuerySchema.shape.query
 const programBodySchema = z.object({
     title: z.string().trim().min(1, 'Program title is required').max(120),
     description: z.string().trim().max(2000).nullable().optional(),
-    defaultDayOfWeek: z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']).default('tuesday'),
-    defaultStartTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('17:00'),
-    defaultEndTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('19:30'),
+    defaultDayOfWeek: z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']).nullable().default(null),
+    defaultStartTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
+    defaultEndTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
     timezone: z.enum(['America/Toronto']).default('America/Toronto'),
     enrollmentRequired: z.boolean().default(true),
     minAge: z.number().int().min(0).max(30).nullable().optional(),
     maxAge: z.number().int().min(0).max(30).nullable().optional(),
   }).strict().superRefine((data, context) => {
-    if (data.defaultEndTime <= data.defaultStartTime) {
+    const defaults = [data.defaultDayOfWeek, data.defaultStartTime, data.defaultEndTime];
+    if (defaults.some(value => value === null) && defaults.some(value => value !== null)) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Set all three schedule defaults or leave them blank',
+        path: ['defaultDayOfWeek'],
+      });
+    }
+    if (data.defaultStartTime !== null && data.defaultEndTime !== null && data.defaultEndTime <= data.defaultStartTime) {
       context.addIssue({ code: 'custom', message: 'End time must be after start time', path: ['defaultEndTime'] });
     }
 
