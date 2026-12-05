@@ -48,7 +48,12 @@ describe('useTaskTable', () => {
     expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
     expect(renderCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('—');
     expect(renderCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
-    expect(renderCell(rendered.result.current.find(column => column.id === 'dueDate')!, task)).toBe('Aug 12, 2026');
+    const due = rendered.result.current.find(column => column.id === 'dueDate')!;
+    expect(renderCell(due, task)).toBe('Aug 12, 2026');
+    const overdue = render(<>{renderCell(due, makeTask({ schedule: 'overdue' }))}</>);
+    expect(overdue.getByText('Overdue')).toHaveClass('label--negative');
+    expect(overdue.container).toHaveTextContent('Aug 12, 2026');
+    expect(renderCell(due, makeTask({ state: 'closed' }))).toBe('Aug 12, 2026');
   });
 
   it('adds the action column for writers and wires its task and action contract', () => {

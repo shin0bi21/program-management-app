@@ -5,7 +5,6 @@ import type { SetTaskInput, TaskState } from '../../../validation/taskSchemas';
 import {
   TASK_CATEGORY_OPTIONS,
   TASK_STATUS_OPTIONS,
-  type TaskStatus,
 } from './taskReferenceData';
 
 export interface TaskRow {
@@ -14,6 +13,7 @@ export interface TaskRow {
   details: string | null;
   category: SetTaskInput['category'];
   state: TaskState;
+  status: TaskState;
   startDate: string;
   dueDate: string;
   staffId: string;
@@ -25,7 +25,7 @@ export interface TaskRow {
   program: string | null;
 
   categoryLabel: string;
-  status: TaskStatus;
+  schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
   statusLabel: string;
   writable: boolean;
 }
@@ -33,10 +33,10 @@ export interface TaskRow {
 const categoryLabels = Object.fromEntries(TASK_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
 const statusLabels = Object.fromEntries(TASK_STATUS_OPTIONS.map(option => [option.id, option.name]));
 
-/** Displayed task status shared by the canonical projection, filters, and sorting. */
-export const taskStatus = sql`
+/** Groups open tasks by their start and due dates. */
+const taskSchedule = sql`
   CASE
-    WHEN task.state <> 'open' THEN task.state
+    WHEN task.state <> 'open' THEN NULL
     WHEN task.start_date > CURRENT_DATE THEN 'upcoming'
     WHEN task.due_date < CURRENT_DATE THEN 'overdue'
     ELSE 'in_progress'
@@ -60,6 +60,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       task.details,
       task.category,
       task.state,
+      task.state AS status,
       task.start_date,
       task.due_date,
       task.staff_id,
@@ -71,8 +72,8 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       program.title AS program,
 
       ${query.json(categoryLabels)}::jsonb ->> task.category AS category_label,
-      ${taskStatus} AS status,
-      ${query.json(statusLabels)}::jsonb ->> (${taskStatus}) AS status_label,
+      ${taskSchedule} AS schedule,
+      ${query.json(statusLabels)}::jsonb ->> task.state AS status_label,
       ${taskWriteScopePredicate(user, query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id

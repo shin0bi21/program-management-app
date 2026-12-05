@@ -1,0 +1,9 @@
+.hours-category-label--accounting {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.hours-category-label--maintenance {
+  background: var(--color-status-upcoming-bg);
+  color: var(--color-status-upcoming);
+}

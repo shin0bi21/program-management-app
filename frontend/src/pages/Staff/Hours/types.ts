@@ -5,7 +5,6 @@ export const HOURS_CATEGORIES = [
   'session',
   'planning_prep',
   'meeting',
-  'administration',
   'accounting',
   'marketing',
   'outreach',

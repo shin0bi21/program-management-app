@@ -17,9 +17,9 @@ describe('TaskOverviewDashboard', () => {
     vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData });
   });
 
-  it('counts open tasks and shows their categories and timing in status sections', () => {
-    const upcomingTask = makeTask({ id: 'upcoming', title: 'Staff support', status: 'upcoming', statusLabel: 'Upcoming', startDate: '2026-08-13', dueDate: '2026-08-14' });
-    const overdueTask = makeTask({ id: 'overdue', title: 'Send reminder', status: 'overdue', statusLabel: 'Overdue', startDate: '2026-08-05', dueDate: '2026-08-06' });
+  it('counts open tasks and shows their categories grouped by schedule', () => {
+    const upcomingTask = makeTask({ id: 'upcoming', title: 'Staff support', schedule: 'upcoming', startDate: '2026-08-13', dueDate: '2026-08-14' });
+    const overdueTask = makeTask({ id: 'overdue', title: 'Send reminder', schedule: 'overdue', startDate: '2026-08-05', dueDate: '2026-08-06' });
     vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData, tasks: [overdueTask, baseTask, upcomingTask] });
     render(<TaskOverviewDashboard {...cardProps} />);
 
@@ -33,8 +33,8 @@ describe('TaskOverviewDashboard', () => {
     const dialog = screen.getByRole('dialog', { name: staff.name });
     const summary = within(dialog).getByLabelText('Task summary');
     expect(within(summary).getByText('Open').nextSibling).toHaveTextContent('3');
-    for (const task of [overdueTask, baseTask, upcomingTask]) {
-      const group = within(dialog).getByRole('region', { name: task.statusLabel });
+    for (const [task, name] of [[overdueTask, 'Overdue'], [baseTask, 'In Progress'], [upcomingTask, 'Upcoming']] as const) {
+      const group = within(dialog).getByRole('region', { name });
       const item = within(group).getByRole('listitem');
       expect(item).toHaveTextContent(task.title);
       expect(item).toHaveTextContent(task.categoryLabel);
