@@ -5,14 +5,7 @@ import type { HoursCategory } from '../Hours/types';
 import type { SetTaskInput } from './api/tasks.api';
 
 // Domain values and types.
-type TaskState = 'open' | 'closed';
-
-export const TASK_STATUSES = [
-  'upcoming',
-  'in_progress',
-  'overdue',
-  'closed',
-] as const;
+export const TASK_STATUSES = ['open', 'closed'] as const;
 export type TaskStatus = typeof TASK_STATUSES[number];
 
 export interface Task {
@@ -23,8 +16,9 @@ export interface Task {
   categoryLabel: string;
   programId: string | null;
   program: string | null;
-  state: TaskState;
+  state: TaskStatus;
   status: TaskStatus;
+  schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
   statusLabel: string;
   startDate: string;
   dueDate: string;

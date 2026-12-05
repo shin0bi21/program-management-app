@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type { Task, TaskActions } from '../../../types';
@@ -68,6 +69,11 @@ export default function useTaskTable({
       header: 'Due',
       size: 140,
       accessorFn: task => formatShortDate(task.dueDate),
+      cell: ({ row }) => {
+        const task = row.original;
+        const date = formatShortDate(task.dueDate);
+        return task.schedule === 'overdue' ? <>{date} <Label tone="negative">Overdue</Label></> : date;
+      },
     },
     {
       id: 'status',

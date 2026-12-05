@@ -3,8 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeTask } from '../../../../../../tests/factories/task';
 import TaskItem from './TaskItem';
 
-const task = makeTask({
-});
+const task = makeTask();
 
 /**
  * Opens the task tooltip after its hover delay.
@@ -26,16 +25,23 @@ describe('TaskItem', () => {
   it('shows task details through the shared calendar-item hover behavior', () => {
     render(<TaskItem task={{ ...task, program: 'Soft Skills', details: 'Prepare activities.' }} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
-    const item = screen.getByRole('button', { name: /Prepare workshop, In Progress, Aug 10, 2026 to Aug 12, 2026.*Open actions/ });
+    const item = screen.getByRole('button', { name: /Prepare workshop, Open, Aug 10, 2026 to Aug 12, 2026.*Open actions/ });
     expect(item).toHaveTextContent('Prepare workshop · Planning / Prep');
     const tooltip = showDetails();
     expect(tooltip).toHaveTextContent('Prepare workshop');
-    expect(within(tooltip).getByText('In Progress', { selector: '.status-label' })).toBeInTheDocument();
+    expect(within(tooltip).getByText('Open', { selector: '.status-label' })).toBeInTheDocument();
     expect(tooltip).toHaveTextContent('Planning / Prep');
     expect(tooltip).toHaveTextContent('Soft Skills');
     expect(tooltip).toHaveTextContent('Aug 10, 2026');
     expect(tooltip).toHaveTextContent('Aug 12, 2026');
     expect(tooltip).toHaveTextContent('Prepare activities.');
+  });
+
+  it('uses the green Closed badge and calendar color for a closed task', () => {
+    render(<TaskItem task={makeTask({ state: 'closed' })} />);
+
+    expect(screen.getByRole('button', { name: /Prepare workshop, Closed/ })).toHaveClass('task-item--closed');
+    expect(within(showDetails()).getByText('Closed')).toHaveClass('label--positive');
   });
 
   it('shows a dash when the task has no program', () => {

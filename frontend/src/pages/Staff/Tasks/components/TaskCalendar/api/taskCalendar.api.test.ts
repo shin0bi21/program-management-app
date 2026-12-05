@@ -20,7 +20,7 @@ describe('taskCalendar API', () => {
       staffIds: ['staff-1'],
       programIds: ['program-1'],
       categories: ['planning_prep'],
-      statuses: ['in_progress', 'overdue'],
+      statuses: ['open', 'closed'],
       search: 'workshop prep',
     }, { start: '2026-08-10', end: '2026-08-12' }, { signal });
 
@@ -34,7 +34,7 @@ describe('taskCalendar API', () => {
       staffIds: 'staff-1',
       programIds: 'program-1',
       categories: 'planning_prep',
-      statuses: 'in_progress,overdue',
+      statuses: 'open,closed',
       search: 'workshop prep',
     });
     expect(options?.signal).toBe(signal);
