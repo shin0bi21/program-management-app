@@ -22,6 +22,10 @@ This pauses the backend, prevents new database connections, terminates existing
 sessions, and clones the frozen database for export. Other database clients will
 be disconnected. Do not run deployments, migrations, or other database maintenance
 concurrently. A repository lock prevents two collapse commands from overlapping.
+In both environments the wrapper checks the read-only replacement with a
+temporary backend using the running backend's image ID. The probe publishes no
+ports and does not take the regular backend's network alias. The regular
+backend restarts after the verified replacement can accept writes.
 
 The command exports the complete current schema, a full recovery archive, and a
 data-only snapshot excluding the old `public.schema_migrations` rows. It creates:
@@ -38,11 +42,14 @@ backend/db/
 ```
 
 `baseline.json.seedTables` identifies tables whose current rows become the
-fresh-install data init: roles, permissions, role-permission mappings, and session
-types. This is the single configuration list used by subsequent collapses;
-review changes to it. The worker validates this baseline before changing the
-database. Business records and credentials belong only in the private snapshot.
-Admin creation remains `npm run seed:admin`.
+fresh-install data init: roles, permissions, and role-permission mappings.
+Subsequent collapses reuse this list. The worker also carries forward the final
+seed section of `backend/db/data/init.sql`, headed
+“Seed required application records from tables that also hold business data.”
+That section seeds the Operations program without exporting program records.
+The worker validates the baseline before changing the database. Business
+records and credentials belong only in the private snapshot. Admin creation
+remains `npm run seed:admin`.
 
 After success, review the generated files and check important application flows.
 The command prints a retained backup database and recovery directory; it does
@@ -95,9 +102,10 @@ docker compose -f docker-compose.prod.yml build backend
 ```
 
 This build does not run migrations or replace the existing backend container.
-Keep that container for the provisional health check. Do not use the ordinary
-deployment command to bootstrap the worker: its migration validation rejects the
-retired history until the explicit collapse succeeds.
+Keep that container so the temporary health-check backend can use its exact
+image. The maintenance worker uses the newly built image. Bootstrap the worker
+with the build command above because ordinary deployment rejects the retired
+history until the explicit collapse succeeds.
 
 With the worker image built and the reviewed baseline files present, reuse is:
 

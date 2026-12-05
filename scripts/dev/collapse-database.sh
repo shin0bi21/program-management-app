@@ -11,6 +11,7 @@ apply=false
 reuse=false
 
 work=''
+provisional_backend=''
 paused=false
 committed=false
 
@@ -61,9 +62,13 @@ main() {
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
-  # 3. Verify the baseline and running backend before allocating recovery storage.
+  # 3. Verify the baseline and pin the running backend image for the health check.
   [ -f "$repo/backend/db/baseline.json" ] || { printf 'ERROR: baseline.json is required.\n' >&2; exit 1; }
-  [ "$("${compose[@]}" ps --status running --services backend)" = backend ] || { printf 'ERROR: Start the backend before collapsing its database.\n' >&2; exit 1; }
+  local backend_container backend_image
+  backend_container="$("${compose[@]}" ps --status running --quiet backend)"
+  [ -n "$backend_container" ] || { printf 'ERROR: Start the backend before collapsing its database.\n' >&2; exit 1; }
+  backend_image="$(docker inspect --type container --format '{{.Image}}' "$backend_container")"
+  [[ "$backend_image" =~ ^sha256:[0-9a-f]{64}$ ]] || { printf 'ERROR: Could not identify the running backend image.\n' >&2; exit 1; }
   work="$(mktemp -d "${TMPDIR:-/tmp}/database-collapse.XXXXXX")"
   printf 'Private recovery directory: %s\n' "$work"
 
@@ -72,9 +77,7 @@ main() {
   paused=true
   run_phase prepare
 
-  start_backend
-  paused=false
-  wait_for_backend_health
+  verify_provisional_health "$backend_image"
 
   # 5. Commit only after provisional health succeeds and clean up disposable databases.
   stop_backend
@@ -141,6 +144,10 @@ finish() {
 # Stop the selected backend before database replacement or rollback.
 # Example: stop_backend
 stop_backend() {
+  if [ -n "$provisional_backend" ]; then
+    docker rm --force "$provisional_backend" || return
+    provisional_backend=''
+  fi
   "${compose[@]}" stop backend
 }
 
@@ -174,13 +181,32 @@ start_backend() {
   "${compose[@]}" start backend
 }
 
+# Check the read-only replacement with the running service's image and no public route.
+# Example: verify_provisional_health "$backend_image" # checks a disposable backend
+verify_provisional_health() {
+  local backend_image="$1"
+  local probe_config="$work/provisional-backend.yml"
+  printf 'services:\n  backend:\n    image: "%s"\n' "$backend_image" > "$probe_config"
+
+  local command=("${compose[@]}" -f "$probe_config" run -T --detach --no-deps --pull never backend)
+  # The local service command migrates and seeds before starting the app.
+  if [ "$environment" = local ]; then
+    command+=(npm run dev)
+  fi
+
+  provisional_backend="$("${command[@]}")"
+  wait_for_backend_health docker exec "$provisional_backend"
+}
+
 # Require a successful backend health response within the fixed retry bound.
-# Example: wait_for_backend_health
+# Example: wait_for_backend_health docker exec "$provisional_backend" # checks the temporary backend
 wait_for_backend_health() {
-  # 1. Poll backend health within the fixed retry bound.
+  local run=("$@")
+  if [ "$#" -eq 0 ]; then run=("${compose[@]}" exec -T backend); fi
+
   local attempt
   for ((attempt = 1; attempt <= 30; attempt++)); do
-    if "${compose[@]}" exec -T backend node -e \
+    if "${run[@]}" node -e \
       'fetch("http://localhost:5001/health", {signal: AbortSignal.timeout(5000)}).then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))' >/dev/null 2>&1; then
       return 0
     fi
