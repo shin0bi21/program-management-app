@@ -82,7 +82,6 @@
 }
 
 .sidebar-link:focus-visible,
-.sidebar-sublink:focus-visible,
 .sidebar-logout:focus-visible {
   outline: none;
   box-shadow: 0 0 0 2px var(--brand-accent);

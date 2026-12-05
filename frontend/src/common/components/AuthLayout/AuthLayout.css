@@ -62,16 +62,6 @@
   z-index: 1;
 }
 
-.auth-card-kicker {
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brand-ink);
-  margin-bottom: 10px;
-  opacity: 0.5;
-}
-
 .auth-title {
   font-size: 1.75rem;
   font-weight: 800;
@@ -79,13 +69,6 @@
   letter-spacing: -0.03em;
   line-height: 1.15;
   margin: 0 0 8px;
-}
-
-.auth-subtitle {
-  font-size: 0.9rem;
-  color: var(--brand-muted);
-  margin: 0 0 32px;
-  line-height: 1.5;
 }
 
 /* ── Banners ────────────────────────────────────────── */
