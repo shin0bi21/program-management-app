@@ -45,6 +45,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
       submitDisabled={!modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
       status={modal.submitStatus}
       statusMessages={modal.statusMessages}
+      action={modal.action}
     >
       <form id="task-form" className="task-modal__form" onSubmit={modal.submit}>
         <FormField id="task-title" label="Task title *">

@@ -61,8 +61,7 @@ export default function useProfileNotes(selectedYouthId: string | null) {
     setConfirmAction({
       title: 'Delete Profile Note',
       message: 'Delete this profile note? This cannot be undone.',
-      confirmVariant: 'danger',
-      successMessage: 'Profile note deleted.',
+      action: 'delete',
       onConfirm: async () => {
         await deleteYouthProfileNote(note.youthId, note.id);
         queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(note.youthId), current =>

@@ -37,7 +37,7 @@ describe('useHomepageModals', () => {
     act(() => result.current.deletion.open(image));
     expect(result.current.deletion.action).toMatchObject({
       title: 'Delete Homepage Image',
-      confirmVariant: 'danger',
+      action: 'delete',
     });
 
     await result.current.deletion.action?.onConfirm();

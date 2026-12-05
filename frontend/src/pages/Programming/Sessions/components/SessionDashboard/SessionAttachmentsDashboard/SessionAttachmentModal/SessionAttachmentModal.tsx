@@ -31,7 +31,7 @@ export default function SessionAttachmentModal({
   onClose,
 }: SessionAttachmentModalProps): ReactElement {
   const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSave });
-  const { roster, rosterQuery, selectedYouthIds, register, submitStatus, statusMessages, isFormLocked, toggleYouth, submit } = workflow;
+  const { roster, rosterQuery, selectedYouthIds, register, submitStatus, action, statusMessages, isFormLocked, toggleYouth, submit } = workflow;
 
   return (
     <Modal
@@ -41,6 +41,7 @@ export default function SessionAttachmentModal({
       formId="session-attachment-form"
       status={submitStatus}
       statusMessages={statusMessages}
+      action={action}
     >
       <form id="session-attachment-form" aria-busy={isFormLocked} onSubmit={submit}>
         <FormField id="session-attachment-title" label="Title">

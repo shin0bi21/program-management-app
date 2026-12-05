@@ -27,6 +27,7 @@ export default function SessionModal({ onClose, sessionTypes, ...options }: Sess
     submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)}
     status={workflow.submitStatus}
     statusMessages={workflow.statusMessages}
+    action={workflow.action}
   >
     <form id="session-form" onSubmit={workflow.submit}>
       {!isEdit && <FormField id="session-program" label="Program">

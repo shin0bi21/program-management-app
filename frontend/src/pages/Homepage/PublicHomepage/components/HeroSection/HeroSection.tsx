@@ -33,7 +33,7 @@ export default function HeroSection({
         </h1>
         <p className="hero-description">
           Since 2022, Be Original has supported over 140 youth across Sandwich Towne and Windsor by providing a safe
-          space, mentorship as well as programming focused on life skills and career readiness.
+          space, mentorship as well as programming focused on life skills and job readiness.
         </p>
         <div className="hero-actions" aria-label="Get involved">
           <Link className="hero-action hero-action--primary" to="/programming">

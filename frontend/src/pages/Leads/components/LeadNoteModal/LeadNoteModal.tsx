@@ -35,6 +35,7 @@ export default function LeadNoteModal({
       detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
+      action={workflow.action}
       maxLength={500}
       onCategoryChange={() => undefined}
       onSubmit={workflow.submit}

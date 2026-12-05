@@ -62,13 +62,16 @@ describe('useConfirmModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
-  it('exposes success feedback for the modal-owned delayed close', async () => {
+  it.each([
+    ['the standard action message', { action: 'delete' as const }, 'Deleted successfully.'],
+    ['a custom message over the action message', { action: 'delete' as const, successMessage: 'Invitation revoked' }, 'Invitation revoked'],
+  ])('exposes %s for the modal-owned delayed close', async (_case, feedback, expected) => {
     const onClose = vi.fn();
     render(<ConfirmHarness
       action={{
         title: 'Delete',
         message: 'Delete?',
-        successMessage: 'Deleted successfully',
+        ...feedback,
         onConfirm: vi.fn().mockResolvedValue(undefined),
       }}
       onClose={onClose}
@@ -77,7 +80,21 @@ describe('useConfirmModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('success'));
-    expect(screen.getByTestId('message')).toHaveTextContent('Deleted successfully');
+    expect(screen.getByTestId('message')).toHaveTextContent(expected);
     expect(onClose).not.toHaveBeenCalled();
+  });
+  it.each([
+    ['delete actions', { action: 'delete' as const }, true],
+    ['other actions', {}, false],
+    ['an explicit variant over the delete default', { action: 'delete' as const, confirmVariant: 'primary' as const }, false],
+  ])('styles confirmation as destructive for %s', (_case, options, destructive) => {
+    render(<ConfirmHarness
+      action={{ title: 'Confirm', message: 'Continue?', ...options, onConfirm: vi.fn().mockResolvedValue(undefined) }}
+      onClose={vi.fn()}
+    />);
+
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    if (destructive) expect(confirm).toHaveClass('btn--danger');
+    else expect(confirm).not.toHaveClass('btn--danger');
   });
 });

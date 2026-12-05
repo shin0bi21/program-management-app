@@ -81,7 +81,6 @@ function YouthForm({
   }
 
   const submitting = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
-  const success = youthData ? 'Youth profile updated successfully!' : 'Youth profile created successfully!';
   /** Opens school management while preserving the current selection. @example manageSchool({ type: 'add' }) */
   const manageSchool = (action: SchoolAction) => {
     onManageSchool?.(action, { schoolId, onChange: setSchoolId });
@@ -94,9 +93,9 @@ function YouthForm({
       title={title}
       formId="youth-form"
       status={submitStatus}
+      action={youthData || contactOnly ? 'update' : 'add'}
       statusMessages={{
         submitting: contactOnly ? 'Saving primary contact...' : submitting,
-        success: contactOnly ? 'Primary contact saved successfully!' : success,
         error,
       }}
     >

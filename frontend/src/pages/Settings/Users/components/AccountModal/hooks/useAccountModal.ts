@@ -62,7 +62,7 @@ export default function useAccountModal({ onSave, account }: UseAccountModalOpti
     isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     statusMessages: {
       submitting: isEdit ? 'Updating account...' : 'Sending invitation...',
-      success: isEdit ? 'Account updated!' : 'Invitation sent!',
+      success: isEdit ? undefined : 'Invitation sent!',
       error,
     },
     error,
