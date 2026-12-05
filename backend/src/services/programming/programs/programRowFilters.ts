@@ -4,7 +4,7 @@ import type { AccessTokenPayload } from '../../../types/auth';
 import type { ProgramListQuery } from '../../../validation/programSchemas';
 
 /**
- * Builds filters for table and calendar items.
+ * Scopes the Programs table across all program types.
  * @param user - User whose assignments limit assigned-program reads.
  * @param filterValues - Validated discovery scope; route permissions govern all-program reads.
  * @example buildProgramFilters(user, filterValues) // accessible program scope

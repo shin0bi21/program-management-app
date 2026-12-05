@@ -1,6 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import type { Program, ProgramFilters } from '../../../types';
+import type { ProgramFilters, ProgramTableRow } from '../../../types';
 
 /**
  * Loads one paginated slice of programs in the requested table order.
@@ -13,7 +13,7 @@ export function getProgramTableData(
   filters: ProgramFilters,
   opts: RequestOptions | undefined,
   pagination: CursorRequest<'title'>,
-): Promise<CursorPage<Program>> {
+): Promise<CursorPage<ProgramTableRow>> {
   const params = new URLSearchParams({
     sort: pagination.key,
     direction: pagination.direction,
@@ -23,6 +23,6 @@ export function getProgramTableData(
 
   const path = `/programs/list?${params}`;
   return opts
-    ? apiClient.get<CursorPage<Program>>(path, opts)
-    : apiClient.get<CursorPage<Program>>(path);
+    ? apiClient.get<CursorPage<ProgramTableRow>>(path, opts)
+    : apiClient.get<CursorPage<ProgramTableRow>>(path);
 }

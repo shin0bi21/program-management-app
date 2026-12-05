@@ -13,7 +13,7 @@ vi.mock('../../../../../common/features/Preferences/account/api/preferences.api'
 
 const programs: Program[] = [{
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
+  defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto', type: 'youth',
   enrollmentRequired: true, minAge: 12, maxAge: 15,
 }];
 const cycles: CycleReference[] = [

@@ -15,6 +15,7 @@ const program: Program = {
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
   timezone: 'America/Toronto',
+  type: 'youth',
 };
 
 describe('useProgramModal', () => {

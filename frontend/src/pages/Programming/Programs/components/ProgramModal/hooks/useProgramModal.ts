@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import type { Program, ProgramModalTarget, ProgramWeekday } from '../../../types';
+import type { Program, ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -18,7 +18,7 @@ interface ProgramDraft {
 
 export interface UseProgramModalOptions {
   target: ProgramModalTarget;
-  onSave: (data: Partial<Program>) => Promise<void>;
+  onSave: (data: ProgramSaveInput) => Promise<void>;
 }
 
 type ParsedAges =
