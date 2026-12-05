@@ -1,5 +1,5 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Program, ProgramFilters } from '../../../types';
+import type { ProgramFilters, ProgramTableRow } from '../../../types';
 import { getProgramTableData } from '../api/programTable.api';
 
 /**
@@ -12,7 +12,7 @@ export default function useProgramTableData(
   queryKey: readonly unknown[],
   filters: ProgramFilters,
 ) {
-  return useInfiniteListQuery<Program>({
+  return useInfiniteListQuery<ProgramTableRow>({
     ordering: { getValue: program => program.title.toLowerCase(), direction: 'asc' },
     queryKey: [...queryKey, filters],
     queryFn: ({ signal, pageParam }) => getProgramTableData(

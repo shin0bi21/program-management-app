@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { Program, ProgramCycleAssignmentsState, ProgramFilters } from '../../types';
+import type { Program, ProgramCycleAssignmentsState, ProgramFilters, ProgramTableRow } from '../../types';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable from './hooks/useProgramTable';
 
@@ -14,7 +14,7 @@ interface ProgramTableProps {
   onEdit: (program: Program) => void;
   onManageCycles: (program: Program) => void;
   selectedProgramId: string | undefined;
-  onProgramSelect: (program: Program) => void;
+  onProgramSelect: (program: ProgramTableRow) => void;
 }
 
 /**
