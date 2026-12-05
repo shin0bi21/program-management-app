@@ -39,8 +39,6 @@ export type LeadSubmitterRole = "guardian" | "parent" | "staff" | "youth";
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
-export type ProgramTimezone = "America/Toronto";
-
 export type SessionType = "Field Trip" | "Guest Speaker" | "Regular";
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
@@ -197,7 +195,6 @@ export interface Programs {
   id: Generated<string>;
   max_age: number | null;
   min_age: number | null;
-  timezone: Generated<ProgramTimezone | null>;
   title: string;
   type: Generated<string>;
 }

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import { PROGRAM_WEEKDAYS, type Program, type ProgramWeekday } from '../../types';
+import { PROGRAM_WEEKDAYS, type ProgramWeekday } from '../../types';
 import useProgramModal, { type UseProgramModalOptions } from './hooks/useProgramModal';
 
 interface ProgramModalProps extends UseProgramModalOptions {
@@ -112,15 +112,6 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             />
           </FormField>
         </div>
-        <FormField id="program-timezone" label="Session Timezone">
-          <FloatingSelect
-            id="program-timezone"
-            value={workflow.draft.timezone}
-            disabled={workflow.isFormLocked}
-            options={[{ id: 'America/Toronto', label: 'Toronto (Eastern Time)' }]}
-            onChange={value => workflow.setValue('timezone', value as Program['timezone'])}
-          />
-        </FormField>
         <FormField id="program-enrollment-required" label="Enrollment Required">
           <FloatingSelect
             id="program-enrollment-required"
