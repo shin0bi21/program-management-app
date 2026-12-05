@@ -48,6 +48,7 @@ interface State {
 }
 
 const initFilePaths = Object.values(initFiles);
+const freshInstallSeedHeading = '\n-- Seed required application records from tables that also hold business data.\n';
 
 const ledger = 'public.schema_migrations';
 
@@ -266,7 +267,6 @@ export function collapse(options: Options): void {
     const currentBaseline = readBaseline(databaseFiles);
     if (!currentBaseline) throw new Error('Collapse requires baseline.json to select seed tables');
     const { seedTables } = currentBaseline;
-    const freshInstallSeeds = state.reuse ? '' : readFileSync(join(databaseFiles, 'fresh-install-seeds.sql'), 'utf8');
     let baseline: Baseline | null = null;
     const candidate = join(work, 'candidate');
     for (const folder of ['schema/migrations', 'data/migrations']) {
@@ -318,14 +318,18 @@ export function collapse(options: Options): void {
 
     // 6. Build a new baseline only when reviewed artifacts are not being reused.
     if (!baseline) {
+      const previousDataInit = readFileSync(join(databaseFiles, initFiles.data), 'utf8');
+      const seedStart = previousDataInit.indexOf(freshInstallSeedHeading);
+      const candidateDataInit = join(candidate, initFiles.data);
+
       copyMigrationFiles(join(work, 'schema.sql'), join(candidate, initFiles.schema));
-      copyMigrationFiles(join(work, 'seed.sql'), join(candidate, initFiles.data));
-      appendFileSync(join(candidate, initFiles.data), `\n${freshInstallSeeds}`);
+      copyMigrationFiles(join(work, 'seed.sql'), candidateDataInit);
+      if (seedStart >= 0) appendFileSync(candidateDataInit, previousDataInit.slice(seedStart));
       baseline = {
         format: 1, id: state.id, replaces: sourceRecords, seedTables,
         files: {
           'schema/init.sql': checksum(join(candidate, initFiles.schema)),
-          'data/init.sql': checksum(join(candidate, initFiles.data)),
+          'data/init.sql': checksum(candidateDataInit),
         },
       };
     }

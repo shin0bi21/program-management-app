@@ -43,13 +43,13 @@ backend/db/
 
 `baseline.json.seedTables` identifies tables whose current rows become the
 fresh-install data init: roles, permissions, and role-permission mappings.
-Subsequent collapses reuse this list;
-review changes to it. The worker also appends the checked-in
-`backend/db/fresh-install-seeds.sql` to the generated data init. Use that file
-for required application records in tables that also contain business data,
-such as the Operations program. The worker validates the baseline before
-changing the database. Business records and credentials belong only in the
-private snapshot. Admin creation remains `npm run seed:admin`.
+Subsequent collapses reuse this list. The worker also carries forward the final
+seed section of `backend/db/data/init.sql`, headed
+“Seed required application records from tables that also hold business data.”
+That section seeds the Operations program without exporting program records.
+The worker validates the baseline before changing the database. Business
+records and credentials belong only in the private snapshot. Admin creation
+remains `npm run seed:admin`.
 
 After success, review the generated files and check important application flows.
 The command prints a retained backup database and recovery directory; it does
