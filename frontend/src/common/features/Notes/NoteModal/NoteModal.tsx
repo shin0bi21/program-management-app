@@ -3,7 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import FloatingSelect from '../../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../../components/FormField/FormField';
 import Modal from '../../../components/Modal/Modal';
-import type { SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
+import type { ModalAction, SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -16,6 +16,7 @@ interface NoteModalProps {
   detailsField: UseFormRegisterReturn<'details'>;
   submitStatus: SubmitStatus;
   statusMessages?: SubmitStatusMessages;
+  action?: ModalAction;
   maxLength?: number;
   children?: ReactNode;
   onCategoryChange: (category: string) => void;
@@ -40,6 +41,7 @@ export default function NoteModal({
   detailsField,
   submitStatus,
   statusMessages,
+  action,
   maxLength = 5000,
   children,
   onCategoryChange,
@@ -56,6 +58,7 @@ export default function NoteModal({
       formId={formId}
       status={submitStatus}
       statusMessages={statusMessages}
+      action={action}
     >
       <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>

@@ -35,6 +35,7 @@ function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'i
       formId="homepage-image-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
+      action={workflow.action}
     >
       <form id="homepage-image-form" onSubmit={workflow.submit}>
         {!image && (

@@ -196,7 +196,7 @@ describe('Youth', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'General' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await screen.findByText('Profile note added.');
+    await screen.findByText('Added successfully.');
     expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Profile Note' })).not.toBeInTheDocument();
   });

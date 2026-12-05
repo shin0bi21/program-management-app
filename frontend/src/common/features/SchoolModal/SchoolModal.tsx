@@ -42,6 +42,7 @@ function SchoolForm({ action, selection, onClose }: UseSchoolFormOptions) {
       onClose={onClose}
       title={title}
       status={submitStatus}
+      action={action.type === 'edit' ? 'update' : action.type}
       statusMessages={{ submitting: deleting ? 'Deleting school...' : 'Saving school...', error }}
       footer={(
         <>

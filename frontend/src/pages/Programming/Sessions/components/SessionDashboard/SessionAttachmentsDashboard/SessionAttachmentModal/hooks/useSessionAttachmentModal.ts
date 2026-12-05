@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
-import { getFormSubmitStatus } from '../../../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../../common/types/session';
 import type { SessionAttachment } from '../../../../../types';
 
@@ -65,12 +65,13 @@ export default function useSessionAttachmentModal({
     }
   });
 
+  const action: ModalAction = attachment ? 'update' : 'add';
   return {
     roster: rosterQuery.data ?? [], rosterQuery, selectedYouthIds, register, setValue,
     submitStatus,
+    action,
     statusMessages: {
       submitting: attachment ? 'Saving attachment...' : 'Uploading attachment...',
-      success: attachment ? 'Attachment successfully updated.' : 'Attachment successfully added.',
       error,
     },
     isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
