@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
 import type { HoursBreakdownItem } from '../../../types';
+import '../../HoursCategoryLabel/hoursCategoryColors.css';
 import './HoursBreakdownAction.css';
 
 interface HoursBreakdownData {
@@ -49,17 +50,17 @@ export default function HoursBreakdownAction({ data, scopeKey }: HoursBreakdownA
         <p className="hours-breakdown__modal-subtitle">{data.subtitle}</p>
         {data.breakdown.length ? <>
           <div className="hours-breakdown__segments" role="img" aria-label={`Breakdown of ${data.total.toFixed(2)} hours`}>
-            {data.breakdown.map(({ label, hours }, index) => <span
-              key={label}
-              className={`hours-breakdown__tone-${index % 5}`}
+            {data.breakdown.map(({ category, hours }) => <span
+              key={category}
+              className={`hours-breakdown__segment hours-category--${category}`}
               style={{ width: `${data.total > 0 ? (hours / data.total) * 100 : 0}%` }}
               aria-hidden="true"
             />)}
           </div>
           <dl className="hours-breakdown__breakdown">
-            {data.breakdown.map(({ label, hours }, index) => <div
-              key={label}
-              className={`hours-breakdown__breakdown-row hours-breakdown__tone-${index % 5}`}
+            {data.breakdown.map(({ category, label, hours }) => <div
+              key={category}
+              className={`hours-breakdown__breakdown-row hours-category--${category}`}
             >
               <dt>{label}</dt>
               <dd>{hours.toFixed(2)}</dd>

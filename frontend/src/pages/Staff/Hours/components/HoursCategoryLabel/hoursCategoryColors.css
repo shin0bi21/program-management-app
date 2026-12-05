@@ -1,0 +1,32 @@
+/* Category colors shared by Hours labels and breakdowns. */
+.hours-category--session {
+  --hours-category-color: var(--color-success);
+  --hours-category-bg: var(--color-success-bg);
+}
+
+.hours-category--planning_prep,
+.hours-category--meeting {
+  --hours-category-color: var(--color-info);
+  --hours-category-bg: var(--color-info-bg);
+}
+
+.hours-category--marketing,
+.hours-category--outreach {
+  --hours-category-color: var(--color-status-warn);
+  --hours-category-bg: var(--color-status-warn-bg);
+}
+
+.hours-category--accounting {
+  --hours-category-color: var(--color-accent);
+  --hours-category-bg: var(--color-accent-soft);
+}
+
+.hours-category--maintenance {
+  --hours-category-color: var(--color-status-upcoming);
+  --hours-category-bg: var(--color-status-upcoming-bg);
+}
+
+.hours-category--other {
+  --hours-category-color: var(--color-muted);
+  --hours-category-bg: var(--ink-06);
+}

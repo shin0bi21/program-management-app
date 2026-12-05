@@ -1,18 +1,8 @@
 import type { ReactElement } from 'react';
-import Label, { type LabelTone } from '../../../../../common/components/Label/Label';
+import Label from '../../../../../common/components/Label/Label';
 import type { Hours } from '../../types';
+import './hoursCategoryColors.css';
 import './HoursCategoryLabel.css';
-
-const categoryTones = {
-  session: 'positive',
-  planning_prep: 'info',
-  marketing: 'attention',
-  accounting: undefined,
-  meeting: 'info',
-  outreach: 'attention',
-  maintenance: undefined,
-  other: 'neutral',
-} as const satisfies Record<Hours['category'], LabelTone | undefined>;
 
 interface HoursCategoryLabelProps {
   item: Pick<Hours, 'category' | 'categoryLabel'>;
@@ -26,7 +16,7 @@ export default function HoursCategoryLabel({ item }: HoursCategoryLabelProps): R
   const { category, categoryLabel } = item;
 
   return (
-    <Label tone={categoryTones[category]} className={`hours-category-label--${category}`}>
+    <Label className={`hours-category-label hours-category--${category}`}>
       {categoryLabel}
     </Label>
   );
