@@ -605,7 +605,7 @@ async function optionalLog(endpoint: string, request: Request): Promise<string |
  * Command evidence overrides planned MODE values, which can fall back to full execution.
  * @param log - Attempt-specific job output; null means expired or unavailable.
  * @param component - Runner owner, determining which command and summary labels to read.
- * @example testSummary('> jest --runInBand\nTests: 12 passed, 12 total', 'backend').mode // 'full'
+ * @example testSummary('> vitest run\n Tests  12 passed (12)', 'backend').mode // 'full'
  */
 function testSummary(log: string | null, component: 'backend' | 'frontend'): TestSummary {
   // 1. Keep scope and counts unknown until the log supplies explicit evidence.
@@ -616,12 +616,14 @@ function testSummary(log: string | null, component: 'backend' | 'frontend'): Tes
 
   // 2. Classify the last executed runner command, including full-suite fallbacks.
   const clean = stripVTControlCharacters(log);
-  const commands = [...clean.matchAll(/> (jest|vitest run)([^\r\n]*)/g)]
-    .filter(match => match[1] === (component === 'backend' ? 'jest' : 'vitest run'));
+  // Backend history predates its move from Jest to Vitest, so it accepts both runners.
+  const runners = component === 'backend' ? ['jest', 'vitest run', 'vitest related'] : ['vitest run'];
+  const commands = [...clean.matchAll(/> (jest|vitest run|vitest related)([^\r\n]*)/g)]
+    .filter(match => runners.includes(match[1]));
   const command = commands.at(-1);
   if (command) {
     const argumentsText = command[2].trim();
-    const related = /--(findRelatedTests|changed)\b/.test(argumentsText);
+    const related = command[1] === 'vitest related' || /--(findRelatedTests|changed)\b/.test(argumentsText);
     // Positional paths or unrecognized flags cannot establish a full-suite run.
     const full = argumentsText.replace(/--runInBand\b/g, '').trim() === '';
     if (related) result.mode = 'related';
@@ -629,13 +631,26 @@ function testSummary(log: string | null, component: 'backend' | 'frontend'): Tes
   }
 
   // 3. Read the last suite and case totals using the selected runner's labels.
-  const suitePattern = component === 'backend' ? /Test Suites:[^\r\n]*?\b(\d+) total\b/g : /Test Files[^\r\n]*?\((\d+)\)/g;
-  const casePattern = component === 'backend' ? /Tests:[^\r\n]*?\b(\d+) total\b/g : /\bTests\s+[^\r\n]*?\((\d+)\)/g;
-  const suites = [...clean.matchAll(suitePattern)].at(-1);
-  const cases = [...clean.matchAll(casePattern)].at(-1);
+  const vitestSuites = /Test Files[^\r\n]*?\((\d+)\)/g;
+  const vitestCases = /\bTests\s+[^\r\n]*?\((\d+)\)/g;
+  const suitePatterns = component === 'backend' ? [/Test Suites:[^\r\n]*?\b(\d+) total\b/g, vitestSuites] : [vitestSuites];
+  const casePatterns = component === 'backend' ? [/Tests:[^\r\n]*?\b(\d+) total\b/g, vitestCases] : [vitestCases];
+  const suites = lastMatch(clean, suitePatterns);
+  const cases = lastMatch(clean, casePatterns);
   if (suites) result.suites = Number(suites[1]);
   if (cases) result.cases = Number(cases[1]);
   return result;
+}
+
+/**
+ * Returns the last match of any pattern in the text, so mixed runner output reports its final totals.
+ * @example lastMatch('Tests: 3 total', [/Tests: (\d+) total/g])?.[1] // '3'
+ */
+function lastMatch(text: string, patterns: RegExp[]): RegExpMatchArray | undefined {
+  return patterns
+    .flatMap(pattern => [...text.matchAll(pattern)])
+    .sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
+    .at(-1);
 }
 
 /**

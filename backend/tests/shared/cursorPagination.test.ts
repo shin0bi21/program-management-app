@@ -1,3 +1,4 @@
+import { describe, expect, it } from 'vitest';
 import { BadRequestError } from '../../src/errors';
 import { sql } from '../shared/db';
 import { cursorPage, decodeCursor, encodeCursor, paginateQuery } from '../../src/services/shared/cursorPagination';

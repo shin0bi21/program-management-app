@@ -13,4 +13,4 @@ echo "Running OUTREACH tests..."
 echo "------------------------------------------"
 
 # 2. Run the selected backend suite and propagate its exit status.
-docker compose exec -T -e NODE_ENV=test backend npm test -- --runInBand tests/public tests/leads
+docker compose exec -T -e NODE_ENV=test backend npm test -- tests/public/ tests/leads/

@@ -34,9 +34,9 @@ for focused debugging and the repository runners for full-suite evidence.
 defaults to `origin/develop`, then the remote default branch. Set `TEST_APP_BASE_REF`
 or pass a revision as in `bash scripts/tests/test-app.sh --changed HEAD~1`.
 
-The [shared selector](../../../scripts/ci/select-tests.ts) uses Jest's
-`--findRelatedTests` and Vitest's dependency graph. Keep test imports visible to
-those tools. Shared setup, configuration, dependencies, migrations, runner changes,
+The [shared selector](../../../scripts/ci/select-tests.ts) uses Vitest's
+dependency graph for both applications. Keep test imports visible to
+that graph. Shared setup, configuration, dependencies, migrations, runner changes,
 and unknown inputs select the relevant full suite. Deleted backend inputs also
 require the full backend suite.
 

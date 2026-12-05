@@ -3,7 +3,7 @@
 ## Own Tests by Domain
 
 - Apply the shared [test ownership contract](../workflows/delivery/testing.md#test-ownership) to domain filters, permissions, and canonical row projections.
-- Give each non-trivial backend domain a focused runner and package command. Discover its colocated owner tests and route integration tests together; related-test selection follows Jest's import graph without a separate owner registry.
+- Give each non-trivial backend domain a focused runner and package command. Discover its colocated owner tests and route integration tests together; related-test selection follows Vitest's import graph without a separate owner registry.
 - Keep domain behavior owned by that suite. Cross-domain suites should retain only integration assertions at their boundary, not duplicate another domain's CRUD, policy, validation, and audit matrix.
 - Use the shared test application and database helpers so route composition, authentication, errors, and cleanup follow repository conventions.
 - Keep fixtures deterministic and clean up created records without weakening foreign-key or history assertions.
@@ -14,7 +14,7 @@
 - Put `<owner>.test.ts` beside its service, policy or validator. Call the owner directly; use the real database for persistence behavior.
 - Keep middleware, request validation and HTTP wiring in a small colocated route suite. Thin controllers need no separate forwarding tests.
 - Keep reusable fixtures in `backend/tests/shared`; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
-- Exclude tests from production builds and source coverage. Verify focused normal/shuffled runs and Jest `--findRelatedTests` selection.
+- Exclude tests from production builds and source coverage. Verify focused normal/shuffled runs (`--sequence.shuffle`) and `npm run test:related` selection.
 
 ## Cover Public and Persistence Behavior
 

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ProgramRow } from '../../src/services/programming/programs/programRowQuery';
 import crypto from 'crypto';
 import request from 'supertest';
