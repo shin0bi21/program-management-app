@@ -2,7 +2,7 @@ import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
-import type { SubmitStatus, SubmitStatusMessages } from './submitStatus';
+import { SUCCESS_MESSAGES, type ModalAction, type SubmitStatus, type SubmitStatusMessages } from './submitStatus';
 import './Modal.css';
 
 interface ModalProps {
@@ -17,6 +17,7 @@ interface ModalProps {
   status?: SubmitStatus;
   statusMessage?: string;
   statusMessages?: SubmitStatusMessages;
+  action?: ModalAction;
   successDelay?: number;
   disableClose?: boolean;
   dismissible?: boolean;
@@ -31,6 +32,7 @@ interface ModalProps {
  * @param props.status - Submission feedback; submitting/success block user dismissal and built-in form actions.
  * @param props.statusMessage - Feedback text shown above the dialog content.
  * @param props.statusMessages - Overrides for specific submission phases.
+ * @param props.action - Selects the standard success message when no custom success message is supplied.
  * @param props.successDelay - Milliseconds before closing after success (1000); 0 disables it.
  * @param props.disableClose - Blocks the close button, built-in Cancel action, and Escape; callers must also lock custom footers.
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
@@ -50,6 +52,7 @@ export default function Modal({
   status = 'idle',
   statusMessage,
   statusMessages,
+  action,
   successDelay = 1000,
   disableClose = false,
   dismissible = true,
@@ -59,7 +62,8 @@ export default function Modal({
   const titleId = useId();
   const actionsDisabled = status === 'submitting' || status === 'success';
   const closeDisabled = !dismissible || disableClose || actionsDisabled;
-  const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] ?? statusMessage;
+  const standardSuccess = status === 'success' && action ? SUCCESS_MESSAGES[action] : undefined;
+  const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] || standardSuccess || statusMessage;
   const modalFooter = footer ?? (formId ? (
     <>
       <Button type="button" variant="secondary" onClick={onClose} disabled={closeDisabled}>

@@ -129,8 +129,7 @@ export default function useTaskActions({
   const requestDelete = useCallback((task: Task) => setConfirmation({
     title: 'Delete Task',
     message: `Delete “${task.title}”?`,
-    confirmVariant: 'danger',
-    successMessage: 'Task deleted',
+    action: 'delete',
     onConfirm: () => deleteTaskAction(task),
   }), [deleteTaskAction]);
 

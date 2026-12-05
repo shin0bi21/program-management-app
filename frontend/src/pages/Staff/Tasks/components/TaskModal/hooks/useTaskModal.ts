@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 
 import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalState } from '../../../types';
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 
@@ -91,10 +91,10 @@ export default function useTaskModal({
 
   const statusMessages = {
     submitting: task ? 'Updating task…' : 'Creating task…',
-    success: task ? 'Task updated.' : 'Task created.',
     error,
   };
 
+  const action: ModalAction = task ? 'update' : 'add';
   return {
     draft,
     register,
@@ -102,6 +102,7 @@ export default function useTaskModal({
     updateStartDate,
     isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     submitStatus,
+    action,
     statusMessages,
     submit,
   };

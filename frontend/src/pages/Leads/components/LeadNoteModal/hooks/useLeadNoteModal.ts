@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
 import type { LeadNote } from '../../../types';
 
@@ -47,14 +47,15 @@ export default function useLeadNoteModal({
 
   const statusMessages = {
     submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
-    success: note ? 'Follow-up note saved.' : 'Follow-up note added.',
     error,
   };
 
+  const action: ModalAction = note ? 'update' : 'add';
   return {
     detailsField: register('details'),
     setValue,
     submitStatus,
+    action,
     statusMessages,
     submit: handleSubmit(saveNote),
   };

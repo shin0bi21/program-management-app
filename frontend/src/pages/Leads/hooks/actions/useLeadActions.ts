@@ -90,8 +90,7 @@ export default function useLeadActions({
   const requestDelete = useCallback((lead: Lead) => setConfirmAction({
     title: 'Delete Lead',
     message: `Delete ${lead.youthFirstName} ${lead.youthLastName} and all follow-up notes? This cannot be undone.`,
-    confirmVariant: 'danger',
-    successMessage: 'Lead deleted',
+    action: 'delete',
     onConfirm: async () => {
       await deleteLead(lead.id);
       removeInfiniteListRow(queryClient, tableQueryKey, lead.id);

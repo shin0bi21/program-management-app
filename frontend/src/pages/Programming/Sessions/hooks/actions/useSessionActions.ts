@@ -167,8 +167,7 @@ export default function useSessionActions({
   const remove = useCallback((session: Session) => setConfirmAction({
     title: 'Delete Session',
     message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
-    confirmVariant: 'danger',
-    successMessage: 'Session deleted',
+    action: 'delete',
     onConfirm: async () => {
       const saved = await deleteSession(session.id);
 

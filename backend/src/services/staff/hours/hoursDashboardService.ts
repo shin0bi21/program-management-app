@@ -107,14 +107,14 @@ async function assertStaffReadAccess(user: AccessTokenPayload, staffId: string) 
 }
 
 /**
- * Labels positive category totals and orders the largest contribution first.
+ * Keys and labels positive category totals and orders the largest contribution first.
  * @param rows - Database category totals in hours.
  * @param periodCount - Positive elapsed-period count; omit for unaveraged totals.
- * @example buildBreakdown([{ category: 'meeting', hours: 4 }], 2) // [{ label: 'Meeting', hours: 2 }]
+ * @example buildBreakdown([{ category: 'meeting', hours: 4 }], 2) // [{ category: 'meeting', label: 'Meeting', hours: 2 }]
  */
 function buildBreakdown(rows: HoursCategoryTotal[], periodCount = 1) {
   return rows
     .filter(row => row.hours > 0)
-    .map(row => ({ label: getHoursCategoryLabel(row.category), hours: row.hours / periodCount }))
+    .map(row => ({ category: row.category, label: getHoursCategoryLabel(row.category), hours: row.hours / periodCount }))
     .sort((left, right) => right.hours - left.hours || left.label.localeCompare(right.label));
 }

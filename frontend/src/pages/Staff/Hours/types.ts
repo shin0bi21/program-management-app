@@ -88,6 +88,7 @@ export interface HoursCalendarCache {
 }
 
 export interface HoursBreakdownItem {
+  category: Hours['category'];
   label: string;
   hours: number;
 }

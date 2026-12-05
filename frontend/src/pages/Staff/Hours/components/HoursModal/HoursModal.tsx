@@ -53,9 +53,9 @@ export default function HoursModal({
       formId="hours-form"
       submitDisabled={submitDisabled}
       status={workflow.submitStatus}
+      action={isEdit ? 'update' : 'add'}
       statusMessages={{
         submitting: isEdit ? 'Updating logged hours...' : 'Logging hours...',
-        success: isEdit ? 'Logged hours updated.' : 'Hours logged successfully.',
         error: workflow.error,
       }}
     >

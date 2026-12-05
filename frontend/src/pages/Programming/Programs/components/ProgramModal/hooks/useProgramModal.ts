@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 
 import type { ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface ProgramDraft {
@@ -90,13 +90,14 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
     }
   });
 
+  const action: ModalAction = program ? 'update' : 'add';
   return {
     draft,
     register,
     submitStatus,
+    action,
     statusMessages: {
       submitting: program ? `Updating ${draft.title.trim()}...` : `Adding ${draft.title.trim()}...`,
-      success: program ? 'Program updated successfully.' : 'Program added successfully.',
       error,
     },
     isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',

@@ -83,8 +83,7 @@ export default function useLeadNotes(lead: Lead | null, queryKey: readonly unkno
   const requestDelete = useCallback((note: LeadNote) => setConfirmAction({
     title: 'Delete Follow-up Note',
     message: 'Delete this follow-up note? This cannot be undone.',
-    confirmVariant: 'danger',
-    successMessage: 'Follow-up note deleted',
+    action: 'delete',
     onConfirm: async () => {
       await deleteLeadNote(note.leadId, note.id);
       queryClient.setQueryData<LeadNote[]>(leadNotesQueryKey(queryKey, note.leadId), current =>
