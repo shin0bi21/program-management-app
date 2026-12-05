@@ -75,20 +75,16 @@ for (const width of [1280, 390]) {
       await expect(action).toBeFocused();
     });
 
-    test('keeps management table rows visible below their sticky headers', async ({ mount }) => {
-      const component = await mount('ProgramTable/ManagementTables');
-
-      for (const name of ['Programs', 'Cycles']) {
-        if (name === 'Cycles') await component.getByRole('button', { name: 'Manage Cycles' }).click();
-        const table = component.getByRole('table', { name, exact: true });
-        await expect(table.getByRole('row')).toHaveCount(2);
-        const geometry = await table.evaluate(element => ({
-          viewport: element.closest('.table-wrapper')!.clientHeight,
-          header: element.querySelector('thead')!.getBoundingClientRect().height,
-          row: element.querySelector('tbody tr')!.getBoundingClientRect().height,
-        }));
-        expect(geometry.viewport).toBeGreaterThanOrEqual(geometry.header + geometry.row);
-      }
+    test('keeps program table rows visible below the sticky header', async ({ mount }) => {
+      const component = await mount('ProgramTable/ProgramManagementTable');
+      const table = component.getByRole('table', { name: 'Programs', exact: true });
+      await expect(table.getByRole('row')).toHaveCount(2);
+      const geometry = await table.evaluate(element => ({
+        viewport: element.closest('.table-wrapper')!.clientHeight,
+        header: element.querySelector('thead')!.getBoundingClientRect().height,
+        row: element.querySelector('tbody tr')!.getBoundingClientRect().height,
+      }));
+      expect(geometry.viewport).toBeGreaterThanOrEqual(geometry.header + geometry.row);
     });
   });
 }

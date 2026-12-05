@@ -1,17 +1,12 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteProgramCycle, setProgramCycle } from '../../api/cycles.api';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../types';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 
-vi.mock('../../api/cycles.api', () => ({
-  deleteProgramCycle: vi.fn(),
-  setProgramCycle: vi.fn(),
-}));
 vi.mock('../../api/programs.api', () => ({
   setProgram: vi.fn(),
   setProgramCycles: vi.fn(),
@@ -29,18 +24,10 @@ const program: Program = {
   timezone: 'America/Toronto',
 };
 
-const cycle = {
-  id: 'cycle-1',
-  title: 'Fall 2026',
-  startsOn: '2026-09-01',
-  endsOn: '2027-01-31',
-  state: 'upcoming' as const,
-};
-
 describe('useProgramsActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('distinguishes closed, create, and edit targets for program and cycle modals', () => {
+  it('distinguishes closed, create, and edit targets for the program modal', () => {
     const client = createTestQueryClient();
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
@@ -53,11 +40,6 @@ describe('useProgramsActions', () => {
     expect(result.current.programModal.target).toEqual({ mode: 'edit', program });
     act(() => result.current.programModal.close());
     expect(result.current.programModal.target).toBeNull();
-
-    act(() => result.current.addCycle());
-    expect(result.current.cycleModal.target).toEqual({ mode: 'add' });
-    act(() => result.current.cycleModal.close());
-    expect(result.current.cycleModal.target).toBeNull();
   });
 
   it('updates the selected program and refreshes its affected references', async () => {
@@ -115,50 +97,5 @@ describe('useProgramsActions', () => {
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
-  });
-
-  it('updates cycle choices from the saved response', async () => {
-    const client = createTestQueryClient();
-    const saved = { ...cycle, title: 'Updated cycle' };
-    vi.mocked(setProgramCycle).mockResolvedValue({ cycle: saved, updatedProgramCycles: [], removedProgramCycles: [] });
-    const { result } = renderHook(() => useProgramsActions({
-      programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
-    }), { wrapper: createQueryClientWrapper(client) });
-    client.setQueryData(referenceDataKeys.cycles, [cycle]);
-
-    act(() => result.current.editCycle(cycle));
-    await act(() => result.current.cycleModal.save({ title: 'Updated cycle', programIds: [] }));
-
-    expect(setProgramCycle).toHaveBeenCalledWith({ title: 'Updated cycle', programIds: [] }, cycle.id);
-    expect(client.getQueryData(referenceDataKeys.cycles)).toEqual([saved]);
-  });
-
-  it('deletes the requested cycle and removes it from cached choices', async () => {
-    vi.mocked(deleteProgramCycle).mockResolvedValue({ id: cycle.id });
-    const client = createTestQueryClient();
-    const otherCycle = { ...cycle, id: 'cycle-2' };
-    client.setQueryData(referenceDataKeys.cycles, [cycle, otherCycle]);
-    const { result } = renderHook(() => useProgramsActions({
-      programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
-    }), { wrapper: createQueryClientWrapper(client) });
-
-    act(() => result.current.deleteCycle(cycle));
-    await act(async () => result.current.confirmation.action?.onConfirm());
-
-    expect(deleteProgramCycle).toHaveBeenCalledWith(cycle.id);
-    expect(client.getQueryData(referenceDataKeys.cycles)).toEqual([otherCycle]);
-  });
-
-  it('does not reconcile when deletion fails', async () => {
-    vi.mocked(deleteProgramCycle).mockRejectedValue(new Error('Cycle is in use'));
-    const client = createTestQueryClient();
-    client.setQueryData(referenceDataKeys.cycles, [cycle]);
-    const { result } = renderHook(() => useProgramsActions({
-      programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
-    }), { wrapper: createQueryClientWrapper(client) });
-
-    act(() => result.current.deleteCycle(cycle));
-    await expect(result.current.confirmation.action?.onConfirm()).rejects.toThrow('Cycle is in use');
-    expect(client.getQueryData(referenceDataKeys.cycles)).toEqual([cycle]);
   });
 });
