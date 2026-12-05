@@ -29,7 +29,7 @@ export async function setProgramCycle(data: SetProgramCycleInput, user: AccessTo
       SELECT id
       FROM programs
       WHERE id = ANY(${sql.array(data.programIds)}::uuid[])
-        AND kind = 'youth'
+        AND type = 'youth'
       ORDER BY id
       FOR UPDATE
     `;
@@ -54,7 +54,7 @@ export async function setProgramCycle(data: SetProgramCycleInput, user: AccessTo
       INSERT INTO program_cycle_assignments (program_id, cycle_id, created_by, updated_by)
       SELECT id, ${cycle.id}, ${user.userId}, ${user.userId}
       FROM programs
-      WHERE kind = 'internal'
+      WHERE type = 'internal'
     `;
 
     // 5. Return the saved cycle and affected rows.
@@ -93,7 +93,7 @@ export async function deleteProgramCycle(id: string) {
           SELECT 1
           FROM program_cycle_assignments assignment
           INNER JOIN programs program ON program.id = assignment.program_id
-          WHERE assignment.cycle_id = ${id} AND program.kind = 'youth'
+          WHERE assignment.cycle_id = ${id} AND program.type = 'youth'
         )
         OR EXISTS (
           SELECT 1
@@ -136,7 +136,7 @@ async function updateProgramCycleRecord(id: string, data: SetProgramCycleInput, 
     const programs = await trx<{ id: string }[]>`
       SELECT id
       FROM programs
-      WHERE kind = 'youth'
+      WHERE type = 'youth'
       ORDER BY id
       FOR UPDATE
     `;
@@ -158,7 +158,7 @@ async function updateProgramCycleRecord(id: string, data: SetProgramCycleInput, 
       SELECT assignment.program_id, assignment.cycle_id
       FROM program_cycle_assignments assignment
       INNER JOIN programs program ON program.id = assignment.program_id
-      WHERE assignment.cycle_id = ${id} AND program.kind = 'youth'
+      WHERE assignment.cycle_id = ${id} AND program.type = 'youth'
       ORDER BY assignment.program_id
       FOR UPDATE OF assignment
     `;

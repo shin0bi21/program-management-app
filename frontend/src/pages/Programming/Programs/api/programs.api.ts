@@ -1,11 +1,11 @@
 import { apiClient } from '../../../../http/client';
 import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
-import type { Program } from '../types';
+import type { Program, ProgramSaveInput } from '../types';
 import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';
 
 /** Creates or updates a program and returns the saved record with assignment changes. @example setProgram(data, 'program-1') */
 export function setProgram(
-  data: Partial<Program>,
+  data: ProgramSaveInput,
   programId?: Program['id'],
 ): Promise<ProgramCycleAssignmentChanges & { program: Program }> {
   return programId

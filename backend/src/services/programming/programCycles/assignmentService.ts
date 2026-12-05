@@ -88,7 +88,7 @@ export async function lockAssignmentProgram(trx: typeof sql, programId: string, 
     SELECT program.id
     FROM programs program
     WHERE program.id = ${programId}
-      AND program.kind = 'youth'
+      AND program.type = 'youth'
       AND ${programAccessPredicate(user, sql`program.id`)}
     FOR UPDATE
   `;

@@ -14,7 +14,7 @@ const program: Program = {
   defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
-  timezone: 'America/Toronto',
+  type: 'youth',
 };
 
 describe('useProgramModal', () => {
@@ -48,7 +48,6 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
-      timezone: 'America/Toronto',
     });
   });
 
@@ -67,7 +66,6 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
-      timezone: 'America/Toronto',
     });
     act(() => result.current.setValue('enrollmentRequired', false));
 
@@ -82,7 +80,6 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
-      timezone: 'America/Toronto',
     });
   });
 

@@ -88,7 +88,7 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 
 const program: Program = {
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
+  defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
   enrollmentRequired: true, minAge: 12, maxAge: 15,
 };
 const session = makeProgramSession({ programId: program.id, program: program.title });

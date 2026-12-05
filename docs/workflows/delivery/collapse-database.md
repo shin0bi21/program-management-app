@@ -43,8 +43,8 @@ backend/db/
 
 `baseline.json.seedTables` identifies tables whose current rows become the
 fresh-install data init: roles, permissions, and role-permission mappings.
-Subsequent collapses reuse this list. The worker also carries forward the final
-seed section of `backend/db/data/init.sql`, headed
+Subsequent collapses reuse this list. The worker also carries forward the most
+recent complete fresh-install seed section in migration order, headed
 “Seed required application records from tables that also hold business data.”
 That section seeds the Operations program without exporting program records.
 The worker validates the baseline before changing the database. Business
