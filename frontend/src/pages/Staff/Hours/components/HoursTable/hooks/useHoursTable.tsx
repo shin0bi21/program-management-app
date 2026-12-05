@@ -48,7 +48,7 @@ export default function useHoursTable({
       { id: 'lastName', header: 'Last Name', accessorFn: row => row.lastName },
       { id: 'date', header: 'Date', size: 140, accessorFn: row => formatShortDate(row.date) },
       { id: 'cycle', header: 'Cycle', accessorFn: row => row.cycle },
-      { id: 'program', header: 'Program', accessorFn: row => row.program ?? '—' },
+      { id: 'program', header: 'Program', accessorFn: row => row.program },
       {
         id: 'category', header: 'Category', accessorFn: row => row.categoryLabel,
         cell: ({ row }) => <HoursCategoryLabel item={row.original} />,

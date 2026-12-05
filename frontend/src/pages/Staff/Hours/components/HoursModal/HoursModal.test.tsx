@@ -56,9 +56,6 @@ describe('HoursModal', () => {
     renderModal({ target: { mode: 'add', context: { date: '2026-08-18', staffId: 'staff-1' } } });
 
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Program' }));
-    expect(screen.queryByRole('menuitemradio', { name: 'General' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Program' }));
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
     expect(screen.queryByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Meeting' }));

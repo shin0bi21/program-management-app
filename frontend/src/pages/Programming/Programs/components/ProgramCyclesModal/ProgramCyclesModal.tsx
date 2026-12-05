@@ -79,7 +79,7 @@ function ProgramCyclesForm({
           disabled={!workflow.ready || workflow.isFormLocked}
         />
       </FormFieldGroup>
-      {!cyclesLoading && !cyclesError && cycles.length === 0 && <p>No cycles yet. Add a cycle from Manage Cycles first.</p>}
+      {!cyclesLoading && !cyclesError && cycles.length === 0 && <p>No cycles are available to assign.</p>}
     </form>
   </Modal>;
 }

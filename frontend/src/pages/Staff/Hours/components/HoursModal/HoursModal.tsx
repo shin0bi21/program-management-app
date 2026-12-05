@@ -93,7 +93,7 @@ export default function HoursModal({
         )}
 
         {isRegularEntry && <>
-          <FormField id="hours-program" label="Program (optional)">
+          <FormField id="hours-program" label="Program *">
             <FloatingSelect
               id="hours-program"
               value={draft.programId}
@@ -102,9 +102,6 @@ export default function HoursModal({
               placeholder="Select a program"
               ariaLabel="Program"
               disabled={isFormLocked}
-              action={draft.programId
-                ? { label: 'Clear program', onSelect: () => workflow.setValue('programId', '') }
-                : undefined}
             />
           </FormField>
 

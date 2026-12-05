@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict z2KnMWzDlpUOur9qVgEDmdv8PlfteOTSA9ol25xOLKieANDV8InjMFcxg6EtElK
+\restrict qlC2BeS5x6B64K3Syj4eA8YFkPdk396ETyTnUGi8dI56Q1uXZVEEueUIC0pq1Fs
 
--- Dumped from database version 18.4
--- Dumped by pg_dump version 18.4
+-- Dumped from database version 18.7
+-- Dumped by pg_dump version 18.7
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -24,6 +24,20 @@ SET row_security = off;
 --
 
 COMMENT ON SCHEMA public IS '';
+
+
+--
+-- Name: btree_gist; Type: EXTENSION; Schema: -; Owner: -
+--
+
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA public;
+
+
+--
+-- Name: EXTENSION btree_gist; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON EXTENSION btree_gist IS 'support for indexing common datatypes in GiST';
 
 
 --
@@ -125,17 +139,6 @@ CREATE TYPE public.lead_submitter_role AS ENUM (
 
 
 --
--- Name: outreach_submitter_role; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.outreach_submitter_role AS ENUM (
-    'youth',
-    'parent',
-    'guardian'
-);
-
-
---
 -- Name: program_timezone; Type: TYPE; Schema: public; Owner: -
 --
 
@@ -145,40 +148,14 @@ CREATE TYPE public.program_timezone AS ENUM (
 
 
 --
--- Name: enforce_converted_expression_status(); Type: FUNCTION; Schema: public; Owner: -
+-- Name: session_type; Type: TYPE; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.enforce_converted_expression_status() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM leads WHERE expression_of_interest_id = NEW.id
-  ) THEN
-    IF NEW.status = OLD.status THEN
-      RETURN NEW;
-    END IF;
-
-    IF NEW.status = 'converted' AND OLD.status <> 'signed_up' THEN
-      RETURN NEW;
-    END IF;
-
-    IF OLD.status = 'converted' AND NEW.status = 'signed_up' AND EXISTS (
-      SELECT 1
-      FROM leads
-      WHERE expression_of_interest_id = NEW.id
-        AND status = 'signed_up'
-    ) THEN
-      RETURN NEW;
-    END IF;
-
-    RAISE EXCEPTION 'Linked expressions of interest may only advance from converted to signed_up with their lead'
-      USING ERRCODE = '23514';
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
+CREATE TYPE public.session_type AS ENUM (
+    'Regular',
+    'Guest Speaker',
+    'Field Trip'
+);
 
 
 --
@@ -195,8 +172,8 @@ BEGIN
     INNER JOIN programs program ON program.id = session.program_id
     WHERE session.cycle_id = NEW.id
       AND (
-        (session.starts_at AT TIME ZONE program.timezone::text)::date < NEW.starts_on
-        OR (session.ends_at AT TIME ZONE program.timezone::text)::date > NEW.ends_on
+        session.date < NEW.starts_on
+        OR session.date > NEW.ends_on
       )
   ) THEN
     RAISE EXCEPTION 'Cycle dates must contain all existing sessions'
@@ -230,10 +207,10 @@ BEGIN
                     FROM program_enrollments ce
                     WHERE ce.program_id = cs.program_id AND ce.cycle_id = cs.cycle_id
                       AND ce.youth_id = NEW.youth_id
-                      AND ce.enrolled_on <= (cs.starts_at AT TIME ZONE 'America/Toronto')::date
+                      AND ce.enrolled_on <= cs.date
                       AND (
                           ce.withdrawn_on IS NULL
-                          OR ce.withdrawn_on > (cs.starts_at AT TIME ZONE 'America/Toronto')::date
+                          OR ce.withdrawn_on > cs.date
                       )
                 )
             )
@@ -280,10 +257,10 @@ BEGIN
                     FROM program_enrollments ce
                     WHERE ce.program_id = cs.program_id AND ce.cycle_id = cs.cycle_id
                       AND ce.youth_id = NEW.youth_id
-                      AND ce.enrolled_on <= (cs.starts_at AT TIME ZONE 'America/Toronto')::date
+                      AND ce.enrolled_on <= cs.date
                       AND (
                           ce.withdrawn_on IS NULL
-                          OR ce.withdrawn_on > (cs.starts_at AT TIME ZONE 'America/Toronto')::date
+                          OR ce.withdrawn_on > cs.date
                       )
                 )
             )
@@ -318,18 +295,83 @@ CREATE FUNCTION public.enforce_session_within_cycle_dates() RETURNS trigger
 DECLARE
   cycle_starts_on DATE;
   cycle_ends_on DATE;
-  program_timezone TEXT;
 BEGIN
-  SELECT cycle.starts_on, cycle.ends_on, program.timezone::text
-  INTO cycle_starts_on, cycle_ends_on, program_timezone
+  SELECT cycle.starts_on, cycle.ends_on
+  INTO cycle_starts_on, cycle_ends_on
   FROM program_cycles cycle
   CROSS JOIN programs program
   WHERE cycle.id = NEW.cycle_id AND program.id = NEW.program_id;
 
-  IF (NEW.starts_at AT TIME ZONE program_timezone)::date < cycle_starts_on
-     OR (NEW.ends_at AT TIME ZONE program_timezone)::date > cycle_ends_on THEN
+  IF NEW.date < cycle_starts_on
+     OR NEW.date > cycle_ends_on THEN
     RAISE EXCEPTION 'Session must fall within its program cycle date range'
       USING ERRCODE = '23514';
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+
+--
+-- Name: refresh_enrollment_effective_periods(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.refresh_enrollment_effective_periods() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  enrollment_id uuid;
+BEGIN
+  FOR enrollment_id IN
+    SELECT id
+    FROM program_enrollments
+    WHERE (TG_TABLE_NAME = 'programs' AND program_id = NEW.id)
+      OR (TG_TABLE_NAME = 'program_cycles' AND cycle_id = NEW.id)
+    ORDER BY youth_id, id
+  LOOP
+    UPDATE program_enrollments
+    SET effective_period = effective_period
+    WHERE id = enrollment_id;
+  END LOOP;
+
+  RETURN NULL;
+END;
+$$;
+
+
+--
+-- Name: set_enrollment_effective_period(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.set_enrollment_effective_period() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  requires_enrollment boolean;
+  cycle_starts_on date;
+  cycle_ends_on date;
+BEGIN
+  UPDATE programs
+  SET enrollment_required = enrollment_required
+  WHERE id = NEW.program_id
+  RETURNING enrollment_required INTO requires_enrollment;
+
+  UPDATE program_cycles
+  SET updated_at = updated_at
+  WHERE id = NEW.cycle_id
+  RETURNING starts_on, ends_on INTO cycle_starts_on, cycle_ends_on;
+
+  NEW.effective_period := 'empty'::daterange;
+  IF requires_enrollment
+    AND cycle_starts_on IS NOT NULL
+    AND NEW.enrolled_on IS NOT NULL
+    AND (NEW.withdrawn_on IS NULL OR NEW.withdrawn_on >= NEW.enrolled_on)
+  THEN
+    NEW.effective_period := daterange(NEW.enrolled_on, NEW.withdrawn_on, '[)')
+      * daterange(cycle_starts_on, cycle_ends_on, '[]');
   END IF;
 
   RETURN NEW;
@@ -435,43 +477,6 @@ CREATE TABLE public.contacts (
 
 
 --
--- Name: expressions_of_interest; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.expressions_of_interest (
-    id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_interest_submissions_id_not_null NOT NULL,
-    age smallint CONSTRAINT cohort_interest_submissions_age_not_null NOT NULL,
-    school character varying(160) CONSTRAINT cohort_interest_submissions_school_not_null NOT NULL,
-    discovery_source public.discovery_source CONSTRAINT cohort_interest_submissions_discovery_source_not_null NOT NULL,
-    notes text,
-    status character varying(32) DEFAULT 'new'::character varying CONSTRAINT cohort_interest_submissions_status_not_null NOT NULL,
-    status_updated_at timestamp with time zone DEFAULT now() CONSTRAINT cohort_interest_submissions_status_updated_at_not_null NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
-    created_by uuid,
-    updated_by uuid,
-    youth_first_name character varying(80) CONSTRAINT cohort_interest_submissions_youth_first_name_not_null NOT NULL,
-    youth_last_name character varying(80) CONSTRAINT cohort_interest_submissions_youth_last_name_not_null NOT NULL,
-    contact_phone_number character varying(30) CONSTRAINT cohort_interest_submissions_contact_phone_number_not_null NOT NULL,
-    contact_relationship public.contact_type CONSTRAINT cohort_interest_submissions_contact_relationship_not_null NOT NULL,
-    submitted_by_role public.outreach_submitter_role NOT NULL,
-    CONSTRAINT cohort_interest_submissions_school_check CHECK ((length(btrim((school)::text)) > 0)),
-    CONSTRAINT cohort_interest_submissions_status_check CHECK (((status)::text = ANY (ARRAY[('new'::character varying)::text, ('reviewed'::character varying)::text, ('contacted'::character varying)::text, ('converted'::character varying)::text, ('signed_up'::character varying)::text, ('lost'::character varying)::text, ('spam'::character varying)::text]))),
-    CONSTRAINT cohort_interest_submissions_youth_first_name_check CHECK ((length(btrim((youth_first_name)::text)) > 0)),
-    CONSTRAINT cohort_interest_submissions_youth_last_name_check CHECK ((length(btrim((youth_last_name)::text)) > 0)),
-    CONSTRAINT expressions_of_interest_age_check CHECK (((age >= 12) AND (age <= 19))),
-    CONSTRAINT expressions_of_interest_primary_contact_check CHECK (((length(btrim((contact_phone_number)::text)) > 0) AND (contact_relationship IS NOT NULL)))
-);
-
-
---
--- Name: COLUMN expressions_of_interest.submitted_by_role; Type: COMMENT; Schema: public; Owner: -
---
-
-COMMENT ON COLUMN public.expressions_of_interest.submitted_by_role IS 'Who completed the public expression-of-interest form; null only for legacy records.';
-
-
---
 -- Name: homepage_images; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -516,7 +521,6 @@ CREATE TABLE public.lead_notes (
 CREATE TABLE public.leads (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     origin public.lead_origin NOT NULL,
-    expression_of_interest_id uuid,
     youth_first_name character varying(120) NOT NULL,
     youth_last_name character varying(120) NOT NULL,
     school character varying(255) NOT NULL,
@@ -530,12 +534,11 @@ CREATE TABLE public.leads (
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
-    program_of_interest_id uuid,
     converted_youth_id uuid,
     submitted_by_role public.lead_submitter_role DEFAULT 'staff'::public.lead_submitter_role NOT NULL,
     date_of_birth date,
     CONSTRAINT leads_contact_phone_number_check CHECK ((length(TRIM(BOTH FROM contact_phone_number)) > 0)),
-    CONSTRAINT leads_origin_source_check CHECK ((((origin = 'external'::public.lead_origin) AND (submitted_by_role = ANY (ARRAY['youth'::public.lead_submitter_role, 'parent'::public.lead_submitter_role, 'guardian'::public.lead_submitter_role]))) OR ((origin = 'internal'::public.lead_origin) AND (expression_of_interest_id IS NULL) AND (submitted_by_role = 'staff'::public.lead_submitter_role)))),
+    CONSTRAINT leads_origin_source_check CHECK ((((origin = 'external'::public.lead_origin) AND (submitted_by_role = ANY (ARRAY['youth'::public.lead_submitter_role, 'parent'::public.lead_submitter_role, 'guardian'::public.lead_submitter_role]))) OR ((origin = 'internal'::public.lead_origin) AND (submitted_by_role = 'staff'::public.lead_submitter_role)))),
     CONSTRAINT leads_school_check CHECK ((length(TRIM(BOTH FROM school)) > 0)),
     CONSTRAINT leads_youth_first_name_check CHECK ((length(TRIM(BOTH FROM youth_first_name)) > 0)),
     CONSTRAINT leads_youth_last_name_check CHECK ((length(TRIM(BOTH FROM youth_last_name)) > 0))
@@ -562,7 +565,7 @@ CREATE TABLE public.program_cycle_assignments (
 
 CREATE TABLE public.program_cycles (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    name character varying(120) NOT NULL,
+    title character varying(120) NOT NULL,
     starts_on date NOT NULL,
     ends_on date NOT NULL,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
@@ -570,7 +573,7 @@ CREATE TABLE public.program_cycles (
     created_by uuid,
     updated_by uuid,
     CONSTRAINT program_cycles_check CHECK ((ends_on >= starts_on)),
-    CONSTRAINT program_cycles_name_check CHECK ((length(btrim((name)::text)) > 0))
+    CONSTRAINT program_cycles_title_check CHECK ((length(btrim((title)::text)) > 0))
 );
 
 
@@ -581,7 +584,7 @@ CREATE TABLE public.program_cycles (
 CREATE TABLE public.program_enrollments (
     id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_enrollments_id_not_null NOT NULL,
     youth_id uuid CONSTRAINT cohort_enrollments_youth_id_not_null NOT NULL,
-    enrolled_on date DEFAULT ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Toronto'::text))::date CONSTRAINT cohort_enrollments_enrolled_on_not_null NOT NULL,
+    enrolled_on date DEFAULT CURRENT_DATE CONSTRAINT cohort_enrollments_enrolled_on_not_null NOT NULL,
     withdrawn_on date,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
@@ -589,8 +592,16 @@ CREATE TABLE public.program_enrollments (
     updated_by uuid,
     program_id uuid NOT NULL,
     cycle_id uuid NOT NULL,
+    effective_period daterange DEFAULT 'empty'::daterange NOT NULL,
     CONSTRAINT cohort_enrollments_check CHECK (((withdrawn_on IS NULL) OR (withdrawn_on >= enrolled_on)))
 );
+
+
+--
+-- Name: COLUMN program_enrollments.effective_period; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.program_enrollments.effective_period IS 'Trigger-maintained enrollment/cycle date intersection; empty for open-attendance programs.';
 
 
 --
@@ -599,21 +610,23 @@ CREATE TABLE public.program_enrollments (
 
 CREATE TABLE public.program_sessions (
     id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_sessions_id_not_null NOT NULL,
-    theme character varying(160) CONSTRAINT cohort_sessions_theme_not_null NOT NULL,
-    starts_at timestamp with time zone CONSTRAINT cohort_sessions_starts_at_not_null NOT NULL,
-    ends_at timestamp with time zone CONSTRAINT cohort_sessions_ends_at_not_null NOT NULL,
+    title character varying(160) NOT NULL,
     cancelled_at timestamp with time zone,
     description text,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
-    session_type_id uuid DEFAULT '00000000-0000-4000-8000-000000000001'::uuid CONSTRAINT cohort_sessions_session_type_id_not_null NOT NULL,
     program_id uuid NOT NULL,
     cycle_id uuid NOT NULL,
-    CONSTRAINT cohort_sessions_check CHECK ((ends_at > starts_at)),
-    CONSTRAINT cohort_sessions_focus_check CHECK (((theme IS NULL) OR (length(btrim((theme)::text)) > 0))),
-    CONSTRAINT cohort_sessions_theme_nonempty_check CHECK ((btrim((theme)::text) <> ''::text))
+    session_type public.session_type DEFAULT 'Regular'::public.session_type NOT NULL,
+    date date NOT NULL,
+    start_time time without time zone NOT NULL,
+    end_time time without time zone NOT NULL,
+    CONSTRAINT program_sessions_date_check CHECK (((date >= '0001-01-01'::date) AND (date <= '9999-12-31'::date))),
+    CONSTRAINT program_sessions_time_check CHECK (((end_time > start_time) AND (end_time < '24:00:00'::time without time zone) AND (EXTRACT(second FROM start_time) = (0)::numeric) AND (EXTRACT(second FROM end_time) = (0)::numeric))),
+    CONSTRAINT program_sessions_title_check CHECK (((title IS NULL) OR (length(btrim((title)::text)) > 0))),
+    CONSTRAINT program_sessions_title_nonempty_check CHECK ((btrim((title)::text) <> ''::text))
 );
 
 
@@ -623,19 +636,24 @@ CREATE TABLE public.program_sessions (
 
 CREATE TABLE public.programs (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    name character varying(120) NOT NULL,
+    title character varying(120) NOT NULL,
     description text,
-    enrollment_required boolean DEFAULT true CONSTRAINT programs_roster_mode_not_null NOT NULL,
+    enrollment_required boolean DEFAULT true,
     min_age smallint,
     max_age smallint,
-    default_day_of_week text DEFAULT 'tuesday'::text NOT NULL,
-    default_start_time time without time zone DEFAULT '17:00:00'::time without time zone NOT NULL,
-    default_end_time time without time zone DEFAULT '19:30:00'::time without time zone NOT NULL,
-    timezone public.program_timezone DEFAULT 'America/Toronto'::public.program_timezone NOT NULL,
+    default_day_of_week text,
+    default_start_time time without time zone,
+    default_end_time time without time zone,
+    timezone public.program_timezone DEFAULT 'America/Toronto'::public.program_timezone,
+    kind text DEFAULT 'youth'::text NOT NULL,
     CONSTRAINT programs_age_range_check CHECK ((((min_age IS NULL) AND (max_age IS NULL)) OR ((min_age IS NOT NULL) AND (max_age IS NOT NULL) AND (min_age >= 0) AND (max_age <= 30) AND (min_age <= max_age)))),
     CONSTRAINT programs_default_day_of_week_check CHECK ((default_day_of_week = ANY (ARRAY['sunday'::text, 'monday'::text, 'tuesday'::text, 'wednesday'::text, 'thursday'::text, 'friday'::text, 'saturday'::text]))),
     CONSTRAINT programs_default_session_time_order CHECK ((default_end_time > default_start_time)),
-    CONSTRAINT programs_name_check CHECK ((length(btrim((name)::text)) > 0))
+    CONSTRAINT programs_default_time_minutes_check CHECK (((EXTRACT(second FROM default_start_time) = (0)::numeric) AND (EXTRACT(second FROM default_end_time) = (0)::numeric))),
+    CONSTRAINT programs_kind_check CHECK ((kind = ANY (ARRAY['youth'::text, 'internal'::text]))),
+    CONSTRAINT programs_kind_settings_check CHECK ((((kind = 'youth'::text) AND (enrollment_required IS NOT NULL) AND (timezone IS NOT NULL)) OR ((kind = 'internal'::text) AND (enrollment_required IS NULL) AND (timezone IS NULL) AND (min_age IS NULL) AND (max_age IS NULL) AND (default_day_of_week IS NULL)))),
+    CONSTRAINT programs_schedule_defaults_check CHECK ((num_nonnulls(default_day_of_week, default_start_time, default_end_time) = ANY (ARRAY[0, 3]))),
+    CONSTRAINT programs_title_check CHECK ((length(btrim((title)::text)) > 0))
 );
 
 
@@ -750,16 +768,6 @@ CREATE TABLE public.session_notes (
 
 
 --
--- Name: session_types; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.session_types (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    name character varying(80) NOT NULL
-);
-
-
---
 -- Name: system_revoked_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -784,8 +792,8 @@ CREATE TABLE public.tasks (
     details text,
     category text NOT NULL,
     staff_id uuid NOT NULL,
-    program_id uuid,
-    status text DEFAULT 'open'::text NOT NULL,
+    program_id uuid NOT NULL,
+    state text DEFAULT 'open'::text CONSTRAINT tasks_status_not_null NOT NULL,
     start_date date NOT NULL,
     due_date date NOT NULL,
     completed_at timestamp with time zone,
@@ -793,9 +801,9 @@ CREATE TABLE public.tasks (
     updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
-    CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['program_delivery'::text, 'planning_prep'::text, 'meeting'::text, 'administration'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
+    CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT tasks_date_order_check CHECK ((start_date <= due_date)),
-    CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['open'::text, 'completed'::text, 'cancelled'::text]))),
+    CONSTRAINT tasks_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text]))),
     CONSTRAINT tasks_title_check CHECK ((length(TRIM(BOTH FROM title)) > 0))
 );
 
@@ -807,9 +815,9 @@ CREATE TABLE public.tasks (
 CREATE TABLE public.time_entries (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     staff_id uuid NOT NULL,
-    program_id uuid,
+    program_id uuid NOT NULL,
     category text CONSTRAINT time_entries_task_not_null NOT NULL,
-    work_date date NOT NULL,
+    date date CONSTRAINT time_entries_work_date_not_null NOT NULL,
     hours numeric(5,2) NOT NULL,
     note text NOT NULL,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
@@ -819,11 +827,10 @@ CREATE TABLE public.time_entries (
     cycle_id uuid NOT NULL,
     task_id uuid,
     session_id uuid,
-    CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['program_delivery'::text, 'planning_prep'::text, 'meeting'::text, 'administration'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
+    CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT time_entries_hours_check CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric))),
     CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0)),
-    CONSTRAINT time_entries_program_delivery_link_check CHECK (((category <> 'program_delivery'::text) OR (task_id IS NOT NULL) OR (session_id IS NOT NULL))),
-    CONSTRAINT time_entries_program_delivery_source_check CHECK (((session_id IS NULL) OR (category = 'program_delivery'::text))),
+    CONSTRAINT time_entries_session_category_check CHECK (((session_id IS NULL) OR (category = 'session'::text))),
     CONSTRAINT time_entries_single_source_check CHECK ((num_nonnulls(task_id, session_id) <= 1))
 );
 
@@ -905,7 +912,7 @@ CREATE TABLE public.user_has_contacts (
 CREATE TABLE public.user_password_reset_tokens (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
-    token character varying(255) NOT NULL,
+    token_hash character varying(255) CONSTRAINT user_password_reset_tokens_token_not_null NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     used_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now()
@@ -1120,14 +1127,6 @@ ALTER TABLE ONLY public.program_enrollments
 
 
 --
--- Name: expressions_of_interest cohort_interest_submissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.expressions_of_interest
-    ADD CONSTRAINT cohort_interest_submissions_pkey PRIMARY KEY (id);
-
-
---
 -- Name: program_sessions cohort_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1168,14 +1167,6 @@ ALTER TABLE ONLY public.leads
 
 
 --
--- Name: leads leads_interest_submission_id_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.leads
-    ADD CONSTRAINT leads_interest_submission_id_key UNIQUE (expression_of_interest_id);
-
-
---
 -- Name: leads leads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1192,14 +1183,6 @@ ALTER TABLE ONLY public.program_cycle_assignments
 
 
 --
--- Name: program_cycles program_cycles_name_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_cycles
-    ADD CONSTRAINT program_cycles_name_key UNIQUE (name);
-
-
---
 -- Name: program_cycles program_cycles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1208,11 +1191,19 @@ ALTER TABLE ONLY public.program_cycles
 
 
 --
--- Name: programs programs_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: program_cycles program_cycles_title_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
-ALTER TABLE ONLY public.programs
-    ADD CONSTRAINT programs_name_key UNIQUE (name);
+ALTER TABLE ONLY public.program_cycles
+    ADD CONSTRAINT program_cycles_title_key UNIQUE (title);
+
+
+--
+-- Name: program_enrollments program_enrollments_one_program_per_youth; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_enrollments
+    ADD CONSTRAINT program_enrollments_one_program_per_youth EXCLUDE USING gist (youth_id WITH =, program_id WITH <>, effective_period WITH &&);
 
 
 --
@@ -1221,6 +1212,14 @@ ALTER TABLE ONLY public.programs
 
 ALTER TABLE ONLY public.programs
     ADD CONSTRAINT programs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: programs programs_title_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT programs_title_key UNIQUE (title);
 
 
 --
@@ -1293,22 +1292,6 @@ ALTER TABLE ONLY public.session_note_has_youth
 
 ALTER TABLE ONLY public.session_notes
     ADD CONSTRAINT session_notes_pkey PRIMARY KEY (id);
-
-
---
--- Name: session_types session_types_name_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_types
-    ADD CONSTRAINT session_types_name_key UNIQUE (name);
-
-
---
--- Name: session_types session_types_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_types
-    ADD CONSTRAINT session_types_pkey PRIMARY KEY (id);
 
 
 --
@@ -1416,11 +1399,11 @@ ALTER TABLE ONLY public.user_password_reset_tokens
 
 
 --
--- Name: user_password_reset_tokens user_password_reset_tokens_token_key; Type: CONSTRAINT; Schema: public; Owner: -
+-- Name: user_password_reset_tokens user_password_reset_tokens_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_password_reset_tokens
-    ADD CONSTRAINT user_password_reset_tokens_token_key UNIQUE (token);
+    ADD CONSTRAINT user_password_reset_tokens_token_hash_key UNIQUE (token_hash);
 
 
 --
@@ -1621,34 +1604,6 @@ CREATE INDEX idx_cohort_enrollments_youth_id ON public.program_enrollments USING
 
 
 --
--- Name: idx_cohort_interest_submissions_created_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_cohort_interest_submissions_created_at ON public.expressions_of_interest USING btree (created_at DESC);
-
-
---
--- Name: idx_cohort_interest_submissions_discovery_source; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_cohort_interest_submissions_discovery_source ON public.expressions_of_interest USING btree (discovery_source);
-
-
---
--- Name: idx_cohort_interest_submissions_status; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_cohort_interest_submissions_status ON public.expressions_of_interest USING btree (status);
-
-
---
--- Name: idx_cohort_sessions_starts_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_cohort_sessions_starts_at ON public.program_sessions USING btree (starts_at);
-
-
---
 -- Name: idx_contacts_type; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1705,13 +1660,6 @@ CREATE INDEX idx_leads_origin_created_at ON public.leads USING btree (origin, cr
 
 
 --
--- Name: idx_leads_program_of_interest_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_leads_program_of_interest_id ON public.leads USING btree (program_of_interest_id);
-
-
---
 -- Name: idx_leads_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1737,6 +1685,13 @@ CREATE INDEX idx_program_cycles_dates ON public.program_cycles USING btree (star
 --
 
 CREATE INDEX idx_program_enrollments_program_cycle ON public.program_enrollments USING btree (program_id, cycle_id);
+
+
+--
+-- Name: idx_program_sessions_date_time; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_program_sessions_date_time ON public.program_sessions USING btree (date, start_time);
 
 
 --
@@ -1824,10 +1779,10 @@ CREATE INDEX idx_system_revoked_tokens_user_id ON public.system_revoked_tokens U
 
 
 --
--- Name: idx_tasks_category_status; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tasks_category_state; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_tasks_category_status ON public.tasks USING btree (category, status);
+CREATE INDEX idx_tasks_category_state ON public.tasks USING btree (category, state);
 
 
 --
@@ -1855,21 +1810,21 @@ CREATE INDEX idx_tasks_staff ON public.tasks USING btree (staff_id, start_date, 
 -- Name: idx_time_entries_category_date; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_time_entries_category_date ON public.time_entries USING btree (category, work_date);
+CREATE INDEX idx_time_entries_category_date ON public.time_entries USING btree (category, date);
 
 
 --
 -- Name: idx_time_entries_cycle_date; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_time_entries_cycle_date ON public.time_entries USING btree (cycle_id, work_date);
+CREATE INDEX idx_time_entries_cycle_date ON public.time_entries USING btree (cycle_id, date);
 
 
 --
 -- Name: idx_time_entries_program_date; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_time_entries_program_date ON public.time_entries USING btree (program_id, work_date);
+CREATE INDEX idx_time_entries_program_date ON public.time_entries USING btree (program_id, date);
 
 
 --
@@ -1883,7 +1838,7 @@ CREATE INDEX idx_time_entries_session_id ON public.time_entries USING btree (ses
 -- Name: idx_time_entries_staff_date; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_time_entries_staff_date ON public.time_entries USING btree (staff_id, work_date);
+CREATE INDEX idx_time_entries_staff_date ON public.time_entries USING btree (staff_id, date);
 
 
 --
@@ -1964,10 +1919,10 @@ CREATE INDEX idx_user_has_contacts_active ON public.user_has_contacts USING btre
 
 
 --
--- Name: idx_user_password_reset_token; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_user_password_reset_token_hash; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_user_password_reset_token ON public.user_password_reset_tokens USING btree (token);
+CREATE INDEX idx_user_password_reset_token_hash ON public.user_password_reset_tokens USING btree (token_hash);
 
 
 --
@@ -2104,17 +2059,17 @@ CREATE INDEX idx_youth_profiles_user_id ON public.youth_profiles USING btree (us
 
 
 --
--- Name: uq_program_sessions_program_cycle_theme_start; Type: INDEX; Schema: public; Owner: -
+-- Name: uq_program_sessions_program_cycle_title_start; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX uq_program_sessions_program_cycle_theme_start ON public.program_sessions USING btree (program_id, cycle_id, theme, starts_at) NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX uq_program_sessions_program_cycle_title_start ON public.program_sessions USING btree (program_id, cycle_id, title, date, start_time) NULLS NOT DISTINCT;
 
 
 --
--- Name: expressions_of_interest expression_status_matches_lead; Type: TRIGGER; Schema: public; Owner: -
+-- Name: program_cycles cycle_dates_refresh_enrollments; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER expression_status_matches_lead BEFORE UPDATE OF status ON public.expressions_of_interest FOR EACH ROW EXECUTE FUNCTION public.enforce_converted_expression_status();
+CREATE TRIGGER cycle_dates_refresh_enrollments AFTER UPDATE OF starts_on, ends_on ON public.program_cycles FOR EACH ROW WHEN (((old.starts_on IS DISTINCT FROM new.starts_on) OR (old.ends_on IS DISTINCT FROM new.ends_on))) EXECUTE FUNCTION public.refresh_enrollment_effective_periods();
 
 
 --
@@ -2125,10 +2080,24 @@ CREATE TRIGGER program_cycle_dates_contain_sessions BEFORE UPDATE OF starts_on, 
 
 
 --
+-- Name: program_enrollments program_enrollment_effective_period; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER program_enrollment_effective_period BEFORE INSERT OR UPDATE ON public.program_enrollments FOR EACH ROW EXECUTE FUNCTION public.set_enrollment_effective_period();
+
+
+--
+-- Name: programs program_mode_refreshes_enrollments; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER program_mode_refreshes_enrollments AFTER UPDATE OF enrollment_required ON public.programs FOR EACH ROW WHEN ((old.enrollment_required IS DISTINCT FROM new.enrollment_required)) EXECUTE FUNCTION public.refresh_enrollment_effective_periods();
+
+
+--
 -- Name: program_sessions program_sessions_within_cycle_dates; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER program_sessions_within_cycle_dates BEFORE INSERT OR UPDATE OF program_id, cycle_id, starts_at, ends_at ON public.program_sessions FOR EACH ROW EXECUTE FUNCTION public.enforce_session_within_cycle_dates();
+CREATE TRIGGER program_sessions_within_cycle_dates BEFORE INSERT OR UPDATE OF program_id, cycle_id, date ON public.program_sessions FOR EACH ROW EXECUTE FUNCTION public.enforce_session_within_cycle_dates();
 
 
 --
@@ -2175,14 +2144,6 @@ ALTER TABLE ONLY public.attendance_records
 
 ALTER TABLE ONLY public.program_enrollments
     ADD CONSTRAINT cohort_enrollments_youth_id_fkey FOREIGN KEY (youth_id) REFERENCES public.youth_profiles(user_id) ON DELETE RESTRICT;
-
-
---
--- Name: program_sessions cohort_sessions_session_type_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_sessions
-    ADD CONSTRAINT cohort_sessions_session_type_id_fkey FOREIGN KEY (session_type_id) REFERENCES public.session_types(id) ON DELETE RESTRICT;
 
 
 --
@@ -2594,22 +2555,6 @@ ALTER TABLE ONLY public.leads
 
 
 --
--- Name: leads leads_interest_submission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.leads
-    ADD CONSTRAINT leads_interest_submission_id_fkey FOREIGN KEY (expression_of_interest_id) REFERENCES public.expressions_of_interest(id) ON DELETE RESTRICT;
-
-
---
--- Name: leads leads_program_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.leads
-    ADD CONSTRAINT leads_program_id_fkey FOREIGN KEY (program_of_interest_id) REFERENCES public.programs(id) ON DELETE RESTRICT;
-
-
---
 -- Name: program_cycle_assignments program_cycle_assignments_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2869,5 +2814,5 @@ ALTER TABLE ONLY public.youth_profile_notes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict z2KnMWzDlpUOur9qVgEDmdv8PlfteOTSA9ol25xOLKieANDV8InjMFcxg6EtElK
+\unrestrict qlC2BeS5x6B64K3Syj4eA8YFkPdk396ETyTnUGi8dI56Q1uXZVEEueUIC0pq1Fs
 

@@ -21,7 +21,7 @@ describe('Task service', () => {
       const saved = await setTask(input, firstStaff.auth);
 
       expect(saved).toEqual({
-        ...input, id: expect.any(String), firstName: 'Zoe', lastName: 'Wilson', program: null,
+        ...input, id: expect.any(String), firstName: 'Zoe', lastName: 'Wilson', program: fixture.program,
         categoryLabel, state: 'open', status: 'open', schedule: 'in_progress', statusLabel: 'Open',
         writable: true,
       });
@@ -46,7 +46,7 @@ describe('Task service', () => {
 
       expect(await getAssignedTasks(firstStaff.auth, {})).toEqual([
         expect.objectContaining({ id: ownId, writable: true }),
-        expect.objectContaining({ id: sharedId, programId: null, writable: false }),
+        expect.objectContaining({ id: sharedId, programId: fixture.programId, writable: false }),
       ]);
       expect(await getAssignedTasks(firstStaff.auth, { staffId: secondStaff.userId })).toEqual([
         expect.objectContaining({ id: sharedId }),
@@ -116,8 +116,8 @@ describe('Task service', () => {
 
     it('requires an assignee at the database boundary', async () => {
       await expect(sql`
-        INSERT INTO tasks (title, category, state, start_date, due_date)
-        VALUES ('Ownerless task', 'outreach', 'open', ${fixture.date}, ${fixture.date})
+        INSERT INTO tasks (title, category, program_id, state, start_date, due_date)
+        VALUES ('Ownerless task', 'outreach', ${fixture.programId}, 'open', ${fixture.date}, ${fixture.date})
       `).rejects.toMatchObject({ code: '23502', column_name: 'staff_id' });
     });
   });

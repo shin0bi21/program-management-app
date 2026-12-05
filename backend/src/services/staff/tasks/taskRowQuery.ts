@@ -17,12 +17,12 @@ export interface TaskRow {
   startDate: string;
   dueDate: string;
   staffId: string;
-  programId: string | null;
+  programId: string;
 
   firstName: string;
   lastName: string;
 
-  program: string | null;
+  program: string;
 
   categoryLabel: string;
   schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
@@ -77,7 +77,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       ${taskWriteScopePredicate(user, query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id
-    LEFT JOIN programs program ON program.id = task.program_id
+    INNER JOIN programs program ON program.id = task.program_id
     WHERE ${taskReadScopePredicate(user, query`task.staff_id`)}
       AND (${appliedFilters})
   `;

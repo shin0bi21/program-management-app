@@ -84,17 +84,6 @@
   flex-shrink: 0;
 }
 
-.topbar-login-btn.btn:hover {
-  border-color: var(--brand-accent);
-  background: var(--brand-accent);
-  color: var(--brand-ink);
-}
-
-.topbar-login-btn.btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--accent-28);
-}
-
 /* Mobile controls — hidden on desktop */
 .topbar-mobile-controls {
   display: none;

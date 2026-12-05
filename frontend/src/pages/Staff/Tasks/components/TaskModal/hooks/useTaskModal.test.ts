@@ -124,6 +124,7 @@ describe('useTaskModal', () => {
     act(() => {
       result.current.setValue('title', 'Prepare workshop');
       result.current.setValue('category', 'outreach');
+      result.current.setValue('programId', 'program-1');
     });
 
     await act(() => result.current.submit());

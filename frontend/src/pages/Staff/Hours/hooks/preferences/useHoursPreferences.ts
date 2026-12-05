@@ -47,7 +47,7 @@ export default function useHoursPreferences(
     ? (staffData.data ?? []).map(member => member.id)
     : undefined;
   const availableProgramIds = !loadingDependencies && !programData.error
-    ? ['general', ...(programData.data ?? []).map(program => program.id)]
+    ? (programData.data ?? []).map(program => program.id)
     : undefined;
   const availableCycleIds = !loadingDependencies && !cycleData.error
     ? (cycleData.data ?? []).map(cycle => cycle.id)
@@ -74,7 +74,7 @@ export default function useHoursPreferences(
 
   const filterDefinitions = useMemo(() => [
     staffFilter(staffData.data),
-    programFilter(programData.data, [{ id: 'general', label: 'General' }]),
+    programFilter(programData.data),
     cycleFilter(cycleData.data),
     { id: 'types' as const, label: 'Type', options: (types ?? []).map(({ id, name }) => ({ id, label: name })) },
     { id: 'categories' as const, label: 'Category', options: (categories ?? []).map(({ id, name }) => ({ id, label: name })) },

@@ -20,7 +20,7 @@ export type HoursType = typeof HOURS_TYPES[number];
 export interface Hours {
   id: string;
   staffId: string;
-  programId: string | null;
+  programId: string;
   category: HoursCategory;
   date: string;
   hours: number;
@@ -30,7 +30,7 @@ export interface Hours {
   firstName: string;
   lastName: string;
 
-  program: string | null;
+  program: string;
 
   cycleId: string;
   cycle: string;
@@ -76,7 +76,7 @@ export interface HoursActions {
 export interface HoursFilters {
   staffIds: Hours['staffId'][];
   categories: HoursCategory[];
-  programIds: NonNullable<Hours['programId']>[];
+  programIds: Hours['programId'][];
   types: Hours['type'][];
   cycleIds: Hours['cycleId'][];
   search: string;

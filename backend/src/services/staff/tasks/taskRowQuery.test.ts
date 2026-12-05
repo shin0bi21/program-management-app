@@ -23,7 +23,7 @@ describe('Task row query', () => {
     expect(ownAndShared).toHaveLength(2);
     expect(ownAndShared).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: ownId, categoryLabel: 'Planning / Prep', writable: true }),
-      expect.objectContaining({ id: sharedId, programId: null, writable: false }),
+      expect.objectContaining({ id: sharedId, programId: fixture.programId, writable: false }),
     ]));
     expect(restricted.map(row => row.id).sort()).toEqual([ownId, sharedId].sort());
     expect(restricted.every(row => !row.writable)).toBe(true);

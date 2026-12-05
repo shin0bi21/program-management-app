@@ -22,15 +22,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.staff_id = ANY(${sql.array(filterValues.staffIds)}::uuid[])`);
   }
   if (filterValues.programIds.length) {
-    const programIds = filterValues.programIds.filter(id => id !== 'general');
-    let programFilter = sql`task.program_id = ANY(${sql.array(programIds)}::uuid[])`;
-    if (filterValues.programIds.includes('general')) {
-      programFilter = sql`(
-        task.program_id IS NULL
-        OR ${programFilter}
-      )`;
-    }
-    filters.push(programFilter);
+    filters.push(sql`task.program_id = ANY(${sql.array(filterValues.programIds)}::uuid[])`);
   }
   if (filterValues.categories.length) {
     filters.push(sql`task.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);

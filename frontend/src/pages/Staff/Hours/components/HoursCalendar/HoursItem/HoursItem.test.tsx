@@ -37,16 +37,13 @@ describe('HoursItem', () => {
     expect(tooltip).toHaveTextContent('Workshop delivery');
   });
 
-  it('shows a placeholder instead of labeling an unspecified program as General', async () => {
-    render(<HoursItem item={{ ...item, programId: null, program: null }} />);
+  it('shows Operations as the program for an internal entry', async () => {
+    render(<HoursItem item={{ ...item, programId: 'operations', program: 'Operations' }} />);
 
-    const timeItem = screen.getByRole('button', { name: /session, 2 hours/i });
-    expect(timeItem).not.toHaveTextContent('General');
-    fireEvent.mouseEnter(timeItem);
+    fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).not.toHaveTextContent('General');
-    expect(tooltip.querySelectorAll('dd')[0]).toHaveTextContent('—');
+    expect(within(tooltip).getByText('Operations')).toBeInTheDocument();
   });
 
   it('keeps program and category details for session time', async () => {
