@@ -1,5 +1,4 @@
 export const STAFF_ROLES = ['staff', 'project_manager', 'admin'] as const;
-export type StaffRole = (typeof STAFF_ROLES)[number];
 
 export const USER_ROLES = ['admin', 'project_manager', 'staff', 'youth'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
