@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { preferenceKeySchema, type PreferenceValue } from '../../src/validation/preferenceSchemas';
 import { createApp } from '../shared/app';

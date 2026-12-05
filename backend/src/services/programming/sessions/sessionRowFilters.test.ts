@@ -1,3 +1,4 @@
+import { expect, it } from 'vitest';
 import { sql } from '../../../../tests/shared/db';
 import { buildSessionFilters } from './sessionRowFilters';
 import type { SessionRow } from './sessionRowQuery';

@@ -1,3 +1,4 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import postgres from 'postgres';

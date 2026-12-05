@@ -1,3 +1,4 @@
+import { expect, it } from 'vitest';
 import { setTaskSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema } from './taskSchemas';
 
 const taskFields = {

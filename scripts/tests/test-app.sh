@@ -109,7 +109,7 @@ run_changed_suites() {
         deploy) echo "  scripts/tests/test-deploy.sh" ;;
         static) echo "  scripts/tests/test-static.sh" ;;
         backend-full) echo "  scripts/tests/backend/test-apis.sh" ;;
-        backend-related) echo "  backend Jest related to: $value" ;;
+        backend-related) echo "  backend Vitest related to: $value" ;;
         frontend-full) echo "  scripts/tests/frontend/test-ui.sh" ;;
         frontend-related) echo "  frontend Vitest dependency graph from $base_ref" ;;
       esac
@@ -205,13 +205,13 @@ run_related_backend_tests() {
   # Deleted or renamed-away inputs cannot be resolved in the current graph.
   for changed_path in "$@"; do
     if [ ! -f "backend/$changed_path" ]; then
-      docker compose exec -T -e NODE_ENV=test backend npm test -- --runInBand
+      docker compose exec -T -e NODE_ENV=test backend npm test
       return
     fi
   done
 
-  # 3. Let Jest discover tests related to existing changed inputs.
-  docker compose exec -T -e NODE_ENV=test backend npm test -- --runInBand --findRelatedTests "$@"
+  # 3. Let Vitest discover tests related to existing changed inputs.
+  docker compose exec -T -e NODE_ENV=test backend npm run test:related -- "$@"
 }
 
 # Run Vitest dependency selection against the supplied comparison revision.

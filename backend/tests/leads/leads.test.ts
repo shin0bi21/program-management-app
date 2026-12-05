@@ -1,3 +1,4 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ProgramCycleRow } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
@@ -142,7 +143,7 @@ describe('Leads API', () => {
 
   it('rolls back intake when its audit cannot be written', async () => {
     const id = randomUUID();
-    const writeAudit = jest.spyOn(auditService, 'audit').mockRejectedValueOnce(new Error('Audit unavailable'));
+    const writeAudit = vi.spyOn(auditService, 'audit').mockRejectedValueOnce(new Error('Audit unavailable'));
 
     try {
       const saved = await request(app).put(`/api/leads/${id}`)
