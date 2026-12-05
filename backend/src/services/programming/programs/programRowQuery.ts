@@ -4,19 +4,18 @@ import type { DbRow } from '../../../types/db';
 
 export type ProgramRow = DbRow<Pick<Programs,
   'id' | 'title' | 'description' | 'enrollment_required' | 'min_age' | 'max_age'
-  | 'default_day_of_week' | 'default_start_time' | 'default_end_time' | 'timezone'
+  | 'default_day_of_week' | 'default_start_time' | 'default_end_time'
 >> & { type: 'youth' | 'internal' };
 
 export type YouthProgramRow = ProgramRow & {
   type: 'youth';
   enrollmentRequired: NonNullable<ProgramRow['enrollmentRequired']>;
-  timezone: NonNullable<ProgramRow['timezone']>;
 };
 
 export const programRowColumns = sql`
   p.id, p.title, p.description, p.enrollment_required, p.min_age, p.max_age, p.default_day_of_week,
   to_char(p.default_start_time, 'HH24:MI') AS default_start_time,
-  to_char(p.default_end_time, 'HH24:MI') AS default_end_time, p.timezone, p.type
+  to_char(p.default_end_time, 'HH24:MI') AS default_end_time, p.type
 `;
 
 /**

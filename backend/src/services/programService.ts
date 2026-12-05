@@ -42,14 +42,14 @@ export async function createProgram(data: CreateProgramInput) {
 
   // 2. Save the program.
   const rows = await sql<YouthProgramRow[]>`
-    INSERT INTO programs AS p (title, description, enrollment_required, min_age, max_age, default_day_of_week, default_start_time, default_end_time, timezone)
+    INSERT INTO programs AS p (title, description, enrollment_required, min_age, max_age, default_day_of_week, default_start_time, default_end_time)
     VALUES (
       ${title},
       ${data.description ?? null},
       ${data.enrollmentRequired},
       ${data.minAge ?? null},
       ${data.maxAge ?? null},
-      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}, ${data.timezone}
+      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}
     )
     RETURNING ${programRowColumns}
   `.catch(rethrowProgramConflict);
@@ -114,8 +114,7 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
           max_age = ${data.maxAge ?? null},
           default_day_of_week = ${data.defaultDayOfWeek},
           default_start_time = ${data.defaultStartTime},
-          default_end_time = ${data.defaultEndTime},
-          timezone = ${data.timezone}
+          default_end_time = ${data.defaultEndTime}
       WHERE id = ${id}
       RETURNING ${programRowColumns}
     `;

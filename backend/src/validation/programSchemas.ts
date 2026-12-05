@@ -21,7 +21,6 @@ const programBodySchema = z.object({
     defaultDayOfWeek: z.enum(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']).nullable().default(null),
     defaultStartTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
     defaultEndTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().default(null),
-    timezone: z.enum(['America/Toronto']).default('America/Toronto'),
     enrollmentRequired: z.boolean().default(true),
     minAge: z.number().int().min(0).max(30).nullable().optional(),
     maxAge: z.number().int().min(0).max(30).nullable().optional(),

@@ -8,7 +8,7 @@ import ProgramTable from './ProgramTable';
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto', type: 'youth',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
 };
 const operations: ProgramTableRow = { id: 'operations', title: 'Operations', type: 'internal' };
 const cycle = {

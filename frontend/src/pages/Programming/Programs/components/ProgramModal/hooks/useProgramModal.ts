@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 
-import type { Program, ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
+import type { ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 
@@ -12,7 +12,6 @@ interface ProgramDraft {
   defaultDayOfWeek: ProgramWeekday | '';
   defaultStartTime: string;
   defaultEndTime: string;
-  timezone: Program['timezone'];
   enrollmentRequired: boolean;
 }
 
@@ -41,7 +40,6 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       defaultDayOfWeek: program?.defaultDayOfWeek ?? '',
       defaultStartTime: program?.defaultStartTime ?? '',
       defaultEndTime: program?.defaultEndTime ?? '',
-      timezone: program?.timezone ?? 'America/Toronto',
       enrollmentRequired: program?.enrollmentRequired ?? false,
     },
   });
@@ -81,7 +79,6 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
         defaultDayOfWeek: values.defaultDayOfWeek || null,
         defaultStartTime: values.defaultStartTime || null,
         defaultEndTime: values.defaultEndTime || null,
-        timezone: values.timezone,
       });
     } catch (cause) {
       setError('root.submission', {

@@ -17,7 +17,7 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
 
 it('routes program management actions to the selected row', () => {
   const program = {
-    id: 'program-1', title: 'Soft Skills', description: null, enrollmentRequired: true, minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday' as const, defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto', type: 'youth',
+    id: 'program-1', title: 'Soft Skills', description: null, enrollmentRequired: true, minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday' as const, defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
   } as Program;
   const onEdit = vi.fn();
   const onManageCycles = vi.fn();
@@ -63,7 +63,7 @@ it('shows program type before ages and enrollment for youth and internal program
   const internal: ProgramTableRow = { id: 'operations', title: 'Operations', type: 'internal' };
   const youth: Program = {
     id: 'youth', title: 'Soft Skills', type: 'youth', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, timezone: 'America/Toronto',
+    minAge: 12, maxAge: 15, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
   };
   const columns = result.current.filter(column => ['type', 'ages', 'enrollmentRequired', 'status'].includes(column.id ?? ''));
   const values = (row: ProgramTableRow) => columns.map(column => 'accessorFn' in column && column.accessorFn?.(row, 0));

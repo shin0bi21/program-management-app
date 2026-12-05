@@ -90,7 +90,7 @@ describe('Programs table list', () => {
     expect(response.body.rows.find((row: ProgramRow) => row.id === program.id)).toEqual(updated.body.program);
     expect(updated.body.program).toEqual(expect.objectContaining({
       type: 'youth', description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
-      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, timezone: 'America/Toronto',
+      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
     }));
   });
 
