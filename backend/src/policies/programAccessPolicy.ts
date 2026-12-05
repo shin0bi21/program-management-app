@@ -29,7 +29,7 @@ export function programAccessPredicate(
 export async function assertProgramAccess(user: AccessTokenPayload, programId: string) {
   await assertProgramScope(user, programId);
 
-  const programs = await sql`SELECT 1 FROM programs WHERE id = ${programId} AND kind = 'youth' LIMIT 1`;
+  const programs = await sql`SELECT 1 FROM programs WHERE id = ${programId} AND type = 'youth' LIMIT 1`;
   if (!programs.length) throw new NotFoundError('Program not found');
 }
 
@@ -45,7 +45,7 @@ export async function assertProgramCycleAccess(user: AccessTokenPayload, program
     INNER JOIN programs program ON program.id = assignment.program_id
     WHERE assignment.program_id = ${programId}
       AND assignment.cycle_id = ${cycleId}
-      AND program.kind = 'youth'
+      AND program.type = 'youth'
     LIMIT 1
   `;
   if (!assignments.length) throw new NotFoundError('Program cycle not found');

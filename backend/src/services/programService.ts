@@ -73,7 +73,7 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
     const [current] = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT id, enrollment_required
       FROM programs
-      WHERE id = ${id} AND kind = 'youth'
+      WHERE id = ${id} AND type = 'youth'
       FOR UPDATE
     `;
     if (!current) throw new NotFoundError('Program not found');
