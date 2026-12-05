@@ -1,12 +1,13 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dateOfBirthSchema } from '../../src/validation/dateOfBirth';
 import { createLeadSchema, signUpLeadSchema, updateLeadSchema } from '../../src/validation/leadSchemas';
 import { publicLeadSchema } from '../../src/validation/publicSchemas';
 
 describe('Lead date of birth validation', () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => vi.useRealTimers());
 
   it('accepts past DOBs regardless of age', () => {
-    jest.useFakeTimers().setSystemTime(new Date(2026, 9, 28, 22));
+    vi.useFakeTimers().setSystemTime(new Date(2026, 9, 28, 22));
 
     expect(dateOfBirthSchema.safeParse('2026-10-28').success).toBe(false);
     expect(dateOfBirthSchema.safeParse('2026-10-27').success).toBe(true);

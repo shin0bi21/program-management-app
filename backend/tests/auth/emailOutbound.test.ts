@@ -1,6 +1,8 @@
-const sendMail = jest.fn();
-jest.mock('nodemailer', () => ({ createTransport: () => ({ sendMail }) }));
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sendEmail } from '../../src/utils/emailService';
+
+const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
+vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
 
 const previousNodeEnv = process.env.NODE_ENV;
 const previousDisableOutbound = process.env.DISABLE_OUTBOUND;

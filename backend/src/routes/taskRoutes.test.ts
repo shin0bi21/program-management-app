@@ -1,3 +1,4 @@
+import { expect, it } from 'vitest';
 import crypto from 'crypto';
 import request from 'supertest';
 import { createApp } from '../../tests/shared/app';

@@ -17,7 +17,7 @@ Dependencies flow from routes through middleware and controllers to services and
 4. Put SQL, business rules, transactions, locking, policy checks, audits, and external coordination in the service owner.
 5. Define validation, keep controllers thin, and compose the route with the standard middleware order.
 6. Mount new routers in `backend/src/index.ts` and `backend/tests/shared/app.ts`.
-7. Verify behavior with authoritative feature tests; related-test selection follows Jest's import graph.
+7. Verify behavior with authoritative feature tests; related-test selection follows Vitest's import graph.
 8. Restart after TypeScript changes and run the focused runner.
 
 ## Layers

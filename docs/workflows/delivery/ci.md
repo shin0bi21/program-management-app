@@ -52,7 +52,7 @@ The shared selector applies these rules locally and in CI:
   install and build use `docs/package-lock.json`, independently of app dependencies.
 - Repository automation changes run static and changed pattern checks.
 - Root script TypeScript configuration runs static checks. Each application owns its compiler settings; changing an application TypeScript config runs its full suite and production image build.
-- Backend source and test paths select related tests through Jest's dependency graph.
+- Backend source and test paths select related tests through Vitest's dependency graph (`vitest related`).
 - Shared test setup, database changes, dependencies, configuration, other backend inputs, and deleted graph inputs run the full backend suite.
 - Frontend source changes use Vitest's dependency graph to select changed owners and importing consumers; dependency, configuration, and runner changes run all frontend tests.
 - Changed production inputs select deployment planning, image builds, and Compose validation.

@@ -3,6 +3,10 @@
 Run the repository test commands from the project root. The runners prepare the
 test environment and use the same suite entry points as CI.
 
+Both applications run on Vitest. Import test APIs such as `describe`, `it`,
+`expect`, hooks, and `vi` from `vitest` in every test file instead of relying on
+globals.
+
 ## Choose a Runner
 
 | Need | Command |
@@ -34,14 +38,14 @@ for focused debugging and the repository runners for full-suite evidence.
 defaults to `origin/develop`, then the remote default branch. Set `TEST_APP_BASE_REF`
 or pass a revision as in `bash scripts/tests/test-app.sh --changed HEAD~1`.
 
-The [shared selector](../../../scripts/ci/select-tests.ts) uses Jest's
-`--findRelatedTests` and Vitest's dependency graph. Keep test imports visible to
-those tools. Shared setup, configuration, dependencies, migrations, runner changes,
+The [shared selector](../../../scripts/ci/select-tests.ts) uses Vitest's
+dependency graph for both applications. Keep test imports visible to
+that graph. Shared setup, configuration, dependencies, migrations, runner changes,
 and unknown inputs select the relevant full suite. Deleted backend inputs also
 require the full backend suite.
 
-The full runner covers deployment checks, backend API tests, and frontend Vitest
-tests. Playwright runs separately.
+The full runner covers deployment checks, backend API tests, and frontend tests.
+Playwright runs separately.
 
 Before review or handoff, run focused tests, the changed pattern check, and the
 changed or full suite appropriate to the risk. Use the static runner for shell
