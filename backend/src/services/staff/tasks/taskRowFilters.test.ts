@@ -34,23 +34,24 @@ describe('Task row filters', () => {
       SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
     `;
     const cases = [
-      { state: 'open', status: 'upcoming', statusLabel: 'Upcoming', startDate: nextDate, dueDate: dates.upcomingDueDate },
-      { state: 'open', status: 'in_progress', statusLabel: 'In Progress', startDate: date, dueDate: date },
-      { state: 'open', status: 'overdue', statusLabel: 'Overdue', startDate: dates.yesterday, dueDate: dates.yesterday },
-      { state: 'closed', status: 'closed', statusLabel: 'Closed', startDate: date, dueDate: date },
+      { state: 'open', schedule: 'upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
+      { state: 'open', schedule: 'in_progress', statusLabel: 'Open', startDate: date, dueDate: date },
+      { state: 'open', schedule: 'overdue', statusLabel: 'Open', startDate: dates.yesterday, dueDate: dates.yesterday },
+      { state: 'closed', schedule: null, statusLabel: 'Closed', startDate: date, dueDate: date },
     ] as const;
     const rows = [];
-    for (const { state, status, statusLabel, startDate, dueDate } of cases) {
+    for (const { state, schedule, statusLabel, startDate, dueDate } of cases) {
       const id = await seedTask(fixture, { state, startDate, dueDate });
-      rows.push({ id, state, status, statusLabel });
+      rows.push({ id, state, status: state, schedule, statusLabel });
     }
 
-    for (const row of rows) {
-      const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [row.status] });
+    for (const state of ['open', 'closed'] as const) {
+      const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [state] });
 
-      await expect(getTaskRows(firstStaff.auth, appliedFilters)).resolves.toEqual([
-        expect.objectContaining(row),
-      ]);
+      const matches = await getTaskRows(firstStaff.auth, appliedFilters);
+      const expected = rows.filter(row => row.state === state);
+      expect(matches).toHaveLength(expected.length);
+      expect(matches).toEqual(expect.arrayContaining(expected.map(row => expect.objectContaining(row))));
     }
   });
 

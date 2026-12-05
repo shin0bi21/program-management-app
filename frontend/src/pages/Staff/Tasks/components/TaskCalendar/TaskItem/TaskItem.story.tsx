@@ -7,7 +7,7 @@ const staffMember = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name:
 const initialTask = {
   id: 'task-1', title: 'Prepare workshop', details: 'Prepare activities and materials.', category: 'planning_prep',
   categoryLabel: 'Planning / Prep', programId: 'program-1', program: 'Soft Skills', state: 'open',
-  status: 'in_progress', statusLabel: 'In Progress',
+  status: 'open', schedule: 'in_progress', statusLabel: 'Open',
   startDate: '2026-08-09', dueDate: '2026-08-11',
   staffId: staffMember.id, firstName: staffMember.firstName, lastName: staffMember.lastName,
   writable: true,

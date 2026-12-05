@@ -103,10 +103,13 @@ export default function useTaskActions({
       const updatedTask = await updateTaskState(task.id, state);
 
       syncTask(updatedTask);
+      for (const status of [task.status, updatedTask.status]) {
+        void queryClient.invalidateQueries({ queryKey: [...taskTableQueryKey, { statuses: [status] }] });
+      }
     } catch {
       setActionError('Unable to update task status.');
     }
-  }, [syncTask]);
+  }, [queryClient, syncTask, taskTableQueryKey]);
 
   // Delete workflow (confirmation and removal).
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);

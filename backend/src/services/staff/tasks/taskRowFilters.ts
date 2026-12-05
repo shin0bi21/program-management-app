@@ -3,7 +3,6 @@ import type { TaskListQuery } from '../../../validation/taskSchemas';
 import { resolveCycleDateRange } from '../../programming/cycles/cycleDateRange';
 import { getMatchingReferenceIds } from '../../shared/referenceOptions';
 import { TASK_CATEGORY_OPTIONS } from './taskReferenceData';
-import { taskStatus } from './taskRowQuery';
 
 type TaskFilters = Pick<
   TaskListQuery,
@@ -37,7 +36,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);
   }
   if (filterValues.statuses.length) {
-    filters.push(sql`${taskStatus} = ANY(${sql.array(filterValues.statuses)}::text[])`);
+    filters.push(sql`task.state = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
     const search = `%${filterValues.search}%`;

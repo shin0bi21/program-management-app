@@ -48,9 +48,9 @@ linked to a program session use the Session category. New entries use either
 the `regular` or `session` type. Historical task-linked hours appear as regular
 entries and protect the referenced task from deletion while the link exists.
 
-Tasks store `open` or `closed` as their state. The status filter uses the displayed
-status. Open tasks appear as Upcoming, In Progress, or Overdue based on their
-start and due dates. Closed tasks appear as Closed until reopened.
+Task status badges and filters use Open and Closed. An open task’s start and due
+dates determine its calendar color, dashboard schedule group, and overdue cue.
+Closing a task clears its schedule cues.
 
 Sessions require complete assigned program scheduling defaults, rather than just
 labels. `GET /sessions/reference-data` requires `read:sessions` and composes

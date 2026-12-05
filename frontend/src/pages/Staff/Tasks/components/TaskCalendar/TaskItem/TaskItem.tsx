@@ -24,7 +24,7 @@ interface TaskItemProps<TRow, TItemData> {
 export default function TaskItem<TRow, TItemData>({
   calendar, task, selected = false, onCloseTask, onReopenTask, onEdit, onDelete,
 }: TaskItemProps<TRow, TItemData>): ReactElement {
-  const className = `task-item--${task.status}`;
+  const className = `task-item--${task.schedule ?? task.status}`;
   const startDate = formatShortDate(task.startDate);
   const dueDate = formatShortDate(task.dueDate);
 

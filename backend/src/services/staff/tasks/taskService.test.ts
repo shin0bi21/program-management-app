@@ -22,7 +22,7 @@ describe('Task service', () => {
 
       expect(saved).toEqual({
         ...input, id: expect.any(String), firstName: 'Zoe', lastName: 'Wilson', program: null,
-        categoryLabel, state: 'open', status: 'in_progress', statusLabel: 'In Progress',
+        categoryLabel, state: 'open', status: 'open', schedule: 'in_progress', statusLabel: 'Open',
         writable: true,
       });
       await expect(getTask(saved.id, firstStaff.auth)).resolves.toEqual(saved);
@@ -134,7 +134,7 @@ describe('Task service', () => {
       const moved = await updateTaskPlacement(id, { startDate: nextDate, dueDate: nextDate }, admin.auth);
 
       expect(moved).toEqual({
-        ...updated, startDate: nextDate, dueDate: nextDate, status: 'upcoming', statusLabel: 'Upcoming',
+        ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', statusLabel: 'Open',
       });
       await expect(getTask(id, admin.auth)).resolves.toEqual(moved);
     });
