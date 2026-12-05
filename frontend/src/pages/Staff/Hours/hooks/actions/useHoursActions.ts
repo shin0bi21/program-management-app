@@ -101,7 +101,7 @@ export default function useHoursActions({
     setConfirmation({
       title: 'Delete logged hours',
       message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
-      confirmVariant: 'danger',
+      action: 'delete',
       onConfirm: () => deleteHoursAction(target),
     });
   }, [deleteHoursAction]);

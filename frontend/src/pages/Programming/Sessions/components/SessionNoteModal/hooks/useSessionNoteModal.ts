@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 
 import type { SessionNoteInput } from '../../../api/sessions.api';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../common/types/session';
 import type {
   SessionNote,
@@ -84,15 +84,16 @@ export default function useSessionNoteModal({
     }
   }
 
+  const action: ModalAction = note ? 'update' : 'add';
   return {
     draft,
     roster: rosterQuery.data ?? [],
     rosterLoading: rosterQuery.isLoading,
     rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,
     submitStatus,
+    action,
     statusMessages: {
       submitting: note ? 'Saving session note...' : 'Adding session note...',
-      success: note ? 'Session note successfully updated.' : 'Session note successfully added.',
       error,
     },
     isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',

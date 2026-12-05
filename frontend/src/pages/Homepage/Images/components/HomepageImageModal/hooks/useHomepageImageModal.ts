@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
 import type { ManagedHomepageImage } from '../../../types';
@@ -47,7 +47,7 @@ export default function useHomepageImageModal({
       return;
     }
 
-    let message = image ? 'Homepage image updated.' : 'Homepage image added.';
+    let message = '';
     try {
       await onSaved(savedImage);
     } catch {
@@ -56,8 +56,10 @@ export default function useHomepageImageModal({
     setSuccessMessage(message);
   });
 
+  const action: ModalAction = image ? 'update' : 'add';
   return {
     submitStatus,
+    action,
     statusMessages: {
       submitting: image ? 'Saving homepage image...' : 'Uploading homepage image...',
       success: successMessage,

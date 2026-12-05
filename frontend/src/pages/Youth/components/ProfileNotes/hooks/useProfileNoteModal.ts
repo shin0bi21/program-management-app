@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 
 import { setYouthProfileNote } from '../../../api/youth.api';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -35,7 +35,6 @@ export default function useProfileNoteModal({
   const draft = watch();
   const statusMessages = {
     submitting: 'Saving note...',
-    success: note ? 'Profile note updated.' : 'Profile note added.',
     error,
   };
   // Draft events.
@@ -75,9 +74,11 @@ export default function useProfileNoteModal({
     onSaved(saved);
   }
 
+  const action: ModalAction = note ? 'update' : 'add';
   return {
     draft,
     submitStatus,
+    action,
     statusMessages,
     selectCategory,
     detailsField: register('details'),

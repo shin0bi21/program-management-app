@@ -12,7 +12,6 @@ interface SessionDashboardItem {
 interface DeleteConfirmationCopy {
   title: string;
   message: string;
-  successMessage: string;
 }
 
 interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInput = never> {
@@ -126,7 +125,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
     const copy = deleteConfirmation(item);
     setConfirmAction({
       ...copy,
-      confirmVariant: 'danger',
+      action: 'delete',
       onConfirm: async () => {
         if (!isCurrentTarget()) return;
 

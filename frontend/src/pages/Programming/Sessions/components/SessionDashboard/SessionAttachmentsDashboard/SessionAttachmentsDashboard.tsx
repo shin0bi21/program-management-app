@@ -60,7 +60,6 @@ export default function SessionAttachmentsDashboard({
     deleteConfirmation: attachment => ({
       title: 'Delete Attachment',
       message: `Delete “${attachment.title}”? This cannot be undone.`,
-      successMessage: 'Attachment successfully deleted.',
     }),
   });
 

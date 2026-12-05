@@ -27,6 +27,7 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
       formId="program-form"
       status={workflow.submitStatus}
       statusMessages={workflow.statusMessages}
+      action={workflow.action}
     >
       <form
         id="program-form"

@@ -1,4 +1,4 @@
-// Scope: verifies Modal-owned dismissal, built-in form footer, nested-dialog coordination, and delayed-success closure.
+// Scope: verifies Modal-owned dismissal, submission feedback messages, built-in form footer, nested-dialog coordination, and delayed-success closure.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,7 +25,36 @@ describe('Modal submission feedback', () => {
 
     expect(screen.getByRole(role)).toHaveTextContent(message);
   });
+
+  it.each([
+    ['add', 'Added successfully.'],
+    ['update', 'Updated successfully.'],
+    ['delete', 'Deleted successfully.'],
+  ] as const)('shows the standard success message for %s', (action, message) => {
+    render(<Modal isOpen onClose={vi.fn()} title="Task" status="success" action={action} successDelay={0}>Content</Modal>);
+
+    expect(screen.getByRole('status')).toHaveTextContent(message);
+  });
+
+  it('prefers a custom success message over the standard action message', () => {
+    render(
+      <Modal
+        isOpen
+        onClose={vi.fn()}
+        title="Account"
+        status="success"
+        action="add"
+        statusMessages={{ success: 'Invitation sent!' }}
+        successDelay={0}
+      >
+        Content
+      </Modal>,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent('Invitation sent!');
+  });
 });
+
 
 describe('Modal success lifecycle', () => {
   beforeEach(() => vi.useFakeTimers());
