@@ -16,7 +16,7 @@ import type TaskItem from './TaskItem/TaskItem';
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
 type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>,
   'staff' | 'canWrite'
->> & { staffIds?: string[]; selectedTaskId?: Task['id'] | null };
+>> & { statuses?: Task['status'][]; staffIds?: string[]; selectedTaskId?: Task['id'] | null };
 
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
 
@@ -71,6 +71,16 @@ describe('TaskCalendar', () => {
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
+  });
+
+  it('removes a newly closed task from an open-only calendar', async () => {
+    const { calendarCacheRef } = renderCalendar({ statuses: ['open'] });
+    act(() => calendarState.props!.onInitialPeriods!(buildInitialDayPeriods('2026-08-10', 3)));
+    await waitFor(() => expect(calendarState.props!.items['staff-1']).toEqual([task]));
+
+    act(() => calendarCacheRef.current!.upsert(makeTask({ state: 'closed' })));
+
+    await waitFor(() => expect(calendarState.props!.items['staff-1'] ?? []).toEqual([]));
   });
 
   it('emits narrow resize and cross-staff member move commands with selection changes', async () => {
@@ -180,7 +190,7 @@ describe('TaskCalendar', () => {
   it('limits date changes and reassignment by task lifecycle', () => {
     renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
-    const closed = { ...task, state: 'closed' as const, status: 'closed' as const };
+    const closed = { ...task, state: 'closed' as const, status: 'closed' as const, schedule: null };
 
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
       draggable: true,
@@ -234,6 +244,7 @@ describe('TaskCalendar', () => {
 function renderCalendar({
   staff = [staffMember, coworker],
   staffIds = [],
+  statuses = [],
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
@@ -249,7 +260,7 @@ function renderCalendar({
   const onStaffSelect = vi.fn();
   const rendered = render(<TaskCalendar
     staff={staff}
-    filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses: [] }}
+    filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses }}
     dateRange={{ start: '2026-08-01', end: '2026-08-31' }}
     canWrite={canWrite}
     actions={actions}

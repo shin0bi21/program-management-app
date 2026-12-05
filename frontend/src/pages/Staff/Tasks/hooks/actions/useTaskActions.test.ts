@@ -20,7 +20,7 @@ describe('useTaskActions', () => {
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
     vi.mocked(updateTaskPlacement).mockResolvedValue(moved);
-    const closed = { ...moved, state: 'closed' as const, status: 'closed' as const, statusLabel: 'Closed' };
+    const closed = { ...moved, state: 'closed' as const, status: 'closed' as const, schedule: null, statusLabel: 'Closed' };
     vi.mocked(updateTaskState).mockResolvedValue(closed);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -42,6 +42,8 @@ describe('useTaskActions', () => {
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(closed);
     expect(rendered.calendar.upsert).toHaveBeenCalledTimes(2);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table', { statuses: ['open'] }] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table', { statuses: ['closed'] }] });
     expect(returnedTask).toEqual(moved);
   });
 

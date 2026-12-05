@@ -6,7 +6,6 @@ import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds }
 const nullableUuid = (message: string) => z.string().uuid(message).nullable().optional().transform(value => value ?? null);
 
 export const taskStateSchema = z.enum(['open', 'closed']);
-export const taskStatusSchema = z.enum(['upcoming', 'in_progress', 'overdue', 'closed']);
 
 export const taskParamsSchema = z.object({
   params: z.object({ id: z.string().uuid('Invalid task ID') }),
@@ -27,7 +26,7 @@ const taskFilterFields = {
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   programIds: commaSeparated(z.union([z.string().uuid('Invalid program ID'), z.literal('general')])),
   categories: commaSeparated(hoursCategorySchema),
-  statuses: commaSeparated(taskStatusSchema),
+  statuses: commaSeparated(taskStateSchema),
   search: z.string().trim().max(120).optional().default(''),
 };
 

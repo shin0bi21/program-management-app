@@ -49,7 +49,7 @@ const references = {
         { id: 'meeting', name: 'Meeting' },
       ],
       statuses: [
-        { id: 'in_progress', name: 'In Progress' },
+        { id: 'open', name: 'Open' },
         { id: 'closed', name: 'Closed' },
       ],
     },
@@ -82,7 +82,7 @@ describe('useTaskPreferences', () => {
         staffIds: ['staff-1'],
         programIds: ['program-1'],
         categories: ['planning_prep'],
-        statuses: ['in_progress'],
+        statuses: ['open'],
       },
     };
     const { result, rerender } = renderHook(
@@ -101,7 +101,7 @@ describe('useTaskPreferences', () => {
       view: 'calendar',
       search: { appliedValue: 'workshop' },
       filters: {
-        values: { staffIds: ['staff-1'], programIds: ['program-1'], categories: ['planning_prep'], statuses: ['in_progress'] },
+        values: { staffIds: ['staff-1'], programIds: ['program-1'], categories: ['planning_prep'], statuses: ['open'] },
       },
     });
     expect(getPreference).toHaveBeenCalledWith('task-preferences', expect.anything());

@@ -15,8 +15,9 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     programId: null,
     program: null,
     state: 'open',
-    status: 'in_progress',
-    statusLabel: 'In Progress',
+    status: 'open',
+    schedule: 'in_progress',
+    statusLabel: 'Open',
     startDate: '2026-08-10',
     dueDate: '2026-08-12',
     staffId: 'staff-1',
@@ -26,8 +27,9 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     ...overrides,
   };
 
-  if (!overrides.status && task.state !== 'open') {
-    task.status = task.state;
+  if (task.state === 'closed') {
+    task.status = 'closed';
+    task.schedule = null;
     task.statusLabel = 'Closed';
   }
 
