@@ -350,14 +350,12 @@ async function assertStaffActive(staffId: Hours['staffId'], query = sql) {
 
 /**
  * Checks that a selected program exists.
- * @param programId - Selected program; null is general time.
+ * @param programId - Selected program ID.
  * @param query - Defaults to the shared client; pass trx for a transaction.
- * @example assertProgramExists(null, trx) // no program check
+ * @example assertProgramExists(programId, trx)
  */
 async function assertProgramExists(programId: Hours['programId'], query = sql) {
   // 1. Check the selected program.
-  if (!programId) return;
-
   const rows = await query<{ id: string }[]>`
     SELECT id
     FROM programs
@@ -370,7 +368,7 @@ async function assertProgramExists(programId: Hours['programId'], query = sql) {
 /**
  * Finds the one eligible cycle covering a work date.
  * @param date - Validated work date.
- * @param programId - Program whose assignments limit eligible cycles, or null.
+ * @param programId - Program whose assignments limit eligible cycles.
  * @param query - Defaults to the shared client; pass trx for a transaction.
  * @example resolveCycleForDate(date, programId, trx) // cycle ID, or 409
  */
@@ -380,12 +378,12 @@ async function resolveCycleForDate(date: Hours['date'], programId: Hours['progra
     SELECT cycle.id
     FROM program_cycles cycle
     WHERE ${date}::date BETWEEN cycle.starts_on AND cycle.ends_on
-      AND ${programId ? query`EXISTS (
+      AND EXISTS (
         SELECT 1
         FROM program_cycle_assignments assignment
         WHERE assignment.program_id = ${programId}
           AND assignment.cycle_id = cycle.id
-      )` : query`TRUE`}
+      )
     ORDER BY cycle.starts_on, cycle.id
     LIMIT 2
   `;

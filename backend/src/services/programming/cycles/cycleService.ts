@@ -29,6 +29,7 @@ export async function setProgramCycle(data: SetProgramCycleInput, user: AccessTo
       SELECT id
       FROM programs
       WHERE id = ANY(${sql.array(data.programIds)}::uuid[])
+        AND kind = 'youth'
       ORDER BY id
       FOR UPDATE
     `;
@@ -48,6 +49,12 @@ export async function setProgramCycle(data: SetProgramCycleInput, user: AccessTo
       SELECT program_id, ${cycle.id}, ${user.userId}, ${user.userId}
       FROM UNNEST(${sql.array(data.programIds)}::uuid[]) AS selected(program_id)
       RETURNING program_id, cycle_id
+    `;
+    await trx`
+      INSERT INTO program_cycle_assignments (program_id, cycle_id, created_by, updated_by)
+      SELECT id, ${cycle.id}, ${user.userId}, ${user.userId}
+      FROM programs
+      WHERE kind = 'internal'
     `;
 
     // 5. Return the saved cycle and affected rows.
@@ -84,8 +91,9 @@ export async function deleteProgramCycle(id: string) {
       SELECT
         EXISTS (
           SELECT 1
-          FROM program_cycle_assignments
-          WHERE cycle_id = ${id}
+          FROM program_cycle_assignments assignment
+          INNER JOIN programs program ON program.id = assignment.program_id
+          WHERE assignment.cycle_id = ${id} AND program.kind = 'youth'
         )
         OR EXISTS (
           SELECT 1
@@ -98,7 +106,11 @@ export async function deleteProgramCycle(id: string) {
       throw new ConflictError('Cycle cannot be deleted because it is still in use');
     }
 
-    // 3. Delete the unused cycle.
+    // 3. Remove unused internal reporting assignments before deleting the cycle.
+    await trx`
+      DELETE FROM program_cycle_assignments
+      WHERE cycle_id = ${id}
+    `;
     await trx`
       DELETE
       FROM program_cycles
@@ -124,6 +136,7 @@ async function updateProgramCycleRecord(id: string, data: SetProgramCycleInput, 
     const programs = await trx<{ id: string }[]>`
       SELECT id
       FROM programs
+      WHERE kind = 'youth'
       ORDER BY id
       FOR UPDATE
     `;
@@ -142,11 +155,12 @@ async function updateProgramCycleRecord(id: string, data: SetProgramCycleInput, 
 
     // 3. Check the assignments being removed.
     const current = await trx<ProgramCycleKey[]>`
-      SELECT program_id, cycle_id
-      FROM program_cycle_assignments
-      WHERE cycle_id = ${id}
-      ORDER BY program_id
-      FOR UPDATE
+      SELECT assignment.program_id, assignment.cycle_id
+      FROM program_cycle_assignments assignment
+      INNER JOIN programs program ON program.id = assignment.program_id
+      WHERE assignment.cycle_id = ${id} AND program.kind = 'youth'
+      ORDER BY assignment.program_id
+      FOR UPDATE OF assignment
     `;
     const removed = current.filter(programCycle => !data.programIds.includes(programCycle.programId));
     for (const programCycle of removed) {

@@ -118,7 +118,11 @@ describe('Hours HTTP boundary', () => {
   });
 
   it('rejects missing notes and unknown categories through the regular workflow', async () => {
-    for (const input of [regularHoursInput(fixture, { note: ' ' }), { ...regularHoursInput(fixture), category: 'unknown' }]) {
+    for (const input of [
+      regularHoursInput(fixture, { note: ' ' }),
+      { ...regularHoursInput(fixture), category: 'unknown' },
+      { ...regularHoursInput(fixture), programId: null },
+    ]) {
       const response = await request(app).post('/api/hours').set('Authorization', `Bearer ${token}`).send(input);
       expect(response.status).toBe(400);
     }

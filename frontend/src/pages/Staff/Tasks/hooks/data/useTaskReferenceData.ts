@@ -27,7 +27,7 @@ export default function useTaskReferenceData(): TaskReferences {
   });
 
   const cycleData = useCycleReferences();
-  const programData = useProgramReferences();
+  const programData = useProgramReferences({ includeInternal: true });
   const staffData = useStaffReferences('tasks');
   return { taskData, staffData, programData, cycleData };
 }

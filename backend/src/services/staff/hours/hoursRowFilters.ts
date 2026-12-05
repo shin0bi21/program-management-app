@@ -6,7 +6,7 @@ import { hoursSearchValue } from './hoursRowQuery';
 
 /**
  * Builds filters for table and calendar items.
- * @param filterValues - Validated staff/category/program/type/cycle/search selections; general matches no program.
+ * @param filterValues - Validated staff, category, program, type, cycle, and search selections.
  * @returns Combined SQL restrictions against the canonical hours relationships.
  * @example buildHoursFilters(filterValues) // TRUE when no filters are selected
  */
@@ -30,17 +30,9 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
     )`);
   }
 
-  // 2. Include unassigned entries when the general program is selected.
+  // 2. Filter by selected program IDs.
   if (filterValues.programIds.length) {
-    const programIds = filterValues.programIds.filter(id => id !== 'general');
-    let programFilter = sql`entry.program_id = ANY(${sql.array(programIds)}::uuid[])`;
-    if (filterValues.programIds.includes('general')) {
-      programFilter = sql`(
-        entry.program_id IS NULL
-        OR ${programFilter}
-      )`;
-    }
-    filters.push(programFilter);
+    filters.push(sql`entry.program_id = ANY(${sql.array(filterValues.programIds)}::uuid[])`);
   }
 
   // 3. Filter by the entry's session or regular source.

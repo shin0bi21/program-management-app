@@ -17,7 +17,7 @@ describe('hoursCalendar API', () => {
     getHoursCalendarData(
       {
         filters: {
-          staffIds: ['staff-1'], categories: ['meeting'], programIds: ['general', 'program-1'],
+          staffIds: ['staff-1'], categories: ['meeting'], programIds: ['operations', 'program-1'],
           types: ['session', 'regular'], cycleIds: ['cycle-1', 'cycle-2'], search: 'follow up',
         },
         dateRange: { start: '2026-01-01', end: '2026-12-31' },
@@ -27,7 +27,7 @@ describe('hoursCalendar API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/hours/calendar?start=2026-08-01&end=2026-08-31&staffIds=staff-1&categories=meeting&programIds=general%2Cprogram-1&types=session%2Cregular&cycleIds=cycle-1%2Ccycle-2&search=follow+up',
+      '/hours/calendar?start=2026-08-01&end=2026-08-31&staffIds=staff-1&categories=meeting&programIds=operations%2Cprogram-1&types=session%2Cregular&cycleIds=cycle-1%2Ccycle-2&search=follow+up',
       { signal },
     );
   });

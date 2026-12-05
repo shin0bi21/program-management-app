@@ -13,6 +13,7 @@ export interface TaskFixture {
   unrelatedStaff: TaskTestUser;
   manager: TaskTestUser;
   programId: string;
+  program: string;
   cycleId: string;
   date: string;
   nextDate: string;
@@ -42,10 +43,10 @@ export async function createTaskFixture(): Promise<TaskFixture> {
       CURRENT_DATE - 7 AS starts_on,
       CURRENT_DATE + 7 AS ends_on
   `;
-  const [program] = await sql<Array<{ id: string }>>`
+  const [program] = await sql<Array<{ id: string; title: string }>>`
     INSERT INTO programs (title, enrollment_required)
     VALUES (${`Tasks ${crypto.randomUUID()}`}, FALSE)
-    RETURNING id
+    RETURNING id, title
   `;
   const { cycleId } = await seedTestProgramCycle({ programId: program.id, startsOn: dates.startsOn, endsOn: dates.endsOn });
   await sql`
@@ -54,7 +55,7 @@ export async function createTaskFixture(): Promise<TaskFixture> {
   `;
 
   return {
-    admin, firstStaff, secondStaff, unrelatedStaff, manager, programId: program.id, cycleId,
+    admin, firstStaff, secondStaff, unrelatedStaff, manager, programId: program.id, program: program.title, cycleId,
     date: dates.date, nextDate: dates.nextDate,
   };
 }
@@ -83,12 +84,12 @@ export async function deleteTaskFixture(fixture: TaskFixture): Promise<void> {
 }
 
 /**
- * Supplies a general task assigned to the first staff member on the current business date.
+ * Supplies a task for the fixture's program and first staff member on the current business date.
  * @example taskInput(fixture, { title: 'Prepare workshop' })
  */
 export function taskInput(fixture: TaskFixture, overrides: Partial<SetTaskInput> = {}): SetTaskInput {
   return {
-    title: 'Task fixture', details: null, category: 'outreach', programId: null,
+    title: 'Task fixture', details: null, category: 'outreach', programId: fixture.programId,
     staffId: fixture.firstStaff.userId, startDate: fixture.date, dueDate: fixture.date, ...overrides,
   };
 }

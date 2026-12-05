@@ -16,10 +16,10 @@ describe('Hours dashboard service', () => {
     const [period] = await sql<Array<{ periodStart: string; periodEnd: string }>>`
       SELECT starts_on AS period_start, starts_on + 13 AS period_end FROM program_cycles WHERE id = ${activeCycleId}
     `;
-    await sql`INSERT INTO time_entries (staff_id, cycle_id, category, date, hours, note) VALUES
-      (${firstStaff.userId}, ${activeCycleId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
-      (${firstStaff.userId}, ${activeCycleId}, 'outreach', ${date}, 3, 'Current outreach'),
-      (${firstStaff.userId}, ${upcomingCycleId}, 'meeting', ${date}, 1, 'Other cycle in period')`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note) VALUES
+      (${firstStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
+      (${firstStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'outreach', ${date}, 3, 'Current outreach'),
+      (${firstStaff.userId}, ${fixture.programId}, ${upcomingCycleId}, 'meeting', ${date}, 1, 'Other cycle in period')`;
 
     expect(await getHoursPayPeriodData(admin.auth, { staffId: firstStaff.userId })).toEqual({
       ...period, totalHours: 6, breakdown: [{ label: 'Meeting', hours: 3 }, { label: 'Outreach', hours: 3 }],
@@ -58,8 +58,8 @@ describe('Hours dashboard service', () => {
 
   it('reads shared staff summaries without matching entry metadata', async () => {
     const { secondStaff, firstStaff, activeCycleId, date } = fixture;
-    await sql`INSERT INTO time_entries (staff_id, cycle_id, category, date, hours, note)
-      VALUES (${secondStaff.userId}, ${activeCycleId}, 'meeting', ${date}, 2, 'Shared overview')`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note)
+      VALUES (${secondStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'meeting', ${date}, 2, 'Shared overview')`;
     expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: secondStaff.userId }))
       .toEqual(expect.objectContaining({ totalHours: 2, breakdown: [{ label: 'Meeting', hours: 2 }] }));
     expect(await getHoursCycleSummaryData(firstStaff.auth, { staffId: secondStaff.userId, cycleId: activeCycleId }))

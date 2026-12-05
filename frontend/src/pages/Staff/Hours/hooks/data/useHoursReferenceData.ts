@@ -26,7 +26,7 @@ export default function useHoursReferenceData(): HoursReferences {
     queryFn: ({ signal }) => getHoursReferenceData({ signal }),
   });
   const cycleData = useCycleReferences();
-  const programData = useProgramReferences();
+  const programData = useProgramReferences({ includeInternal: true });
   const staffData = useStaffReferences('hours');
   return {
     hoursData,

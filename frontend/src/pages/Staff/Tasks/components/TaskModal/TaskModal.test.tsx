@@ -66,6 +66,8 @@ describe('TaskModal', () => {
     fireEvent.change(screen.getByLabelText('Task title *'), { target: { value: 'Calendar task' } });
     fireEvent.click(screen.getByRole('button', { name: 'Task category' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Planning / Prep' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Task program' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Soft Skills' }));
     fireEvent.submit(document.getElementById('task-form')!);
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());

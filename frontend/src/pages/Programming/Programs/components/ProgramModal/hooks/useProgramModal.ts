@@ -61,12 +61,13 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       setError('root.submission', { message: ages.error });
       return;
     }
-    if (!values.defaultStartTime || !values.defaultEndTime || values.defaultEndTime <= values.defaultStartTime) {
-      setError('root.submission', { message: 'Default end time must be after the start time.' });
+    const defaults = [values.defaultDayOfWeek, values.defaultStartTime, values.defaultEndTime];
+    if (defaults.some(Boolean) && !defaults.every(Boolean)) {
+      setError('root.submission', { message: 'Set the default day, start time, and end time, or leave all three blank.' });
       return;
     }
-    if (!values.defaultDayOfWeek) {
-      setError('root.submission', { message: 'Default session day is required.' });
+    if (values.defaultStartTime && values.defaultEndTime <= values.defaultStartTime) {
+      setError('root.submission', { message: 'Default end time must be after the start time.' });
       return;
     }
 
@@ -77,9 +78,9 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
         enrollmentRequired: values.enrollmentRequired,
         minAge: ages.minAge,
         maxAge: ages.maxAge,
-        defaultDayOfWeek: values.defaultDayOfWeek,
-        defaultStartTime: values.defaultStartTime,
-        defaultEndTime: values.defaultEndTime,
+        defaultDayOfWeek: values.defaultDayOfWeek || null,
+        defaultStartTime: values.defaultStartTime || null,
+        defaultEndTime: values.defaultEndTime || null,
         timezone: values.timezone,
       });
     } catch (cause) {

@@ -34,7 +34,7 @@ const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value
 const hoursFilterFields = {
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   categories: commaSeparated(hoursCategorySchema),
-  programIds: commaSeparated(z.union([z.string().uuid('Invalid program ID'), z.literal('general')])),
+  programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   types: commaSeparated(hoursTypeSchema),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   search: z.string().trim().max(120).optional().default(''),
@@ -96,7 +96,7 @@ const hoursFields = z.strictObject({
   note: z.string(),
   type: hoursTypeSchema,
   date: dateSchema,
-  programId: z.string().uuid('Invalid program ID').nullable(),
+  programId: z.string().uuid('Invalid program ID'),
   category: hoursCategorySchema,
   sessionId: z.string().uuid('Invalid session ID'),
 });
@@ -107,7 +107,7 @@ const sharedHoursFields = hoursFields.pick({ staffId: true, hours: true, note: t
 const regularHours = sharedHoursFields.extend({
   type: z.literal('regular'),
   date: hoursFields.shape.date,
-  programId: hoursFields.shape.programId.default(null),
+  programId: hoursFields.shape.programId,
   category: hoursFields.shape.category,
 });
 const sessionHours = sharedHoursFields.extend({

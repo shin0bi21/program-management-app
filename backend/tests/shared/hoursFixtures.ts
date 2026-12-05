@@ -15,6 +15,7 @@ export interface HoursFixture {
   unrelatedStaff: HoursTestUser;
   programId: string;
   program: string;
+  operationsId: string;
   activeCycleId: string;
   upcomingCycleId: string;
   sessionId: string;
@@ -63,6 +64,9 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     INSERT INTO programs (title, enrollment_required)
     VALUES (${`Hours ${crypto.randomUUID()}`}, FALSE) RETURNING id, title
   `;
+  const [operations] = await sql<Array<{ id: string }>>`
+    SELECT id FROM programs WHERE kind = 'internal' AND title = 'Operations'
+  `;
   const [activeCycle] = await sql<Array<{ id: string }>>`
     INSERT INTO program_cycles (title, starts_on, ends_on)
     VALUES (${`Active Hours ${crypto.randomUUID()}`}, ${dates.date}::date - 7, ${dates.date}::date + 7)
@@ -74,7 +78,8 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     RETURNING id
   `;
   await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id)
-    VALUES (${program.id}, ${activeCycle.id}), (${program.id}, ${upcomingCycle.id})`;
+    VALUES (${program.id}, ${activeCycle.id}), (${program.id}, ${upcomingCycle.id}),
+      (${operations.id}, ${activeCycle.id}), (${operations.id}, ${upcomingCycle.id})`;
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
     VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
   const [session] = await sql<Array<{ id: string }>>`
@@ -84,7 +89,7 @@ export async function createHoursFixture(): Promise<HoursFixture> {
   `;
   return {
     admin, firstStaff, secondStaff, unrelatedStaff, ...dates,
-    programId: program.id, program: program.title, activeCycleId: activeCycle.id,
+    programId: program.id, program: program.title, operationsId: operations.id, activeCycleId: activeCycle.id,
     upcomingCycleId: upcomingCycle.id, sessionId: session.id,
   };
 }
@@ -106,7 +111,7 @@ export async function clearHoursRecords(fixture: HoursFixture): Promise<void> {
  */
 export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
   await sql`DELETE FROM program_sessions WHERE id = ${fixture.sessionId}`;
-  await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${fixture.programId}`;
+  await sql`DELETE FROM program_cycle_assignments WHERE cycle_id IN (${fixture.activeCycleId}, ${fixture.upcomingCycleId})`;
   await sql`DELETE FROM program_cycles WHERE id IN (${fixture.activeCycleId}, ${fixture.upcomingCycleId})`;
   await sql`DELETE FROM programs WHERE id = ${fixture.programId}`;
   for (const user of [fixture.unrelatedStaff, fixture.secondStaff, fixture.firstStaff, fixture.admin]) {
@@ -116,7 +121,7 @@ export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
 
 /**
  * Supplies a complete regular-entry fixture, with explicit scenario overrides.
- * @example regularHoursInput(fixture, { programId: null }) // general time with no program
+ * @example regularHoursInput(fixture, { programId: fixture.operationsId }) // Operations time
  */
 export function regularHoursInput(fixture: HoursFixture, overrides: Partial<RegularHoursInput> = {}): RegularHoursInput {
   return {
