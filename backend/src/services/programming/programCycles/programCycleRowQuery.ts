@@ -74,7 +74,7 @@ export function getProgramCycleRows(appliedFilters = sql`TRUE`, query = sql) {
   return query<ProgramCycleRow[]>`
     SELECT ${programCycleRowColumns}
     ${programCycleRowFrom}
-    WHERE p.kind = 'youth' AND (${appliedFilters})
+    WHERE p.type = 'youth' AND (${appliedFilters})
   `;
 }
 

@@ -19,7 +19,7 @@ export function getProgramReferenceData(user: AccessTokenPayload, assignedOnly =
   return sql<Array<{ id: string; title: string }>>`
     SELECT program.id, program.title
     FROM programs program
-    WHERE ${includeInternal ? sql`TRUE` : sql`program.kind = 'youth'`}
+    WHERE ${includeInternal ? sql`TRUE` : sql`program.type = 'youth'`}
       AND ${assignedOnly ? programAccessPredicate(user, sql`program.id`) : sql`TRUE`}
     ORDER BY program.title, program.id
   `;
