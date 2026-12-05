@@ -9,6 +9,11 @@ export interface ProgramReference {
   id: string;
   title: string;
 }
+
+export interface ProgramReferenceOptions {
+  assignedOnly?: boolean;
+  includeInternal?: boolean;
+}
 export type SchoolReference = NamedReference;
 
 export interface CycleReference {
@@ -32,8 +37,11 @@ export function getCycleReferences(opts?: RequestOptions) {
   return apiClient.get<CycleReference[]>('/reference-data/cycles', opts);
 }
 
-export function getProgramReferences({ assignedOnly = false }: { assignedOnly?: boolean } = {}, opts?: RequestOptions) {
-  const path = `/reference-data/programs${assignedOnly ? '?assignedOnly=true' : ''}`;
+export function getProgramReferences({ assignedOnly = false, includeInternal = false }: ProgramReferenceOptions = {}, opts?: RequestOptions) {
+  const params = new URLSearchParams();
+  if (assignedOnly) params.set('assignedOnly', 'true');
+  if (includeInternal) params.set('includeInternal', 'true');
+  const path = params.size ? `/reference-data/programs?${params}` : '/reference-data/programs';
   return apiClient.get<ProgramReference[]>(path, opts);
 }
 

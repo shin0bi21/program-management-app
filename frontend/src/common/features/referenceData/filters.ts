@@ -1,21 +1,17 @@
-import type { FilterCardCategory, FilterCardOption } from '../../components/FilterCard/types';
+import type { FilterCardCategory } from '../../components/FilterCard/types';
 import type { CycleReference, NamedReference, ProgramReference, SchoolReference } from './api/referenceData.api';
 
 /**
- * Builds the shared Program filter category, optionally prepending extra choices such as General.
- * @example programFilter(programs, [{ id: 'general', label: 'General' }])
+ * Builds the shared Program filter category from program reference items.
+ * @example programFilter(programData.data)
  */
 export function programFilter(
   programs: readonly ProgramReference[] | undefined,
-  leadingOptions: readonly FilterCardOption[] = [],
 ): FilterCardCategory<'programIds'> {
   return {
     id: 'programIds',
     label: 'Program',
-    options: [
-      ...leadingOptions,
-      ...(programs ?? []).map(({ id, title }) => ({ id, label: title })),
-    ],
+    options: (programs ?? []).map(({ id, title }) => ({ id, label: title })),
   };
 }
 

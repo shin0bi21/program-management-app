@@ -53,6 +53,7 @@ describe('Program cycle assignments', () => {
     await sql`DELETE FROM program_sessions WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId}`;
     await sql`DELETE FROM programs WHERE id = ${programId}`;
+    await sql`DELETE FROM program_cycle_assignments WHERE cycle_id = ANY(${sql.array(cycleIds)}::uuid[])`;
     await sql`DELETE FROM program_cycles WHERE id = ANY(${sql.array(cycleIds)}::uuid[])`;
   });
 
@@ -141,7 +142,10 @@ describe('Program cycle assignments', () => {
 
     const session = await request(app).post('/api/sessions')
       .set('Authorization', `Bearer ${managerToken}`)
-      .send({ programId, sessionType: 'Regular', title: 'Manager session', date: `${futureYear}-10-01` });
+      .send({
+        programId, sessionType: 'Regular', title: 'Manager session',
+        date: `${futureYear}-10-01`, startTime: '17:00', endTime: '19:30',
+      });
     expect(session.status).toBe(201);
     expect((await request(app).delete(`/api/sessions/${session.body.id}`)
       .set('Authorization', `Bearer ${managerToken}`)).status).toBe(200);
@@ -277,7 +281,15 @@ describe('Program cycle assignments', () => {
     expect((await sql`SELECT title FROM program_cycles WHERE id = ${created.body.cycle.id}`)[0].title).toBe('Renamed cycle');
     await sql`DELETE FROM program_enrollments WHERE program_id = ${programId} AND cycle_id = ${cycleId}`;
     expect((await update([])).status).toBe(200);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE cycle_id = ${created.body.cycle.id}`).toHaveLength(0);
+    const assignments = await sql`
+      SELECT program.title
+      FROM program_cycle_assignments assignment
+      INNER JOIN programs program ON program.id = assignment.program_id
+      WHERE assignment.cycle_id = ${cycleId}
+    `;
+    expect(assignments).toEqual([{ title: 'Operations' }]);
+    expect((await request(app).delete(`/api/cycles/${cycleId}`)
+      .set('Authorization', `Bearer ${adminToken}`)).status).toBe(200);
   });
 
   it('rejects invalid cycle programs without creating a partial cycle', async () => {

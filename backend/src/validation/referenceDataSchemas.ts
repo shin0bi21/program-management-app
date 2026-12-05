@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 export const programReferenceDataSchema = z.object({
-  query: z.object({ assignedOnly: z.enum(['true', 'false']).default('false').transform(value => value === 'true') }),
+  query: z.object({
+    assignedOnly: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+    includeInternal: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  }),
 });
 
 export const staffReferenceDataSchema = z.object({

@@ -78,6 +78,15 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             id="program-default-weekday"
             value={workflow.draft.defaultDayOfWeek}
             disabled={workflow.isFormLocked}
+            placeholder="Select a day"
+            action={workflow.draft.defaultDayOfWeek ? {
+              label: 'Clear schedule defaults',
+              onSelect: () => {
+                workflow.setValue('defaultDayOfWeek', '');
+                workflow.setValue('defaultStartTime', '');
+                workflow.setValue('defaultEndTime', '');
+              },
+            } : undefined}
             onChange={value => workflow.setValue('defaultDayOfWeek', value as ProgramWeekday)}
             options={PROGRAM_WEEKDAYS.map(day => ({
               id: day,
@@ -90,7 +99,6 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             <input
               id="program-default-start"
               type="time"
-              required
               disabled={workflow.isFormLocked}
               {...workflow.register('defaultStartTime')}
             />
@@ -99,7 +107,6 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             <input
               id="program-default-end"
               type="time"
-              required
               disabled={workflow.isFormLocked}
               {...workflow.register('defaultEndTime')}
             />

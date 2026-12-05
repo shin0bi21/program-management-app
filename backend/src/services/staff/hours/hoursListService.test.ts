@@ -68,8 +68,8 @@ describe('Hours collection queries', () => {
         VALUES (${firstStaff.userId}, ${programId}, ${cycleId}, 'meeting', ${workDate}, 1, 'Multiple cycles') RETURNING id`;
       ids.push(entry.id);
     }
-    await sql`INSERT INTO time_entries (staff_id, cycle_id, category, date, hours, note)
-      VALUES (${unrelatedStaff.userId}, ${activeCycleId}, 'meeting', ${date}, 1, 'Hidden cycle entry')`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note)
+      VALUES (${unrelatedStaff.userId}, ${programId}, ${activeCycleId}, 'meeting', ${date}, 1, 'Hidden cycle entry')`;
     const cases = [
       { cycleIds: [], expected: ids },
       { cycleIds: [activeCycleId], expected: [ids[0]] },
@@ -91,19 +91,19 @@ describe('Hours collection queries', () => {
   });
 
   it('filters table and calendar records by category, program, source and staff', async () => {
-    const { firstStaff, secondStaff, activeCycleId, programId, sessionId, date } = fixture;
-    const [general, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+    const { firstStaff, secondStaff, activeCycleId, programId, operationsId, sessionId, date } = fixture;
+    const [operations, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
       (staff_id, program_id, cycle_id, session_id, category, date, hours, note) VALUES
-      (${firstStaff.userId}, NULL, ${activeCycleId}, NULL, 'other', ${date}, 1, 'General'),
+      (${firstStaff.userId}, ${operationsId}, ${activeCycleId}, NULL, 'other', ${date}, 1, 'Operations'),
       (${firstStaff.userId}, ${programId}, ${activeCycleId}, ${sessionId}, 'session', ${date}, 1, 'Session'),
       (${secondStaff.userId}, ${programId}, ${activeCycleId}, NULL, 'meeting', ${date}, 1, 'Shared') RETURNING id`;
 
     const cases: Array<{ filters: Partial<HoursCalendarQuery>; expected: string[] }> = [
       { filters: { categories: ['meeting'] }, expected: [shared.id] },
-      { filters: { programIds: ['general'] }, expected: [general.id] },
+      { filters: { programIds: [operationsId] }, expected: [operations.id] },
       { filters: { programIds: [programId] }, expected: [session.id, shared.id] },
       { filters: { types: ['session'] }, expected: [session.id] },
-      { filters: { types: ['regular'] }, expected: [general.id, shared.id] },
+      { filters: { types: ['regular'] }, expected: [operations.id, shared.id] },
       { filters: { staffIds: [secondStaff.userId] }, expected: [shared.id] },
     ];
     for (const { filters, expected } of cases) {

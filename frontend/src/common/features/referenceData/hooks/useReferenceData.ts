@@ -6,6 +6,7 @@ import {
   getStaffReferences,
   type CycleReference,
   type ProgramReference,
+  type ProgramReferenceOptions,
   type SchoolReference,
   type StaffReference,
   type StaffReferenceFeature,
@@ -16,7 +17,9 @@ export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading'
 export const referenceDataKeys = {
   cycles: ['reference-data', 'cycles'] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
-  programs: (assignedOnly = false) => ['reference-data', 'programs', { assignedOnly }] as const,
+  programs: (assignedOnly = false, includeInternal = false) => [
+    'reference-data', 'programs', { assignedOnly, ...(includeInternal ? { includeInternal } : {}) },
+  ] as const,
   staff: (feature: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
   schools: ['reference-data', 'schools'] as const,
 };
@@ -28,10 +31,10 @@ export function useCycleReferences(): UseQueryResult<CycleReference[]> {
   });
 }
 
-export function useProgramReferences({ assignedOnly = false }: { assignedOnly?: boolean } = {}): UseQueryResult<ProgramReference[]> {
+export function useProgramReferences({ assignedOnly = false, includeInternal = false }: ProgramReferenceOptions = {}): UseQueryResult<ProgramReference[]> {
   return useQuery({
-    queryKey: referenceDataKeys.programs(assignedOnly),
-    queryFn: ({ signal }) => getProgramReferences({ assignedOnly }, { signal }),
+    queryKey: referenceDataKeys.programs(assignedOnly, includeInternal),
+    queryFn: ({ signal }) => getProgramReferences({ assignedOnly, ...(includeInternal ? { includeInternal } : {}) }, { signal }),
   });
 }
 

@@ -70,7 +70,7 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
         </FormField>}
 
         <div className="task-modal__field-row">
-          <FormField id="task-program" label="Program (optional)">
+          <FormField id="task-program" label="Program *">
             <FloatingSelect
               id="task-program"
               value={modal.draft.programId}
@@ -79,7 +79,6 @@ export default function TaskModal(props: TaskModalProps): ReactElement {
               placeholder="Select a program"
               ariaLabel="Task program"
               disabled={modal.isFormLocked}
-              action={modal.draft.programId ? { label: 'Clear program', onSelect: () => modal.setValue('programId', '') } : undefined}
             />
           </FormField>
 

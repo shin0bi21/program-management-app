@@ -212,8 +212,8 @@ describe('Page-authorized reference data', () => {
     expect(Object.keys(sessions.body).sort()).toEqual(['programs', 'sessionTypes']);
     expect(sessions.body.programs).toEqual([expect.objectContaining({
       id: assignedProgramId, description: 'Private scheduling detail', minAge: 12, maxAge: 19,
-      defaultDayOfWeek: expect.any(String), defaultStartTime: expect.any(String),
-      defaultEndTime: expect.any(String), timezone: 'America/Toronto', enrollmentRequired: true,
+      defaultDayOfWeek: null, defaultStartTime: null,
+      defaultEndTime: null, timezone: 'America/Toronto', enrollmentRequired: true,
     })]);
     expect(Array.isArray(sessions.body.sessionTypes)).toBe(true);
     expect((await get('/sessions/reference-data', ['read:tasks'])).status).toBe(403);
@@ -222,5 +222,17 @@ describe('Page-authorized reference data', () => {
     }
     expect((await get('/schools', ['read:youth_profiles'])).status).toBe(403);
     expect((await get('/reference-data/schools', ['read:tasks'])).status).toBe(403);
+  });
+
+  it('includes Operations only when a staff-work consumer requests internal programs', async () => {
+    const staffWork = await get('/reference-data/programs?includeInternal=true', ['read:hours']);
+    const youthWork = await get('/reference-data/programs', ['read:programs']);
+    const forbidden = await get('/reference-data/programs?includeInternal=true', ['read:youth_profiles']);
+
+    expect(staffWork.status).toBe(200);
+    expect(staffWork.body).toContainEqual({ id: expect.any(String), title: 'Operations' });
+    expect(youthWork.status).toBe(200);
+    expect(youthWork.body).not.toContainEqual(expect.objectContaining({ title: 'Operations' }));
+    expect(forbidden.status).toBe(403);
   });
 });

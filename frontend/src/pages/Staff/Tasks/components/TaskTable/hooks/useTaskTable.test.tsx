@@ -46,7 +46,7 @@ describe('useTaskTable', () => {
     const task = makeTask();
 
     expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
-    expect(renderCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('—');
+    expect(renderCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('Operations');
     expect(renderCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
     const due = rendered.result.current.find(column => column.id === 'dueDate')!;
     expect(renderCell(due, task)).toBe('Aug 12, 2026');

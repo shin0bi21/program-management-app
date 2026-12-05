@@ -59,6 +59,10 @@ export default function useTaskModal({
       setError('root.submission', { message: 'Select a category.' });
       return;
     }
+    if (!draft.programId) {
+      setError('root.submission', { message: 'Select a program.' });
+      return;
+    }
     if (!draft.startDate || !draft.dueDate) {
       setError('root.submission', { message: 'Enter a start date and due date.' });
       return;
@@ -73,7 +77,7 @@ export default function useTaskModal({
         title,
         details: draft.details.trim() || null,
         category: draft.category,
-        programId: draft.programId || null,
+        programId: draft.programId,
         startDate: draft.startDate,
         dueDate: draft.dueDate,
         staffId: draft.staffId,

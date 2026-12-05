@@ -3,6 +3,7 @@ import { setTaskSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParams
 const taskFields = {
   title: 'Workshop supplies',
   category: 'outreach',
+  programId: '00000000-0000-4000-8000-000000000002',
   staffId: '00000000-0000-4000-8000-000000000001',
 };
 
@@ -16,6 +17,16 @@ it.each([
 
   expect(result.error?.issues).toEqual(expect.arrayContaining([
     expect.objectContaining({ path: ['body', field] }),
+  ]));
+});
+
+it.each([undefined, null])('requires a program when its input is %s', programId => {
+  const result = setTaskSchema.safeParse({
+    body: { ...taskFields, programId, startDate: '2026-08-10', dueDate: '2026-08-10' },
+  });
+
+  expect(result.error?.issues).toEqual(expect.arrayContaining([
+    expect.objectContaining({ path: ['body', 'programId'] }),
   ]));
 });
 

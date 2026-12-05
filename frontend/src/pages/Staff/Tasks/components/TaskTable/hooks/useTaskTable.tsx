@@ -50,7 +50,7 @@ export default function useTaskTable({
       id: 'program',
       header: 'Program',
       size: 160,
-      accessorFn: task => task.program ?? '—',
+      accessorFn: task => task.program,
     },
     {
       id: 'category',

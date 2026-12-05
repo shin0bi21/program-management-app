@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { cycleFilter, programFilter, schoolFilter, staffFilter } from './filters';
 
 describe('referenceData filterDefinitions', () => {
-  it('maps reference data collections and optional leading choices into filter categories', () => {
-    expect(programFilter([{ id: 'p-1', title: 'Soft Skills' }], [{ id: 'general', label: 'General' }])).toEqual({
+  it('maps reference data collections into filter categories', () => {
+    expect(programFilter([{ id: 'p-1', title: 'Soft Skills' }])).toEqual({
       id: 'programIds',
       label: 'Program',
-      options: [{ id: 'general', label: 'General' }, { id: 'p-1', label: 'Soft Skills' }],
+      options: [{ id: 'p-1', label: 'Soft Skills' }],
     });
     expect(cycleFilter([{ id: 'c-1', title: 'Fall 2026' }])).toEqual({
       id: 'cycleIds',
