@@ -5,7 +5,7 @@ import { getErrorMessage } from '../../../../../http/errors';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard, DashboardLoading } from '../../../../../common/components/Dashboard/Dashboard';
-import type { Program, ProgramCycleKey } from '../../types';
+import type { ProgramCycleKey, ProgramTableRow } from '../../types';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import ManageRosterModal from '../ManageRosterModal/ManageRosterModal';
@@ -13,7 +13,7 @@ import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewA
 import './ProgramOverviewDashboard.css';
 
 interface ProgramOverviewDashboardProps {
-  program: Program | null;
+  program: ProgramTableRow | null;
   canManageRoster: boolean;
   canViewYouthReport: boolean;
 }
@@ -28,7 +28,8 @@ export default function ProgramOverviewDashboard({
   canManageRoster,
   canViewYouthReport,
 }: ProgramOverviewDashboardProps): ReactElement {
-  const programId = program?.id;
+  const youthProgram = program?.type === 'youth' ? program : null;
+  const programId = youthProgram?.id;
   const query = useProgramCycleAssignments(programId, Boolean(programId));
   const [rosterTarget, setRosterTarget] = useState<ProgramCycleKey | null>(null);
   const [reportTarget, setReportTarget] = useState<ProgramCycleKey | null>(null);
@@ -36,10 +37,9 @@ export default function ProgramOverviewDashboard({
     && assignment.programId === rosterTarget?.programId && assignment.cycleId === rosterTarget?.cycleId);
   const reportAssignment = query.assignments.find(assignment => assignment.programId === programId
     && assignment.programId === reportTarget?.programId && assignment.cycleId === reportTarget?.cycleId);
-  const roster = program && canManageRoster && rosterAssignment?.enrollmentRequired ? rosterAssignment : null;
-  const report = program && canViewYouthReport && reportAssignment?.enrollmentRequired ? reportAssignment : null;
-  let error: string | null = null;
-  if (program) error = query.error || null;
+  const roster = youthProgram && canManageRoster && rosterAssignment?.enrollmentRequired ? rosterAssignment : null;
+  const report = youthProgram && canViewYouthReport && reportAssignment?.enrollmentRequired ? reportAssignment : null;
+  const error = youthProgram ? query.error || null : null;
 
   useEffect(() => {
     setRosterTarget(null);
@@ -50,13 +50,13 @@ export default function ProgramOverviewDashboard({
     if (reportTarget && !report) setReportTarget(null);
   }, [report, reportTarget, roster, rosterTarget]);
 
-  const loading = Boolean(program) && query.loading;
-  const assignments = program ? query.assignments : [];
+  const loading = Boolean(youthProgram) && query.loading;
+  const assignments = youthProgram ? query.assignments : [];
   const currentAssignment = assignments
     .filter(assignment => assignment.state === 'active')
     .sort((left, right) => right.startsOn.localeCompare(left.startsOn) || left.cycleId.localeCompare(right.cycleId))[0];
 
-  const assignment = program && !error && !loading ? currentAssignment : undefined;
+  const assignment = youthProgram && !error && !loading ? currentAssignment : undefined;
   const attendanceQuery = useQuery({
     queryKey: ['programs', 'cycle-attendance', programId, assignment?.cycleId],
     queryFn: ({ signal }) => getAttendance(assignment!, { signal }),
@@ -68,6 +68,12 @@ export default function ProgramOverviewDashboard({
   usePageMessageReporter(undefined, error || reportError, {
     label: 'Retry', onClick: error ? query.refresh : attendanceQuery.refetch,
   });
+
+  if (program?.type === 'internal') {
+    return <Dashboard title={`${program.title} Overview`} className="program-overview-dashboard">
+      <p className="dashboard__empty">Youth enrollment and attendance apply to youth programs.</p>
+    </Dashboard>;
+  }
 
   const enrolled = (assignment?.enrollmentRequired ?? program?.enrollmentRequired) !== false;
   const cycle = assignment?.cycle;

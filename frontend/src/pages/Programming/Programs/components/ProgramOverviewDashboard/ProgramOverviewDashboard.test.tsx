@@ -19,7 +19,7 @@ vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => (
 
 const program: Program = {
   id: 'program-1', title: 'Art', description: 'Make art together.',
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', timezone: 'America/Toronto', type: 'youth',
   enrollmentRequired: true, minAge: null, maxAge: null,
 };
 const programCycle: ProgramCycleAssignment = {
@@ -77,6 +77,18 @@ describe('ProgramOverviewDashboard', () => {
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('shows the internal program overview without requesting youth cycle assignments', () => {
+    render(<ProgramOverviewDashboard
+      {...makeProps()}
+      program={{ id: 'operations', title: 'Operations', type: 'internal' }}
+    />);
+
+    expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manage Roster' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
+    expect(useProgramCycleAssignments).toHaveBeenLastCalledWith(undefined, false);
   });
 
   it('shows only the current cycle and delegates its actions', () => {

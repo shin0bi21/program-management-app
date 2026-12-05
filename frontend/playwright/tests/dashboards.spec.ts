@@ -78,7 +78,9 @@ for (const width of [1280, 390]) {
     test('keeps program table rows visible below the sticky header', async ({ mount }) => {
       const component = await mount('ProgramTable/ProgramManagementTable');
       const table = component.getByRole('table', { name: 'Programs', exact: true });
-      await expect(table.getByRole('row')).toHaveCount(2);
+      await expect(table.getByRole('row')).toHaveCount(3);
+      const operations = table.getByRole('row').filter({ hasText: 'Operations' });
+      await expect(operations.getByRole('cell', { name: 'Internal' })).toBeVisible();
       const geometry = await table.evaluate(element => ({
         viewport: element.closest('.table-wrapper')!.clientHeight,
         header: element.querySelector('thead')!.getBoundingClientRect().height,

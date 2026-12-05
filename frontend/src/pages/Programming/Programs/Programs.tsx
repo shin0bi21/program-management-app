@@ -4,7 +4,7 @@ import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
-import type { Program, ProgramFilters } from './types';
+import type { Program, ProgramFilters, ProgramTableRow } from './types';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from './components/ProgramModal/ProgramModal';
@@ -27,7 +27,7 @@ export default function Programs(): ReactElement {
 
   const { cycleData, assignments } = useProgramsData(canWritePrograms);
 
-  const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
+  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
   const syncSelectedProgram = useCallback(
     (program: Program) => setSelectedProgram(current => current?.id === program.id ? program : current),
     [],
