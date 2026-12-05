@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict mWZOCbe4UXDVOQGccIj3tcI1dI3wJSicFZbYVJ0vb7XDWRPb0yFt95FhC4vrgBs
+\restrict DTNTUSwLxoG0V8WtklC2TCSSdTkmPxBGjjfVPybB7yn87LiNyPRrKJd0s4RFpmw
 
--- Dumped from database version 18.4
--- Dumped by pg_dump version 18.4
+-- Dumped from database version 18.7
+-- Dumped by pg_dump version 18.7
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -18,15 +18,6 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
-
---
--- Data for Name: session_types; Type: TABLE DATA; Schema: public; Owner: -
---
-
-INSERT INTO public.session_types VALUES ('00000000-0000-4000-8000-000000000001', 'Regular');
-INSERT INTO public.session_types VALUES ('00000000-0000-4000-8000-000000000002', 'Guest Speaker');
-INSERT INTO public.session_types VALUES ('00000000-0000-4000-8000-000000000003', 'Field Trip');
-
 
 --
 -- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: -
@@ -145,5 +136,9 @@ INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a
 -- PostgreSQL database dump complete
 --
 
-\unrestrict mWZOCbe4UXDVOQGccIj3tcI1dI3wJSicFZbYVJ0vb7XDWRPb0yFt95FhC4vrgBs
+\unrestrict DTNTUSwLxoG0V8WtklC2TCSSdTkmPxBGjjfVPybB7yn87LiNyPRrKJd0s4RFpmw
 
+
+-- Seed required application records from tables that also hold business data.
+INSERT INTO public.programs (title, kind, enrollment_required, timezone)
+VALUES ('Operations', 'internal', NULL, NULL);

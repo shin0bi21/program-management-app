@@ -14,7 +14,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
 import { INIT_FILES as initFiles, calculateChecksum as checksum, listMigrationFiles, migrationFilePath, readBaseline } from './helpers/read-migrations';
 import type { AppliedMigration as Migration, Baseline } from './helpers/read-migrations';
@@ -266,6 +266,7 @@ export function collapse(options: Options): void {
     const currentBaseline = readBaseline(databaseFiles);
     if (!currentBaseline) throw new Error('Collapse requires baseline.json to select seed tables');
     const { seedTables } = currentBaseline;
+    const freshInstallSeeds = state.reuse ? '' : readFileSync(join(databaseFiles, 'fresh-install-seeds.sql'), 'utf8');
     let baseline: Baseline | null = null;
     const candidate = join(work, 'candidate');
     for (const folder of ['schema/migrations', 'data/migrations']) {
@@ -319,6 +320,7 @@ export function collapse(options: Options): void {
     if (!baseline) {
       copyMigrationFiles(join(work, 'schema.sql'), join(candidate, initFiles.schema));
       copyMigrationFiles(join(work, 'seed.sql'), join(candidate, initFiles.data));
+      appendFileSync(join(candidate, initFiles.data), `\n${freshInstallSeeds}`);
       baseline = {
         format: 1, id: state.id, replaces: sourceRecords, seedTables,
         files: {
