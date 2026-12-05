@@ -9,6 +9,13 @@
 - Keep fixtures deterministic and clean up created records without weakening foreign-key or history assertions.
 - Shared program and homepage examples are seeded explicitly by `tests/shared/seedTestDefaults.ts` for each suite and its created rows are removed after domain cleanup; tests must not depend on existing business records or retired migrations inserting examples. Required application seeds remain in the database data init.
 
+## Backend Test Environment
+
+- Backend tests run in Vitest's `node` environment, one file at a time, because suites share the Docker test database. [vitest.config.mts](../../backend/vitest.config.mts) owns these settings.
+- [tests/env.ts](../../backend/tests/env.ts) loads `.env.test` and rejects non-test database URLs before any other module loads. Keep environment loading out of files that import the database client: ES module imports run before the file's own code.
+- [tests/setup.ts](../../backend/tests/setup.ts) confirms the open connection targets a `_test` database, then seeds shared defaults.
+- `vi.mock` calls move to the top of the file. Create values a mock factory uses with `vi.hoisted`, and give mocked default imports a `default` key.
+
 ## Colocate Tests with Their Owners
 
 - Put `<owner>.test.ts` beside its service, policy or validator. Call the owner directly; use the real database for persistence behavior.

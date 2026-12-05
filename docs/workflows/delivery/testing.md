@@ -3,6 +3,10 @@
 Run the repository test commands from the project root. The runners prepare the
 test environment and use the same suite entry points as CI.
 
+Both applications run on Vitest. Import test APIs such as `describe`, `it`,
+`expect`, hooks, and `vi` from `vitest` in every test file instead of relying on
+globals.
+
 ## Choose a Runner
 
 | Need | Command |
@@ -40,8 +44,8 @@ that graph. Shared setup, configuration, dependencies, migrations, runner change
 and unknown inputs select the relevant full suite. Deleted backend inputs also
 require the full backend suite.
 
-The full runner covers deployment checks, backend API tests, and frontend Vitest
-tests. Playwright runs separately.
+The full runner covers deployment checks, backend API tests, and frontend tests.
+Playwright runs separately.
 
 Before review or handoff, run focused tests, the changed pattern check, and the
 changed or full suite appropriate to the risk. Use the static runner for shell
