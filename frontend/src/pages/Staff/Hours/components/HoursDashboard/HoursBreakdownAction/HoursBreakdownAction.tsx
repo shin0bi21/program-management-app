@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
 import type { HoursBreakdownItem } from '../../../types';
-import '../../HoursCategoryLabel/hoursCategoryColors.css';
+import '../../../utils/hoursCategoryColors.css';
 import './HoursBreakdownAction.css';
 
 interface HoursBreakdownData {
