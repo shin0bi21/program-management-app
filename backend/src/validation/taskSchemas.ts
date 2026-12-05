@@ -3,8 +3,6 @@ import { hoursCategorySchema } from './hoursSchemas';
 import { cursorListFields } from './listQuerySchemas';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRangeValidation';
 
-const nullableUuid = (message: string) => z.string().uuid(message).nullable().optional().transform(value => value ?? null);
-
 export const taskStateSchema = z.enum(['open', 'closed']);
 
 export const taskParamsSchema = z.object({
@@ -24,7 +22,7 @@ const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value
 const taskFilterFields = {
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
-  programIds: commaSeparated(z.union([z.string().uuid('Invalid program ID'), z.literal('general')])),
+  programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   categories: commaSeparated(hoursCategorySchema),
   statuses: commaSeparated(taskStateSchema),
   search: z.string().trim().max(120).optional().default(''),
@@ -61,7 +59,7 @@ export const setTaskSchema = z.object({
     title: z.string().trim().min(1, 'Title is required').max(255, 'Title cannot exceed 255 characters'),
     details: z.string().trim().max(2000, 'Details cannot exceed 2000 characters').nullable().optional().transform(value => value || null),
     category: hoursCategorySchema,
-    programId: nullableUuid('Invalid program ID'),
+    programId: z.string().uuid('Invalid program ID'),
     startDate: calendarDateSchema('Start date'),
     dueDate: calendarDateSchema('Due date'),
     staffId: z.string().uuid('Invalid staff ID'),

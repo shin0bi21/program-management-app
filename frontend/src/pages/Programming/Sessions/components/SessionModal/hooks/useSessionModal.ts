@@ -42,9 +42,9 @@ export default function useSessionModal({
     if (!nextProgram) return;
 
     setValue('programId', id);
-    setValue('date', contextDate ?? nextSessionDate(nextProgram));
-    setValue('startTime', nextProgram.defaultStartTime);
-    setValue('endTime', nextProgram.defaultEndTime);
+    setValue('date', contextDate ?? nextSessionDate(nextProgram) ?? '');
+    setValue('startTime', nextProgram.defaultStartTime ?? '');
+    setValue('endTime', nextProgram.defaultEndTime ?? '');
   };
 
   const submit = handleSubmit(async draft => {
@@ -110,7 +110,7 @@ function createSessionDraft(target: ActiveSessionModalTarget, programs: Program[
     programId: session?.programId ?? programId ?? '',
     sessionType,
     title: session?.title ?? '',
-    date: session?.date ?? date ?? (program ? nextSessionDate(program) : ''),
+    date: session?.date ?? date ?? (program ? nextSessionDate(program) : null) ?? '',
     startTime: session?.startTime ?? program?.defaultStartTime ?? '',
     endTime: session?.endTime ?? program?.defaultEndTime ?? '',
     description: session?.description ?? '',

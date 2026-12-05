@@ -23,6 +23,6 @@ export function getProgramRows(appliedFilters = sql`TRUE`, query = sql) {
   return query<ProgramRow[]>`
     SELECT ${programRowColumns}
     FROM programs p
-    WHERE ${appliedFilters}
+    WHERE p.kind = 'youth' AND (${appliedFilters})
   `;
 }

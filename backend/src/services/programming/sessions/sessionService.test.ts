@@ -83,6 +83,26 @@ describe('setSession', () => {
     }, user)).rejects.toThrow('End time must be after start time');
   });
 
+  it('requires an explicit schedule when a youth program has no defaults', async () => {
+    await sql`
+      UPDATE programs
+      SET default_day_of_week = NULL, default_start_time = NULL, default_end_time = NULL
+      WHERE id = ${programId}
+    `;
+    try {
+      const input = { programId, sessionType: 'Regular' as const, title: 'Workshop', date: dates.start };
+      await expect(setSession(input, user)).rejects.toThrow('Enter a session date, start time, and end time');
+      await expect(setSession({ ...input, startTime: '10:00', endTime: '12:00' }, user))
+        .resolves.toMatchObject({ programId, date: dates.start, startTime: '10:00', endTime: '12:00' });
+    } finally {
+      await sql`
+        UPDATE programs
+        SET default_day_of_week = 'tuesday', default_start_time = '17:30', default_end_time = '19:30'
+        WHERE id = ${programId}
+      `;
+    }
+  });
+
   it('preserves the latest full edit when saving a date and resolves the destination cycle', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Original', date: dates.start }, user);
     await setSession({

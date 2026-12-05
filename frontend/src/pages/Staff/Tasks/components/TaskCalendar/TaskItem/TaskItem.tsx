@@ -43,7 +43,7 @@ export default function TaskItem<TRow, TItemData>({
       </span>
     )}
     details={[
-      { label: 'Program', value: task.program ?? '—' },
+      { label: 'Program', value: task.program },
       { label: 'Category', value: task.categoryLabel },
       { label: 'Start', value: startDate, sectionStart: true },
       { label: 'End', value: dueDate },

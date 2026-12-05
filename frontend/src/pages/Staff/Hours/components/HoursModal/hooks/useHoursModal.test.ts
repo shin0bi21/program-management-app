@@ -111,6 +111,11 @@ describe('useHoursModal', () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
+    expect(result.current.error).toBe('Select a program.');
+
+    act(() => result.current.setValue('programId', 'program-1'));
+    await act(async () => result.current.submit());
+
     expect(result.current.error).toBe('Select a category.');
 
     act(() => result.current.setValue('category', 'meeting'));

@@ -238,6 +238,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
         INNER JOIN program_cycles cycle ON cycle.id = pc.cycle_id
         INNER JOIN programs p ON p.id = pc.program_id
         WHERE pc.program_id = ${data.programId} AND pc.cycle_id = ${data.cycleId}
+          AND p.kind = 'youth'
           AND CURRENT_DATE <= cycle.ends_on
         FOR UPDATE OF pc
       `;

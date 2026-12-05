@@ -19,9 +19,9 @@ export interface Program extends ProgramReference {
   enrollmentRequired: boolean;
   minAge: number | null;
   maxAge: number | null;
-  defaultDayOfWeek: ProgramWeekday;
-  defaultStartTime: string;
-  defaultEndTime: string;
+  defaultDayOfWeek: ProgramWeekday | null;
+  defaultStartTime: string | null;
+  defaultEndTime: string | null;
   timezone: ProgramTimezone;
 }
 
@@ -55,7 +55,3 @@ export interface ProgramCycleAssignmentsState {
 export type ProgramModalTarget =
   | { mode: 'add' }
   | { mode: 'edit'; program: Program };
-
-export type CycleModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; cycle: CycleReference };

@@ -87,7 +87,9 @@ export async function lockAssignmentProgram(trx: typeof sql, programId: string, 
   const programs = await trx`
     SELECT program.id
     FROM programs program
-    WHERE program.id = ${programId} AND ${programAccessPredicate(user, sql`program.id`)}
+    WHERE program.id = ${programId}
+      AND program.kind = 'youth'
+      AND ${programAccessPredicate(user, sql`program.id`)}
     FOR UPDATE
   `;
   if (!programs.length) throw new NotFoundError('Program not found');

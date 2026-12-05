@@ -1,11 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 
-import Button from '../../../../../common/components/Button/Button';
 import PageContainer from '../../../../../common/components/PageContainer/PageContainer';
 import type { Program } from '../../types';
-import CycleTable from '../CycleTable/CycleTable';
-import { CYCLE_TABLE_QUERY_KEY } from '../CycleTable/queryKeys';
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
@@ -18,16 +15,14 @@ const cycle = {
 };
 
 /**
- * Displays seeded program and cycle tables for browser layout checks without network reads.
- * @example Opening Manage Cycles shows Fall 2026 in the Cycles dialog.
+ * Displays a seeded program table for browser layout checks without network reads.
+ * @example <ProgramManagementTable />
  */
-export function ManagementTables(): ReactElement {
-  const [cyclesOpen, setCyclesOpen] = useState(false);
+export function ProgramManagementTable(): ReactElement {
   const [selectedProgram, setSelectedProgram] = useState<Program>();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, { assignedOnly: true }], { pages: [{ rows: [program], nextCursor: null }], pageParams: [null] });
-    queryClient.setQueryData([...CYCLE_TABLE_QUERY_KEY, { key: 'startsOn', direction: 'desc' }], { pages: [{ rows: [cycle], nextCursor: null }], pageParams: [null] });
     return queryClient;
   });
 
@@ -35,7 +30,6 @@ export function ManagementTables(): ReactElement {
     <PageContainer
       title="Programs"
       ariaLabel="Program management"
-      actions={<Button onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>}
       table={<ProgramTable
         assignments={{
           assignments: [{
@@ -53,12 +47,5 @@ export function ManagementTables(): ReactElement {
         canWrite onEdit={() => {}} onManageCycles={() => {}}
       />}
     />
-    {cyclesOpen && (
-      <CycleTable
-        onEdit={() => {}} onDelete={() => {}}
-        onClose={() => setCyclesOpen(false)}
-        onAdd={() => {}}
-      />
-    )}
   </QueryClientProvider>;
 }

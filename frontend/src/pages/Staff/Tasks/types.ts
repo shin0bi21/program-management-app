@@ -14,8 +14,8 @@ export interface Task {
   details: string | null;
   category: HoursCategory;
   categoryLabel: string;
-  programId: string | null;
-  program: string | null;
+  programId: string;
+  program: string;
   state: TaskStatus;
   status: TaskStatus;
   schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
@@ -33,7 +33,7 @@ export interface TaskFilters {
   cycleIds: string[];
   search: string;
   staffIds: Task['staffId'][];
-  programIds: NonNullable<Task['programId']>[];
+  programIds: Task['programId'][];
   categories: Task['category'][];
   statuses: TaskStatus[];
 }

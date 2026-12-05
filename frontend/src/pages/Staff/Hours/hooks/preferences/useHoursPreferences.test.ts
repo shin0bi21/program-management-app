@@ -83,7 +83,7 @@ describe('useHoursPreferences', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
     expect(result.current.filters.values).toEqual(expect.objectContaining({
-      staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
+      staffIds: ['staff-1'], programIds: ['program-1'], categories: ['meeting', 'accounting', 'marketing'],
       types: ['session'], cycleIds: ['cycle-2'],
     }));
   });

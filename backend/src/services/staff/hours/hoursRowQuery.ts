@@ -6,7 +6,7 @@ import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData';
 export interface Hours {
   id: string;
   staffId: string;
-  programId: string | null;
+  programId: string;
   category:
     | 'session'
     | 'planning_prep'
@@ -24,7 +24,7 @@ export interface Hours {
   firstName: string;
   lastName: string;
 
-  program: string | null;
+  program: string;
 
   cycleId: string;
   cycle: string;
@@ -91,7 +91,7 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
       END AS type
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
-    LEFT JOIN programs program ON program.id = entry.program_id
+    INNER JOIN programs program ON program.id = entry.program_id
     INNER JOIN program_cycles cycle ON cycle.id = entry.cycle_id
     LEFT JOIN program_sessions session ON session.id = entry.session_id
     WHERE ${hoursReadScopePredicate(user, query`entry.staff_id`)}

@@ -189,15 +189,16 @@ export interface ProgramEnrollments {
 }
 
 export interface Programs {
-  default_day_of_week: Generated<string>;
-  default_end_time: Generated<string>;
-  default_start_time: Generated<string>;
+  default_day_of_week: string | null;
+  default_end_time: string | null;
+  default_start_time: string | null;
   description: string | null;
-  enrollment_required: Generated<boolean>;
+  enrollment_required: Generated<boolean | null>;
   id: Generated<string>;
+  kind: Generated<string>;
   max_age: number | null;
   min_age: number | null;
-  timezone: Generated<ProgramTimezone>;
+  timezone: Generated<ProgramTimezone | null>;
   title: string;
 }
 
@@ -291,7 +292,7 @@ export interface Tasks {
   details: string | null;
   due_date: string;
   id: Generated<string>;
-  program_id: string | null;
+  program_id: string;
   staff_id: string;
   start_date: string;
   state: Generated<string>;
@@ -309,7 +310,7 @@ export interface TimeEntries {
   hours: Numeric;
   id: Generated<string>;
   note: string;
-  program_id: string | null;
+  program_id: string;
   session_id: string | null;
   staff_id: string;
   task_id: string | null;

@@ -28,7 +28,7 @@ const input: SetTaskInput = {
   title: 'Prepare workshop',
   details: null,
   category: 'planning_prep',
-  programId: null,
+  programId: 'program-1',
   startDate: '2026-08-10',
   dueDate: '2026-08-12',
   staffId: 'staff-1',

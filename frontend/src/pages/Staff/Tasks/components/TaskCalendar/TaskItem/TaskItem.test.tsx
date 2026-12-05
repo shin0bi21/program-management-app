@@ -44,11 +44,11 @@ describe('TaskItem', () => {
     expect(within(showDetails()).getByText('Closed')).toHaveClass('label--positive');
   });
 
-  it('shows a dash when the task has no program', () => {
+  it('shows Operations as the program for an internal task', () => {
     render(<TaskItem task={task} />);
 
     const tooltip = showDetails();
-    expect(within(tooltip).getByText('—')).toBeInTheDocument();
+    expect(within(tooltip).getByText('Operations')).toBeInTheDocument();
   });
 
   it('emits Close task from the task action menu', () => {
