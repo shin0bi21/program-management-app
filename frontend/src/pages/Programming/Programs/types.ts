@@ -11,9 +11,6 @@ export const PROGRAM_WEEKDAYS = [
 ] as const;
 export type ProgramWeekday = (typeof PROGRAM_WEEKDAYS)[number];
 
-export const PROGRAM_TIMEZONES = ['America/Toronto'] as const;
-export type ProgramTimezone = (typeof PROGRAM_TIMEZONES)[number];
-
 export interface Program extends ProgramReference {
   type: 'youth';
   description?: string | null;
@@ -23,7 +20,6 @@ export interface Program extends ProgramReference {
   defaultDayOfWeek: ProgramWeekday | null;
   defaultStartTime: string | null;
   defaultEndTime: string | null;
-  timezone: ProgramTimezone;
 }
 
 export type ProgramTableRow = Program | (ProgramReference & { type: 'internal' });
