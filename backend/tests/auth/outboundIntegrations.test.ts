@@ -1,8 +1,10 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getSheetsClient } from '../../integrations/googleSheets/client';
 
-jest.mock('googleapis', () => ({
-  google: { auth: { GoogleAuth: jest.fn() }, sheets: jest.fn(() => ({ spreadsheets: {} })) },
+vi.mock('googleapis', () => ({
+  google: { auth: { GoogleAuth: vi.fn() }, sheets: vi.fn(() => ({ spreadsheets: {} })) },
 }));
+
 const previousNodeEnv = process.env.NODE_ENV;
 const previousDisableOutbound = process.env.DISABLE_OUTBOUND;
 const previousCredentials = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
