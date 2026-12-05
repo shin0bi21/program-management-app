@@ -11,7 +11,7 @@ export function HoursSummary({ loading = false }: { loading?: boolean }) {
     total: 12,
     title: 'Zoe Wilson',
     subtitle: 'Oct 1–14',
-    breakdown: [{ label: 'Meeting', hours: 12 }],
+    breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 12 }],
   };
 
   return <div style={{ width: 'min(100%, 360px)' }}>

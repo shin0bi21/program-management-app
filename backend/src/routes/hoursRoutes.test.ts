@@ -105,7 +105,7 @@ describe('Hours HTTP boundary', () => {
       .query({ staffId, cycleId: activeCycleId })
       .set('Authorization', `Bearer ${token}`);
 
-    const breakdown = [{ label: 'Meeting', hours: 2 }];
+    const breakdown = [{ category: 'meeting', label: 'Meeting', hours: 2 }];
     expect(payPeriod.status).toBe(200);
     expect(payPeriod.body).toEqual(expect.objectContaining({ totalHours: 2, breakdown }));
     expect(cycleSummary.status).toBe(200);
