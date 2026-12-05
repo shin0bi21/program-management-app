@@ -3,11 +3,8 @@ import { getErrorMessage } from '../../../http/errors';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import type { Program, ProgramFilters } from './types';
-import CycleModal from './components/CycleModal/CycleModal';
-import CycleTable from './components/CycleTable/CycleTable';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from './components/ProgramModal/ProgramModal';
@@ -28,8 +25,7 @@ export default function Programs(): ReactElement {
   const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
   const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
 
-  // Reference data and assignments.
-  const { programData, cycleData, assignments } = useProgramsData(canWritePrograms);
+  const { cycleData, assignments } = useProgramsData(canWritePrograms);
 
   const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
   const syncSelectedProgram = useCallback(
@@ -41,15 +37,10 @@ export default function Programs(): ReactElement {
     onProgramSynced: syncSelectedProgram,
   });
 
-  const [cyclesOpen, setCyclesOpen] = useState(false);
-
   // Page messages.
-  const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
   const cycleError = cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : '';
-  const retryPrograms = async () => { await programData.refetch(); };
   const retryCycles = async () => { await cycleData.refetch(); };
   const pageMessages: PageMessageValue[] = [
-    programError ? { message: programError, action: { label: 'Retry', onClick: retryPrograms } } : null,
     cycleError ? { message: cycleError, action: { label: 'Retry', onClick: retryCycles } } : null,
   ];
 
@@ -79,16 +70,6 @@ export default function Programs(): ReactElement {
   // Actions and dialogs.
   const dialogs = canWritePrograms && (
     <>
-      {cyclesOpen && (
-        <CycleTable
-          onEdit={actions.editCycle}
-          onDelete={actions.deleteCycle}
-          suspended={actions.cycleModal.target !== null || actions.confirmation.action !== null}
-          onClose={() => setCyclesOpen(false)}
-          onAdd={actions.addCycle}
-        />
-      )}
-
       {actions.programModal.target && (
         <ProgramModal
           key={actions.programModal.target.mode === 'edit' ? actions.programModal.target.program.id : 'new'}
@@ -114,37 +95,10 @@ export default function Programs(): ReactElement {
           onClose={actions.assignmentsModal.close}
         />
       )}
-
-      {actions.cycleModal.target && (
-        <CycleModal
-          key={actions.cycleModal.target.mode === 'edit' ? actions.cycleModal.target.cycle.id : 'new'}
-          target={actions.cycleModal.target}
-          assignments={assignments.assignments}
-          assignmentsReady={assignments.ready}
-          assignmentsError={assignments.error}
-          onRetryAssignments={assignments.refresh}
-          programs={programData.data ?? []}
-          programsReady={!programData.isLoading && !programError}
-          programsError={programError}
-          onRetryPrograms={retryPrograms}
-          onClose={actions.cycleModal.close}
-          onSave={actions.cycleModal.save}
-        />
-      )}
-
-      <ConfirmModal
-        action={actions.confirmation.action}
-        onClose={actions.confirmation.close}
-      />
     </>
   );
 
-  const pageActions = canWritePrograms ? (
-    <>
-      <Button onClick={actions.addProgram}>+ Add Program</Button>
-      <Button variant="secondary" onClick={() => setCyclesOpen(true)}>Manage Cycles</Button>
-    </>
-  ) : undefined;
+  const pageActions = canWritePrograms ? <Button onClick={actions.addProgram}>+ Add Program</Button> : undefined;
 
   return <>
     <PageContainer
