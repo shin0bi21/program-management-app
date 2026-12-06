@@ -49,17 +49,15 @@ const programBodySchema = z.object({
     }
   });
 
-export const createProgramSchema = z.object({
-  body: programBodySchema,
-});
-
-export const updateProgramSchema = z.object({
+export const programParamsSchema = z.object({
   params: z.object({ programId: z.string().uuid() }),
+});
+
+export const setProgramSchema = z.object({
   body: programBodySchema,
 });
 
-export type CreateProgramInput = z.infer<typeof createProgramSchema.shape.body>;
-export type UpdateProgramInput = z.infer<typeof updateProgramSchema.shape.body>;
+export type SetProgramInput = z.infer<typeof setProgramSchema.shape.body>;
 
 export const setProgramCyclesSchema = z.object({
   params: z.object({ programId: z.string().uuid() }),

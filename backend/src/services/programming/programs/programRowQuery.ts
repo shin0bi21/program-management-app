@@ -12,7 +12,7 @@ export type YouthProgramRow = ProgramRow & {
   enrollmentRequired: NonNullable<ProgramRow['enrollmentRequired']>;
 };
 
-export const programRowColumns = sql`
+const programRowColumns = sql`
   p.id,
   p.title,
   p.type,

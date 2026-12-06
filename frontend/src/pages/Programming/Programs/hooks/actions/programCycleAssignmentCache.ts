@@ -39,7 +39,7 @@ export function syncProgramCycleAssignmentChanges(
 ): void {
   updateProgramCycleAssignments(queryClient, changes.updatedProgramCycles, changes.removedProgramCycles);
 
-  for (const youth of changes.updatedYouth ?? []) {
+  for (const youth of changes.updatedYouth) {
     replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
   }
 

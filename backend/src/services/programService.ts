@@ -1,12 +1,14 @@
+import crypto from 'crypto';
 import { asTransactionSql, sql } from '../db/client';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../errors';
 import { programAccessPredicate } from '../policies/programAccessPolicy';
 import { rethrowEnrollmentConflict } from './programming/programCycles/enrollmentConflict';
 import type { AccessTokenPayload } from '../types/auth';
-import type { CreateProgramInput, UpdateProgramInput } from '../validation/programSchemas';
+import type { SetProgramInput } from '../validation/programSchemas';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programming/programCycles/programCycleRowQuery';
 import { getYouthRows, type YouthRow } from './youth/youthRowQuery';
-import { getProgramRows, programRowColumns, type YouthProgramRow } from './programming/programs/programRowQuery';
+import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programming/programs/programRowQuery';
+import { audit } from './shared/auditService';
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
@@ -24,114 +26,85 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
 }
 
 /**
- * Creates a program and returns its row with empty assignment changes; duplicate titles are 409.
- * The caller must authorize program creation before calling.
+ * Creates or replaces a youth program and audits the canonical change; duplicate titles are 409.
+ * The caller must authorize the write.
  * @param data - Validated program settings; the title is trimmed before storage.
- * @param user - User recorded as the program's creator and updater.
- * @example await createProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
+ * @param user - User recorded on the save; their read permissions gate the related rows.
+ * @param id - Existing program to replace; omit to create. Unknown IDs are 404.
+ * @returns The saved program with its affected program-cycle and youth rows.
+ * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
-export async function createProgram(data: CreateProgramInput, user: AccessTokenPayload) {
-  // 1. Check the program title.
-  const title = data.title.trim();
-  const existing = await sql<{ id: string }[]>`
-    SELECT id
-    FROM programs
-    WHERE LOWER(title) = LOWER(${title})
-    LIMIT 1
-  `;
-  if (existing.length) throw new ConflictError('A program with this title already exists');
+export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
+  const transactionId = crypto.randomUUID();
 
-  // 2. Save the program.
-  const rows = await sql<YouthProgramRow[]>`
-    INSERT INTO programs AS p (
-      title, min_age, max_age, enrollment_required, description,
-      default_day_of_week, default_start_time, default_end_time, created_by, updated_by
-    )
-    VALUES (
-      ${title},
-      ${data.minAge ?? null},
-      ${data.maxAge ?? null},
-      ${data.enrollmentRequired},
-      ${data.description ?? null},
-      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime},
-      ${user.userId}, ${user.userId}
-    )
-    RETURNING ${programRowColumns}
-  `.catch(rethrowProgramConflict);
-  if (!rows[0]) throw new InternalServerError('Program creation returned no record');
-  return { program: rows[0], updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [] };
-}
-
-/**
- * Replaces program settings and reads affected program-cycle and youth rows in one transaction.
- * The caller must authorize the write; missing programs are 404 and duplicate titles are 409.
- * @param id - Program to lock and update.
- * @param data - Validated replacement settings.
- * @param user - User whose permissions determine related response rows.
- * @returns The saved program and related rows gated by the user's read permissions.
- * @example await updateProgram(programId, { ...validatedSettings, title: 'Leadership' }, writeOnlyUser) // Related row arrays are empty.
- */
-export async function updateProgram(id: string, data: UpdateProgramInput, user: AccessTokenPayload) {
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
 
-    // 1. Lock the program.
-    const [current] = await trx<{ id: string; enrollmentRequired: boolean }[]>`
-      SELECT id, enrollment_required
-      FROM programs
-      WHERE id = ${id} AND type = 'youth'
-      FOR UPDATE
-    `;
-    if (!current) throw new NotFoundError('Program not found');
+    // 1. Lock the existing program as the audit's previous value.
+    let previous: ProgramRow | undefined;
+    if (id) {
+      [previous] = await trx<ProgramRow[]>`
+        ${getProgramRows(trx`p.id = ${id} AND p.type = 'youth'`, trx)}
+        FOR UPDATE OF p
+      `;
+      if (!previous) throw new NotFoundError('Program not found');
+    }
 
-    // 2. Check the program title.
+    // 2. Check the program title case-insensitively.
     const title = data.title.trim();
-    const existing = await trx<{ id: string }[]>`
+    const duplicates = await trx<{ id: string }[]>`
       SELECT id
       FROM programs
-      WHERE LOWER(title) = LOWER(${title}) AND id != ${id}
+      WHERE LOWER(title) = LOWER(${title}) ${id ? trx`AND id != ${id}` : trx``}
       LIMIT 1
     `;
-    if (existing.length) throw new ConflictError('A program with this title already exists');
+    if (duplicates.length) throw new ConflictError('A program with this title already exists');
 
     // 3. Lock affected cycles in a shared order before changing enrollment mode.
-    if (current.enrollmentRequired !== data.enrollmentRequired) {
+    if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
       await trx`
         SELECT cycle.id
         FROM program_cycles cycle
         WHERE EXISTS (
           SELECT 1
           FROM program_enrollments enrollment
-          WHERE enrollment.program_id = ${id} AND enrollment.cycle_id = cycle.id
+          WHERE enrollment.program_id = ${previous.id} AND enrollment.cycle_id = cycle.id
         )
         ORDER BY cycle.id
         FOR NO KEY UPDATE
       `;
     }
 
-    // 4. Save the program settings.
-    const [program] = await trx<YouthProgramRow[]>`
-      UPDATE programs AS p
-      SET title = ${title},
-          min_age = ${data.minAge ?? null},
-          max_age = ${data.maxAge ?? null},
-          enrollment_required = ${data.enrollmentRequired},
-          description = ${data.description ?? null},
-          default_day_of_week = ${data.defaultDayOfWeek},
-          default_start_time = ${data.defaultStartTime},
-          default_end_time = ${data.defaultEndTime},
-          updated_at = NOW(),
-          updated_by = ${user.userId}
-      WHERE id = ${id}
-      RETURNING ${programRowColumns}
+    // 4. Save the program, preserving its creation metadata.
+    const rows = await trx<{ id: string }[]>`
+      INSERT INTO programs (
+        id, title, min_age, max_age, enrollment_required, description,
+        default_day_of_week, default_start_time, default_end_time, created_by, updated_by
+      ) VALUES (
+        ${id ?? crypto.randomUUID()}, ${title}, ${data.minAge ?? null}, ${data.maxAge ?? null},
+        ${data.enrollmentRequired}, ${data.description ?? null},
+        ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}, ${user.userId}, ${user.userId}
+      )
+      ON CONFLICT (id) DO UPDATE SET
+        title = EXCLUDED.title, min_age = EXCLUDED.min_age, max_age = EXCLUDED.max_age,
+        enrollment_required = EXCLUDED.enrollment_required, description = EXCLUDED.description,
+        default_day_of_week = EXCLUDED.default_day_of_week, default_start_time = EXCLUDED.default_start_time,
+        default_end_time = EXCLUDED.default_end_time, updated_by = EXCLUDED.updated_by, updated_at = NOW()
+      RETURNING id
     `;
-    if (!program) throw new InternalServerError('Program update returned no record');
+    if (!rows[0]) throw new InternalServerError('Program save returned no record');
 
-    // 5. Return the affected rows.
+    // 5. Read and audit the canonical saved program.
+    const [program] = await getProgramRows(trx`p.id = ${rows[0].id}`, trx) as YouthProgramRow[];
+    if (!program) throw new InternalServerError('Saved program record is unavailable');
+    await audit(trx, user.userId, transactionId, 'programs', program.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...program });
+
+    // 6. Return the program with its affected rows.
     const keys = await trx<ProgramCycleKey[]>`
       SELECT program_id, cycle_id
       FROM program_cycle_assignments
-      WHERE program_id = ${id}
+      WHERE program_id = ${program.id}
       ORDER BY cycle_id
     `;
     const updatedProgramCycles = user.permissions.includes('read:programs')
