@@ -1,34 +1,46 @@
-# Google Sheets Scripts
+# Google Integrations
 
-Use the helpers in [backend/integrations/googleSheets](../../../backend/integrations/googleSheets/)
-for one-off spreadsheet imports and exports. They are script-only utilities, outside the
-Express request path.
+Use the helpers in [backend/integrations/google](../../../backend/integrations/google/)
+for script-only Google API utilities outside the Express request path.
+
+Shared authentication lives directly under `backend/integrations/google/`, while
+product-specific clients and helpers are nested by service (currently `sheets/`,
+with future services such as Gmail or Calendar placed beside it).
 
 ## Set Up Access
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a service account
    under **IAM & Admin → Service Accounts** and download its JSON key.
-2. Enable the **Google Sheets API** for the project.
+2. Enable the required Google APIs for the project (for example, **Google Sheets API**).
 3. Encode the key and set `GOOGLE_SERVICE_ACCOUNT_JSON` in the root `.env`:
 
    ```bash
    base64 -i your-service-account-key.json | tr -d '\n'
    ```
 
-4. Share the spreadsheet with the service account email. Grant Viewer for reads or Editor
-   for writes. Keep the key and `.env` out of Git.
+4. Grant the service account access to the target resource (for Sheets, share the
+   spreadsheet as Viewer for reads or Editor for writes). Keep the key and `.env` out of Git.
 5. Recreate the local backend container after changing `.env`, following
    [Start the Containers](../../local-development/04-containers.md#which-command-to-use).
 
-`GOOGLE_SERVICE_ACCOUNT_JSON` is required only when running Sheets scripts. Normal server
-operation does not need it.
+`GOOGLE_SERVICE_ACCOUNT_JSON` is required only when running Google integration scripts.
+Normal server operation does not need it.
 
-## Check the Connection
+## Shared Google Layer
+
+[auth.ts](../../../backend/integrations/google/auth.ts) owns outbound guards
+(`DISABLE_OUTBOUND`) and `GOOGLE_SERVICE_ACCOUNT_JSON` decoding through
+`createGoogleAuth(scopes)`. New Google service integrations should build on
+`createGoogleAuth` inside their own subfolder under `backend/integrations/google/<service>/`.
+
+## Google Sheets
+
+### Check the Connection
 
 Run from the repository root with the local backend container running:
 
 ```bash
-docker compose exec backend npx tsx integrations/googleSheets/test-connection.ts <spreadsheet-id>
+docker compose exec backend npx tsx integrations/google/sheets/test-connection.ts <spreadsheet-id>
 ```
 
 The spreadsheet ID is the value between `/d/` and `/edit` in its URL. The smoke test reads
@@ -41,7 +53,7 @@ metadata and prints the spreadsheet title and tab names.
 | Permission denied | Share the spreadsheet with the service account email |
 | Spreadsheet not found | Check the spreadsheet ID and account access |
 
-## Read or Change Cells
+### Read or Change Cells
 
 | Helper | Behavior |
 |---|---|
@@ -50,22 +62,22 @@ metadata and prints the spreadsheet title and tab names.
 | `appendToSheet({ spreadsheetId, range, values })` | Insert rows after the table's existing data |
 
 Ranges use A1 notation, such as `Sheet1!A2:F`. Writes use raw values without formula parsing.
-See the [helper implementation](../../../backend/integrations/googleSheets/index.ts) and
-[option types](../../../backend/integrations/googleSheets/types.ts) for the complete API.
+See the [Sheets helper implementation](../../../backend/integrations/google/sheets/index.ts) and
+[option types](../../../backend/integrations/google/sheets/types.ts) for the complete API.
 Use `getSheetsClient()` from the same module for operations outside these helpers.
 
-## Add a Script
+### Add a Script
 
 Follow [Script Structure](../../coding-standards/scripts.md) for workflow placement,
 CLI help, helper order, and the runtime entrypoint guard.
 
-Place Sheets scripts under `backend/integrations/googleSheets/`. For example,
-`backend/integrations/googleSheets/read-roster.ts`:
+Place Sheets scripts under `backend/integrations/google/sheets/`. For example,
+`backend/integrations/google/sheets/read-roster.ts`:
 
 ```ts
 import 'dotenv/config';
 import { readSheet } from './index';
-import { errorForLog } from '../../src/errors';
+import { errorForLog } from '../../../src/errors';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -83,7 +95,7 @@ async function main(): Promise<void> {
 }
 
 function usage(): string {
-  return 'Usage: npx tsx integrations/googleSheets/read-roster.ts <spreadsheet-id> | --help';
+  return 'Usage: npx tsx integrations/google/sheets/read-roster.ts <spreadsheet-id> | --help';
 }
 
 if (require.main === module) {
@@ -94,6 +106,6 @@ if (require.main === module) {
 }
 ```
 
-Run it with `docker compose exec backend npx tsx integrations/googleSheets/read-roster.ts <spreadsheet-id>`.
+Run it with `docker compose exec backend npx tsx integrations/google/sheets/read-roster.ts <spreadsheet-id>`.
 Validate spreadsheet values before importing them. If a script opens the database client,
 close it with `await sql.end()` in `finally` so failures also release the connection pool.
