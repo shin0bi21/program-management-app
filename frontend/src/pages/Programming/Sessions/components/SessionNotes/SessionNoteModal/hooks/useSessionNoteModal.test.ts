@@ -1,13 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeProgramSession } from '../../../../../../tests/factories/session';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import { getSessionRoster } from '../../../api/sessions.api';
-import type { SessionNote } from '../../../types';
+import { makeProgramSession } from '../../../../../../../tests/factories/session';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../tests/queryClientTestUtils';
+import { getSessionRoster } from '../../../../api/sessions.api';
+import type { SessionNote } from '../../../../types';
 import useSessionNoteModal from './useSessionNoteModal';
 
-vi.mock('../../../api/sessions.api', () => ({
+vi.mock('../../../../api/sessions.api', () => ({
   getSessionRoster: vi.fn(),
 }));
 
