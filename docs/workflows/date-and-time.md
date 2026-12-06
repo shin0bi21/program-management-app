@@ -33,28 +33,26 @@ Date-range start and end bounds are inclusive.
 
 ## Keep Timezone Work at Its Boundary
 
-Business dates and clock times display exactly as saved, without program or
-viewer timezone conversion. The calendar's Today action uses the viewer's local
-calendar date and only changes navigation; it does not change any saved values.
+Saved business dates and clock times are authoritative and display exactly as
+saved, without program or viewer timezone conversion. Compare business dates
+directly for placement, cycle bounds, and move eligibility:
 
-Saved business dates and clock times are authoritative and never shift with the
-viewer's timezone. Compare business dates directly for placement, cycle bounds,
-and move eligibility. Session source and destination dates must both be strictly
-after today; clock times do not affect this date-only rule. Accept valid, ordered
-clock values on DST transition dates without constructing or validating instants.
-Session completion and upcoming queries also compare dates only: dates before
-today are completed; today and later dates are upcoming. Cancellation remains
-separate. Attendance counts, public upcoming sessions, and program-cycle summaries
-use the same boundary regardless of saved clock times.
+- Session source and destination dates must both be strictly after today; clock
+  times do not affect this date-only rule.
+- Accept valid, ordered clock values on DST transition dates without constructing
+  or validating instants.
+- Session completion and upcoming queries compare dates only: dates before today
+  are completed; today and later dates are upcoming. Cancellation remains
+  separate. Attendance counts, public upcoming sessions, and program-cycle
+  summaries use the same boundary regardless of saved clock times.
 
-The database and its connections retain their existing timezone configuration.
-Backend current-day rules use PostgreSQL `CURRENT_DATE` / `LOCALTIME` directly.
-Enrollment defaults and withdrawal writes use `CURRENT_DATE`; saved enrollment
-dates remain date-only values for eligibility comparisons, without timezone conversion.
-The frontend's `getDate()` uses `Temporal.Now.plainDateISO()` for local today.
-Calendar period keys, bounds, anchors, and buffered dates remain `YYYY-MM-DD`
-strings throughout. Determining today never changes a saved date.
-See the [session service](../../backend/src/services/programming/sessions/sessionService.ts)
+The database retains its existing timezone configuration. Backend current-day
+rules (including enrollment defaults and withdrawal writes) use PostgreSQL
+`CURRENT_DATE` / `LOCALTIME` directly. The frontend's `getDate()` uses
+`Temporal.Now.plainDateISO()` for local today (used by calendar navigation such
+as Today without modifying saved values); calendar period keys, bounds, anchors,
+and buffered dates stay `YYYY-MM-DD` strings throughout. See the
+[session service](../../backend/src/services/programming/sessions/sessionService.ts)
 for scheduling behavior.
 
 Authentication, audit, and lifecycle events remain exact UTC instants in storage
