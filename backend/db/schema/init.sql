@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict qlC2BeS5x6B64K3Syj4eA8YFkPdk396ETyTnUGi8dI56Q1uXZVEEueUIC0pq1Fs
+\restrict S0puXvS5Z2GMokDW7W5jNmZh3daS5chKQeEanP49OV3jp8E4KIJSJdRzJVXgVwB
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -135,15 +135,6 @@ CREATE TYPE public.lead_submitter_role AS ENUM (
     'parent',
     'guardian',
     'staff'
-);
-
-
---
--- Name: program_timezone; Type: TYPE; Schema: public; Owner: -
---
-
-CREATE TYPE public.program_timezone AS ENUM (
-    'America/Toronto'
 );
 
 
@@ -388,10 +379,10 @@ SET default_table_access_method = heap;
 CREATE TABLE public.addresses (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     address character varying(255) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT addresses_address_check CHECK ((length(TRIM(BOTH FROM address)) > 0))
 );
 
@@ -406,8 +397,8 @@ CREATE TABLE public.attendance_records (
     youth_id uuid NOT NULL,
     status public.attendance_status NOT NULL,
     notes text,
-    marked_at timestamp with time zone DEFAULT now() NOT NULL,
-    marked_by uuid NOT NULL,
+    created_by uuid,
+    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
@@ -453,10 +444,10 @@ CREATE TABLE public.auth_log (
 --
 
 CREATE TABLE public.base_table (
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL
 );
 
 
@@ -468,10 +459,10 @@ CREATE TABLE public.contacts (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     phone_number character varying(50),
     type public.contact_type DEFAULT 'parent'::public.contact_type NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT contacts_phone_number_check CHECK (((phone_number IS NULL) OR ((phone_number)::text ~ '^[+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$'::text)))
 );
 
@@ -487,10 +478,10 @@ CREATE TABLE public.homepage_images (
     alt_text character varying(300) NOT NULL,
     caption character varying(500) NOT NULL,
     display_order integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT homepage_images_check CHECK ((num_nonnulls(storage_key, public_path) = 1)),
     CONSTRAINT homepage_images_display_order_check CHECK ((display_order >= 0))
 );
@@ -503,12 +494,12 @@ CREATE TABLE public.homepage_images (
 CREATE TABLE public.lead_notes (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     lead_id uuid NOT NULL,
+    category text NOT NULL,
     details text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
-    category text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT lead_notes_category_check CHECK ((category = 'follow_up'::text)),
     CONSTRAINT lead_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -520,23 +511,23 @@ CREATE TABLE public.lead_notes (
 
 CREATE TABLE public.leads (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    origin public.lead_origin NOT NULL,
     youth_first_name character varying(120) NOT NULL,
     youth_last_name character varying(120) NOT NULL,
+    submitted_by_role public.lead_submitter_role DEFAULT 'staff'::public.lead_submitter_role NOT NULL,
     school character varying(255) NOT NULL,
+    status public.lead_status DEFAULT 'new'::public.lead_status NOT NULL,
+    status_updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    date_of_birth date,
     contact_phone_number character varying(40) NOT NULL,
     contact_relationship public.contact_type NOT NULL,
     discovery_source public.discovery_source NOT NULL,
     notes text,
-    status public.lead_status DEFAULT 'new'::public.lead_status NOT NULL,
-    status_updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
+    origin public.lead_origin NOT NULL,
+    converted_youth_id uuid,
     created_by uuid,
     updated_by uuid,
-    converted_youth_id uuid,
-    submitted_by_role public.lead_submitter_role DEFAULT 'staff'::public.lead_submitter_role NOT NULL,
-    date_of_birth date,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT leads_contact_phone_number_check CHECK ((length(TRIM(BOTH FROM contact_phone_number)) > 0)),
     CONSTRAINT leads_origin_source_check CHECK ((((origin = 'external'::public.lead_origin) AND (submitted_by_role = ANY (ARRAY['youth'::public.lead_submitter_role, 'parent'::public.lead_submitter_role, 'guardian'::public.lead_submitter_role]))) OR ((origin = 'internal'::public.lead_origin) AND (submitted_by_role = 'staff'::public.lead_submitter_role)))),
     CONSTRAINT leads_school_check CHECK ((length(TRIM(BOTH FROM school)) > 0)),
@@ -550,12 +541,13 @@ CREATE TABLE public.leads (
 --
 
 CREATE TABLE public.program_cycle_assignments (
-    program_id uuid NOT NULL,
-    cycle_id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
+    id uuid DEFAULT gen_random_uuid() CONSTRAINT program_cycle_assignments_new_id_not_null NOT NULL,
+    program_id uuid CONSTRAINT program_cycle_assignments_new_program_id_not_null NOT NULL,
+    cycle_id uuid CONSTRAINT program_cycle_assignments_new_cycle_id_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL
 );
 
 
@@ -568,10 +560,10 @@ CREATE TABLE public.program_cycles (
     title character varying(120) NOT NULL,
     starts_on date NOT NULL,
     ends_on date NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT program_cycles_check CHECK ((ends_on >= starts_on)),
     CONSTRAINT program_cycles_title_check CHECK ((length(btrim((title)::text)) > 0))
 );
@@ -583,16 +575,16 @@ CREATE TABLE public.program_cycles (
 
 CREATE TABLE public.program_enrollments (
     id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_enrollments_id_not_null NOT NULL,
+    program_id uuid NOT NULL,
+    cycle_id uuid NOT NULL,
     youth_id uuid CONSTRAINT cohort_enrollments_youth_id_not_null NOT NULL,
     enrolled_on date DEFAULT CURRENT_DATE CONSTRAINT cohort_enrollments_enrolled_on_not_null NOT NULL,
     withdrawn_on date,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
+    effective_period daterange DEFAULT 'empty'::daterange NOT NULL,
     created_by uuid,
     updated_by uuid,
-    program_id uuid NOT NULL,
-    cycle_id uuid NOT NULL,
-    effective_period daterange DEFAULT 'empty'::daterange NOT NULL,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT cohort_enrollments_check CHECK (((withdrawn_on IS NULL) OR (withdrawn_on >= enrolled_on)))
 );
 
@@ -610,19 +602,19 @@ COMMENT ON COLUMN public.program_enrollments.effective_period IS 'Trigger-mainta
 
 CREATE TABLE public.program_sessions (
     id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_sessions_id_not_null NOT NULL,
-    title character varying(160) NOT NULL,
-    cancelled_at timestamp with time zone,
-    description text,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
-    created_by uuid,
-    updated_by uuid,
     program_id uuid NOT NULL,
     cycle_id uuid NOT NULL,
-    session_type public.session_type DEFAULT 'Regular'::public.session_type NOT NULL,
+    title character varying(160) NOT NULL,
     date date NOT NULL,
     start_time time without time zone NOT NULL,
     end_time time without time zone NOT NULL,
+    session_type public.session_type DEFAULT 'Regular'::public.session_type NOT NULL,
+    cancelled_at timestamp with time zone,
+    description text,
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT program_sessions_date_check CHECK (((date >= '0001-01-01'::date) AND (date <= '9999-12-31'::date))),
     CONSTRAINT program_sessions_time_check CHECK (((end_time > start_time) AND (end_time < '24:00:00'::time without time zone) AND (EXTRACT(second FROM start_time) = (0)::numeric) AND (EXTRACT(second FROM end_time) = (0)::numeric))),
     CONSTRAINT program_sessions_title_check CHECK (((title IS NULL) OR (length(btrim((title)::text)) > 0))),
@@ -637,23 +629,26 @@ CREATE TABLE public.program_sessions (
 CREATE TABLE public.programs (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     title character varying(120) NOT NULL,
-    description text,
-    enrollment_required boolean DEFAULT true,
+    type text DEFAULT 'youth'::text CONSTRAINT programs_kind_not_null NOT NULL,
     min_age smallint,
     max_age smallint,
+    enrollment_required boolean DEFAULT true,
+    description text,
     default_day_of_week text,
     default_start_time time without time zone,
     default_end_time time without time zone,
-    timezone public.program_timezone DEFAULT 'America/Toronto'::public.program_timezone,
-    kind text DEFAULT 'youth'::text NOT NULL,
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT programs_age_range_check CHECK ((((min_age IS NULL) AND (max_age IS NULL)) OR ((min_age IS NOT NULL) AND (max_age IS NOT NULL) AND (min_age >= 0) AND (max_age <= 30) AND (min_age <= max_age)))),
     CONSTRAINT programs_default_day_of_week_check CHECK ((default_day_of_week = ANY (ARRAY['sunday'::text, 'monday'::text, 'tuesday'::text, 'wednesday'::text, 'thursday'::text, 'friday'::text, 'saturday'::text]))),
     CONSTRAINT programs_default_session_time_order CHECK ((default_end_time > default_start_time)),
     CONSTRAINT programs_default_time_minutes_check CHECK (((EXTRACT(second FROM default_start_time) = (0)::numeric) AND (EXTRACT(second FROM default_end_time) = (0)::numeric))),
-    CONSTRAINT programs_kind_check CHECK ((kind = ANY (ARRAY['youth'::text, 'internal'::text]))),
-    CONSTRAINT programs_kind_settings_check CHECK ((((kind = 'youth'::text) AND (enrollment_required IS NOT NULL) AND (timezone IS NOT NULL)) OR ((kind = 'internal'::text) AND (enrollment_required IS NULL) AND (timezone IS NULL) AND (min_age IS NULL) AND (max_age IS NULL) AND (default_day_of_week IS NULL)))),
     CONSTRAINT programs_schedule_defaults_check CHECK ((num_nonnulls(default_day_of_week, default_start_time, default_end_time) = ANY (ARRAY[0, 3]))),
-    CONSTRAINT programs_title_check CHECK ((length(btrim((title)::text)) > 0))
+    CONSTRAINT programs_title_check CHECK ((length(btrim((title)::text)) > 0)),
+    CONSTRAINT programs_type_check CHECK ((type = ANY (ARRAY['youth'::text, 'internal'::text]))),
+    CONSTRAINT programs_type_settings_check CHECK ((((type = 'youth'::text) AND (enrollment_required IS NOT NULL)) OR ((type = 'internal'::text) AND (enrollment_required IS NULL) AND (min_age IS NULL) AND (max_age IS NULL) AND (default_day_of_week IS NULL))))
 );
 
 
@@ -697,10 +692,10 @@ ALTER SEQUENCE public.schema_migrations_id_seq OWNED BY public.schema_migrations
 CREATE TABLE public.schools (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(255) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
 );
 
 
@@ -711,7 +706,10 @@ CREATE TABLE public.schools (
 CREATE TABLE public.session_attachment_has_youth (
     attachment_id uuid NOT NULL,
     youth_id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -728,10 +726,10 @@ CREATE TABLE public.session_attachments (
     original_filename character varying(255) NOT NULL,
     mime_type character varying(255) NOT NULL,
     file_size bigint NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT session_attachments_file_size_check CHECK ((file_size > 0)),
     CONSTRAINT session_attachments_original_filename_check CHECK ((length(btrim((original_filename)::text)) > 0)),
     CONSTRAINT session_attachments_title_check CHECK ((length(btrim((title)::text)) > 0))
@@ -745,7 +743,10 @@ CREATE TABLE public.session_attachments (
 CREATE TABLE public.session_note_has_youth (
     note_id uuid CONSTRAINT session_note_youth_note_id_not_null NOT NULL,
     youth_id uuid CONSTRAINT session_note_youth_youth_id_not_null NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT session_note_youth_created_at_not_null NOT NULL
+    created_by uuid,
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT session_note_youth_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -758,10 +759,10 @@ CREATE TABLE public.session_notes (
     session_id uuid NOT NULL,
     category character varying(32) NOT NULL,
     details text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT session_notes_category_check CHECK (((category)::text = ANY (ARRAY[('general'::character varying)::text, ('attendance'::character varying)::text, ('behaviour'::character varying)::text, ('achievement'::character varying)::text]))),
     CONSTRAINT session_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -788,19 +789,19 @@ CREATE TABLE public.system_revoked_tokens (
 
 CREATE TABLE public.tasks (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    title text NOT NULL,
-    details text,
-    category text NOT NULL,
     staff_id uuid NOT NULL,
+    title text NOT NULL,
     program_id uuid NOT NULL,
-    state text DEFAULT 'open'::text CONSTRAINT tasks_status_not_null NOT NULL,
+    category text NOT NULL,
     start_date date NOT NULL,
     due_date date NOT NULL,
+    state text DEFAULT 'open'::text CONSTRAINT tasks_status_not_null NOT NULL,
     completed_at timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
+    details text,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT tasks_date_order_check CHECK ((start_date <= due_date)),
     CONSTRAINT tasks_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text]))),
@@ -815,18 +816,18 @@ CREATE TABLE public.tasks (
 CREATE TABLE public.time_entries (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     staff_id uuid NOT NULL,
+    date date CONSTRAINT time_entries_work_date_not_null NOT NULL,
+    cycle_id uuid NOT NULL,
     program_id uuid NOT NULL,
     category text CONSTRAINT time_entries_task_not_null NOT NULL,
-    date date CONSTRAINT time_entries_work_date_not_null NOT NULL,
     hours numeric(5,2) NOT NULL,
     note text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
+    session_id uuid,
+    task_id uuid,
     created_by uuid,
     updated_by uuid,
-    cycle_id uuid NOT NULL,
-    task_id uuid,
-    session_id uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT time_entries_hours_check CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric))),
     CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0)),
@@ -858,16 +859,16 @@ CREATE TABLE public.user_credentials (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
     email character varying(255) NOT NULL,
+    status public.account_status DEFAULT 'invited'::public.account_status NOT NULL,
     password_hash character varying(255) NOT NULL,
     email_verified boolean DEFAULT false,
     last_login timestamp with time zone,
     failed_login_attempts smallint DEFAULT 0,
     locked_until timestamp with time zone,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
     updated_by uuid,
-    status public.account_status DEFAULT 'invited'::public.account_status NOT NULL,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT user_credentials_email_check CHECK (((email)::text ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'::text)),
     CONSTRAINT user_credentials_failed_login_attempts_check CHECK ((failed_login_attempts >= 0))
 );
@@ -882,10 +883,10 @@ CREATE TABLE public.user_has_addresses (
     user_id uuid NOT NULL,
     address_id uuid NOT NULL,
     active boolean DEFAULT true NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
 );
 
 
@@ -898,10 +899,10 @@ CREATE TABLE public.user_has_contacts (
     contact_id uuid NOT NULL,
     active boolean DEFAULT true NOT NULL,
     assigned_at timestamp with time zone DEFAULT now(),
-    created_at timestamp with time zone DEFAULT now(),
-    updated_at timestamp with time zone DEFAULT now(),
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -926,10 +927,10 @@ CREATE TABLE public.user_password_reset_tokens (
 CREATE TABLE public.user_permissions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(128) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
 );
 
 
@@ -941,6 +942,8 @@ CREATE TABLE public.user_preferences (
     user_id uuid NOT NULL,
     preference_key character varying(120) NOT NULL,
     value jsonb NOT NULL,
+    created_by uuid,
+    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT user_preferences_preference_key_check CHECK ((length(btrim((preference_key)::text)) > 0))
@@ -954,8 +957,10 @@ CREATE TABLE public.user_preferences (
 CREATE TABLE public.user_program_assignments (
     user_id uuid CONSTRAINT staff_program_assignments_staff_id_not_null NOT NULL,
     program_id uuid CONSTRAINT staff_program_assignments_program_id_not_null NOT NULL,
+    created_by uuid,
+    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT staff_program_assignments_created_at_not_null NOT NULL,
-    created_by uuid
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -983,10 +988,10 @@ CREATE TABLE public.user_refresh_tokens (
 CREATE TABLE public.user_role_has_permissions (
     role_id uuid NOT NULL,
     permission_id uuid NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -997,10 +1002,10 @@ CREATE TABLE public.user_role_has_permissions (
 CREATE TABLE public.user_roles (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(64) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid
+    updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
 );
 
 
@@ -1027,10 +1032,10 @@ CREATE TABLE public.users (
     role_id uuid NOT NULL,
     first_name character varying(120) NOT NULL,
     last_name character varying(120) NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT users_first_name_check CHECK ((length(TRIM(BOTH FROM first_name)) > 0)),
     CONSTRAINT users_last_name_check CHECK ((length(TRIM(BOTH FROM last_name)) > 0))
 );
@@ -1045,10 +1050,10 @@ CREATE TABLE public.youth_profile_notes (
     youth_id uuid NOT NULL,
     category character varying(32) NOT NULL,
     details text NOT NULL,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT youth_profile_notes_category_check CHECK (((category)::text = ANY (ARRAY[('general'::character varying)::text, ('health'::character varying)::text, ('preference'::character varying)::text]))),
     CONSTRAINT youth_profile_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -1063,10 +1068,10 @@ CREATE TABLE public.youth_profiles (
     user_id uuid NOT NULL,
     date_of_birth date,
     school_id uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     created_by uuid,
     updated_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT youth_profiles_date_of_birth_check CHECK (((date_of_birth IS NULL) OR (date_of_birth < CURRENT_DATE)))
 );
 
@@ -1179,7 +1184,15 @@ ALTER TABLE ONLY public.leads
 --
 
 ALTER TABLE ONLY public.program_cycle_assignments
-    ADD CONSTRAINT program_cycle_assignments_pkey PRIMARY KEY (program_id, cycle_id);
+    ADD CONSTRAINT program_cycle_assignments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: program_cycle_assignments program_cycle_assignments_program_id_cycle_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_cycle_assignments
+    ADD CONSTRAINT program_cycle_assignments_program_id_cycle_id_key UNIQUE (program_id, cycle_id);
 
 
 --
@@ -2115,14 +2128,6 @@ CREATE TRIGGER session_note_has_youth_in_roster BEFORE INSERT OR UPDATE OF note_
 
 
 --
--- Name: attendance_records attendance_records_marked_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.attendance_records
-    ADD CONSTRAINT attendance_records_marked_by_fkey FOREIGN KEY (marked_by) REFERENCES public.users(id) ON DELETE RESTRICT;
-
-
---
 -- Name: attendance_records attendance_records_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2160,6 +2165,22 @@ ALTER TABLE ONLY public.addresses
 
 ALTER TABLE ONLY public.addresses
     ADD CONSTRAINT fk_addresses_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: attendance_records fk_attendance_records_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance_records
+    ADD CONSTRAINT fk_attendance_records_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: attendance_records fk_attendance_records_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.attendance_records
+    ADD CONSTRAINT fk_attendance_records_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2291,6 +2312,22 @@ ALTER TABLE ONLY public.schools
 
 
 --
+-- Name: session_attachment_has_youth fk_session_attachment_has_youth_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_attachment_has_youth
+    ADD CONSTRAINT fk_session_attachment_has_youth_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: session_attachment_has_youth fk_session_attachment_has_youth_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_attachment_has_youth
+    ADD CONSTRAINT fk_session_attachment_has_youth_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: session_attachments fk_session_attachments_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2304,6 +2341,22 @@ ALTER TABLE ONLY public.session_attachments
 
 ALTER TABLE ONLY public.session_attachments
     ADD CONSTRAINT fk_session_attachments_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: session_note_has_youth fk_session_note_has_youth_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_note_has_youth
+    ADD CONSTRAINT fk_session_note_has_youth_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: session_note_has_youth fk_session_note_has_youth_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_note_has_youth
+    ADD CONSTRAINT fk_session_note_has_youth_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2459,6 +2512,38 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
+-- Name: user_preferences fk_user_preferences_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_preferences
+    ADD CONSTRAINT fk_user_preferences_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: user_preferences fk_user_preferences_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_preferences
+    ADD CONSTRAINT fk_user_preferences_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: user_program_assignments fk_user_program_assignments_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_program_assignments
+    ADD CONSTRAINT fk_user_program_assignments_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: user_program_assignments fk_user_program_assignments_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_program_assignments
+    ADD CONSTRAINT fk_user_program_assignments_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: user_roles fk_user_roles_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2587,6 +2672,22 @@ ALTER TABLE ONLY public.program_cycle_assignments
 
 
 --
+-- Name: programs programs_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT programs_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: programs programs_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.programs
+    ADD CONSTRAINT programs_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: session_attachment_has_youth session_attachment_has_youth_attachment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2632,14 +2733,6 @@ ALTER TABLE ONLY public.session_note_has_youth
 
 ALTER TABLE ONLY public.session_notes
     ADD CONSTRAINT session_notes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.program_sessions(id) ON DELETE RESTRICT;
-
-
---
--- Name: user_program_assignments staff_program_assignments_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_program_assignments
-    ADD CONSTRAINT staff_program_assignments_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2814,5 +2907,5 @@ ALTER TABLE ONLY public.youth_profile_notes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict qlC2BeS5x6B64K3Syj4eA8YFkPdk396ETyTnUGi8dI56Q1uXZVEEueUIC0pq1Fs
+\unrestrict S0puXvS5Z2GMokDW7W5jNmZh3daS5chKQeEanP49OV3jp8E4KIJSJdRzJVXgVwB
 
