@@ -13,9 +13,8 @@ import type {
 
 type SessionFields = Pick<Session, 'sessionType' | 'title' | 'date' | 'startTime' | 'endTime' | 'description'>;
 type CreateSessionInput = Pick<Session, 'programId' | 'sessionType' | 'title'> & Partial<SessionFields>;
-type UpdateSessionInput = Pick<Session, 'id'> & Partial<SessionFields>;
 
-export type SetSessionInput = CreateSessionInput | UpdateSessionInput;
+export type SetSessionInput = CreateSessionInput | Partial<SessionFields>;
 
 interface DeletedSessionResult {
   id: string;
@@ -58,11 +57,14 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 }
 
 /**
- * Saves a new session or updates an existing session with a full edit or a new date.
- * @param data - Session fields with a program ID for creation or a session ID for updates.
- * @example await setSession({ id: sessionId, date: '2030-03-10' })
+ * Creates a session or edits an existing one with a full edit or a new date.
+ * @param data - Creation fields with a program ID, or the fields to change on an existing session.
+ * @param id - Saved session ID to edit; omit it to create a session.
+ * @example await setSession({ date: '2030-03-10' }, sessionId) // moves the session
  */
-export function setSession(data: SetSessionInput): Promise<Session> {
+export function setSession(data: SetSessionInput, id?: Session['id']): Promise<Session> {
+  if (id) return apiClient.patch<Session>(`/sessions/${id}`, data);
+
   return apiClient.post<Session>('/sessions', data);
 }
 

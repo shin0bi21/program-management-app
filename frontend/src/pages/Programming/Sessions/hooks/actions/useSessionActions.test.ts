@@ -26,7 +26,7 @@ describe('useSessionActions', () => {
 
     await act(async () => { await result.current.move(session, '2027-01-12'); });
 
-    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ id: session.id, date: '2027-01-12' });
+    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ date: '2027-01-12' }, session.id);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
@@ -109,7 +109,7 @@ describe('useSessionActions', () => {
     await act(async () => {
       await result.current.sessionModal.save({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
+    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' }, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
 
@@ -117,9 +117,9 @@ describe('useSessionActions', () => {
     act(() => result.current.edit(session));
     expect(result.current.sessionModal.target).toEqual({ mode: 'edit', session });
     await act(async () => {
-      await result.current.sessionModal.save({ id: session.id, title: 'Updated' });
+      await result.current.sessionModal.save({ title: 'Updated' }, session.id);
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ id: session.id, title: 'Updated' });
+    expect(api.setSession).toHaveBeenLastCalledWith({ title: 'Updated' }, session.id);
     expect(calendar.upsert).toHaveBeenCalledWith(session);
     expect(onSessionSynced).toHaveBeenCalledWith(session);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });

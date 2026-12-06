@@ -79,7 +79,9 @@ small example. Follow [Code Documentation](../coding-standards/documentation.md)
 ## Save a Full Record
 
 A `set<Domain>(data, user, id?)` operation creates a record when `id` is
-omitted and replaces it when `id` is supplied. Run these steps in one transaction:
+omitted and replaces it when `id` is supplied. Domains whose edits accept only
+changed fields (Hours, Sessions) carry the `id` in their edit input instead,
+because the create and edit inputs differ. Run these steps in one transaction:
 
 1. Authorize the save. With an `id`, lock the previous canonical row
    (`${get<Domain>Rows(...)} FOR UPDATE OF <alias>`); an unknown or inaccessible

@@ -57,9 +57,8 @@ describe('SessionModal', () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave).toHaveBeenCalledWith({
-      id: session.id,
       sessionType: 'Guest Speaker', title: 'Career Stories', description: null,
       date: '2026-12-22', startTime: '17:00', endTime: '19:30',
-    });
+    }, session.id);
   });
 });
