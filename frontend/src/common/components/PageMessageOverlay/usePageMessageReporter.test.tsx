@@ -1,13 +1,13 @@
 import tableRefreshMessage from '../Table/tableRefreshMessage';
 // Scope: verifies child-owned failures are reported to and cleared from the page owner.
 import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, type Mock } from 'vitest';
 
-import usePageMessageReporter from './usePageMessageReporter';
+import usePageMessageReporter, { type PageMessageChangeHandler } from './usePageMessageReporter';
 
 function Reporter({ message, onMessageChange }: {
   message: string | null;
-  onMessageChange: ReturnType<typeof vi.fn>;
+  onMessageChange: Mock<PageMessageChangeHandler>;
 }) {
   usePageMessageReporter(onMessageChange, message);
   return null;

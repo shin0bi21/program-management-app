@@ -1,7 +1,7 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import HoursCalendar from './HoursCalendar';
 
@@ -16,6 +16,9 @@ import {
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+
+type HoursCalendarActions = ComponentProps<typeof HoursCalendar>['actions'];
+type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
 
 const staffMember: StaffReference = {
   id: 'staff-1',
@@ -83,11 +86,11 @@ function renderCalendar({
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
   canWrite = true,
-  onAdd = vi.fn(),
-  onEdit = vi.fn(),
-  onDelete = vi.fn(),
-  onStaffSelect = vi.fn(),
-  onMove = vi.fn().mockResolvedValue(undefined),
+  onAdd = vi.fn<HoursCalendarActions['add']>(),
+  onEdit = vi.fn<HoursCalendarActions['edit']>(),
+  onDelete = vi.fn<HoursCalendarActions['delete']>(),
+  onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>(),
+  onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined),
 }: {
   data?: Hours[];
   staff?: StaffReference[];
@@ -96,11 +99,11 @@ function renderCalendar({
   filters?: Partial<HoursFilters>;
   dateRange?: ComponentProps<typeof HoursCalendar>['dateRange'];
   canWrite?: boolean;
-  onAdd?: ReturnType<typeof vi.fn>;
-  onEdit?: ReturnType<typeof vi.fn>;
-  onDelete?: ReturnType<typeof vi.fn>;
-  onStaffSelect?: ReturnType<typeof vi.fn>;
-  onMove?: ReturnType<typeof vi.fn>;
+  onAdd?: Mock<HoursCalendarActions['add']>;
+  onEdit?: Mock<HoursCalendarActions['edit']>;
+  onDelete?: Mock<HoursCalendarActions['delete']>;
+  onStaffSelect?: Mock<HoursCalendarSelection['selectStaff']>;
+  onMove?: Mock<HoursCalendarActions['move']>;
 } = {}) {
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
   const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };

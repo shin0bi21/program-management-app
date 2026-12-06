@@ -30,7 +30,7 @@ vi.mock('../../../../auth/authContext', () => ({
 
 import { setYouth, setYouthContacts } from '../../api/youth.api';
 
-const mockSetYouth = setYouth as ReturnType<typeof vi.fn>;
+const mockSetYouth = vi.mocked(setYouth);
 
 /**
  * Renders one open Youth form with default callbacks and the supplied scenario props.
