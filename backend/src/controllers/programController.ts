@@ -1,13 +1,9 @@
 import { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
-import { createProgram, getPrograms, updateProgram } from '../services/programService';
+import { createProgram, updateProgram } from '../services/programService';
 import { getProgramList } from '../services/programming/programs/programListService';
 import { setProgramCycles } from '../services/programming/programCycles/assignmentService';
 import type { CreateProgramInput, UpdateProgramInput, SetProgramCyclesInput, ProgramListQuery } from '../validation/programSchemas';
-
-export const handleGetPrograms = async (req: Request, res: Response) => {
-  res.json(await getPrograms((req as AuthRequest).user!, req.query.scope === 'assigned'));
-};
 
 export const handleGetProgramList = async (req: Request, res: Response) => {
   const query = req.query as unknown as ProgramListQuery;

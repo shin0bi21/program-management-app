@@ -123,7 +123,7 @@ describe('Page-authorized reference data', () => {
     expect(accountOptions.status).toBe(200);
     expect(accountOptions.body).toContainEqual({ id: otherProgramId, title: expect.any(String) });
     for (const program of accountOptions.body) expect(Object.keys(program).sort()).toEqual(['id', 'title']);
-    expect((await get('/programs', ['write:accounts'])).status).toBe(403);
+    expect((await get('/programs/list', ['write:accounts'])).status).toBe(403);
     expect((await get('/reference-data/cycles', ['write:accounts'])).status).toBe(403);
     expect((await get('/reference-data/cycles', [])).status).toBe(403);
   });
@@ -218,10 +218,9 @@ describe('Page-authorized reference data', () => {
     })]);
     expect(Array.isArray(sessions.body.sessionTypes)).toBe(true);
     expect((await get('/sessions/reference-data', ['read:tasks'])).status).toBe(403);
-    for (const path of ['/programs', '/cycles']) {
+    for (const path of ['/programs/list', '/programs/cycle-assignments']) {
       expect((await get(path, ['read:sessions'])).status).toBe(403);
     }
-    expect((await get('/schools', ['read:youth_profiles'])).status).toBe(403);
     expect((await get('/reference-data/schools', ['read:tasks'])).status).toBe(403);
   });
 

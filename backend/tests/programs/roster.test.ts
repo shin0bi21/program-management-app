@@ -66,15 +66,15 @@ describe('Program cycle roster eligibility', () => {
     .set('Authorization', `Bearer ${token}`);
 
   /**
-   * Enrolls youth as the test administrator.
+   * Saves the active roster as the test administrator, preserving retained members on the bounded fixture.
    * @param youthIds - IDs of the youth to enroll together.
    * @param programCycle - Program and cycle IDs; defaults to the age-limited fixture.
-   * @example enroll([youth.eligible]) // enrollment response
+   * @example enroll([youth.eligible]) // roster save response
    */
   const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => request(app)
-    .post(`/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/enrollments`)
+    .put(`/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`)
     .set('Authorization', `Bearer ${adminToken}`)
-    .send({ youthIds });
+    .send({ youthIds: programCycle === ageLimitedCycle ? [youth.retained, ...youthIds] : youthIds });
 
   beforeAll(async () => {
     const admin = await makeUser('admin');
@@ -191,7 +191,7 @@ describe('Program cycle roster eligibility', () => {
     expect(response.body).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.unknown, age: null, dateOfBirth: null }),
     ]));
-    expect((await enroll([youth.unknown], noAgeLimitCycle)).status).toBe(201);
+    expect((await enroll([youth.unknown], noAgeLimitCycle)).status).toBe(200);
   });
 
   it.each(['young', 'old', 'unknown'])('rejects new bounded enrollment for %s youth', async name => {
@@ -206,11 +206,7 @@ describe('Program cycle roster eligibility', () => {
 
   it('accepts both exact age boundaries', async () => {
     const response = await enroll([youth.minimum, youth.maximum]);
-    expect(response.status).toBe(201);
-    expect(response.body.enrollments).toEqual(expect.arrayContaining([
-      expect.objectContaining({ youthId: youth.minimum }),
-      expect.objectContaining({ youthId: youth.maximum }),
-    ]));
+    expect(response.status).toBe(200);
     const listed = await request(app).get('/api/programs/cycle-assignments')
       .query({ programId: ageLimitedProgramId })
       .set('Authorization', `Bearer ${adminToken}`);
@@ -222,14 +218,14 @@ describe('Program cycle roster eligibility', () => {
 
   it('returns canonical roster changes without exposing Youth rows to enrollment-only tokens', async () => {
     const token = generateToken(adminId, 'admin', undefined, ['write:enrollments']);
-    const enrolled = await request(app).post(`/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/enrollments`)
-      .set('Authorization', `Bearer ${token}`).send({ youthIds: [extraYouthIds[0]] });
-    expect(enrolled.status).toBe(201);
+    const enrolled = await request(app).put(`/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`)
+      .set('Authorization', `Bearer ${token}`).send({ youthIds: [youth.unknown, extraYouthIds[0]] });
+    expect(enrolled.status).toBe(200);
     expect(enrolled.body.programCycle).toMatchObject(noAgeLimitCycle);
     expect(enrolled.body.updatedYouth).toEqual([]);
 
-    const withdrawn = await request(app).patch(`/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/enrollments/${extraYouthIds[0]}/withdraw`)
-      .set('Authorization', `Bearer ${token}`);
+    const withdrawn = await request(app).put(`/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`)
+      .set('Authorization', `Bearer ${token}`).send({ youthIds: [youth.unknown] });
     expect(withdrawn.status).toBe(200);
     expect(withdrawn.body.programCycle.enrolledCount).toBe(enrolled.body.programCycle.enrolledCount - 1);
     expect(withdrawn.body.updatedYouth).toEqual([]);
