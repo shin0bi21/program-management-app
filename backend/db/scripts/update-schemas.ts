@@ -24,7 +24,13 @@ import path from 'node:path';
 import postgres from 'postgres';
 import { requireEnv } from '../../src/utils/env';
 import {
-  calculateChecksum, listMigrationFiles, migrationFilePath, validateAppliedMigrations,
+  INIT_FILE_PATHS,
+  calculateChecksum,
+  listMigrationFiles,
+  matchesBaselineReplaces,
+  migrationFilePath,
+  readBaseline,
+  validateAppliedMigrations,
 } from './helpers/read-migrations';
 import { databaseEnvironment } from './helpers/database-environment';
 
@@ -43,11 +49,12 @@ interface MigrationRecord {
   checksum: string | null;
 }
 
-interface MigrationPlan {
+export interface MigrationPlan {
   allFiles: string[];
   appliedMigrations: MigrationRecord[];
   pendingFiles: string[];
   drift: string[];
+  adoptBaseline: boolean;
 }
 
 interface MigrationContext {
@@ -95,13 +102,13 @@ async function main(): Promise<void> {
 
     // 4. Finish dry runs without executing SQL files or generating types.
     // Dry runs use the same plan and drift checks, with no lock, SQL execution,
-    // ledger writes, or type generation. --check also rejects pending files.
+    // ledger writes, or type generation. --check also rejects pending work.
     if (dryRun) {
-      if (checkPending && plan.pendingFiles.length) process.exitCode = 1;
+      if (checkPending && (plan.adoptBaseline || plan.pendingFiles.length)) process.exitCode = 1;
       return;
     }
 
-    if (plan.pendingFiles.length === 0) {
+    if (!plan.adoptBaseline && plan.pendingFiles.length === 0) {
       console.log(`Previously applied migrations: ${plan.appliedMigrations.length}`);
       console.log(`Total SQL files: ${plan.allFiles.length}`);
       console.log(`\nNo pending migrations to apply.\n`);
@@ -110,10 +117,26 @@ async function main(): Promise<void> {
 
     console.log(`Previously applied migrations: ${plan.appliedMigrations.length}`);
     console.log(`Total SQL files: ${plan.allFiles.length}`);
+
+    // 5. Adopt a verified collapsed baseline ledger before applying newer increments.
+    if (plan.adoptBaseline) {
+      console.log(`\nAdopting new baseline (replacing ${plan.appliedMigrations.length} retired ledger entries)...`);
+      await adoptBaselineLedger(sql, dbFilesRoot);
+      console.log(`  Adopted: ${INIT_FILE_PATHS.join(', ')}`);
+    }
+
+    if (plan.pendingFiles.length === 0) {
+      console.log(`\n========================================`);
+      console.log(`COMPLETE!`);
+      console.log(`========================================\n`);
+      console.log(`Adopted baseline with 0 pending incremental migrations.\n`);
+      return;
+    }
+
     console.log(`\nPending migrations: ${plan.pendingFiles.length}`);
     plan.pendingFiles.forEach(f => console.log(`  - ${f}`));
 
-    // 5. Apply pending files atomically and reject partial completion.
+    // 6. Apply pending files atomically and reject partial completion.
     const result = await applyPendingMigrations(plan.pendingFiles, dbFilesRoot, url);
 
     if (!result.completed) {
@@ -122,7 +145,7 @@ async function main(): Promise<void> {
       throw new Error(`Migration apply incomplete (${result.appliedFiles.length}/${plan.pendingFiles.length})`);
     }
 
-    // 6. Regenerate types only after a complete nonproduction apply.
+    // 7. Regenerate types only after a complete nonproduction apply.
     if (process.env.NODE_ENV === 'production') {
       console.log(`\nSkipping type generation (production — types already compiled into dist/).`);
     } else {
@@ -214,20 +237,51 @@ async function acquireMigrationLock(sql: postgres.Sql): Promise<void> {
 }
 
 /**
- * Reads the shared file catalog and database ledger to derive pending files and drift without applying migrations.
+ * Reads the shared file catalog and database ledger to derive pending files, baseline adoption, and drift without mutation.
  * @param sql - Migration client used to read applied history.
  * @param dbFilesRoot - Root holding baseline.json and the schema/data migration folders.
  * @example (await getMigrationPlan(sql, dbFilesRoot)).pendingFiles // unapplied catalog versions in execution order
  */
-async function getMigrationPlan(sql: postgres.Sql, dbFilesRoot: string): Promise<MigrationPlan> {
-  // 1. Read the repository catalog and the database ledger.
+export async function getMigrationPlan(sql: postgres.Sql, dbFilesRoot: string): Promise<MigrationPlan> {
+  // 1. Read the repository catalog, retired-history bridge, and database ledger.
   const allFiles = listMigrationFiles(dbFilesRoot);
   const appliedMigrations = await getAppliedMigrations(sql);
-  // 2. Derive pending files and checksum drift from the same history boundary.
-  const appliedVersions = new Set(appliedMigrations.map(record => record.version));
+  const baseline = readBaseline(dbFilesRoot);
+  const rawDrift = validateAppliedMigrations(dbFilesRoot, appliedMigrations);
+
+  // 2. Allow seamless baseline adoption only when the ledger matches baseline.replaces 1-for-1.
+  const adoptBaseline = rawDrift.length > 0 && matchesBaselineReplaces(appliedMigrations, baseline);
+  const appliedVersions = new Set(
+    adoptBaseline ? INIT_FILE_PATHS : appliedMigrations.map(record => record.version),
+  );
   const pendingFiles = allFiles.filter(file => !appliedVersions.has(file));
-  const drift = validateAppliedMigrations(dbFilesRoot, appliedMigrations);
-  return { allFiles, appliedMigrations, pendingFiles, drift };
+  const drift = adoptBaseline ? [] : rawDrift;
+  return { allFiles, appliedMigrations, pendingFiles, drift, adoptBaseline };
+}
+
+/**
+ * Atomically replaces retired ledger entries with the current schema/init.sql and data/init.sql checksums.
+ * Call only after getMigrationPlan confirms applied history matches baseline.json.replaces identically.
+ * @param sql - Migration client holding the advisory lock.
+ * @param dbFilesRoot - Root holding schema/init.sql and data/init.sql.
+ * @example await adoptBaselineLedger(sql, dbFilesRoot)
+ */
+export async function adoptBaselineLedger(sql: postgres.Sql, dbFilesRoot: string): Promise<void> {
+  const entries = INIT_FILE_PATHS.map(version => ({
+    version,
+    checksum: calculateChecksum(migrationFilePath(dbFilesRoot, version)),
+  }));
+
+  await sql.begin(async tx => {
+    const trx = tx as unknown as postgres.Sql;
+    await trx`DELETE FROM public.schema_migrations`;
+    for (const entry of entries) {
+      await trx`
+        INSERT INTO public.schema_migrations (version, name, checksum)
+        VALUES (${entry.version}, ${entry.version}, ${entry.checksum})
+      `;
+    }
+  });
 }
 
 /**
@@ -257,7 +311,10 @@ function printMigrationPlan(plan: MigrationPlan): void {
     console.log(`  ${record.version} (${new Date(record.applied_at).toISOString()})`);
   }
 
-  // 2. List pending files and summarize pending and drift counts.
+  // 2. List baseline adoption, pending files, and summary counts.
+  if (plan.adoptBaseline) {
+    console.log(`Baseline adoption: replacing ${plan.appliedMigrations.length} retired ledger entries with ${INIT_FILE_PATHS.join(', ')}`);
+  }
   console.log(`Pending migrations (${plan.pendingFiles.length}):`);
   for (const version of plan.pendingFiles) console.log(`  ${version}`);
   console.log(`Summary: ${plan.appliedMigrations.length} applied, ${plan.pendingFiles.length} pending, ${plan.drift.length} drift errors`);
@@ -265,14 +322,14 @@ function printMigrationPlan(plan: MigrationPlan): void {
 
 /**
  * Prints each drift finding and throws before apply when repository files differ from applied history.
- * @example validateMigrationHistory({ allFiles: [], appliedMigrations: [], pendingFiles: [], drift: [] }) // returns normally
+ * @example validateMigrationHistory({ allFiles: [], appliedMigrations: [], pendingFiles: [], drift: [], adoptBaseline: false }) // returns normally
  */
 function validateMigrationHistory(plan: MigrationPlan): void {
   // 1. Report all checksum or missing-file differences.
   for (const error of plan.drift) console.warn(`WARNING: ${error}`);
   // 2. Abort before applying any files when applied history has drifted.
   if (plan.drift.length) {
-    throw new Error('ABORTED: Applied migration history differs from the repository. Use the explicit reset-migrations workflow when replacing an init.');
+    throw new Error('ABORTED: Applied migration history differs from the repository. Ensure all pre-baseline migrations were applied before upgrading.');
   }
 }
 
