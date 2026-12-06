@@ -102,7 +102,7 @@ List only the editable business fields in `values` and write them with
 `id` conflict target and writes the audit columns through the
 [audit column helpers](#write-audit-columns); pass fields set only at creation, such as an initial state, as
 `createOnly`. The database generates new IDs.
-This example is trimmed from `setTask`, which also applies its write scope and closed-task rule:
+This example is trimmed from `setTask`, which also checks its program:
 
 ```ts
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {

@@ -38,7 +38,9 @@ describe('TaskActionsMenu', () => {
     const closedTask = makeTask({ state: 'closed' });
     rerender(<TaskActionsMenu task={closedTask} actions={actions} />);
     action('reopen').onClick();
+    action('edit').onClick();
     expect(actions.setState).toHaveBeenNthCalledWith(2, closedTask, 'open');
+    expect(actions.edit).toHaveBeenNthCalledWith(2, closedTask);
 
     const untouchedTask = makeTask();
     rerender(<TaskActionsMenu task={untouchedTask} actions={actions} />);

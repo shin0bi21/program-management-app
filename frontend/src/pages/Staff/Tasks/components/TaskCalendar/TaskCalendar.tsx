@@ -13,7 +13,6 @@ import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
 import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
-import { isTaskOpen } from '../../utils/taskCapabilities';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
@@ -54,42 +53,41 @@ export default function TaskCalendar({
   }, [staffIds, staff]);
 
   /**
-   * Displays a buffered task with actions allowed by its lifecycle and permissions.
+   * Displays a buffered task with actions allowed by its permissions and state.
    * @example buildItem(context) // task item with permitted actions
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
     const actionsAvailable = canWrite && task.writable;
-    const open = isTaskOpen(task);
 
     return (
       <TaskItem
         calendar={itemCalendar}
         task={task}
         selected={task.id === selection.selectedTaskId}
-        onCloseTask={actionsAvailable && open ? () => void setState(task, 'closed') : undefined}
-        onReopenTask={actionsAvailable && !open ? () => void setState(task, 'open') : undefined}
-        onEdit={actionsAvailable && open ? () => edit(task) : undefined}
+        onCloseTask={actionsAvailable && task.state === 'open' ? () => void setState(task, 'closed') : undefined}
+        onReopenTask={actionsAvailable && task.state === 'closed' ? () => void setState(task, 'open') : undefined}
+        onEdit={actionsAvailable ? () => edit(task) : undefined}
         onDelete={actionsAvailable ? () => deleteTask(task) : undefined}
       />
     );
   }
 
   /**
-   * Enables date interactions according to task permissions and lifecycle.
+   * Enables date interactions according to task write permissions.
    * @example getItemCapabilities(context) // draggable and resizable flags
    */
   function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
-    const canAdjustDates = canWrite && task.writable && isTaskOpen(task);
+    const canAdjustDates = canWrite && task.writable;
 
     return { draggable: canAdjustDates, resizable: canAdjustDates };
   }
 
   /**
    * Checks destination write access and task reassignment eligibility.
-   * @example canMoveTask(context) // false for a closed task or read-only destination
+   * @example canMoveTask(context) // false for a read-only task or destination
    */
   function canMoveTask({ item: task, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    return canWrite && isTaskOpen(task) && task.writable && destinationRow.writable;
+    return canWrite && task.writable && destinationRow.writable;
   }
 
   /**

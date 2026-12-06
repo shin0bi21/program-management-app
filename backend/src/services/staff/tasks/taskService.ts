@@ -35,10 +35,10 @@ export function getTaskReferenceData() {
 }
 
 /**
- * Creates or replaces an open task and audits the canonical change.
+ * Creates or replaces a task and audits the canonical change.
  * @param input - Validated task details.
  * @param user - User whose write access is checked.
- * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404; closed tasks are 409.
+ * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask(input, user, taskId) // canonical saved task
  */
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
@@ -60,9 +60,6 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
         FOR UPDATE OF task
       `;
       if (!previous) throw new NotFoundError('Task not found');
-      if (previous.state === 'closed') {
-        throw new ConflictError('Closed tasks must be reopened before they can be edited');
-      }
     }
 
     // 3. Check the selected staff member and program.
@@ -93,7 +90,7 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
 }
 
 /**
- * Moves or resizes an open task without changing its content.
+ * Moves or resizes a task without changing its content.
  * @param id - Task to change.
  * @param input - Validated dates and optional assignee.
  * @param user - User whose write access is checked.
@@ -121,11 +118,8 @@ export async function updateTaskPlacement(
     `;
     if (!existingRows.length) throw new NotFoundError('Task not found');
 
-    // 3. Check whether the task can move.
+    // 3. Check the destination assignee if reassigning.
     const existing = existingRows[0];
-    if (existing.state === 'closed') {
-      throw new ConflictError('Closed tasks must be reopened before their placement can change');
-    }
     const nextStaffId = input.staffId ?? existing.staffId;
     if (nextStaffId !== existing.staffId) await assertStaffActive(nextStaffId, trx);
 
