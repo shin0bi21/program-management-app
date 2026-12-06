@@ -77,7 +77,7 @@ export const signUpLeadSchema = z.object({
   }),
 });
 
-export const leadIdSchema = z.object({
+export const leadParamsSchema = z.object({
   params: z.object({ id: z.string().uuid('Invalid lead ID') }),
 });
 

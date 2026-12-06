@@ -1,6 +1,6 @@
 import { mkdir, rename, unlink } from 'fs/promises';
 import path from 'path';
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import { errorForLog } from '../../errors';
 
 /** A file moved aside until its owning database mutation commits or rolls back. */
@@ -11,7 +11,7 @@ export interface QuarantinedUpload {
 
 export async function quarantineUpload(filePath: string): Promise<QuarantinedUpload | null> {
   const quarantineRoot = path.join(path.dirname(filePath), '.trash');
-  const quarantinePath = path.join(quarantineRoot, `${randomUUID()}-${path.basename(filePath)}`);
+  const quarantinePath = path.join(quarantineRoot, `${crypto.randomUUID()}-${path.basename(filePath)}`);
   await mkdir(quarantineRoot, { recursive: true });
   try {
     await rename(filePath, quarantinePath);

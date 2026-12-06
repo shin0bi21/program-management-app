@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { randomUUID } from 'node:crypto';
+import crypto from 'crypto';
 import { ConflictError, NotFoundError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import {
@@ -31,11 +31,11 @@ describe('setSession', () => {
     const account = await seedTestUser({ role: 'admin' });
     user = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['write:sessions'], tokenType: 'access', jti: randomUUID(), iat: 0, exp: 1,
+      permissions: ['write:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
     };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, default_day_of_week, default_start_time, default_end_time)
-      VALUES (${`Session saves ${randomUUID()}`}, 'tuesday', '17:30', '19:30')
+      VALUES (${`Session saves ${crypto.randomUUID()}`}, 'tuesday', '17:30', '19:30')
       RETURNING id
     `;
     programId = program.id;
@@ -240,7 +240,7 @@ describe('setSession', () => {
   });
 
   it('requires an existing record for a save with a session ID', async () => {
-    await expect(setSession({ id: randomUUID(), date: dates.edit }, user)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(setSession({ id: crypto.randomUUID(), date: dates.edit }, user)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('enforces whole-minute ordering at the database boundary', async () => {

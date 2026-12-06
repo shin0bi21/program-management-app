@@ -10,6 +10,10 @@ export const handleGetProgramList = async (req: Request, res: Response) => {
   res.json(await getProgramList((req as AuthRequest).user!, query));
 };
 
+/**
+ * Creates a program on POST or replaces the supplied ID on PUT; unknown IDs are 404.
+ * @example handleSetProgram(req, res) // 201 on create, 200 on update
+ */
 export const handleSetProgram = async (req: Request, res: Response) => {
   const { programId } = req.params;
   res.status(programId ? 200 : 201).json(await setProgram(req.body as SetProgramInput, (req as AuthRequest).user!, programId));

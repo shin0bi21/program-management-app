@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { assertProgramCycleAccess } from '../../../policies/programAccessPolicy';
@@ -90,7 +90,7 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
         updated_at = NOW(), updated_by = EXCLUDED.updated_by
       RETURNING *
     `;
-    const transactionId = randomUUID();
+    const transactionId = crypto.randomUUID();
     for (const enrollment of [...withdrawn, ...enrolled]) {
       const old = previousByYouth.get(enrollment.youthId);
       await audit(trx, user.userId, transactionId, 'program_enrollments', enrollment.id, old ? 'UPDATE' : 'INSERT', old ?? null, enrollment);
