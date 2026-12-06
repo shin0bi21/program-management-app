@@ -68,9 +68,8 @@ Store a data table's columns in its record order:
 PostgreSQL appends `ADD COLUMN` after the audit columns. When a migration adds a
 business column to an existing table, rebuild the table in the same migration so
 the order holds: copy it into a reordered definition, then restore every
-constraint, index, trigger, comment, and foreign key under its original name, as
-[the column reorder migration](../../backend/db/schema/migrations/2026-12-06_1_reorder_table_columns.sql)
-does. Compare `pg_dump --schema-only` before and after; only the intended columns
+constraint, index, trigger, comment, and foreign key under its original name.
+Compare `pg_dump --schema-only` before and after; only the intended columns
 should differ. `users` is exempt: its many incoming foreign keys make a rebuild
 costlier than its `role_id` position.
 

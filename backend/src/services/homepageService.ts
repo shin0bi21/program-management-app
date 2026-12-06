@@ -187,7 +187,7 @@ export async function createHomepageImage(
     await writeFile(thumbnailPath, thumbnail, { flag: 'wx' });
     await writeFile(mobilePath, mobile, { flag: 'wx' });
     await writeFile(displayPath, display, { flag: 'wx' });
-    const rows = await sql.begin(async tx => {
+    const saved = await sql.begin(async tx => {
       const trx = asTransactionSql(tx);
       // The reorder lock keeps concurrent uploads from taking the same position.
       await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
@@ -195,23 +195,22 @@ export async function createHomepageImage(
         SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
         FROM homepage_images
       `;
-      return trx<HomepageImageRow[]>`
-        WITH inserted AS (
-          INSERT INTO homepage_images ${trx({
-            storageKey,
-            altText: data.caption,
-            caption: data.caption,
-            displayOrder,
-            ...createRowAudit(user.userId),
-          })}
-          RETURNING *
-        )
-        SELECT ${homepageImageRowColumns}
-        FROM inserted image
+      const [written] = await trx<{ id: string }[]>`
+        INSERT INTO homepage_images ${trx({
+          storageKey,
+          altText: data.caption,
+          caption: data.caption,
+          displayOrder,
+          ...createRowAudit(user.userId),
+        })}
+        RETURNING id
       `;
+      if (!written) throw new InternalServerError('Homepage image creation returned no record');
+      const [row] = await getHomepageImageRows(trx`image.id = ${written.id}`, trx);
+      return row;
     });
-    if (!rows.length) throw new InternalServerError('Homepage image creation returned no record');
-    return rows[0];
+    if (!saved) throw new InternalServerError('Homepage image creation returned no record');
+    return saved;
   } catch (error) {
     await Promise.all([filePath, thumbnailPath, mobilePath, displayPath].map(candidate => unlink(candidate).catch(() => {})));
     throw error;
