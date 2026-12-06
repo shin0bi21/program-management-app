@@ -1,12 +1,26 @@
+import type { ReactElement } from 'react';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { YouthProfile } from '../../../types';
 import type { SessionNoteInput } from '../../../../Programming/Sessions/api/sessions.api';
-import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNoteModal/SessionNoteModal';
-import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNoteDetails/SessionNoteDetails';
+import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
+import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
+
+interface YouthSessionNoteDialogsProps {
+  youth: YouthProfile | null;
+  enrollmentRequired: boolean;
+  noteTarget: SessionNoteTarget | null;
+  detailTarget: SessionNote | null;
+  unlinkTarget: SessionNoteUnlinkTarget | null;
+  onSaveNote: (data: SessionNoteInput) => Promise<void>;
+  onCloseNote: () => void;
+  onCloseDetails: () => void;
+  onConfirmUnlink: () => Promise<void>;
+  onCloseUnlink: () => void;
+}
 
 /**
  * Displays the attendance interaction's supplied note targets and shared unlink confirmation.
@@ -24,18 +38,7 @@ export default function YouthSessionNoteDialogs({
   onCloseDetails,
   onConfirmUnlink,
   onCloseUnlink,
-}: {
-  youth: YouthProfile | null;
-  enrollmentRequired: boolean;
-  noteTarget: SessionNoteTarget | null;
-  detailTarget: SessionNote | null;
-  unlinkTarget: SessionNoteUnlinkTarget | null;
-  onSaveNote: (data: SessionNoteInput) => Promise<void>;
-  onCloseNote: () => void;
-  onCloseDetails: () => void;
-  onConfirmUnlink: () => Promise<void>;
-  onCloseUnlink: () => void;
-}) {
+}: YouthSessionNoteDialogsProps): ReactElement {
   return (
     <>
       {noteTarget && (

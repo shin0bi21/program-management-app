@@ -1,15 +1,15 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeProgramSession } from '../../../../../tests/factories/session';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
+import { makeProgramSession } from '../../../../../../tests/factories/session';
+import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
 import SessionNoteModal from './SessionNoteModal';
 
 const api = vi.hoisted(() => ({
   getSessionRoster: vi.fn(),
 }));
 
-vi.mock('../../api/sessions.api', () => api);
+vi.mock('../../../api/sessions.api', () => api);
 
 const session = makeProgramSession({
   sessionType: 'Regular',

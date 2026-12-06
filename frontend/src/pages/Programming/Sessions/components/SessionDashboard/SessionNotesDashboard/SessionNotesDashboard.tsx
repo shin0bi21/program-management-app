@@ -5,9 +5,9 @@ import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal from '../../../../../../common/components/Modal/Modal';
-import SessionNoteDetails from '../../SessionNoteDetails/SessionNoteDetails';
-import SessionNoteModal from '../../SessionNoteModal/SessionNoteModal';
-import SessionNoteRow from '../../SessionNoteRow/SessionNoteRow';
+import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
+import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
+import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
 import type { Session } from '../../../../../../common/types/session';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import {

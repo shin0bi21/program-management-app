@@ -1,14 +1,14 @@
 import { useForm } from 'react-hook-form';
 
-import type { SessionNoteInput } from '../../../api/sessions.api';
-import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import type { Session } from '../../../../../../common/types/session';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
+import type { Session } from '../../../../../../../common/types/session';
+import { getErrorMessage } from '../../../../../../../http/errors';
+import type { SessionNoteInput } from '../../../../api/sessions.api';
+import useSessionRoster from '../../../../hooks/data/useSessionRoster';
 import type {
   SessionNote,
   SessionNoteCategory,
-} from '../../../types';
-import { getErrorMessage } from '../../../../../../http/errors';
+} from '../../../../types';
 
 interface SessionNoteDraft {
   category: SessionNoteCategory | '';
