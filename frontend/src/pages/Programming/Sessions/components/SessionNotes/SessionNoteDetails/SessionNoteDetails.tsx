@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
-import type { SessionNote } from '../../types';
-import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
-import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';
-import { getSessionNoteCategoryLabel } from '../../utils/sessionNoteCategories';
+import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
+import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
+import type { SessionNote } from '../../../types';
+import { getSessionNoteCategoryLabel } from '../../../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 
 interface SessionNoteDetailsProps {

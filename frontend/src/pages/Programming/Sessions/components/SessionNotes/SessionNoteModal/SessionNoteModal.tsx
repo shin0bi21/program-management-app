@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
-import type { SessionNoteCategory } from '../../types';
-import NoteModal from '../../../../../common/features/Notes/NoteModal/NoteModal';
-import { sessionNoteCategoryOptions } from '../../utils/sessionNoteCategories';
+import NoteModal from '../../../../../../common/features/Notes/NoteModal/NoteModal';
+import type { SessionNoteCategory } from '../../../types';
+import { sessionNoteCategoryOptions } from '../../../utils/sessionNoteCategories';
 import useSessionNoteModal, { type UseSessionNoteModalOptions } from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
 import './SessionNoteModal.css';
