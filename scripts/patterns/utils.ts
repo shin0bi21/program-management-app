@@ -19,17 +19,8 @@ export function addMatches(violations: Findings, file: string, source: string, p
  * Converts a zero-based source character offset to a one-based line number.
  * @example lineNumber('a\nb', 2) // 2
  */
-export function lineNumber(source: string, index: number = 0): number {
+function lineNumber(source: string, index: number = 0): number {
   return source.slice(0, index).split('\n').length;
-}
-
-/**
- * Removes explicitly deleted paths while preserving the remaining input order.
- * @example filterDeletedFiles(['a', 'b'], ['a']) // ['b']
- */
-export function filterDeletedFiles(files: string[], deletedFiles: string[]): string[] {
-  const deleted = new Set(deletedFiles);
-  return files.filter(file => !deleted.has(file));
 }
 
 /**

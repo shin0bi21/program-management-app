@@ -26,7 +26,7 @@ describe('useProfileNoteModal', () => {
   });
 
   it('initializes and submits a normalized edit command', async () => {
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
     const { result } = renderHook(() => useProfileNoteModal({
       youthId: 'youth-1',
       note,
@@ -79,7 +79,7 @@ describe('useProfileNoteModal', () => {
 
   it('reports a save failure and allows a retry', async () => {
     vi.mocked(setYouthProfileNote).mockRejectedValueOnce(new Error('Save failed'));
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
     const { result } = renderHook(() => useProfileNoteModal({
       youthId: 'youth-1',
       onSaved,

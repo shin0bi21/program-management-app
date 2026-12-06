@@ -25,6 +25,11 @@ describe('HoursItem', () => {
     expect(entry).toHaveTextContent('Marketing');
   });
 
+  it('names a one-hour entry in the singular', () => {
+    render(<HoursItem item={{ ...item, hours: 1 }} />);
+    expect(screen.getByRole('button', { name: 'Session, 1 hour' })).toBeInTheDocument();
+  });
+
   it('shows complete entry details on hover', async () => {
     render(<HoursItem item={item} />);
 

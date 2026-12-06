@@ -1,12 +1,14 @@
-import { getDate } from '../../utils/date';
-import { addDays } from './utils/periods';
-// This suite owns TimelineCalendar composition, grid semantics, selection, and item construction.
+// Scope: verifies TimelineCalendar composition, grid semantics, selection, and item construction.
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getDate } from '../../utils/date';
 import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
 import TimelineCalendar from './TimelineCalendar';
 import Item from './components/Item/Item';
 import type { TimelineCalendarProps } from './types';
+import { addDays } from './utils/periods';
 
 interface TestRow { id: string; name: string }
 interface TestItem { id: string; start: string; end: string }
@@ -16,29 +18,6 @@ const rows: TestRow[] = [
   { id: 'staff-1', name: 'Zoe Wilson' },
   { id: 'staff-2', name: 'Alex Morgan' },
 ];
-const pointItem = (id: string, date: string): TestItem => ({ id, start: date, end: date });
-
-function buildCalendar(overrides: Partial<CalendarProps> = {}) {
-  return (
-    <TimelineCalendar
-      rows={[rows[0]]}
-      items={{}}
-      initialDate="2026-08-09"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
-      getItemRange={item => ({ start: item.start, end: item.end })}
-      renderRow={({ row }) => row.name}
-      buildItem={({ data, calendar }) => (
-        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
-      )}
-      {...overrides}
-    />
-  );
-}
-
-function renderCalendar(overrides: Partial<CalendarProps> = {}) {
-  return render(buildCalendar(overrides));
-}
 
 describe('TimelineCalendar', () => {
   beforeEach(() => {
@@ -92,8 +71,8 @@ describe('TimelineCalendar', () => {
   });
 
   it('supports controlled row selection and selects an item owning row', () => {
-    const onRowSelect = vi.fn();
-    const onItemClick = vi.fn();
+    const onRowSelect = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
+    const onItemClick = vi.fn<NonNullable<CalendarProps['onItemActivate']>>();
     renderCalendar({
       rows,
       items: { 'staff-1': [pointItem('entry-1', '2026-08-09')] },
@@ -156,7 +135,7 @@ describe('TimelineCalendar', () => {
   ] as const)('updates Today at midnight across range %s–%s', (start, end, initiallyDisabled, finallyDisabled) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 9, 23, 59, 59));
-    const onPeriodsReset = vi.fn();
+    const onPeriodsReset = vi.fn<NonNullable<CalendarProps['onPeriodsReset']>>();
     const { container } = renderCalendar({
       dateRange: { start, end }, onPeriodsReset, positionStorageKey: 'calendar-today-test',
     });
@@ -196,8 +175,8 @@ describe('TimelineCalendar', () => {
   });
 
   it('shows the unavailable state, reports page feedback, and triggers retry when an error is supplied', () => {
-    const onRetry = vi.fn();
-    const reportMessage = vi.fn();
+    const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
+    const reportMessage = vi.fn<NonNullable<ComponentProps<typeof PageMessageContext.Provider>['value']>>();
     const { rerender } = render(
       <PageMessageContext.Provider value={reportMessage}>
         {buildCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry })}
@@ -224,3 +203,29 @@ describe('TimelineCalendar', () => {
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
   });
 });
+
+function renderCalendar(overrides: Partial<CalendarProps> = {}) {
+  return render(buildCalendar(overrides));
+}
+
+function buildCalendar(overrides: Partial<CalendarProps> = {}) {
+  return (
+    <TimelineCalendar
+      rows={[rows[0]]}
+      items={{}}
+      initialDate="2026-08-09"
+      getRowId={row => row.id}
+      getItemId={item => item.id}
+      getItemRange={item => ({ start: item.start, end: item.end })}
+      renderRow={({ row }) => row.name}
+      buildItem={({ data, calendar }) => (
+        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
+      )}
+      {...overrides}
+    />
+  );
+}
+
+function pointItem(id: string, date: string): TestItem {
+  return { id, start: date, end: date };
+}

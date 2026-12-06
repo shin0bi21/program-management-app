@@ -5,7 +5,6 @@ cd "$(dirname "$0")/../../.." || exit
 
 # 1. Prepare database and backend readiness for the complete API suite.
 source scripts/tests/backend/_docker-health.sh
-export BACKEND_TEST_ENV_READY=1
 
 echo ""
 echo "=========================================="

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +25,7 @@ describe('AccountModal program assignments', () => {
 
   it('submits a project manager invitation from the role selector', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(<AccountModal onClose={vi.fn()} onSave={onSave} />);
 
     await user.type(screen.getByLabelText('First Name *'), 'Project');
@@ -41,8 +42,8 @@ describe('AccountModal program assignments', () => {
 
   it('assigns selected enrolled and open-roster programs', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn<ComponentProps<typeof AccountModal>['onClose']>();
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <AccountModal
         onClose={onClose}
@@ -75,7 +76,7 @@ describe('AccountModal program assignments', () => {
 
   it('lets an admin edit an existing staff member program assignments', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <AccountModal
         account={{
@@ -110,7 +111,7 @@ describe('AccountModal program assignments', () => {
 
   it('uses the shared role selector and preserves explicit program assignments for admins', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <AccountModal onClose={vi.fn()} onSave={onSave} />,
     );

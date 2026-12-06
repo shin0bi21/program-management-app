@@ -4,7 +4,7 @@ import Modal from '../../../../../../../common/components/Modal/Modal';
 import type { Session } from '../../../../../../../common/types/session';
 import type { SessionAttachment } from '../../../../types';
 import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
-import SessionYouthChecklist from '../../../SessionNoteModal/SessionYouthChecklist';
+import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/SessionYouthChecklist';
 import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import './SessionAttachmentModal.css';

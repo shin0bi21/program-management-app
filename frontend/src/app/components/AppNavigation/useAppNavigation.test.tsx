@@ -28,21 +28,6 @@ const auth: AuthContextValue = {
 };
 let navigateFromRouter: ReturnType<typeof useNavigate>;
 
-function NavigationDriver({ children }: { children: ReactNode }) {
-  navigateFromRouter = useNavigate();
-  return children;
-}
-
-function wrapper({ children }: { children: ReactNode }) {
-  return (
-    <MemoryRouter initialEntries={['/staff/hours']}>
-      <NavigationDriver>
-        <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
-      </NavigationDriver>
-    </MemoryRouter>
-  );
-}
-
 describe('useAppNavigation', () => {
   beforeEach(() => {
     auth.permissions = [];
@@ -131,3 +116,18 @@ describe('useAppNavigation', () => {
     floatingMenus.forEach(menu => expect(menu.close).toHaveBeenCalledOnce());
   });
 });
+
+function wrapper({ children }: { children: ReactNode }) {
+  return (
+    <MemoryRouter initialEntries={['/staff/hours']}>
+      <NavigationDriver>
+        <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
+      </NavigationDriver>
+    </MemoryRouter>
+  );
+}
+
+function NavigationDriver({ children }: { children: ReactNode }) {
+  navigateFromRouter = useNavigate();
+  return children;
+}

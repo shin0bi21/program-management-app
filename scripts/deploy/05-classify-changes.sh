@@ -50,11 +50,11 @@ classify_infrastructure_changes() {
       frontend/Dockerfile|frontend/.dockerignore|backend/Dockerfile|backend/.dockerignore|docker-compose.prod.yml|nginx.conf|scripts/deploy/*)
         INFRASTRUCTURE_CHANGED=true
         ;;
-      frontend/*|backend/*|.agents/*|.github/*|docs/*|AGENTS.md|README.md|.gitignore|.codexignore|.openaiignore)
+      frontend/*|backend/*|.agents/*|.github/*|docs/*|AGENTS.md|README.md|.gitignore|.codexignore|.env.example)
         ;;
       docker-compose.yml|eslint.config.js|package.json|package-lock.json|tsconfig.json)
         ;;
-      scripts/tests/*|scripts/dev/*|scripts/reports/*|"")
+      scripts/tests/*|scripts/dev/*|scripts/reports/*|scripts/ci/*|scripts/patterns/*|scripts/scaffold/*|scripts/shared/*|"")
         ;;
       *)
         echo "Conservative full deploy: unclassified production path '$path'."

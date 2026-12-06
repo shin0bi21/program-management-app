@@ -8,8 +8,8 @@ describe('useViewportDismissal', () => {
   it('shares viewport listeners and detaches them after the final cleanup', () => {
     const addEventListener = vi.spyOn(window, 'addEventListener');
     const removeEventListener = vi.spyOn(window, 'removeEventListener');
-    const firstDismiss = vi.fn();
-    const secondDismiss = vi.fn();
+    const firstDismiss = vi.fn<Parameters<typeof useViewportDismissal>[1]>();
+    const secondDismiss = vi.fn<Parameters<typeof useViewportDismissal>[1]>();
     const first = renderHook(() => useViewportDismissal(true, firstDismiss));
     const second = renderHook(() => useViewportDismissal(true, secondDismiss));
 
@@ -27,7 +27,7 @@ describe('useViewportDismissal', () => {
   });
 
   it('keeps floating UI open when its own scrollable content scrolls', () => {
-    const onDismiss = vi.fn();
+    const onDismiss = vi.fn<Parameters<typeof useViewportDismissal>[1]>();
     const floatingUi = document.createElement('div');
     const scrollableContent = document.createElement('div');
     floatingUi.append(scrollableContent);

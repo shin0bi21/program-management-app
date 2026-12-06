@@ -1,7 +1,8 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { MutableRefObject, ReactElement } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
@@ -36,53 +37,6 @@ const defaultFilters: SessionFilters = {
   statuses: [],
   search: '',
 };
-
-/**
- * Mounts the session calendar with domain filters and optional write actions.
- * @example renderCalendar({ programIds: ['program-1'] }, { canWrite: false }) // read-only filtered calendar
- */
-function renderCalendar(
-  filters: Partial<SessionFilters> = {},
-  { canWrite = true, dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { canWrite?: boolean; dateRange?: DateRange } = {},
-) {
-  const actions = {
-    add: vi.fn(),
-    edit: vi.fn(),
-    delete: vi.fn(),
-    move: vi.fn().mockResolvedValue(null),
-  };
-  const selection = {
-    selectedProgramId: programs[0].id,
-    selectedSessionId: session.id,
-    selectProgram: vi.fn(),
-    selectSession: vi.fn(),
-    syncSelectedSession: vi.fn(),
-  };
-  const calendarCacheRef: MutableRefObject<SessionCalendarCache | null> = { current: null };
-  const rendered = render(<SessionCalendar
-    calendarCacheRef={calendarCacheRef}
-    filters={{ ...defaultFilters, ...filters }}
-    dateRange={dateRange}
-    programs={programs}
-    canWrite={canWrite}
-    actions={actions}
-    selection={selection}
-  />);
-  return { ...rendered, actions, selection, calendarCacheRef };
-}
-
-/**
- * Builds the selected session's item using the calendar's production callback.
- * @example buildSessionItem().props.selected // true for the selected fixture
- */
-function buildSessionItem(): ReactElement<Parameters<typeof SessionItem>[0]> {
-  return calendarState.props!.buildItem({
-    row: programs[0], data: session,
-    range: { start: '2026-08-10', end: '2026-08-10' },
-    calendar: makeItemCalendarProps({ row: programs[0], data: session, range: { start: '2026-08-10', end: '2026-08-10' } }),
-    visibleStart: period, visibleEnd: period,
-  }) as ReactElement<Parameters<typeof SessionItem>[0]>;
-}
 
 describe('SessionCalendar', () => {
   beforeEach(() => {
@@ -193,3 +147,50 @@ describe('SessionCalendar', () => {
     expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
+
+/**
+ * Mounts the session calendar with domain filters and optional write actions.
+ * @example renderCalendar({ programIds: ['program-1'] }, { canWrite: false }) // read-only filtered calendar
+ */
+function renderCalendar(
+  filters: Partial<SessionFilters> = {},
+  { canWrite = true, dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { canWrite?: boolean; dateRange?: DateRange } = {},
+) {
+  const actions = {
+    add: vi.fn(),
+    edit: vi.fn(),
+    delete: vi.fn(),
+    move: vi.fn().mockResolvedValue(null),
+  };
+  const selection = {
+    selectedProgramId: programs[0].id,
+    selectedSessionId: session.id,
+    selectProgram: vi.fn(),
+    selectSession: vi.fn(),
+    syncSelectedSession: vi.fn(),
+  };
+  const calendarCacheRef: MutableRefObject<SessionCalendarCache | null> = { current: null };
+  const rendered = render(<SessionCalendar
+    calendarCacheRef={calendarCacheRef}
+    filters={{ ...defaultFilters, ...filters }}
+    dateRange={dateRange}
+    programs={programs}
+    canWrite={canWrite}
+    actions={actions}
+    selection={selection}
+  />);
+  return { ...rendered, actions, selection, calendarCacheRef };
+}
+
+/**
+ * Builds the selected session's item using the calendar's production callback.
+ * @example buildSessionItem().props.selected // true for the selected fixture
+ */
+function buildSessionItem(): ReactElement<Parameters<typeof SessionItem>[0]> {
+  return calendarState.props!.buildItem({
+    row: programs[0], data: session,
+    range: { start: '2026-08-10', end: '2026-08-10' },
+    calendar: makeItemCalendarProps({ row: programs[0], data: session, range: { start: '2026-08-10', end: '2026-08-10' } }),
+    visibleStart: period, visibleEnd: period,
+  }) as ReactElement<Parameters<typeof SessionItem>[0]>;
+}

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const POINTER_THRESHOLD = 10;
 
-export type PointerSessionType = 'item-move' | 'item-resize';
-export type PointerSessionCancelReason =
+type PointerSessionType = 'item-move' | 'item-resize';
+type PointerSessionCancelReason =
   | 'document-hidden'
   | 'pointer-cancel'
   | 'replaced-after-capture-loss'
@@ -208,16 +208,35 @@ export function usePointerSession() {
   return { activeType, startPointerSession, suppressNextClick, isClickSuppressed };
 }
 
+/**
+ * Detects a mouse whose buttons were released outside the window, where no pointerup arrives.
+ * @param event - Latest pointer event for the session.
+ * @example isReleasedMousePointer(mouseMoveWithNoButtons) // true
+ */
 function isReleasedMousePointer(event: PointerEvent) {
   return event.pointerType === 'mouse' && event.buttons === 0;
 }
 
+/**
+ * Checks whether the pointer moved far enough (10px) from its start to begin a drag.
+ * Horizontal sessions measure only horizontal travel; others measure straight-line distance.
+ * @param session - Active session with its starting coordinates and axis.
+ * @param event - Latest pointer event.
+ * @example hasCrossedPointerThreshold(horizontalSessionAt0, moveToX12) // true
+ */
 function hasCrossedPointerThreshold(session: ActivePointerSession, event: PointerEvent) {
   return session.axis === 'horizontal'
     ? Math.abs(event.clientX - session.startX) >= POINTER_THRESHOLD
     : Math.hypot(event.clientX - session.startX, event.clientY - session.startY) >= POINTER_THRESHOLD;
 }
 
+/**
+ * Captures a pointer on an element so moves outside it keep reaching the session.
+ * @param element - Element that should receive the pointer's events.
+ * @param pointerId - Pointer to capture.
+ * @returns Whether the browser confirmed the capture; failures return false instead of throwing.
+ * @example tryCapturePointer(itemElement, event.pointerId) // true
+ */
 function tryCapturePointer(element: HTMLElement, pointerId: number) {
   try {
     element.setPointerCapture(pointerId);
@@ -227,6 +246,11 @@ function tryCapturePointer(element: HTMLElement, pointerId: number) {
   }
 }
 
+/**
+ * Releases the session's pointer capture, ignoring pointers the browser already released.
+ * @param session - Session holding the capture element and pointer id.
+ * @example releasePointer(session)
+ */
 function releasePointer(session: ActivePointerSession) {
   try {
     session.captureElement.releasePointerCapture(session.pointerId);

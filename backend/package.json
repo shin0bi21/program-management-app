@@ -13,20 +13,20 @@
     "test:youth": "vitest run tests/youth/",
     "test:schools": "vitest run tests/schools/",
     "test:programs": "vitest run tests/programs/",
-    "test:sessions": "vitest run src/services/programming/sessions/ src/routes/sessionRoutes.test.ts",
+    "test:sessions": "vitest run src/services/programming/sessions/",
     "test:homepage": "vitest run tests/homepage/",
     "test:preferences": "vitest run tests/preferences/",
     "test:hours": "vitest run src/services/staff/hours/ src/routes/hoursRoutes.test.ts",
     "test:reference-data": "vitest run tests/referenceData/",
     "test:tasks": "vitest run src/services/staff/tasks/ src/routes/taskRoutes.test.ts src/validation/taskSchemas.test.ts",
-    "test:docker": "docker-compose exec -e NODE_ENV=test backend sh -c 'npm run db:migrate:test && npm test'",
-    "db:migrate:test": "sh -c 'set -a && . ./.env.test && set +a && npx tsx db/scripts/update_schemas.ts'",
+    "test:outreach": "vitest run tests/public/ tests/leads/",
+    "db:migrate:test": "sh -c 'set -a && . ./.env.test && set +a && npx tsx db/scripts/update-schemas.ts'",
     "test:watch": "vitest",
     "test:related": "vitest related --run",
     "test:coverage": "vitest run --coverage",
     "test:trace": "TEST_SILENT=false vitest run --reporter=verbose",
-    "db:migrate": "npx tsx db/scripts/update_schemas.ts",
-    "db:status": "npx tsx db/scripts/update_schemas.ts --dry-run",
+    "db:migrate": "npx tsx db/scripts/update-schemas.ts",
+    "db:status": "npx tsx db/scripts/update-schemas.ts --dry-run",
     "db:types": "kysely-codegen --dialect postgres --date-parser string --out-file src/types/database.ts",
     "seed:admin": "npx tsx db/scripts/seed-admin.ts",
     "typecheck": "tsc --noEmit"
@@ -62,7 +62,7 @@
     "@types/pdfkit": "^0.17.6",
     "@types/pg": "^8.15.6",
     "@types/supertest": "^7.2.1",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^5.1.2",
     "googleapis": "^172.0.0",
     "kysely": "^0.28.10",
     "kysely-codegen": "^0.19.0",
@@ -71,6 +71,6 @@
     "ts-node": "10.9.2",
     "tsx": "^4.21.0",
     "typescript": "5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

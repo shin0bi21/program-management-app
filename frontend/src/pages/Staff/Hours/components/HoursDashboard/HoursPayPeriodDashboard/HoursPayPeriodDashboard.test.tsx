@@ -2,14 +2,13 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursPayPeriodData, type HoursPayPeriodData } from './api/hoursPayPeriod.api';
+import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursPayPeriodDashboard from './HoursPayPeriodDashboard';
 
 vi.mock('./api/hoursPayPeriod.api', () => ({ getHoursPayPeriodData: vi.fn() }));
 
-const staff = {
-  id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-};
+const staff = makeStaffReference();
 const baseProps = { queryKey: ['hours'], staff };
 const payPeriod = {
   periodStart: '2026-08-02', periodEnd: '2026-08-15', totalHours: 12,

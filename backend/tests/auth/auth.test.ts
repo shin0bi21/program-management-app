@@ -22,27 +22,6 @@ import type { SeededUser } from '../shared/db';
 
 const app = createApp();
 
-/**
- * Seeds youth credentials in the requested lifecycle state without a cohort.
- * @example await seedYouthAccount('invited') // requires password setup before login
- */
-async function seedYouthAccount(accountStatus: 'invited' | 'active' | 'inactive') {
-  const user = await seedTestUser({
-    email: `youth-auth-${Date.now()}-${Math.random().toString(36).slice(2)}@test.local`,
-    role: 'youth',
-  });
-  await sql`
-    INSERT INTO youth_profiles (user_id)
-    VALUES (${user.userId})
-  `;
-  await sql`
-    UPDATE user_credentials
-    SET status = ${accountStatus}
-    WHERE user_id = ${user.userId}
-  `;
-  return user;
-}
-
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // LOGIN
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -892,3 +871,24 @@ describe('Full Auth Flow', () => {
     expect(revokedRefreshRes.status).toBe(403);
   }, 30000);
 });
+
+/**
+ * Seeds youth credentials in the requested lifecycle state without a cohort.
+ * @example await seedYouthAccount('invited') // requires password setup before login
+ */
+async function seedYouthAccount(accountStatus: 'invited' | 'active' | 'inactive') {
+  const user = await seedTestUser({
+    email: `youth-auth-${Date.now()}-${Math.random().toString(36).slice(2)}@test.local`,
+    role: 'youth',
+  });
+  await sql`
+    INSERT INTO youth_profiles (user_id)
+    VALUES (${user.userId})
+  `;
+  await sql`
+    UPDATE user_credentials
+    SET status = ${accountStatus}
+    WHERE user_id = ${user.userId}
+  `;
+  return user;
+}

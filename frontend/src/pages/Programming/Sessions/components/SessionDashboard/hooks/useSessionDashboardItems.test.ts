@@ -14,32 +14,11 @@ const session = makeProgramSession();
 const nextSession = makeProgramSession({ id: 'session-2' });
 const item: ExampleItem = { id: 'item-1', label: 'Initial' };
 
-const load = vi.fn();
-const saveItem = vi.fn();
-const deleteItem = vi.fn();
+type DashboardItemsOptions = Parameters<typeof useSessionDashboardItems<ExampleItem, { label: string }>>[0];
 
-function renderDashboardItems(target = session, client = createTestQueryClient()) {
-  return {
-    client,
-    ...renderHook(
-      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
-        queryKey: ['sessions'],
-        resourceKey: 'notes',
-        session: activeSession,
-        load,
-        loadErrorMessage: 'Could not load items.',
-        saveItem,
-        deleteItem,
-        deleteConfirmation: () => ({
-          title: 'Delete Item',
-          message: 'Delete this item?',
-          successMessage: 'Item deleted.',
-        }),
-      }),
-      { initialProps: { activeSession: target }, wrapper: createQueryClientWrapper(client) },
-    ),
-  };
-}
+const load = vi.fn<DashboardItemsOptions['load']>();
+const saveItem = vi.fn<DashboardItemsOptions['saveItem']>();
+const deleteItem = vi.fn<DashboardItemsOptions['deleteItem']>();
 
 describe('useSessionDashboardItems', () => {
   beforeEach(() => {
@@ -172,3 +151,26 @@ describe('useSessionDashboardItems', () => {
     expect(result.current.confirmAction).toBeNull();
   });
 });
+
+function renderDashboardItems(target = session, client = createTestQueryClient()) {
+  return {
+    client,
+    ...renderHook(
+      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
+        queryKey: ['sessions'],
+        resourceKey: 'notes',
+        session: activeSession,
+        load,
+        loadErrorMessage: 'Could not load items.',
+        saveItem,
+        deleteItem,
+        deleteConfirmation: () => ({
+          title: 'Delete Item',
+          message: 'Delete this item?',
+          successMessage: 'Item deleted.',
+        }),
+      }),
+      { initialProps: { activeSession: target }, wrapper: createQueryClientWrapper(client) },
+    ),
+  };
+}

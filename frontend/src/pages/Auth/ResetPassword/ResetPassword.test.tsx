@@ -13,22 +13,6 @@ vi.mock('react-router-dom', async () => ({
   useNavigate: () => navigate,
 }));
 
-/**
- * Renders the password recovery page at the supplied URL.
- * @param path - Recovery route with an optional emailed reset token.
- * @example renderPage('/reset-password') // page with the missing-token warning
- */
-function renderPage(path = '/reset-password?token=reset-token') {
-  return render(
-    <StrictMode><MemoryRouter
-      initialEntries={[path]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
-      <ResetPassword />
-    </MemoryRouter></StrictMode>,
-  );
-}
-
 describe('ResetPassword', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.useRealTimers());
@@ -99,3 +83,19 @@ describe('ResetPassword', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Renders the password recovery page at the supplied URL.
+ * @param path - Recovery route with an optional emailed reset token.
+ * @example renderPage('/reset-password') // page with the missing-token warning
+ */
+function renderPage(path = '/reset-password?token=reset-token') {
+  return render(
+    <StrictMode><MemoryRouter
+      initialEntries={[path]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <ResetPassword />
+    </MemoryRouter></StrictMode>,
+  );
+}

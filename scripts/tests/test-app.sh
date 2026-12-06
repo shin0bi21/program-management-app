@@ -37,7 +37,7 @@ usage() {
   cat <<'EOF'
 Usage: bash scripts/tests/test-app.sh [--full | --changed [BASE_REF] | --plan-changed [BASE_REF]]
 
-  --full             Run deployment, backend, and frontend test suites (default).
+  --full             Run static, deployment, backend, and frontend test suites (default).
   --changed          Run suites selected from committed and working-tree changes.
   --plan-changed     Print the suites selected by the same changed-file routing
                      without running them.
@@ -56,7 +56,8 @@ run_full_suite() {
   echo "Running FULL test suite"
   echo "=========================================="
 
-  # 1. Validate deployment planning before backend and frontend application suites.
+  # 1. Validate static checks and deployment planning before backend and frontend suites.
+  bash scripts/tests/test-static.sh
   bash scripts/tests/test-deploy.sh
   bash scripts/tests/backend/test-apis.sh
   bash scripts/tests/frontend/test-ui.sh
@@ -201,7 +202,6 @@ run_related_backend_tests() {
 
   # 2. Prepare services once and fall back to all tests for deleted graph inputs.
   source scripts/tests/backend/_docker-health.sh
-  export BACKEND_TEST_ENV_READY=1
   # Deleted or renamed-away inputs cannot be resolved in the current graph.
   for changed_path in "$@"; do
     if [ ! -f "backend/$changed_path" ]; then

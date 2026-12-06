@@ -28,7 +28,7 @@ cleanup() {
     fi
   fi
 
-  # 3. Remove owned temporary resources and exit with the original status.
-  rm -f "$SNAPSHOT" "$SNAPSHOT_TMP" "$LOCKFILE"
+  # 3. Remove owned temporary snapshots; keep the flock target inode intact so the OS releases it on exit.
+  rm -f "$SNAPSHOT" "$SNAPSHOT_TMP"
   exit "$exit_code"
 }

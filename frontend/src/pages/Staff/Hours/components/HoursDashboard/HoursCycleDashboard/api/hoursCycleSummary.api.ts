@@ -1,7 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
 import type { Hours, HoursBreakdownItem } from '../../../../types';
 
-export interface HoursCycleSummaryData {
+interface HoursCycleSummaryData {
   periodCount: number;
   averageHours: number;
   breakdown: HoursBreakdownItem[];

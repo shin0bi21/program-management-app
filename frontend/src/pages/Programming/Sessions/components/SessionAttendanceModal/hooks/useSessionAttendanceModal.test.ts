@@ -9,11 +9,12 @@ import {
 } from '../../../../../../tests/queryClientTestUtils';
 import useSessionAttendanceModal from './useSessionAttendanceModal';
 import type { SessionRosterMember } from '../../../types';
-import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 
 vi.mock('../api/sessionAttendance.api', () => ({
   getAttendanceYouth: vi.fn(),
 }));
+
+type SaveAttendance = Parameters<typeof useSessionAttendanceModal>[0]['onSave'];
 
 const session = makeProgramSession({ enrollmentRequired: true, title: 'Communication' });
 const roster = [{
@@ -23,29 +24,6 @@ const roster = [{
   status: 'present' as const,
   notes: null,
 }];
-
-/**
- * Mounts an attendance draft with supplied session and roster values.
- * @param overrides - Saved attendance and callbacks for this domain scenario.
- * @example renderWorkflow({ roster: [] }) // new open-session check-ins
- */
-function renderWorkflow(overrides: {
-  session?: typeof session;
-  roster?: SessionRosterMember[];
-  onSave?: (records: SessionAttendanceRecord[]) => Promise<void>;
-} = {}) {
-  const onSave = overrides.onSave ?? vi.fn().mockResolvedValue(undefined);
-  const queryClient = createTestQueryClient();
-  const hook = renderHook(() => useSessionAttendanceModal({
-    session: overrides.session ?? session,
-    roster: overrides.roster ?? roster,
-    onSave,
-  }), {
-    wrapper: createQueryClientWrapper(queryClient),
-  });
-
-  return { ...hook, onSave };
-}
 
 describe('useSessionAttendanceModal', () => {
   beforeEach(() => {
@@ -68,7 +46,7 @@ describe('useSessionAttendanceModal', () => {
   });
 
   it('surfaces a failed attendance command and permits retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<SaveAttendance>()
       .mockRejectedValueOnce(new Error('Attendance unavailable'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderWorkflow({ onSave });
@@ -152,3 +130,26 @@ describe('useSessionAttendanceModal', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Mounts an attendance draft with supplied session and roster values.
+ * @param overrides - Saved attendance and callbacks for this domain scenario.
+ * @example renderWorkflow({ roster: [] }) // new open-session check-ins
+ */
+function renderWorkflow(overrides: {
+  session?: typeof session;
+  roster?: SessionRosterMember[];
+  onSave?: SaveAttendance;
+} = {}) {
+  const onSave = overrides.onSave ?? vi.fn<SaveAttendance>().mockResolvedValue(undefined);
+  const queryClient = createTestQueryClient();
+  const hook = renderHook(() => useSessionAttendanceModal({
+    session: overrides.session ?? session,
+    roster: overrides.roster ?? roster,
+    onSave,
+  }), {
+    wrapper: createQueryClientWrapper(queryClient),
+  });
+
+  return { ...hook, onSave };
+}

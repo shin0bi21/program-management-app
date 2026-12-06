@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import {
+  availableIds,
   normalizePreferences,
   preferenceOption,
   preferenceOptions,
@@ -53,5 +54,15 @@ describe('preference rules', () => {
     expect(normalizePreferences(fields, stored)).toBe(stored);
     const reordered = { view: 'table', search: 'hello' };
     expect(normalizePreferences({ search: fields.search, view: fields.view }, reordered)).toBe(reordered);
+  });
+});
+
+describe('availableIds', () => {
+  it('withholds ids while choices are unverified and lists confirmed choices otherwise', () => {
+    const programs = [{ id: 'program-1' }, { id: 'program-2' }];
+
+    expect(availableIds(programs, true)).toBeUndefined();
+    expect(availableIds(programs, false)).toEqual(['program-1', 'program-2']);
+    expect(availableIds(undefined, false)).toEqual([]);
   });
 });

@@ -15,23 +15,6 @@ vi.mock('../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
   },
 }));
 
-function renderMenu(task: Task) {
-  const actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'> = {
-    setState: vi.fn().mockResolvedValue(undefined),
-    edit: vi.fn(),
-    delete: vi.fn(),
-  };
-  const rendered = render(<TaskActionsMenu task={task} actions={actions} />);
-
-  return { ...rendered, actions };
-}
-
-function action(id: string) {
-  const item = menu.items.find(candidate => candidate.id === id);
-  if (!item) throw new Error(`Missing task action: ${id}`);
-  return item;
-}
-
 describe('TaskActionsMenu', () => {
   beforeEach(() => {
     menu.items = [];
@@ -63,3 +46,20 @@ describe('TaskActionsMenu', () => {
     expect(actions.delete).toHaveBeenCalledWith(untouchedTask);
   });
 });
+
+function renderMenu(task: Task) {
+  const actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'> = {
+    setState: vi.fn().mockResolvedValue(undefined),
+    edit: vi.fn(),
+    delete: vi.fn(),
+  };
+  const rendered = render(<TaskActionsMenu task={task} actions={actions} />);
+
+  return { ...rendered, actions };
+}
+
+function action(id: string) {
+  const item = menu.items.find(candidate => candidate.id === id);
+  if (!item) throw new Error(`Missing task action: ${id}`);
+  return item;
+}

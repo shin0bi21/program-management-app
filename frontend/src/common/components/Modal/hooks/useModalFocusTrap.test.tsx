@@ -3,15 +3,6 @@ import { describe, expect, it } from 'vitest';
 
 import useModalFocusTrap from './useModalFocusTrap';
 
-function FocusTrapHarness() {
-  const ref = useModalFocusTrap({ isOpen: true });
-
-  return <div ref={ref} role="dialog" tabIndex={-1}>
-    <button>First</button>
-    <button>Last</button>
-  </div>;
-}
-
 describe('useModalFocusTrap', () => {
   it('places focus, wraps Tab navigation, and restores the previous target', () => {
     const opener = document.createElement('button');
@@ -34,3 +25,12 @@ describe('useModalFocusTrap', () => {
     opener.remove();
   });
 });
+
+function FocusTrapHarness() {
+  const ref = useModalFocusTrap({ isOpen: true });
+
+  return <div ref={ref} role="dialog" tabIndex={-1}>
+    <button>First</button>
+    <button>Last</button>
+  </div>;
+}

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -29,8 +30,8 @@ const baseProps = {
 
 describe('ProfileNoteDialogs', () => {
   it('renders note details and delegates available management actions', () => {
-    const onEdit = vi.fn();
-    const onRequestDelete = vi.fn();
+    const onEdit = vi.fn<ComponentProps<typeof ProfileNoteDialogs>['onEdit']>();
+    const onRequestDelete = vi.fn<ComponentProps<typeof ProfileNoteDialogs>['onRequestDelete']>();
     render(<ProfileNoteDialogs {...baseProps} onEdit={onEdit} onRequestDelete={onRequestDelete} />);
 
     expect(screen.getByRole('dialog', { name: 'Profile Note' })).toBeInTheDocument();

@@ -15,7 +15,7 @@ export const HOURS_CATEGORIES = [
 export type HoursCategory = typeof HOURS_CATEGORIES[number];
 
 export const HOURS_TYPES = ['session', 'regular'] as const;
-export type HoursType = typeof HOURS_TYPES[number];
+type HoursType = typeof HOURS_TYPES[number];
 
 export interface Hours {
   id: string;

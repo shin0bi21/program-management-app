@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { SessionNote } from '../../types';
+import type { SessionNote } from '../../../types';
 import SessionNoteDetails from './SessionNoteDetails';
 
 const note: SessionNote = {

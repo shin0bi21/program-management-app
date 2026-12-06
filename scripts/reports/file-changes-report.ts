@@ -20,6 +20,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { planCommands, selectTests, type TestPlan } from '../ci/select-tests.ts';
+import { resolveDefaultBase, resolveMergeBase } from '../shared/git.ts';
 
 const DEFAULT_REPO_ROOT = resolve(import.meta.dirname, '../..');
 
@@ -169,10 +170,8 @@ export function inspectChanges({
 }: InspectChangesOptions = {}): Snapshot {
   // Step 1. Resolve and validate the comparison base.
   const resolvedRepoRoot = resolve(repoRoot);
-  const selectedBase = baseRef ?? resolveDefaultBase(resolvedRepoRoot);
-  assertBaseRef(resolvedRepoRoot, selectedBase);
-
-  const mergeBase = gitText(resolvedRepoRoot, ['merge-base', selectedBase, 'HEAD']);
+  const selectedBase = baseRef ?? resolveDefaultBase(resolvedRepoRoot, 'INSPECT_CHANGES_BASE_REF');
+  const mergeBase = resolveMergeBase(resolvedRepoRoot, selectedBase);
 
   // Step 2. Collect branch commits and staged, unstaged, and untracked changes.
   const baseChanges = parseDiffNameStatus(String(git(resolvedRepoRoot, [
@@ -226,32 +225,6 @@ export function inspectChanges({
 }
 
 /**
- * Chooses the environment override, origin/develop, origin's default branch, or HEAD.
- * @param repoRoot - Repository whose available remote references are inspected.
- * @returns A revision name; the caller must validate the environment override.
- * @example resolveDefaultBase('/repo') // 'HEAD' with no override or origin refs
- */
-function resolveDefaultBase(repoRoot: string): string {
-  // 1. Prefer the caller environment override.
-  if (process.env.INSPECT_CHANGES_BASE_REF) return process.env.INSPECT_CHANGES_BASE_REF;
-
-  // 2. Use the development branch when its remote reference is available.
-  try {
-    git(repoRoot, ['rev-parse', '--verify', '--quiet', 'origin/develop^{commit}']);
-    return 'origin/develop';
-  } catch {
-    // A local-only repository may not have origin/develop.
-  }
-
-  // 3. Fall back to the remote default branch, then the current commit.
-  try {
-    return gitText(repoRoot, ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD']);
-  } catch {
-    return 'HEAD';
-  }
-}
-
-/**
  * Runs Git synchronously in the requested repository; failed commands throw.
  * @param repoRoot - Repository directory passed to Git's -C option.
  * @param args - Git subcommand and arguments, passed without a shell.
@@ -274,20 +247,6 @@ function git(repoRoot: string, args: string[], encoding: BufferEncoding | 'buffe
  */
 function gitText(repoRoot: string, args: string[]): string {
   return String(git(repoRoot, args)).trim();
-}
-
-/**
- * Rejects a comparison revision that cannot resolve to a commit.
- * @param repoRoot - Repository containing the comparison history.
- * @param baseRef - Git revision to validate; an invalid revision throws a descriptive error.
- * @example assertBaseRef('/repo', 'HEAD') // returns normally in a repository with commits
- */
-function assertBaseRef(repoRoot: string, baseRef: string): void {
-  try {
-    git(repoRoot, ['rev-parse', '--verify', '--quiet', `${baseRef}^{commit}`]);
-  } catch {
-    throw new Error(`Base revision '${baseRef}' does not exist.`);
-  }
 }
 
 /**

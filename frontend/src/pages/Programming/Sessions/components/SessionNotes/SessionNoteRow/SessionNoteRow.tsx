@@ -1,9 +1,9 @@
 import type { ReactElement } from 'react';
-import type { SessionNote } from '../../types';
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
-import NoteRow from '../../../../../common/features/Notes/NoteRow/NoteRow';
-import { getSessionNoteCategoryLabel } from '../../utils/sessionNoteCategories';
+import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
+import NoteRow from '../../../../../../common/features/Notes/NoteRow/NoteRow';
+import type { SessionNote } from '../../../types';
+import { getSessionNoteCategoryLabel } from '../../../utils/sessionNoteCategories';
 
 interface SessionNoteRowProps<TNote extends SessionNote> {
   note: TNote;

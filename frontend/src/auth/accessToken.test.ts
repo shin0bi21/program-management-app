@@ -4,10 +4,6 @@ import { reAuthCoordinator } from './reauth/reAuthCoordinator';
 import { getValidAccessToken, SessionError } from './accessToken';
 import { STORAGE_KEYS } from './storage';
 
-function tokenWithExpiry(expiryMs: number, marker = 'token'): string {
-  return `header.${btoa(JSON.stringify({ exp: Math.floor(expiryMs / 1000), marker }))}.signature`;
-}
-
 describe('access token lifecycle', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -129,3 +125,7 @@ describe('access token lifecycle', () => {
     await expect(request).resolves.toBe(freshToken);
   });
 });
+
+function tokenWithExpiry(expiryMs: number, marker = 'token'): string {
+  return `header.${btoa(JSON.stringify({ exp: Math.floor(expiryMs / 1000), marker }))}.signature`;
+}

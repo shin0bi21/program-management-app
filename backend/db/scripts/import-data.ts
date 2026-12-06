@@ -1,7 +1,9 @@
+#!/usr/bin/env node
+
 /**
  * LOCAL IMPORT PREPARATION — replace imported authentication for local use.
  *
- * Called by import-data.sh after restore and strict migrations, before
+ * Called by import-server-data.sh after restore and strict migrations, before
  * database activation. Business records stay intact; copied passwords and
  * tokens are disabled, and the configured local admin is created or reset.
  *
@@ -11,7 +13,7 @@
  */
 
 import postgres from 'postgres';
-import { seedAdmin } from './helpers/seed-admin';
+import { seedAdmin } from './seed-admin';
 
 interface LocalImportConfiguration {
   databaseUrl: string;
@@ -31,11 +33,21 @@ async function main(): Promise<void> {
     console.log(usage());
     return;
   }
-  if (args.length > 0) throw new Error(usage());
+  if (args.length > 0) {
+    console.error(`ERROR: Unknown argument: ${args[0]}\n${usage()}`);
+    process.exitCode = 2;
+    return;
+  }
 
-  const configuration = localImportConfiguration(process.env);
-  await prepareLocalImport(configuration);
-  console.log('Local imported authentication prepared. Only the configured local administrator can sign in.');
+  try {
+    const configuration = localImportConfiguration(process.env);
+    await prepareLocalImport(configuration);
+    console.log('Local imported authentication prepared. Only the configured local administrator can sign in.');
+  } catch {
+    // Database exceptions can include restored values; keep production data out of terminal logs.
+    console.error('Local import preparation failed. Verify the staging database and local administrator configuration.');
+    process.exitCode = 1;
+  }
 }
 
 /**
@@ -108,8 +120,7 @@ export async function prepareLocalImport(configuration: LocalImportConfiguration
       // Match the application transaction adapter for the postgres.js callable-typing issue.
       const trx = tx as unknown as typeof sql;
 
-      // 2.1. Disable copied tokens and passwords while preserving business records.
-      // Discard all copied authentication material while preserving business records and account state.
+      // 2.1. Discard copied tokens and passwords while preserving business records and account state.
       await trx`TRUNCATE user_refresh_tokens, user_auth_codes, user_password_reset_tokens,
         user_trusted_devices, system_revoked_tokens`;
       await trx`UPDATE user_credentials SET password_hash = '!local-snapshot-disabled',
@@ -130,9 +141,5 @@ export async function prepareLocalImport(configuration: LocalImportConfiguration
 }
 
 if (require.main === module) {
-  main().catch(() => {
-    // Database exceptions can include restored values; keep production data out of terminal logs.
-    console.error('Local import preparation failed. Verify the staging database and local administrator configuration.');
-    process.exitCode = 1;
-  });
+  void main();
 }

@@ -1,26 +1,14 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import type { ProgramCycleRow } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import { randomUUID } from 'crypto';
 import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import type { ProgramCycleRow } from '../../src/services/programming/programCycles/programCycleRowQuery';
 import * as auditService from '../../src/services/shared/auditService';
 import { createApp } from '../shared/app';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../shared/db';
 import { generateToken } from '../shared/tokenHelpers';
 
 const app = createApp();
-
-/**
- * Builds a past January 1 birth date for an age on today's Toronto date.
- * @param age - Whole-year age for an intake fixture.
- * @example birthDateForAge(14) // '2012-01-01' during 2026
- */
-function birthDateForAge(age: number) {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  // January 1 stays valid in leap years and gives the requested age throughout the year.
-  return `${Number(today.slice(0, 4)) - age}-01-01`;
-}
 
 describe('Leads API', () => {
   let staffUserId: string;
@@ -810,3 +798,16 @@ describe('Leads API', () => {
     expect(res.status).toBe(404);
   });
 });
+
+/**
+ * Builds a past January 1 birth date for an age on today's Toronto date.
+ * @param age - Whole-year age for an intake fixture.
+ * @example birthDateForAge(14) // '2012-01-01' during 2026
+ */
+function birthDateForAge(age: number) {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  // January 1 stays valid in leap years and gives the requested age throughout the year.
+  return `${Number(today.slice(0, 4)) - age}-01-01`;
+}

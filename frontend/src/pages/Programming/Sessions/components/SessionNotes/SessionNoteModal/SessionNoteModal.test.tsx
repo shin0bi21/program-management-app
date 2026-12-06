@@ -1,14 +1,15 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeProgramSession } from '../../../../../tests/factories/session';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
+import { makeProgramSession } from '../../../../../../tests/factories/session';
+import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
 import SessionNoteModal from './SessionNoteModal';
 
 const api = vi.hoisted(() => ({
   getSessionRoster: vi.fn(),
 }));
 
-vi.mock('../../api/sessions.api', () => api);
+vi.mock('../../../api/sessions.api', () => api);
 
 const session = makeProgramSession({
   sessionType: 'Regular',
@@ -28,7 +29,7 @@ describe('SessionNoteModal', () => {
 
   it('wires category, note text, linked youth, and pending submission state into the note form', async () => {
     let resolve!: () => void;
-    const onSave = vi.fn(() => new Promise<void>(done => { resolve = done; }));
+    const onSave = vi.fn<ComponentProps<typeof SessionNoteModal>['onSave']>(() => new Promise<void>(done => { resolve = done; }));
     render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={onSave} />);
 
     expect(await screen.findByRole('group', { name: 'Link youth' })).toBeInTheDocument();

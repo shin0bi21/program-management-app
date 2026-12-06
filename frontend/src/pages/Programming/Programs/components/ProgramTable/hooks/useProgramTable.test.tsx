@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
+import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import type { Program, ProgramTableRow } from '../../../types';
 import useProgramTable from './useProgramTable';
 
@@ -19,8 +19,8 @@ it('routes program management actions to the selected row', () => {
   const program = {
     id: 'program-1', title: 'Soft Skills', description: null, enrollmentRequired: true, minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday' as const, defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
   } as Program;
-  const onEdit = vi.fn();
-  const onManageCycles = vi.fn();
+  const onEdit = vi.fn<Parameters<typeof useProgramTable>[0]['onEdit']>();
+  const onManageCycles = vi.fn<Parameters<typeof useProgramTable>[0]['onManageCycles']>();
   const { result } = renderHook(() => useProgramTable({
     onEdit,
     onManageCycles,
@@ -28,11 +28,8 @@ it('routes program management actions to the selected row', () => {
     status: { assignments: [], loading: false, error: null },
   }));
 
-  const actionColumn = result.current.find(column => column.id === 'actions') as ColumnDef<ProgramTableRow>;
-  const content = (actionColumn.cell as (context: CellContext<ProgramTableRow, unknown>) => unknown)(
-    { row: { original: program } } as CellContext<ProgramTableRow, unknown>,
-  );
-  render(<>{content}</>);
+  const actionColumn = result.current.find(column => column.id === 'actions')!;
+  render(<>{renderTableCell(actionColumn, program)}</>);
   menu.items.find(item => item.id === 'edit')!.onClick();
   expect(onEdit).toHaveBeenCalledWith(program);
   menu.items.find(item => item.id === 'cycles')!.onClick();
@@ -70,9 +67,8 @@ it('shows program type before ages and enrollment for youth and internal program
 
   expect(values(internal)).toEqual(['Internal', '—', '—', '—']);
   expect(values(youth)).toEqual(['Youth', '12–15', 'Yes', 'Inactive']);
-  const actionColumn = result.current.find(column => column.id === 'actions') as ColumnDef<ProgramTableRow>;
-  const actionCell = actionColumn.cell as (context: CellContext<ProgramTableRow, unknown>) => unknown;
-  expect(actionCell({ row: { original: internal } } as CellContext<ProgramTableRow, unknown>)).toBeNull();
+  const actionColumn = result.current.find(column => column.id === 'actions')!;
+  expect(renderTableCell(actionColumn, internal)).toBeNull();
 });
 
 it.each([

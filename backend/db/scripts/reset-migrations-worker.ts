@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * DATABASE COLLAPSE — database/file worker for the host maintenance wrapper.
+ * RESET MIGRATIONS WORKER — database/file worker for the host maintenance wrapper.
  *
  * Flow: validate arguments/help, load recovery state, execute one phase, and
  * retain recovery files. See usage() for commands and required configuration.
@@ -16,10 +16,11 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { appendFileSync, chmodSync, closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
-import { INIT_FILES as initFiles, calculateChecksum as checksum, listMigrationFiles, migrationFilePath, readBaseline } from './helpers/read-migrations';
-import type { AppliedMigration as Migration, Baseline } from './helpers/read-migrations';
 import { requireEnv } from '../../src/utils/env';
-import { dumpDatabase, snapshotData } from './helpers/snapshot-data';
+import { INIT_FILES as initFiles, INIT_FILE_PATHS as initFilePaths, calculateChecksum as checksum, listMigrationFiles, migrationFilePath, readBaseline } from './helpers/read-migrations';
+import type { AppliedMigration as Migration, Baseline } from './helpers/read-migrations';
+import { databaseEnvironment } from './helpers/database-environment';
+import { dumpDatabase, snapshotData } from './snapshot-server-data';
 
 type Phase = 'prepare' | 'commit' | 'rollback' | 'cleanup';
 
@@ -47,7 +48,6 @@ interface State {
   rollbackFailed: boolean;
 }
 
-const initFilePaths = Object.values(initFiles);
 const freshInstallSeedHeading = '\n-- Seed required application records from tables that also hold business data.\n';
 
 const ledger = 'public.schema_migrations';
@@ -66,7 +66,7 @@ function main(): void {
   }
 
   const options = parseArgs(args);
-  collapse(options);
+  resetMigrations(options);
 }
 
 /**
@@ -74,7 +74,7 @@ function main(): void {
  * @example usage().includes('--work-directory') // true
  */
 function usage(): string {
-  return `Usage: npx tsx db/scripts/collapse-database.ts --phase PHASE --work-directory DIRECTORY --apply [--reuse-baseline]
+  return `Usage: npx tsx db/scripts/reset-migrations-worker.ts --phase PHASE --work-directory DIRECTORY --apply [--reuse-baseline]
 
   --phase PHASE               prepare, commit, rollback, or cleanup.
   --work-directory DIRECTORY  Required absolute private recovery directory.
@@ -103,7 +103,11 @@ function parseArgs(args: string[]): Options {
       const value = args[++index];
       if (!['prepare', 'commit', 'rollback', 'cleanup'].includes(value)) throw new Error('Invalid --phase');
       phase = value as Phase;
-    } else if (arg === '--work-directory') work = args[++index] || '';
+    } else if (arg === '--work-directory') {
+      const value = args[++index] || '';
+      if (!value || value.startsWith('-')) throw new Error('Invalid --work-directory');
+      work = value;
+    }
     else if (arg === '--apply') apply = true;
     else if (arg === '--reuse-baseline') reuse = true;
     else throw new Error(`Unknown argument: ${arg}`);
@@ -118,21 +122,22 @@ function parseArgs(args: string[]): Options {
 
 /**
  * Executes one validated maintenance phase using private persisted state; preserves recovery files and attempts rollback only before commit.
- * @example collapse({ phase: 'cleanup', work: '/maintenance', reuse: false }) // removes disposable databases after commit or rollback
+ * @example resetMigrations({ phase: 'cleanup', work: '/maintenance', reuse: false }) // removes disposable databases after commit or rollback
  */
-export function collapse(options: Options): void {
+export function resetMigrations(options: Options): void {
   // 1. Validate the configured server and target database before maintenance work.
   const databaseUrl = requireEnv('DATABASE_URL');
   const url = new URL(databaseUrl);
   if (!['postgres:', 'postgresql:'].includes(url.protocol)) throw new Error('Invalid database URL');
   const target = decodeURIComponent(url.pathname.slice(1));
-  if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(target) || /^(postgres|template[01]|collapse_.*)$/.test(target)) {
+  if (!/^[a-zA-Z_][a-zA-Z0-9_]{0,62}$/.test(target) || /^(postgres|template[01]|(?:reset|collapse)_.*)$/.test(target)) {
     throw new Error('Unsafe target database name');
   }
 
   // 2. Load or create private recovery state bound to this exact target.
   const work = options.work;
   const databaseFiles = resolve(requireEnv('MIGRATION_FILES_ROOT'));
+  // Keep recovery artifacts owner-only (0700) because they contain live database snapshots.
   mkdirSync(work, { recursive: true, mode: 0o700 });
   chmodSync(work, 0o700);
   const stateFile = join(work, 'state.json');
@@ -140,8 +145,8 @@ export function collapse(options: Options): void {
   if (existsSync(stateFile)) {
     state = JSON.parse(readFileSync(stateFile, 'utf8')) as State;
     if (state.format !== 1 || !/^[a-f0-9]{16}$/.test(state.id) || state.target !== target
-      || state.capture !== `collapse_capture_${state.id}` || state.stage !== `collapse_stage_${state.id}`
-      || state.backup !== `collapse_backup_${state.id}`
+      || state.capture !== `reset_capture_${state.id}` || state.stage !== `reset_stage_${state.id}`
+      || state.backup !== `reset_backup_${state.id}`
       || !['preparing', 'prepared', 'committing', 'committed', 'rolled-back'].includes(state.phase)
       || ['reuse', 'frozen', 'captured', 'staged', 'oldRenamed', 'switched', 'published', 'rollbackFailed']
         .some(key => typeof state[key as keyof State] !== 'boolean')) {
@@ -151,8 +156,8 @@ export function collapse(options: Options): void {
     if (options.phase !== 'prepare') throw new Error('Prepare must create recovery state first');
     const id = randomBytes(8).toString('hex');
     state = {
-      format: 1, id, target, capture: `collapse_capture_${id}`, stage: `collapse_stage_${id}`,
-      backup: `collapse_backup_${id}`, reuse: options.reuse, phase: 'preparing', frozen: false,
+      format: 1, id, target, capture: `reset_capture_${id}`, stage: `reset_stage_${id}`,
+      backup: `reset_backup_${id}`, reuse: options.reuse, phase: 'preparing', frozen: false,
       captured: false, staged: false, oldRenamed: false, switched: false, published: false, rollbackFailed: false,
     };
     saveState();
@@ -160,13 +165,9 @@ export function collapse(options: Options): void {
 
   // 3. Derive operation-specific database names and private child-process settings.
   const { capture, stage, backup } = state;
-  const schemaReference = `collapse_schema_${state.id}`;
-  // Child credentials stay in the environment and are never persisted or passed in argv.
-  const childEnv = {
-    ...process.env, PGHOST: url.hostname, PGPORT: url.port || '5432',
-    PGUSER: decodeURIComponent(url.username), PGPASSWORD: decodeURIComponent(url.password),
-    ...(url.searchParams.has('sslmode') ? { PGSSLMODE: url.searchParams.get('sslmode')! } : {}),
-  };
+  const schemaReference = `reset_schema_${state.id}`;
+  // Child credentials stay in env (never persisted to state.json or passed in argv).
+  const childEnv = databaseEnvironment(databaseUrl, 'postgres');
 
   try {
     // 4. Reconcile persisted flags with PostgreSQL before dispatching the requested phase.
@@ -198,7 +199,7 @@ export function collapse(options: Options): void {
       catch {
         state.rollbackFailed = true;
         saveState();
-        throw new Error('Collapse failed and automatic rollback failed; preserve recovery files and databases');
+        throw new Error('Migration reset failed and automatic rollback failed; preserve recovery files and databases');
       }
     } else if (options.phase === 'rollback' && state.phase !== 'committed') {
       state.rollbackFailed = true;
@@ -265,7 +266,7 @@ export function collapse(options: Options): void {
     }
     // 2. Validate baseline seed selection and prepare private candidate directories.
     const currentBaseline = readBaseline(databaseFiles);
-    if (!currentBaseline) throw new Error('Collapse requires baseline.json to select seed tables');
+    if (!currentBaseline) throw new Error('Reset migrations requires baseline.json to select seed tables');
     const { seedTables } = currentBaseline;
     let baseline: Baseline | null = null;
     const candidate = join(work, 'candidate');
@@ -549,9 +550,7 @@ export function collapse(options: Options): void {
       }
     }
 
-    // 4. Persist commit before enabling writes so rollback cannot discard new records.
-    // Persist the irreversible boundary before SQL can accept writes. A failed
-    // activation is retried by commit; rollback must never discard newer writes.
+    // 4. Persist the irreversible commit boundary before enabling writes so rollback never discards new records.
     state.phase = 'committed';
     try { saveState(); }
     catch (error) {
@@ -567,7 +566,7 @@ export function collapse(options: Options): void {
    */
   function enableWrites(): void {
     psql('postgres', `ALTER DATABASE "${target}" RESET default_transaction_read_only; ALTER DATABASE "${target}" ALLOW_CONNECTIONS true;`);
-    console.log(`Collapse committed; previous database retained: ${backup}`);
+    console.log(`Migration reset committed; previous database retained: ${backup}`);
   }
 
   /**
@@ -576,7 +575,7 @@ export function collapse(options: Options): void {
    */
   function rollback(): void {
     // 1. Reject rollback after commit and accept an already restored operation.
-    if (state.phase === 'committed') throw new Error('A committed collapse cannot be rolled back automatically');
+    if (state.phase === 'committed') throw new Error('A committed migration reset cannot be rolled back automatically');
     if (state.phase === 'rolled-back') return;
     // 2. Restore original files before reversing database names.
     if (state.published) restoreFiles();
@@ -602,7 +601,7 @@ export function collapse(options: Options): void {
 
   /**
    * Restores saved migration artifact groups and permissions, then records that candidate files are no longer published.
-   * @example restoreFiles() // restores the pre-collapse source artifacts
+   * @example restoreFiles() // restores the pre-reset source artifacts
    */
   function restoreFiles(): void {
     // 1. Restore original artifact groups and their saved checkout modes.
@@ -643,6 +642,8 @@ export function collapse(options: Options): void {
 
 /**
  * Reads the latest complete fresh-install seed block in migration order.
+ * @param root - Migration files root containing the baseline and increments.
+ * @returns The seed section from its heading to the end of that file, or an empty string when none exists.
  * @example readFreshInstallSeed('/repo/backend/db') // seed SQL, or an empty string
  */
 function readFreshInstallSeed(root: string): string {
@@ -651,6 +652,7 @@ function readFreshInstallSeed(root: string): string {
     const seedStart = contents.indexOf(freshInstallSeedHeading);
     if (seedStart >= 0) return contents.slice(seedStart);
   }
+
   return '';
 }
 
@@ -662,10 +664,10 @@ export function verifyHistory(records: Migration[], expected: Migration[]): void
   // 1. Index actual and expected versions to detect duplicate history entries.
   const actual = new Map(records.map(row => [row.version, row.checksum]));
   const expectedVersions = new Set(expected.map(row => row.version));
-  // 2. Require identical versions and checksums at the collapse boundary.
+  // 2. Require identical versions and checksums at the reset boundary.
   if (actual.size !== records.length || expectedVersions.size !== expected.length || actual.size !== expected.length
     || expected.some(row => !actual.has(row.version) || actual.get(row.version) !== row.checksum)) {
-    throw new Error('Migration history does not match the collapse boundary. Apply the matching migrations first.');
+    throw new Error('Migration history does not match the reset boundary. Apply the matching migrations first.');
   }
 }
 

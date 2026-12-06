@@ -47,7 +47,7 @@ describe('useProgramsActions', () => {
     const tableKey = ['programs', 'table'];
     const derivedKeys = [['programs', 'cycle-assignments'], referenceDataKeys.programs(false), referenceDataKeys.programs(true), referenceDataKeys.sessionScheduling];
     derivedKeys.forEach(key => client.setQueryData(key, []));
-    const onProgramSynced = vi.fn();
+    const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     const saved = { ...program, title: 'Zulu' };
     vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] });
     const { result } = renderHook(() => useProgramsActions({
@@ -68,7 +68,7 @@ describe('useProgramsActions', () => {
     const rows = { pages: [{ rows: [], nextCursor: null }], pageParams: [null] };
     client.setQueryData(tableKey, rows);
     client.setQueryData(['programs', 'unrelated'], []);
-    const onProgramSynced = vi.fn();
+    const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,

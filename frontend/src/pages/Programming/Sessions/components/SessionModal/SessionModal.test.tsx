@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,7 @@ describe('SessionModal', () => {
   });
 
   it('submits edits with the saved date and minute-based clock times', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof SessionModal>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(
       <SessionModal

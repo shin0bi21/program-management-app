@@ -6,6 +6,6 @@ import type { Findings } from '../utils.ts';
  * @example checkCentralizedHttp([], 'frontend/src/http/transport.ts', 'fetch(url)') // no findings
  */
 export function checkCentralizedHttp(violations: Findings, file: string, source: string): void {
-  if (!file.startsWith('frontend/src/') || file === 'frontend/src/http/transport.ts') return;
+  if (!file.startsWith('frontend/src/') || !/\.tsx?$/.test(file) || file === 'frontend/src/http/transport.ts') return;
   addMatches(violations, file, source, /\bfetch\s*\(/g, 'frontend requests must use the centralized API client.');
 }

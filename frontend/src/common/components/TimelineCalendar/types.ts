@@ -4,7 +4,7 @@ import type { StartPointerSession } from './hooks/usePointerSession/usePointerSe
 
 // Periods and item ranges
 /** Chronologically sortable key shared by periods and item ranges, e.g. '2026-08-19'. */
-export type PeriodKey = string;
+type PeriodKey = string;
 
 /** One column's half-open date interval: start is included, end is excluded. */
 export interface CalendarPeriod {
@@ -25,7 +25,7 @@ export type ItemDensity = 'normal' | 'compact' | 'dense';
 export type ResizeEdge = 'start' | 'end';
 
 /** Original item endpoints plus placement clipped to the rendered period window. */
-export interface ItemLayout {
+interface ItemLayout {
   // Identity and original range
   id: string;
   rowId: string;

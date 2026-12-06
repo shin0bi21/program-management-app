@@ -12,18 +12,6 @@ vi.mock('../../../auth/authContext', () => ({
   useAuth: () => ({ login: authLogin }),
 }));
 
-function renderPage() {
-  return render(
-    <MemoryRouter initialEntries={[{
-      pathname: '/verify-password',
-      state: { userId: 'user-1' },
-    }]}
-    >
-      <VerifyPassword />
-    </MemoryRouter>,
-  );
-}
-
 describe('VerifyPassword', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -66,3 +54,15 @@ describe('VerifyPassword', () => {
     expect(authLogin).toHaveBeenCalledOnce();
   });
 });
+
+function renderPage() {
+  return render(
+    <MemoryRouter initialEntries={[{
+      pathname: '/verify-password',
+      state: { userId: 'user-1' },
+    }]}
+    >
+      <VerifyPassword />
+    </MemoryRouter>,
+  );
+}

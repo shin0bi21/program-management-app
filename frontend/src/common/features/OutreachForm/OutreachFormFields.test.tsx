@@ -6,32 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import OutreachFormFields from './OutreachFormFields';
 import type { OutreachFormValues } from './outreachFormSchema';
 
-/**
- * Displays intake controls with an optional relationship error for accessibility examples.
- * @param props - Whether to supply the controlled field's validation message.
- * @example <TestForm showRelationshipError /> // associates the message with its trigger
- */
-function TestForm({ showRelationshipError = false }: { showRelationshipError?: boolean }) {
-  const { control, formState: { errors }, register, setError } = useForm<OutreachFormValues>();
-
-  useEffect(() => {
-    if (showRelationshipError) {
-      setError('contactRelationship', { message: 'Relationship is required' });
-    }
-  }, [setError, showRelationshipError]);
-
-  return (
-    <form>
-      <OutreachFormFields
-        idPrefix="outreach"
-        register={register}
-        control={control}
-        errors={errors}
-      />
-    </form>
-  );
-}
-
 describe('OutreachFormFields', () => {
   afterEach(() => vi.useRealTimers());
 
@@ -57,3 +31,29 @@ describe('OutreachFormFields', () => {
     expect(relationship).toHaveAttribute('aria-describedby', error.id);
   });
 });
+
+/**
+ * Displays intake controls with an optional relationship error for accessibility examples.
+ * @param props - Whether to supply the controlled field's validation message.
+ * @example <TestForm showRelationshipError /> // associates the message with its trigger
+ */
+function TestForm({ showRelationshipError = false }: { showRelationshipError?: boolean }) {
+  const { control, formState: { errors }, register, setError } = useForm<OutreachFormValues>();
+
+  useEffect(() => {
+    if (showRelationshipError) {
+      setError('contactRelationship', { message: 'Relationship is required' });
+    }
+  }, [setError, showRelationshipError]);
+
+  return (
+    <form>
+      <OutreachFormFields
+        idPrefix="outreach"
+        register={register}
+        control={control}
+        errors={errors}
+      />
+    </form>
+  );
+}

@@ -3,53 +3,37 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SchoolModal from './SchoolModal';
 import useSchoolModal from './hooks/useSchoolModal';
-import { createSchool, deleteSchool, setSchool } from './api/schoolModal.api';
+import type { SchoolSelection } from './types';
+import { deleteSchool, setSchool } from './api/schoolModal.api';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 
-vi.mock('./api/schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
+vi.mock('./api/schoolModal.api', () => ({ deleteSchool: vi.fn(), setSchool: vi.fn() }));
 
 const school = { id: 'school-1', name: 'Central High' };
-
-/**
- * Connects a selector's target owner to the mounted school form.
- * @param props - Current selector value and its saved-selection callback.
- * @example <SchoolWorkflow schoolId={school.id} onChange={selectSchool} />
- */
-function SchoolWorkflow({ schoolId = '', onChange }: { schoolId?: string; onChange: (id: string) => void }) {
-  const workflow = useSchoolModal();
-  const selection = { schoolId, onChange };
-  return <>
-    <button onClick={() => workflow.open({ type: 'add' }, selection)}>Add</button>
-    <button onClick={() => workflow.open({ type: 'edit', school }, selection)}>Edit</button>
-    <button onClick={() => workflow.open({ type: 'delete', school }, selection)}>Delete</button>
-    <SchoolModal workflow={workflow} />
-  </>;
-}
 
 describe('SchoolModal', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(createSchool).mockResolvedValue(school);
     vi.mocked(setSchool).mockResolvedValue(school);
     vi.mocked(deleteSchool).mockResolvedValue();
   });
 
   it('creates a school, reconciles the returned record, selects it, and closes', async () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolWorkflow onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: '  Entered name  ' } });
     fireEvent.submit(document.getElementById('school-action-form')!);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(createSchool).toHaveBeenCalledWith('Entered name');
+    expect(setSchool).toHaveBeenCalledWith({ id: undefined, name: 'Entered name' });
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([school]);
     expect(onChange).toHaveBeenCalledWith(school.id);
   });
 
   it('initializes editing and updates the school without changing the selection', async () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<SchoolSelection['onChange']>();
     const saved = { ...school, name: 'Central Academy' };
     vi.mocked(setSchool).mockResolvedValue(saved);
     const { queryClient } = render(<SchoolWorkflow schoolId="other" onChange={onChange} />);
@@ -66,7 +50,7 @@ describe('SchoolModal', () => {
   });
 
   it.each([school.id, 'other'])('clears a deleted school only when selected (%s)', async schoolId => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolWorkflow schoolId={schoolId} onChange={onChange} />);
     queryClient.setQueryData(referenceDataKeys.schools, [school]);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -84,13 +68,13 @@ describe('SchoolModal', () => {
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: '  ' } });
     fireEvent.submit(document.getElementById('school-action-form')!);
 
-    expect(createSchool).not.toHaveBeenCalled();
+    expect(setSchool).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('preserves the draft after failure and allows retry', async () => {
-    vi.mocked(createSchool).mockRejectedValueOnce(new Error('network failed'));
-    const onChange = vi.fn();
+    vi.mocked(setSchool).mockRejectedValueOnce(new Error('network failed'));
+    const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolWorkflow onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
@@ -107,8 +91,8 @@ describe('SchoolModal', () => {
   });
 
   it('discards the cancelled draft and callback before another form opens it', async () => {
-    const previousChange = vi.fn();
-    const nextChange = vi.fn();
+    const previousChange = vi.fn<SchoolSelection['onChange']>();
+    const nextChange = vi.fn<SchoolSelection['onChange']>();
     const view = render(<SchoolWorkflow schoolId={school.id} onChange={previousChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Unsaved name' } });
@@ -129,8 +113,8 @@ describe('SchoolModal', () => {
 
   it('disables form controls and dismissal while pending', async () => {
     let resolveCreate!: (value: typeof school) => void;
-    vi.mocked(createSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
-    const onChange = vi.fn();
+    vi.mocked(setSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
+    const onChange = vi.fn<SchoolSelection['onChange']>();
     render(<SchoolWorkflow onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
@@ -139,7 +123,7 @@ describe('SchoolModal', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(createSchool).toHaveBeenCalledOnce();
+    expect(setSchool).toHaveBeenCalledOnce();
     expect(screen.getByRole('dialog', { name: 'Add School' })).toBeInTheDocument();
     expect(screen.getByLabelText('School Name *')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -151,3 +135,19 @@ describe('SchoolModal', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 });
+
+/**
+ * Connects a selector's target owner to the mounted school form.
+ * @param props - Current selector value and its saved-selection callback.
+ * @example <SchoolWorkflow schoolId={school.id} onChange={selectSchool} />
+ */
+function SchoolWorkflow({ schoolId = '', onChange }: { schoolId?: string; onChange: SchoolSelection['onChange'] }) {
+  const workflow = useSchoolModal();
+  const selection = { schoolId, onChange };
+  return <>
+    <button onClick={() => workflow.open({ type: 'add' }, selection)}>Add</button>
+    <button onClick={() => workflow.open({ type: 'edit', school }, selection)}>Edit</button>
+    <button onClick={() => workflow.open({ type: 'delete', school }, selection)}>Delete</button>
+    <SchoolModal workflow={workflow} />
+  </>;
+}
