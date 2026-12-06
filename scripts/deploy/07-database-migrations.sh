@@ -17,7 +17,7 @@ run_migration_flow() {
   echo "Applying pending migrations..."
   # 2. Arm rollback only around migration apply and its post-apply status check.
   ROLLBACK_NEEDED=true
-  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update_schemas.js
+  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update-schemas.js
 
   echo ""
   echo "Checking migration status after apply..."
@@ -66,5 +66,5 @@ require_database() {
 # Validate production migration history without applying pending migrations.
 # Example: run_migration_status
 run_migration_status() {
-  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update_schemas.js --dry-run
+  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update-schemas.js --dry-run
 }

@@ -14,35 +14,21 @@
 
 ## Execution
 
-Follow these steps in order. Validation is optional; the refresh command also
-validates the import before switching databases. If either command fails, stop
-and follow [Recovery](#recovery).
-
-### Validate Without Replacing Local Data
-
-Optionally check the complete import before replacing your local data:
-
-```bash
-bash scripts/dev/import-data.sh \
-  --host ubuntu@18.216.104.46 \
-  --identity "$HOME/.ssh/be-original-key.pem" \
-  --validate-only
-```
-
-Wait for `Validation complete`. The current local database and backend remain
-in place. Validation removes its temporary import and download; the next step
-performs a fresh download.
+If the command fails, stop and follow [Recovery](#recovery).
 
 ### Refresh Local Data
 
 Replace your local development data with a fresh production copy:
 
 ```bash
-bash scripts/dev/import-data.sh \
-  --host ubuntu@18.216.104.46 \
-  --identity "$HOME/.ssh/be-original-key.pem" \
+bash scripts/dev/import-server-data.sh \
+  --host ubuntu@YOUR_SERVER_HOST \
+  --identity "$HOME/.ssh/YOUR_KEY.pem" \
   --apply
 ```
+
+Pass `--validate` instead of `--apply` to test the full download, restore, and
+migration without replacing your local database (run `--help` for all options).
 
 Wait for `Local refresh complete`. Save the printed `local_snapshot_backup_*`
 name; it identifies your previous local database for rollback.
@@ -56,8 +42,6 @@ name; it identifies your previous local database for rollback.
    deliberately using PostgreSQL tools when you no longer need rollback.
 
 ## Recovery
-
-<a id="if-a-refresh-fails"></a>
 
 ### Check the Failure
 
@@ -110,11 +94,8 @@ backup exist. If automatic recovery reported a partial switch, inspect the
 reported names first. If a SQL command fails, keep the backend stopped and
 resolve the names before continuing to the restart command.
 
-Rollback databases are kept locally and contain the previous local data. They
-are not part of the downloaded production snapshot. Keep the most recent one
-until you have checked the refreshed app, then remove older backups deliberately
-using PostgreSQL tools. Do not use `docker compose down -v` for this workflow;
-that would also delete the database volume containing the backups.
+Rollback databases stay inside the local Docker volume (separate from downloaded
+snapshots). Do not use `docker compose down -v` while you still need a backup.
 
 ## Other Snapshot Operations
 
@@ -128,9 +109,9 @@ and shared folders.
 
 ```bash
 mkdir -p -m 700 "$HOME/Desktop/my-webapp-snapshots"
-bash scripts/dev/download-data.sh \
-  --host ubuntu@18.216.104.46 \
-  --identity "$HOME/.ssh/be-original-key.pem" \
+bash scripts/dev/download-server-data.sh \
+  --host ubuntu@YOUR_SERVER_HOST \
+  --identity "$HOME/.ssh/YOUR_KEY.pem" \
   --destination "$HOME/Desktop/my-webapp-snapshots"
 ```
 
@@ -155,5 +136,5 @@ one-off container so the archive survives its removal:
 snapshot_directory="$(mktemp -d /tmp/my-webapp-snapshots.XXXXXX)"
 docker compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
   -v "$snapshot_directory:/snapshots" backend \
-  npm exec -- tsx db/scripts/snapshot-data.ts --output /snapshots/current.dump
+  npm exec -- tsx db/scripts/snapshot-server-data.ts --output /snapshots/current.dump
 ```
