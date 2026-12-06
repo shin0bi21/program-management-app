@@ -1,6 +1,4 @@
 {
-  "format": 1,
-  "id": "1f580231f898dcdb",
   "replaces": [
     {
       "version": "data/init.sql",
@@ -42,14 +40,5 @@
       "version": "schema/migrations/2026-12-06_4_program_cycle_assignments_id.sql",
       "checksum": "9b54253d8aa496119a6464cceb873932f19588ba5fed761899ddd3b68ea38672"
     }
-  ],
-  "seedTables": [
-    "public.user_roles",
-    "public.user_permissions",
-    "public.user_role_has_permissions"
-  ],
-  "files": {
-    "schema/init.sql": "c7c6e05aeef0f7996cbeea88ea391f1abe3c1eda8f79f9e61a3bdac99efa0009",
-    "data/init.sql": "de162af0efa4a489cd1f2516d51b8cd76062c7732f4cb4e32377c62a3676b98a"
-  }
+  ]
 }

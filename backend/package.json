@@ -27,6 +27,7 @@
     "test:trace": "TEST_SILENT=false vitest run --reporter=verbose",
     "db:migrate": "npx tsx db/scripts/update-schemas.ts",
     "db:status": "npx tsx db/scripts/update-schemas.ts --dry-run",
+    "db:reset-migrations": "npx tsx db/scripts/reset-migrations.ts",
     "db:types": "kysely-codegen --dialect postgres --date-parser string --out-file src/types/database.ts",
     "seed:admin": "npx tsx db/scripts/seed-admin.ts",
     "typecheck": "tsc --noEmit"
