@@ -33,8 +33,9 @@ take_database_snapshot() {
   require_database
   echo ""
   echo "Taking pre-migration snapshot..."
-  SNAPSHOT="$(mktemp /tmp/migration-snapshot.XXXXXX.sql.gz)"
-  SNAPSHOT_TMP="${SNAPSHOT}.tmp"
+  # Create both paths via mktemp (0600) so the production dump is never world-readable.
+  SNAPSHOT="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.sql.gz")"
+  SNAPSHOT_TMP="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.tmp")"
   docker exec "$DB_CONTAINER" pg_dump --clean --if-exists -U "$DB_USER" "$DB_NAME" | gzip > "$SNAPSHOT_TMP"
 
   # 2. Reject empty or corrupt output before publishing the snapshot path.

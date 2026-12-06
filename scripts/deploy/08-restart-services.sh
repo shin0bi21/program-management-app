@@ -12,9 +12,10 @@ restart_backend() {
 
   # 2. Require Docker health to succeed before reporting the backend ready.
   echo "Waiting for backend to become healthy..."
-  if ! timeout 60 bash -c "until docker inspect --format='{{.State.Health.Status}}' '$REPLACED_CONTAINER_ID' 2>/dev/null | grep -qx 'healthy'; do sleep 2; done"; then
+  # shellcheck disable=SC2016 # $1 is expanded inside the child bash -c invocation.
+  if ! timeout 60 bash -c 'until docker inspect --format="{{.State.Health.Status}}" "$1" 2>/dev/null | grep -qx "healthy"; do sleep 2; done' _ "$REPLACED_CONTAINER_ID"; then
     echo "ERROR: Backend failed to become healthy within 60s" >&2
-    docker logs --tail 50 "$REPLACED_CONTAINER_ID"
+    docker logs --tail 50 "$REPLACED_CONTAINER_ID" >&2
     exit 1
   fi
   echo "Backend is healthy."
@@ -56,7 +57,7 @@ restart_frontend() {
   # 2. Require the replacement container to remain running.
   if [ "$(docker inspect -f '{{.State.Running}}' "$REPLACED_CONTAINER_ID" 2>/dev/null || true)" != true ]; then
     echo "ERROR: New nginx container is not running" >&2
-    docker logs --tail 50 "$REPLACED_CONTAINER_ID"
+    docker logs --tail 50 "$REPLACED_CONTAINER_ID" >&2
     exit 1
   fi
 
