@@ -77,12 +77,13 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const test = context.sourceFile(
     join(directory, `${name}.test.tsx`),
     `
+    import { describe, it } from 'vitest';
+
     // Test domain cells, actions, and selection wiring here; shared Table owns rendering,
     // sorting controls, resizing, and scroll triggers. The query hook owns page fetching.
     // Pure policies own eligibility matrices.
     // Shared page-message suites own aggregation, cleanup, dismissal, severity, and action state.
     // Test only domain message choices and recovery actions here; omit generic reporter callback assertions.
-    import { describe, it } from 'vitest';
 
     describe('${name}', () => {
       it.todo('renders domain cell values for the loaded records');
@@ -94,11 +95,12 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const hookTest = context.sourceFile(
     join(dataDirectory, `${hookName}.test.ts`),
     `
+    import { describe, it } from 'vitest';
+
     // This hook owns adapter inputs, query identity, and domain row shaping.
     // useInfiniteListQuery owns accumulation, loading, refresh, and retry mechanics.
     // Mock that shared owner and invoke its request callback for domain inputs.
     // Keep shaping checks only when this hook transforms values; omit unchanged row passthrough.
-    import { describe, it } from 'vitest';
 
     describe('${hookName}', () => {
       it.todo('builds the complete domain query key and honors enabled gates');

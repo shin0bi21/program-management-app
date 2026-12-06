@@ -98,7 +98,7 @@ function parseArgs(args: string[]): CliOptions {
       case '--github-output': {
         const value = args[index + 1];
         const valueName = argument === '--base-ref' ? 'a revision' : 'a file path';
-        if (!value || value.startsWith('--')) {
+        if (!value || value.startsWith('-')) {
           throw new Error(`${argument} requires ${valueName}`);
         }
 
@@ -205,12 +205,14 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    // Automation and repository-policy changes validate their own static layer.
-    if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')
+    // Automation, tooling, and repository-policy changes validate their own static layer.
+    if (file.startsWith('.github/') || file.startsWith('scripts/ci/')
+      || file.startsWith('scripts/dev/') || file.startsWith('scripts/shared/')
       || file === 'scripts/tests/test-app.sh' || file === 'scripts/tests/test-static.sh'
-      || file.startsWith('.agents/skills/') || file === 'AGENTS.md'
+      || file.startsWith('.agents/skills/')
       || file === 'eslint.config.js' || file === 'tsconfig.json'
-      || file === 'package.json' || file === 'package-lock.json') {
+      || file === 'package.json' || file === 'package-lock.json'
+      || file === '.gitignore' || file === '.codexignore' || file === '.env.example') {
       plan.static = true;
       continue;
     }
@@ -231,7 +233,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     }
 
     if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/patterns/')
-      || file.startsWith('scripts/reports/') || file.startsWith('data/reports/')) {
+      || file.startsWith('scripts/reports/')) {
       plan.static = true;
       continue;
     }
@@ -268,12 +270,13 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     if (file.startsWith('frontend/')) {
       const belongsToBrowserSuite = file.startsWith('frontend/playwright/') || file === 'frontend/playwright.config.ts';
       if (belongsToBrowserSuite) {
+        plan.static = true;
         continue;
       }
 
       plan.static = true;
       plan.frontend = true;
-      const affectsFrontendImage = /^frontend\/(?:Dockerfile|\.dockerignore|package(?:-lock)?\.json|tsconfig(?:\.node)?\.json)$/.test(file);
+      const affectsFrontendImage = /^frontend\/(?:Dockerfile|\.dockerignore|index\.html|vite\.config\.ts|package(?:-lock)?\.json|tsconfig(?:\.node)?\.json)$/.test(file);
       if (affectsFrontendImage) {
         plan.frontendImage = true;
       }
