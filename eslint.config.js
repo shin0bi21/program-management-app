@@ -49,7 +49,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['backend/src/**/*.ts', 'backend/vitest.config.mts'],
+    files: [
+      'backend/src/**/*.ts',
+      'backend/db/scripts/**/*.ts',
+      'backend/integrations/**/*.ts',
+      'backend/vitest.config.mts',
+    ],
     languageOptions: {
       globals: globals.node,
     },

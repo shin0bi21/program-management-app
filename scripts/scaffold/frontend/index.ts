@@ -5,6 +5,7 @@
 
 import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { Project, QuoteKind } from 'ts-morph';
 import { calendarPlan } from './calendar.ts';
@@ -48,12 +49,13 @@ export interface ScaffoldContext {
  * @example main() // with --help, prints usage without creating files.
  */
 function main(): void {
-  if (process.argv.length === 3 && ['--help', '-h'].includes(process.argv[2])) {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--help') || argv.includes('-h')) {
     console.log(usage());
     return;
   }
 
-  const files = scaffoldFrontend(process.argv.slice(2));
+  const files = scaffoldFrontend(argv);
   console.log(files.join('\n'));
 }
 
@@ -68,6 +70,7 @@ function usage(): string {
   npm run scaffold:frontend -- table <owner-path> <NameTable> [--dry-run]
   npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--dry-run]
   npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
+  npm run scaffold:frontend -- -h | --help
 
 Every preset generates implementation files and colocated test outlines together.
 
@@ -119,6 +122,11 @@ function createContext(): ScaffoldContext {
   // 1. Resolve repository and frontend boundaries for every planned destination.
   const repoRoot = resolve(process.env.SCAFFOLD_REPO_ROOT ?? resolve(import.meta.dirname, '../../..'));
   const frontendRoot = join(repoRoot, 'frontend/src');
+  const project = new Project({
+    manipulationSettings: { quoteKind: QuoteKind.Single },
+    skipAddingFilesFromTsConfig: true,
+    useInMemoryFileSystem: true,
+  });
 
   // 2. Define shared path and naming guards before resolving owners.
   /**
@@ -127,7 +135,7 @@ function createContext(): ScaffoldContext {
    */
   const assertInside = (path: string, boundary: string, label: string): void => {
     const pathFromBoundary = relative(boundary, path);
-    if (pathFromBoundary.startsWith('..') || isAbsolute(pathFromBoundary)) {
+    if (pathFromBoundary === '..' || pathFromBoundary.startsWith(`..${sep}`) || isAbsolute(pathFromBoundary)) {
       throw new Error(`${label} must stay inside ${toPosix(relative(repoRoot, boundary))}.`);
     }
   };
@@ -226,14 +234,7 @@ function createContext(): ScaffoldContext {
      * @example context.sourceFile('/repo/example.ts', 'export const count=1;') // formatted source text
      */
     sourceFile(path, text) {
-      // 1. Format generated source in memory without touching the destination.
-      const project = new Project({
-        manipulationSettings: { quoteKind: QuoteKind.Single },
-        skipAddingFilesFromTsConfig: true,
-        useInMemoryFileSystem: true,
-      });
-      // 2. Return the formatted text for later conflict checks and publication.
-      const file = project.createSourceFile(toPosix(path), text);
+      const file = project.createSourceFile(toPosix(path), text, { overwrite: true });
       file.formatText(FORMAT_SETTINGS);
       return file.getFullText();
     },
@@ -333,9 +334,11 @@ function isFeatureModalOwner(parts: string[]): boolean {
  * @example parseRequest(context, ['page', 'Hours', '--dry-run']).dryRun // true
  */
 function parseRequest(context: ScaffoldContext, argv: string[]): ScaffoldRequest {
-  // 1. Separate preview mode from the preset and positional arguments.
+  // 1. Separate preview mode from the preset and positional arguments, rejecting unknown flags.
   const dryRun = argv.includes('--dry-run');
   const positional = argv.filter(argument => argument !== '--dry-run');
+  const unknownFlag = positional.find(argument => argument.startsWith('-'));
+  if (unknownFlag) throw new Error(`Unknown option: ${unknownFlag}\n\n${usage()}`);
   const [kind, ...args] = positional;
 
   // 2. Require the exact argument count for the selected preset.

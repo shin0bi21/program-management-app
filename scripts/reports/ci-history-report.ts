@@ -15,8 +15,9 @@
  */
 
 import { execFile } from 'node:child_process';
+import process from 'node:process';
+import { pathToFileURL } from 'node:url';
 import { promisify, stripVTControlCharacters } from 'node:util';
-import { fileURLToPath } from 'node:url';
 
 // Types, interfaces, and shared constants
 
@@ -151,13 +152,15 @@ async function main(): Promise<void> {
   console.log(renderReport(history, options));
 }
 
+// CLI usage, argument parsing, and validation
+
 /**
  * Parses CLI filters, expanding dates to inclusive UTC boundaries and defaulting the end to now.
  * Throws for missing or conflicting filters; --help returns before remaining validation.
  * @param argv - Arguments after the script path, with separate flag and value tokens.
  * @example parseArgs(['--start', '2026-09-01', '--dev']).start // '2026-09-01T00:00:00Z'
  */
-export function parseArgs(argv: string[]): Options {
+function parseArgs(argv: string[]): Options {
   // 1. Start with successful attempts and an open-ended UTC window.
   const options: Options = {
     branch: null, start: '', end: new Date().toISOString(), outcome: 'success',
@@ -169,7 +172,7 @@ export function parseArgs(argv: string[]): Options {
   // 2. Read flags and their values, rejecting conflicting selections.
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
-    if (argument === '--help') return { ...options, help: true };
+    if (argument === '-h' || argument === '--help') return { ...options, help: true };
 
     if (argument === '--dev' || argument === '--main') {
       const branch = argument === '--dev' ? 'dev' : 'main';
@@ -201,7 +204,7 @@ export function parseArgs(argv: string[]): Options {
 
     index += 1;
     const value = argv[index];
-    if (!value || value.startsWith('--')) throw new Error(`${argument} requires a value`);
+    if (!value || value.startsWith('-')) throw new Error(`${argument} requires a value`);
 
     if (argument === '--start' || argument === '--end') {
       if (!validDate(value)) throw new Error(`${argument} must use a valid YYYY-MM-DD date`);
@@ -246,8 +249,6 @@ function validDate(value: string): boolean {
     && Number.isFinite(Date.parse(value))
     && new Date(value).toISOString().slice(0, 10) === value;
 }
-
-// CLI usage, argument parsing, and validation
 
 /**
  * Returns the CLI reference printed by --help.
@@ -327,8 +328,8 @@ export async function collectHistory(repository: string, options: Options, reque
     }
     let workflows = pages.flatMap(page => page.workflow_runs);
     if (branch === 'dev' && workflows.length) {
-      const pages = JSON.parse(await request(`${base}/pulls?base=develop&state=all&per_page=100`, true)) as PullRequest[][];
-      const prs = pages.flat();
+      const pullPages = JSON.parse(await request(`${base}/pulls?base=develop&state=all&per_page=100`, true)) as PullRequest[][];
+      const prs = pullPages.flat();
       // GitHub can omit PR associations after merging; match the branch within its PR lifetime.
       workflows = workflows.filter(run => {
         const associated = prs.find(pr => run.pull_requests.some(link => link.number === pr.number));
@@ -362,7 +363,6 @@ export async function collectHistory(repository: string, options: Options, reque
     || left.runId - right.runId || left.attempt - right.attempt);
 }
 
-
 /**
  * Reads GitHub through the authenticated gh CLI without saving files; command failures reject.
  * @param endpoint - GitHub API path, including any query parameters.
@@ -378,7 +378,6 @@ async function github(endpoint: string, paginate: boolean = false): Promise<stri
   const { stdout } = await execute('gh', ['api', ...flags, endpoint], { maxBuffer: 128 * 1024 * 1024 });
   return stdout;
 }
-
 
 /**
  * Collects one attempt's phases, test evidence, ancestry, or deployment flags.
@@ -862,9 +861,9 @@ function developmentAttempts(runs: Run[], options: Options): string[] {
   return lines;
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error: unknown) => {
-    console.error(`ci-history-report: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`ERROR: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   });
 }

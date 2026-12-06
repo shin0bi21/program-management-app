@@ -235,7 +235,7 @@ function repositoryFiles(repoRoot: string): string[] {
  * @returns A non-negative line count; inline comments on code lines do not remove the line.
  * @example countLines('// heading\nconst x = 1;\n', 'ts') // 1
  */
-export function countLines(text: string, extension: string): number {
+function countLines(text: string, extension: string): number {
   const commentState: CommentState = { blockCommentEnd: null };
   let total = 0;
 

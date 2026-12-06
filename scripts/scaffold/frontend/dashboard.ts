@@ -14,6 +14,7 @@ import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
 export function dashboardPlan(context: ScaffoldContext, ownerPath: string, name: string): ScaffoldPlan {
   const owner = context.dashboardOwner(ownerPath);
   const directory = context.componentOwner(owner, name, 'Dashboard', 'Dashboard');
+  const summary = name.replace(/Dashboard$/, '');
   const shellImport = context.relativeImport(directory, join(context.frontendRoot, 'common/components/Dashboard/Dashboard'));
   const componentPath = join(directory, `${name}.tsx`);
   const testPath = join(directory, `${name}.test.tsx`);
@@ -28,7 +29,7 @@ export function dashboardPlan(context: ScaffoldContext, ownerPath: string, name:
      */
     export default function ${name}(): ReactElement {
       // TODO: Accept page-owned queryKey and selected record/ID props as needed.
-      // Add colocated api/ and hooks/use${name}Data.ts when this dashboard fetches its own data.
+      // Add colocated api/ and hooks/use${summary}Data.ts when this dashboard fetches its own data.
       // Render UnavailableState (compact) and report errors via usePageMessageReporter(undefined, error, retryAction).
       return <Dashboard title="TODO: Dashboard title">TODO: Dashboard content</Dashboard>;
     }
