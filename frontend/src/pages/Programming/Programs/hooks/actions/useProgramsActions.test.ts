@@ -49,7 +49,7 @@ describe('useProgramsActions', () => {
     derivedKeys.forEach(key => client.setQueryData(key, []));
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     const saved = { ...program, title: 'Zulu' };
-    vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [] });
+    vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -69,7 +69,7 @@ describe('useProgramsActions', () => {
     client.setQueryData(tableKey, rows);
     client.setQueryData(['programs', 'unrelated'], []);
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
-    vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [] });
+    vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -87,7 +87,7 @@ describe('useProgramsActions', () => {
   it('replaces assigned cycles for the open program and invalidates assignments', async () => {
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
-    vi.mocked(setProgramCycles).mockResolvedValue({ updatedProgramCycles: [], removedProgramCycles: [] });
+    vi.mocked(setProgramCycles).mockResolvedValue({ updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });

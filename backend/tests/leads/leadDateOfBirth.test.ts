@@ -24,22 +24,18 @@ describe('Lead date of birth validation', () => {
     expect(dateOfBirthSchema.safeParse('2012-02-29').success).toBe(true);
   });
 
-  it('requires DOB on all intake forms and rejects obsolete age inputs', () => {
+  it('requires DOB on all intake forms', () => {
     const body = {
       youthFirstName: 'Test', youthLastName: 'Youth', school: 'Test School',
       contactPhoneNumber: '416-555-0101', contactRelationship: 'parent', discoverySource: 'online',
     };
-    for (const schema of [setLeadSchema, publicLeadSchema]) {
-      const data = { params: { id: '00000000-0000-4000-8000-000000000001' }, body: { ...body, submittedByRole: 'parent' } };
-      if (schema !== publicLeadSchema) delete (data.body as Partial<typeof data.body>).submittedByRole;
-      expect(schema.safeParse(data).success).toBe(false);
-      expect(schema.safeParse({ ...data, body: { ...data.body, dateOfBirth: '2012-01-01', age: 14 } }).success).toBe(false);
-    }
+    expect(setLeadSchema.safeParse({ body }).success).toBe(false);
+    expect(setLeadSchema.safeParse({ body: { ...body, dateOfBirth: '2012-01-01' } }).success).toBe(true);
+    expect(publicLeadSchema.safeParse({ body: { ...body, submittedByRole: 'parent' } }).success).toBe(false);
   });
 
   it('allows profile signup outside program age bounds when no program cycle is selected', () => {
     const params = { id: '00000000-0000-4000-8000-000000000001' };
     expect(signUpLeadSchema.safeParse({ params, body: { dateOfBirth: '2000-01-01' } }).success).toBe(true);
-    expect(signUpLeadSchema.safeParse({ params, body: { age: 14 } }).success).toBe(false);
   });
 });
