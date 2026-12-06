@@ -21,10 +21,5 @@
 
 .note-category--preference {
   background: var(--accent-12);
-  color: var(--brand-primary);
-}
-
-.note-category--historical {
-  background: var(--surface-muted);
-  color: var(--text-muted);
+  color: var(--color-accent);
 }

@@ -62,7 +62,7 @@
 }
 
 .search-input .btn:hover:not(:disabled) {
-  color: var(--brand-accent);
+  color: var(--color-accent);
 }
 
 .search-input .search-input__clear {

@@ -12,7 +12,7 @@
   height: 10px;
   margin-top: var(--space-5);
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--ink-08);
 }
 
