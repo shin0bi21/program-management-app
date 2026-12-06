@@ -11,7 +11,7 @@ export interface ProgramRosterYouth
 export interface ProgramCycleAssignmentChanges {
   updatedProgramCycles: ProgramCycleAssignment[];
   removedProgramCycles: ProgramCycleKey[];
-  updatedYouth?: YouthProfile[];
+  updatedYouth: YouthProfile[];
 }
 
 export interface RosterMutationResult {

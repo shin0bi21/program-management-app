@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 /**
- * LOC REPORT — count repository lines by file type, separating TS/TSX tests.
+ * LOC REPORT — count repository lines by folder scope and file type, separating TS/TSX tests.
  *
  * Flow (see main()):
- *   1. Validate arguments and select file types
- *   2. Discover tracked and nonignored untracked files
- *   3. Count lines, separating TS/TSX source and tests
- *   4. Print the category totals
+ *   1. Validate arguments: resolve folder scopes (layer 1) and file types (layer 2)
+ *   2. Discover tracked and nonignored untracked files, filtered by folder scope
+ *   3. Count lines by file type, separating TS/TSX source and tests
+ *   4. Print the scope and category totals
  *
  * Requires Git. Scans tracked and nonignored untracked regular files, excluding
  * dependency/build directories and symlinks. TS/TSX .test and .spec files have
@@ -31,15 +31,25 @@ import { pathToFileURL } from 'node:url';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const EXCLUDED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'build']);
+
+const FOLDER_SCOPES: Record<string, string> = {
+  frontend: 'frontend/',
+  backend: 'backend/',
+  scripts: 'scripts/',
+  docs: 'docs/',
+};
+
 const LABELS: Record<string, string> = {
   ts: 'TypeScript (.ts)',
   tsx: 'React (.tsx)',
   css: 'CSS (.css)',
   sql: 'SQL (.sql)',
+  sh: 'Shell (.sh)',
   md: 'Docs (.md)',
 };
 
 interface ReportOptions {
+  scopes: string[];
   extensions: string[];
   help: boolean;
 }
@@ -58,26 +68,26 @@ interface ReportRow {
 // ============================================================================
 
 /**
- * Reads process arguments, discovers files, counts lines, and prints the LOC report.
+ * Reads process arguments, discovers scoped files, counts lines, and prints the LOC report.
  * @returns Nothing; prints help instead when requested, without scanning repository files.
  * @throws Argument, Git, and filesystem errors for the entrypoint to report with exit status 1.
  * @example // With process.argv ending in ['--help'], main() prints usage without counting files.
  */
 function main(): void {
-  // Step 1. Validate arguments before reading repository files.
-  // npm consumes a bare --all and passes it through the lifecycle environment.
-  const options = parseArgs(process.argv.slice(2), process.env.npm_config_all === 'true');
+  // Step 1. Validate folder-scope and file-type arguments before reading repository files.
+  // npm consumes bare --flag arguments before `--` and exposes them via npm_config_*.
+  const options = parseArgs([...npmConfigFlags(process.env), ...process.argv.slice(2)]);
 
   if (options.help) {
     console.log(usage());
     return;
   }
 
-  // Step 2. Discover files and count each selected file once.
+  // Step 2. Discover files in the selected folders and count each matching file type once.
   const rows = collectRows(REPO_ROOT, options);
 
-  // Step 3. Print the category breakdown and total.
-  console.log(formatReport(rows));
+  // Step 3. Print the active scope, category breakdown, and total.
+  console.log(formatReport(rows, options.scopes));
 }
 
 // ============================================================================
@@ -85,61 +95,115 @@ function main(): void {
 // ============================================================================
 
 /**
- * Selects the default TS/TSX report, all file types, or a combination of types.
- * @param args - CLI tokens after the script name.
- * @param npmAll - Whether npm consumed its own --all option for this run.
- * @returns Selected extensions and whether help was requested.
- * @throws When an argument is unknown.
- * @example parseArgs([], false) // { extensions: ['ts', 'tsx'], help: false }
- * @example parseArgs([], true).extensions // ['ts', 'tsx', 'css', 'sql', 'md']
- * @example parseArgs(['--ts', '--sql'], false).extensions // ['ts', 'sql']
+ * Reads known filter flags that npm consumed before `--` and exposed via `npm_config_*`.
+ * @param env - Process environment from an npm lifecycle run.
+ * @returns Synthetic `--flag` tokens for any enabled folder, type, or `--all` flag.
+ * @example npmConfigFlags({ npm_config_frontend: 'true', npm_config_all: 'true' }) // ['--all', '--frontend']
  */
-function parseArgs(args: string[], npmAll: boolean): ReportOptions {
+function npmConfigFlags(env: NodeJS.ProcessEnv): string[] {
+  const flags: string[] = [];
+
+  if (env.npm_config_all === 'true') flags.push('--all');
+
+  for (const name of [...Object.keys(FOLDER_SCOPES), ...Object.keys(LABELS)]) {
+    if (env[`npm_config_${name}`] === 'true') {
+      flags.push(`--${name}`);
+    }
+  }
+
+  return flags;
+}
+
+/**
+ * Resolves layer 1 (folder scopes) and layer 2 (file types) from CLI flags.
+ * @param args - CLI tokens after the script name, including any npm-forwarded flags.
+ * @returns Selected folder scopes, extensions, and whether help was requested.
+ * @throws When an argument is unknown.
+ * @example parseArgs([]) // { scopes: [], extensions: ['ts', 'tsx'], help: false }
+ * @example parseArgs(['--frontend', '--all']).scopes // ['frontend']
+ * @example parseArgs(['--scripts', '--sh']).extensions // ['sh']
+ */
+function parseArgs(args: string[]): ReportOptions {
   const filters = args.filter(argument => argument !== '-h' && argument !== '--help');
 
-  let includeAll = npmAll;
+  // Step 1. Classify each flag into folder scope (layer 1) or file type (layer 2).
+  const selectedScopes = new Set<string>();
   const selectedExtensions = new Set<string>();
+  let includeAllTypes = false;
 
   for (const filter of filters) {
     if (filter === '--all') {
-      includeAll = true;
+      includeAllTypes = true;
       continue;
     }
 
-    const extension = filter.slice(2);
-
-    if (!filter.startsWith('--') || !Object.hasOwn(LABELS, extension)) {
+    if (!filter.startsWith('--')) {
       throw new Error(`Unknown argument: ${filter}`);
     }
 
-    selectedExtensions.add(extension);
+    const name = filter.slice(2);
+
+    if (Object.hasOwn(FOLDER_SCOPES, name)) {
+      selectedScopes.add(name);
+      continue;
+    }
+
+    if (Object.hasOwn(LABELS, name)) {
+      selectedExtensions.add(name);
+      continue;
+    }
+
+    throw new Error(`Unknown argument: ${filter}`);
   }
 
-  let extensions = ['ts', 'tsx'];
+  // Step 2. Resolve file types independently from folder scope.
+  const extensions = resolveExtensions(selectedExtensions, includeAllTypes);
 
-  if (includeAll) {
-    extensions = Object.keys(LABELS);
-  } else if (selectedExtensions.size > 0) {
-    extensions = [...selectedExtensions];
+  return {
+    scopes: [...selectedScopes],
+    extensions,
+    help: args.includes('-h') || args.includes('--help'),
+  };
+}
+
+/**
+ * Resolves the effective file-type list from explicit flags or the default TS/TSX selection.
+ * @param selectedExtensions - Explicit file-type flags provided by the caller.
+ * @param includeAllTypes - Whether --all was requested.
+ * @returns Ordered list of extensions to count.
+ * @example resolveExtensions(new Set(), false) // ['ts', 'tsx']
+ */
+function resolveExtensions(selectedExtensions: Set<string>, includeAllTypes: boolean): string[] {
+  if (includeAllTypes) {
+    return Object.keys(LABELS);
   }
 
-  return { extensions, help: args.includes('-h') || args.includes('--help') };
+  if (selectedExtensions.size > 0) {
+    return [...selectedExtensions];
+  }
+
+  return ['ts', 'tsx'];
 }
 
 /**
  * Supplies commands and options for the CLI help output.
  * @returns Help text without printing it or scanning repository files.
- * @example usage().includes('--sql') // true
+ * @example usage().includes('--frontend') // true
  */
 function usage(): string {
   return `Commands:
-  npm run report:loc                 Count TypeScript and React source and tests.
-  npm run report:loc --all           Count all supported types.
-  npm run report:loc -- --all        Same report with a forwarded flag.
-  npm run report:loc -- --css --sql  Count only CSS and SQL.
-  npm run report:loc -- --help       Show this help (-h also works).
+  npm run report:loc                         Count TS/TSX source and tests across all folders.
+  npm run report:loc --all                   Count all supported types across all folders.
+  npm run report:loc -- --frontend           Count TS/TSX inside frontend/.
+  npm run report:loc -- --frontend --all     Count all supported types inside frontend/.
+  npm run report:loc -- --backend --sql      Count SQL inside backend/.
+  npm run report:loc -- --scripts --sh       Count shell scripts inside scripts/.
+  npm run report:loc -- --docs --all         Count all supported types inside docs/.
+  npm run report:loc -- --help               Show this help (-h also works).
 
-Supported type filters: --ts, --tsx, --css, --sql, --md.
+Folder filters (layer 1): --frontend, --backend, --scripts, --docs (default: all folders).
+Type filters   (layer 2): --ts, --tsx, --css, --sql, --sh, --md, --all (default: --ts --tsx).
+Note: pass \`--\` before flags with npm (bare \`--all\`, \`--frontend\`, \`--backend\`, \`--scripts\`, \`--docs\` also work).
 Requires Git. Excludes blank and comment lines; separates TS/TSX source and tests.`;
 }
 
@@ -148,19 +212,22 @@ Requires Git. Excludes blank and comment lines; separates TS/TSX source and test
 // ============================================================================
 
 /**
- * Counts selected repository file types, separating TS/TSX source from tests.
+ * Counts selected repository file types within the chosen folder scopes, separating TS/TSX tests.
  * @param repoRoot - Repository directory to inspect without changing files.
- * @param options - Requested extensions; help is handled by the CLI.
+ * @param options - Selected folder scopes and extensions; help is handled by the CLI.
  * @returns Rows in extension order, with a test row after each TS/TSX source row.
  * @throws When repository discovery or file reading fails.
- * @example collectRows(repoRoot, { extensions: [], help: false }) // []
+ * @example collectRows(repoRoot, { scopes: [], extensions: [], help: false }) // []
  */
 export function collectRows(repoRoot: string, options: ReportOptions): ReportRow[] {
-  // 1. Allocate source and test totals for each selected extension.
+  // Step 1. Discover repository files and narrow to the requested folder scopes.
+  const scopedFiles = filterFilesByScopes(repositoryFiles(repoRoot), options.scopes);
+
+  // Step 2. Allocate source and test totals for each selected file type.
   const counts = new Map(options.extensions.map(extension => [extension, { source: 0, tests: 0 }]));
 
-  // 2. Count each matching file under its source or test owner.
-  for (const path of repositoryFiles(repoRoot)) {
+  // Step 3. Count each matching file under its source or test owner.
+  for (const path of scopedFiles) {
     const extension = extname(path).slice(1);
     const count = counts.get(extension);
 
@@ -177,7 +244,7 @@ export function collectRows(repoRoot: string, options: ReportOptions): ReportRow
     }
   }
 
-  // 3. Preserve extension order, placing TS/TSX test totals after source totals.
+  // Step 4. Preserve extension order, placing TS/TSX test totals after source totals.
   const rows: ReportRow[] = [];
 
   for (const [extension, count] of counts) {
@@ -188,6 +255,21 @@ export function collectRows(repoRoot: string, options: ReportOptions): ReportRow
   }
 
   return rows;
+}
+
+/**
+ * Filters repository-relative paths to the selected top-level folder scopes.
+ * @param paths - Repository-relative file paths.
+ * @param scopes - Selected scope keys from FOLDER_SCOPES; empty keeps all paths.
+ * @returns Paths matching at least one selected folder prefix, or all paths when unscoped.
+ * @example filterFilesByScopes(['frontend/src/a.ts', 'backend/src/b.ts'], ['frontend']) // ['frontend/src/a.ts']
+ */
+function filterFilesByScopes(paths: string[], scopes: string[]): string[] {
+  if (scopes.length === 0) return paths;
+
+  const prefixes = scopes.map(scope => FOLDER_SCOPES[scope]).filter(Boolean);
+
+  return paths.filter(path => prefixes.some(prefix => path.startsWith(prefix)));
 }
 
 /**
@@ -257,6 +339,7 @@ function countLines(text: string, extension: string): number {
  * @param state - Mutable block state shared across lines of one file.
  * @returns Whether to exclude the entire line, including a block's closing line.
  * @example isComment('// heading', 'ts', { blockCommentEnd: null }) // true
+ * @example isComment('# shell comment', 'sh', { blockCommentEnd: null }) // true
  * @example isComment('SELECT 1;', 'sql', { blockCommentEnd: null }) // false
  */
 function isComment(line: string, extension: string, state: CommentState): boolean {
@@ -270,7 +353,8 @@ function isComment(line: string, extension: string, state: CommentState): boolea
 
   const supportsSlashComments = extension === 'ts' || extension === 'tsx';
   const isSingleLineComment = (supportsSlashComments && line.startsWith('//'))
-    || (extension === 'sql' && line.startsWith('--'));
+    || (extension === 'sql' && line.startsWith('--'))
+    || (extension === 'sh' && line.startsWith('#'));
 
   if (isSingleLineComment) return true;
 
@@ -300,13 +384,16 @@ function isComment(line: string, extension: string, state: CommentState): boolea
 // ============================================================================
 
 /**
- * Formats rows as a table with the counting policy and summed total.
+ * Formats rows as a table with the active folder scope, counting policy, and summed total.
  * @param rows - Report labels and non-negative line counts in display order.
+ * @param scopes - Active folder scopes; empty indicates all repository folders.
  * @returns Report text with leading/trailing newlines; does not print or recount files.
- * @example formatReport([]).includes('TOTAL                     0') // true
+ * @example formatReport([], []).includes('TOTAL                     0') // true
  */
-function formatReport(rows: ReportRow[]): string {
-  // 1. Describe the counting policy and compute the combined total.
+function formatReport(rows: ReportRow[], scopes: string[]): string {
+  // 1. Describe the active scope and counting policy, then compute the combined total.
+  const scopeLabel = scopes.length > 0 ? scopes.join(', ') : 'all folders';
+  const scopeLine = `Scope: ${scopeLabel}`;
   const note = 'Excludes blank lines and lines starting or continuing comments.';
 
   const divider = formatRow('--------------------', '------');
@@ -314,7 +401,7 @@ function formatReport(rows: ReportRow[]): string {
 
   // 2. Align category rows and the total using the same column format.
   return [
-    '', note,
+    '', scopeLine, note,
     formatRow('Type', 'Lines'), divider,
     ...rows.map(row => formatRow(row.label, row.lines)),
     divider, formatRow('TOTAL', total), '',

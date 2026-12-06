@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
+import { updateRowAudit, upsertRecord } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 import { ConflictError, InternalServerError, NotFoundError, createValidationError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
@@ -132,18 +133,8 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
       date,
       hours: record.hours,
       note: record.note,
-      updatedBy: user.userId,
     };
-    const [written] = await trx<Pick<Hours, 'id'>[]>`
-      INSERT INTO time_entries ${trx({
-        ...(id ? { id } : {}),
-        ...values,
-        createdBy: user.userId,
-      })}
-      ON CONFLICT (id) DO UPDATE
-      SET ${trx(values)}, updated_at = NOW()
-      RETURNING id
-    `;
+    const [written] = await upsertRecord(trx, 'time_entries', values, { id, userId: user.userId });
     if (!written) throw new InternalServerError('Hours save returned no record');
 
     const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
@@ -191,8 +182,7 @@ export async function syncSessionHoursDate(
     )
     UPDATE time_entries entry
     SET date = ${date},
-      updated_at = NOW(),
-      updated_by = ${userId}
+      ${updateRowAudit(trx, userId)}
     FROM previous
     WHERE entry.id = previous.id
     RETURNING entry.id, previous.date AS previous_date
@@ -418,9 +408,9 @@ async function getOwnedEntry(trx: typeof sql, id: Hours['id'], user: AccessToken
  */
 async function readOwnedHoursEntry(trx: typeof sql, id: Hours['id'], user: AccessTokenPayload, lock = false) {
   const [entry] = await trx<Pick<Hours,
-    'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note' | 'sessionId'
+    'staffId' | 'date' | 'programId' | 'category' | 'hours' | 'note' | 'sessionId'
   >[]>`
-    SELECT staff_id, program_id, category, date, hours::double precision, note, session_id
+    SELECT staff_id, date, program_id, category, hours::double precision, note, session_id
     FROM time_entries
     WHERE id = ${id}
     ${lock ? trx`FOR UPDATE` : trx``}

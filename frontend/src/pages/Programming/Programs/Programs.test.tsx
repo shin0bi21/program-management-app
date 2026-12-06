@@ -61,7 +61,7 @@ const program: Program = {
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,
 };
-const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [] };
+const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] };
 
 describe('Programs', () => {
   beforeEach(() => {

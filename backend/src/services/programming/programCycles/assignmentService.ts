@@ -1,12 +1,15 @@
+import crypto from 'crypto';
 import { getYouthRows, type YouthRow } from '../../youth/youthRowQuery';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { programAccessPredicate } from '../../../policies/programAccessPolicy';
 import type { AccessTokenPayload } from '../../../types/auth';
-import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycleRowQuery';
+import { createRowAudit } from '../../shared/auditRow';
+import { audit } from '../../shared/auditService';
+import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery';
 
 /**
- * Replaces a program's cycle assignments and returns affected rows.
+ * Replaces a program's cycle assignments, audits each added or removed pair, and returns affected rows.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.
@@ -16,6 +19,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
   // 1. Check access and lock the program.
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
     await lockAssignmentProgram(trx, programId, user);
 
     // 2. Check the selected cycles.
@@ -29,32 +33,40 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
     if (cycles.length !== cycleIds.length) throw new NotFoundError('One or more cycles were not found');
 
     // 3. Check assignments being removed.
-    const current = await trx<ProgramCycleKey[]>`
-      SELECT program_id, cycle_id
+    const current = await trx<{ id: string; programId: string; cycleId: string }[]>`
+      SELECT id, program_id, cycle_id
       FROM program_cycle_assignments
       WHERE program_id = ${programId}
       ORDER BY cycle_id
       FOR UPDATE
     `;
-    const removed = current.filter(key => !cycleIds.includes(key.cycleId));
-    for (const key of removed) await assertAssignmentUnused(trx, key.programId, key.cycleId);
+    const removed = current.filter(row => !cycleIds.includes(row.cycleId));
+    for (const row of removed) await assertAssignmentUnused(trx, row.programId, row.cycleId);
 
     // 4. Save the program assignments.
-    for (const key of removed) {
+    for (const row of removed) {
       await trx`
         DELETE
         FROM program_cycle_assignments
-        WHERE program_id = ${key.programId} AND cycle_id = ${key.cycleId}
+        WHERE id = ${row.id}
       `;
     }
-    const created = await trx<ProgramCycleKey[]>`
-      INSERT INTO program_cycle_assignments (program_id, cycle_id, created_by, updated_by)
-      SELECT ${programId}, cycle_id, ${user.userId}, ${user.userId}
-      FROM UNNEST(${sql.array(cycleIds)}::uuid[]) AS selected(cycle_id)
+    const created = cycleIds.length ? await trx<{ id: string; programId: string; cycleId: string }[]>`
+      INSERT INTO program_cycle_assignments ${trx(cycleIds.map(cycleId => ({
+        programId,
+        cycleId,
+        ...createRowAudit(user.userId),
+      })))}
       ON CONFLICT (program_id, cycle_id) DO NOTHING
-      RETURNING program_id, cycle_id
-    `;
-    const retained = current.filter(key => cycleIds.includes(key.cycleId));
+      RETURNING id, program_id, cycle_id
+    ` : [];
+    for (const row of removed) {
+      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', row.id, 'DELETE', { ...row }, null);
+    }
+    for (const row of created) {
+      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', row.id, 'INSERT', null, { ...row });
+    }
+    const retained = current.filter(row => cycleIds.includes(row.cycleId));
     const keys = [...retained, ...created];
 
     // 5. Return the affected rows.

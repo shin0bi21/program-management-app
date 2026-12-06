@@ -3,80 +3,67 @@ import type { AccessTokenPayload } from '../../../types/auth';
 import { getProgramCycleRowsByKeys } from '../../programming/programCycles/programCycleRowQuery';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../errors';
-import type { CreateLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
+import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
+import { createRowAudit, updateRowAudit, upsertRecord } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 import { setContacts } from '../../youth/youthContactService';
+import { getYouthRoleId } from '../../youth/youthService';
 import { getLeadRows, type LeadRow } from './leadRowQuery';
 
 /**
- * Loads one canonical lead, including its current age and recommended program.
- * @param id - Lead ID; a missing record throws 404.
- * @param query - Database client; pass trx inside a transaction.
- * @example await getLead(id, trx) // complete intake row
- */
-export async function getLead(id: string, query = sql) {
-  // 1. Load the lead.
-  const rows = await getLeadRows(query`lead.id = ${id}`, query);
-  if (!rows.length) throw new NotFoundError('Lead not found');
-  return rows[0];
-}
-
-/**
- * Upserts and audits intake details independently of any linked Youth profile.
+ * Creates or replaces a lead's intake details and audits the canonical change.
  * @param data - Validated intake fields; omitted notes are stored as null.
- * @param userId - Staff user recorded on the save.
- * @param id - Lead identity; an absent or unknown ID creates intake. Signed-up intake remains editable.
- * @example setLead(data, userId, id) // creates or replaces intake at this ID
+ * @param user - Staff user recorded on the save.
+ * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; signed-up intake remains editable.
+ * @example setLead(data, user, id) // canonical saved lead
  */
-export async function setLead(data: CreateLeadInput, userId: string, id?: string) {
+export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?: string) {
   return sql.begin(async rawTx => {
     const trx = asTransactionSql(rawTx);
+    const transactionId = crypto.randomUUID();
 
-    // 1. Define the editable intake fields once for both new and existing leads.
+    // 1. Lock the existing intake as the audit's previous value.
+    let previous: LeadRow | undefined;
+    if (id) {
+      [previous] = await trx<LeadRow[]>`
+        ${getLeadRows(trx`lead.id = ${id}`, trx)}
+        FOR UPDATE OF lead
+      `;
+      if (!previous) throw new NotFoundError('Lead not found');
+    }
+
+    // 2. Save intake while retaining an existing lead's origin and workflow metadata.
     const values = {
       youthFirstName: data.youthFirstName,
       youthLastName: data.youthLastName,
       school: data.school,
+      dateOfBirth: data.dateOfBirth,
       contactPhoneNumber: data.contactPhoneNumber,
       contactRelationship: data.contactRelationship,
       discoverySource: data.discoverySource,
       notes: data.notes ?? null,
-      dateOfBirth: data.dateOfBirth,
-      updatedBy: userId,
     };
+    const [written] = await upsertRecord(trx, 'leads', values, {
+      id, userId: user.userId, createOnly: { submittedByRole: 'staff', origin: 'internal' },
+    });
+    if (!written) throw new InternalServerError('Lead save returned no record');
 
-    // 2. Save intake while retaining an existing lead's origin and workflow metadata.
-    const [record] = await trx<{
-      id: string;
-      oldData: Record<string, unknown> | null;
-      newData: Record<string, unknown>;
-    }[]>`
-      INSERT INTO leads ${trx({
-        ...(id ? { id } : {}),
-        origin: 'internal',
-        submittedByRole: 'staff',
-        createdBy: userId,
-        ...values,
-      })}
-      ON CONFLICT (id) DO UPDATE
-      SET ${trx(values)}, updated_at = NOW()
-      RETURNING
-        id,
-        CASE
-          WHEN old.id IS NULL THEN NULL
-          ELSE to_jsonb(old)
-        END AS old_data,
-        to_jsonb(new) AS new_data
-    `;
-    if (!record) throw new InternalServerError('Lead save returned no record');
-
-    // 3. Record the database's before and after values within the same transaction.
-    await audit(trx, userId, crypto.randomUUID(), 'leads', record.id,
-      record.oldData ? 'UPDATE' : 'INSERT', record.oldData, record.newData);
-
-    // 4. Return the canonical row before committing the save.
-    const [saved] = await getLeadRows(trx`lead.id = ${record.id}`, trx);
+    // 3. Read the canonical saved lead.
+    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved lead record is unavailable');
+
+    // 4. Record the canonical change before committing.
+    await audit(
+      trx,
+      user.userId,
+      transactionId,
+      'leads',
+      saved.id,
+      previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null,
+      { ...saved },
+    );
+
     return saved;
   });
 }
@@ -89,7 +76,7 @@ export async function setLead(data: CreateLeadInput, userId: string, id?: string
  * @example await createExternalLead(data, 'parent', trx) // saved external lead
  */
 export async function createExternalLead(
-  data: CreateLeadInput,
+  data: SetLeadInput,
   submittedByRole: 'youth' | 'parent' | 'guardian',
   trx: typeof sql,
 ) {
@@ -165,8 +152,7 @@ export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, 
           WHEN status = ${data.status} THEN status_updated_at
           ELSE NOW()
         END,
-        updated_at = NOW(),
-        updated_by = ${userId}
+        ${updateRowAudit(trx, userId)}
       WHERE id = ${id}
     `;
     const [updated] = await getLeadRows(trx`lead.id = ${id}`, trx);
@@ -255,18 +241,12 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 
     // 5. Create the youth identity.
     const users = await trx<{ id: string }[]>`
-      INSERT INTO users (first_name, last_name, role_id, created_by, updated_by)
-      VALUES (
-        ${lead.youthFirstName},
-        ${lead.youthLastName},
-        (
-          SELECT id
-          FROM user_roles
-          WHERE name = 'youth'
-        ),
-        ${userId},
-        ${userId}
-      )
+      INSERT INTO users ${trx({
+        firstName: lead.youthFirstName,
+        lastName: lead.youthLastName,
+        roleId: await getYouthRoleId(trx),
+        ...createRowAudit(userId),
+      })}
       RETURNING id
     `;
     if (!users.length) throw new InternalServerError('Youth creation returned no record');
@@ -290,8 +270,12 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 
     // 8. Create and audit the youth profile.
     await trx`
-      INSERT INTO youth_profiles (user_id, date_of_birth, school_id, created_by, updated_by)
-      VALUES (${youthId}, ${dateOfBirth}, ${schoolId}, ${userId}, ${userId})
+      INSERT INTO youth_profiles ${trx({
+        userId: youthId,
+        dateOfBirth,
+        schoolId,
+        ...createRowAudit(userId),
+      })}
     `;
     await audit(trx, userId, transactionId, 'youth_profiles', youthId, 'INSERT', null, {
       userId: youthId,
@@ -302,18 +286,24 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
     // 9. Preserve intake notes on the youth profile.
     if (lead.notes?.trim()) {
       await trx`
-        INSERT INTO youth_profile_notes (youth_id, category, details, created_by, updated_by)
-        VALUES (${youthId}, ${data.noteCategory}, ${lead.notes.trim()}, ${userId}, ${userId})
+        INSERT INTO youth_profile_notes ${trx({
+          youthId,
+          category: data.noteCategory,
+          details: lead.notes.trim(),
+          ...createRowAudit(userId),
+        })}
       `;
     }
 
     // 10. Create and audit the optional program enrollment.
     if (data.programId && data.cycleId) {
       const enrollments = await trx<{ id: string; enrolledOn: string }[]>`
-        INSERT INTO program_enrollments (
-          program_id, cycle_id, youth_id, created_by, updated_by
-        )
-        VALUES (${data.programId}, ${data.cycleId}, ${youthId}, ${userId}, ${userId})
+        INSERT INTO program_enrollments ${trx({
+          programId: data.programId,
+          cycleId: data.cycleId,
+          youthId,
+          ...createRowAudit(userId),
+        })}
         RETURNING
           id,
           enrolled_on
@@ -341,8 +331,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
         date_of_birth = ${dateOfBirth},
         converted_youth_id = ${youthId},
         status_updated_at = NOW(),
-        updated_at = NOW(),
-        updated_by = ${userId}
+        ${updateRowAudit(trx, userId)}
       WHERE id = ${id}
     `;
     await audit(trx, userId, transactionId, 'leads', id, 'UPDATE',

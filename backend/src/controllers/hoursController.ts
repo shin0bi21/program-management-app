@@ -15,76 +15,76 @@ import type { HoursTableQuery, HoursCycleSummaryQuery, HoursPayPeriodQuery, Hour
  * Returns hours for the requested calendar range.
  * @example handleGetHoursCalendarData(req, res)
  */
-export async function handleGetHoursCalendarData(req: Request, res: Response) {
+export const handleGetHoursCalendarData = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const query = req.query as unknown as HoursCalendarQuery;
   res.json(await getHoursCalendarData(user, query));
-}
+};
 
 /**
  * Returns a page of hours entries.
  * @example handleGetHoursTableData(req, res)
  */
-export async function handleGetHoursTableData(req: Request, res: Response) {
+export const handleGetHoursTableData = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const query = req.query as unknown as HoursTableQuery;
   res.json(await getHoursList(user, query));
-}
+};
 
 /**
  * Returns hours categories and sources.
  * @example handleGetHoursReferenceData(req, res)
  */
-export async function handleGetHoursReferenceData(_req: Request, res: Response) {
+export const handleGetHoursReferenceData = async (_req: Request, res: Response) => {
   res.json(getHoursReferenceData());
-}
+};
 
 /**
  * Returns the selected staff member's pay-period totals.
  * @example handleGetHoursPayPeriodData(req, res)
  */
-export async function handleGetHoursPayPeriodData(req: Request, res: Response) {
+export const handleGetHoursPayPeriodData = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const query = req.query as unknown as HoursPayPeriodQuery;
   res.json(await getHoursPayPeriodData(user, query));
-}
+};
 
 /**
  * Returns the selected staff member's cycle biweekly average.
  * @example handleGetHoursCycleSummaryData(req, res)
  */
-export async function handleGetHoursCycleSummaryData(req: Request, res: Response) {
+export const handleGetHoursCycleSummaryData = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const query = req.query as unknown as HoursCycleSummaryQuery;
   res.json(await getHoursCycleSummaryData(user, query));
-}
+};
 
 /**
  * Returns sessions available for logging hours.
  * @example handleGetHoursSessions(req, res)
  */
-export async function handleGetHoursSessions(req: Request, res: Response) {
+export const handleGetHoursSessions = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const query = req.query as unknown as HoursSessionQuery;
   res.json(await getHoursSessions(user, query));
-}
+};
 
 /**
  * Creates an hours entry on POST or updates the supplied ID on PATCH.
  * PATCH preserves omitted fields and returns 404 when the target is missing.
  * @example handleSetHours(req, res)
  */
-export async function handleSetHours(req: Request, res: Response) {
+export const handleSetHours = async (req: Request, res: Response) => {
   const user = (req as AuthRequest).user!;
   const { id } = req.params;
   const saved = await setHours({ ...req.body, ...(id ? { id } : {}) }, user);
   res.status(id ? 200 : 201).json(saved);
-}
+};
 
 /**
  * Deletes an hours entry.
  * @example handleDeleteHours(req, res)
  */
-export async function handleDeleteHours(req: Request, res: Response) {
+export const handleDeleteHours = async (req: Request, res: Response) => {
   res.status(200).json(await deleteHours(req.params.id, (req as AuthRequest).user!));
-}
+};

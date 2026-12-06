@@ -1,9 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import crypto from 'crypto';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../tests/shared/taskFixtures';
 import { sql } from '../../../db/client';
 import { ForbiddenError, NotFoundError } from '../../../errors';
-import { deleteTask, getAssignedTasks, getTask, setTask, updateTaskPlacement, updateTaskState } from './taskService';
+import { deleteTask, getAssignedTasks, setTask, updateTaskPlacement, updateTaskState } from './taskService';
 
 describe('Task service', () => {
   let fixture: TaskFixture;
@@ -26,16 +25,7 @@ describe('Task service', () => {
         categoryLabel, state: 'open', status: 'open', schedule: 'in_progress', statusLabel: 'Open',
         writable: true,
       });
-      await expect(getTask(saved.id, firstStaff.auth)).resolves.toEqual(saved);
-    });
-
-    it('conceals missing and unreadable tasks with the same error', async () => {
-      const { firstStaff, unrelatedStaff } = fixture;
-      const unreadableId = await seedTask(fixture, { staffId: unrelatedStaff.userId });
-
-      for (const id of [crypto.randomUUID(), unreadableId]) {
-        await expect(getTask(id, firstStaff.auth)).rejects.toMatchObject({ status: 404, message: 'Task not found' });
-      }
+      await expect(getAssignedTasks(firstStaff.auth, { staffId: firstStaff.userId })).resolves.toEqual([saved]);
     });
 
     it('limits the open selector to readable staff, optional assignee, and open tasks', async () => {
@@ -53,7 +43,7 @@ describe('Task service', () => {
         expect.objectContaining({ id: sharedId }),
       ]);
       expect(await getAssignedTasks(firstStaff.auth, { staffId: unrelatedStaff.userId })).toEqual([]);
-      expect(await getTask(closedId, firstStaff.auth)).toMatchObject({ state: 'closed' });
+      expect(await sql`SELECT state FROM tasks WHERE id = ${closedId}`).toEqual([{ state: 'closed' }]);
     });
 
     it('lets project managers manage their own tasks and read shared staff tasks', async () => {
@@ -64,7 +54,9 @@ describe('Task service', () => {
 
       expect(own).toMatchObject({ staffId: manager.userId, writable: true });
       await expect(setTask(taskInput(fixture), manager.auth)).rejects.toBeInstanceOf(ForbiddenError);
-      await expect(getTask(sharedId, manager.auth)).resolves.toMatchObject({ id: sharedId, writable: false });
+      await expect(getAssignedTasks(manager.auth, {})).resolves.toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: sharedId, writable: false }),
+      ]));
       await expect(updateTaskState(sharedId, 'closed', manager.auth)).rejects.toBeInstanceOf(NotFoundError);
     });
 
@@ -79,7 +71,7 @@ describe('Task service', () => {
       await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
 
       await deleteTask(id, firstStaff.auth);
-      await expect(getTask(id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
     });
 
     it('preserves historical Hours categories when editing a task', async () => {
@@ -137,7 +129,7 @@ describe('Task service', () => {
       expect(moved).toEqual({
         ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', statusLabel: 'Open',
       });
-      await expect(getTask(id, admin.auth)).resolves.toEqual(moved);
+      await expect(getAssignedTasks(admin.auth, { staffId: moved.staffId })).resolves.toEqual([moved]);
     });
 
     it('allows administrators to reassign an open task before time is logged', async () => {
@@ -149,7 +141,7 @@ describe('Task service', () => {
       }, admin.auth);
 
       expect(reassigned).toMatchObject({ staffId: secondStaff.userId, firstName: 'Alex', lastName: 'Smith' });
-      await expect(getTask(id, secondStaff.auth)).resolves.toEqual(reassigned);
+      await expect(getAssignedTasks(secondStaff.auth, { staffId: secondStaff.userId })).resolves.toEqual([reassigned]);
     });
   });
 
@@ -170,6 +162,33 @@ describe('Task service', () => {
       });
       await expect(setTask(taskInput(fixture, { title: 'Reopened task' }), admin.auth, id))
         .resolves.toMatchObject({ title: 'Reopened task', state: 'open' });
+    });
+
+    it('returns 404 for an unknown task ID without creating a task', async () => {
+      const id = crypto.randomUUID();
+
+      await expect(setTask(taskInput(fixture), fixture.admin.auth, id)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    });
+
+    it('preserves creation metadata and audits canonical rows across saves', async () => {
+      const { admin, firstStaff } = fixture;
+      const created = await setTask(taskInput(fixture, { title: 'Drafted task' }), firstStaff.auth);
+      const updated = await setTask(taskInput(fixture, { title: 'Revised task' }), admin.auth, created.id);
+
+      expect(updated).toEqual({ ...created, title: 'Revised task' });
+      expect(await sql`SELECT created_by, updated_by FROM tasks WHERE id = ${created.id}`)
+        .toEqual([{ createdBy: firstStaff.userId, updatedBy: admin.userId }]);
+      const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+        SELECT action, old_data, new_data
+        FROM audit_log
+        WHERE table_name = 'tasks' AND record_id = ${created.id}
+        ORDER BY created_at
+      `;
+      expect(audits).toEqual([
+        { action: 'INSERT', oldData: null, newData: { ...created } },
+        { action: 'UPDATE', oldData: { ...created }, newData: { ...updated } },
+      ]);
     });
 
     it('records audit snapshots for saved state changes and deletion', async () => {
@@ -198,7 +217,7 @@ describe('Task service', () => {
         { action: 'UPDATE', oldState: 'closed', newState: 'open' },
         { action: 'DELETE', oldState: 'open', newState: null },
       ]);
-      await expect(getTask(task.id, admin.auth)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await sql`SELECT id FROM tasks WHERE id = ${task.id}`).toEqual([]);
     });
   });
 

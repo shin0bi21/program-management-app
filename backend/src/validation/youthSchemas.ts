@@ -44,10 +44,6 @@ export const youthQuerySchema = z.object({
   }),
 });
 
-export const youthSessionNotesSchema = z.object({
-  params: z.object({ id: z.string().uuid('Invalid youth ID') }),
-});
-
 export const youthAttendanceSchema = z.object({
   query: attendanceQuerySchema.extend({ youthIds: attendanceYouthIdsSchema }),
 });
@@ -95,8 +91,3 @@ export const setYouthSchema = z.object({
 });
 
 export type SetYouthInput = z.infer<typeof setYouthSchema>;
-
-export const inviteYouthSchema = z.object({
-  params: z.object({ id: z.string().uuid('Invalid youth ID') }),
-  body: z.object({ email: z.string().trim().email('Invalid email format') }),
-});

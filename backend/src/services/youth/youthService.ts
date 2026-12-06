@@ -3,6 +3,7 @@ import { asTransactionSql, sql } from '../../db/client';
 import { InternalServerError, NotFoundError } from '../../errors';
 import type { Users, YouthProfiles } from '../../types/database';
 import type { DbRow } from '../../types/db';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 import { audit } from '../shared/auditService';
 import { setAddresses } from './youthAddressService';
 import { setContacts } from './youthContactService';
@@ -22,6 +23,17 @@ export async function getYouthProfile(id: string): Promise<YouthRow> {
   `;
   if (!profile) throw new NotFoundError('Youth profile not found');
   return profile;
+}
+
+/**
+ * Returns the youth role's ID for creating youth users.
+ * @param trx - Connection or transaction that creates the user.
+ * @example await getYouthRoleId(trx) // 'b1f…'
+ */
+export async function getYouthRoleId(trx: typeof sql) {
+  const [role] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = 'youth'`;
+  if (!role) throw new InternalServerError('Youth role is missing');
+  return role.id;
 }
 
 export interface SetYouthInput {
@@ -82,7 +94,7 @@ export async function setYouthProfile(data: SetYouthInput, currentUserId: string
 
       const users = await trx<DbRow<Users>[]>`
         UPDATE users
-        SET first_name = ${firstName}, last_name = ${lastName}, updated_at = NOW()
+        SET first_name = ${firstName}, last_name = ${lastName}, ${updateRowAudit(trx, currentUserId)}
         WHERE id = ${id}
         RETURNING *
       `;
@@ -102,7 +114,7 @@ export async function setYouthProfile(data: SetYouthInput, currentUserId: string
 
       await trx`
         UPDATE youth_profiles
-        SET date_of_birth = ${nextDateOfBirth}, school_id = ${schoolId || null}, updated_at = NOW()
+        SET date_of_birth = ${nextDateOfBirth}, school_id = ${schoolId || null}, ${updateRowAudit(trx, currentUserId)}
         WHERE user_id = ${persistedUserId}
       `;
       await audit(
@@ -121,12 +133,12 @@ export async function setYouthProfile(data: SetYouthInput, currentUserId: string
       );
     } else {
       const newUsers = await trx<DbRow<Users>[]>`
-        INSERT INTO users (first_name, last_name, role_id)
-        VALUES (${firstName}, ${lastName}, (
-          SELECT id
-          FROM user_roles
-          WHERE name = 'youth'
-        ))
+        INSERT INTO users ${trx({
+          firstName,
+          lastName,
+          roleId: await getYouthRoleId(trx),
+          ...createRowAudit(currentUserId),
+        })}
         RETURNING *
       `;
 
@@ -135,8 +147,12 @@ export async function setYouthProfile(data: SetYouthInput, currentUserId: string
       await audit(trx, currentUserId, transactionId, 'users', persistedUserId, 'INSERT', null, { id: newUsers[0].id, firstName: newUsers[0].firstName, lastName: newUsers[0].lastName });
 
       await trx`
-        INSERT INTO youth_profiles (user_id, date_of_birth, school_id)
-        VALUES (${persistedUserId}, ${dateOfBirth ?? null}, ${schoolId || null})
+        INSERT INTO youth_profiles ${trx({
+          userId: persistedUserId,
+          dateOfBirth: dateOfBirth ?? null,
+          schoolId: schoolId || null,
+          ...createRowAudit(currentUserId),
+        })}
       `;
       await audit(trx, currentUserId, transactionId, 'youth_profiles', persistedUserId, 'INSERT', null, { userId: persistedUserId, dateOfBirth: dateOfBirth ?? null, schoolId: schoolId || null });
     }

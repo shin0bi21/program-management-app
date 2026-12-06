@@ -30,32 +30,6 @@ export const programCycleQuerySchema = z.object({
   }),
 });
 
-export const cycleListQuerySchema = z.object({
-  query: z.object({ ...cursorListFields(['title', 'startsOn'], 'startsOn', 'desc') }),
-});
-
-export type CycleListQuery = z.infer<typeof cycleListQuerySchema.shape.query>;
-
-export const createCycleSchema = z.object({
-  body: z.object({
-    title: z.string().trim().min(1).max(120),
-    startsOn: dateSchema,
-    endsOn: dateSchema,
-    programIds: z.array(z.string().uuid()).max(500).refine(
-      values => new Set(values).size === values.length, 'Program IDs must be unique',
-    ),
-  }).refine(data => data.endsOn >= data.startsOn, {
-    message: 'Cycle end date must be on or after its start date',
-    path: ['endsOn'],
-  }),
-});
-export const updateCycleSchema = z.object({
-  params: z.object({ cycleId: z.string().uuid('Invalid cycle ID') }),
-  body: createCycleSchema.shape.body,
-});
-export const deleteCycleSchema = z.object({
-  params: z.object({ cycleId: z.string().uuid('Invalid cycle ID') }),
-});
 export const attendanceYouthIdsSchema = z.preprocess(value => {
   if (value === '') return [];
   if (typeof value === 'string') return value.split(',');
@@ -126,23 +100,6 @@ export const setProgramRosterSchema = z.object({
   }).strict(),
 });
 
-export const enrollYouthSchema = z.object({
-  params: programCycleParams,
-  body: z.object({
-    youthIds: z.array(z.string().uuid('Invalid youth ID')).min(1).max(200),
-  }).refine(data => new Set(data.youthIds).size === data.youthIds.length, {
-    message: 'Youth selections must be unique',
-    path: ['youthIds'],
-  }),
-});
-
-export const withdrawYouthSchema = z.object({
-  params: z.object({
-    ...programCycleParams.shape,
-    youthId: z.string().uuid('Invalid youth ID'),
-  }),
-});
-
 const sessionFields = z.strictObject({
   sessionType: z.enum(SESSION_TYPES),
   title: z.string().trim().min(1, 'Title is required').max(160),
@@ -154,19 +111,21 @@ const sessionFields = z.strictObject({
 
 const sessionId = z.string().uuid('Invalid session ID');
 
-export const setSessionSchema = z.object({
-  body: z.union([
-    sessionFields.partial({ date: true, startTime: true, endTime: true })
-      .extend({ programId: z.string().uuid('Invalid program ID') }),
-    sessionFields.partial().extend({ id: sessionId })
-      .refine(data => Object.keys(data).some(field => field !== 'id'), {
-        message: 'At least one session field is required',
-      }),
-  ]).refine(
-    data => !data.startTime || !data.endTime || data.endTime > data.startTime,
-    { message: 'End time must be after start time', path: ['endTime'] },
-  ),
-});
+const sessionTimeOrder = {
+  check: (data: { startTime?: string; endTime?: string }) => !data.startTime || !data.endTime || data.endTime > data.startTime,
+  issue: { message: 'End time must be after start time', path: ['endTime'] },
+};
+
+const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true })
+  .extend({ programId: z.string().uuid('Invalid program ID') })
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
+const editSessionBody = sessionFields.partial()
+  .refine(data => Object.keys(data).length > 0, { message: 'At least one session field is required' })
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
+export const createSessionSchema = z.object({ body: createSessionBody });
+export const editSessionSchema = z.object({ params: z.object({ sessionId }), body: editSessionBody });
 
 export const sessionListQuerySchema = z.object({
   query: z.object({
@@ -285,10 +244,8 @@ export const sessionAttachmentParamsSchema = z.object({
   }),
 });
 
-export type SetProgramCycleInput = z.infer<typeof updateCycleSchema.shape.body>;
-export type SetSessionInput = z.infer<typeof setSessionSchema.shape.body>;
+export type SetSessionInput = z.infer<typeof createSessionBody> | (z.infer<typeof editSessionBody> & { id: string });
 export type SetProgramRosterInput = z.infer<typeof setProgramRosterSchema.shape.body>;
-export type EnrollYouthInput = z.infer<typeof enrollYouthSchema.shape.body>;
 export type SessionListQuery = z.infer<typeof sessionListQuerySchema.shape.query>;
 export type ProgramCycleQuery = z.infer<typeof programCycleQuerySchema.shape.query>;
 export type AttendanceReportInput = z.infer<typeof attendanceReportSchema>['body'];

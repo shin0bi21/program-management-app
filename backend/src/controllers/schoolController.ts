@@ -1,11 +1,7 @@
 import { Request, Response } from 'express';
-import { getSchools, setSchool, deleteSchool } from '../services/youth/youthSchoolService';
+import { setSchool, deleteSchool } from '../services/youth/youthSchoolService';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import type { SetSchoolInput } from '../validation/schoolSchemas';
-
-export const handleGetSchools = async (req: Request, res: Response) => {
-  res.json(await getSchools());
-};
 
 export const handleSetSchool = async (req: Request, res: Response) => {
   const userId = (req as AuthRequest).user!.userId;

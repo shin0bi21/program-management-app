@@ -54,13 +54,13 @@ export interface Addresses {
 
 export interface AttendanceRecords {
   created_at: Generated<Timestamp>;
+  created_by: string | null;
   id: Generated<string>;
-  marked_at: Generated<Timestamp>;
-  marked_by: string;
   notes: string | null;
   session_id: string;
   status: AttendanceStatus;
   updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   youth_id: string;
 }
 
@@ -153,6 +153,7 @@ export interface ProgramCycleAssignments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   cycle_id: string;
+  id: Generated<string>;
   program_id: string;
   updated_at: Generated<Timestamp>;
   updated_by: string | null;
@@ -187,6 +188,8 @@ export interface ProgramEnrollments {
 }
 
 export interface Programs {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
   default_day_of_week: string | null;
   default_end_time: string | null;
   default_start_time: string | null;
@@ -197,6 +200,8 @@ export interface Programs {
   min_age: number | null;
   title: string;
   type: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface ProgramSessions {
@@ -236,6 +241,9 @@ export interface Schools {
 export interface SessionAttachmentHasYouth {
   attachment_id: string;
   created_at: Generated<Timestamp>;
+  created_by: string | null;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   youth_id: string;
 }
 
@@ -256,7 +264,10 @@ export interface SessionAttachments {
 
 export interface SessionNoteHasYouth {
   created_at: Generated<Timestamp>;
+  created_by: string | null;
   note_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   youth_id: string;
 }
 
@@ -355,9 +366,9 @@ export interface UserHasContacts {
   active: Generated<boolean>;
   assigned_at: Generated<Timestamp | null>;
   contact_id: string;
-  created_at: Generated<Timestamp | null>;
+  created_at: Generated<Timestamp>;
   created_by: string | null;
-  updated_at: Generated<Timestamp | null>;
+  updated_at: Generated<Timestamp>;
   updated_by: string | null;
   user_id: string;
 }
@@ -382,8 +393,10 @@ export interface UserPermissions {
 
 export interface UserPreferences {
   created_at: Generated<Timestamp>;
+  created_by: string | null;
   preference_key: string;
   updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   user_id: string;
   value: Json;
 }
@@ -392,6 +405,8 @@ export interface UserProgramAssignments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   program_id: string;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
   user_id: string;
 }
 

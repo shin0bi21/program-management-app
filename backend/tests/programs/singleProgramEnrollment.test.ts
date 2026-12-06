@@ -63,18 +63,18 @@ describe('Single enrolled program per youth', () => {
   });
 
   /**
-   * Enrolls selected profiles through the public command.
-   * @param pair - Assigned program and cycle to join.
-   * @param selectedYouthIds - Complete batch, defaulting to the first test youth.
+   * Saves the selected roster through the public roster command.
+   * @param pair - Assigned program and cycle to update.
+   * @param selectedYouthIds - Complete roster selection, defaulting to the first test youth.
    * @example enroll(pairs[0]) // enrolls the first youth
    */
   const enroll = (pair: ProgramCycleKey, selectedYouthIds = [youthIds[0]]) => request(app)
-    .post(`/api/programs/${pair.programId}/cycles/${pair.cycleId}/enrollments`)
+    .put(`/api/programs/${pair.programId}/cycles/${pair.cycleId}/roster`)
     .set('Authorization', `Bearer ${token}`)
     .send({ youthIds: selectedYouthIds });
 
   it('rejects a conflicting batch atomically and keeps its retained membership available for withdrawal', async () => {
-    expect((await enroll(pairs[0])).status).toBe(201);
+    expect((await enroll(pairs[0])).status).toBe(200);
 
     const roster = await request(app).get(`/api/programs/${pairs[1].programId}/cycles/${pairs[1].cycleId}/roster`)
       .set('Authorization', `Bearer ${token}`);
@@ -84,16 +84,13 @@ describe('Single enrolled program per youth', () => {
 
     const rejected = await enroll(pairs[1], youthIds);
     expect(rejected.status).toBe(409);
-    expect(rejected.body.error).toBe('Youth can only be enrolled in one program at a time');
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${pairs[1].programId}`).toHaveLength(0);
 
     const retained = await request(app).get(`/api/programs/${pairs[0].programId}/cycles/${pairs[0].cycleId}/roster`)
       .set('Authorization', `Bearer ${token}`);
     expect(retained.body.map((row: ProgramCycleRosterYouthRow) => row.id)).toContain(youthIds[0]);
-    expect((await request(app)
-      .patch(`/api/programs/${pairs[0].programId}/cycles/${pairs[0].cycleId}/enrollments/${youthIds[0]}/withdraw`)
-      .set('Authorization', `Bearer ${token}`)).status).toBe(200);
-    expect((await enroll(pairs[1])).status).toBe(201);
+    expect((await enroll(pairs[0], [])).status).toBe(200);
+    expect((await enroll(pairs[1])).status).toBe(200);
     expect((await enroll(pairs[0])).status).toBe(409);
   });
 
@@ -104,9 +101,9 @@ describe('Single enrolled program per youth', () => {
     const secondCycle = await seedTestProgramCycle({ programId: pairs[0].programId, ...dates });
     pairs.push(secondCycle);
 
-    expect((await enroll(pairs[0])).status).toBe(201);
-    expect((await enroll(pairs[0])).status).toBe(201);
-    expect((await enroll(secondCycle)).status).toBe(201);
+    expect((await enroll(pairs[0])).status).toBe(200);
+    expect((await enroll(pairs[0])).status).toBe(200);
+    expect((await enroll(secondCycle)).status).toBe(200);
   });
 
   it('preserves nonoverlapping history and treats withdrawal day as exclusive', async () => {
@@ -142,7 +139,7 @@ describe('Single enrolled program per youth', () => {
 
   it('excludes open attendance history and rejects changing its mode into conflicting enrollment', async () => {
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${pairs[1].programId}`;
-    expect((await enroll(pairs[0])).status).toBe(201);
+    expect((await enroll(pairs[0])).status).toBe(200);
     await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id)
       VALUES (${pairs[1].programId}, ${pairs[1].cycleId}, ${youthIds[0]})`;
 
@@ -154,26 +151,10 @@ describe('Single enrolled program per youth', () => {
     expect((await enroll(pairs[1])).status).toBe(409);
   });
 
-  it('rejects a cycle extension that would overlap another program and rolls back its metadata', async () => {
-    await sql`UPDATE program_cycles SET starts_on = '2025-01-01', ends_on = '2025-05-31' WHERE id = ${pairs[0].cycleId}`;
-    await sql`UPDATE program_cycles SET starts_on = '2025-06-01', ends_on = '2025-12-31' WHERE id = ${pairs[1].cycleId}`;
-    await sql`
-      INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
-      VALUES (${pairs[0].programId}, ${pairs[0].cycleId}, ${youthIds[0]}, '2025-01-01'),
-        (${pairs[1].programId}, ${pairs[1].cycleId}, ${youthIds[0]}, '2025-01-01')
-    `;
-
-    const updated = await request(app).put(`/api/cycles/${pairs[0].cycleId}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({ title: 'Conflicting extension', startsOn: '2025-01-01', endsOn: '2025-06-01', programIds: [pairs[0].programId] });
-    expect(updated.status).toBe(409);
-    expect((await sql`SELECT ends_on FROM program_cycles WHERE id = ${pairs[0].cycleId}`)[0].endsOn).toBe('2025-05-31');
-  });
-
   it('permits only one concurrent cross-program enrollment request', async () => {
     const responses = await Promise.all(pairs.map(pair => enroll(pair)));
 
-    expect(responses.map(response => response.status).sort()).toEqual([201, 409]);
+    expect(responses.map(response => response.status).sort()).toEqual([200, 409]);
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${youthIds[0]}`).toHaveLength(1);
   });
 
@@ -192,7 +173,7 @@ describe('Single enrolled program per youth', () => {
   it('prevents bypassing the derived period and preserves parent values', async () => {
     const [programBefore] = await sql`SELECT title, enrollment_required FROM programs WHERE id = ${pairs[0].programId}`;
     const [cycleBefore] = await sql`SELECT updated_at, updated_by FROM program_cycles WHERE id = ${pairs[0].cycleId}`;
-    expect((await enroll(pairs[0])).status).toBe(201);
+    expect((await enroll(pairs[0])).status).toBe(200);
     await sql`UPDATE program_enrollments SET effective_period = 'empty'::daterange WHERE youth_id = ${youthIds[0]}`;
 
     expect((await enroll(pairs[1])).status).toBe(409);

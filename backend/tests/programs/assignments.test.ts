@@ -103,10 +103,10 @@ describe('Program cycle assignments', () => {
     expect((await setCycles([], staffToken)).status).toBe(403);
 
     const enrollmentOnly = generateToken(staffId, 'staff', undefined, ['write:enrollments']);
-    const enrolled = await request(app).post(`/api/programs/${programId}/cycles/${cycleIds[0]}/enrollments`)
+    const enrolled = await request(app).put(`/api/programs/${programId}/cycles/${cycleIds[0]}/roster`)
       .set('Authorization', `Bearer ${enrollmentOnly}`).send({ youthIds: [youthId] });
-    expect(enrolled.status).toBe(201);
-    const denied = await request(app).post(`/api/programs/${programId}/cycles/${cycleIds[0]}/enrollments`)
+    expect(enrolled.status).toBe(200);
+    const denied = await request(app).put(`/api/programs/${programId}/cycles/${cycleIds[0]}/roster`)
       .set('Authorization', `Bearer ${generateToken(adminId, 'admin', undefined, ['write:programs'])}`)
       .send({ youthIds: [youthId] });
     expect(denied.status).toBe(403);
@@ -119,25 +119,19 @@ describe('Program cycle assignments', () => {
       .set('Authorization', `Bearer ${enrollmentOnly}`)).status).toBe(403);
   });
 
-  it('allows project managers to discover and manage unassigned programs, cycles, rosters and sessions', async () => {
-    const scopedPrograms = await request(app).get('/api/programs?scope=assigned')
+  it('allows project managers to discover and manage unassigned programs, rosters and sessions', async () => {
+    const scopedPrograms = await request(app).get('/api/programs/list?scope=assigned')
       .set('Authorization', `Bearer ${managerToken}`);
     expect(scopedPrograms.status).toBe(200);
-    expect(scopedPrograms.body).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
+    expect(scopedPrograms.body.rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
 
     expect((await request(app).put(`/api/programs/${programId}`)
       .set('Authorization', `Bearer ${managerToken}`).send({ title: 'Manager edited program' })).status).toBe(200);
     expect((await setCycles([cycleIds[0]], managerToken)).status).toBe(200);
-    const futureYear = new Date().getUTCFullYear() + 1;
-    const cycle = await request(app).post('/api/cycles')
-      .set('Authorization', `Bearer ${managerToken}`)
-      .send({ title: `Manager cycle ${crypto.randomUUID()}`, startsOn: `${futureYear}-01-01`, endsOn: `${futureYear}-12-31`, programIds: [programId] });
-    expect(cycle.status).toBe(201);
-    cycleIds.push(cycle.body.cycle.id);
 
-    const enrolled = await request(app).post(`/api/programs/${programId}/cycles/${cycleIds[0]}/enrollments`)
+    const enrolled = await request(app).put(`/api/programs/${programId}/cycles/${cycleIds[0]}/roster`)
       .set('Authorization', `Bearer ${managerToken}`).send({ youthIds: [youthId] });
-    expect(enrolled.status).toBe(201);
+    expect(enrolled.status).toBe(200);
     expect((await request(app).get(`/api/programs/${programId}/cycles/${cycleIds[0]}/roster`)
       .set('Authorization', `Bearer ${managerToken}`)).status).toBe(200);
 
@@ -145,27 +139,25 @@ describe('Program cycle assignments', () => {
       .set('Authorization', `Bearer ${managerToken}`)
       .send({
         programId, sessionType: 'Regular', title: 'Manager session',
-        date: `${futureYear}-10-01`, startTime: '17:00', endTime: '19:30',
+        date: '2026-10-01', startTime: '17:00', endTime: '19:30',
       });
     expect(session.status).toBe(201);
     expect((await request(app).delete(`/api/sessions/${session.body.id}`)
       .set('Authorization', `Bearer ${managerToken}`)).status).toBe(200);
 
-    expect((await request(app).patch(`/api/programs/${programId}/cycles/${cycleIds[0]}/enrollments/${youthId}/withdraw`)
-      .set('Authorization', `Bearer ${managerToken}`)).status).toBe(200);
+    expect((await request(app).put(`/api/programs/${programId}/cycles/${cycleIds[0]}/roster`)
+      .set('Authorization', `Bearer ${managerToken}`).send({ youthIds: [] })).status).toBe(200);
   });
 
   it('keeps programming route permissions authoritative for project managers', async () => {
     const reader = generateToken(managerId, 'project_manager', undefined, ['read:programs']);
 
     expect((await setCycles([cycleIds[0]], reader)).status).toBe(403);
-    expect((await request(app).post('/api/cycles').set('Authorization', `Bearer ${reader}`)
-      .send({ title: 'Denied', startsOn: '2026-01-01', endsOn: '2026-12-31', programIds: [] })).status).toBe(403);
     expect((await request(app).post('/api/sessions').set('Authorization', `Bearer ${reader}`)
       .send({})).status).toBe(403);
   });
 
-  it('requires program read permission for side-loaded program-cycle projections on assignment and cycle saves', async () => {
+  it('requires program read permission for side-loaded program-cycle projections on assignment saves', async () => {
     const writer = generateToken(adminId, 'admin', undefined, ['write:programs']);
     const readerWriter = generateToken(adminId, 'admin', undefined, ['write:programs', 'read:programs']);
 
@@ -176,27 +168,9 @@ describe('Program cycle assignments', () => {
     expect((await request(app).get('/api/programs/cycle-assignments')
       .set('Authorization', `Bearer ${writer}`)).status).toBe(403);
 
-    const cycleInput = { title: `Write-only cycle ${crypto.randomUUID()}`, startsOn: '2026-01-01', endsOn: '2026-12-31', programIds: [programId] };
-    const created = await request(app).post('/api/cycles')
-      .set('Authorization', `Bearer ${writer}`).send(cycleInput);
-    expect(created.status).toBe(201);
-    cycleIds.push(created.body.cycle.id);
-    expect(created.body.createdProgramCycles).toHaveLength(1);
-    expect(created.body.updatedProgramCycles).toEqual([]);
-
-    const updated = await request(app).put(`/api/cycles/${cycleIds[0]}`)
-      .set('Authorization', `Bearer ${writer}`).send({ ...cycleInput, title: `${cycleInput.title} edited` });
-    expect(updated.status).toBe(200);
-    expect(updated.body.updatedProgramCycles).toEqual([]);
-
-    const readableAssignment = await setCycles([cycleIds[0], created.body.cycle.id], readerWriter);
+    const readableAssignment = await setCycles(cycleIds, readerWriter);
     expect(readableAssignment.status).toBe(200);
     expect(readableAssignment.body.updatedProgramCycles).toHaveLength(2);
-
-    const readableCycle = await request(app).put(`/api/cycles/${cycleIds[0]}`)
-      .set('Authorization', `Bearer ${readerWriter}`).send({ ...cycleInput, title: `${cycleInput.title} edited` });
-    expect(readableCycle.status).toBe(200);
-    expect(readableCycle.body.updatedProgramCycles).toHaveLength(1);
   });
 
   it('replaces the checked set atomically, preserves existing pairs and unrelated program fields', async () => {
@@ -213,6 +187,28 @@ describe('Program cycle assignments', () => {
     expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0].description).toBe('Unrelated edit');
     expect((await setCycles([])).status).toBe(200);
     expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
+
+    const audits = await sql<{
+      recordId: string;
+      action: string;
+      oldData: { id: string; programId: string; cycleId: string } | null;
+      newData: { id: string; programId: string; cycleId: string } | null;
+    }[]>`
+      SELECT record_id, action, old_data, new_data
+      FROM audit_log
+      WHERE table_name = 'program_cycle_assignments'
+        AND COALESCE(new_data->>'programId', old_data->>'programId') = ${programId}
+    `;
+    const pairs = cycleIds.map(cycleId => ({ id: expect.any(String), programId, cycleId }));
+    expect(audits).toHaveLength(4);
+    expect(audits).toEqual(expect.arrayContaining([
+      ...pairs.map(pair => ({ recordId: expect.any(String), action: 'INSERT', oldData: null, newData: pair })),
+      ...pairs.map(pair => ({ recordId: expect.any(String), action: 'DELETE', oldData: pair, newData: null })),
+    ]));
+    for (const entry of audits) {
+      expect(entry.recordId).not.toBe(programId);
+      expect(entry.recordId).toBe(entry.action === 'INSERT' ? entry.newData?.id : entry.oldData?.id);
+    }
   });
 
   it('validates all IDs before changing the set', async () => {
@@ -222,23 +218,6 @@ describe('Program cycle assignments', () => {
     expect((await setCycles(['invalid'])).status).toBe(400);
     const rows = await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`;
     expect(rows).toEqual([expect.objectContaining({ cycleId: cycleIds[0] })]);
-  });
-
-  it('returns canonical program-cycle and Youth rows after cycle metadata edits', async () => {
-    await setCycles([cycleIds[0]]);
-    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id) VALUES (${programId}, ${cycleIds[0]}, ${youthId})`;
-
-    const updated = await request(app).put(`/api/cycles/${cycleIds[0]}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Updated canonical cycle', startsOn: '2026-01-02', endsOn: '2026-12-30', programIds: [programId] });
-    expect(updated.status).toBe(200);
-    expect(updated.body.updatedProgramCycles).toEqual([expect.objectContaining({
-      programId, cycleId: cycleIds[0], cycle: 'Updated canonical cycle', startsOn: '2026-01-02',
-    })]);
-    expect(updated.body.updatedProgramCycles[0]).not.toHaveProperty('id');
-    const youth = await request(app).get('/api/youth').query({ id: youthId })
-      .set('Authorization', `Bearer ${adminToken}`);
-    expect(updated.body.updatedYouth).toEqual([youth.body]);
   });
 
   it.each(['sessions', 'enrollments', 'withdrawn enrollments', 'hours'])('preserves %s and rolls back the entire replacement', async dependency => {
@@ -257,51 +236,6 @@ describe('Program cycle assignments', () => {
     expect((await setCycles([cycleIds[1]])).status).toBe(409);
     expect(await sql`SELECT program_id, cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`)
       .toEqual([expect.objectContaining({ programId, cycleId: cycleIds[0] })]);
-  });
-
-  it('creates and edits cycle programs atomically while retaining relationships', async () => {
-    const title = `Cycle editor ${crypto.randomUUID()}`;
-    const created = await request(app).post('/api/cycles')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title, startsOn: '2026-01-01', endsOn: '2026-12-31', programIds: [programId] });
-    expect(created.status).toBe(201);
-    cycleIds.push(created.body.cycle.id);
-    const cycleId = created.body.cycle.id;
-
-    const update = (programIds: string[], updatedName = title) => request(app)
-      .put(`/api/cycles/${created.body.cycle.id}`)
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: updatedName, startsOn: '2026-01-01', endsOn: '2026-12-31', programIds });
-    expect((await update([programId], 'Renamed cycle')).status).toBe(200);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleId}`).toHaveLength(1);
-    expect((await update([crypto.randomUUID()], 'Must roll back')).status).toBe(404);
-    expect((await sql`SELECT title FROM program_cycles WHERE id = ${created.body.cycle.id}`)[0].title).toBe('Renamed cycle');
-
-    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id) VALUES (${programId}, ${cycleId}, ${youthId})`;
-    expect((await update([], 'Must also roll back')).status).toBe(409);
-    expect((await sql`SELECT title FROM program_cycles WHERE id = ${created.body.cycle.id}`)[0].title).toBe('Renamed cycle');
-    await sql`DELETE FROM program_enrollments WHERE program_id = ${programId} AND cycle_id = ${cycleId}`;
-    expect((await update([])).status).toBe(200);
-    const assignments = await sql`
-      SELECT program.title
-      FROM program_cycle_assignments assignment
-      INNER JOIN programs program ON program.id = assignment.program_id
-      WHERE assignment.cycle_id = ${cycleId}
-    `;
-    expect(assignments).toEqual([{ title: 'Operations' }]);
-    expect((await request(app).delete(`/api/cycles/${cycleId}`)
-      .set('Authorization', `Bearer ${adminToken}`)).status).toBe(200);
-  });
-
-  it('rejects invalid cycle programs without creating a partial cycle', async () => {
-    const title = `Invalid cycle ${crypto.randomUUID()}`;
-    const input = { title, startsOn: '2026-01-01', endsOn: '2026-12-31' };
-    expect((await request(app).post('/api/cycles')
-      .set('Authorization', `Bearer ${adminToken}`).send(input)).status).toBe(400);
-    expect((await request(app).post('/api/cycles')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ ...input, programIds: [programId, crypto.randomUUID()] })).status).toBe(404);
-    expect(await sql`SELECT id FROM program_cycles WHERE title = ${title}`).toHaveLength(0);
   });
 
   it('serializes concurrent checklist replacements into one complete set', async () => {

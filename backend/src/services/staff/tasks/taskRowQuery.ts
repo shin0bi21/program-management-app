@@ -9,15 +9,15 @@ import {
 
 export interface TaskRow {
   id: string;
+  staffId: string;
   title: string;
-  details: string | null;
+  programId: string;
   category: SetTaskInput['category'];
-  state: TaskState;
-  status: TaskState;
   startDate: string;
   dueDate: string;
-  staffId: string;
-  programId: string;
+  state: TaskState;
+  status: TaskState;
+  details: string | null;
 
   firstName: string;
   lastName: string;
@@ -56,15 +56,15 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
   return query<TaskRow[]>`
     SELECT
       task.id,
+      task.staff_id,
       task.title,
-      task.details,
+      task.program_id,
       task.category,
-      task.state,
-      task.state AS status,
       task.start_date,
       task.due_date,
-      task.staff_id,
-      task.program_id,
+      task.state,
+      task.state AS status,
+      task.details,
 
       staff.first_name,
       staff.last_name,

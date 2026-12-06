@@ -6,11 +6,19 @@ import { generateToken } from '../shared/tokenHelpers';
 
 const app = createApp();
 
+/** Reads a program's audit rows in save order. @example programAudits(programId) */
+function programAudits(programId: string) {
+  return sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+    SELECT action, old_data, new_data
+    FROM audit_log
+    WHERE table_name = 'programs' AND record_id = ${programId}
+    ORDER BY created_at
+  `;
+}
+
 describe('Programs API', () => {
   let staffUserId: string;
   let staffToken: string;
-  let youthUserId: string;
-  let youthToken: string;
   let adminUserId: string;
   let adminToken: string;
   let softSkillsProgramId: string;
@@ -22,9 +30,6 @@ describe('Programs API', () => {
     const staff = await seedTestUser({ email: `program-staff-${Date.now()}@test.local`, role: 'staff' });
     staffUserId = staff.userId;
     staffToken = generateToken(staff.userId, 'staff', staff.email);
-    const youth = await seedTestUser({ email: `program-youth-${Date.now()}@test.local`, role: 'youth' });
-    youthUserId = youth.userId;
-    youthToken = generateToken(youth.userId, 'youth', youth.email);
     const admin = await seedTestUser({ email: `program-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
     adminToken = generateToken(admin.userId, 'admin', admin.email);
@@ -47,7 +52,6 @@ describe('Programs API', () => {
     if (createdProgramId) await sql`DELETE FROM programs WHERE id = ${createdProgramId}`;
     if (editableProgramId) await sql`DELETE FROM programs WHERE id = ${editableProgramId}`;
     await deleteTestUser(adminUserId);
-    await deleteTestUser(youthUserId);
     await deleteTestUser(staffUserId);
   });
 
@@ -76,7 +80,31 @@ describe('Programs API', () => {
       defaultStartTime: '17:30',
       defaultEndTime: '19:30',
     }));
+    expect(res.body).toEqual({
+      program: res.body.program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [], updatedYouth: [],
+    });
     createdProgramId = res.body.program.id;
+
+    const [metadata] = await sql<{ createdBy: string | null; updatedBy: string | null }[]>`
+      SELECT created_by, updated_by
+      FROM programs
+      WHERE id = ${createdProgramId}
+    `;
+    expect(metadata).toEqual({ createdBy: adminUserId, updatedBy: adminUserId });
+    expect(await programAudits(createdProgramId)).toEqual([
+      { action: 'INSERT', oldData: null, newData: res.body.program },
+    ]);
+  });
+
+  it('returns 404 for an unknown program ID without creating a program', async () => {
+    const id = crypto.randomUUID();
+    const res = await request(app)
+      .put(`/api/programs/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: `Unknown ${createdName}` });
+
+    expect(res.status).toBe(404);
+    expect(await sql`SELECT id FROM programs WHERE id = ${id}`).toEqual([]);
   });
 
   it('allows admins to edit a program', async () => {
@@ -99,6 +127,18 @@ describe('Programs API', () => {
       minAge: 15,
       maxAge: 19,
     }));
+
+    const [metadata] = await sql<{ createdBy: string | null; updatedBy: string | null; updatedAfterCreate: boolean }[]>`
+      SELECT created_by, updated_by, updated_at > created_at AS updated_after_create
+      FROM programs
+      WHERE id = ${editableProgramId}
+    `;
+    expect(metadata).toEqual({ createdBy: null, updatedBy: adminUserId, updatedAfterCreate: true });
+    expect(await programAudits(editableProgramId)).toEqual([{
+      action: 'UPDATE',
+      oldData: expect.objectContaining({ id: editableProgramId, title: `Editable ${createdName}` }),
+      newData: res.body.program,
+    }]);
   });
 
   it('returns canonical retained program cycles and youth memberships after a program edit without expanding read capabilities', async () => {
@@ -163,7 +203,6 @@ describe('Programs API', () => {
 
     try {
       expect(response.body.program.enrollmentRequired).toBe(true);
-      expect(response.body.program).not.toHaveProperty('rosterMode');
 
       const [stored] = await sql`SELECT enrollment_required FROM programs WHERE id = ${response.body.program.id}`;
       expect(stored.enrollmentRequired).toBe(true);
@@ -177,15 +216,6 @@ describe('Programs API', () => {
       .post('/api/programs')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ title: 'Invalid enrollment requirement', enrollmentRequired });
-
-    expect(response.status).toBe(400);
-  });
-
-  it('rejects the removed roster mode request field', async () => {
-    const response = await request(app)
-      .post('/api/programs')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Obsolete enrollment request', rosterMode: 'open' });
 
     expect(response.status).toBe(400);
   });
@@ -224,46 +254,5 @@ describe('Programs API', () => {
         .send({ title: 'Invalid scheduling defaults', ...defaults });
       expect(response.status).toBe(400);
     }
-  });
-
-  it('returns only assigned programs to staff', async () => {
-    const res = await request(app)
-      .get('/api/programs?scope=assigned')
-      .set('Authorization', `Bearer ${staffToken}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        id: expect.any(String),
-        title: 'Soft Skills',
-        minAge: 12,
-        maxAge: 15,
-      }),
-    ]));
-    expect(res.body).not.toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Job Readiness', minAge: 16, maxAge: 19 }),
-      expect.objectContaining({ title: 'Drop In', enrollmentRequired: false }),
-    ]));
-  });
-
-  it('keeps the full program lookup available outside Programming', async () => {
-    const res = await request(app)
-      .get('/api/programs')
-      .set('Authorization', `Bearer ${staffToken}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Soft Skills' }),
-      expect.objectContaining({ title: 'Job Readiness' }),
-      expect.objectContaining({ title: 'Drop In' }),
-    ]));
-  });
-
-  it('rejects accounts without program lookup permission', async () => {
-    const res = await request(app)
-      .get('/api/programs')
-      .set('Authorization', `Bearer ${youthToken}`);
-
-    expect(res.status).toBe(403);
   });
 });

@@ -2,46 +2,46 @@ import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { getTaskList } from '../services/staff/tasks/taskListService';
 import { getTasksCalendarData } from '../services/staff/tasks/taskCalendarService';
-import { deleteTask, getTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/staff/tasks/taskService';
-import type { AssignedTaskQuery, TaskCalendarQuery, TaskListQuery } from '../validation/taskSchemas';
+import { deleteTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/staff/tasks/taskService';
+import type { AssignedTaskQuery, SetTaskInput, TaskCalendarQuery, TaskListQuery } from '../validation/taskSchemas';
 
-export async function handleGetTask(req: Request, res: Response) {
-  res.json(await getTask(req.params.id, (req as AuthRequest).user!));
-}
-
-export async function handleGetAssignedTasks(req: Request, res: Response) {
+export const handleGetAssignedTasks = async (req: Request, res: Response) => {
   const query = req.query as unknown as AssignedTaskQuery;
   res.json(await getAssignedTasks((req as AuthRequest).user!, query));
-}
+};
 
-export async function handleGetTaskList(req: Request, res: Response) {
+export const handleGetTaskList = async (req: Request, res: Response) => {
   const query = req.query as unknown as TaskListQuery;
   res.json(await getTaskList((req as AuthRequest).user!, query));
-}
+};
 
-export async function handleGetTasksCalendarData(req: Request, res: Response) {
+export const handleGetTasksCalendarData = async (req: Request, res: Response) => {
   const query = req.query as unknown as TaskCalendarQuery;
   res.json(await getTasksCalendarData((req as AuthRequest).user!, query));
-}
+};
 
-export async function handleGetTaskReferenceData(_req: Request, res: Response) {
+export const handleGetTaskReferenceData = async (_req: Request, res: Response) => {
   res.json(getTaskReferenceData());
-}
+};
 
-export async function handleSetTask(req: Request, res: Response) {
-  const id = req.params.id;
-  res.status(id ? 200 : 201).json(await setTask(req.body, (req as AuthRequest).user!, id));
-}
+/**
+ * Creates a task on POST or replaces the supplied ID on PUT; unknown IDs are 404 and closed tasks are 409.
+ * @example handleSetTask(req, res) // 201 on create, 200 on update
+ */
+export const handleSetTask = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  res.status(id ? 200 : 201).json(await setTask(req.body as SetTaskInput, (req as AuthRequest).user!, id));
+};
 
-export async function handleUpdateTaskState(req: Request, res: Response) {
+export const handleUpdateTaskState = async (req: Request, res: Response) => {
   res.json(await updateTaskState(req.params.id, req.body.state, (req as AuthRequest).user!));
-}
+};
 
-export async function handleUpdateTaskPlacement(req: Request, res: Response) {
+export const handleUpdateTaskPlacement = async (req: Request, res: Response) => {
   res.json(await updateTaskPlacement(req.params.id, req.body, (req as AuthRequest).user!));
-}
+};
 
-export async function handleDeleteTask(req: Request, res: Response) {
+export const handleDeleteTask = async (req: Request, res: Response) => {
   await deleteTask(req.params.id, (req as AuthRequest).user!);
   res.status(204).send();
-}
+};

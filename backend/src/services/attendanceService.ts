@@ -4,6 +4,7 @@ import { getSessionRows, type SessionRow } from './programming/sessions/sessionR
 import { buildSessionFilters } from './programming/sessions/sessionRowFilters';
 import { getProgramCycleRowsByKeys } from './programming/programCycles/programCycleRowQuery';
 import { asTransactionSql, sql } from '../db/client';
+import { createRowAudit, updateRowAudit } from './shared/auditRow';
 import { ConflictError, NotFoundError } from '../errors';
 import { assertProgramAccess, assertProgramCycleAccess, programAccessPredicate } from '../policies/programAccessPolicy';
 import type { AccessTokenPayload } from '../types/auth';
@@ -237,18 +238,22 @@ export async function setAttendance(
       WHERE attendance.youth_id = ${youthId} AND attendance.session_id = record."sessionId"
         AND record.status IS NULL
     `;
-    await trx`
-      INSERT INTO attendance_records (session_id, youth_id, status, notes, marked_at, marked_by)
-      SELECT record."sessionId", ${youthId}, record.status::attendance_status, record.notes, NOW(), ${user.userId}
-      FROM jsonb_to_recordset(${records}::jsonb) AS record("sessionId" uuid, status text, notes text)
-      WHERE record.status IS NOT NULL
-      ON CONFLICT (session_id, youth_id) DO UPDATE SET
-        status = EXCLUDED.status,
-        notes = EXCLUDED.notes,
-        marked_at = EXCLUDED.marked_at,
-        marked_by = EXCLUDED.marked_by,
-        updated_at = NOW()
-    `;
+    const marked = data.records.flatMap(({ sessionId, status, notes }) => status === null ? [] : [{
+      sessionId,
+      youthId,
+      status,
+      notes: notes ?? null,
+      ...createRowAudit(user.userId),
+    }]);
+    if (marked.length) {
+      await trx`
+        INSERT INTO attendance_records ${trx(marked)}
+        ON CONFLICT (session_id, youth_id) DO UPDATE SET
+          status = EXCLUDED.status,
+          notes = EXCLUDED.notes,
+          ${updateRowAudit(trx, user.userId)}
+      `;
+    }
 
     // 5. Return the affected rows.
     const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);

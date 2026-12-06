@@ -6,14 +6,14 @@ import type { AccessTokenPayload } from '../../../types/auth';
 /** Session details shared by table, calendar, and mutation responses. */
 export interface SessionRow {
   id: string;
+  cycleId: string;
   title: string;
   date: string;
   startTime: string;
   endTime: string;
+  sessionType: SessionType;
   cancelledAt: Date | null;
   description: string | null;
-  cycleId: string;
-  sessionType: SessionType;
 
   cycle: string;
 
@@ -38,14 +38,14 @@ export function getSessionRows(
   return query<SessionRow[]>`
     SELECT
       session.id,
+      session.cycle_id,
       session.title,
       session.date,
       to_char(session.start_time, 'HH24:MI') AS start_time,
       to_char(session.end_time, 'HH24:MI') AS end_time,
+      session.session_type,
       session.cancelled_at,
       session.description,
-      session.cycle_id,
-      session.session_type,
 
       cycle.title AS cycle,
 

@@ -1,18 +1,18 @@
 import { Router } from 'express';
-import { handleCreateLead, handleDeleteLead, handleDeleteLeadNote, handleGetLeadNotes, handleGetLeads, handleSetLeadNote, handleSignUpLead, handleUpdateLead, handleUpdateLeadNote, handleUpdateLeadStatus } from '../controllers/leadController';
+import { handleDeleteLead, handleDeleteLeadNote, handleGetLeadNotes, handleGetLeads, handleSetLead, handleSetLeadNote, handleSignUpLead, handleUpdateLeadNote, handleUpdateLeadStatus } from '../controllers/leadController';
 import { authenticateToken, requirePermission } from '../middleware/authMiddleware';
 import { generalLimiter } from '../middleware/rateLimiter';
 import { asyncHandler, validateRequest } from '../middleware/routeMiddleware';
-import { createLeadSchema, leadIdSchema, leadQuerySchema, signUpLeadSchema, updateLeadSchema, updateLeadStatusSchema } from '../validation/leadSchemas';
+import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../validation/leadSchemas';
 import { createLeadNoteSchema, deleteLeadNoteSchema, leadNotesSchema, updateLeadNoteSchema } from '../validation/leadNoteSchemas';
 
 const router = Router();
 
 router.get('/', authenticateToken, requirePermission('read:outreach'), generalLimiter, validateRequest(leadQuerySchema), asyncHandler(handleGetLeads));
 
-router.post('/', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(createLeadSchema), asyncHandler(handleCreateLead));
+router.post('/', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(setLeadSchema), asyncHandler(handleSetLead));
 
-router.put('/:id', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(updateLeadSchema), asyncHandler(handleUpdateLead));
+router.put('/:id', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(leadParamsSchema), validateRequest(setLeadSchema), asyncHandler(handleSetLead));
 
 router.patch('/:id/status', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(updateLeadStatusSchema), asyncHandler(handleUpdateLeadStatus));
 
@@ -26,6 +26,6 @@ router.delete('/:id/notes/:noteId', authenticateToken, requirePermission('write:
 
 router.post('/:id/sign-up', authenticateToken, requirePermission('write:outreach'), requirePermission('write:youth_profiles'), requirePermission('write:enrollments'), generalLimiter, validateRequest(signUpLeadSchema), asyncHandler(handleSignUpLead));
 
-router.delete('/:id', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(leadIdSchema), asyncHandler(handleDeleteLead));
+router.delete('/:id', authenticateToken, requirePermission('write:outreach'), generalLimiter, validateRequest(leadParamsSchema), asyncHandler(handleDeleteLead));
 
 export default router;

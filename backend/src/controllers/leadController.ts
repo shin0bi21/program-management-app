@@ -3,7 +3,7 @@ import type { AuthRequest } from '../middleware/authMiddleware';
 import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/outreach/leads/leadService';
 import { getLeads } from '../services/outreach/leads/leadListService';
 import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from '../services/outreach/leads/leadNoteService';
-import type { CreateLeadInput, LeadQuery, SignUpLeadInput, UpdateLeadInput, UpdateLeadStatusInput } from '../validation/leadSchemas';
+import type { LeadQuery, SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../validation/leadSchemas';
 import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../validation/leadNoteSchemas';
 
 /**
@@ -16,21 +16,12 @@ export const handleGetLeads = async (req: Request, res: Response) => {
 };
 
 /**
- * Creates an internal lead.
- * @example handleCreateLead(req, res)
+ * Creates an internal lead or replaces an existing lead's intake details.
+ * @example handleSetLead(req, res) // 201 on create, 200 on update
  */
-export const handleCreateLead = async (req: Request, res: Response) => {
-  const userId = (req as AuthRequest).user!.userId;
-  res.status(201).json(await setLead(req.body as CreateLeadInput, userId));
-};
-
-/**
- * Updates a lead's intake details.
- * @example handleUpdateLead(req, res)
- */
-export const handleUpdateLead = async (req: Request, res: Response) => {
-  const userId = (req as AuthRequest).user!.userId;
-  res.json(await setLead(req.body as UpdateLeadInput, userId, req.params.id));
+export const handleSetLead = async (req: Request, res: Response) => {
+  const { id } = req.params;
+  res.status(id ? 200 : 201).json(await setLead(req.body as SetLeadInput, (req as AuthRequest).user!, id));
 };
 
 /**

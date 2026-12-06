@@ -11,7 +11,7 @@
  */
 
 import 'dotenv/config';
-import { errorForLog } from '../../src/errors';
+import { errorForLog } from '../../../src/errors';
 import { getSheetsClient } from './client';
 
 /**
@@ -52,7 +52,7 @@ async function main(): Promise<void> {
  * @example usage().includes('SPREADSHEET_ID') // true
  */
 function usage(): string {
-  return `Usage: npx tsx integrations/googleSheets/test-connection.ts [SPREADSHEET_ID]
+  return `Usage: npx tsx integrations/google/sheets/test-connection.ts [SPREADSHEET_ID]
 
 The positional ID overrides SPREADSHEET_ID from the environment.
 Requires GOOGLE_SERVICE_ACCOUNT_JSON (base64-encoded service account JSON).

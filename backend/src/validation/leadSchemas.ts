@@ -60,13 +60,8 @@ const leadDataSchema = z.object({
     notes: z.string().trim().max(500, 'Intake information must be 500 characters or fewer').nullable().optional(),
 }).strict();
 
-export const createLeadSchema = z.object({
+export const setLeadSchema = z.object({
   body: leadDataSchema,
-});
-
-export const updateLeadSchema = z.object({
-  body: leadDataSchema,
-  params: z.object({ id: z.string().uuid('Invalid lead ID') }),
 });
 
 export const signUpLeadSchema = z.object({
@@ -82,7 +77,7 @@ export const signUpLeadSchema = z.object({
   }),
 });
 
-export const leadIdSchema = z.object({
+export const leadParamsSchema = z.object({
   params: z.object({ id: z.string().uuid('Invalid lead ID') }),
 });
 
@@ -93,8 +88,7 @@ export const updateLeadStatusSchema = z.object({
   }).strict(),
 });
 
-export type CreateLeadInput = z.infer<typeof createLeadSchema.shape.body>;
-export type UpdateLeadInput = z.infer<typeof updateLeadSchema.shape.body>;
+export type SetLeadInput = z.infer<typeof setLeadSchema.shape.body>;
 export type UpdateLeadStatusInput = z.infer<typeof updateLeadStatusSchema.shape.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.shape.body>;
 export type LeadQuery = z.infer<typeof leadQuerySchema.shape.query>;

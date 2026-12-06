@@ -1,14 +1,9 @@
 import { z } from 'zod';
 import { cursorListFields } from './listQuerySchemas';
 
-export const programQuerySchema = z.object({
+export const programListQuerySchema = z.object({
   query: z.object({
     scope: z.enum(['assigned']).optional(),
-  }),
-});
-
-export const programListQuerySchema = z.object({
-  query: programQuerySchema.shape.query.extend({
     ...cursorListFields(['title'], 'title', 'asc'),
   }),
 });
@@ -54,17 +49,15 @@ const programBodySchema = z.object({
     }
   });
 
-export const createProgramSchema = z.object({
-  body: programBodySchema,
-});
-
-export const updateProgramSchema = z.object({
+export const programParamsSchema = z.object({
   params: z.object({ programId: z.string().uuid() }),
+});
+
+export const setProgramSchema = z.object({
   body: programBodySchema,
 });
 
-export type CreateProgramInput = z.infer<typeof createProgramSchema.shape.body>;
-export type UpdateProgramInput = z.infer<typeof updateProgramSchema.shape.body>;
+export type SetProgramInput = z.infer<typeof setProgramSchema.shape.body>;
 
 export const setProgramCyclesSchema = z.object({
   params: z.object({ programId: z.string().uuid() }),

@@ -1,17 +1,17 @@
 import { Router } from 'express';
-import { handleGetSessionList, handleGetSessionReferenceData, handleGetSessionTypes, handleGetSessionRoster, handleSetSessionAttendance, handleGetSessionNotes, handleCreateSessionNote, handleUpdateSessionNote, handleUnlinkSessionNoteYouth, handleDeleteSessionNote, handleGetSessionAttachments, handleCreateSessionAttachment, handleGetSessionAttachmentFile, handleUpdateSessionAttachment, handleDeleteSessionAttachment, handleSetSession, handleDeleteSession } from '../controllers/sessionController';
+import { handleGetSessionList, handleGetSessionReferenceData, handleGetSessionRoster, handleSetSessionAttendance, handleGetSessionNotes, handleCreateSessionNote, handleUpdateSessionNote, handleUnlinkSessionNoteYouth, handleDeleteSessionNote, handleGetSessionAttachments, handleCreateSessionAttachment, handleGetSessionAttachmentFile, handleUpdateSessionAttachment, handleDeleteSessionAttachment, handleSetSession, handleDeleteSession } from '../controllers/sessionController';
 import { authenticateToken, requirePermission } from '../middleware/authMiddleware';
 import { generalLimiter } from '../middleware/rateLimiter';
 import { asyncHandler, validateRequest } from '../middleware/routeMiddleware';
-import { sessionListQuerySchema, saveAttendanceSchema, sessionNotesSchema, createSessionNoteSchema, updateSessionNoteSchema, unlinkSessionNoteYouthSchema, deleteSessionNoteSchema, sessionAttachmentsSchema, createSessionAttachmentSchema, sessionAttachmentParamsSchema, updateSessionAttachmentSchema, setSessionSchema, deleteSessionSchema } from '../validation/programmingSchemas';
+import { sessionListQuerySchema, saveAttendanceSchema, sessionNotesSchema, createSessionNoteSchema, updateSessionNoteSchema, unlinkSessionNoteYouthSchema, deleteSessionNoteSchema, sessionAttachmentsSchema, createSessionAttachmentSchema, sessionAttachmentParamsSchema, updateSessionAttachmentSchema, createSessionSchema, editSessionSchema, deleteSessionSchema } from '../validation/programmingSchemas';
 import { uploadFile } from '../middleware/fileUpload';
 
 const router = Router();
 
 router.get('/sessions', authenticateToken, requirePermission('read:sessions'), generalLimiter, validateRequest(sessionListQuerySchema), asyncHandler(handleGetSessionList));
 router.get('/sessions/reference-data', authenticateToken, requirePermission('read:sessions'), generalLimiter, asyncHandler(handleGetSessionReferenceData));
-router.get('/session-types', authenticateToken, requirePermission('read:sessions'), generalLimiter, asyncHandler(handleGetSessionTypes));
-router.post('/sessions', authenticateToken, requirePermission('write:sessions'), generalLimiter, validateRequest(setSessionSchema), asyncHandler(handleSetSession));
+router.post('/sessions', authenticateToken, requirePermission('write:sessions'), generalLimiter, validateRequest(createSessionSchema), asyncHandler(handleSetSession));
+router.patch('/sessions/:sessionId', authenticateToken, requirePermission('write:sessions'), generalLimiter, validateRequest(editSessionSchema), asyncHandler(handleSetSession));
 router.get('/sessions/:sessionId/roster', authenticateToken, requirePermission('read:attendance'), generalLimiter, asyncHandler(handleGetSessionRoster));
 router.put('/sessions/:sessionId/attendance', authenticateToken, requirePermission('write:attendance'), generalLimiter, validateRequest(saveAttendanceSchema), asyncHandler(handleSetSessionAttendance));
 router.get('/sessions/:sessionId/notes', authenticateToken, requirePermission('read:sessions'), generalLimiter, validateRequest(sessionNotesSchema), asyncHandler(handleGetSessionNotes));

@@ -78,18 +78,76 @@ small example. Follow [Code Documentation](../coding-standards/documentation.md)
 
 ## Save a Full Record
 
-Use one `INSERT ... ON CONFLICT ... DO UPDATE` statement for a record save whose
-contract allows creation when the supplied identity is absent. Generate an ID
-when none is supplied. Keep one validation and authorization flow, one write,
-and one canonical read inside the owning transaction. Avoid separate insert and
-update helpers that duplicate the same field mapping and result handling.
+A `set<Domain>(data, user, id?)` operation creates a record when `id` is
+omitted and replaces it when `id` is supplied. Domains whose edits accept only
+changed fields (Hours, Sessions) carry the `id` in their edit input instead,
+because the create and edit inputs differ. Run these steps in one transaction:
 
-Map only validated editable fields. On conflict, preserve creation metadata and
-unrelated lifecycle fields; set the update metadata on the saved record. Enforce
-record scope and lifecycle rules before or within the write. Never treat an
-inaccessible record as a missing record that may be recreated.
+1. Authorize the save. With an `id`, lock the previous canonical row
+   (`${get<Domain>Rows(...)} FOR UPDATE OF <alias>`); an unknown or inaccessible
+   `id` is a `NotFoundError`, never a new record.
+2. Validate referenced records and lifecycle rules.
+3. Write once with `INSERT ... ON CONFLICT (id) DO UPDATE`. Map only validated
+   editable fields; on conflict, preserve creation metadata and unrelated
+   lifecycle fields, and record the editor (see [audit columns](#write-audit-columns)).
+4. Read the canonical saved row with `get<Domain>Rows` through `trx`.
+5. Write one audit row from the canonical previous row to the saved row
+   (`INSERT` or `UPDATE`), then return the saved row.
 
-Document each endpoint's creation and missing-ID behavior in its source contract.
+Write the operation in this form. Name the locked row `previous`, the write
+result `written`, and the canonical row `saved`. Create the `transactionId`
+inside the transaction with `crypto.randomUUID()` from `import crypto from 'crypto'`.
+List only the editable business fields in `values` and write them with
+[`upsertRecord`](../../backend/src/services/shared/auditRow.ts). It owns the
+`id` conflict target and writes the audit columns through the
+[audit column helpers](#write-audit-columns); pass fields set only at creation, such as an initial state, as
+`createOnly`. The database generates new IDs.
+This example is trimmed from `setTask`, which also applies its write scope and closed-task rule:
+
+```ts
+export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
+  // 1. Check the assignee.
+  assertTaskWriteAccess(user, input.staffId);
+
+  return sql.begin(async tx => {
+    const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
+
+    // 2. Lock the existing task as the audit's previous value.
+    let previous: TaskRow | undefined;
+    if (id) {
+      [previous] = await trx<TaskRow[]>`
+        ${getTaskRows(user, trx`task.id = ${id}`, trx)}
+        FOR UPDATE OF task
+      `;
+      if (!previous) throw new NotFoundError('Task not found');
+    }
+
+    // 3. Check the selected staff member and program.
+    await assertStaffActive(input.staffId, trx);
+
+    // 4. Save the task, preserving its lifecycle and creation metadata.
+    const values = { staffId: input.staffId, title: input.title };
+    const [written] = await upsertRecord(trx, 'tasks', values, { id, userId: user.userId, createOnly: { state: 'open' } });
+    if (!written) throw new InternalServerError('Task save returned no record');
+
+    // 5. Read and audit the canonical saved task.
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
+    if (!saved) throw new InternalServerError('Saved task record is unavailable');
+    await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
+
+    return saved;
+  });
+}
+```
+
+Run network calls after the transaction commits. Avoid separate insert and
+update helpers that duplicate the same field mapping and result handling. The
+controller returns 201 for a create and 200 for an update; the route shape is in
+[Shape Full-Record Routes](api.md#shape-full-record-routes).
+
+Document each operation's creation and missing-ID behavior in its source contract.
 Existing-only commands such as moves, status changes,
 and deletion continue to require their target. Multi-record workflows retain
 their relationship, audit, and external-operation rules. Keep a separate path
@@ -109,6 +167,28 @@ where the service can give it domain meaning.
   locking, and audits. Nested helpers participate in that operation.
 - Keep focused commands limited to their named fields. Preserve unrelated data.
 - Keep persistence and audit rules with the [database owner](database.md).
+
+### Write Audit Columns
+
+Every user-made write records who made it through
+[`auditRow`](../../backend/src/services/shared/auditRow.ts); never name
+`created_by`, `updated_by`, or `updated_at` in service SQL.
+
+- Spread `createRowAudit(userId)` into each inserted row object. It sets
+  `created_by` and `updated_by`; the column defaults set both timestamps.
+- Add `updateRowAudit(trx, userId)` to every `UPDATE ... SET` and
+  `ON CONFLICT ... DO UPDATE SET`. It sets `updated_at = NOW()` and `updated_by`.
+- Pass the acting user: the signed-in user, or the account owner for
+  self-service writes such as a password reset.
+- Writes with no acting user, such as public intake, leave the creator columns null.
+- System and log tables (tokens, auth codes, `audit_log`, `auth_log`) have no audit columns.
+
+```ts
+await trx`INSERT INTO schools ${trx({ name, ...createRowAudit(user.userId) })}`;
+await trx`UPDATE schools SET name = ${name}, ${updateRowAudit(trx, user.userId)} WHERE id = ${id}`;
+```
+
+`node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand.
 - Keep network calls and file rendering outside database transactions. Define
   recovery when an external operation can fail after a database change.
 

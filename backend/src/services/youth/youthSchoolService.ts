@@ -1,8 +1,7 @@
 import { sql } from '../../db/client';
 import { NotFoundError, ConflictError, InternalServerError, isUniqueViolation } from '../../errors';
 import type { SetSchoolInput } from '../../validation/schoolSchemas';
-
-export { getSchoolReferenceData as getSchools } from '../referenceData/schoolReferenceData';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 
 /**
  * Creates a school or updates the required target, returning its stored row.
@@ -19,7 +18,7 @@ export async function setSchool(data: SetSchoolInput, userId: string) {
     if (id) {
       const [school] = await sql`
         UPDATE schools
-        SET name = ${name}, updated_by = ${userId}, updated_at = NOW()
+        SET name = ${name}, ${updateRowAudit(sql, userId)}
         WHERE id = ${id}
         RETURNING id, name
       `;
@@ -29,8 +28,10 @@ export async function setSchool(data: SetSchoolInput, userId: string) {
     }
 
     const [school] = await sql`
-      INSERT INTO schools (name, created_by, updated_by)
-      VALUES (${name}, ${userId}, ${userId})
+      INSERT INTO schools ${sql({
+        name,
+        ...createRowAudit(userId),
+      })}
       RETURNING id, name
     `;
     if (!school) throw new InternalServerError('School creation returned no record');

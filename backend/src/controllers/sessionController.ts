@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
 
-import { deleteSession, getSessionTypes, setSession } from '../services/programming/sessions/sessionService';
+import { deleteSession, setSession } from '../services/programming/sessions/sessionService';
 import { getSessionReferenceData } from '../services/programming/sessions/sessionReferenceDataService';
 import { listSessions } from '../services/programming/sessions/sessionListService';
 import { getSessionRoster, setSessionAttendance } from '../services/programming/sessions/sessionAttendanceService';
@@ -24,14 +24,14 @@ export const handleGetSessionReferenceData = async (req: Request, res: Response)
   res.json(await getSessionReferenceData(user(req)));
 };
 
-export const handleGetSessionTypes = async (_req: Request, res: Response) => {
-  res.json(await getSessionTypes());
-};
-
+/**
+ * Creates a session on POST or edits the supplied ID on PATCH; edits keep omitted fields and unknown IDs are 404.
+ * @example handleSetSession(req, res)
+ */
 export const handleSetSession = async (req: Request, res: Response) => {
-  const data = req.body as SetSessionInput;
-  const session = await setSession(data, user(req));
-  res.status('id' in data ? 200 : 201).json(session);
+  const { sessionId } = req.params;
+  const session = await setSession({ ...req.body, ...(sessionId ? { id: sessionId } : {}) } as SetSessionInput, user(req));
+  res.status(sessionId ? 200 : 201).json(session);
 };
 
 export const handleGetSessionRoster = async (req: Request, res: Response) => {

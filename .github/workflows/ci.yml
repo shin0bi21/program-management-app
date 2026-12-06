@@ -87,7 +87,7 @@ jobs:
         run: npm ci
 
       - name: Run static checks
-        run: bash scripts/tests/test-static.sh
+        run: node scripts/ci/check-static.ts
 
       - name: Check changed repository patterns
         env:
@@ -96,7 +96,7 @@ jobs:
 
       - name: Test deployment planning
         if: needs.changes.outputs.deploy == 'true'
-        run: bash scripts/tests/test-deploy.sh
+        run: bash scripts/ci/test-deploy.sh
 
   backend:
     name: Backend — Typecheck, Migrate & Test

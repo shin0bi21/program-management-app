@@ -5,9 +5,11 @@ export { getSheetsClient, resetSheetsClient } from './client';
 export type { SheetRow, ReadSheetOptions, WriteSheetOptions, AppendSheetOptions } from './types';
 
 /**
- * Read a range from a sheet.
- * Returns rows as arrays of values (empty cells are omitted from trailing
- * positions per the Sheets API default).
+ * Reads a range from a sheet and returns rows of cell values.
+ * Empty cells are omitted from trailing positions per the Sheets API default.
+ * @param options - Spreadsheet ID and A1 range to read.
+ * @returns Array of rows returned by the Sheets API.
+ * @example const rows = await readSheet({ spreadsheetId: 'id', range: 'Sheet1!A1:Z' });
  */
 export async function readSheet({ spreadsheetId, range }: ReadSheetOptions): Promise<SheetRow[]> {
   const sheets = getSheetsClient();
@@ -16,8 +18,10 @@ export async function readSheet({ spreadsheetId, range }: ReadSheetOptions): Pro
 }
 
 /**
- * Overwrite a range in a sheet with the given values.
- * Uses RAW input — values are written exactly as provided, no formula parsing.
+ * Overwrites a range in a sheet with the given values using RAW input (no formula parsing).
+ * @param options - Spreadsheet ID, A1 range, and rows to write.
+ * @returns Nothing once the update succeeds.
+ * @example await writeSheet({ spreadsheetId: 'id', range: 'Sheet1!A1', values: [['Name']] });
  */
 export async function writeSheet({ spreadsheetId, range, values }: WriteSheetOptions): Promise<void> {
   const sheets = getSheetsClient();
@@ -30,8 +34,11 @@ export async function writeSheet({ spreadsheetId, range, values }: WriteSheetOpt
 }
 
 /**
- * Append rows to a sheet after the last row with data.
+ * Appends rows to a sheet after the last row containing data.
  * Useful for import scripts that add new records without overwriting existing ones.
+ * @param options - Spreadsheet ID, target sheet or range, and rows to append.
+ * @returns Nothing once the append succeeds.
+ * @example await appendToSheet({ spreadsheetId: 'id', range: 'Sheet1', values: [['Ada']] });
  */
 export async function appendToSheet({ spreadsheetId, range, values }: AppendSheetOptions): Promise<void> {
   const sheets = getSheetsClient();

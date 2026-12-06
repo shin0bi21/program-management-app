@@ -9,7 +9,7 @@ import FilterCategoryCard from './components/FilterCategoryCard';
 import type { FilterCardCategory, FilterCardValues } from './types';
 import './FilterCard.css';
 
-export type { FilterCardOption, FilterCardCategory, FilterCardValues } from './types';
+export type { FilterCardValues } from './types';
 
 interface FilterCardProps {
   categories: FilterCardCategory[];
