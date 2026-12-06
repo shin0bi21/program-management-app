@@ -9,8 +9,8 @@ const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
  * @example checkBackendRoutes([], 'README.md', '') // no findings outside backend routes
  */
 export function checkBackendRoutes(violations: Findings, file: string, source: string): void {
-  // 1. Restrict analysis to backend route modules.
-  if (!/^backend\/src\/routes\/.*\.ts$/.test(file)) return;
+  // 1. Restrict analysis to backend route modules (exclude colocated route tests).
+  if (!/^backend\/src\/routes\/.*\.ts$/.test(file) || /\.(?:test|spec)\.ts$/.test(file)) return;
 
   // 2. Find router method calls from the parsed TypeScript syntax.
   const sourceFile = parseSourceFile(file, source);
