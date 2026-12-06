@@ -1,6 +1,7 @@
 import { asTransactionSql, sql } from '../../db/client';
 import type { Addresses } from '../../types/database';
 import type { DbRow } from '../../types/db';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 import { audit } from '../shared/auditService';
 
 type SqlExecutor = typeof sql;
@@ -59,7 +60,7 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
   if (toDelete.length > 0) {
     await trx`
       UPDATE user_has_addresses
-      SET active = false, updated_at = NOW()
+      SET active = false, ${updateRowAudit(trx, auditUserId)}
       WHERE user_id = ${userId} AND address_id IN ${trx(toDelete)}
     `;
     for (const addressId of toDelete) {
@@ -76,7 +77,7 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
       UPDATE addresses AS a
       SET
         address = updates.address,
-        updated_at = NOW()
+        ${updateRowAudit(trx, auditUserId)}
       FROM (
         SELECT * FROM UNNEST(
           ${trx.array(ids)}::uuid[],
@@ -93,15 +94,21 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
 
   for (const addressData of toInsert) {
     const newAddresses = await trx<DbRow<Addresses>[]>`
-      INSERT INTO addresses (address)
-      VALUES (${addressData.address})
+      INSERT INTO addresses ${trx({
+        address: addressData.address,
+        ...createRowAudit(auditUserId),
+      })}
       RETURNING *
     `;
 
     await trx`
-      INSERT INTO user_has_addresses (user_id, address_id, active)
-      VALUES (${userId}, ${newAddresses[0].id}, true)
-      ON CONFLICT (user_id, address_id) DO UPDATE SET active = true, updated_at = NOW()
+      INSERT INTO user_has_addresses ${trx({
+        userId,
+        addressId: newAddresses[0].id,
+        active: true,
+        ...createRowAudit(auditUserId),
+      })}
+      ON CONFLICT (user_id, address_id) DO UPDATE SET active = true, ${updateRowAudit(trx, auditUserId)}
     `;
     await audit(trx, auditUserId, transactionId, 'addresses', newAddresses[0].id, 'INSERT', null, { userId, address: newAddresses[0].address });
   }

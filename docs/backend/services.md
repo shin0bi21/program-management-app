@@ -89,7 +89,7 @@ because the create and edit inputs differ. Run these steps in one transaction:
 2. Validate referenced records and lifecycle rules.
 3. Write once with `INSERT ... ON CONFLICT (id) DO UPDATE`. Map only validated
    editable fields; on conflict, preserve creation metadata and unrelated
-   lifecycle fields, and set `updated_at` and `updated_by`.
+   lifecycle fields, and record the editor (see [audit columns](#write-audit-columns)).
 4. Read the canonical saved row with `get<Domain>Rows` through `trx`.
 5. Write one audit row from the canonical previous row to the saved row
    (`INSERT` or `UPDATE`), then return the saved row.
@@ -98,9 +98,9 @@ Write the operation in this form. Name the locked row `previous`, the write
 result `written`, and the canonical row `saved`. Create the `transactionId`
 inside the transaction with `crypto.randomUUID()` from `import crypto from 'crypto'`.
 List only the editable business fields in `values` and write them with
-[`upsertRecord`](../../backend/src/services/shared/upsertRecord.ts). It owns the
-`id` conflict target and the `created_by`, `updated_by`, and `updated_at` audit
-columns; pass fields set only at creation, such as an initial state, as
+[`upsertRecord`](../../backend/src/services/shared/auditRow.ts). It owns the
+`id` conflict target and writes the audit columns through the
+[audit column helpers](#write-audit-columns); pass fields set only at creation, such as an initial state, as
 `createOnly`. The database generates new IDs.
 This example is trimmed from `setTask`, which also applies its write scope and closed-task rule:
 
@@ -167,6 +167,28 @@ where the service can give it domain meaning.
   locking, and audits. Nested helpers participate in that operation.
 - Keep focused commands limited to their named fields. Preserve unrelated data.
 - Keep persistence and audit rules with the [database owner](database.md).
+
+### Write Audit Columns
+
+Every user-made write records who made it through
+[`auditRow`](../../backend/src/services/shared/auditRow.ts); never name
+`created_by`, `updated_by`, or `updated_at` in service SQL.
+
+- Spread `createRowAudit(userId)` into each inserted row object. It sets
+  `created_by` and `updated_by`; the column defaults set both timestamps.
+- Add `updateRowAudit(trx, userId)` to every `UPDATE ... SET` and
+  `ON CONFLICT ... DO UPDATE SET`. It sets `updated_at = NOW()` and `updated_by`.
+- Pass the acting user: the signed-in user, or the account owner for
+  self-service writes such as a password reset.
+- Writes with no acting user, such as public intake, leave the creator columns null.
+- System and log tables (tokens, auth codes, `audit_log`, `auth_log`) have no audit columns.
+
+```ts
+await trx`INSERT INTO schools ${trx({ name, ...createRowAudit(user.userId) })}`;
+await trx`UPDATE schools SET name = ${name}, ${updateRowAudit(trx, user.userId)} WHERE id = ${id}`;
+```
+
+`node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand.
 - Keep network calls and file rendering outside database transactions. Define
   recovery when an external operation can fail after a database change.
 

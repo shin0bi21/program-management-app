@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError } from '../../../errors';
 import { assertProgramCycleAccess } from '../../../policies/programAccessPolicy';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type { SetProgramRosterInput } from '../../../validation/programmingSchemas';
+import { createRowAudit, updateRowAudit } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 import { getYouthRows } from '../../youth/youthRowQuery';
 import { lockAssignmentCycle, lockAssignmentProgram } from './assignmentService';
@@ -74,22 +75,25 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
     const withdrawn = await trx<EnrollmentRow[]>`
       UPDATE program_enrollments
       SET withdrawn_on = CURRENT_DATE,
-          updated_at = NOW(), updated_by = ${user.userId}
+          ${updateRowAudit(trx, user.userId)}
       WHERE program_id = ${programId} AND cycle_id = ${cycleId}
         AND youth_id = ANY(${trx.array(removedIds)}::uuid[])
       RETURNING *
     `;
-    const enrolled = await trx<EnrollmentRow[]>`
-      INSERT INTO program_enrollments (program_id, cycle_id, youth_id, created_by, updated_by)
-      SELECT ${programId}, ${cycleId}, selected.youth_id, ${user.userId}, ${user.userId}
-      FROM UNNEST(${trx.array(addedIds)}::uuid[]) AS selected(youth_id)
-      ORDER BY selected.youth_id
+    // Sorted IDs keep row locks in a stable order across concurrent saves.
+    const enrolled = addedIds.length ? await trx<EnrollmentRow[]>`
+      INSERT INTO program_enrollments ${trx(addedIds.map(youthId => ({
+        programId,
+        cycleId,
+        youthId,
+        ...createRowAudit(user.userId),
+      })))}
       ON CONFLICT (program_id, cycle_id, youth_id) DO UPDATE SET
         withdrawn_on = NULL,
         enrolled_on = EXCLUDED.enrolled_on,
-        updated_at = NOW(), updated_by = EXCLUDED.updated_by
+        ${updateRowAudit(trx, user.userId)}
       RETURNING *
-    `;
+    ` : [];
     const transactionId = crypto.randomUUID();
     for (const enrollment of [...withdrawn, ...enrolled]) {
       const old = previousByYouth.get(enrollment.youthId);
