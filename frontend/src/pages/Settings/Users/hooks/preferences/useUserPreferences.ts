@@ -12,7 +12,7 @@ import {
   type UserStatus,
 } from '../../types';
 
-export type UserPreferences = PagePreferences<UserFilters>;
+type UserPreferences = PagePreferences<UserFilters>;
 
 /**
  * Restores saved account search and filters and supplies applied request filters.

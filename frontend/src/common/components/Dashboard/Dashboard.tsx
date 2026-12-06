@@ -17,11 +17,6 @@ interface DashboardLoadingProps {
   label?: string;
 }
 
-interface DashboardGroupProps {
-  ariaLabel: string;
-  children: ReactNode;
-}
-
 /**
  * Keeps the dashboard's fixed-height shell and actions mounted while its data changes.
  * Optional details use a compact label/value layout with an accessible-only title and a fixed action beside scrolling data.
@@ -86,21 +81,5 @@ export function DashboardLoading({ label = 'Loading dashboard data…' }: Dashbo
     <div className="dashboard__loading" role="status" aria-label={label}>
       <LoadingSpinner size="sm" />
     </div>
-  );
-}
-
-/**
- * Groups standalone dashboards in a named region outside PageContainer.
- * PageContainer supplies its own layout through dashboardContainer.
- * @example <DashboardGroup ariaLabel="Overview"><Dashboard title="Notes" /></DashboardGroup>
- */
-export function DashboardGroup({
-  ariaLabel,
-  children,
-}: DashboardGroupProps): ReactElement {
-  return (
-    <section className="dashboard-group" aria-label={ariaLabel}>
-      {children}
-    </section>
   );
 }

@@ -6,6 +6,7 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
+  availableIds,
   preferenceOptions,
   preferenceIds,
   type PagePreferences,
@@ -23,7 +24,7 @@ export interface SavedHoursPreferences {
   filters: Omit<HoursFilters, 'search'>;
 }
 
-export interface HoursPreferences extends PagePreferences<HoursFilters> {
+interface HoursPreferences extends PagePreferences<HoursFilters> {
   dateRange: DateRange | undefined;
   view: PageView;
   setView: (view: PageView) => void;
@@ -43,15 +44,9 @@ export default function useHoursPreferences(
   const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableStaffIds = !loadingDependencies && !staffData.error
-    ? (staffData.data ?? []).map(member => member.id)
-    : undefined;
-  const availableProgramIds = !loadingDependencies && !programData.error
-    ? (programData.data ?? []).map(program => program.id)
-    : undefined;
-  const availableCycleIds = !loadingDependencies && !cycleData.error
-    ? (cycleData.data ?? []).map(cycle => cycle.id)
-    : undefined;
+  const availableStaffIds = availableIds(staffData.data, loadingDependencies || Boolean(staffData.error));
+  const availableProgramIds = availableIds(programData.data, loadingDependencies || Boolean(programData.error));
+  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
   const availableCategories = !loadingDependencies && !hoursData.error
     ? (categories ?? []).map(category => category.id)
     : null;

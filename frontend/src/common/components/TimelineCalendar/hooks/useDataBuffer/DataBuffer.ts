@@ -2,7 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import type { CalendarPeriod, RowPeriodData } from '../../types';
 import { addDays, buildDayPeriod } from '../../utils/periods';
 
-export type BufferDirection = 'initial' | 'left' | 'right';
+type BufferDirection = 'initial' | 'left' | 'right';
 
 const DEFAULT_PRELOAD_PERIODS = 42;
 const DEFAULT_REFILL_THRESHOLD_PERIODS = 21;
@@ -19,7 +19,7 @@ export interface PeriodBufferAdapter {
   ) => string | undefined;
 }
 
-export const dayPeriodBufferAdapter: PeriodBufferAdapter = {
+const dayPeriodBufferAdapter: PeriodBufferAdapter = {
   /**
    * Moves a local calendar day by a signed count of days.
    * @param period - Day whose local start supplies the date.

@@ -4,7 +4,7 @@ import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-h
 import { getErrorMessage } from '../../../../http/errors';
 import { getFormSubmitStatus, type SubmitStatus } from '../../../components/Modal/submitStatus';
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
-import { createSchool, deleteSchool, setSchool } from '../api/schoolModal.api';
+import { deleteSchool, setSchool } from '../api/schoolModal.api';
 import type { School, SchoolAction, SchoolSelection } from '../types';
 
 export interface UseSchoolFormOptions {
@@ -58,9 +58,8 @@ export default function useSchoolForm({ action, selection, onClose }: UseSchoolF
         ));
         if (selection.schoolId === schoolId) selection.onChange('');
       } else {
-        const savedSchool = action.type === 'edit'
-          ? await setSchool({ id: action.school.id, name: trimmedName })
-          : await createSchool(trimmedName);
+        const schoolId = action.type === 'edit' ? action.school.id : undefined;
+        const savedSchool = await setSchool({ id: schoolId, name: trimmedName });
         queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => {
           const schools = current ?? [];
           return schools.some(school => school.id === savedSchool.id)

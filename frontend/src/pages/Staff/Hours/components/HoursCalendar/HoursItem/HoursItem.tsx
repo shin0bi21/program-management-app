@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
+import { formatHours } from '../../../../../../common/utils/date';
 import type { Hours } from '../../../types';
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import './HoursItem.css';
@@ -21,7 +22,7 @@ export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onD
     calendar={calendar}
     id={item.id}
     className="hours-item"
-    ariaLabel={`${item.categoryLabel}, ${item.hours} hours`}
+    ariaLabel={`${item.categoryLabel}, ${formatHours(item.hours)}`}
     leading={`${item.hours}h`}
     summary={<HoursCategoryLabel item={item} />}
     detailTitle={item.sessionTitle}

@@ -4,18 +4,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SchoolModal from './SchoolModal';
 import useSchoolModal from './hooks/useSchoolModal';
 import type { SchoolSelection } from './types';
-import { createSchool, deleteSchool, setSchool } from './api/schoolModal.api';
+import { deleteSchool, setSchool } from './api/schoolModal.api';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 
-vi.mock('./api/schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: vi.fn(), setSchool: vi.fn() }));
+vi.mock('./api/schoolModal.api', () => ({ deleteSchool: vi.fn(), setSchool: vi.fn() }));
 
 const school = { id: 'school-1', name: 'Central High' };
 
 describe('SchoolModal', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(createSchool).mockResolvedValue(school);
     vi.mocked(setSchool).mockResolvedValue(school);
     vi.mocked(deleteSchool).mockResolvedValue();
   });
@@ -28,7 +27,7 @@ describe('SchoolModal', () => {
     fireEvent.submit(document.getElementById('school-action-form')!);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(createSchool).toHaveBeenCalledWith('Entered name');
+    expect(setSchool).toHaveBeenCalledWith({ id: undefined, name: 'Entered name' });
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([school]);
     expect(onChange).toHaveBeenCalledWith(school.id);
   });
@@ -69,12 +68,12 @@ describe('SchoolModal', () => {
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: '  ' } });
     fireEvent.submit(document.getElementById('school-action-form')!);
 
-    expect(createSchool).not.toHaveBeenCalled();
+    expect(setSchool).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
   it('preserves the draft after failure and allows retry', async () => {
-    vi.mocked(createSchool).mockRejectedValueOnce(new Error('network failed'));
+    vi.mocked(setSchool).mockRejectedValueOnce(new Error('network failed'));
     const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolWorkflow onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -114,7 +113,7 @@ describe('SchoolModal', () => {
 
   it('disables form controls and dismissal while pending', async () => {
     let resolveCreate!: (value: typeof school) => void;
-    vi.mocked(createSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
+    vi.mocked(setSchool).mockReturnValue(new Promise(resolve => { resolveCreate = resolve; }));
     const onChange = vi.fn<SchoolSelection['onChange']>();
     render(<SchoolWorkflow onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -124,7 +123,7 @@ describe('SchoolModal', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
 
-    expect(createSchool).toHaveBeenCalledOnce();
+    expect(setSchool).toHaveBeenCalledOnce();
     expect(screen.getByRole('dialog', { name: 'Add School' })).toBeInTheDocument();
     expect(screen.getByLabelText('School Name *')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();

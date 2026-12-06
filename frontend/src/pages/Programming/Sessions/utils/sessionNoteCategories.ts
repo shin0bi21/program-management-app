@@ -1,6 +1,6 @@
 import { SESSION_NOTE_CATEGORIES, type SessionNoteCategory } from '../types';
 
-export interface SessionNoteCategoryOption {
+interface SessionNoteCategoryOption {
   id: SessionNoteCategory;
   name: string;
 }
