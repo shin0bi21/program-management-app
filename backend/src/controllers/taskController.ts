@@ -25,7 +25,7 @@ export const handleGetTaskReferenceData = async (_req: Request, res: Response) =
 };
 
 /**
- * Creates a task on POST or replaces the supplied ID on PUT; unknown IDs are 404 and closed tasks are 409.
+ * Creates a task on POST or replaces the supplied ID on PUT; unknown IDs are 404.
  * @example handleSetTask(req, res) // 201 on create, 200 on update
  */
 export const handleSetTask = async (req: Request, res: Response) => {

@@ -184,26 +184,20 @@ describe('TaskCalendar', () => {
     expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
   });
 
-  it('limits date changes and reassignment by task lifecycle', () => {
-    renderCalendar();
+  it('allows date changes, editing, and reassignment for both open and closed writable tasks', () => {
+    const rendered = renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
     const closed = { ...task, state: 'closed' as const, status: 'closed' as const, schedule: null };
+    const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
 
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
       draggable: true,
       resizable: true,
     });
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: closed, range })).toEqual({
-      draggable: false,
-      resizable: false,
+      draggable: true,
+      resizable: true,
     });
-    expect(calendarState.props?.canItemMove?.({
-      row: staffMember,
-      destinationRow: staffMember,
-      item: task,
-      originalRange: range,
-      nextRange: range,
-    })).toBe(true);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: coworker,
@@ -211,6 +205,34 @@ describe('TaskCalendar', () => {
       originalRange: range,
       nextRange: range,
     })).toBe(true);
+    expect(calendarState.props?.canItemMove?.({
+      row: staffMember,
+      destinationRow: coworker,
+      item: closed,
+      originalRange: range,
+      nextRange: range,
+    })).toBe(true);
+    expect(calendarState.props?.canItemMove?.({
+      row: staffMember,
+      destinationRow: readOnlyRow,
+      item: closed,
+      originalRange: range,
+      nextRange: range,
+    })).toBe(false);
+
+    const closedElement = calendarState.props?.buildItem({
+      row: staffMember,
+      data: closed,
+      range,
+      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: closed, range }),
+      visibleStart: { key: closed.startDate, start: closed.startDate, end: closed.dueDate },
+      visibleEnd: { key: closed.dueDate, start: closed.startDate, end: closed.dueDate },
+    }) as ReactElement<ComponentProps<typeof TaskItem>>;
+
+    act(() => closedElement.props.onEdit!());
+    act(() => closedElement.props.onReopenTask!());
+    expect(rendered.actions.edit).toHaveBeenCalledWith(closed);
+    expect(rendered.actions.setState).toHaveBeenCalledWith(closed, 'open');
   });
 
   it('opens a row-scoped add target for writable staff', () => {
