@@ -60,7 +60,7 @@ describe('Grouped attendance', () => {
         `;
         sessionIds.push(session.id);
         await sql`
-          INSERT INTO attendance_records (session_id, youth_id, status, marked_by)
+          INSERT INTO attendance_records (session_id, youth_id, status, created_by)
           VALUES (${session.id}, ${youthId}, ${status}, ${adminId})
         `;
       }
@@ -114,7 +114,7 @@ describe('Grouped attendance', () => {
     const youth = await seedTestUser({ role: 'youth' });
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youth.userId})`;
     await sql`
-      INSERT INTO attendance_records (session_id, youth_id, status, marked_by)
+      INSERT INTO attendance_records (session_id, youth_id, status, created_by)
       VALUES (${sessionIds[0]}, ${youth.userId}, 'late', ${adminId})
     `;
     try {
@@ -196,7 +196,7 @@ describe('Grouped attendance', () => {
       VALUES (${programIds[1]}, ${cycles[0].cycleId}, 'Shared cycle drop-in', CURRENT_DATE - 1, TIME '01:00', TIME '02:00') RETURNING id
     `;
     try {
-      await sql`INSERT INTO attendance_records (session_id, youth_id, status, marked_by) VALUES (${session.id}, ${youthId}, 'present', ${adminId})`;
+      await sql`INSERT INTO attendance_records (session_id, youth_id, status, created_by) VALUES (${session.id}, ${youthId}, 'present', ${adminId})`;
       const response = await request(app).get('/api/youth/attendance').query({ youthIds: youthId })
         .query({ cycleId: cycles[0].cycleId }).set('Authorization', `Bearer ${adminToken}`);
       expect(response.body.groups).toHaveLength(2);
@@ -243,7 +243,7 @@ describe('Grouped attendance', () => {
     `;
     try {
       for (const session of sessions) {
-        await sql`INSERT INTO attendance_records (session_id, youth_id, status, marked_by) VALUES (${session.id}, ${youthId}, 'absent', ${adminId})`;
+        await sql`INSERT INTO attendance_records (session_id, youth_id, status, created_by) VALUES (${session.id}, ${youthId}, 'absent', ${adminId})`;
       }
       const response = await request(app).get('/api/youth/attendance').query({ youthIds: youthId, ...cycles[0] })
         .set('Authorization', `Bearer ${adminToken}`);
@@ -318,7 +318,7 @@ describe('Grouped attendance', () => {
     beforeEach(async () => {
       await sql`DELETE FROM attendance_records WHERE youth_id IN (${youthId}, ${otherYouthId})`;
       await sql`
-        INSERT INTO attendance_records (session_id, youth_id, status, marked_by)
+        INSERT INTO attendance_records (session_id, youth_id, status, created_by)
         VALUES
           (${firstSessionId}, ${youthId}, 'present', ${adminId}),
           (${firstSessionId}, ${otherYouthId}, 'present', ${adminId})
@@ -351,7 +351,7 @@ describe('Grouped attendance', () => {
         SELECT id, created_at FROM attendance_records WHERE session_id = ${firstSessionId} AND youth_id = ${youthId}
       `;
       await sql`
-        INSERT INTO attendance_records (session_id, youth_id, status, marked_by)
+        INSERT INTO attendance_records (session_id, youth_id, status, created_by)
         VALUES (${secondSessionId}, ${youthId}, 'present', ${adminId})
       `;
       const response = await request(app)
@@ -393,7 +393,7 @@ describe('Grouped attendance', () => {
 
     it('rejects stale partial program attendance replacements without deleting saved attendance', async () => {
       await sql`
-        INSERT INTO attendance_records (session_id, youth_id, status, marked_by)
+        INSERT INTO attendance_records (session_id, youth_id, status, created_by)
         VALUES (${secondSessionId}, ${youthId}, 'present', ${adminId})
       `;
       const response = await request(app)

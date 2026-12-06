@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { getYouthRows } from '../../youth/youthRowQuery';
+import { createRowAudit, updateRowAudit } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 import { getProgramCycleRowsByKeys } from '../programCycles/programCycleRowQuery';
 import { asTransactionSql, sql } from '../../../db/client';
@@ -126,18 +127,17 @@ export async function setSessionAttendance(
     const previousByYouth = new Map(previousAttendance.map(record => [record.youthId, record]));
     for (const record of data.records) {
       const [saved] = await trx<AttendanceAuditRow[]>`
-        INSERT INTO attendance_records (
-          session_id, youth_id, status, notes, marked_at, marked_by
-        )
-        VALUES (
-          ${sessionId}, ${record.youthId}, ${record.status}, ${record.notes ?? null}, NOW(), ${user.userId}
-        )
+        INSERT INTO attendance_records ${trx({
+          sessionId,
+          youthId: record.youthId,
+          status: record.status,
+          notes: record.notes ?? null,
+          ...createRowAudit(user.userId),
+        })}
         ON CONFLICT (session_id, youth_id) DO UPDATE SET
           status = EXCLUDED.status,
           notes = EXCLUDED.notes,
-          marked_at = NOW(),
-          marked_by = EXCLUDED.marked_by,
-          updated_at = NOW()
+          ${updateRowAudit(trx, user.userId)}
         RETURNING id, youth_id, status, notes
       `;
       const previous = previousByYouth.get(record.youthId);

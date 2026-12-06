@@ -1,6 +1,7 @@
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { assertSessionAccess } from '../../../policies/programAccessPolicy';
+import { createRowAudit, updateRowAudit } from '../../shared/auditRow';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type {
   CreateSessionNoteInput,
@@ -77,28 +78,22 @@ export async function createSessionNote(
     );
 
     const notes = await trx<{ id: string }[]>`
-      INSERT INTO session_notes (
-        session_id,
-        category,
-        details,
-        created_by,
-        updated_by
-      )
-      VALUES (
-        ${sessionId},
-        ${data.category},
-        ${data.details},
-        ${user.userId},
-        ${user.userId}
-      )
+      INSERT INTO session_notes ${trx({
+        sessionId,
+        category: data.category,
+        details: data.details,
+        ...createRowAudit(user.userId),
+      })}
       RETURNING id
     `;
 
     if (data.youthIds.length) {
       await trx`
-        INSERT INTO session_note_has_youth (note_id, youth_id)
-        SELECT ${notes[0].id}, selected.youth_id
-        FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
+        INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
+          noteId: notes[0].id,
+          youthId,
+          ...createRowAudit(user.userId),
+        })))}
       `;
     }
     return notes[0].id;
@@ -149,16 +144,17 @@ export async function updateSessionNote(
       UPDATE session_notes
       SET category = ${data.category},
           details = ${data.details},
-          updated_at = NOW(),
-          updated_by = ${user.userId}
+          ${updateRowAudit(trx, user.userId)}
       WHERE id = ${noteId}
     `;
     await trx`DELETE FROM session_note_has_youth WHERE note_id = ${noteId}`;
     if (data.youthIds.length) {
       await trx`
-        INSERT INTO session_note_has_youth (note_id, youth_id)
-        SELECT ${noteId}, selected.youth_id
-        FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
+        INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
+          noteId,
+          youthId,
+          ...createRowAudit(user.userId),
+        })))}
       `;
     }
   });

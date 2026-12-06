@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
+import { updateRowAudit, upsertRecord } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
-import { upsertRecord } from '../../shared/upsertRecord';
 import { ConflictError, InternalServerError, NotFoundError, createValidationError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import {
@@ -182,8 +182,7 @@ export async function syncSessionHoursDate(
     )
     UPDATE time_entries entry
     SET date = ${date},
-      updated_at = NOW(),
-      updated_by = ${userId}
+      ${updateRowAudit(trx, userId)}
     FROM previous
     WHERE entry.id = previous.id
     RETURNING entry.id, previous.date AS previous_date

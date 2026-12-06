@@ -12,6 +12,7 @@ import type {
 } from '../validation/homepageSchemas';
 import { getHomepageImageRows, homepageImageRowColumns, type HomepageImageRow } from './homepage/homepageImageRowQuery';
 import { createExternalLead } from './outreach/leads/leadService';
+import { createRowAudit, updateRowAudit } from './shared/auditRow';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
@@ -186,20 +187,29 @@ export async function createHomepageImage(
     await writeFile(thumbnailPath, thumbnail, { flag: 'wx' });
     await writeFile(mobilePath, mobile, { flag: 'wx' });
     await writeFile(displayPath, display, { flag: 'wx' });
-    const rows = await sql<HomepageImageRow[]>`
-      INSERT INTO homepage_images AS image (
-        storage_key, alt_text, caption, display_order, created_by, updated_by
-      )
-      SELECT
-        ${storageKey},
-        ${data.caption},
-        ${data.caption},
-        COALESCE(MAX(display_order), -1) + 1,
-        ${user.userId},
-        ${user.userId}
-      FROM homepage_images
-      RETURNING ${homepageImageRowColumns}
-    `;
+    const rows = await sql.begin(async tx => {
+      const trx = asTransactionSql(tx);
+      // The reorder lock keeps concurrent uploads from taking the same position.
+      await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
+      const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
+        SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
+        FROM homepage_images
+      `;
+      return trx<HomepageImageRow[]>`
+        WITH inserted AS (
+          INSERT INTO homepage_images ${trx({
+            storageKey,
+            altText: data.caption,
+            caption: data.caption,
+            displayOrder,
+            ...createRowAudit(user.userId),
+          })}
+          RETURNING *
+        )
+        SELECT ${homepageImageRowColumns}
+        FROM inserted image
+      `;
+    });
     if (!rows.length) throw new InternalServerError('Homepage image creation returned no record');
     return rows[0];
   } catch (error) {
@@ -221,8 +231,7 @@ export async function updateHomepageImage(imageId: string, data: UpdateHomepageI
     SET
       alt_text = ${data.caption},
       caption = ${data.caption},
-      updated_at = NOW(),
-      updated_by = ${user.userId}
+      ${updateRowAudit(sql, user.userId)}
     WHERE image.id = ${imageId}
     RETURNING ${homepageImageRowColumns}
   `;
@@ -255,8 +264,7 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
       UPDATE homepage_images image
       SET
         display_order = ordered.display_order,
-        updated_at = NOW(),
-        updated_by = ${user.userId}
+        ${updateRowAudit(trx, user.userId)}
       FROM (
         SELECT image_id, (ordinality - 1)::int AS display_order
         FROM unnest(${trx.array(imageIds)}::uuid[]) WITH ORDINALITY AS item(image_id, ordinality)

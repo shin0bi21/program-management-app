@@ -4,6 +4,7 @@ import path from 'path';
 import { asTransactionSql, sql } from '../../../db/client';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../errors';
 import { assertSessionAccess } from '../../../policies/programAccessPolicy';
+import { createRowAudit, updateRowAudit } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type {
@@ -164,21 +165,26 @@ export async function createSessionAttachment(
       if (!sessions.length) throw new NotFoundError('Session not found');
       await assertYouthEligibility(trx, sessionId, sessions[0].enrollmentRequired, data.youthIds);
       const rows = await trx<{ id: string }[]>`
-        INSERT INTO session_attachments (
-          session_id, title, description, storage_key, original_filename,
-          mime_type, file_size, created_by, updated_by
-        ) VALUES (
-          ${sessionId}, ${data.title}, ${data.description}, ${storageKey},
-          ${file.originalname}, ${file.mimetype}, ${file.size}, ${user.userId}, ${user.userId}
-        )
+        INSERT INTO session_attachments ${trx({
+          sessionId,
+          title: data.title,
+          description: data.description,
+          storageKey,
+          originalFilename: file.originalname,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          ...createRowAudit(user.userId),
+        })}
         RETURNING id
       `;
       if (!rows[0]) throw new InternalServerError('Attachment creation returned no record');
       if (data.youthIds.length) {
         await trx`
-          INSERT INTO session_attachment_has_youth (attachment_id, youth_id)
-          SELECT ${rows[0].id}, selected.youth_id
-          FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
+          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+            attachmentId: rows[0].id,
+            youthId,
+            ...createRowAudit(user.userId),
+          })))}
         `;
       }
 
@@ -229,16 +235,17 @@ export async function updateSessionAttachment(
       UPDATE session_attachments
       SET title = ${data.title},
           description = ${data.description},
-          updated_at = NOW(),
-          updated_by = ${user.userId}
+          ${updateRowAudit(trx, user.userId)}
       WHERE id = ${attachmentId}
     `;
     await trx`DELETE FROM session_attachment_has_youth WHERE attachment_id = ${attachmentId}`;
     if (data.youthIds.length) {
       await trx`
-        INSERT INTO session_attachment_has_youth (attachment_id, youth_id)
-        SELECT ${attachmentId}, selected.youth_id
-        FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
+        INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+          attachmentId,
+          youthId,
+          ...createRowAudit(user.userId),
+        })))}
       `;
     }
 

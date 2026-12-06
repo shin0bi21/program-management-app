@@ -1,6 +1,7 @@
 import { asTransactionSql, sql } from '../../db/client';
 import type { Contacts } from '../../types/database';
 import type { DbRow } from '../../types/db';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 import { audit } from '../shared/auditService';
 
 type SqlExecutor = typeof sql;
@@ -63,7 +64,7 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
   if (toDelete.length > 0) {
     await trx`
       UPDATE user_has_contacts
-      SET active = false, updated_at = NOW()
+      SET active = false, ${updateRowAudit(trx, auditUserId)}
       WHERE user_id = ${userId} AND contact_id IN ${trx(toDelete)}
     `;
     for (const contactId of toDelete) {
@@ -82,7 +83,7 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
       SET
         phone_number = updates.phone_number,
         type = updates.type::contact_type,
-        updated_at = NOW()
+        ${updateRowAudit(trx, auditUserId)}
       FROM (
         SELECT * FROM UNNEST(
           ${trx.array(ids)}::uuid[],
@@ -100,15 +101,22 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
 
   for (const contactData of toInsert) {
     const newContacts = await trx<DbRow<Contacts>[]>`
-      INSERT INTO contacts (phone_number, type)
-      VALUES (${contactData.phoneNumber}, ${contactData.type}::contact_type)
+      INSERT INTO contacts ${trx({
+        phoneNumber: contactData.phoneNumber,
+        type: contactData.type,
+        ...createRowAudit(auditUserId),
+      })}
       RETURNING *
     `;
 
     await trx`
-      INSERT INTO user_has_contacts (user_id, contact_id, active)
-      VALUES (${userId}, ${newContacts[0].id}, true)
-      ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true, updated_at = NOW()
+      INSERT INTO user_has_contacts ${trx({
+        userId,
+        contactId: newContacts[0].id,
+        active: true,
+        ...createRowAudit(auditUserId),
+      })}
+      ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true, ${updateRowAudit(trx, auditUserId)}
     `;
     await audit(trx, auditUserId, transactionId, 'contacts', newContacts[0].id, 'INSERT', null, { userId, phoneNumber: newContacts[0].phoneNumber, type: newContacts[0].type });
   }

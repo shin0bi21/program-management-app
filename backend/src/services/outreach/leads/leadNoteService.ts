@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { asTransactionSql, sql } from '../../../db/client';
 import { NotFoundError } from '../../../errors';
 import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../../../validation/leadNoteSchemas';
+import { createRowAudit, updateRowAudit } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
 
 export async function getLeadNotes(leadId: string) {
@@ -24,8 +25,12 @@ export async function createLeadNote(leadId: string, data: SetLeadNoteInput, use
     if (!leads.length) throw new NotFoundError('Lead not found');
 
     const notes = await tx<{ id: string }[]>`
-      INSERT INTO lead_notes (lead_id, category, details, created_by, updated_by)
-      VALUES (${leadId}, 'follow_up', ${data.details}, ${userId}, ${userId})
+      INSERT INTO lead_notes ${tx({
+        leadId,
+        category: 'follow_up',
+        details: data.details,
+        ...createRowAudit(userId),
+      })}
       RETURNING id
     `;
     await audit(tx, userId, transactionId, 'lead_notes', notes[0].id, 'INSERT', null, {
@@ -61,7 +66,7 @@ export async function updateLeadNoteDetails(
 
     await tx`
       UPDATE lead_notes
-      SET details = ${data.details}, updated_by = ${userId}, updated_at = NOW()
+      SET details = ${data.details}, ${updateRowAudit(tx, userId)}
       WHERE id = ${noteId} AND lead_id = ${leadId}
     `;
     await audit(tx, userId, transactionId, 'lead_notes', noteId, 'UPDATE',
@@ -82,7 +87,7 @@ export async function deleteLeadNote(leadId: string, noteId: string, userId: str
     const notes = await tx<Record<string, unknown>[]>`
       DELETE FROM lead_notes
       WHERE id = ${noteId} AND lead_id = ${leadId}
-      RETURNING id, lead_id, category, details, created_at, updated_at, created_by, updated_by
+      RETURNING id, lead_id, category, details, created_by, updated_by, created_at, updated_at
     `;
     if (!notes.length) throw new NotFoundError('Lead note not found');
 

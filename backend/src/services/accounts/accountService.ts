@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 import { audit } from '../shared/auditService';
 import { sql, asTransactionSql } from '../../db/client';
 import type { Users, UserCredentials } from '../../types/database';
@@ -90,7 +91,7 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
         SET first_name = ${firstName},
             last_name = ${lastName},
             role_id = ${roleId},
-            updated_at = NOW()
+            ${updateRowAudit(trx, currentUserId)}
         WHERE id = ${id}
         RETURNING *
       `;
@@ -114,7 +115,7 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
       await trx`
         UPDATE user_credentials
         SET email = ${email},
-            updated_at = NOW()
+            ${updateRowAudit(trx, currentUserId)}
         WHERE user_id = ${id}
       `;
 
@@ -177,8 +178,12 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
 
       // 15. Create the employee with the requested role.
       const newUsers = await trx<DbRow<Users>[]>`
-        INSERT INTO users (first_name, last_name, role_id)
-        VALUES (${firstName}, ${lastName}, ${roleId})
+        INSERT INTO users ${trx({
+          firstName,
+          lastName,
+          roleId,
+          ...createRowAudit(currentUserId),
+        })}
         RETURNING *
       `;
       if (!newUsers[0]) throw new InternalServerError('Account creation returned no user');
@@ -189,8 +194,13 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
 
       // 17. Create credentials with invited status.
       await trx<DbRow<UserCredentials>[]>`
-        INSERT INTO user_credentials (user_id, email, password_hash, status)
-        VALUES (${userId}, ${email}, ${unusableHash}, 'invited')
+        INSERT INTO user_credentials ${trx({
+          userId,
+          email,
+          passwordHash: unusableHash,
+          status: 'invited',
+          ...createRowAudit(currentUserId),
+        })}
       `;
 
       // 18. Save the invitation token.
@@ -261,8 +271,13 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
 
     // 5. Create credentials with invited status.
     await trx`
-      INSERT INTO user_credentials (user_id, email, password_hash, status)
-      VALUES (${userId}, ${email}, ${unusableHash}, 'invited')
+      INSERT INTO user_credentials ${trx({
+        userId,
+        email,
+        passwordHash: unusableHash,
+        status: 'invited',
+        ...createRowAudit(currentUserId),
+      })}
     `;
 
     // 6. Save the invitation token.
@@ -337,7 +352,7 @@ export async function toggleAccountStatus(userId: string, user: AccessTokenPaylo
     // 4. Switch between active and inactive.
     await trx`
       UPDATE user_credentials
-      SET status = ${newStatus}, updated_at = NOW()
+      SET status = ${newStatus}, ${updateRowAudit(trx, currentUserId)}
       WHERE user_id = ${userId}
     `;
 
@@ -503,9 +518,11 @@ async function replaceUserProgramAssignments(
 
   // 3. Save the replacement program assignments.
   await trx`
-    INSERT INTO user_program_assignments (user_id, program_id, created_by)
-    SELECT ${staffId}, selected.program_id, ${currentUserId}
-    FROM UNNEST(${trx.array(programIds)}::uuid[]) AS selected(program_id)
+    INSERT INTO user_program_assignments ${trx(programIds.map(programId => ({
+      userId: staffId,
+      programId,
+      ...createRowAudit(currentUserId),
+    })))}
   `;
 }
 

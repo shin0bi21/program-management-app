@@ -1,6 +1,7 @@
 import { sql } from '../../db/client';
 import { InternalServerError, NotFoundError } from '../../errors';
 import type { SetYouthProfileNoteInput } from '../../validation/youthProfileNoteSchemas';
+import { createRowAudit, updateRowAudit } from '../shared/auditRow';
 
 export async function getYouthProfileNotes(youthId: string) {
   await assertYouthExists(youthId);
@@ -28,8 +29,13 @@ export async function deleteYouthProfileNote(youthId: string, noteId: string) {
 async function insertYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string) {
   await assertYouthExists(youthId);
   const rows = await sql`
-    INSERT INTO youth_profile_notes (youth_id, category, details, created_by, updated_by)
-    VALUES (${youthId}, ${data.category}, ${data.details}, ${userId}, ${userId}) RETURNING id
+    INSERT INTO youth_profile_notes ${sql({
+      youthId,
+      category: data.category,
+      details: data.details,
+      ...createRowAudit(userId),
+    })}
+    RETURNING id
   `;
   if (!rows[0]) throw new InternalServerError('Profile note creation returned no record');
   const note = (await getYouthProfileNotes(youthId)).find(note => note.id === rows[0].id);
@@ -39,7 +45,7 @@ async function insertYouthProfileNote(youthId: string, data: SetYouthProfileNote
 async function updateYouthProfileNoteRecord(youthId: string, noteId: string, data: SetYouthProfileNoteInput, userId: string) {
   const rows = await sql`
     UPDATE youth_profile_notes SET category = ${data.category}, details = ${data.details},
-      updated_by = ${userId}, updated_at = NOW()
+      ${updateRowAudit(sql, userId)}
     WHERE id = ${noteId} AND youth_id = ${youthId} RETURNING id
   `;
   if (!rows.length) throw new NotFoundError('Profile note not found');

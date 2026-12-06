@@ -8,6 +8,7 @@ import { hashDeviceFingerprint } from '../../utils/deviceUtils';
 import { revokeAccessToken } from './tokenRevocationService';
 import { authLog as logAuthEvent } from './authLogService';
 import { lockAccountUser } from '../accounts/accountService';
+import { updateRowAudit } from '../shared/auditRow';
 import type {
   UserCredentials,
   Users,
@@ -674,7 +675,7 @@ export async function resetUserPassword(rawToken: string, newPassword: string, i
             WHEN status = 'invited' THEN 'active'
             ELSE status
           END,
-          updated_at = NOW()
+          ${updateRowAudit(trx, candidate.userId)}
       WHERE user_id = ${candidate.userId}
       RETURNING user_id
     `;
