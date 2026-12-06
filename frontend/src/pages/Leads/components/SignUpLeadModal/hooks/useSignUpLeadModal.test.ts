@@ -51,23 +51,7 @@ const programCycle = {
 };
 
 const queryKey = ['lead-signup-programCycles'] as const;
-
-/**
- * Opens a sign-up workflow with an isolated assignment-query cache.
- * @param currentLead - Saved target supplied when the signup interaction opens.
- * @param onSave - Owner save handler receiving the selected enrollment target.
- * @example const view = renderWorkflow(lead)
- */
-function renderWorkflow(currentLead: Lead, onSave = vi.fn<Parameters<typeof useSignUpLeadModal>[0]['onSave']>().mockResolvedValue(undefined)) {
-  const queryClient = createTestQueryClient();
-  return renderHook(
-    ({ target }) => useSignUpLeadModal({ queryKey, lead: target, onSave }),
-    {
-      initialProps: { target: currentLead },
-      wrapper: createQueryClientWrapper(queryClient),
-    },
-  );
-}
+type SaveSignUp = Parameters<typeof useSignUpLeadModal>[0]['onSave'];
 
 describe('useSignUpLeadModal', () => {
   beforeEach(() => {
@@ -98,7 +82,7 @@ describe('useSignUpLeadModal', () => {
   });
 
   it('submits the selected programCycle before reporting success', async () => {
-    const onSave = vi.fn<Parameters<typeof useSignUpLeadModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow(lead, onSave);
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -112,7 +96,7 @@ describe('useSignUpLeadModal', () => {
   });
 
   it('allows profile signup outside all programCycle age bounds without enrolling', async () => {
-    const onSave = vi.fn<Parameters<typeof useSignUpLeadModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ ...lead, dateOfBirth: '2000-01-01', age: 26 }, onSave);
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.visibleProgramCycles).toEqual([]);
@@ -121,7 +105,7 @@ describe('useSignUpLeadModal', () => {
   });
 
   it('shows a save failure and permits a retry', async () => {
-    const onSave = vi.fn<Parameters<typeof useSignUpLeadModal>[0]['onSave']>()
+    const onSave = vi.fn<SaveSignUp>()
       .mockRejectedValueOnce(new Error('Signup unavailable'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderWorkflow(lead, onSave);
@@ -136,3 +120,20 @@ describe('useSignUpLeadModal', () => {
     expect(result.current.submitStatus).toBe('success');
   });
 });
+
+/**
+ * Opens a sign-up workflow with an isolated assignment-query cache.
+ * @param currentLead - Saved target supplied when the signup interaction opens.
+ * @param onSave - Owner save handler receiving the selected enrollment target.
+ * @example const view = renderWorkflow(lead)
+ */
+function renderWorkflow(currentLead: Lead, onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined)) {
+  const queryClient = createTestQueryClient();
+  return renderHook(
+    ({ target }) => useSignUpLeadModal({ queryKey, lead: target, onSave }),
+    {
+      initialProps: { target: currentLead },
+      wrapper: createQueryClientWrapper(queryClient),
+    },
+  );
+}

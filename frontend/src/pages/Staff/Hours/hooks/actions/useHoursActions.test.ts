@@ -17,23 +17,9 @@ vi.mock('../../api/hours.api', () => ({
   setHours: vi.fn(),
 }));
 
-/** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */
-function renderActions() {
-  const client = createTestQueryClient();
-  const calendar = { upsert: vi.fn(), remove: vi.fn() };
-  const rendered = renderHook(() => useHoursActions({
-    hoursQueryKey: ['hours'],
-    hoursTableQueryKey: ['hours', 'table'],
-  }), { wrapper: createQueryClientWrapper(client) });
-  rendered.result.current.calendarCacheRef.current = calendar;
-  return { ...rendered, client, calendar };
-}
-
 const entry = makeHoursItem({
   id: 'entry-1', hours: 2, note: 'Planning',
 });
-
-const saved = entry;
 
 describe('useHoursActions', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -41,7 +27,7 @@ describe('useHoursActions', () => {
   it('refreshes creation membership and replaces saved rows after editing', async () => {
     const edited = { ...entry, hours: 3, note: 'Updated planning' };
     vi.mocked(setHours)
-      .mockResolvedValueOnce(saved)
+      .mockResolvedValueOnce(entry)
       .mockResolvedValueOnce(edited);
     const rendered = renderActions();
     const tableKey = ['hours', 'table', 'default'] as const;
@@ -103,15 +89,15 @@ describe('useHoursActions', () => {
   });
 
   it('updates saved placement and refreshes related summaries', async () => {
-    vi.mocked(setHours).mockResolvedValue(saved);
+    vi.mocked(setHours).mockResolvedValue(entry);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const stale = { ...entry, date: '2026-08-18', note: 'Stale note' };
 
-    await act(async () => rendered.result.current.move(stale, saved.date));
+    await act(async () => rendered.result.current.move(stale, entry.date));
 
     expect(rendered.calendar.upsert.mock.calls).toEqual([
-      [{ ...stale, date: saved.date }],
+      [{ ...stale, date: entry.date }],
       [entry],
     ]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
@@ -167,3 +153,15 @@ describe('useHoursActions', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 });
+
+/** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */
+function renderActions() {
+  const client = createTestQueryClient();
+  const calendar = { upsert: vi.fn(), remove: vi.fn() };
+  const rendered = renderHook(() => useHoursActions({
+    hoursQueryKey: ['hours'],
+    hoursTableQueryKey: ['hours', 'table'],
+  }), { wrapper: createQueryClientWrapper(client) });
+  rendered.result.current.calendarCacheRef.current = calendar;
+  return { ...rendered, client, calendar };
+}

@@ -16,23 +16,6 @@ const initial = {
   filters: { programIds: ['program-1'], statuses: [] as string[] },
 };
 
-function setup(options: { waiting?: boolean; available?: string[]; key?: PreferenceKey } = {}) {
-  const client = createTestQueryClient();
-  const hook = renderHook(({ waiting, available, key }: typeof options) => useAccountPreferences({
-    key: key ?? 'task-preferences',
-    waiting,
-    filters: {
-      programIds: preferenceIds(available),
-      statuses: preferenceOptions(['active', 'inactive']),
-    },
-  }), { initialProps: options, wrapper: createQueryClientWrapper(client) });
-  return { ...hook, client };
-}
-
-async function tick(ms = 1) {
-  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
-}
-
 describe('useAccountPreferences', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -252,3 +235,20 @@ describe('useAccountPreferences', () => {
     expect(result.current.saveError).toBe('Current save failed');
   });
 });
+
+function setup(options: { waiting?: boolean; available?: string[]; key?: PreferenceKey } = {}) {
+  const client = createTestQueryClient();
+  const hook = renderHook(({ waiting, available, key }: typeof options) => useAccountPreferences({
+    key: key ?? 'task-preferences',
+    waiting,
+    filters: {
+      programIds: preferenceIds(available),
+      statuses: preferenceOptions(['active', 'inactive']),
+    },
+  }), { initialProps: options, wrapper: createQueryClientWrapper(client) });
+  return { ...hook, client };
+}
+
+async function tick(ms = 1) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+}

@@ -9,21 +9,7 @@ type PeriodVirtualizationOptions = Parameters<typeof usePeriodVirtualization>[0]
 
 vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: vi.fn() }));
 
-function virtualItem(index: number) {
-  return { index, key: String(index), start: index * 100, end: (index + 1) * 100, size: 100, lane: 0 };
-}
-
 const scrollToOffset = vi.fn<ReturnType<typeof useVirtualizer>['scrollToOffset']>();
-
-function mockWindow(indices: number[]) {
-  vi.mocked(useVirtualizer).mockReturnValue({
-    getVirtualItems: () => indices.map(virtualItem),
-    getTotalSize: () => 500,
-    scrollOffset: 200,
-    scrollRect: { width: 300, height: 400 },
-    scrollToOffset,
-  } as never);
-}
 
 describe('usePeriodVirtualization', () => {
   beforeEach(() => {
@@ -128,3 +114,17 @@ describe('usePeriodVirtualization', () => {
     }))).toThrow('Calendar date range must contain valid ordered dates');
   });
 });
+
+function mockWindow(indices: number[]) {
+  vi.mocked(useVirtualizer).mockReturnValue({
+    getVirtualItems: () => indices.map(virtualItem),
+    getTotalSize: () => 500,
+    scrollOffset: 200,
+    scrollRect: { width: 300, height: 400 },
+    scrollToOffset,
+  } as never);
+}
+
+function virtualItem(index: number) {
+  return { index, key: String(index), start: index * 100, end: (index + 1) * 100, size: 100, lane: 0 };
+}

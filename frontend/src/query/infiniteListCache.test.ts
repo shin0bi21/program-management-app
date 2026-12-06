@@ -7,13 +7,6 @@ import { getInfiniteListViewState, registerInfiniteListQuery, reconcileInfiniteL
 
 interface Row { id: string; name: string }
 
-function infiniteData(...pages: Row[][]): InfiniteData<CursorPage<Row>> {
-  return {
-    pages: pages.map((rows, index) => ({ rows, nextCursor: index < pages.length - 1 ? `cursor-${index + 1}` : null })),
-    pageParams: pages.map((_, index) => index ? `cursor-${index}` : null),
-  };
-}
-
 describe('infinite list cache helpers', () => {
   it('replaces existing rows across matching list variants without inserting absent rows', () => {
     const queryClient = new QueryClient();
@@ -54,15 +47,17 @@ describe('infinite list cache helpers', () => {
     expect(queryClient.getQueryData<InfiniteData<CursorPage<Row>>>(['examples', 'list', 'date'])?.pages[0].rows)
       .toEqual([]);
   });
-});
 
-for (const operation of ['replace', 'remove'] as const) {
- for (const cached of [false, true]) {
-  it(`${operation} reconciles a pending list read (cached: ${cached})`, async () => {
+  it.each([
+    ['replace', false],
+    ['replace', true],
+    ['remove', false],
+    ['remove', true],
+  ] as const)('%s reconciles a pending list read (cached: %s)', async (operation, cached) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const key = ['pending-rows', 'table'];
     const row = { id: 'row-1', name: 'Old' };
-    const page = { pages: [{ rows: [row], nextCursor: null }], pageParams: [null] };
+    const page = infiniteData([row]);
     if (cached) client.setQueryData(key, page);
     let resolve!: (value: CursorPage<Row>) => void;
     const pending = client.fetchQuery({
@@ -80,13 +75,11 @@ for (const operation of ['replace', 'remove'] as const) {
     await pending;
 
     expect(client.getQueryState(key)?.fetchStatus).toBe('idle');
-
     expect(client.getQueryData(key)).toEqual({
       ...page, pages: [{ rows: operation === 'replace' ? [{ ...row, name: 'Saved' }] : [], nextCursor: null }],
     });
   });
-}
-}
+});
 
 describe('retained table view changes', () => {
   it('compares each exact query projection and ignores unchanged or unrelated fields', () => {
@@ -113,3 +106,10 @@ describe('retained table view changes', () => {
     expect(getInfiniteListViewState(client, nameKey)).toBe('current');
   });
 });
+
+function infiniteData(...pages: Row[][]): InfiniteData<CursorPage<Row>> {
+  return {
+    pages: pages.map((rows, index) => ({ rows, nextCursor: index < pages.length - 1 ? `cursor-${index + 1}` : null })),
+    pageParams: pages.map((_, index) => index ? `cursor-${index}` : null),
+  };
+}

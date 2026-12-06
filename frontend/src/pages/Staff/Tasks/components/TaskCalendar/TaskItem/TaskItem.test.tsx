@@ -6,16 +6,6 @@ import TaskItem from './TaskItem';
 
 const task = makeTask();
 
-/**
- * Opens the task tooltip after its hover delay.
- * @example showDetails() // the visible task tooltip
- */
-function showDetails() {
-  fireEvent.mouseEnter(screen.getByRole('button', { name: /Prepare workshop/ }));
-  act(() => vi.advanceTimersByTime(120));
-  return screen.getByRole('tooltip');
-}
-
 describe('TaskItem', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -62,3 +52,13 @@ describe('TaskItem', () => {
     expect(onCloseTask).toHaveBeenCalledOnce();
   });
 });
+
+/**
+ * Opens the task tooltip after its hover delay.
+ * @example showDetails() // the visible task tooltip
+ */
+function showDetails() {
+  fireEvent.mouseEnter(screen.getByRole('button', { name: /Prepare workshop/ }));
+  act(() => vi.advanceTimersByTime(120));
+  return screen.getByRole('tooltip');
+}

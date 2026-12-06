@@ -10,63 +10,6 @@ import { logout } from './auth.api';
 
 vi.mock('./auth.api', () => ({ logout: vi.fn() }));
 
-function resolveAfterDelay<T>(value: T, delayMs: number, signal: AbortSignal): Promise<T> {
-  return new Promise((resolve, reject) => {
-    if (signal.aborted) {
-      reject(new DOMException('Aborted', 'AbortError'));
-      return;
-    }
-
-    const handleAbort = () => {
-      window.clearTimeout(timeoutId);
-      reject(new DOMException('Aborted', 'AbortError'));
-    };
-
-    const timeoutId = window.setTimeout(() => {
-      signal.removeEventListener('abort', handleAbort);
-      resolve(value);
-    }, delayMs);
-
-    signal.addEventListener('abort', handleAbort, { once: true });
-  });
-}
-
-function PublicQueryProbe() {
-  const query = useQuery({
-    queryKey: ['public-query-probe'],
-    queryFn: ({ signal }) => resolveAfterDelay('Public content loaded', 25, signal),
-  });
-
-  return <p>{query.data ?? 'Loading public content'}</p>;
-}
-
-function CurrentPathProbe() {
-  const location = useLocation();
-  return <p>Current path: {location.pathname}</p>;
-}
-
-function AuthProbe() {
-  const auth = useAuth();
-
-  return (
-    <>
-      <p>{auth.isAuthenticated ? 'Signed in' : 'Signed out'}</p>
-      <p>Role: {auth.role ?? 'none'}</p>
-      <p>Permissions: {auth.permissions.join(', ')}</p>
-      <button onClick={() => void auth.logout()}>Sign out</button>
-    </>
-  );
-}
-
-function validStaffToken() {
-  const payload = btoa(JSON.stringify({
-    exp: Math.floor(Date.now() / 1000) + 3600,
-    role: 'staff',
-    permissions: ['read:accounts'],
-  }));
-  return `header.${payload}.signature`;
-}
-
 describe('AuthProvider', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -157,3 +100,60 @@ describe('AuthProvider', () => {
     expect(screen.getByText('Current path: /login')).toBeInTheDocument();
   });
 });
+
+function PublicQueryProbe() {
+  const query = useQuery({
+    queryKey: ['public-query-probe'],
+    queryFn: ({ signal }) => resolveAfterDelay('Public content loaded', 25, signal),
+  });
+
+  return <p>{query.data ?? 'Loading public content'}</p>;
+}
+
+function resolveAfterDelay<T>(value: T, delayMs: number, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'));
+      return;
+    }
+
+    const handleAbort = () => {
+      window.clearTimeout(timeoutId);
+      reject(new DOMException('Aborted', 'AbortError'));
+    };
+
+    const timeoutId = window.setTimeout(() => {
+      signal.removeEventListener('abort', handleAbort);
+      resolve(value);
+    }, delayMs);
+
+    signal.addEventListener('abort', handleAbort, { once: true });
+  });
+}
+
+function validStaffToken() {
+  const payload = btoa(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + 3600,
+    role: 'staff',
+    permissions: ['read:accounts'],
+  }));
+  return `header.${payload}.signature`;
+}
+
+function AuthProbe() {
+  const auth = useAuth();
+
+  return (
+    <>
+      <p>{auth.isAuthenticated ? 'Signed in' : 'Signed out'}</p>
+      <p>Role: {auth.role ?? 'none'}</p>
+      <p>Permissions: {auth.permissions.join(', ')}</p>
+      <button onClick={() => void auth.logout()}>Sign out</button>
+    </>
+  );
+}
+
+function CurrentPathProbe() {
+  const location = useLocation();
+  return <p>Current path: {location.pathname}</p>;
+}

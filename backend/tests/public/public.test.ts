@@ -5,14 +5,6 @@ import { sql } from '../shared/db';
 
 const app = createApp();
 
-function birthDateForAge(age: number) {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  // January 1 stays valid in leap years and gives the requested age throughout the year.
-  return `${Number(today.slice(0, 4)) - age}-01-01`;
-}
-
 describe('Public lead API', () => {
   const youthFirstName = 'Cohort';
   const youthLastName = `Test-${Date.now()}`;
@@ -148,3 +140,11 @@ describe('Public lead API', () => {
     expect(tooLong.status).toBe(400);
   });
 });
+
+function birthDateForAge(age: number) {
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
+  // January 1 stays valid in leap years and gives the requested age throughout the year.
+  return `${Number(today.slice(0, 4)) - age}-01-01`;
+}

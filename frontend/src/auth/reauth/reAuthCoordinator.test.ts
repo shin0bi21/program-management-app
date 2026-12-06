@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { createReAuthCoordinator, type ReAuthCoordinator } from './reAuthCoordinator';
 
@@ -53,4 +54,3 @@ describe('reAuthCoordinator', () => {
     expect(coordinator.getSnapshot()).toEqual({ status: 'idle' });
   });
 });
-// @vitest-environment node

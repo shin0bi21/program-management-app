@@ -181,9 +181,13 @@ Choose the narrowest owner for each assertion.
 - Group substantial suites by behavior such as initialization, inputs,
   outcomes, failures, and cleanup. For routes, order cases by readiness,
   controls and views, selection and coordination, then commands and dialogs.
-- In substantial route files, place imports, typed child boundaries, fixtures,
-  and per-test setup before the behavior cases. Put local helpers below the
-  suite in caller order. Consolidate repeated setup without hiding scenario
-  decisions.
+- Order every test file top-down to match application modules:
+  1. `// @vitest-environment node` on line 1 when needed, followed by an optional `// Scope:` comment.
+  2. Imports (external packages before local modules).
+  3. Local type aliases, `vi.hoisted` state, and `vi.mock` module boundaries.
+  4. Shared fixture constants used across cases.
+  5. `describe` suite(s), with `beforeAll`/`beforeEach`/`afterEach`/`afterAll` hooks at the top of the suite before `it` cases (avoid mixing top-level `it` cases with `describe` blocks or placing hooks between cases).
+  6. Local helper functions (`render*`, `build*`, `setup`, test harnesses) below the suite in caller order.
+- Consolidate repeated setup without hiding scenario decisions.
 - Use short section comments or `describe` blocks where they help. Keep small
   suites flat and include only groups the owner needs.

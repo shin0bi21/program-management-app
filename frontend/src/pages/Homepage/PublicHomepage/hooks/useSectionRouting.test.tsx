@@ -8,29 +8,6 @@ let scheduledFrames = new Map<number, FrameRequestCallback>();
 let nextFrameId = 0;
 let topBySection: Record<string, number> = {};
 
-async function flushAnimationFrames() {
-  await act(async () => {
-    const frames = [...scheduledFrames.values()];
-    scheduledFrames.clear();
-    frames.forEach(callback => callback(0));
-  });
-}
-
-function SectionRoutingHarness() {
-  useSectionRouting();
-  const location = useLocation();
-
-  return <>
-    <output aria-label="Current path">{location.pathname}</output>
-    <section id="home" />
-    <section id="programming" />
-    <section id="signup" />
-    <section id="about" />
-    <section id="team" />
-    <section id="partners" />
-  </>;
-}
-
 describe('useSectionRouting', () => {
   beforeEach(() => {
     scheduledFrames = new Map();
@@ -107,3 +84,26 @@ describe('useSectionRouting', () => {
     expect(screen.getByRole('heading', { name: 'My Account page' })).toBeInTheDocument();
   });
 });
+
+function SectionRoutingHarness() {
+  useSectionRouting();
+  const location = useLocation();
+
+  return <>
+    <output aria-label="Current path">{location.pathname}</output>
+    <section id="home" />
+    <section id="programming" />
+    <section id="signup" />
+    <section id="about" />
+    <section id="team" />
+    <section id="partners" />
+  </>;
+}
+
+async function flushAnimationFrames() {
+  await act(async () => {
+    const frames = [...scheduledFrames.values()];
+    scheduledFrames.clear();
+    frames.forEach(callback => callback(0));
+  });
+}

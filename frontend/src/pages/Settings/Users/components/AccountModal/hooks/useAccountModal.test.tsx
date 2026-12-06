@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { User } from '../../../types';
 import useAccountModal from './useAccountModal';
+
+type AccountModalOptions = Parameters<typeof useAccountModal>[0];
 
 const account: User = {
   id: 'account-1',
@@ -15,41 +17,9 @@ const account: User = {
   programIds: ['00000000-0000-4000-8000-000000000001'],
 };
 
-/**
- * Renders the hook's validated account command boundary with editable domain fields.
- * @param props - Optional saved staff account and save handler.
- * @example <AccountFormHarness account={account} onSave={save} />
- */
-function AccountFormHarness({
-  account: target,
-  onSave,
-}: Parameters<typeof useAccountModal>[0]) {
-  const modal = useAccountModal({ account: target, onSave });
-
-  return (
-    <form aria-label="Account form" onSubmit={modal.submit}>
-      <label>First name<input {...modal.register('firstName')} /></label>
-      <label>Last name<input {...modal.register('lastName')} /></label>
-      <label>Email<input {...modal.register('email')} /></label>
-      <label>Role<select {...modal.register('role')}>
-        <option value="">Select a role</option>
-        <option value="staff">Staff</option>
-        <option value="project_manager">Project Manager</option>
-        <option value="admin">Admin</option>
-      </select></label>
-      <button type="submit">Save</button>
-      {modal.error && <p role="alert">{modal.error}</p>}
-    </form>
-  );
-}
-
 describe('useAccountModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   it('normalizes an invitation and delegates the validated payload to onSave', async () => {
-    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<AccountModalOptions['onSave']>().mockResolvedValue(undefined);
     render(<AccountFormHarness onSave={onSave} />);
 
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Sam  ' } });
@@ -71,7 +41,7 @@ describe('useAccountModal', () => {
 
   it('preserves the project manager role when editing an account', async () => {
     const manager: User = { ...account, role: 'project_manager' };
-    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<AccountModalOptions['onSave']>().mockResolvedValue(undefined);
     render(<AccountFormHarness account={manager} onSave={onSave} />);
 
     await act(async () => {
@@ -84,7 +54,7 @@ describe('useAccountModal', () => {
   });
 
   it('initializes edit values and reports save failures without succeeding', async () => {
-    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockRejectedValue(new Error('Email already exists'));
+    const onSave = vi.fn<AccountModalOptions['onSave']>().mockRejectedValue(new Error('Email already exists'));
     render(<AccountFormHarness account={account} onSave={onSave} />);
 
     expect(screen.getByLabelText('First name')).toHaveValue('Sam');
@@ -103,3 +73,28 @@ describe('useAccountModal', () => {
     });
   });
 });
+
+/**
+ * Renders the hook's validated account command boundary with editable domain fields.
+ * @param props - Optional saved staff account and save handler.
+ * @example <AccountFormHarness account={account} onSave={save} />
+ */
+function AccountFormHarness({ account: target, onSave }: AccountModalOptions) {
+  const modal = useAccountModal({ account: target, onSave });
+
+  return (
+    <form aria-label="Account form" onSubmit={modal.submit}>
+      <label>First name<input {...modal.register('firstName')} /></label>
+      <label>Last name<input {...modal.register('lastName')} /></label>
+      <label>Email<input {...modal.register('email')} /></label>
+      <label>Role<select {...modal.register('role')}>
+        <option value="">Select a role</option>
+        <option value="staff">Staff</option>
+        <option value="project_manager">Project Manager</option>
+        <option value="admin">Admin</option>
+      </select></label>
+      <button type="submit">Save</button>
+      {modal.error && <p role="alert">{modal.error}</p>}
+    </form>
+  );
+}

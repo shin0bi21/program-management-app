@@ -11,19 +11,6 @@ vi.mock('../api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 
 const addContext = { staffId: 'staff-1', date: '2026-08-19' };
 
-function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
-  const options: UseHoursModalOptions = {
-    target: { mode: 'add', context: addContext },
-    onSave: vi.fn().mockResolvedValue(undefined),
-    ...overrides,
-  };
-  const queryClient = createTestQueryClient();
-  const hook = renderHook(() => useHoursModal(options), {
-    wrapper: createQueryClientWrapper(queryClient),
-  });
-  return { ...hook, options };
-}
-
 describe('useHoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -125,3 +112,16 @@ describe('useHoursModal', () => {
     expect(result.current.error).toBe('Hours must be between 0.25 and 24.');
   });
 });
+
+function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
+  const options: UseHoursModalOptions = {
+    target: { mode: 'add', context: addContext },
+    onSave: vi.fn().mockResolvedValue(undefined),
+    ...overrides,
+  };
+  const queryClient = createTestQueryClient();
+  const hook = renderHook(() => useHoursModal(options), {
+    wrapper: createQueryClientWrapper(queryClient),
+  });
+  return { ...hook, options };
+}

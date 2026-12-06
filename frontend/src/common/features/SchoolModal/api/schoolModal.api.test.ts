@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Scope: verifies school adapter loading and mutation endpoints.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,7 +6,7 @@ import { apiClient } from '../../../../http/client';
 import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { delete: vi.fn(), get: vi.fn(), post: vi.fn() },
+  apiClient: { delete: vi.fn(), post: vi.fn() },
 }));
 
 describe('schools API', () => {
@@ -24,5 +25,3 @@ describe('schools API', () => {
     expect(apiClient.delete).toHaveBeenCalledWith('/schools/school-1');
   });
 });
-
-// @vitest-environment node

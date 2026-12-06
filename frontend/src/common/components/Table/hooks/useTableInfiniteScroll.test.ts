@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INFINITE_SCROLL_ROOT_MARGIN } from '../table.utils';
 import useTableInfiniteScroll from './useTableInfiniteScroll';
 
-afterEach(() => vi.unstubAllGlobals());
-
 describe('useTableInfiniteScroll', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('loads the next page when its sentinel intersects and disconnects on cleanup', () => {
     let notify: IntersectionObserverCallback | undefined;
     const observe = vi.fn<IntersectionObserver['observe']>();

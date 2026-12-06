@@ -12,28 +12,6 @@ vi.mock('../../api/sessions.api', () => ({
   setSessionAttendance: api.setSessionAttendance,
 }));
 
-/**
- * Mounts session actions with an isolated query cache and calendar callbacks.
- * @example renderActions() // actions and their selected-context callbacks
- */
-function renderActions() {
-  const client = createTestQueryClient();
-  const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
-  const onSessionSynced = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionSynced']>();
-  const onSessionRemoved = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionRemoved']>();
-  const hook = renderHook(() => useSessionActions({
-    sessionQueryKey: ['sessions'],
-    sessionTableQueryKey: ['sessions', 'table'],
-    onSessionRemoved,
-    onSessionSynced,
-  }), {
-    wrapper: createQueryClientWrapper(client),
-  });
-  const calendar = { upsert: vi.fn(), remove: vi.fn() };
-  hook.result.current.calendarCacheRef.current = calendar;
-  return { ...hook, client, invalidate, onSessionSynced, onSessionRemoved, calendar };
-}
-
 describe('useSessionActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -163,3 +141,25 @@ describe('useSessionActions', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Mounts session actions with an isolated query cache and calendar callbacks.
+ * @example renderActions() // actions and their selected-context callbacks
+ */
+function renderActions() {
+  const client = createTestQueryClient();
+  const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
+  const onSessionSynced = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionSynced']>();
+  const onSessionRemoved = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionRemoved']>();
+  const hook = renderHook(() => useSessionActions({
+    sessionQueryKey: ['sessions'],
+    sessionTableQueryKey: ['sessions', 'table'],
+    onSessionRemoved,
+    onSessionSynced,
+  }), {
+    wrapper: createQueryClientWrapper(client),
+  });
+  const calendar = { upsert: vi.fn(), remove: vi.fn() };
+  hook.result.current.calendarCacheRef.current = calendar;
+  return { ...hook, client, invalidate, onSessionSynced, onSessionRemoved, calendar };
+}
