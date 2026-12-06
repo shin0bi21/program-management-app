@@ -11,6 +11,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { readBaseline } from '../../backend/db/scripts/helpers/read-migrations.ts';
 import { gitRaw, listRepositoryFiles, resolveDefaultBase, resolveMergeBase } from '../shared/git.ts';
+import { checkAuditColumns } from './backend/auditColumns.ts';
 import { checkBackendRoutes } from './backend/routes.ts';
 import { checkCentralizedHttp } from './frontend/data.ts';
 import { checkFrontendOwnership } from './frontend/ownership.ts';
@@ -48,7 +49,7 @@ function main(): void {
   const routePageDirectories = collectRoutePageDirectories(repositoryFiles);
   const violations: string[] = [];
 
-  // 2. Inspect only existing TypeScript modules owned by frontend/src or backend/src/routes.
+  // 2. Inspect only existing TypeScript modules owned by frontend/src, backend/src/routes, or backend/src/services.
   for (const file of files) {
     if (!isCheckedSourcePath(file)) continue;
     const absolute = resolve(REPO_ROOT, file);
@@ -105,7 +106,7 @@ function usage(): string {
  */
 function isCheckedSourcePath(file: string): boolean {
   if (!SOURCE_EXTENSIONS.has(extname(file))) return false;
-  return file.startsWith('frontend/src/') || file.startsWith('backend/src/routes/');
+  return file.startsWith('frontend/src/') || file.startsWith('backend/src/routes/') || file.startsWith('backend/src/services/');
 }
 
 /**
@@ -148,6 +149,10 @@ export function runEnforcementChecks(
 
   if (file.startsWith('backend/src/routes/')) {
     checkBackendRoutes(violations, file, source);
+  }
+
+  if (file.startsWith('backend/src/services/')) {
+    checkAuditColumns(violations, file, source);
   }
 }
 

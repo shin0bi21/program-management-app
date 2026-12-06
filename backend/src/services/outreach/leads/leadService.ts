@@ -4,9 +4,10 @@ import { getProgramCycleRowsByKeys } from '../../programming/programCycles/progr
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../errors';
 import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
+import { createRowAudit, updateRowAudit, upsertRecord } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
-import { upsertRecord } from '../../shared/upsertRecord';
 import { setContacts } from '../../youth/youthContactService';
+import { getYouthRoleId } from '../../youth/youthService';
 import { getLeadRows, type LeadRow } from './leadRowQuery';
 
 /**
@@ -151,8 +152,7 @@ export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, 
           WHEN status = ${data.status} THEN status_updated_at
           ELSE NOW()
         END,
-        updated_at = NOW(),
-        updated_by = ${userId}
+        ${updateRowAudit(trx, userId)}
       WHERE id = ${id}
     `;
     const [updated] = await getLeadRows(trx`lead.id = ${id}`, trx);
@@ -241,18 +241,12 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 
     // 5. Create the youth identity.
     const users = await trx<{ id: string }[]>`
-      INSERT INTO users (first_name, last_name, role_id, created_by, updated_by)
-      VALUES (
-        ${lead.youthFirstName},
-        ${lead.youthLastName},
-        (
-          SELECT id
-          FROM user_roles
-          WHERE name = 'youth'
-        ),
-        ${userId},
-        ${userId}
-      )
+      INSERT INTO users ${trx({
+        firstName: lead.youthFirstName,
+        lastName: lead.youthLastName,
+        roleId: await getYouthRoleId(trx),
+        ...createRowAudit(userId),
+      })}
       RETURNING id
     `;
     if (!users.length) throw new InternalServerError('Youth creation returned no record');
@@ -276,8 +270,12 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 
     // 8. Create and audit the youth profile.
     await trx`
-      INSERT INTO youth_profiles (user_id, date_of_birth, school_id, created_by, updated_by)
-      VALUES (${youthId}, ${dateOfBirth}, ${schoolId}, ${userId}, ${userId})
+      INSERT INTO youth_profiles ${trx({
+        userId: youthId,
+        dateOfBirth,
+        schoolId,
+        ...createRowAudit(userId),
+      })}
     `;
     await audit(trx, userId, transactionId, 'youth_profiles', youthId, 'INSERT', null, {
       userId: youthId,
@@ -288,18 +286,24 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
     // 9. Preserve intake notes on the youth profile.
     if (lead.notes?.trim()) {
       await trx`
-        INSERT INTO youth_profile_notes (youth_id, category, details, created_by, updated_by)
-        VALUES (${youthId}, ${data.noteCategory}, ${lead.notes.trim()}, ${userId}, ${userId})
+        INSERT INTO youth_profile_notes ${trx({
+          youthId,
+          category: data.noteCategory,
+          details: lead.notes.trim(),
+          ...createRowAudit(userId),
+        })}
       `;
     }
 
     // 10. Create and audit the optional program enrollment.
     if (data.programId && data.cycleId) {
       const enrollments = await trx<{ id: string; enrolledOn: string }[]>`
-        INSERT INTO program_enrollments (
-          program_id, cycle_id, youth_id, created_by, updated_by
-        )
-        VALUES (${data.programId}, ${data.cycleId}, ${youthId}, ${userId}, ${userId})
+        INSERT INTO program_enrollments ${trx({
+          programId: data.programId,
+          cycleId: data.cycleId,
+          youthId,
+          ...createRowAudit(userId),
+        })}
         RETURNING
           id,
           enrolled_on
@@ -327,8 +331,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
         date_of_birth = ${dateOfBirth},
         converted_youth_id = ${youthId},
         status_updated_at = NOW(),
-        updated_at = NOW(),
-        updated_by = ${userId}
+        ${updateRowAudit(trx, userId)}
       WHERE id = ${id}
     `;
     await audit(trx, userId, transactionId, 'leads', id, 'UPDATE',

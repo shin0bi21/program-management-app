@@ -9,7 +9,7 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKe
 import { getYouthRows, type YouthRow } from './youth/youthRowQuery';
 import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programming/programs/programRowQuery';
 import { audit } from './shared/auditService';
-import { upsertRecord } from './shared/upsertRecord';
+import { upsertRecord } from './shared/auditRow';
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.

@@ -11,7 +11,7 @@ interface UpsertRecordOptions {
 
 /**
  * Writes one record and its audit metadata with a single upsert, returning its ID.
- * Business fields belong in `values`; this helper owns `created_by`, `updated_by`, and `updated_at`.
+ * Business fields belong in `values`; audit columns come from `createRowAudit` and `updateRowAudit`.
  * Call it after locking the previous row, so an unknown `id` has already been rejected.
  * @param trx - Transaction that owns the save.
  * @param table - Table with an `id` primary key and base audit columns.
@@ -25,11 +25,30 @@ export function upsertRecord(
   values: Record<string, unknown>,
   { id, userId, createOnly = {} }: UpsertRecordOptions,
 ) {
-  const updated = { ...values, updatedBy: userId };
   return trx<{ id: string }[]>`
-    INSERT INTO ${trx(table)} ${trx({ ...(id ? { id } : {}), ...createOnly, ...updated, createdBy: userId })}
+    INSERT INTO ${trx(table)} ${trx({ ...(id ? { id } : {}), ...createOnly, ...values, ...createRowAudit(userId) })}
     ON CONFLICT (id) DO UPDATE
-    SET ${trx(updated)}, updated_at = NOW()
+    SET ${trx(values)}, ${updateRowAudit(trx, userId)}
     RETURNING id
   `;
+}
+
+/**
+ * Audit columns for a new row: the acting user is both creator and latest editor.
+ * Spread into the inserted object; `created_at` and `updated_at` come from column defaults.
+ * @param userId - User performing the insert.
+ * @example trx`INSERT INTO schools ${trx({ name, ...createRowAudit(user.userId) })}`
+ */
+export function createRowAudit(userId: string) {
+  return { createdBy: userId, updatedBy: userId };
+}
+
+/**
+ * SET fragment marking a row as changed now by the acting user.
+ * @param trx - Connection or transaction that runs the update.
+ * @param userId - User performing the update.
+ * @example trx`UPDATE schools SET name = ${name}, ${updateRowAudit(trx, user.userId)} WHERE id = ${id}`
+ */
+export function updateRowAudit(trx: typeof sql, userId: string) {
+  return trx`updated_at = NOW(), updated_by = ${userId}`;
 }

@@ -4,7 +4,7 @@ import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../errors';
 import { assertProgramAccess, assertSessionAccess } from '../../../policies/programAccessPolicy';
 import { audit } from '../../shared/auditService';
-import { upsertRecord } from '../../shared/upsertRecord';
+import { upsertRecord } from '../../shared/auditRow';
 import { syncSessionHoursDate } from '../../staff/hours/hoursService';
 import { lockAssignmentProgram } from '../programCycles/assignmentService';
 import { getSessionRows, type SessionRow } from './sessionRowQuery';

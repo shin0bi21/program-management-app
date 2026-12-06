@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
+import { updateRowAudit, upsertRecord } from '../../shared/auditRow';
 import { audit } from '../../shared/auditService';
-import { upsertRecord } from '../../shared/upsertRecord';
 import { ConflictError, NotFoundError, InternalServerError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../../../validation/taskSchemas';
@@ -133,7 +133,7 @@ export async function updateTaskPlacement(
     const rows = await trx<{ id: string }[]>`
       UPDATE tasks
       SET staff_id = ${nextStaffId}, start_date = ${input.startDate}, due_date = ${input.dueDate},
-        updated_by = ${user.userId}, updated_at = NOW()
+        ${updateRowAudit(trx, user.userId)}
       WHERE id = ${id}
       RETURNING id
     `;
@@ -180,7 +180,7 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
     const rows = await trx<{ id: string }[]>`
       UPDATE tasks
       SET state = ${state},
-        updated_by = ${user.userId}, updated_at = NOW()
+        ${updateRowAudit(trx, user.userId)}
       WHERE id = ${id}
       RETURNING id
     `;
