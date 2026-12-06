@@ -24,7 +24,9 @@ sessions, and clones the frozen database for export. Other database clients will
 be disconnected. Do not run deployments, migrations, or other database maintenance
 concurrently. A repository lock prevents two reset commands from overlapping.
 In both environments the wrapper checks the read-only replacement with a
-temporary backend using the running backend's image ID. The probe publishes no
+temporary backend. At startup it tags the backend service's current image under
+a tag owned by the run and removes the tag on exit; a tag resolves on every
+Docker image store, where a bare image ID does not. The probe publishes no
 ports and does not take the regular backend's network alias. The regular
 backend restarts after the verified replacement can accept writes.
 
@@ -102,9 +104,9 @@ applied, then build the backend image containing the worker:
 docker compose -f docker-compose.prod.yml build backend
 ```
 
-This build does not run migrations or replace the existing backend container.
-Keep that container so the temporary health-check backend can use its exact
-image. The maintenance worker uses the newly built image. Bootstrap the worker
+This build does not run migrations or replace the existing backend container,
+which keeps serving until the reset pauses it. The maintenance worker and the
+temporary health-check backend both use the newly built image. Bootstrap the worker
 with the build command above because ordinary deployment rejects the retired
 history until the explicit reset succeeds.
 
