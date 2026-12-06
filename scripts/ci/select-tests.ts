@@ -186,7 +186,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     if (file.startsWith('docs/') || file.endsWith('.md')) continue;
 
     // Deployment inputs require both image builds and Compose validation.
-    if (file.startsWith('scripts/deploy/') || file === 'scripts/tests/test-deploy.sh'
+    if (file.startsWith('scripts/deploy/') || file === 'scripts/ci/test-deploy.sh'
       || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
       plan.deploy = true;
       plan.static = true;
@@ -208,7 +208,6 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     // Automation, tooling, and repository-policy changes validate their own static layer.
     if (file.startsWith('.github/') || file.startsWith('scripts/ci/')
       || file.startsWith('scripts/dev/') || file.startsWith('scripts/shared/')
-      || file === 'scripts/tests/test-static.sh'
       || file.startsWith('.agents/skills/')
       || file === 'eslint.config.js' || file === 'tsconfig.json'
       || file === 'package.json' || file === 'package-lock.json'

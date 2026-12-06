@@ -8,8 +8,8 @@ import test APIs such as `describe`, `it`, `expect`, hooks, and `vi` from
 
 | Need | Command |
 |---|---|
-| Shell syntax (`bash -n`), ShellCheck, lint, and script typechecking | `bash scripts/tests/test-static.sh` |
-| Deployment safety tests | `bash scripts/tests/test-deploy.sh` |
+| Shell syntax (`bash -n`), ShellCheck, lint, and script typechecking | `node scripts/ci/check-static.ts` |
+| Deployment safety tests | `bash scripts/ci/test-deploy.sh` |
 | Backend tests (inside Docker against `db_test`) | `docker compose exec -T -e NODE_ENV=test backend npm test` |
 | Frontend tests | `npm --prefix frontend test` |
 | Real-browser components | `npm --prefix frontend run test:browser` |
@@ -42,7 +42,7 @@ Vitest's dependency graph.
 
 Before review or handoff, run focused tests, the changed pattern check, and the
 affected static/deploy or application suites appropriate to the risk. Use
-`bash scripts/tests/test-static.sh` for shell, lint, and script-typecheck
+`node scripts/ci/check-static.ts` for shell, lint, and script-typecheck
 changes. Reuse results while the tested files and relevant environment remain
 unchanged. Report the checks run and any unverified boundaries.
 
@@ -156,7 +156,7 @@ Choose the narrowest owner for each assertion.
 - Cover SQL semantics with backend query or service tests and representative
   API checks. Test database preservation and recovery with workers against
   disposable databases.
-- Deployment safety tests live in `scripts/tests/test-deploy.sh`, and CI selects
+- Deployment safety tests live in `scripts/ci/test-deploy.sh`, and CI selects
   them when deployment inputs change.
 - Validate other repository scripts with lint, typechecking, shell checks where
   applicable, and representative command output. For `scripts/dev/` wrappers,

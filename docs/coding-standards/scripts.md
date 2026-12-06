@@ -8,8 +8,8 @@ local-development, CI, or deployment guide.
 ## Choose the Owner
 
 Place generators under `scripts/scaffold/`, reports under `scripts/reports/`,
-check selection under `scripts/ci/`, pattern enforcement under `scripts/patterns/`,
-stable test runners under `scripts/tests/`, developer maintenance wrappers under
+CI check selection and verification scripts under `scripts/ci/`, pattern
+enforcement under `scripts/patterns/`, developer maintenance wrappers under
 `scripts/dev/`, deployment phases under `scripts/deploy/`, shared script helpers
 under `scripts/shared/`, and database maintenance/migration workers under
 `backend/db/scripts/`. Keep command-only types and formatting with their command.
