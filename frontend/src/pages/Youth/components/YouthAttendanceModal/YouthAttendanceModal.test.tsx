@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AttendanceGroup } from '../../../../common/features/Attendance/api/attendance.api';
@@ -122,7 +123,7 @@ describe('YouthAttendanceModal', () => {
   });
 
   it('uses supplied cycle sessions and saves statuses for only the selected youth', async () => {
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSaved']>();
     render(
       <YouthAttendanceModal
         youth={makeYouthProfile({ id: 'youth-1' })}

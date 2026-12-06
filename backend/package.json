@@ -13,13 +13,12 @@
     "test:youth": "vitest run tests/youth/",
     "test:schools": "vitest run tests/schools/",
     "test:programs": "vitest run tests/programs/",
-    "test:sessions": "vitest run src/services/programming/sessions/ src/routes/sessionRoutes.test.ts",
+    "test:sessions": "vitest run src/services/programming/sessions/",
     "test:homepage": "vitest run tests/homepage/",
     "test:preferences": "vitest run tests/preferences/",
     "test:hours": "vitest run src/services/staff/hours/ src/routes/hoursRoutes.test.ts",
     "test:reference-data": "vitest run tests/referenceData/",
     "test:tasks": "vitest run src/services/staff/tasks/ src/routes/taskRoutes.test.ts src/validation/taskSchemas.test.ts",
-    "test:docker": "docker-compose exec -e NODE_ENV=test backend sh -c 'npm run db:migrate:test && npm test'",
     "db:migrate:test": "sh -c 'set -a && . ./.env.test && set +a && npx tsx db/scripts/update_schemas.ts'",
     "test:watch": "vitest",
     "test:related": "vitest related --run",
@@ -62,7 +61,7 @@
     "@types/pdfkit": "^0.17.6",
     "@types/pg": "^8.15.6",
     "@types/supertest": "^7.2.1",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^5.1.2",
     "googleapis": "^172.0.0",
     "kysely": "^0.28.10",
     "kysely-codegen": "^0.19.0",
@@ -71,6 +70,6 @@
     "ts-node": "10.9.2",
     "tsx": "^4.21.0",
     "typescript": "5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

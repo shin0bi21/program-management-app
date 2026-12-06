@@ -31,7 +31,7 @@ beforeEach(() => vi.clearAllMocks());
 it('updates the saved lead row and selected context after a status save', async () => {
   const { client, wrapper } = setup();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadSynced = vi.fn();
+  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
   const savedLead = { ...lead, status: 'contacted' } as Lead;
   vi.mocked(updateLeadStatus).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
@@ -45,7 +45,7 @@ it('updates the saved lead row and selected context after a status save', async 
 
 it('saves lead modal edits through setLead and updates selected context', async () => {
   const { wrapper } = setup();
-  const onLeadSynced = vi.fn();
+  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
   const savedLead = { ...lead, school: 'Updated High' } as Lead;
   vi.mocked(setLead).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
@@ -68,7 +68,7 @@ it('saves lead modal edits through setLead and updates selected context', async 
 it('removes the lead row and clears selected context after a confirmed delete', async () => {
   const { client, wrapper } = setup();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadRemoved = vi.fn();
+  const onLeadRemoved = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadRemoved']>>();
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadRemoved }), { wrapper });
 
   act(() => result.current.delete(lead));
@@ -87,7 +87,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
     uniqueAttendeeCount: 0,
   };
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadSynced = vi.fn();
+  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
   const signedUp = { ...lead, status: 'signed_up' as const, convertedYouthId: 'youth-1' };
   vi.mocked(signUpLead).mockResolvedValue({ lead: signedUp, updatedProgramCycle: programCycle });

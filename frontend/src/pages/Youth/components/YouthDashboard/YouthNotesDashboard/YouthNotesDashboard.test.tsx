@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
@@ -24,7 +25,7 @@ describe('YouthNotesDashboard', () => {
       createdByName: 'Bilal Khan',
     };
     vi.mocked(getYouthProfileNotes).mockResolvedValue([note]);
-    const onSelectProfileNote = vi.fn();
+    const onSelectProfileNote = vi.fn<ComponentProps<typeof YouthNotesDashboard>['onSelectProfileNote']>();
     renderWithQueryClient(<YouthNotesDashboard {...noteActions} youthId="youth-1" onSelectProfileNote={onSelectProfileNote} />);
 
     const viewNote = await screen.findByRole('button', { name: 'View profile note' });
@@ -37,7 +38,7 @@ describe('YouthNotesDashboard', () => {
   it('distinguishes loading notes from an empty selected profile', async () => {
     let finishRead!: (notes: YouthProfileNote[]) => void;
     vi.mocked(getYouthProfileNotes).mockReturnValue(new Promise(resolve => { finishRead = resolve; }));
-    const onSelectProfileNote = vi.fn();
+    const onSelectProfileNote = vi.fn<ComponentProps<typeof YouthNotesDashboard>['onSelectProfileNote']>();
     const { rerender } = renderWithQueryClient(<YouthNotesDashboard {...noteActions} youthId={null} onSelectProfileNote={onSelectProfileNote} />);
     expect(getYouthProfileNotes).not.toHaveBeenCalled();
 

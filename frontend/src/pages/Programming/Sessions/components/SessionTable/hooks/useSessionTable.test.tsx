@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { Session } from '../../../../../../common/types/session';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
+import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useSessionTable from './useSessionTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
@@ -15,11 +14,6 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
     return <div />;
   },
 }));
-
-function renderCell(column: ColumnDef<Session>, session: Session) {
-  if (typeof column.cell !== 'function') throw new Error(`Column ${column.id} has no cell renderer`);
-  return column.cell({ row: { original: session } } as CellContext<Session, unknown>);
-}
 
 describe('useSessionTable', () => {
   beforeEach(() => {
@@ -41,7 +35,7 @@ describe('useSessionTable', () => {
     const actions = { edit: vi.fn(), delete: vi.fn() };
     const { result } = renderHook(() => useSessionTable({ canWrite: true, actions }));
 
-    render(<>{renderCell(result.current.find(column => column.id === 'actions')!, session)}</>);
+    render(<>{renderTableCell(result.current.find(column => column.id === 'actions')!, session)}</>);
 
     menu.items.forEach(item => item.onClick());
     expect(actions.edit).toHaveBeenCalledWith(session);

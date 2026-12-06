@@ -15,7 +15,7 @@ const columns: TableColumnDef<Row>[] = [
 
 describe('useTableModel', () => {
   it('emits the canonical column key for table-declared sortable columns', () => {
-    const onSortingChange = vi.fn();
+    const onSortingChange = vi.fn<NonNullable<Parameters<typeof useTableModel>[0]['onSortingChange']>>();
     const { result } = renderHook(() => useTableModel({
       data: [],
       columns,
@@ -33,7 +33,7 @@ describe('useTableModel', () => {
   });
 
   it('ignores columns outside the table sortable-key contract', () => {
-    const onSortingChange = vi.fn();
+    const onSortingChange = vi.fn<NonNullable<Parameters<typeof useTableModel>[0]['onSortingChange']>>();
     const { result } = renderHook(() => useTableModel({
       data: [],
       columns,
@@ -78,7 +78,7 @@ describe('useTableModel', () => {
 
 
   it('stops keyboard shrinking at the viewport width, excluding hidden columns', () => {
-    const onColumnWidthsChange = vi.fn();
+    const onColumnWidthsChange = vi.fn<NonNullable<Parameters<typeof useTableModel>[0]['onColumnWidthsChange']>>();
     const { result } = renderHook(() => useTableModel({
       data: [], columns: [...columns, { id: 'hidden', header: 'Hidden' }],
       hiddenColumnKeys: ['hidden'], keyExtractor: row => row.id, sortableColumns: [],

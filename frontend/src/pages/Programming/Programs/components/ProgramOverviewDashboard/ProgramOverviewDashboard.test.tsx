@@ -65,7 +65,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('preserves a failed program-cycle load as unavailable and offers recovery', () => {
     const props = makeProps();
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<ReturnType<typeof useProgramCycleAssignments>['refresh']>();
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: false, ready: true, error: 'Request failed', refresh: onRetry });
     render(<ProgramOverviewDashboard {...props} />);
 

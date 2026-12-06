@@ -1,4 +1,4 @@
-import { StrictMode, useState } from 'react';
+import { StrictMode, useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TableColumnDef } from '../Table/Table.types';
@@ -35,8 +35,8 @@ function makePreferences() {
 describe('PageContainer', () => {
   it('keeps actions and messages available while preventing toolbar inputs and content from mounting until ready', () => {
     const preferences = makePreferences();
-    const onAdd = vi.fn();
-    const contentMounted = vi.fn();
+    const onAdd = vi.fn<NonNullable<ComponentProps<'button'>['onClick']>>();
+    const contentMounted = vi.fn<() => void>();
     function Content() {
       contentMounted();
       return <p>Records</p>;
@@ -202,7 +202,7 @@ describe('PageContainer child messages', () => {
   });
 
   it('isolates nested pages and gives explicit callbacks sole ownership of their reports', () => {
-    const onMessageChange = vi.fn();
+    const onMessageChange = vi.fn<NonNullable<Parameters<typeof usePageMessageReporter>[0]>>();
     function CallbackReporter() {
       usePageMessageReporter(onMessageChange, 'Callback-owned error');
       return null;

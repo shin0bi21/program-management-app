@@ -41,7 +41,7 @@ describe('HeroSection', () => {
   });
 
   it('shows a retry action when photos fail to load', () => {
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<NonNullable<HeroSectionProps['onRetry']>>();
     renderHeroSection({ photos: [], error: 'Network error', onRetry });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Photos couldn’t load.');

@@ -47,7 +47,7 @@ describe('useYouthSessionNotes', () => {
   });
 
   it('saves created and edited notes through the sessions API, refreshes, and expands that session', async () => {
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn<Parameters<typeof useYouthSessionNotes>[0]['refresh']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthSessionNotes({
       youthId: 'youth-1',
       sessions: [session],
@@ -69,7 +69,7 @@ describe('useYouthSessionNotes', () => {
   });
 
   it('coordinates expansion and the unlink lifecycle', async () => {
-    const refresh = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn<Parameters<typeof useYouthSessionNotes>[0]['refresh']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthSessionNotes({
       youthId: 'youth-1',
       sessions: [session],

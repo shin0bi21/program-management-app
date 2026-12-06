@@ -38,9 +38,9 @@ it('toggles the anchored item menu and exposes touch detail discovery', () => {
 it('closes the menu and stops item activation before running actions or showing details', () => {
   const props = options();
   const { result } = renderHook(() => useItemMenu(props));
-  const stopPropagation = vi.fn();
+  const stopPropagation = vi.fn<Event['stopPropagation']>();
   const event = { stopPropagation } as unknown as MouseEvent<HTMLButtonElement>;
-  const action = vi.fn();
+  const action = vi.fn<Parameters<ReturnType<typeof useItemMenu>['runAction']>[1]>();
 
   act(() => result.current.onClick(click));
   act(() => result.current.runAction(event, action));

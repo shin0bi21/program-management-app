@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import OpenAttendancePicker from './OpenAttendancePicker';
@@ -9,7 +10,7 @@ const youth = Array.from({ length: 60 }, (_, index) => ({
 }));
 
 it('wires the complete youth list and current attendance into a searchable dynamic checklist', () => {
-  const onToggle = vi.fn();
+  const onToggle = vi.fn<ComponentProps<typeof OpenAttendancePicker>['onToggle']>();
   render(<OpenAttendancePicker youth={youth} selectedYouthIds={['youth-1']}
     loading={false} unavailable={false} disabled={false} onToggle={onToggle} />);
   expect(screen.getAllByRole('checkbox')).toHaveLength(25);

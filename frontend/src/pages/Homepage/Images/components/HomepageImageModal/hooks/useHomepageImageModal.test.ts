@@ -28,7 +28,7 @@ describe('useHomepageImageModal', () => {
   it('updates an image before reconciling the page owner', async () => {
     const savedImage = { ...image, caption: 'Server caption.', updatedAt: '2026-02-01T00:00:00.000Z' };
     vi.mocked(updateHomepageImage).mockResolvedValue(savedImage);
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
 
     act(() => result.current.setValue('caption', 'Updated caption.'));
@@ -44,7 +44,7 @@ describe('useHomepageImageModal', () => {
     const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });
     const savedImage = { ...image, id: 'image-2', caption: 'Server caption.', displayOrder: 1 };
     vi.mocked(createHomepageImage).mockResolvedValue(savedImage);
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image: null, onSaved }));
 
     act(() => result.current.setValue('image', Object.assign([file], { item: (index: number) => index === 0 ? file : null })));
@@ -57,7 +57,7 @@ describe('useHomepageImageModal', () => {
   });
 
   it('keeps the modal open with an actionable error when no file is selected', async () => {
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>();
     const { result } = renderHook(() => useHomepageImageModal({ image: null, onSaved }));
 
     act(() => result.current.setValue('caption', 'New image.'));
@@ -74,7 +74,7 @@ describe('useHomepageImageModal', () => {
     vi.mocked(updateHomepageImage)
       .mockRejectedValueOnce(new Error('Image update failed'))
       .mockResolvedValueOnce(image);
-    const onSaved = vi.fn().mockResolvedValue(undefined);
+    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
 
     act(() => result.current.setValue('caption', 'Updated caption.'));

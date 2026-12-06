@@ -1,18 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 
 import TaskModal from './TaskModal';
 
-const staff = [{
-  id: 'staff-1',
-  firstName: 'Zoe',
-  lastName: 'Wilson',
-  name: 'Zoe Wilson',
-  role: 'staff',
-  writable: true,
-}];
+const staff = [makeStaffReference()];
 const programs = [{ id: 'program-soft', title: 'Soft Skills' }];
 const categories = [{ id: 'planning_prep' as const, name: 'Planning / Prep' }];
 

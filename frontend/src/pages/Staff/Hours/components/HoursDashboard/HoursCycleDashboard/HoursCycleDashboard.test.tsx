@@ -2,14 +2,13 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursCycleSummaryData } from './api/hoursCycleSummary.api';
+import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursCycleDashboard from './HoursCycleDashboard';
 
 vi.mock('./api/hoursCycleSummary.api', () => ({ getHoursCycleSummaryData: vi.fn() }));
 
-const staff = {
-  id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-};
+const staff = makeStaffReference();
 const cycle = {
   id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
 } as const;

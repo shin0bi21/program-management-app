@@ -38,7 +38,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('initializes an edit target and submits its normalized update command', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       note,
@@ -67,7 +67,7 @@ describe('useSessionNoteModal', () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       youthId: 'youth-1',
@@ -86,7 +86,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('rejects a blank note before calling onSave', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       onSave,
@@ -100,7 +100,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('reports a save failure and allows a retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>()
       .mockRejectedValueOnce(new Error('Save failed'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useSessionNoteModal({

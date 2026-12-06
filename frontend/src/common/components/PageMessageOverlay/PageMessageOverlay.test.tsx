@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import PageMessageOverlay from './PageMessageOverlay';
+import PageMessageOverlay, { type PageMessageItem } from './PageMessageOverlay';
 
 describe('PageMessageOverlay', () => {
   it('renders nothing when no errors are present', () => {
@@ -25,7 +25,7 @@ describe('PageMessageOverlay', () => {
   });
 
   it('runs an error action and supports dismissal', () => {
-    const retry = vi.fn();
+    const retry = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
     render(<PageMessageOverlay messages={[{
       message: 'Unable to load calendar.',
       details: 'The selected calendar range could not be loaded.',
@@ -53,7 +53,7 @@ describe('PageMessageOverlay', () => {
 });
 
 it('presents a warning with a disabled pending action', () => {
-  const refresh = vi.fn();
+  const refresh = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
   const warning = {
     message: 'This table’s data is out of order.', severity: 'warning' as const,
     action: { label: 'Refresh', onClick: refresh, disabled: true },

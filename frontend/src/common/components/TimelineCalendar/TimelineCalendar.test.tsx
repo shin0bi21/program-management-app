@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { getDate } from '../../utils/date';
 import { addDays } from './utils/periods';
 // This suite owns TimelineCalendar composition, grid semantics, selection, and item construction.
@@ -92,8 +93,8 @@ describe('TimelineCalendar', () => {
   });
 
   it('supports controlled row selection and selects an item owning row', () => {
-    const onRowSelect = vi.fn();
-    const onItemClick = vi.fn();
+    const onRowSelect = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
+    const onItemClick = vi.fn<NonNullable<CalendarProps['onItemActivate']>>();
     renderCalendar({
       rows,
       items: { 'staff-1': [pointItem('entry-1', '2026-08-09')] },
@@ -156,7 +157,7 @@ describe('TimelineCalendar', () => {
   ] as const)('updates Today at midnight across range %s–%s', (start, end, initiallyDisabled, finallyDisabled) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 9, 23, 59, 59));
-    const onPeriodsReset = vi.fn();
+    const onPeriodsReset = vi.fn<NonNullable<CalendarProps['onPeriodsReset']>>();
     const { container } = renderCalendar({
       dateRange: { start, end }, onPeriodsReset, positionStorageKey: 'calendar-today-test',
     });
@@ -196,8 +197,8 @@ describe('TimelineCalendar', () => {
   });
 
   it('shows the unavailable state, reports page feedback, and triggers retry when an error is supplied', () => {
-    const onRetry = vi.fn();
-    const reportMessage = vi.fn();
+    const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
+    const reportMessage = vi.fn<NonNullable<ComponentProps<typeof PageMessageContext.Provider>['value']>>();
     const { rerender } = render(
       <PageMessageContext.Provider value={reportMessage}>
         {buildCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry })}

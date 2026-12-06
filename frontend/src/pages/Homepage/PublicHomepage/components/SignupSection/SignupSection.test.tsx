@@ -1,17 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SignupSection from './SignupSection'
-
-const mockSubmitPublicLead = vi.fn()
+import { submitPublicLead } from '../../api/publicHomepage.api'
 
 vi.mock('../../api/publicHomepage.api', () => ({
-  submitPublicLead: (...args: unknown[]) => mockSubmitPublicLead(...args),
+  submitPublicLead: vi.fn(),
 }))
 
 describe('SignupSection', () => {
   beforeEach(() => {
-    mockSubmitPublicLead.mockReset()
-    mockSubmitPublicLead.mockResolvedValue({ message: 'ok' })
+    vi.mocked(submitPublicLead).mockReset()
+    vi.mocked(submitPublicLead).mockResolvedValue({ message: 'ok' })
   })
 
   afterEach(() => vi.useRealTimers())
@@ -33,7 +32,7 @@ describe('SignupSection', () => {
     vi.useFakeTimers()
     await act(async () => fireEvent.submit(screen.getByRole('button', { name: /submit/i }).closest('form')!))
 
-    expect(mockSubmitPublicLead).toHaveBeenCalledOnce()
+    expect(submitPublicLead).toHaveBeenCalledOnce()
 
     expect(screen.getByText(/thank you for your submission/i)).toBeInTheDocument()
     expect(document.getElementById('cohort-youthFirstName')).toBeNull()
@@ -52,6 +51,6 @@ describe('SignupSection', () => {
     fireEvent.submit(screen.getByRole('button', { name: /submit/i }).closest('form')!)
 
     expect(await screen.findByText(/contact phone number is required/i)).toBeInTheDocument()
-    expect(mockSubmitPublicLead).not.toHaveBeenCalled()
+    expect(submitPublicLead).not.toHaveBeenCalled()
   })
 })

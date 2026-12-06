@@ -27,7 +27,7 @@ function ConfirmHarness({
 describe('useConfirmModal', () => {
   it('disables confirmation controls while pending', async () => {
     const pending = deferred();
-    const onConfirm = vi.fn(() => pending.promise);
+    const onConfirm = vi.fn<Parameters<typeof useConfirmModal>[0]['action']['onConfirm']>(() => pending.promise);
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={vi.fn()}
@@ -45,10 +45,10 @@ describe('useConfirmModal', () => {
   });
 
   it('surfaces the current action failure and allows retry', async () => {
-    const onConfirm = vi.fn()
+    const onConfirm = vi.fn<Parameters<typeof useConfirmModal>[0]['action']['onConfirm']>()
       .mockRejectedValueOnce(new Error('Unable to delete'))
       .mockResolvedValueOnce(undefined);
-    const onClose = vi.fn();
+    const onClose = vi.fn<Parameters<typeof useConfirmModal>[0]['onClose']>();
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={onClose}
@@ -66,7 +66,7 @@ describe('useConfirmModal', () => {
     ['the standard action message', { action: 'delete' as const }, 'Deleted successfully.'],
     ['a custom message over the action message', { action: 'delete' as const, successMessage: 'Invitation revoked' }, 'Invitation revoked'],
   ])('exposes %s for the modal-owned delayed close', async (_case, feedback, expected) => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<Parameters<typeof useConfirmModal>[0]['onClose']>();
     render(<ConfirmHarness
       action={{
         title: 'Delete',

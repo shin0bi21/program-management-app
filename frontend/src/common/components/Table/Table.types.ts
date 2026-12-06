@@ -70,8 +70,6 @@ export interface TableProps<T> {
   loading?: boolean;
   /** Retains loaded rows and makes the body inert during a collection refresh. */
   refreshing?: boolean;
-  /** @deprecated Prefer a domain-named unavailable state with an optional retry action. */
-  error?: string;
   /** Supply only when no rows loaded; report refresh failures at the page with the same retry. */
   unavailable?: {
     title: string;

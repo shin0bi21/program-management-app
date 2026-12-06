@@ -21,7 +21,7 @@ function options(overrides: Partial<Parameters<typeof useViewFileModal>[0]> = {}
 
 describe('useViewFileModal', () => {
   it('loads a previewable file and returns a complete viewer prop bundle', async () => {
-    const loadFile = vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }));
+    const loadFile = vi.fn<Parameters<typeof useViewFileModal>[0]['loadFile']>().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }));
     const { result } = renderHook(() => useViewFileModal(options({ loadFile })));
 
     expect(result.current.loading).toBe(true);
@@ -65,7 +65,7 @@ describe('useViewFileModal', () => {
     let resolveSecond: ((file: Blob) => void) | undefined;
     const firstFile = new Blob(['first'], { type: 'application/pdf' });
     const secondFile = new Blob(['second'], { type: 'application/pdf' });
-    const loadFile = vi.fn()
+    const loadFile = vi.fn<Parameters<typeof useViewFileModal>[0]['loadFile']>()
       .mockResolvedValueOnce(firstFile)
       .mockReturnValueOnce(new Promise<Blob>(resolve => { resolveSecond = resolve; }));
     const { result, rerender } = renderHook(
@@ -83,7 +83,7 @@ describe('useViewFileModal', () => {
   });
 
   it('skips loading unsupported files and formats load failures', async () => {
-    const unsupportedLoader = vi.fn();
+    const unsupportedLoader = vi.fn<Parameters<typeof useViewFileModal>[0]['loadFile']>();
     const unsupported = renderHook(() => useViewFileModal(options({
       mimeType: 'application/msword',
       loadFile: unsupportedLoader,

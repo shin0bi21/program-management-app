@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -20,9 +21,9 @@ const attachment: SessionAttachment = {
 
 describe('SessionAttachmentRow', () => {
   it('renders the attachment and delegates every available action', () => {
-    const onView = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+    const onView = vi.fn<ComponentProps<typeof SessionAttachmentRow>['onView']>();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof SessionAttachmentRow>['onEdit']>>();
+    const onDelete = vi.fn<NonNullable<ComponentProps<typeof SessionAttachmentRow>['onDelete']>>();
     render(
       <SessionAttachmentRow
         attachment={attachment}

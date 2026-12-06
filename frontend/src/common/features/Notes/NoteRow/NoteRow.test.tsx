@@ -1,12 +1,13 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import NoteRow from './NoteRow';
 
 describe('NoteRow', () => {
   it('delegates available actions', () => {
-    const onView = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+    const onView = vi.fn<ComponentProps<typeof NoteRow>['onView']>();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onEdit']>>();
+    const onDelete = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onDelete']>>();
 
     render(
       <NoteRow
@@ -44,7 +45,7 @@ describe('NoteRow', () => {
   });
 
   it('supports editing without exposing deletion', () => {
-    const onEdit = vi.fn();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onEdit']>>();
     render(<NoteRow ariaLabel="status update" categoryLabel={<span>Contacted</span>}
       date="2026-08-07T12:00:00.000Z" onView={() => undefined} onEdit={onEdit} />);
 

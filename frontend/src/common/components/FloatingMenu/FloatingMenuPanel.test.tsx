@@ -1,12 +1,12 @@
-import { createRef } from 'react';
+import { createRef, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import FloatingMenuPanel from './FloatingMenuPanel';
 
-function renderPanel(onClose = vi.fn()) {
+function renderPanel(onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>()) {
   const menuRef = createRef<HTMLDivElement>();
-  const onPointerDown = vi.fn();
+  const onPointerDown = vi.fn<NonNullable<ComponentProps<'div'>['onPointerDown']>>();
   render(
     <div onPointerDown={onPointerDown}>
       <FloatingMenuPanel
@@ -58,7 +58,7 @@ describe('FloatingMenuPanel', () => {
   });
 
   it.each(['Escape', 'Tab'])('requests dismissal when %s is pressed', (key) => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>();
     renderPanel(onClose);
 
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'First' }), { key });
@@ -69,7 +69,7 @@ describe('FloatingMenuPanel', () => {
 
 describe('floating form keyboard interaction', () => {
   it('leaves form keys and Tab between fields to the controls', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>();
     render(<FloatingMenuPanel menuRef={createRef<HTMLDivElement>()} position={{ top: 0, left: 0 }}
       onClose={onClose} keyboardMode="form" ariaLabel="Dates">
       <input aria-label="From" type="date" /><input aria-label="To" type="date" />

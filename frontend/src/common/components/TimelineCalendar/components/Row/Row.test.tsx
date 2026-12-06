@@ -1,5 +1,6 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 // This suite owns row item activation, selection, and resize-handle keyboard wiring.
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +15,8 @@ const period: CalendarPeriod = {
 };
 
 const fixtureTarget = { row: { id: 'staff-1' }, data: { id: 'task-1', date: '2026-08-19' }, range: { start: '2026-08-19', end: '2026-08-19' } };
+
+type TaskRowProps = ComponentProps<typeof Row<{ id: string }, { id: string; date: string }>>;
 
 describe('Row', () => {
   it.each([
@@ -41,8 +44,8 @@ describe('Row', () => {
   });
 
   it('binds selection and activation callbacks to the original row and record', () => {
-    const onItemActivate = vi.fn();
-    const onRowSelect = vi.fn();
+    const onItemActivate = vi.fn<NonNullable<TaskRowProps['onItemActivate']>>();
+    const onRowSelect = vi.fn<NonNullable<TaskRowProps['onRowSelect']>>();
     const item = { id: 'task-1', date: period.key };
     render(
       <Row
@@ -90,7 +93,7 @@ describe('Row', () => {
 
   it('passes calculated layout and bound actions through the item build context', () => {
     const itemState = makeItemCalendarProps(fixtureTarget).stateRef;
-    const buildItem = vi.fn(() => null);
+    const buildItem = vi.fn<TaskRowProps['buildItem']>(() => null);
     const item = { id: 'task-1', date: period.key };
     const row = { id: 'staff-1' };
     render(<Row

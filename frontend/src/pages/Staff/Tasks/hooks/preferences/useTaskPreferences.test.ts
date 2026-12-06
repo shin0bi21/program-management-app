@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TaskReferences } from '../data/useTaskReferenceData';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
 
@@ -31,9 +32,7 @@ const defaultFilters: SavedTaskPreferences['filters'] = {
 
 const references = {
   staffData: {
-    data: [{
-      id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-    }],
+    data: [makeStaffReference()],
     isLoading: false,
     error: null,
   },

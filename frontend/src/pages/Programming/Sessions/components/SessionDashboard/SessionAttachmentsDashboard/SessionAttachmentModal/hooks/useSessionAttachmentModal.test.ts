@@ -14,7 +14,7 @@ describe('useSessionAttachmentModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('normalizes upload metadata, selected youth, and the file command', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useSessionAttachmentModal>[0]['onSave']>().mockResolvedValue(undefined);
     const wrapper = createQueryClientWrapper(createTestQueryClient());
     const session = makeProgramSession();
     const { result } = renderHook(() => useSessionAttachmentModal({
@@ -46,7 +46,7 @@ describe('useSessionAttachmentModal', () => {
       description: null,
       youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
     } as SessionAttachment;
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useSessionAttachmentModal>[0]['onSave']>().mockResolvedValue(undefined);
     const wrapper = createQueryClientWrapper(createTestQueryClient());
     const { result } = renderHook(() => useSessionAttachmentModal({
       queryKey: ['sessions'], session, attachment, onSave,
@@ -64,7 +64,7 @@ describe('useSessionAttachmentModal', () => {
   });
 
   it('reports upload failures and permits retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<Parameters<typeof useSessionAttachmentModal>[0]['onSave']>()
       .mockRejectedValueOnce(new Error('Upload failed'))
       .mockResolvedValueOnce(undefined);
     const wrapper = createQueryClientWrapper(createTestQueryClient());

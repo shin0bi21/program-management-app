@@ -19,8 +19,8 @@ vi.mock('../../api/sessions.api', () => ({
 function renderActions() {
   const client = createTestQueryClient();
   const invalidate = vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
-  const onSessionSynced = vi.fn();
-  const onSessionRemoved = vi.fn();
+  const onSessionSynced = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionSynced']>();
+  const onSessionRemoved = vi.fn<Parameters<typeof useSessionActions>[0]['onSessionRemoved']>();
   const hook = renderHook(() => useSessionActions({
     sessionQueryKey: ['sessions'],
     sessionTableQueryKey: ['sessions', 'table'],

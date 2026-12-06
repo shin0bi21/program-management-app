@@ -11,7 +11,7 @@ describe('useLeadNoteModal', () => {
   });
 
   it('submits a normalized note through its owner', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useLeadNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useLeadNoteModal({ onSave }));
 
     act(() => result.current.setValue('details', `  ${details}  `));
@@ -21,7 +21,7 @@ describe('useLeadNoteModal', () => {
   });
 
   it('rejects a whitespace-only direct submission', async () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn<Parameters<typeof useLeadNoteModal>[0]['onSave']>();
     const { result } = renderHook(() => useLeadNoteModal({ onSave }));
 
     act(() => result.current.setValue('details', '   '));
@@ -33,7 +33,7 @@ describe('useLeadNoteModal', () => {
   });
 
   it('shows a save failure and permits a retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<Parameters<typeof useLeadNoteModal>[0]['onSave']>()
       .mockRejectedValueOnce(new Error('Could not save note'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useLeadNoteModal({ onSave }));

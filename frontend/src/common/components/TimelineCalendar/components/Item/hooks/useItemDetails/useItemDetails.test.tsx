@@ -38,8 +38,8 @@ it('opens delayed details, then dismisses them when the viewport scrolls', () =>
 });
 
 it('observes the open detail surface and disconnects on dismissal', () => {
-  const observe = vi.fn();
-  const disconnect = vi.fn();
+  const observe = vi.fn<ResizeObserver['observe']>();
+  const disconnect = vi.fn<ResizeObserver['disconnect']>();
   vi.stubGlobal('ResizeObserver', class {
     observe = observe;
     disconnect = disconnect;

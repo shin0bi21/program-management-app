@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FloatingSelect from './FloatingSelect';
@@ -11,7 +12,7 @@ describe('FloatingSelect', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('filters loaded choices without changing the controlled selection and resets each open session', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof FloatingSelect>['onChange']>();
     const { rerender } = render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={onChange} search />);
     fireEvent.click(screen.getByRole('button', { name: 'School' }));
     const input = screen.getByRole('combobox', { name: 'Search School' });
@@ -32,7 +33,7 @@ describe('FloatingSelect', () => {
   });
 
   it('shows no results and never commits arbitrary text on Enter or Escape', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof FloatingSelect>['onChange']>();
     render(<FloatingSelect id="school" value="one" options={options} onChange={onChange} search />);
     fireEvent.click(screen.getByRole('button'));
     const input = screen.getByRole('combobox');
@@ -50,9 +51,9 @@ describe('FloatingSelect', () => {
   });
 
   it('preserves field labels, errors, disabled state, and searchable option actions', () => {
-    const onEdit = vi.fn();
-    const onAdd = vi.fn();
-    const onChange = vi.fn();
+    const onEdit = vi.fn<(optionId: string) => void>();
+    const onAdd = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['action']>['onSelect']>();
+    const onChange = vi.fn<ComponentProps<typeof FloatingSelect>['onChange']>();
     const props = { id: 'school', value: 'one', options, onChange, search: true,
       action: { label: 'Add school', onSelect: onAdd },
       optionActions: (option: typeof options[number]) => [{ label: 'Edit', onSelect: () => onEdit(option.id) }] };
@@ -75,7 +76,7 @@ describe('FloatingSelect', () => {
   });
 
   it('selects an option and closes the menu', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof FloatingSelect>['onChange']>();
     render(<FloatingSelect id="school" value="" options={options} onChange={onChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));
@@ -86,7 +87,7 @@ describe('FloatingSelect', () => {
   });
 
   it('runs the optional inline action', () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['action']>['onSelect']>();
     render(
       <FloatingSelect
         id="school"
@@ -122,7 +123,7 @@ describe('FloatingSelect', () => {
   });
 
   it('runs actions attached to an individual option', () => {
-    const onEdit = vi.fn();
+    const onEdit = vi.fn<(optionId: string) => void>();
     render(<FloatingSelect id="school" value="" options={options} onChange={vi.fn()} optionActions={option => [{ label: 'Edit', onSelect: () => onEdit(option.id) }]} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, screen } from '@testing-library/react';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import userEvent from '@testing-library/user-event';
@@ -30,7 +31,7 @@ describe('SessionAttendanceModal', () => {
       firstName: 'Jordan',
       lastName: 'Drop In',
     }]);
-    const onSave = vi.fn(() => new Promise<void>(resolve => {
+    const onSave = vi.fn<ComponentProps<typeof SessionAttendanceModal>['onSave']>(() => new Promise<void>(resolve => {
       finishSave = resolve;
     }));
     const openSession = { ...session, enrollmentRequired: false, program: 'Drop In' };

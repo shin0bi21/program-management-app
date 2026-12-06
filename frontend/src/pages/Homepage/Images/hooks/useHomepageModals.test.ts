@@ -31,7 +31,7 @@ describe('useHomepageModals', () => {
   });
 
   it('builds and closes the deletion confirmation workflow', async () => {
-    const deleteImage = vi.fn().mockResolvedValue(undefined);
+    const deleteImage = vi.fn<Parameters<typeof useHomepageModals>[0]['deleteImage']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageModals({ deleteImage }));
 
     act(() => result.current.deletion.open(image));
