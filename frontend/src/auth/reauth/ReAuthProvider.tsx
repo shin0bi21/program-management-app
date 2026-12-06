@@ -1,8 +1,11 @@
-import { useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import ReLoginModal from './components/ReLoginModal/ReLoginModal';
-import { ReAuthContext, type ReAuthContextValue } from './reAuthContext';
 import { reAuthCoordinator } from './reAuthCoordinator';
 
+/**
+ * Renders the app and shows the re-login modal while the shared coordinator is prompting.
+ * @example <ReAuthProvider><App /></ReAuthProvider>
+ */
 export function ReAuthProvider({ children }: { children: ReactNode }) {
   const snapshot = useSyncExternalStore(
     reAuthCoordinator.subscribe,
@@ -10,14 +13,8 @@ export function ReAuthProvider({ children }: { children: ReactNode }) {
     reAuthCoordinator.getSnapshot,
   );
 
-  const value = useMemo<ReAuthContextValue>(() => ({
-    status: snapshot.status,
-    resolveReAuth: reAuthCoordinator.resolveReAuth,
-    rejectReAuth: reAuthCoordinator.rejectReAuth,
-  }), [snapshot.status]);
-
   return (
-    <ReAuthContext.Provider value={value}>
+    <>
       {children}
       {snapshot.status === 'prompting' && (
         <ReLoginModal
@@ -25,6 +22,6 @@ export function ReAuthProvider({ children }: { children: ReactNode }) {
           onReAuthenticated={reAuthCoordinator.resolveReAuth}
         />
       )}
-    </ReAuthContext.Provider>
+    </>
   );
 }

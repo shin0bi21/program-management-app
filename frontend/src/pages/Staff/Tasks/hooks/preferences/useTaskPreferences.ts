@@ -8,6 +8,7 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
+  availableIds,
   preferenceOptions,
   preferenceIds,
   type PagePreferences,
@@ -24,7 +25,7 @@ export interface SavedTaskPreferences {
   filters: Omit<TaskFilters, 'search'>;
 }
 
-export interface TaskPreferences extends PagePreferences<TaskFilters> {
+interface TaskPreferences extends PagePreferences<TaskFilters> {
   dateRange: DateRange | undefined;
   view: PageView;
   setView: (view: PageView) => void;
@@ -40,15 +41,18 @@ export default function useTaskPreferences(
 ): TaskPreferences {
   const { taskData, staffData, programData, cycleData } = references;
   const options = taskData.isLoading || taskData.error ? undefined : taskData.data;
+  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
+  const availableStaffIds = availableIds(staffData.data, staffData.isLoading || Boolean(staffData.error));
+  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
 
   const { view, setView } = useViewPreference('task-preferences', 'calendar');
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'task-preferences',
     waiting: taskData.isLoading || cycleData.isLoading || staffData.isLoading || programData.isLoading,
     filters: {
-      cycleIds: preferenceIds(cycleData.isLoading || cycleData.error ? undefined : (cycleData.data ?? []).map(cycle => cycle.id)),
-      staffIds: preferenceIds(staffData.isLoading || staffData.error ? undefined : (staffData.data ?? []).map(staffMember => staffMember.id)),
-      programIds: preferenceIds(programData.isLoading || programData.error ? undefined : (programData.data ?? []).map(program => program.id)),
+      cycleIds: preferenceIds(availableCycleIds),
+      staffIds: preferenceIds(availableStaffIds),
+      programIds: preferenceIds(availableProgramIds),
       categories: preferenceOptions(
         HOURS_CATEGORIES,
         [],

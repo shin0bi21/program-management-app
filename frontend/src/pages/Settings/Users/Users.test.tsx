@@ -16,7 +16,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('../../../common/features/SchoolModal/api/schoolModal.api', () => ({
-  createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
+  setSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
 }));
 
 const accounts = [

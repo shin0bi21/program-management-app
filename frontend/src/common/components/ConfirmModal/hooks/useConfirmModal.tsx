@@ -7,7 +7,7 @@ import { getErrorMessage } from '../../../../http/errors';
 import { SUCCESS_MESSAGES } from '../../Modal/submitStatus';
 import type { ConfirmAction } from '../types';
 
-export interface UseConfirmModalResult {
+interface UseConfirmModalResult {
   status: 'idle' | 'submitting' | 'success' | 'error';
   statusMessage: string | undefined;
   footer: ReactNode;

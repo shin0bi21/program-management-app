@@ -7,6 +7,7 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
 import {
+  availableIds,
   preferenceIds,
   preferenceOptions,
   type PagePreferences,
@@ -20,7 +21,7 @@ export interface SavedSessionPreferences {
   filters: Omit<SessionFilters, 'search'>;
 }
 
-export interface SessionPreferences extends PagePreferences<SessionFilters> {
+interface SessionPreferences extends PagePreferences<SessionFilters> {
   dateRange: DateRange | undefined;
   view: PageView;
   setView: (view: PageView) => void;
@@ -40,12 +41,8 @@ export default function useSessionPreferences(
   const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableProgramIds = !loadingDependencies && !sessionData.error
-    ? (programs ?? []).map(program => program.id)
-    : undefined;
-  const availableCycleIds = !loadingDependencies && !cycleData.error
-    ? (cycleData.data ?? []).map(cycle => cycle.id)
-    : undefined;
+  const availableProgramIds = availableIds(programs, loadingDependencies || Boolean(sessionData.error));
+  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
   const availableSessionTypes = !loadingDependencies && !sessionData.error
     ? (sessionTypes ?? []).map(type => type.id)
     : null;

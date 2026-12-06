@@ -1,6 +1,6 @@
 import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
 
-export type SortDirection = 'asc' | 'desc';
+type SortDirection = 'asc' | 'desc';
 
 /** One server-supported ordering used by list queries and saved preferences. */
 export interface ListSort<TKey extends string = string> {

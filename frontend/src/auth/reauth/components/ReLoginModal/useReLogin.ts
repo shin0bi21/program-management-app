@@ -4,7 +4,7 @@ import { getDeviceFingerprint, getDeviceName } from '../../../deviceFingerprint'
 import { getErrorMessage } from '../../../../http/errors';
 import { getUser, setAuthData } from '../../../storage';
 
-export type ReLoginStep = 'password' | 'verify';
+type ReLoginStep = 'password' | 'verify';
 
 interface UseReLoginOptions {
   onReAuthenticated: () => void;

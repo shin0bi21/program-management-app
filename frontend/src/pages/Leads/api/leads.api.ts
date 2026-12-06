@@ -17,7 +17,7 @@ export type SaveLeadInput = Pick<
 
 export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 
-export interface LeadSignUpResult {
+interface LeadSignUpResult {
   lead: Lead;
   updatedProgramCycle?: ProgramCycleAssignment;
 }

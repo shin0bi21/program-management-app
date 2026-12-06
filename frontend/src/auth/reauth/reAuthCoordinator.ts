@@ -1,6 +1,6 @@
-export type ReAuthStatus = 'idle' | 'prompting';
+type ReAuthStatus = 'idle' | 'prompting';
 
-export interface ReAuthSnapshot {
+interface ReAuthSnapshot {
   status: ReAuthStatus;
 }
 
@@ -15,6 +15,12 @@ export interface ReAuthCoordinator {
 const IDLE_SNAPSHOT: ReAuthSnapshot = { status: 'idle' };
 const PROMPTING_SNAPSHOT: ReAuthSnapshot = { status: 'prompting' };
 
+/**
+ * Creates a coordinator that shares one re-login prompt between every request whose session expired.
+ * Callers wait on requestReAuth until the prompt is resolved, rejected, or their signal aborts;
+ * subscribers are notified whenever the prompt opens or closes.
+ * @example const coordinator = createReAuthCoordinator(); await coordinator.requestReAuth();
+ */
 export function createReAuthCoordinator(): ReAuthCoordinator {
   let snapshot = IDLE_SNAPSHOT;
   let pendingPromise: Promise<void> | null = null;

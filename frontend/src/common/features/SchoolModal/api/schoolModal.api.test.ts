@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../../http/client';
-import { createSchool, deleteSchool, setSchool } from './schoolModal.api';
+import { deleteSchool, setSchool } from './schoolModal.api';
 
 vi.mock('../../../../http/client', () => ({
   apiClient: { delete: vi.fn(), post: vi.fn() },
@@ -12,8 +12,8 @@ vi.mock('../../../../http/client', () => ({
 describe('schools API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('keeps create, save, and delete commands on their narrow endpoints', () => {
-    createSchool('Central High');
+  it('keeps save and delete commands on their narrow endpoints', () => {
+    setSchool({ name: 'Central High' });
     setSchool({ id: 'school-1', name: 'Central Collegiate' });
     deleteSchool('school-1');
 
