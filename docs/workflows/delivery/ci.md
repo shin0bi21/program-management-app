@@ -99,7 +99,7 @@ changes.
 |---|---|
 | `.github/workflows/` | Jobs, services, permissions, caching, artifacts, and triggers |
 | `scripts/ci/` | Changed-path classification and plans |
-| `scripts/tests/` | Stable repository-root commands and suite composition |
+| `scripts/tests/` | CI-shared static and deployment check scripts |
 | Package scripts | Framework commands |
 
 A wrapper is useful when it provides a shared command, prepares the environment,

@@ -1,49 +1,48 @@
 # Testing
 
-Run the repository test commands from the project root. The runners prepare the
-test environment and use the same suite entry points as CI.
-
-Both applications run on Vitest. Import test APIs such as `describe`, `it`,
-`expect`, hooks, and `vi` from `vitest` in every test file instead of relying on
-globals.
+Run test commands from the project root. Both applications run on Vitest;
+import test APIs such as `describe`, `it`, `expect`, hooks, and `vi` from
+`vitest` in every test file instead of relying on globals.
 
 ## Choose a Runner
 
 | Need | Command |
 |---|---|
-| Full application suite | `bash scripts/tests/test-app.sh` |
-| Suites affected by branch and working-tree changes | `bash scripts/tests/test-app.sh --changed` |
-| Preview changed-suite selection | `bash scripts/tests/test-app.sh --plan-changed` |
 | Shell syntax (`bash -n`), ShellCheck, lint, and script typechecking | `bash scripts/tests/test-static.sh` |
-| Backend APIs | `bash scripts/tests/backend/test-apis.sh` |
-| Frontend tests | `bash scripts/tests/frontend/test-ui.sh` |
-| Real-browser components | `bash scripts/tests/frontend/test-browser.sh` |
+| Deployment safety tests | `bash scripts/tests/test-deploy.sh` |
+| Backend tests (inside Docker against `db_test`) | `docker compose exec -T -e NODE_ENV=test backend npm test` |
+| Frontend tests | `npm --prefix frontend test` |
+| Real-browser components | `npm --prefix frontend run test:browser` |
+| Preview changed-suite selection | `node scripts/reports/file-changes-report.ts --json` |
 | Changed repository patterns | `node scripts/patterns/run-pattern-checks.ts --changed` |
 
-### Focused Runners
+### Focused Runs
 
-Use the narrowest runner that covers the change. The `run-*-tests.sh` scripts
-under `scripts/tests/backend/` and `scripts/tests/frontend/` cover domains and
-shared platform code. For example, run `bash scripts/tests/backend/run-auth-tests.sh`
-for backend authentication or `bash scripts/tests/frontend/run-task-tests.sh` for
-the Tasks frontend.
+Pass any path or Vitest arguments directly to the backend container or frontend npm script:
 
-Backend runners use the Docker test database and preserve development containers.
-Use package commands such as `docker compose exec backend npm run test:auth`
-for focused debugging and the repository runners for full-suite evidence.
+```bash
+docker compose exec -T -e NODE_ENV=test backend npm test -- tests/auth/
+npm --prefix frontend test -- src/pages/Staff/Tasks
+```
 
-### Changed and Full Runs
+Ensure the Docker test stack is running and `db_test` is migrated before running
+backend tests (`docker compose up -d backend db_test` and
+`docker compose exec -T backend npm run db:migrate:test`). For targeted
+dependency-graph runs matching CI, use `npm run test:related -- <paths...>`
+inside the backend container or `npm --prefix frontend test -- --changed origin/develop`.
+You can also invoke domain npm scripts directly inside the container (such as
+`npm run test:auth` or `npm run test:hours`).
 
-`--changed` includes committed, staged, unstaged, and untracked changes
-(see `bash scripts/tests/test-app.sh --help` for base-ref options and
-[Changed-Path Routing](ci.md#changed-path-routing) for selection rules). Keep
-test imports visible to Vitest's dependency graph.
+### Verification Expectations
 
-The full runner covers static checks, deployment checks, backend API tests, and
-frontend tests. Playwright runs separately (see [Workflow Topology](ci.md#workflow-topology)).
+CI runs changed-path routing via `scripts/ci/select-tests.ts` (see
+[Changed-Path Routing](ci.md#changed-path-routing)); Playwright runs separately
+(see [Workflow Topology](ci.md#workflow-topology)). Keep test imports visible to
+Vitest's dependency graph.
 
 Before review or handoff, run focused tests, the changed pattern check, and the
-changed or full suite appropriate to the risk. Use the static runner for shell
+affected static/deploy or application suites appropriate to the risk. Use
+`bash scripts/tests/test-static.sh` for shell, lint, and script-typecheck
 changes. Reuse results while the tested files and relevant environment remain
 unchanged. Report the checks run and any unverified boundaries.
 
@@ -64,7 +63,7 @@ Install Chromium once and run the browser suite from the repository root.
 
 ```bash
 npm --prefix frontend run test:browser:install
-bash scripts/tests/frontend/test-browser.sh
+npm --prefix frontend run test:browser
 ```
 
 Playwright starts an isolated gallery on port 4174. Stories live beside their
@@ -157,14 +156,14 @@ Choose the narrowest owner for each assertion.
 - Cover SQL semantics with backend query or service tests and representative
   API checks. Test database preservation and recovery with workers against
   disposable databases.
-- Deployment safety tests live in `scripts/tests/test-deploy.sh`. The full
-  runner includes them, and CI selects them when deployment inputs change.
+- Deployment safety tests live in `scripts/tests/test-deploy.sh`, and CI selects
+  them when deployment inputs change.
 - Validate other repository scripts with lint, typechecking, shell checks where
   applicable, and representative command output. For `scripts/dev/` wrappers,
   check the wrapper with shell checks and manual verification, and cover
-  database behavior in worker tests. Use the change report and
-  `test-app.sh --plan-changed` to inspect suite selection. Register new
-  TypeScript script folders in root lint.
+  database behavior in worker tests. Use the change report
+  (`node scripts/reports/file-changes-report.ts --json`) to inspect suite
+  selection. Register new TypeScript script folders in root lint.
 
 ## Organize Tests for Reading
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * SELECT TESTS — shared check planning for local runners and GitHub Actions.
+ * SELECT TESTS — shared check planning for GitHub Actions and change reports.
  *
  * Flow:
  *   1. Validate output options and handle help
@@ -142,7 +142,7 @@ function usage(): string {
 Read newline-delimited changed paths from stdin and plan checks without running them.
 
   --base-ref REF       Target branch; main also selects production packaging checks.
-  --commands           Print tab-delimited commands for the local test runner.
+  --commands           Print tab-delimited planned check commands.
   --github-output FILE Append job outputs to this GitHub Actions output file.
   -h, --help           Show this help.
 
@@ -208,27 +208,12 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     // Automation, tooling, and repository-policy changes validate their own static layer.
     if (file.startsWith('.github/') || file.startsWith('scripts/ci/')
       || file.startsWith('scripts/dev/') || file.startsWith('scripts/shared/')
-      || file === 'scripts/tests/test-app.sh' || file === 'scripts/tests/test-static.sh'
+      || file === 'scripts/tests/test-static.sh'
       || file.startsWith('.agents/skills/')
       || file === 'eslint.config.js' || file === 'tsconfig.json'
       || file === 'package.json' || file === 'package-lock.json'
       || file === '.gitignore' || file === '.codexignore' || file === '.env.example') {
       plan.static = true;
-      continue;
-    }
-
-    // Runner changes can alter suite execution, so validate their whole layer.
-    if (file.startsWith('scripts/tests/backend/')) {
-      plan.static = true;
-      plan.backend = true;
-      plan.backendMode = 'full';
-      continue;
-    }
-
-    if (file.startsWith('scripts/tests/frontend/')) {
-      plan.static = true;
-      plan.frontend = true;
-      plan.frontendMode = 'full';
       continue;
     }
 
@@ -367,7 +352,7 @@ function githubOutputs(plan: TestPlan): Record<string, string | boolean> {
   };
 }
 
-// Convert the plan into stable commands consumed by the local test-app runner.
+// Convert the plan into stable check commands for reports and CLI consumers.
 /**
  * Returns ordered local runner commands, retaining space-delimited inputs for related backend tests.
  * @param plan - Selected checks and application suite modes.
