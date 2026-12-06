@@ -94,7 +94,7 @@ export interface SessionActions {
   move: (session: Session, date: string) => Promise<Session | null>;
   sessionModal: {
     target: SessionModalState;
-    save: (input: SetSessionInput) => Promise<void>;
+    save: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
     close: () => void;
   };
   attendanceModal: {

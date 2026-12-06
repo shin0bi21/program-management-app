@@ -4,6 +4,7 @@ import path from 'path';
 import { asTransactionSql, sql } from '../../../db/client';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../errors';
 import { assertSessionAccess } from '../../../policies/programAccessPolicy';
+import { audit } from '../../shared/auditService';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type {
   CreateSessionAttachmentInput,
@@ -54,6 +55,19 @@ export async function getSessionAttachments(sessionId: string, user: AccessToken
   await assertSessionAccess(user, sessionId);
 
   return sql<SessionAttachmentRow[]>`
+    ${getSessionAttachmentRows(sql`sa.session_id = ${sessionId}`)}
+    ORDER BY sa.created_at DESC
+  `;
+}
+
+/**
+ * Builds attachment rows with linked youth in the scope supplied by the caller.
+ * @param appliedFilters - SQL filters supplied by the service.
+ * @param query - Database client; pass trx inside a transaction.
+ * @example getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx)
+ */
+function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
+  return query<SessionAttachmentRow[]>`
     SELECT
       sa.id,
       sa.session_id,
@@ -74,9 +88,8 @@ export async function getSessionAttachments(sessionId: string, user: AccessToken
     LEFT JOIN users author ON author.id = sa.created_by
     LEFT JOIN session_attachment_has_youth sahy ON sahy.attachment_id = sa.id
     LEFT JOIN users youth ON youth.id = sahy.youth_id
-    WHERE sa.session_id = ${sessionId}
+    WHERE ${appliedFilters}
     GROUP BY sa.id, author.id
-    ORDER BY sa.created_at DESC
   `;
 }
 
@@ -109,7 +122,7 @@ export async function getSessionAttachmentFile(
 }
 
 /**
- * Stores an upload and atomically creates its metadata and eligible youth links.
+ * Stores an upload and atomically creates and audits its metadata and eligible youth links.
  * Removes the stored file if the database write fails.
  * @param sessionId - Accessible session receiving the attachment.
  * @param data - Validated title, description, and distinct roster youth IDs.
@@ -135,11 +148,11 @@ export async function createSessionAttachment(
   const filePath = path.join(attachmentRoot, storageKey);
   await mkdir(attachmentRoot, { recursive: true });
   await writeFile(filePath, file.buffer, { flag: 'wx' });
-  let attachmentId = '';
+  const transactionId = randomUUID();
 
-  // 3. Save metadata and youth links, compensating for persistence failure.
+  // 3. Save and audit metadata and youth links, compensating for persistence failure.
   try {
-    await sql.begin(async tx => {
+    return await sql.begin(async tx => {
       const trx = asTransactionSql(tx);
       const sessions = await trx<{ enrollmentRequired: boolean }[]>`
         SELECT p.enrollment_required
@@ -161,7 +174,6 @@ export async function createSessionAttachment(
         RETURNING id
       `;
       if (!rows[0]) throw new InternalServerError('Attachment creation returned no record');
-      attachmentId = rows[0].id;
       if (data.youthIds.length) {
         await trx`
           INSERT INTO session_attachment_has_youth (attachment_id, youth_id)
@@ -169,21 +181,20 @@ export async function createSessionAttachment(
           FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
         `;
       }
+
+      const [saved] = await getSessionAttachmentRows(trx`sa.id = ${rows[0].id}`, trx);
+      if (!saved) throw new InternalServerError('Saved session attachment is unavailable');
+      await audit(trx, user.userId, transactionId, 'session_attachments', saved.id, 'INSERT', null, { ...saved });
+      return saved;
     });
   } catch (error) {
     await unlink(filePath).catch(() => {});
     throw error;
   }
-
-  // Return the same projection as attachment reads.
-  const attachments = await getSessionAttachments(sessionId, user);
-  const attachment = attachments.find(candidate => candidate.id === attachmentId);
-  if (!attachment) throw new NotFoundError('Session attachment not found');
-  return attachment;
 }
 
 /**
- * Replaces attachment metadata and eligible youth links without changing the file.
+ * Replaces and audits attachment metadata and eligible youth links without changing the file.
  * @param sessionId - Accessible session owning the attachment.
  * @param attachmentId - Existing attachment; missing targets are not-found errors.
  * @param data - Validated replacement metadata and distinct roster youth IDs.
@@ -198,8 +209,9 @@ export async function updateSessionAttachment(
 ) {
   // 1. Check session access.
   await assertSessionAccess(user, sessionId);
+  const transactionId = randomUUID();
 
-  await sql.begin(async tx => {
+  return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
     const attachments = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT sa.id, p.enrollment_required
@@ -210,6 +222,7 @@ export async function updateSessionAttachment(
       FOR UPDATE OF sa
     `;
     if (!attachments.length) throw new NotFoundError('Session attachment not found');
+    const [previous] = await getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx);
 
     await assertYouthEligibility(trx, sessionId, attachments[0].enrollmentRequired, data.youthIds);
     await trx`
@@ -228,17 +241,16 @@ export async function updateSessionAttachment(
         FROM UNNEST(${sql.array(data.youthIds)}::uuid[]) AS selected(youth_id)
       `;
     }
-  });
 
-  // Return the same projection as attachment reads.
-  const attachments = await getSessionAttachments(sessionId, user);
-  const updated = attachments.find(attachment => attachment.id === attachmentId);
-  if (!updated) throw new NotFoundError('Session attachment not found after update');
-  return updated;
+    const [saved] = await getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx);
+    if (!saved) throw new InternalServerError('Saved session attachment is unavailable');
+    await audit(trx, user.userId, transactionId, 'session_attachments', saved.id, 'UPDATE', { ...previous }, { ...saved });
+    return saved;
+  });
 }
 
 /**
- * Deletes attachment metadata and its file, restoring a quarantined file if deletion fails.
+ * Deletes and audits attachment metadata and its file, restoring a quarantined file if deletion fails.
  * @param sessionId - Accessible session owning the attachment.
  * @param attachmentId - Existing attachment; missing targets are not-found errors.
  * @param user - User requesting deletion.
@@ -260,12 +272,19 @@ export async function deleteSessionAttachment(
   if (!existing.length) throw new NotFoundError('Session attachment not found');
   const quarantined = await quarantineUpload(path.join(attachmentRoot, existing[0].storageKey));
   try {
-    const rows = await sql`
-      DELETE FROM session_attachments
-      WHERE id = ${attachmentId} AND session_id = ${sessionId}
-      RETURNING id
-    `;
-    if (!rows.length) throw new NotFoundError('Session attachment not found');
+    await sql.begin(async tx => {
+      const trx = asTransactionSql(tx);
+      const locked = await trx`
+        SELECT id
+        FROM session_attachments
+        WHERE id = ${attachmentId} AND session_id = ${sessionId}
+        FOR UPDATE
+      `;
+      if (!locked.length) throw new NotFoundError('Session attachment not found');
+      const [previous] = await getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx);
+      await trx`DELETE FROM session_attachments WHERE id = ${attachmentId}`;
+      await audit(trx, user.userId, randomUUID(), 'session_attachments', attachmentId, 'DELETE', { ...previous }, null);
+    });
   } catch (error) {
     await restoreQuarantinedUpload(quarantined);
     throw error;
