@@ -94,6 +94,54 @@ because the create and edit inputs differ. Run these steps in one transaction:
 5. Write one audit row from the canonical previous row to the saved row
    (`INSERT` or `UPDATE`), then return the saved row.
 
+Write the operation in this form. Name the locked row `previous`, the write
+result `written`, and the canonical row `saved`. Create the `transactionId`
+inside the transaction with `crypto.randomUUID()` from `import crypto from 'crypto'`.
+List only the editable business fields in `values` and write them with
+[`upsertRecord`](../../backend/src/services/shared/upsertRecord.ts). It owns the
+`id` conflict target and the `created_by`, `updated_by`, and `updated_at` audit
+columns; pass fields set only at creation, such as an initial state, as
+`createOnly`. The database generates new IDs.
+This example is trimmed from `setTask`, which also applies its write scope and closed-task rule:
+
+```ts
+export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
+  // 1. Check the assignee.
+  assertTaskWriteAccess(user, input.staffId);
+
+  return sql.begin(async tx => {
+    const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
+
+    // 2. Lock the existing task as the audit's previous value.
+    let previous: TaskRow | undefined;
+    if (id) {
+      [previous] = await trx<TaskRow[]>`
+        ${getTaskRows(user, trx`task.id = ${id}`, trx)}
+        FOR UPDATE OF task
+      `;
+      if (!previous) throw new NotFoundError('Task not found');
+    }
+
+    // 3. Check the selected staff member and program.
+    await assertStaffActive(input.staffId, trx);
+
+    // 4. Save the task, preserving its lifecycle and creation metadata.
+    const values = { staffId: input.staffId, title: input.title };
+    const [written] = await upsertRecord(trx, 'tasks', values, { id, userId: user.userId, createOnly: { state: 'open' } });
+    if (!written) throw new InternalServerError('Task save returned no record');
+
+    // 5. Read and audit the canonical saved task.
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
+    if (!saved) throw new InternalServerError('Saved task record is unavailable');
+    await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
+
+    return saved;
+  });
+}
+```
+
 Run network calls after the transaction commits. Avoid separate insert and
 update helpers that duplicate the same field mapping and result handling. The
 controller returns 201 for a create and 200 for an update; the route shape is in

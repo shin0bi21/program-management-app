@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import { getYouthRows } from '../../youth/youthRowQuery';
 import { audit } from '../../shared/auditService';
 import { getProgramCycleRowsByKeys } from '../programCycles/programCycleRowQuery';
@@ -44,10 +44,10 @@ export async function setSessionAttendance(
 ) {
   // 1. Check access to the session.
   await assertSessionAccess(user, sessionId);
-  const transactionId = randomUUID();
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 2. Lock the session.
     const sessions = await trx<{ id: string; programId: string; cycleId: string; enrollmentRequired: boolean }[]>`

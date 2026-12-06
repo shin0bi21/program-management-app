@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 import { ZodSchema, ZodError } from 'zod';
 import { createValidationError } from '../errors';
@@ -32,7 +32,7 @@ export const asyncHandler =
  */
 export function requestId(req: Request, res: Response, next: NextFunction): void {
   const incoming = req.headers['x-request-id'] as string | undefined;
-  const id = incoming && /^[\w-]{1,128}$/.test(incoming) ? incoming : randomUUID();
+  const id = incoming && /^[\w-]{1,128}$/.test(incoming) ? incoming : crypto.randomUUID();
 
   res.locals.requestId = id;
   res.setHeader('X-Request-ID', id);

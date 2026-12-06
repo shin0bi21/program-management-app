@@ -20,9 +20,8 @@ export const handleGetLeads = async (req: Request, res: Response) => {
  * @example handleSetLead(req, res) // 201 on create, 200 on update
  */
 export const handleSetLead = async (req: Request, res: Response) => {
-  const userId = (req as AuthRequest).user!.userId;
   const { id } = req.params;
-  res.status(id ? 200 : 201).json(await setLead(req.body as SetLeadInput, userId, id));
+  res.status(id ? 200 : 201).json(await setLead(req.body as SetLeadInput, (req as AuthRequest).user!, id));
 };
 
 /**

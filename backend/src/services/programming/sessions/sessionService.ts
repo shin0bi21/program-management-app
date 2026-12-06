@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
+import crypto from 'crypto';
 import { SESSION_TYPES } from '../../../types/programming';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../errors';
 import { assertProgramAccess, assertSessionAccess } from '../../../policies/programAccessPolicy';
 import { audit } from '../../shared/auditService';
+import { upsertRecord } from '../../shared/upsertRecord';
 import { syncSessionHoursDate } from '../../staff/hours/hoursService';
 import { lockAssignmentProgram } from '../programCycles/assignmentService';
 import { getSessionRows, type SessionRow } from './sessionRowQuery';
@@ -51,10 +52,10 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
-    const transactionId = randomUUID();
+    const transactionId = crypto.randomUUID();
     let programId: string;
     let current: SavedSessionFields | undefined;
-    let previousSession: SessionRow | undefined;
+    let previous: SessionRow | undefined;
     let fields: SessionFields;
     let requiredCycleId: string | undefined;
 
@@ -81,8 +82,8 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
         FOR UPDATE
       `;
       if (!current) throw new NotFoundError('Session not found');
-      [previousSession] = await buildSessionFilters(getSessionRows(user, trx), { ids: [input.id] }, trx);
-      if (!previousSession) throw new InternalServerError('Saved session record is unavailable');
+      [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [input.id] }, trx);
+      if (!previous) throw new InternalServerError('Saved session record is unavailable');
 
       const isDateOnlyUpdate = 'date' in input
         && Object.keys(input).every(field => field === 'id' || field === 'date');
@@ -129,55 +130,46 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
     const cycleId = await resolveSessionCycle(trx, programId, fields.date, requiredCycleId);
     if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
 
-    const id = 'id' in input ? input.id : null;
+    const id = 'id' in input ? input.id : undefined;
     if (id && current && current.cycleId !== cycleId) {
       await assertSessionHasNoCycleHistory(trx, id);
     }
 
     // 4. Save the session, preserving creation and cancellation metadata on updates.
-    const [record] = await trx<{ id: string }[]>`
-      INSERT INTO program_sessions (
-        id, program_id, cycle_id, session_type, title, date, start_time, end_time, description, created_by, updated_by
-      ) VALUES (
-        COALESCE(${id}::uuid, gen_random_uuid()), ${programId}, ${cycleId}, ${fields.sessionType}, ${fields.title},
-        ${fields.date}, ${fields.startTime}, ${fields.endTime}, ${fields.description}, ${user.userId}, ${user.userId}
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        cycle_id = EXCLUDED.cycle_id,
-        session_type = EXCLUDED.session_type,
-        title = EXCLUDED.title,
-        date = EXCLUDED.date,
-        start_time = EXCLUDED.start_time,
-        end_time = EXCLUDED.end_time,
-        description = EXCLUDED.description,
-        updated_at = NOW(),
-        updated_by = EXCLUDED.updated_by
-      RETURNING id
-    `;
-    if (!record) throw new InternalServerError('Session save returned no record');
+    const values = {
+      cycleId,
+      sessionType: fields.sessionType,
+      title: fields.title,
+      date: fields.date,
+      startTime: fields.startTime,
+      endTime: fields.endTime,
+      description: fields.description,
+    };
+    const [written] = await upsertRecord(trx, 'program_sessions', values, {
+      id, userId: user.userId, createOnly: { programId },
+    });
+    if (!written) throw new InternalServerError('Session save returned no record');
 
     // 5. Move linked hours to the saved session date before committing.
     if (current && fields.date !== current.date) {
-      await syncSessionHoursDate(trx, record.id, fields.date, user.userId, transactionId);
+      await syncSessionHoursDate(trx, written.id, fields.date, user.userId, transactionId);
     }
 
-    // 6. Return the canonical session.
-    const [session] = await buildSessionFilters(getSessionRows(user, trx), { ids: [record.id] }, trx);
-    if (!session) throw new InternalServerError('Saved session record is unavailable');
-
-    // 7. Record the canonical saved change.
+    // 6. Read and audit the canonical saved session.
+    const [saved] = await buildSessionFilters(getSessionRows(user, trx), { ids: [written.id] }, trx);
+    if (!saved) throw new InternalServerError('Saved session record is unavailable');
     await audit(
       trx,
       user.userId,
       transactionId,
       'program_sessions',
-      session.id,
-      current ? 'UPDATE' : 'INSERT',
-      previousSession ? { ...previousSession } : null,
-      { ...session },
+      saved.id,
+      previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null,
+      { ...saved },
     );
 
-    return session;
+    return saved;
   }).catch(rethrowSessionConflict);
 }
 
