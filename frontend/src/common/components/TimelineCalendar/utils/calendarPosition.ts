@@ -1,6 +1,6 @@
 import { isDateKey } from '../../../utils/dateRange';
 
-export interface CalendarPosition {
+interface CalendarPosition {
   date: string;
   offset: number;
 }

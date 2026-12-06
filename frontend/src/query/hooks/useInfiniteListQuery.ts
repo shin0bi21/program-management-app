@@ -28,7 +28,7 @@ interface InfiniteListQueryOptions<T> {
   ordering?: ListOrdering<T>;
 }
 
-export interface InfiniteListRefreshNotice {
+interface InfiniteListRefreshNotice {
   refreshing: boolean;
   onRefresh: () => void;
 }

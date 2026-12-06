@@ -31,7 +31,7 @@ vi.mock('./components/YouthTable/hooks/useYouthTableData', () => ({
 vi.mock('./api/youth.api', () => youthApi);
 vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
 vi.mock('../../common/features/SchoolModal/api/schoolModal.api', () => ({
-  createSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Saved School' }),
+  setSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Saved School' }),
 }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 

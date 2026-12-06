@@ -27,10 +27,10 @@ export type EditableLeadStatus = typeof EDITABLE_LEAD_STATUSES[number];
 export type LeadOrigin = 'external' | 'internal';
 
 export const EXTERNAL_LEAD_SUBMITTER_ROLES = ['youth', 'parent', 'guardian'] as const;
-export type ExternalLeadSubmitterRole = typeof EXTERNAL_LEAD_SUBMITTER_ROLES[number];
+type ExternalLeadSubmitterRole = typeof EXTERNAL_LEAD_SUBMITTER_ROLES[number];
 export type LeadSubmitterRole = ExternalLeadSubmitterRole | 'staff';
 
-export type DiscoverySource = OutreachFormValues['discoverySource'];
+type DiscoverySource = OutreachFormValues['discoverySource'];
 
 export interface Lead {
   id: string;

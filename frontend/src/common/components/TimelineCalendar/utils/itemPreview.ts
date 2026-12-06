@@ -1,11 +1,11 @@
-export interface ItemPreviewBounds {
+interface ItemPreviewBounds {
   left: number;
   top: number;
   width: number;
   height: number;
 }
 
-export interface ItemPreview {
+interface ItemPreview {
   host: HTMLElement;
   element: HTMLElement;
   bounds: ItemPreviewBounds;

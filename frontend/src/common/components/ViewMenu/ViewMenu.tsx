@@ -6,7 +6,7 @@ import Button from '../Button/Button';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import './ViewMenu.css';
 
-export interface ViewMenuOption<TView extends string> {
+interface ViewMenuOption<TView extends string> {
   id: TView;
   label: string;
 }

@@ -14,7 +14,7 @@ export interface SessionFilters {
 }
 
 export const SESSION_STATUS_FILTERS = ['upcoming', 'completed'] as const;
-export type SessionStatusFilter = typeof SESSION_STATUS_FILTERS[number];
+type SessionStatusFilter = typeof SESSION_STATUS_FILTERS[number];
 
 // Shared table contracts.
 export const SESSION_TABLE_KEYS = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
