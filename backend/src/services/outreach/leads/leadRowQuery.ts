@@ -3,23 +3,23 @@ import type { ContactType, DiscoverySource, LeadOrigin, LeadStatus, LeadSubmitte
 
 export interface LeadRow {
   id: string;
-  origin: LeadOrigin;
   youthFirstName: string;
   youthLastName: string;
+  submittedByRole: LeadSubmitterRole;
   school: string;
+  status: LeadStatus;
+  statusUpdatedAt: Date;
+  dateOfBirth: string | null;
   contactPhoneNumber: string;
   contactRelationship: ContactType;
   discoverySource: DiscoverySource;
   notes: string | null;
-  status: LeadStatus;
-  statusUpdatedAt: Date;
+  origin: LeadOrigin;
+  convertedYouthId: string | null;
   createdAt: Date;
   updatedAt: Date;
   createdBy: string | null;
   updatedBy: string | null;
-  convertedYouthId: string | null;
-  submittedByRole: LeadSubmitterRole;
-  dateOfBirth: string | null;
 
   age: number | null;
   recommendedProgramId: string | null;
@@ -39,23 +39,23 @@ export function getLeadRows(appliedFilters = sql`TRUE`, query = sql) {
   return query<LeadRow[]>`
     SELECT
       lead.id,
-      lead.origin,
       lead.youth_first_name,
       lead.youth_last_name,
+      lead.submitted_by_role,
       lead.school,
+      lead.status,
+      lead.status_updated_at,
+      lead.date_of_birth,
       lead.contact_phone_number,
       lead.contact_relationship,
       lead.discovery_source,
       lead.notes,
-      lead.status,
-      lead.status_updated_at,
+      lead.origin,
+      lead.converted_youth_id,
       lead.created_at,
       lead.updated_at,
       lead.created_by,
       lead.updated_by,
-      lead.converted_youth_id,
-      lead.submitted_by_role,
-      lead.date_of_birth,
 
       ${leadAge} AS age,
       recommended_program.id AS recommended_program_id,

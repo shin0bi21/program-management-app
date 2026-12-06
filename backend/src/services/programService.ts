@@ -27,9 +27,10 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  * Creates a program and returns its row with empty assignment changes; duplicate titles are 409.
  * The caller must authorize program creation before calling.
  * @param data - Validated program settings; the title is trimmed before storage.
- * @example await createProgram({ ...validatedSettings, title: ' Leadership ' }) // program.title is 'Leadership'.
+ * @param user - User recorded as the program's creator and updater.
+ * @example await createProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
-export async function createProgram(data: CreateProgramInput) {
+export async function createProgram(data: CreateProgramInput, user: AccessTokenPayload) {
   // 1. Check the program title.
   const title = data.title.trim();
   const existing = await sql<{ id: string }[]>`
@@ -42,14 +43,18 @@ export async function createProgram(data: CreateProgramInput) {
 
   // 2. Save the program.
   const rows = await sql<YouthProgramRow[]>`
-    INSERT INTO programs AS p (title, description, enrollment_required, min_age, max_age, default_day_of_week, default_start_time, default_end_time)
+    INSERT INTO programs AS p (
+      title, min_age, max_age, enrollment_required, description,
+      default_day_of_week, default_start_time, default_end_time, created_by, updated_by
+    )
     VALUES (
       ${title},
-      ${data.description ?? null},
-      ${data.enrollmentRequired},
       ${data.minAge ?? null},
       ${data.maxAge ?? null},
-      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}
+      ${data.enrollmentRequired},
+      ${data.description ?? null},
+      ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime},
+      ${user.userId}, ${user.userId}
     )
     RETURNING ${programRowColumns}
   `.catch(rethrowProgramConflict);
@@ -108,13 +113,15 @@ export async function updateProgram(id: string, data: UpdateProgramInput, user: 
     const [program] = await trx<YouthProgramRow[]>`
       UPDATE programs AS p
       SET title = ${title},
-          description = ${data.description ?? null},
-          enrollment_required = ${data.enrollmentRequired},
           min_age = ${data.minAge ?? null},
           max_age = ${data.maxAge ?? null},
+          enrollment_required = ${data.enrollmentRequired},
+          description = ${data.description ?? null},
           default_day_of_week = ${data.defaultDayOfWeek},
           default_start_time = ${data.defaultStartTime},
-          default_end_time = ${data.defaultEndTime}
+          default_end_time = ${data.defaultEndTime},
+          updated_at = NOW(),
+          updated_by = ${user.userId}
       WHERE id = ${id}
       RETURNING ${programRowColumns}
     `;

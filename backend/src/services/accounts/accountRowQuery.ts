@@ -4,8 +4,7 @@ import type { DbRow } from '../../types/db';
 
 export type AccountRow =
   DbRow<Pick<Users, 'id' | 'first_name' | 'last_name' | 'created_at'>> &
-  DbRow<Pick<UserCredentials, 'status'>> & {
-    email: string;
+  DbRow<Pick<UserCredentials, 'email' | 'status'>> & {
     role: string;
     programIds: string[];
   };
@@ -14,10 +13,13 @@ export const accountRowColumns = sql`
   u.id,
   u.first_name,
   u.last_name,
-  uc.status,
   u.created_at,
+
   uc.email,
+  uc.status,
+
   ur.name AS role,
+
   ARRAY(
     SELECT assignment.program_id
     FROM user_program_assignments assignment

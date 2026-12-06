@@ -11,7 +11,7 @@ export const handleGetProgramList = async (req: Request, res: Response) => {
 };
 
 export const handleCreateProgram = async (req: Request, res: Response) => {
-  res.status(201).json(await createProgram(req.body as CreateProgramInput));
+  res.status(201).json(await createProgram(req.body as CreateProgramInput, (req as AuthRequest).user!));
 };
 
 export const handleUpdateProgram = async (req: Request, res: Response) => {

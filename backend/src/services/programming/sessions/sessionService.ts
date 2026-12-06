@@ -26,7 +26,7 @@ export function getSessionTypes() {
   return [...SESSION_TYPES].sort().map(value => ({ id: value, name: value }));
 }
 
-type SessionFields = Pick<SessionRow, 'sessionType' | 'title' | 'date' | 'startTime' | 'endTime' | 'description'>;
+type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
 interface SavedSessionFields extends SessionFields {
   cycleId: string;
@@ -70,10 +70,10 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
       await lockAssignmentProgram(trx, programId, user);
 
       [current] = await trx<SavedSessionFields[]>`
-        SELECT cycle_id, session_type, title, date,
+        SELECT cycle_id, title, date,
           to_char(start_time, 'HH24:MI') AS start_time,
           to_char(end_time, 'HH24:MI') AS end_time,
-          description,
+          session_type, description,
           cancelled_at IS NULL AND date > CURRENT_DATE AS movable,
           CURRENT_DATE AS today
         FROM program_sessions
