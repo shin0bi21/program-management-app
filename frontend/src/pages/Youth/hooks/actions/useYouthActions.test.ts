@@ -11,7 +11,7 @@ import { useYouthActions } from './useYouthActions';
  */
 function renderActions() {
   const queryClient = createTestQueryClient();
-  const onYouthSynced = vi.fn();
+  const onYouthSynced = vi.fn<Parameters<typeof useYouthActions>[0]>();
   const rendered = renderHook(() => useYouthActions(onYouthSynced), {
     wrapper: createQueryClientWrapper(queryClient),
   });

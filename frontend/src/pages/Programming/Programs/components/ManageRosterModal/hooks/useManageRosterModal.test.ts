@@ -33,8 +33,8 @@ describe('useManageRosterModal', () => {
   });
 
   it('keeps checkbox changes local, preserves the draft on refresh, and submits the complete selected set once', async () => {
-    const refresh = vi.fn().mockResolvedValue(undefined);
-    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const refresh = vi.fn<Parameters<typeof useManageRosterModal>[0]['refresh']>().mockResolvedValue(undefined);
+    const onSuccess = vi.fn<Parameters<typeof useManageRosterModal>[0]['onSuccess']>().mockResolvedValue(undefined);
     const saved = { programCycle: assignment, updatedYouth: [makeYouthProfile({ id: 'youth-2' })] };
     vi.mocked(setProgramRoster).mockResolvedValue(saved);
     const { result, rerender } = renderHook(({ rows }) => useManageRosterModal({ assignment, youth: rows, refresh, onSuccess }), {

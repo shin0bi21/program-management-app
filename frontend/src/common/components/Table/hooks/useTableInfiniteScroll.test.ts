@@ -9,8 +9,8 @@ afterEach(() => vi.unstubAllGlobals());
 describe('useTableInfiniteScroll', () => {
   it('loads the next page when its sentinel intersects and disconnects on cleanup', () => {
     let notify: IntersectionObserverCallback | undefined;
-    const observe = vi.fn();
-    const disconnect = vi.fn();
+    const observe = vi.fn<IntersectionObserver['observe']>();
+    const disconnect = vi.fn<IntersectionObserver['disconnect']>();
     const root = document.createElement('div');
     const sentinel = document.createElement('div');
     vi.stubGlobal('IntersectionObserver', vi.fn(function (
@@ -21,7 +21,7 @@ describe('useTableInfiniteScroll', () => {
       expect(options).toEqual({ root, rootMargin: INFINITE_SCROLL_ROOT_MARGIN });
       return { observe, disconnect };
     }));
-    const onLoadNextPage = vi.fn();
+    const onLoadNextPage = vi.fn<NonNullable<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>>();
     const { result, rerender, unmount } = renderHook(
       ({ dataLength }) => useTableInfiniteScroll({
         rootRef: { current: root },
@@ -49,11 +49,11 @@ describe('useTableInfiniteScroll', () => {
   });
 
   it('skips unavailable or refreshing pagination and suppresses duplicate loads while busy', () => {
-    const observer = vi.fn();
+    const observer = vi.fn<typeof IntersectionObserver>();
     vi.stubGlobal('IntersectionObserver', observer);
     const root = document.createElement('div');
     const sentinel = document.createElement('div');
-    const onLoadNextPage = vi.fn();
+    const onLoadNextPage = vi.fn<NonNullable<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>>();
     const { result, rerender } = renderHook(
       ({ hasNextPage, loadingNextPage, refreshing }) => useTableInfiniteScroll({
         rootRef: { current: root },

@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeItemCalendarProps } from '../../../../../../../tests/factories/calendarItem';
 import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
+import type { ItemCalendarProps, ItemEnvironment } from '../../../../types';
 import useItemMove from './useItemMove';
 
 const periods = [19, 20, 21, 22].map(day => ({
@@ -29,10 +30,10 @@ function setup() {
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400));
   vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 200, 30));
   const startPointerSession = vi.fn<StartPointerSession>(() => true);
-  const hideDetails = vi.fn();
-  const onMove = vi.fn();
-  const onResize = vi.fn();
-  const suppressNextClick = vi.fn();
+  const hideDetails = vi.fn<Parameters<typeof useItemMove>[1]>();
+  const onMove = vi.fn<ItemCalendarProps['onMove']>();
+  const onResize = vi.fn<ItemCalendarProps['onResize']>();
+  const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
   const calendar = makeItemCalendarProps({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { movable: true, resizable: true, onMove, onResize });
   Object.assign(calendar.stateRef.current, { rows, getRowId: (value: { id: string }) => value.id, moveEnabled: true, resizeEnabled: true });

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -42,7 +43,7 @@ describe('SessionAttachmentModal', () => {
   it('locks upload fields while pending', async () => {
     const user = userEvent.setup();
     let resolveUpload!: () => void;
-    const onSave = vi.fn(() => new Promise<void>(resolve => {
+    const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>(() => new Promise<void>(resolve => {
       resolveUpload = resolve;
     }));
     renderWithQueryClient(
@@ -65,7 +66,7 @@ describe('SessionAttachmentModal', () => {
   });
 
   it('hides the file input when editing attachment metadata', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSave={onSave} />,
     );

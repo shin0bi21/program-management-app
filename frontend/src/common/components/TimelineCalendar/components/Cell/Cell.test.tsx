@@ -1,8 +1,9 @@
 // This suite owns calendar-cell activation and action menus.
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildDayPeriod } from '../../utils/periods';
-import type { CalendarCellContext } from '../../types';
+import type { CalendarCellAction, CalendarCellContext } from '../../types';
 import Cell from './Cell';
 
 interface TestRow { id: string }
@@ -26,7 +27,7 @@ describe('Cell', () => {
   });
 
   it('activates an interactive cell with pointer and keyboard input', () => {
-    const onCellClick = vi.fn();
+    const onCellClick = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellClick']>>();
     render(<Cell<TestRow, TestItem>
       context={{ ...context, items: [] }}
       rowId={row.id}
@@ -42,8 +43,8 @@ describe('Cell', () => {
   });
 
   it('opens cell actions instead of emitting the default cell activation', () => {
-    const onCellClick = vi.fn();
-    const onSelect = vi.fn();
+    const onCellClick = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellClick']>>();
+    const onSelect = vi.fn<CalendarCellAction['onSelect']>();
     render(<Cell<TestRow, TestItem>
       context={{ ...context, items: [] }}
       rowId={row.id}

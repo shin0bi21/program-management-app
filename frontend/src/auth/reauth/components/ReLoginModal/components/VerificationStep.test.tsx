@@ -1,12 +1,13 @@
 // Scope: verifies the verification step's code, resend, error, and submission wiring.
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import VerificationStep from './VerificationStep';
 
 describe('VerificationStep', () => {
   it('renders verification context and wires verification actions', async () => {
-    const onSubmit = vi.fn();
-    const onResend = vi.fn();
+    const onSubmit = vi.fn<ComponentProps<typeof VerificationStep>['onSubmit']>();
+    const onResend = vi.fn<ComponentProps<typeof VerificationStep>['onResend']>();
 
     render(<VerificationStep
       email="staff@example.com"

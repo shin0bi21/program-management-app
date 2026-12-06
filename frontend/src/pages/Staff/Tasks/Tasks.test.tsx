@@ -8,9 +8,9 @@ import {
   getCycleReferences,
   getProgramReferences,
   getStaffReferences,
-  type StaffReference,
 } from '../../../common/features/referenceData/api/referenceData.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
+import { makeStaffReference } from '../../../tests/factories/staff';
 import { makeTask } from '../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Tasks from './Tasks';
@@ -72,12 +72,8 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 }));
 
 const preferenceState: { value: Partial<SavedTaskPreferences> } = { value: {} };
-const staffMember: StaffReference = {
-  id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-};
-const coworker: StaffReference = {
-  id: 'staff-2', firstName: 'Alex', lastName: 'Smith', name: 'Alex Smith', role: 'staff', writable: false,
-};
+const staffMember = makeStaffReference();
+const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
 const auth: AuthContextValue = {
   isAuthenticated: true, loading: false, role: 'staff',

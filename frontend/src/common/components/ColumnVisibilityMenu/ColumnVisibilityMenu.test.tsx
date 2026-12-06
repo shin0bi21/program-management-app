@@ -1,5 +1,5 @@
+import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TableColumnDef } from '../Table/Table.types';
 import ColumnVisibilityMenu from './ColumnVisibilityMenu';
@@ -12,7 +12,7 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
 
 describe('ColumnVisibilityMenu', () => {
   it('changes hideable data columns without exposing fixed action columns', () => {
-    const onHiddenColumnKeysChange = vi.fn();
+    const onHiddenColumnKeysChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onHiddenColumnKeysChange']>();
     render(<ColumnVisibilityMenu columns={columns} hiddenColumnKeys={[]} onHiddenColumnKeysChange={onHiddenColumnKeysChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
@@ -34,7 +34,7 @@ describe('ColumnVisibilityMenu', () => {
   });
 
   it('does not allow the final visible data column to be hidden', () => {
-    const onHiddenColumnKeysChange = vi.fn();
+    const onHiddenColumnKeysChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onHiddenColumnKeysChange']>();
     render(<ColumnVisibilityMenu columns={columns} hiddenColumnKeys={['status']} onHiddenColumnKeysChange={onHiddenColumnKeysChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));

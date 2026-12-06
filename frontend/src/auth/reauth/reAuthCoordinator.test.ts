@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createReAuthCoordinator } from './reAuthCoordinator';
+import { createReAuthCoordinator, type ReAuthCoordinator } from './reAuthCoordinator';
 
 describe('reAuthCoordinator', () => {
   it('opens one prompting workflow and returns a stable snapshot', () => {
     const coordinator = createReAuthCoordinator();
-    const listener = vi.fn();
+    const listener = vi.fn<Parameters<ReAuthCoordinator['subscribe']>[0]>();
     coordinator.subscribe(listener);
 
     const idleSnapshot = coordinator.getSnapshot();

@@ -34,7 +34,7 @@ describe('useYouthModal', () => {
   });
 
   it('builds the narrow create payload and immediately reconciles the saved youth', async () => {
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useYouthModal>[0]['onSuccess']>();
     const { result } = renderHook(() => useYouthModal({
       inviteYouth: true,
       onSuccess,
@@ -76,7 +76,7 @@ describe('useYouthModal', () => {
     });
     const saved = makeYouthProfile({ firstName: 'Authoritative', dateOfBirth: null });
     vi.mocked(setYouthContacts).mockResolvedValue(saved);
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useYouthModal>[0]['onSuccess']>();
     const { result } = renderHook(() => useYouthModal({
       youthData: legacy, mode: 'contact', onSuccess,
     }));

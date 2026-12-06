@@ -1,4 +1,5 @@
 // Scope: verifies Modal-owned dismissal, submission feedback messages, built-in form footer, nested-dialog coordination, and delayed-success closure.
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,7 +62,7 @@ describe('Modal success lifecycle', () => {
   afterEach(() => vi.useRealTimers());
 
   it('closes 1000 ms after success by default', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
       <Modal isOpen onClose={onClose} title="Save" status="submitting">
         Content
@@ -86,7 +87,7 @@ describe('Modal success lifecycle', () => {
   });
 
   it('allows disabling automatic closure with a zero delay', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     render(
       <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={0}>
         Content
@@ -99,7 +100,7 @@ describe('Modal success lifecycle', () => {
   });
 
   it('starts a fresh success delay on each opening and cancels it while closed', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
       <Modal isOpen={false} onClose={onClose} title="Saved" status="success" successDelay={500}>
         Content
@@ -141,8 +142,8 @@ describe('Modal success lifecycle', () => {
   });
 
   it('closes once through the latest callback after the success delay', () => {
-    const firstClose = vi.fn();
-    const latestClose = vi.fn();
+    const firstClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
+    const latestClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
       <Modal isOpen onClose={firstClose} title="Saved" status="success" successDelay={500}>
         Content
@@ -165,7 +166,7 @@ describe('Modal success lifecycle', () => {
   });
 
   it('cancels delayed closure when success ends or the modal unmounts', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender, unmount } = render(
       <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
         Content
@@ -204,8 +205,8 @@ describe('Modal success lifecycle', () => {
 
 describe('Modal Escape ownership', () => {
   it.each(['idle', 'submitting'] as const)('contains child-modal Escape during %s', status => {
-    const onParentClose = vi.fn();
-    const onChildClose = vi.fn();
+    const onParentClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
+    const onChildClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     render(<Modal isOpen title="Parent" onClose={onParentClose}>
       <Modal isOpen title="Child" onClose={onChildClose} status={status} successDelay={0}>
         <input aria-label="Child name" />
@@ -219,7 +220,7 @@ describe('Modal Escape ownership', () => {
   });
 
   it('ignores keys outside the dialog and retains explicit dismissal guards', () => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(<Modal isOpen title="Editor" onClose={onClose}>Content</Modal>);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
@@ -237,7 +238,7 @@ describe('Modal Escape ownership', () => {
 describe('Modal form footer', () => {
   it('connects the submit button to its form and closes from Cancel', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
 
     render(
       <Modal isOpen title="Edit item" formId="example-form" onClose={onClose}>

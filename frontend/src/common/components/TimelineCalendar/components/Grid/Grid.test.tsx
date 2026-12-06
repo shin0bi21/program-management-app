@@ -16,12 +16,14 @@ vi.mock('../Row/Row', () => ({
 
 const fixtureTarget = { row: { id: 'staff-1', name: 'Alex' }, data: { id: 'task-1' }, range: { start: '2026-08-19', end: '2026-08-19' } };
 
+type StaffRow = { id: string; name: string };
+
 describe('Grid', () => {
   it('maps each visible row to its data, selection, and virtual offset', () => {
     const periods = buildInitialDayPeriods('2026-08-10', 2);
     const firstItem = { id: 'entry-1' };
     const rangedItem = { id: 'task-1' };
-    const getRowId = vi.fn((row: { id: string }) => row.id);
+    const getRowId = vi.fn<ComponentProps<typeof Grid<StaffRow, { id: string }>>['getRowId']>(row => row.id);
 
     render(<Grid
       rows={[{ id: 'staff-1', name: 'Alex' }, { id: 'staff-2', name: 'Zoe' }]}

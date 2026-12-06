@@ -16,26 +16,13 @@ import {
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 
 type HoursCalendarActions = ComponentProps<typeof HoursCalendar>['actions'];
 type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
 
-const staffMember: StaffReference = {
-  id: 'staff-1',
-  firstName: 'Zoe',
-  lastName: 'Wilson',
-  name: 'Zoe Wilson',
-  role: 'staff',
-  writable: true,
-};
-const coworker: StaffReference = {
-  id: 'staff-2',
-  firstName: 'Alex',
-  lastName: 'Morgan',
-  name: 'Alex Morgan',
-  role: 'staff',
-  writable: false,
-};
+const staffMember = makeStaffReference();
+const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
@@ -165,7 +152,7 @@ describe('HoursCalendar', () => {
   });
 
   it('filters staff and restricts dragging and cell actions by entry source', () => {
-    const onAdd = vi.fn();
+    const onAdd = vi.fn<HoursCalendarActions['add']>();
     renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'], onAdd });
     const props = calendarState.props!;
     const periods = buildInitialDayPeriods('2026-08-10', 3);
@@ -228,7 +215,7 @@ describe('HoursCalendar', () => {
   it('translates a calendar drop into the page-owned move action', async () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
     const item = buildItem({ date: periods[1].key });
-    const onMove = vi.fn().mockResolvedValue(undefined);
+    const onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined);
     const rendered = renderCalendar({
       data: [item],
       onMove,

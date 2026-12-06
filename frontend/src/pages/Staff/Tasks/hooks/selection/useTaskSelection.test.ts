@@ -1,13 +1,14 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import useTaskSelection from './useTaskSelection';
 
 const staff = [
-  { id: 'staff-read', firstName: 'Read', lastName: 'Only', name: 'Read Only', role: 'staff', writable: false },
-  { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true },
-  { id: 'staff-2', firstName: 'Ana', lastName: 'Diaz', name: 'Ana Diaz', role: 'staff', writable: true },
+  makeStaffReference({ id: 'staff-read', firstName: 'Read', lastName: 'Only', writable: false }),
+  makeStaffReference(),
+  makeStaffReference({ id: 'staff-2', firstName: 'Ana', lastName: 'Diaz' }),
 ];
 
 describe('useTaskSelection', () => {

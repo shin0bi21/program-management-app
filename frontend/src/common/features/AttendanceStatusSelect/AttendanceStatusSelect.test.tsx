@@ -1,10 +1,11 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AttendanceStatusSelect from './AttendanceStatusSelect';
 
 describe('AttendanceStatusSelect', () => {
   it('emits the selected enrolled attendance status', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof AttendanceStatusSelect>['onChange']>();
     render(
       <AttendanceStatusSelect
         id="attendance-status"
@@ -22,7 +23,7 @@ describe('AttendanceStatusSelect', () => {
   });
 
   it('prevents enrollment-only statuses for open attendance', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof AttendanceStatusSelect>['onChange']>();
     render(
       <AttendanceStatusSelect
         id="open-attendance-status"

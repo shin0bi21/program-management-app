@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeTask } from '../../../../../../tests/factories/task';
@@ -52,7 +53,7 @@ describe('TaskItem', () => {
   });
 
   it('emits Close task from the task action menu', () => {
-    const onCloseTask = vi.fn();
+    const onCloseTask = vi.fn<NonNullable<ComponentProps<typeof TaskItem>['onCloseTask']>>();
     render(<TaskItem task={task} onCloseTask={onCloseTask} onEdit={vi.fn()} onDelete={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));

@@ -18,7 +18,7 @@ describe('useProgramCyclesModal', () => {
 
   it('saves the supplied program assignments atomically', async () => {
     const pending = deferred();
-    const onSave = vi.fn(() => pending.promise);
+    const onSave = vi.fn<Parameters<typeof useProgramCyclesModal>[0]['onSave']>(() => pending.promise);
     const { result } = renderHook(() => useProgramCyclesModal({
       programId: 'program-1', assignments, cyclesReady: true, onSave,
     }));
@@ -38,7 +38,7 @@ describe('useProgramCyclesModal', () => {
   });
 
   it('preserves the draft and displays the authoritative rejection for a used assignment', async () => {
-    const onSave = vi.fn().mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
+    const onSave = vi.fn<Parameters<typeof useProgramCyclesModal>[0]['onSave']>().mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
     const { result } = renderHook(() => useProgramCyclesModal({
       programId: 'program-1', assignments, cyclesReady: true, onSave,
     }));

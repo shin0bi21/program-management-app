@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
+import { renderTableCell } from '../../../../../tests/tableTestUtils';
 import type { Lead } from '../../../types';
 import useLeadTable from './useLeadTable';
 
@@ -24,17 +24,6 @@ const lead: Lead = {
   discoverySource: 'community_outreach', notes: null, status: 'new',
   statusUpdatedAt: '2026-08-01T12:00:00.000Z', createdAt: '2026-08-01T12:00:00.000Z',
 };
-
-/**
- * Renders the column's cell for a supplied lead fixture.
- * @param column - Column with a function cell renderer.
- * @param value - Row passed to that renderer.
- * @example renderCell(actionsColumn, lead) // action menu for this lead
- */
-function renderCell(column: ColumnDef<Lead>, value: Lead) {
-  if (typeof column.cell !== 'function') throw new Error(`Column ${column.id} has no cell renderer`);
-  return column.cell({ row: { original: value } } as CellContext<Lead, unknown>);
-}
 
 describe('useLeadTable', () => {
   beforeEach(() => {
@@ -58,7 +47,7 @@ describe('useLeadTable', () => {
     const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
-    render(<>{renderCell(actionsColumn, lead)}</>);
+    render(<>{renderTableCell(actionsColumn, lead)}</>);
 
     menu.items.find(item => item.id === 'edit')!.onClick();
     menu.items.find(item => item.id === 'delete')!.onClick();
@@ -78,7 +67,7 @@ describe('useLeadTable', () => {
     const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
-    render(<>{renderCell(actionsColumn, converted)}</>);
+    render(<>{renderTableCell(actionsColumn, converted)}</>);
 
     expect(menu.items.map(item => item.id)).toEqual(['edit']);
     menu.items[0].onClick();
@@ -92,7 +81,7 @@ describe('useLeadTable', () => {
       const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
       const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
-      render(<>{renderCell(actionsColumn, { ...lead, status })}</>);
+      render(<>{renderTableCell(actionsColumn, { ...lead, status })}</>);
 
       expect(menu.items.some(item => item.id === 'new')).toBe(false);
       expect(menu.items.some(item => item.id === status)).toBe(false);

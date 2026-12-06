@@ -2,11 +2,12 @@ import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import useHoursSelection from './useHoursSelection';
 
 const staff = [
-  { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true },
-  { id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', name: 'Alex Morgan', role: 'staff', writable: true },
+  makeStaffReference(),
+  makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' }),
 ];
 
 describe('useHoursSelection', () => {

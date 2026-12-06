@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import useTableResize from './useTableResize';
 
 function setup() {
-  const commit = vi.fn();
+  const commit = vi.fn<Parameters<typeof useTableResize>[0]>();
   const viewport = document.createElement('div');
   const cell = document.createElement('th');
   const button = document.createElement('button');

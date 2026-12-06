@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +31,7 @@ describe('SessionAttendanceDashboard', () => {
   });
 
   it('includes unmarked roster members in the total and delegates management', async () => {
-    const onManage = vi.fn();
+    const onManage = vi.fn<ComponentProps<typeof SessionAttendanceDashboard>['onManage']>();
     render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={onManage} />);
 
     expect(await screen.findByText('4/6')).toBeInTheDocument();

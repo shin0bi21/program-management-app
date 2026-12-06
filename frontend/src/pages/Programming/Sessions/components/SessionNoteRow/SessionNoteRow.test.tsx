@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionNote } from '../../types';
@@ -16,9 +17,9 @@ const note: SessionNote = {
 
 describe('SessionNoteRow', () => {
   it('maps session-note metadata and delegates the selected note', () => {
-    const onView = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+    const onView = vi.fn<ComponentProps<typeof SessionNoteRow>['onView']>();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof SessionNoteRow>['onEdit']>>();
+    const onDelete = vi.fn<NonNullable<ComponentProps<typeof SessionNoteRow>['onDelete']>>();
     render(<SessionNoteRow
       note={note}
       date={note.createdAt}

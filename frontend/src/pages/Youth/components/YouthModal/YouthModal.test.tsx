@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import YouthModal from './YouthModal';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 
@@ -37,7 +38,7 @@ const mockSetYouth = vi.mocked(setYouth);
  * @param props - Initial profile, mode, school workflow, or callbacks for this test.
  * @example renderModal({ youthData: profile }) // edits the supplied profile
  */
-function renderModal(props: Partial<React.ComponentProps<typeof YouthModal>> = {}) {
+function renderModal(props: Partial<ComponentProps<typeof YouthModal>> = {}) {
   return render(
     <YouthModal
       isOpen
@@ -125,7 +126,7 @@ describe('YouthModal', () => {
     });
 
     it('delegates school actions and accepts the new school selection', async () => {
-      const onManageSchool = vi.fn();
+      const onManageSchool = vi.fn<NonNullable<ComponentProps<typeof YouthModal>['onManageSchool']>>();
       renderModal({ onManageSchool });
       fillRequiredFields();
 

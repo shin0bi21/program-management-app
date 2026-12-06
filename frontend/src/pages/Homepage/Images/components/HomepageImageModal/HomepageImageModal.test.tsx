@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,7 +30,7 @@ describe('HomepageImageModal', () => {
     const user = userEvent.setup();
     const saved = { ...image, caption: 'Updated caption.' };
     vi.mocked(updateHomepageImage).mockResolvedValue(saved);
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<ComponentProps<typeof HomepageImageModal>['onSaved']>();
     render(<HomepageImageModal image={image} isOpen onClose={vi.fn()} onSaved={onSaved} />);
 
     const caption = screen.getByLabelText('Caption');
@@ -46,7 +47,7 @@ describe('HomepageImageModal', () => {
   it('submits the file selected in the upload field', async () => {
     const user = userEvent.setup();
     vi.mocked(createHomepageImage).mockResolvedValue(image);
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<ComponentProps<typeof HomepageImageModal>['onSaved']>();
     render(<HomepageImageModal image={null} isOpen onClose={vi.fn()} onSaved={onSaved} />);
 
     const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import LeadModal from './LeadModal';
@@ -5,7 +6,7 @@ import type { Lead } from '../../types';
 
 describe('LeadModal', () => {
   it('validates and submits a normalized direct lead', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
     render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
 
     fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: ' Avery ' } });
@@ -40,7 +41,7 @@ describe('LeadModal', () => {
       contactRelationship: 'guardian' as const, discoverySource: 'online' as const, notes: null,
       status: 'new' as const, statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
     };
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
 
     render(<LeadModal lead={lead} onClose={vi.fn()} onSave={onSave} />);
     expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();

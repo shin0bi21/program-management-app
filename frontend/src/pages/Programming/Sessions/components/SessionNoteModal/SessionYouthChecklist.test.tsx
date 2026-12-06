@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -37,7 +38,7 @@ describe('SessionYouthChecklist', () => {
   });
 
   it('renders checked state, forwards toggles, and disables the completed form', () => {
-    const onToggle = vi.fn();
+    const onToggle = vi.fn<ComponentProps<typeof SessionYouthChecklist>['onToggle']>();
     const view = render(
       <SessionYouthChecklist
         enrollmentRequired={true}

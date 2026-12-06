@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ViewFileModal from './ViewFileModal';
@@ -60,7 +61,7 @@ describe('ViewFileModal', () => {
   });
 
   it('renders document previews and loading, error, and unsupported states', () => {
-    const onDownload = vi.fn();
+    const onDownload = vi.fn<NonNullable<ComponentProps<typeof ViewFileModal>['onDownload']>>();
     const view = render(<ViewFileModal
       isOpen
       title="Report"
