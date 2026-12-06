@@ -14,7 +14,6 @@ import { useHomepagePrograms } from './hooks/useHomepagePrograms';
 import { useSectionRouting } from './hooks/useSectionRouting';
 
 import './PublicHomepage.css';
-import '../../../common/styles/forms.css';
 
 /**
  * Composes the public homepage and its managed images and programming sections.
