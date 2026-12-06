@@ -15,11 +15,13 @@ import { checkAuditColumns } from './backend/auditColumns.ts';
 import { checkBackendRoutes } from './backend/routes.ts';
 import { checkCentralizedHttp } from './frontend/data.ts';
 import { checkFrontendOwnership } from './frontend/ownership.ts';
+import { checkStylesheetFormat } from './frontend/stylesheets.ts';
 import { collectRoutePageDirectories } from './frontend/shared.ts';
 import type { Findings } from './utils.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
+const FRONTEND_STYLESHEET = /^frontend\/src\/.*\.css$/;
 
 type CheckOptions =
   | { mode: 'help' }
@@ -101,10 +103,11 @@ function usage(): string {
 }
 
 /**
- * Limits disk reads and AST parsing to TypeScript files under checked owner prefixes.
+ * Limits disk reads and AST parsing to TypeScript files under checked owner prefixes, plus frontend stylesheets.
  * @example isCheckedSourcePath('frontend/src/app/App.tsx') // true
  */
 function isCheckedSourcePath(file: string): boolean {
+  if (FRONTEND_STYLESHEET.test(file)) return true;
   if (!SOURCE_EXTENSIONS.has(extname(file))) return false;
   return file.startsWith('frontend/src/') || file.startsWith('backend/src/routes/') || file.startsWith('backend/src/services/');
 }
@@ -142,6 +145,11 @@ export function runEnforcementChecks(
   repoRoot: string,
   { routePageDirectories = [] }: EnforcementOptions = {},
 ): void {
+  if (FRONTEND_STYLESHEET.test(file)) {
+    checkStylesheetFormat(violations, file, source);
+    return;
+  }
+
   if (file.startsWith('frontend/src/')) {
     checkFrontendOwnership(violations, file, source, routePageDirectories, repoRoot);
     checkCentralizedHttp(violations, file, source);
