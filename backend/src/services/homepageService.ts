@@ -196,14 +196,18 @@ export async function createHomepageImage(
         FROM homepage_images
       `;
       return trx<HomepageImageRow[]>`
-        INSERT INTO homepage_images AS image ${trx({
-          storageKey,
-          altText: data.caption,
-          caption: data.caption,
-          displayOrder,
-          ...createRowAudit(user.userId),
-        })}
-        RETURNING ${homepageImageRowColumns}
+        WITH inserted AS (
+          INSERT INTO homepage_images ${trx({
+            storageKey,
+            altText: data.caption,
+            caption: data.caption,
+            displayOrder,
+            ...createRowAudit(user.userId),
+          })}
+          RETURNING *
+        )
+        SELECT ${homepageImageRowColumns}
+        FROM inserted image
       `;
     });
     if (!rows.length) throw new InternalServerError('Homepage image creation returned no record');
