@@ -1,18 +1,22 @@
+import crypto from 'crypto';
 import { getYouthRows, type YouthRow } from '../../youth/youthRowQuery';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
 import { programAccessPredicate } from '../../../policies/programAccessPolicy';
 import type { AccessTokenPayload } from '../../../types/auth';
+import { audit } from '../../shared/auditService';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycleRowQuery';
 
 /**
- * Replaces a program's cycle assignments and returns affected rows.
+ * Replaces a program's cycle assignments, audits each added or removed pair, and returns affected rows.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.
  * @example setProgramCycles(programId, [], user) // remove unused assignments
  */
 export async function setProgramCycles(programId: string, cycleIds: string[], user: AccessTokenPayload) {
+  const transactionId = crypto.randomUUID();
+
   // 1. Check access and lock the program.
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
@@ -54,6 +58,13 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
       ON CONFLICT (program_id, cycle_id) DO NOTHING
       RETURNING program_id, cycle_id
     `;
+    // Assignments have no ID of their own; audit each pair under its program.
+    for (const key of removed) {
+      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', programId, 'DELETE', { ...key }, null);
+    }
+    for (const key of created) {
+      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', programId, 'INSERT', null, { ...key });
+    }
     const retained = current.filter(key => cycleIds.includes(key.cycleId));
     const keys = [...retained, ...created];
 

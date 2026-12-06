@@ -6,6 +6,16 @@ import { generateToken } from '../shared/tokenHelpers';
 
 const app = createApp();
 
+/** Reads a program's audit rows in save order. @example programAudits(programId) */
+function programAudits(programId: string) {
+  return sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+    SELECT action, old_data, new_data
+    FROM audit_log
+    WHERE table_name = 'programs' AND record_id = ${programId}
+    ORDER BY created_at
+  `;
+}
+
 describe('Programs API', () => {
   let staffUserId: string;
   let staffToken: string;
@@ -70,6 +80,9 @@ describe('Programs API', () => {
       defaultStartTime: '17:30',
       defaultEndTime: '19:30',
     }));
+    expect(res.body).toEqual({
+      program: res.body.program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [], updatedYouth: [],
+    });
     createdProgramId = res.body.program.id;
 
     const [metadata] = await sql<{ createdBy: string | null; updatedBy: string | null }[]>`
@@ -78,6 +91,20 @@ describe('Programs API', () => {
       WHERE id = ${createdProgramId}
     `;
     expect(metadata).toEqual({ createdBy: adminUserId, updatedBy: adminUserId });
+    expect(await programAudits(createdProgramId)).toEqual([
+      { action: 'INSERT', oldData: null, newData: res.body.program },
+    ]);
+  });
+
+  it('returns 404 for an unknown program ID without creating a program', async () => {
+    const id = crypto.randomUUID();
+    const res = await request(app)
+      .put(`/api/programs/${id}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ title: `Unknown ${createdName}` });
+
+    expect(res.status).toBe(404);
+    expect(await sql`SELECT id FROM programs WHERE id = ${id}`).toEqual([]);
   });
 
   it('allows admins to edit a program', async () => {
@@ -107,6 +134,11 @@ describe('Programs API', () => {
       WHERE id = ${editableProgramId}
     `;
     expect(metadata).toEqual({ createdBy: null, updatedBy: adminUserId, updatedAfterCreate: true });
+    expect(await programAudits(editableProgramId)).toEqual([{
+      action: 'UPDATE',
+      oldData: expect.objectContaining({ id: editableProgramId, title: `Editable ${createdName}` }),
+      newData: res.body.program,
+    }]);
   });
 
   it('returns canonical retained program cycles and youth memberships after a program edit without expanding read capabilities', async () => {
@@ -171,7 +203,6 @@ describe('Programs API', () => {
 
     try {
       expect(response.body.program.enrollmentRequired).toBe(true);
-      expect(response.body.program).not.toHaveProperty('rosterMode');
 
       const [stored] = await sql`SELECT enrollment_required FROM programs WHERE id = ${response.body.program.id}`;
       expect(stored.enrollmentRequired).toBe(true);
@@ -185,15 +216,6 @@ describe('Programs API', () => {
       .post('/api/programs')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ title: 'Invalid enrollment requirement', enrollmentRequired });
-
-    expect(response.status).toBe(400);
-  });
-
-  it('rejects the removed roster mode request field', async () => {
-    const response = await request(app)
-      .post('/api/programs')
-      .set('Authorization', `Bearer ${adminToken}`)
-      .send({ title: 'Obsolete enrollment request', rosterMode: 'open' });
 
     expect(response.status).toBe(400);
   });

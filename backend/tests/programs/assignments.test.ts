@@ -187,6 +187,18 @@ describe('Program cycle assignments', () => {
     expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0].description).toBe('Unrelated edit');
     expect((await setCycles([])).status).toBe(200);
     expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
+
+    const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+      SELECT action, old_data, new_data
+      FROM audit_log
+      WHERE table_name = 'program_cycle_assignments' AND record_id = ${programId}
+    `;
+    const pairs = cycleIds.map(cycleId => ({ programId, cycleId }));
+    expect(audits).toHaveLength(4);
+    expect(audits).toEqual(expect.arrayContaining([
+      ...pairs.map(pair => ({ action: 'INSERT', oldData: null, newData: pair })),
+      ...pairs.map(pair => ({ action: 'DELETE', oldData: pair, newData: null })),
+    ]));
   });
 
   it('validates all IDs before changing the set', async () => {
