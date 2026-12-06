@@ -9,7 +9,6 @@ import {
 } from '../../../../../../tests/queryClientTestUtils';
 import useSessionAttendanceModal from './useSessionAttendanceModal';
 import type { SessionRosterMember } from '../../../types';
-import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 
 vi.mock('../api/sessionAttendance.api', () => ({
   getAttendanceYouth: vi.fn(),
@@ -32,9 +31,9 @@ const roster = [{
 function renderWorkflow(overrides: {
   session?: typeof session;
   roster?: SessionRosterMember[];
-  onSave?: (records: SessionAttendanceRecord[]) => Promise<void>;
+  onSave?: Parameters<typeof useSessionAttendanceModal>[0]['onSave'];
 } = {}) {
-  const onSave = overrides.onSave ?? vi.fn().mockResolvedValue(undefined);
+  const onSave = overrides.onSave ?? vi.fn<Parameters<typeof useSessionAttendanceModal>[0]['onSave']>().mockResolvedValue(undefined);
   const queryClient = createTestQueryClient();
   const hook = renderHook(() => useSessionAttendanceModal({
     session: overrides.session ?? session,
@@ -68,7 +67,7 @@ describe('useSessionAttendanceModal', () => {
   });
 
   it('surfaces a failed attendance command and permits retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<Parameters<typeof useSessionAttendanceModal>[0]['onSave']>()
       .mockRejectedValueOnce(new Error('Attendance unavailable'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderWorkflow({ onSave });

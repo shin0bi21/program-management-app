@@ -49,7 +49,7 @@ describe('useAccountModal', () => {
   });
 
   it('normalizes an invitation and delegates the validated payload to onSave', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockResolvedValue(undefined);
     render(<AccountFormHarness onSave={onSave} />);
 
     fireEvent.change(screen.getByLabelText('First name'), { target: { value: '  Sam  ' } });
@@ -71,7 +71,7 @@ describe('useAccountModal', () => {
 
   it('preserves the project manager role when editing an account', async () => {
     const manager: User = { ...account, role: 'project_manager' };
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockResolvedValue(undefined);
     render(<AccountFormHarness account={manager} onSave={onSave} />);
 
     await act(async () => {
@@ -84,7 +84,7 @@ describe('useAccountModal', () => {
   });
 
   it('initializes edit values and reports save failures without succeeding', async () => {
-    const onSave = vi.fn().mockRejectedValue(new Error('Email already exists'));
+    const onSave = vi.fn<Parameters<typeof useAccountModal>[0]['onSave']>().mockRejectedValue(new Error('Email already exists'));
     render(<AccountFormHarness account={account} onSave={onSave} />);
 
     expect(screen.getByLabelText('First name')).toHaveValue('Sam');

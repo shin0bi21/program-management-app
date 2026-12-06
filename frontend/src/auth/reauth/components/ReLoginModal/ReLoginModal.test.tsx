@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { login, resend2FA, verify2FA } from '../../../auth.api';
@@ -43,7 +44,7 @@ describe('ReLoginModal', () => {
     vi.mocked(verify2FA).mockResolvedValue({
       token: 'verified-token', user: storedUser,
     });
-    const onReAuthenticated = vi.fn();
+    const onReAuthenticated = vi.fn<ComponentProps<typeof ReLoginModal>['onReAuthenticated']>();
 
     render(<ReLoginModal isOpen onReAuthenticated={onReAuthenticated} />);
 

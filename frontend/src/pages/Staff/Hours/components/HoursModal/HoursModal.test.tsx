@@ -1,4 +1,5 @@
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
@@ -12,9 +13,9 @@ vi.mock('./api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
 
 const staff = [
-  { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true },
-  { id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', name: 'Alex Morgan', role: 'staff', writable: true },
-] as const;
+  makeStaffReference(),
+  makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' }),
+];
 const programs = [{ id: 'program-1', title: 'Soft Skills' }];
 const categories = [
   { id: 'session' as const, name: 'Session' },

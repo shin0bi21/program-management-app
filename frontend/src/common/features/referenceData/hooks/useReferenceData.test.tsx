@@ -1,6 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import { makeStaffReference } from '../../../../tests/factories/staff';
 import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from '../api/referenceData.api';
 import { referenceDataKeys, useCycleReferences, useProgramReferences, useSchoolReferences, useStaffReferences } from './useReferenceData';
 
@@ -19,9 +20,9 @@ describe('shared reference queries', () => {
     vi.mocked(getProgramReferences).mockImplementation(async ({ assignedOnly } = {}) => [
       { id: assignedOnly ? 'assigned-program' : 'all-programs', title: 'Program' },
     ]);
-    vi.mocked(getStaffReferences).mockImplementation(async feature => [{
-      id: 'staff-1', name: 'Staff One', firstName: 'Staff', lastName: 'One', role: 'staff', writable: feature === 'tasks',
-    }]);
+    vi.mocked(getStaffReferences).mockImplementation(async feature => [
+      makeStaffReference({ firstName: 'Staff', lastName: 'One', writable: feature === 'tasks' }),
+    ]);
   });
 
   it('uses canonical cycle/school keys and forwards cancellation', async () => {

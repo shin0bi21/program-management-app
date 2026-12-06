@@ -14,9 +14,11 @@ const session = makeProgramSession();
 const nextSession = makeProgramSession({ id: 'session-2' });
 const item: ExampleItem = { id: 'item-1', label: 'Initial' };
 
-const load = vi.fn();
-const saveItem = vi.fn();
-const deleteItem = vi.fn();
+type DashboardItemsOptions = Parameters<typeof useSessionDashboardItems<ExampleItem, { label: string }>>[0];
+
+const load = vi.fn<DashboardItemsOptions['load']>();
+const saveItem = vi.fn<DashboardItemsOptions['saveItem']>();
+const deleteItem = vi.fn<DashboardItemsOptions['deleteItem']>();
 
 function renderDashboardItems(target = session, client = createTestQueryClient()) {
   return {

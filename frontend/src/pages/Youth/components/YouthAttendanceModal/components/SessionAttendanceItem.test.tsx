@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
@@ -15,9 +16,9 @@ const note = {
 
 describe('SessionAttendanceItem', () => {
   it('wires expanded note actions to the selected session note', () => {
-    const onViewNote = vi.fn();
-    const onEditNote = vi.fn();
-    const onUnlinkNote = vi.fn();
+    const onViewNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onViewNote']>();
+    const onEditNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onEditNote']>();
+    const onUnlinkNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onUnlinkNote']>();
     render(<SessionAttendanceItem
       session={{
         id: 'session-1', sessionType: 'Regular', title: 'Communication',

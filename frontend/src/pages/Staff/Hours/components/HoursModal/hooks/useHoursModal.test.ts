@@ -38,7 +38,7 @@ describe('useHoursModal', () => {
   });
 
   it('owns regular-time field transitions and reaches success after the command', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ onSave });
 
     act(() => {
@@ -62,7 +62,7 @@ describe('useHoursModal', () => {
   });
 
   it('sends only changed fields when editing an existing entry', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const item = makeHoursItem({ note: 'Stored note', hours: 1 });
     const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
 
@@ -78,7 +78,7 @@ describe('useHoursModal', () => {
       title: 'Leadership',
       date: '2026-08-20',
     }]);
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } }, onSave });
 
     await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
@@ -100,7 +100,7 @@ describe('useHoursModal', () => {
   });
 
   it('rejects direct form submission when required command data is invalid', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'regular' } }, onSave });
 
     act(() => {

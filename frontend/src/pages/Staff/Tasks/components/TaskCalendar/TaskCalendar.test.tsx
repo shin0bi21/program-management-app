@@ -8,6 +8,7 @@ import type { TimelineCalendarProps } from '../../../../../common/components/Tim
 import { getTasksCalendarData } from './api/taskCalendar.api';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Task, TaskActions } from '../../types';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';
 import TaskCalendar from './TaskCalendar';
@@ -28,12 +29,8 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
 }));
 vi.mock('./api/taskCalendar.api', () => ({ getTasksCalendarData: vi.fn() }));
 
-const staffMember: StaffReference = {
-  id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-};
-const coworker: StaffReference = {
-  id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', name: 'Alex Morgan', role: 'staff', writable: true,
-};
+const staffMember = makeStaffReference();
+const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
 const task = { ...makeTask(), startDate: '2026-08-10', dueDate: '2026-08-12' };
 
 describe('TaskCalendar', () => {
@@ -256,8 +253,8 @@ function renderCalendar({
     setTaskRange: vi.fn().mockResolvedValue(null),
   };
   const calendarCacheRef: MutableRefObject<TaskCalendarCache | null> = { current: null };
-  const onTaskSelect = vi.fn();
-  const onStaffSelect = vi.fn();
+  const onTaskSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectTask']>();
+  const onStaffSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectStaff']>();
   const rendered = render(<TaskCalendar
     staff={staff}
     filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses }}

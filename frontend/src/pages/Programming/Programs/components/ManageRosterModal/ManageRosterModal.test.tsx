@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +36,7 @@ describe('ManageRosterModal', () => {
 
   it('edits checkbox payloads locally and saves the complete selected roster', async () => {
     const user = userEvent.setup();
-    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const onSuccess = vi.fn<ComponentProps<typeof ManageRosterModal>['onSuccess']>().mockResolvedValue(undefined);
     render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={onSuccess} />);
 
     expect(screen.getByRole('heading', { name: 'Soft Skills - Summer 2026 Roster' })).toBeInTheDocument();
@@ -87,7 +88,7 @@ describe('ManageRosterModal', () => {
 
   it('discards checkbox changes on Cancel without sending a request', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof ManageRosterModal>['onClose']>();
     const props = { assignment, onClose, onSuccess: vi.fn() };
     const view = render(<ManageRosterModal {...props} />);
     await user.click(await screen.findByRole('checkbox', { name: /Already Enrolled/ }));

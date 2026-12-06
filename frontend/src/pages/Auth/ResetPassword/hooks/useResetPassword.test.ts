@@ -21,7 +21,7 @@ describe('useResetPassword', () => {
 
   it('completes an accepted reset and leaves navigation to its route', async () => {
     vi.mocked(resetPassword).mockResolvedValue({});
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useResetPassword>[1]>();
     const { result } = renderHook(() => useResetPassword('reset-token', onSuccess));
 
     await act(() => result.current.onSubmit(passwords));
@@ -33,7 +33,7 @@ describe('useResetPassword', () => {
 
   it('exposes reset failures and permits retry with the retained password', async () => {
     vi.mocked(resetPassword).mockRejectedValueOnce(new Error('Reset link expired')).mockResolvedValueOnce({});
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useResetPassword>[1]>();
     const { result } = renderHook(() => useResetPassword('reset-token', onSuccess));
     act(() => result.current.form.setValue('newPassword', passwords.newPassword));
 

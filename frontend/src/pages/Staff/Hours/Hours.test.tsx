@@ -11,9 +11,9 @@ import {
   getCycleReferences,
   getProgramReferences,
   getStaffReferences,
-  type StaffReference,
 } from '../../../common/features/referenceData/api/referenceData.api';
 import { makeHoursItem } from '../../../tests/factories/hours';
+import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Hours from './Hours';
 import type HoursCalendar from './components/HoursCalendar/HoursCalendar';
@@ -88,12 +88,8 @@ const auth: AuthContextValue = {
   isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
   loading: false, login: vi.fn(), logout: vi.fn(),
 };
-const staffMember: StaffReference = {
-  id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true,
-};
-const coworker: StaffReference = {
-  id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', name: 'Alex Morgan', role: 'staff', writable: false,
-};
+const staffMember = makeStaffReference();
+const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 const entry = makeHoursItem({ id: 'entry-1', date: '2026-08-09', hours: 2, note: 'Planning meeting' });
 
 describe('Hours', () => {

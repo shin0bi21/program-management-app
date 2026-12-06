@@ -40,7 +40,7 @@ describe('useReLogin', () => {
       user: storedUser,
       message: 'Login successful',
     });
-    const onReAuthenticated = vi.fn();
+    const onReAuthenticated = vi.fn<Parameters<typeof useReLogin>[0]['onReAuthenticated']>();
     const { result } = renderHook(() => useReLogin({ onReAuthenticated }));
 
     await act(async () => result.current.submitPassword('correct-password'));
@@ -56,7 +56,7 @@ describe('useReLogin', () => {
     });
     vi.mocked(resend2FA).mockResolvedValue({});
     vi.mocked(verify2FA).mockResolvedValue({ token: 'verified-token', user: storedUser });
-    const onReAuthenticated = vi.fn();
+    const onReAuthenticated = vi.fn<Parameters<typeof useReLogin>[0]['onReAuthenticated']>();
     const { result } = renderHook(() => useReLogin({ onReAuthenticated }));
 
     await act(async () => result.current.submitPassword('correct-password'));
@@ -78,7 +78,7 @@ describe('useReLogin', () => {
     ['verification', 'Invalid code. Please try again.', () => vi.mocked(verify2FA).mockRejectedValue(new Error('Invalid code. Please try again.'))],
     ['resend', 'Failed to resend code.', () => vi.mocked(resend2FA).mockRejectedValue(new Error('Failed to resend code.'))],
   ])('releases pending state and exposes the %s failure', async (step, expectedError, rejectRequest) => {
-    const onReAuthenticated = vi.fn();
+    const onReAuthenticated = vi.fn<Parameters<typeof useReLogin>[0]['onReAuthenticated']>();
     const { result } = renderHook(() => useReLogin({ onReAuthenticated }));
     if (step !== 'password') {
       vi.mocked(login).mockResolvedValue({

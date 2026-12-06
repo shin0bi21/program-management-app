@@ -47,7 +47,7 @@ describe('useTableNavigation', () => {
 
   it('selects and focuses bounded destinations for arrow, Home, and End navigation', () => {
     const wrapper = makeWrapper();
-    const onRowSelect = vi.fn();
+    const onRowSelect = vi.fn<NonNullable<Parameters<typeof useTableNavigation>[0]['onRowSelect']>>();
     const { result } = renderHook(() => useTableNavigation({
       data: rows,
       keyExtractor: row => row.id,
@@ -76,7 +76,7 @@ describe('useTableNavigation', () => {
   it('scrolls each selected key once and permits it again after selection is cleared', () => {
     const wrapper = makeWrapper();
     const selectedRow = wrapper.querySelector('.table-row--selected') as HTMLElement;
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>();
     selectedRow.scrollIntoView = scrollIntoView;
     const { rerender } = renderHook(
       ({ data, selectedKey }) => useTableNavigation({

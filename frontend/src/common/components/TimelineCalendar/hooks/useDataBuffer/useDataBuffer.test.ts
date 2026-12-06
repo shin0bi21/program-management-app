@@ -9,10 +9,11 @@ import type { RowPeriodData } from '../../types';
 
 describe('useDataBuffer', () => {
   type Item = { id: string };
+  type BufferOptions = Parameters<typeof useDataBuffer<Item>>[0];
 
   it('aborts pending loads and skips queued edges after unmount', async () => {
     let resolveLoad!: (data: RowPeriodData<Item>) => void;
-    const load = vi.fn((_range, _signal: AbortSignal) => new Promise<RowPeriodData<Item>>(resolve => { resolveLoad = resolve; }));
+    const load = vi.fn<BufferOptions['load']>((_range, _signal: AbortSignal) => new Promise<RowPeriodData<Item>>(resolve => { resolveLoad = resolve; }));
     const { result, unmount } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
 
     act(() => {
@@ -28,7 +29,7 @@ describe('useDataBuffer', () => {
   });
 
   it('restarts an interrupted initialization during StrictMode effect replay', async () => {
-    const load = vi.fn((_range, signal: AbortSignal) => {
+    const load = vi.fn<BufferOptions['load']>((_range, signal: AbortSignal) => {
       if (load.mock.calls.length === 1) {
         return new Promise<RowPeriodData<Item>>((_resolve, reject) => {
           signal.addEventListener('abort', () => reject(signal.reason), { once: true });
@@ -74,7 +75,7 @@ describe('useDataBuffer', () => {
 
   it('keeps initialization failures visible when an edge was built while loading and retries real requests', async () => {
     let rejectInitial!: (error: Error) => void;
-    const load = vi.fn()
+    const load = vi.fn<BufferOptions['load']>()
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectInitial = reject; }))
       .mockResolvedValue({});
     const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
@@ -93,7 +94,7 @@ describe('useDataBuffer', () => {
   });
 
   it('clears an initial failure when later scrolling successfully initializes the buffer', async () => {
-    const load = vi.fn().mockRejectedValueOnce(new Error('initial offline')).mockResolvedValue({});
+    const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('initial offline')).mockResolvedValue({});
     const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('initial offline'));
@@ -105,7 +106,7 @@ describe('useDataBuffer', () => {
   });
 
   it('retains both edge failures until each failed operation succeeds', async () => {
-    const load = vi.fn().mockResolvedValueOnce({})
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('left offline'))
       .mockRejectedValueOnce(new Error('right offline'))
       .mockResolvedValueOnce({})
@@ -131,7 +132,7 @@ describe('useDataBuffer', () => {
   });
 
   it('retries the latest failed range when the same edge fails at successive viewports', async () => {
-    const load = vi.fn().mockResolvedValueOnce({})
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('October offline'))
       .mockRejectedValueOnce(new Error('December offline'))
       .mockResolvedValue({});
@@ -152,7 +153,7 @@ describe('useDataBuffer', () => {
   });
 
   it('clears a recovered edge on normal loading while retaining the other edge failure', async () => {
-    const load = vi.fn().mockResolvedValueOnce({})
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('left offline'))
       .mockRejectedValueOnce(new Error('right offline'))
       .mockResolvedValue({});
@@ -176,7 +177,7 @@ describe('useDataBuffer', () => {
 
   it('ignores an older queued edge failure when the latest viewport load succeeds', async () => {
     let rejectOctober!: (error: Error) => void;
-    const load = vi.fn().mockResolvedValueOnce({})
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValueOnce({})
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectOctober = reject; }))
       .mockResolvedValue({});
     const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
@@ -199,7 +200,7 @@ describe('useDataBuffer', () => {
   });
 
   it('discards failed operations from the old window when resetting', async () => {
-    const load = vi.fn().mockRejectedValueOnce(new Error('old window offline')).mockResolvedValue({});
+    const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('old window offline')).mockResolvedValue({});
     const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('old window offline'));
@@ -213,8 +214,8 @@ describe('useDataBuffer', () => {
   });
 
   it('uses the latest committed loader when resetting the retained buffer', async () => {
-    const initialLoad = vi.fn().mockResolvedValue({});
-    const nextLoad = vi.fn().mockResolvedValue({});
+    const initialLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
+    const nextLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
     const getItemId = (item: Item) => item.id;
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const { result, rerender } = renderHook(({ load }) => useDataBuffer<Item>({ load, getItemId }), {
@@ -232,7 +233,7 @@ describe('useDataBuffer', () => {
   });
 
   it('preserves a backend account error instead of replacing it with a generic load error', async () => {
-    const load = vi.fn().mockRejectedValue(new ApiError(403, 'Account is inactive'));
+    const load = vi.fn<BufferOptions['load']>().mockRejectedValue(new ApiError(403, 'Account is inactive'));
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
 
@@ -243,7 +244,7 @@ describe('useDataBuffer', () => {
 
   it('deduplicates buffered items by id within each row', async () => {
     const item = { id: 'task-1' };
-    const load = vi.fn().mockResolvedValue({
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({
       staff: { '2026-08-09': [item], '2026-08-10': [item] },
     });
     const periods = buildInitialDayPeriods('2026-08-09', 3);

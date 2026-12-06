@@ -1,13 +1,17 @@
+import type { ComponentProps } from 'react';
 import type { CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import Table from './Table';
-import type { TableColumnDef } from './Table.types';
+import type { TableColumnDef, TableProps } from './Table.types';
 
 interface Row {
   id: string;
   name: string;
 }
+
+type RowTableProps = TableProps<Row>;
+type TableUnavailable = NonNullable<RowTableProps['unavailable']>;
 
 const columns: TableColumnDef<Row>[] = [
   { id: 'name', header: 'Name', cell: ({ row: { original: row } }) => row.name },
@@ -16,7 +20,7 @@ const columns: TableColumnDef<Row>[] = [
 
 describe('Table', () => {
   it('keeps loaded rows with an explicit load-more recovery action', () => {
-    const retry = vi.fn();
+    const retry = vi.fn<NonNullable<RowTableProps['nextPageUnavailable']>['onRetry']>();
     render(<Table ariaLabel="Accounts" columns={columns} data={[{ id: 'one', name: 'Avery' }]}
       keyExtractor={row => row.id} nextPageUnavailable={{ onRetry: retry }} />);
 
@@ -30,7 +34,7 @@ describe('Table', () => {
     const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
     const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
-    const select = vi.fn();
+    const select = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
     const keyExtractor = (row: Row) => row.id;
     const { rerender } = render(<Table ariaLabel="Accounts" columns={stableColumns} data={data}
       keyExtractor={keyExtractor} onRowSelect={select} selectedKey="one" />);
@@ -47,7 +51,7 @@ describe('Table', () => {
   });
 
   it('emits controlled backend sorting from sortable headers', () => {
-    const onSortingChange = vi.fn();
+    const onSortingChange = vi.fn<NonNullable<RowTableProps['onSortingChange']>>();
     const sortableColumns: TableColumnDef<Row>[] = [
       { accessorKey: 'name', header: 'Name' },
     ];
@@ -80,7 +84,7 @@ describe('Table', () => {
   });
 
   it.each([undefined, false, true])('requires table opt-in and a callback to resize (opt-in: %s)', enabled => {
-    const onColumnWidthsChange = enabled === true ? undefined : vi.fn();
+    const onColumnWidthsChange = enabled === true ? undefined : vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
     render(<Table ariaLabel="Accounts" columns={columns} data={[]} keyExtractor={row => row.id}
       enableColumnResizing={enabled} columnWidths={{ name: 180 }} onColumnWidthsChange={onColumnWidthsChange} />);
 
@@ -89,7 +93,7 @@ describe('Table', () => {
   });
 
   it('keeps fixed columns disabled and cancels an active drag when table resizing is turned off', () => {
-    const onColumnWidthsChange = vi.fn();
+    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
     const props = {
       ariaLabel: 'Accounts', data: [], keyExtractor: (row: Row) => row.id, onColumnWidthsChange,
       columns: [...columns, { id: 'actions', header: '', enableResizing: false }] satisfies TableColumnDef<Row>[],
@@ -109,7 +113,7 @@ describe('Table', () => {
   });
 
   it('captures visible widths and preserves hidden preferences in one release callback', () => {
-    const onColumnWidthsChange = vi.fn();
+    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
     render(<Table ariaLabel="Accounts" columns={[
       ...columns,
       { id: 'hidden', header: 'Hidden', cell: () => null },
@@ -131,7 +135,7 @@ describe('Table', () => {
   it('does not rerender cells across three loaded pages during a drag', () => {
     const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
-    const onColumnWidthsChange = vi.fn();
+    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
     render(<Table ariaLabel="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
       data={data} keyExtractor={row => row.id} columnWidths={{ name: 150 }}
       enableColumnResizing onColumnWidthsChange={onColumnWidthsChange} />);
@@ -171,7 +175,7 @@ describe('Table', () => {
   });
 
   it('keeps the header and renders the shared unavailable state with retry', () => {
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<NonNullable<TableUnavailable['onRetry']>>();
     render(<Table
       ariaLabel="Accounts"
       columns={columns}
@@ -187,20 +191,6 @@ describe('Table', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
-  });
-
-  it('keeps existing error consumers compatible during unavailable-state adoption', () => {
-    render(<Table
-      ariaLabel="Accounts"
-      columns={columns}
-      data={[]}
-      error="Unable to load accounts"
-      keyExtractor={row => row.id}
-    />);
-
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
-    expect(screen.getByText('Content unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Unable to load accounts')).toBeInTheDocument();
   });
 
   it('keeps existing rows mounted and shows a sorting spinner while refreshing', () => {
@@ -220,7 +210,7 @@ describe('Table', () => {
   });
 
   it('supports mouse and keyboard row selection', () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
     render(<Table ariaLabel="Accounts" columns={columns} data={[{ id: '1', name: 'Jamie' }]} keyExtractor={row => row.id} selectedKey="1" onRowSelect={onSelect} />);
 
     const row = screen.getByRole('row', { name: /Jamie Active/ });
@@ -233,7 +223,7 @@ describe('Table', () => {
   });
 
   it('wires row-key navigation to shared table selection and focus', () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
     render(<Table
       ariaLabel="Accounts"
       columns={columns}
@@ -256,8 +246,8 @@ describe('Table', () => {
   });
 
   it('does not select a row when an interactive control is clicked', () => {
-    const onSelect = vi.fn();
-    const onAction = vi.fn();
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
+    const onAction = vi.fn<NonNullable<ComponentProps<'button'>['onClick']>>();
     const columnsWithAction: TableColumnDef<Row>[] = [
       ...columns,
       { id: 'action', header: '', cell: () => <button onClick={onAction}>More actions</button> },
@@ -271,7 +261,7 @@ describe('Table', () => {
   });
 
   it('leaves keyboard events inside row controls to the control', () => {
-    const onSelect = vi.fn();
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
     const columnsWithInput: TableColumnDef<Row>[] = [
       ...columns,
       { id: 'note', header: 'Note', cell: ({ row }) => <input aria-label={`Note for ${row.original.name}`} /> },

@@ -16,8 +16,8 @@ function TestNote({ onSubmit, ...props }: TestNoteProps) {
 
 describe('NoteModal', () => {
   it('owns the shared category and required-note form wiring', async () => {
-    const onCategoryChange = vi.fn();
-    const onSubmit = vi.fn();
+    const onCategoryChange = vi.fn<ComponentProps<typeof NoteModal>['onCategoryChange']>();
+    const onSubmit = vi.fn<TestNoteProps['onSubmit']>();
 
     render(<TestNote
       isOpen

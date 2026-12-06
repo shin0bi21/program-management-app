@@ -29,7 +29,6 @@ export default function Table<T>({
   data,
   loading = false,
   refreshing = false,
-  error,
   unavailable,
   emptyMessage = 'No rows found',
   keyExtractor,
@@ -187,10 +186,7 @@ export default function Table<T>({
           data={data}
           loading={loading}
           refreshing={refreshing}
-          unavailable={unavailable ?? (error ? {
-            title: 'Content unavailable',
-            message: error,
-          } : undefined)}
+          unavailable={unavailable}
           emptyMessage={emptyMessage}
           keyExtractor={keyExtractor}
           selectedKey={selectedKey}

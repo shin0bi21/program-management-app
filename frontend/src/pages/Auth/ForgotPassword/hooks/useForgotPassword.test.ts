@@ -11,7 +11,7 @@ describe('useForgotPassword', () => {
 
   it('submits the email and completes its request form', async () => {
     vi.mocked(forgotPassword).mockResolvedValue({});
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useForgotPassword>[0]>();
     const { result } = renderHook(() => useForgotPassword(onSuccess));
 
     await act(() => result.current.onSubmit({ email: 'test@example.com' }));
@@ -25,7 +25,7 @@ describe('useForgotPassword', () => {
     vi.mocked(forgotPassword)
       .mockRejectedValueOnce(new Error('Email service unavailable'))
       .mockResolvedValueOnce({});
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useForgotPassword>[0]>();
     const { result } = renderHook(() => useForgotPassword(onSuccess));
 
     await act(() => result.current.onSubmit({ email: 'test@example.com' }));

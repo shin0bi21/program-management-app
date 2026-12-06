@@ -16,7 +16,7 @@ describe('useTaskModal', () => {
   });
 
   it('initializes and submits a new task', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
@@ -55,7 +55,7 @@ describe('useTaskModal', () => {
       startDate: '2026-08-10',
       dueDate: '2026-08-14',
     });
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: { mode: 'edit', task },
       onSave,
@@ -90,7 +90,7 @@ describe('useTaskModal', () => {
   });
 
   it('requires an explicit category before creating a task', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',
@@ -108,7 +108,7 @@ describe('useTaskModal', () => {
   });
 
   it('keeps the modal open and presents a submission error', async () => {
-    const onSave = vi.fn().mockRejectedValueOnce(null).mockResolvedValueOnce(undefined);
+    const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockRejectedValueOnce(null).mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useTaskModal({
       target: {
         mode: 'add',

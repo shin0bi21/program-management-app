@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
+import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import type { User } from '../../../types';
 import useUserTable from './useUserTable';
 
@@ -21,17 +21,6 @@ const account: User = {
   role: 'admin', status: 'active', createdAt: '2026-01-01T00:00:00.000Z',
   programIds: [],
 };
-
-/**
- * Renders a column's cell for the supplied account.
- * @param column - Column with a cell renderer; throws if the renderer is missing.
- * @param account - Account to supply as the row's original record.
- * @example renderCell(actionsColumn, account) // renders the account's action menu
- */
-function renderCell(column: ColumnDef<User>, account: User) {
-  if (typeof column.cell !== 'function') throw new Error(`Column ${column.id} has no cell renderer`);
-  return column.cell({ row: { original: account } } as CellContext<User, unknown>);
-}
 
 describe('useUserTable', () => {
   beforeEach(() => {
@@ -57,7 +46,7 @@ describe('useUserTable', () => {
     const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin, ...callbacks }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
-    render(<>{renderCell(actionsColumn, value)}</>);
+    render(<>{renderTableCell(actionsColumn, value)}</>);
     expect(menu.items.map(item => item.id)).toEqual(ids);
   });
 
@@ -66,14 +55,14 @@ describe('useUserTable', () => {
     const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin: true, ...callbacks }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
-    render(<>{renderCell(actionsColumn, account)}</>);
+    render(<>{renderTableCell(actionsColumn, account)}</>);
     menu.items.find(item => item.id === 'edit')!.onClick();
     menu.items.find(item => item.id === 'deactivate')!.onClick();
     expect(callbacks.onEdit).toHaveBeenCalledWith(account);
     expect(callbacks.onToggleStatus).toHaveBeenCalledWith(account);
 
     const invited = { ...account, status: 'invited' as const };
-    render(<>{renderCell(result.current.find(column => column.id === 'actions')!, invited)}</>);
+    render(<>{renderTableCell(result.current.find(column => column.id === 'actions')!, invited)}</>);
     menu.items.find(item => item.id === 'revoke')!.onClick();
     expect(callbacks.onRevoke).toHaveBeenCalledWith(invited);
   });

@@ -26,8 +26,8 @@ afterEach(() => {
 
 describe('useFloatingMenu', () => {
   it('repositions from rendered dimensions, focuses the first item, and restores focus after outside dismissal', () => {
-    const observe = vi.fn();
-    const disconnect = vi.fn();
+    const observe = vi.fn<ResizeObserver['observe']>();
+    const disconnect = vi.fn<ResizeObserver['disconnect']>();
     vi.stubGlobal('ResizeObserver', class {
       observe = observe;
       disconnect = disconnect;

@@ -1,7 +1,7 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import HoursCalendar from './HoursCalendar';
 
@@ -16,23 +16,13 @@ import {
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 
-const staffMember: StaffReference = {
-  id: 'staff-1',
-  firstName: 'Zoe',
-  lastName: 'Wilson',
-  name: 'Zoe Wilson',
-  role: 'staff',
-  writable: true,
-};
-const coworker: StaffReference = {
-  id: 'staff-2',
-  firstName: 'Alex',
-  lastName: 'Morgan',
-  name: 'Alex Morgan',
-  role: 'staff',
-  writable: false,
-};
+type HoursCalendarActions = ComponentProps<typeof HoursCalendar>['actions'];
+type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
+
+const staffMember = makeStaffReference();
+const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
@@ -83,11 +73,11 @@ function renderCalendar({
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
   canWrite = true,
-  onAdd = vi.fn(),
-  onEdit = vi.fn(),
-  onDelete = vi.fn(),
-  onStaffSelect = vi.fn(),
-  onMove = vi.fn().mockResolvedValue(undefined),
+  onAdd = vi.fn<HoursCalendarActions['add']>(),
+  onEdit = vi.fn<HoursCalendarActions['edit']>(),
+  onDelete = vi.fn<HoursCalendarActions['delete']>(),
+  onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>(),
+  onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined),
 }: {
   data?: Hours[];
   staff?: StaffReference[];
@@ -96,11 +86,11 @@ function renderCalendar({
   filters?: Partial<HoursFilters>;
   dateRange?: ComponentProps<typeof HoursCalendar>['dateRange'];
   canWrite?: boolean;
-  onAdd?: ReturnType<typeof vi.fn>;
-  onEdit?: ReturnType<typeof vi.fn>;
-  onDelete?: ReturnType<typeof vi.fn>;
-  onStaffSelect?: ReturnType<typeof vi.fn>;
-  onMove?: ReturnType<typeof vi.fn>;
+  onAdd?: Mock<HoursCalendarActions['add']>;
+  onEdit?: Mock<HoursCalendarActions['edit']>;
+  onDelete?: Mock<HoursCalendarActions['delete']>;
+  onStaffSelect?: Mock<HoursCalendarSelection['selectStaff']>;
+  onMove?: Mock<HoursCalendarActions['move']>;
 } = {}) {
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
   const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
@@ -162,7 +152,7 @@ describe('HoursCalendar', () => {
   });
 
   it('filters staff and restricts dragging and cell actions by entry source', () => {
-    const onAdd = vi.fn();
+    const onAdd = vi.fn<HoursCalendarActions['add']>();
     renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'], onAdd });
     const props = calendarState.props!;
     const periods = buildInitialDayPeriods('2026-08-10', 3);
@@ -225,7 +215,7 @@ describe('HoursCalendar', () => {
   it('translates a calendar drop into the page-owned move action', async () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
     const item = buildItem({ date: periods[1].key });
-    const onMove = vi.fn().mockResolvedValue(undefined);
+    const onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined);
     const rendered = renderCalendar({
       data: [item],
       onMove,

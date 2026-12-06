@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +23,7 @@ describe('ProgramModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('saves No as enrollmentRequired false', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof ProgramModal>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 
@@ -36,7 +37,7 @@ describe('ProgramModal', () => {
   });
 
   it('disables the complete form while saving', async () => {
-    const onSave = vi.fn(() => new Promise<void>(() => undefined));
+    const onSave = vi.fn<ComponentProps<typeof ProgramModal>['onSave']>(() => new Promise<void>(() => undefined));
     const user = userEvent.setup();
     render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 

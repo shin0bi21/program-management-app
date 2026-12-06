@@ -280,7 +280,7 @@ Requires authenticated GitHub CLI access (gh auth login). Dates select workflow 
 If GitHub's 1,000-run query limit is reached, narrow the date range.
 --all shows success rate excluding cancellations. Outcome flags are mutually exclusive.
 Development output includes job phases, full/related test groups, test counts, and per-attempt PR/head context.
-Test scope follows the executed Jest/Vitest command, including full-suite fallbacks; absent evidence is unknown.
+Test scope follows the executed Vitest command, including full-suite fallbacks; absent evidence is unknown.
 Timings exclude skipped steps. Setup/other includes job overhead and unclassified steps.
 Use explicit start/end dates and a commit SHA for repeatable comparisons; GitHub history remains live.
 Squash source PRs may contain equivalent changes without containing the squash merge commit.
@@ -601,10 +601,10 @@ async function optionalLog(endpoint: string, request: Request): Promise<string |
 }
 
 /**
- * Extracts actual test scope and the last runner totals from Jest/Vitest output.
+ * Extracts actual test scope and the last runner totals from Vitest output.
  * Command evidence overrides planned MODE values, which can fall back to full execution.
  * @param log - Attempt-specific job output; null means expired or unavailable.
- * @param component - Runner owner, determining which command and summary labels to read.
+ * @param component - Runner owner, determining which command forms to accept.
  * @example testSummary('> vitest run\n Tests  12 passed (12)', 'backend').mode // 'full'
  */
 function testSummary(log: string | null, component: 'backend' | 'frontend'): TestSummary {
@@ -614,43 +614,27 @@ function testSummary(log: string | null, component: 'backend' | 'frontend'): Tes
   };
   if (log === null) return result;
 
-  // 2. Classify the last executed runner command, including full-suite fallbacks.
+  // 2. Classify the last executed Vitest command, including full-suite fallbacks.
   const clean = stripVTControlCharacters(log);
-  // Backend history predates its move from Jest to Vitest, so it accepts both runners.
-  const runners = component === 'backend' ? ['jest', 'vitest run', 'vitest related'] : ['vitest run'];
-  const commands = [...clean.matchAll(/> (jest|vitest run|vitest related)([^\r\n]*)/g)]
+  const runners = component === 'backend' ? ['vitest run', 'vitest related'] : ['vitest run'];
+  const commands = [...clean.matchAll(/> (vitest run|vitest related)([^\r\n]*)/g)]
     .filter(match => runners.includes(match[1]));
   const command = commands.at(-1);
   if (command) {
     const argumentsText = command[2].trim();
-    const related = command[1] === 'vitest related' || /--(findRelatedTests|changed)\b/.test(argumentsText);
+    const related = command[1] === 'vitest related' || /--changed\b/.test(argumentsText);
     // Positional paths or unrecognized flags cannot establish a full-suite run.
-    const full = argumentsText.replace(/--runInBand\b/g, '').trim() === '';
+    const full = argumentsText === '';
     if (related) result.mode = 'related';
     else if (full) result.mode = 'full';
   }
 
-  // 3. Read the last suite and case totals using the selected runner's labels.
-  const vitestSuites = /Test Files[^\r\n]*?\((\d+)\)/g;
-  const vitestCases = /\bTests\s+[^\r\n]*?\((\d+)\)/g;
-  const suitePatterns = component === 'backend' ? [/Test Suites:[^\r\n]*?\b(\d+) total\b/g, vitestSuites] : [vitestSuites];
-  const casePatterns = component === 'backend' ? [/Tests:[^\r\n]*?\b(\d+) total\b/g, vitestCases] : [vitestCases];
-  const suites = lastMatch(clean, suitePatterns);
-  const cases = lastMatch(clean, casePatterns);
+  // 3. Read the last suite and case totals from Vitest summary labels.
+  const suites = [...clean.matchAll(/Test Files[^\r\n]*?\((\d+)\)/g)].at(-1);
+  const cases = [...clean.matchAll(/\bTests\s+[^\r\n]*?\((\d+)\)/g)].at(-1);
   if (suites) result.suites = Number(suites[1]);
   if (cases) result.cases = Number(cases[1]);
   return result;
-}
-
-/**
- * Returns the last match of any pattern in the text, so mixed runner output reports its final totals.
- * @example lastMatch('Tests: 3 total', [/Tests: (\d+) total/g])?.[1] // '3'
- */
-function lastMatch(text: string, patterns: RegExp[]): RegExpMatchArray | undefined {
-  return patterns
-    .flatMap(pattern => [...text.matchAll(pattern)])
-    .sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
-    .at(-1);
 }
 
 /**
