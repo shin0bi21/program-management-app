@@ -418,9 +418,9 @@ async function getOwnedEntry(trx: typeof sql, id: Hours['id'], user: AccessToken
  */
 async function readOwnedHoursEntry(trx: typeof sql, id: Hours['id'], user: AccessTokenPayload, lock = false) {
   const [entry] = await trx<Pick<Hours,
-    'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note' | 'sessionId'
+    'staffId' | 'date' | 'programId' | 'category' | 'hours' | 'note' | 'sessionId'
   >[]>`
-    SELECT staff_id, program_id, category, date, hours::double precision, note, session_id
+    SELECT staff_id, date, program_id, category, hours::double precision, note, session_id
     FROM time_entries
     WHERE id = ${id}
     ${lock ? trx`FOR UPDATE` : trx``}
