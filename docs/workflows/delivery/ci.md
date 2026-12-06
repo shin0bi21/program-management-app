@@ -98,8 +98,7 @@ changes.
 | Owner | Responsibility |
 |---|---|
 | `.github/workflows/` | Jobs, services, permissions, caching, artifacts, and triggers |
-| `scripts/ci/` | Changed-path classification and plans |
-| `scripts/tests/` | CI-shared static and deployment check scripts |
+| `scripts/ci/` | Changed-path classification, static checks, and deployment safety tests |
 | Package scripts | Framework commands |
 
 A wrapper is useful when it provides a shared command, prepares the environment,
