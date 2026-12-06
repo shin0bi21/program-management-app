@@ -34,18 +34,13 @@ for focused debugging and the repository runners for full-suite evidence.
 
 ### Changed and Full Runs
 
-`--changed` includes committed, staged, unstaged, and untracked changes. The base
-defaults to `origin/develop`, then the remote default branch. Set `TEST_APP_BASE_REF`
-or pass a revision as in `bash scripts/tests/test-app.sh --changed HEAD~1`.
+`--changed` includes committed, staged, unstaged, and untracked changes
+(see `bash scripts/tests/test-app.sh --help` for base-ref options and
+[Changed-Path Routing](ci.md#changed-path-routing) for selection rules). Keep
+test imports visible to Vitest's dependency graph.
 
-The [shared selector](../../../scripts/ci/select-tests.ts) uses Vitest's
-dependency graph for both applications. Keep test imports visible to
-that graph. Shared setup, configuration, dependencies, migrations, runner changes,
-and unknown inputs select the relevant full suite. Deleted backend inputs also
-require the full backend suite.
-
-The full runner covers deployment checks, backend API tests, and frontend tests.
-Playwright runs separately.
+The full runner covers static checks, deployment checks, backend API tests, and
+frontend tests. Playwright runs separately (see [Workflow Topology](ci.md#workflow-topology)).
 
 Before review or handoff, run focused tests, the changed pattern check, and the
 changed or full suite appropriate to the risk. Use the static runner for shell
@@ -73,10 +68,9 @@ bash scripts/tests/frontend/test-browser.sh
 ```
 
 Playwright starts an isolated gallery on port 4174. Stories live beside their
-components as `*.story.tsx` and specs live in `frontend/playwright/tests/`. The
-[browser workflow](../../../.github/workflows/playwright.yml) runs separately
-from PR checks, on Mondays at 4:30 AM `America/Toronto` and on manual dispatch.
-Failed runs retain traces for 14 days.
+components as `*.story.tsx` and specs live in `frontend/playwright/tests/`.
+See [Workflow Topology](ci.md#workflow-topology) for the CI schedule and trace
+retention.
 
 ## Test Ownership
 
