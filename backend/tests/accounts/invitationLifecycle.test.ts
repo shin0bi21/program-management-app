@@ -182,10 +182,10 @@ async function withYouthAccount(run: (fixture: YouthAccountFixture) => Promise<v
  * @example inviteYouth(fixture, 'alex@test.local') returns the raw token for that invitation.
  */
 async function inviteYouth(fixture: YouthAccountFixture, email: string): Promise<string> {
-  const response = await request(app).post(`/api/youth/${fixture.youthId}/invite`)
+  const response = await request(app).post('/api/youth')
     .set('Authorization', fixture.authorization)
-    .send({ email });
-  expect(response.status).toBe(201);
+    .send({ id: fixture.youthId, firstName: 'Youth', lastName: 'Account', email });
+  expect(response.status).toBe(200);
 
   const delivery = invitationEmail.mock.calls.at(-1);
   if (!delivery) throw new Error('No invitation email was captured');

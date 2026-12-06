@@ -1,14 +1,9 @@
 import { z } from 'zod';
 import { cursorListFields } from './listQuerySchemas';
 
-export const programQuerySchema = z.object({
+export const programListQuerySchema = z.object({
   query: z.object({
     scope: z.enum(['assigned']).optional(),
-  }),
-});
-
-export const programListQuerySchema = z.object({
-  query: programQuerySchema.shape.query.extend({
     ...cursorListFields(['title'], 'title', 'asc'),
   }),
 });

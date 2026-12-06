@@ -9,8 +9,6 @@ const app = createApp();
 describe('Programs API', () => {
   let staffUserId: string;
   let staffToken: string;
-  let youthUserId: string;
-  let youthToken: string;
   let adminUserId: string;
   let adminToken: string;
   let softSkillsProgramId: string;
@@ -22,9 +20,6 @@ describe('Programs API', () => {
     const staff = await seedTestUser({ email: `program-staff-${Date.now()}@test.local`, role: 'staff' });
     staffUserId = staff.userId;
     staffToken = generateToken(staff.userId, 'staff', staff.email);
-    const youth = await seedTestUser({ email: `program-youth-${Date.now()}@test.local`, role: 'youth' });
-    youthUserId = youth.userId;
-    youthToken = generateToken(youth.userId, 'youth', youth.email);
     const admin = await seedTestUser({ email: `program-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
     adminToken = generateToken(admin.userId, 'admin', admin.email);
@@ -47,7 +42,6 @@ describe('Programs API', () => {
     if (createdProgramId) await sql`DELETE FROM programs WHERE id = ${createdProgramId}`;
     if (editableProgramId) await sql`DELETE FROM programs WHERE id = ${editableProgramId}`;
     await deleteTestUser(adminUserId);
-    await deleteTestUser(youthUserId);
     await deleteTestUser(staffUserId);
   });
 
@@ -224,46 +218,5 @@ describe('Programs API', () => {
         .send({ title: 'Invalid scheduling defaults', ...defaults });
       expect(response.status).toBe(400);
     }
-  });
-
-  it('returns only assigned programs to staff', async () => {
-    const res = await request(app)
-      .get('/api/programs?scope=assigned')
-      .set('Authorization', `Bearer ${staffToken}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        id: expect.any(String),
-        title: 'Soft Skills',
-        minAge: 12,
-        maxAge: 15,
-      }),
-    ]));
-    expect(res.body).not.toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Job Readiness', minAge: 16, maxAge: 19 }),
-      expect.objectContaining({ title: 'Drop In', enrollmentRequired: false }),
-    ]));
-  });
-
-  it('keeps the full program lookup available outside Programming', async () => {
-    const res = await request(app)
-      .get('/api/programs')
-      .set('Authorization', `Bearer ${staffToken}`);
-
-    expect(res.status).toBe(200);
-    expect(res.body).toEqual(expect.arrayContaining([
-      expect.objectContaining({ title: 'Soft Skills' }),
-      expect.objectContaining({ title: 'Job Readiness' }),
-      expect.objectContaining({ title: 'Drop In' }),
-    ]));
-  });
-
-  it('rejects accounts without program lookup permission', async () => {
-    const res = await request(app)
-      .get('/api/programs')
-      .set('Authorization', `Bearer ${youthToken}`);
-
-    expect(res.status).toBe(403);
   });
 });

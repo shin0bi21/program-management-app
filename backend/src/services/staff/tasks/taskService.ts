@@ -9,21 +9,6 @@ import { getTaskRows, type TaskRow } from './taskRowQuery';
 import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData';
 
 /**
- * Loads one accessible task.
- * @param id - Task to load.
- * @param user - User whose staff scope is checked.
- * @param query - Database client; pass trx inside a transaction.
- * @example getTask(taskId, user, trx)
- */
-export async function getTask(id: string, user: AccessTokenPayload, query = sql) {
-  // 1. Load the accessible task.
-  const rows = await getTaskRows(user, query`task.id = ${id}`, query);
-  if (!rows.length) throw new NotFoundError('Task not found');
-
-  return rows[0];
-}
-
-/**
  * Lists accessible open tasks ordered by due date.
  * @param user - User whose staff scope is checked.
  * @param query - Optional assignee.

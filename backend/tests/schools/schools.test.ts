@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import request from 'supertest';
 import { createApp } from '../shared/app';
 import { seedTestUser, deleteTestUser } from '../shared/db';
-import { generateToken, generateExpiredToken, deleteTestSchool } from './helpers';
+import { generateToken, deleteTestSchool } from './helpers';
 
 const app = createApp();
 
@@ -20,61 +20,6 @@ describe('Schools API', () => {
 
   afterAll(async () => {
     await deleteTestUser(adminUserId);
-  });
-
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // GET /api/schools
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  describe('GET /api/schools', () => {
-    it('should require authentication', async () => {
-      const res = await request(app).get('/api/schools');
-      expect(res.status).toBe(401);
-      expect(res.body.error).toMatch(/token/i);
-    });
-
-    it('should return schools list with valid admin token', async () => {
-      const res = await request(app)
-        .get('/api/schools')
-        .set('Authorization', `Bearer ${adminToken}`);
-      expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
-    }, 30000);
-
-    it('should allow staff access', async () => {
-      const staff = await seedTestUser({ email: `schools-staff-get-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staff.userId, 'staff', staff.email);
-
-      const res = await request(app)
-        .get('/api/schools')
-        .set('Authorization', `Bearer ${staffToken}`);
-      expect(res.status).toBe(200);
-      expect(Array.isArray(res.body)).toBe(true);
-
-      await deleteTestUser(staff.userId);
-    });
-
-    it('should reject youth user access (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-get-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = generateToken(youth.userId, 'youth', youth.email);
-
-      const res = await request(app)
-        .get('/api/schools')
-        .set('Authorization', `Bearer ${youthToken}`);
-      expect(res.status).toBe(403);
-      expect(res.body.error).toMatch(/permission/i);
-
-      await deleteTestUser(youth.userId);
-    });
-
-    it('should reject expired access token (401)', async () => {
-      const expiredToken = generateExpiredToken(adminUserId);
-      const res = await request(app)
-        .get('/api/schools')
-        .set('Authorization', `Bearer ${expiredToken}`);
-      expect(res.status).toBe(401);
-      expect(res.body.error).toMatch(/expired/i);
-    });
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

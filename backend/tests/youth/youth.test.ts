@@ -578,61 +578,6 @@ describe('Youth API', () => {
     });
   });
 
-  describe('POST /api/youth/:id/invite', () => {
-    let youthId: string;
-
-    beforeEach(async () => {
-      const res = await request(app)
-        .post('/api/youth')
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ ...baseYouth, firstName: 'InviteTarget' });
-      youthId = res.body.id;
-    });
-
-    afterEach(async () => {
-      await deleteTestYouth(youthId);
-    });
-
-    it('should attach invited credentials without changing youth participation', async () => {
-      const email = `invited-youth-${Date.now()}@test.local`;
-      const inviteRes = await request(app)
-        .post(`/api/youth/${youthId}/invite`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ email });
-
-      expect(inviteRes.status).toBe(201);
-      expect(inviteRes.body).toEqual({ email, status: 'invited' });
-
-      const getRes = await request(app)
-        .get(`/api/youth?id=${youthId}`)
-        .set('Authorization', `Bearer ${adminToken}`);
-      expect(getRes.body.account).toEqual({ email, status: 'invited' });
-      expect(getRes.body.activeProgram).toBeNull();
-    });
-
-    it('should reject inviting a youth who already has an account', async () => {
-      const email = `duplicate-youth-${Date.now()}@test.local`;
-      await request(app)
-        .post(`/api/youth/${youthId}/invite`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ email });
-
-      const duplicateRes = await request(app)
-        .post(`/api/youth/${youthId}/invite`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ email: `other-${email}` });
-      expect(duplicateRes.status).toBe(409);
-    });
-
-    it('should reject an invalid email', async () => {
-      const res = await request(app)
-        .post(`/api/youth/${youthId}/invite`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ email: 'not-an-email' });
-      expect(res.status).toBe(400);
-    });
-  });
-
   // POST /api/youth (Update / Upsert)
 
   describe('POST /api/youth — update (upsert)', () => {
