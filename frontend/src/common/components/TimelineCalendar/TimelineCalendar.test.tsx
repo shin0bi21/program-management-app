@@ -1,13 +1,14 @@
+// Scope: verifies TimelineCalendar composition, grid semantics, selection, and item construction.
 import type { ComponentProps } from 'react';
-import { getDate } from '../../utils/date';
-import { addDays } from './utils/periods';
-// This suite owns TimelineCalendar composition, grid semantics, selection, and item construction.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getDate } from '../../utils/date';
 import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
 import TimelineCalendar from './TimelineCalendar';
 import Item from './components/Item/Item';
 import type { TimelineCalendarProps } from './types';
+import { addDays } from './utils/periods';
 
 interface TestRow { id: string; name: string }
 interface TestItem { id: string; start: string; end: string }
@@ -17,29 +18,6 @@ const rows: TestRow[] = [
   { id: 'staff-1', name: 'Zoe Wilson' },
   { id: 'staff-2', name: 'Alex Morgan' },
 ];
-const pointItem = (id: string, date: string): TestItem => ({ id, start: date, end: date });
-
-function buildCalendar(overrides: Partial<CalendarProps> = {}) {
-  return (
-    <TimelineCalendar
-      rows={[rows[0]]}
-      items={{}}
-      initialDate="2026-08-09"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
-      getItemRange={item => ({ start: item.start, end: item.end })}
-      renderRow={({ row }) => row.name}
-      buildItem={({ data, calendar }) => (
-        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
-      )}
-      {...overrides}
-    />
-  );
-}
-
-function renderCalendar(overrides: Partial<CalendarProps> = {}) {
-  return render(buildCalendar(overrides));
-}
 
 describe('TimelineCalendar', () => {
   beforeEach(() => {
@@ -225,3 +203,29 @@ describe('TimelineCalendar', () => {
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
   });
 });
+
+function renderCalendar(overrides: Partial<CalendarProps> = {}) {
+  return render(buildCalendar(overrides));
+}
+
+function buildCalendar(overrides: Partial<CalendarProps> = {}) {
+  return (
+    <TimelineCalendar
+      rows={[rows[0]]}
+      items={{}}
+      initialDate="2026-08-09"
+      getRowId={row => row.id}
+      getItemId={item => item.id}
+      getItemRange={item => ({ start: item.start, end: item.end })}
+      renderRow={({ row }) => row.name}
+      buildItem={({ data, calendar }) => (
+        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
+      )}
+      {...overrides}
+    />
+  );
+}
+
+function pointItem(id: string, date: string): TestItem {
+  return { id, start: date, end: date };
+}

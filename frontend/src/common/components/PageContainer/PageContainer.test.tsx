@@ -10,28 +10,6 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
   { id: 'status', header: 'Status', accessorKey: 'status' },
 ];
 
-/**
- * Supplies ready collection preferences with observable action callbacks.
- * @returns Fresh preferences so each test owns its action history.
- * @example makePreferences().search.appliedValue // 'saved'
- */
-function makePreferences() {
-  return {
-    search: {
-      appliedValue: 'saved',
-      apply: vi.fn(),
-    },
-    filters: {
-      definitions: [{ id: 'statuses' as const, label: 'Status', options: [{ id: 'active', label: 'Active' }] }],
-      values: { statuses: ['active'], roles: ['staff'] },
-      apply: vi.fn(),
-    },
-    ready: true,
-    view: 'table' as 'table' | 'calendar',
-    setView: vi.fn(),
-  };
-}
-
 describe('PageContainer', () => {
   it('keeps actions and messages available while preventing toolbar inputs and content from mounting until ready', () => {
     const preferences = makePreferences();
@@ -134,16 +112,6 @@ describe('PageContainer', () => {
   });
 });
 
-/**
- * Reports nested child feedback without route-owned callback wiring.
- * @param props.message - Current child error.
- * @example <MessageReporter message="Notes unavailable" />
- */
-function MessageReporter({ message }: { message: string | null }) {
-  usePageMessageReporter(undefined, message);
-  return null;
-}
-
 describe('PageContainer child messages', () => {
   it('combines nested dashboard and body messages with page messages and clears only the departing source', () => {
     function Page({ first, showSecond }: { first: string | null; showSecond: boolean }) {
@@ -225,3 +193,35 @@ describe('PageContainer child messages', () => {
     expect(onMessageChange).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Callback-owned error' }));
   });
 });
+
+/**
+ * Supplies ready collection preferences with observable action callbacks.
+ * @returns Fresh preferences so each test owns its action history.
+ * @example makePreferences().search.appliedValue // 'saved'
+ */
+function makePreferences() {
+  return {
+    search: {
+      appliedValue: 'saved',
+      apply: vi.fn(),
+    },
+    filters: {
+      definitions: [{ id: 'statuses' as const, label: 'Status', options: [{ id: 'active', label: 'Active' }] }],
+      values: { statuses: ['active'], roles: ['staff'] },
+      apply: vi.fn(),
+    },
+    ready: true,
+    view: 'table' as 'table' | 'calendar',
+    setView: vi.fn(),
+  };
+}
+
+/**
+ * Reports nested child feedback without route-owned callback wiring.
+ * @param props.message - Current child error.
+ * @example <MessageReporter message="Notes unavailable" />
+ */
+function MessageReporter({ message }: { message: string | null }) {
+  usePageMessageReporter(undefined, message);
+  return null;
+}

@@ -5,19 +5,6 @@ import { makeProgramSession } from '../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useYouthActions } from './useYouthActions';
 
-/**
- * Mounts Youth actions with isolated queries and a selected-profile callback.
- * @example renderActions() // actions and query client for one test
- */
-function renderActions() {
-  const queryClient = createTestQueryClient();
-  const onYouthSynced = vi.fn<Parameters<typeof useYouthActions>[0]>();
-  const rendered = renderHook(() => useYouthActions(onYouthSynced), {
-    wrapper: createQueryClientWrapper(queryClient),
-  });
-  return { ...rendered, queryClient, onYouthSynced };
-}
-
 describe('useYouthActions', () => {
   it('updates selected context after a save', () => {
     const rendered = renderActions();
@@ -59,3 +46,16 @@ describe('useYouthActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'attendance', youth.id] });
   });
 });
+
+/**
+ * Mounts Youth actions with isolated queries and a selected-profile callback.
+ * @example renderActions() // actions and query client for one test
+ */
+function renderActions() {
+  const queryClient = createTestQueryClient();
+  const onYouthSynced = vi.fn<Parameters<typeof useYouthActions>[0]>();
+  const rendered = renderHook(() => useYouthActions(onYouthSynced), {
+    wrapper: createQueryClientWrapper(queryClient),
+  });
+  return { ...rendered, queryClient, onYouthSynced };
+}

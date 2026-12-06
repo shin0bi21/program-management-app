@@ -5,22 +5,12 @@ import { calculateFloatingPosition } from './floatingPosition';
 const VIEWPORT_W = 1024;
 const VIEWPORT_H = 768;
 
-beforeAll(() => {
-  Object.defineProperty(window, 'innerWidth', { value: VIEWPORT_W, writable: true, configurable: true });
-  Object.defineProperty(window, 'innerHeight', { value: VIEWPORT_H, writable: true, configurable: true });
-});
-
-function makeAnchor(rect: Partial<DOMRect>): HTMLElement {
-  const el = document.createElement('div');
-  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
-    top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0,
-    toJSON: () => ({}),
-    ...rect,
-  } as DOMRect);
-  return el;
-}
-
 describe('calculateFloatingPosition', () => {
+  beforeAll(() => {
+    Object.defineProperty(window, 'innerWidth', { value: VIEWPORT_W, writable: true, configurable: true });
+    Object.defineProperty(window, 'innerHeight', { value: VIEWPORT_H, writable: true, configurable: true });
+  });
+
   describe('bottom/start — default placement', () => {
     it('places menu directly below and left-aligned with anchor', () => {
       const anchor = makeAnchor({ top: 50, bottom: 100, left: 200, right: 320, width: 120, height: 50 });
@@ -168,3 +158,13 @@ describe('calculateFloatingPosition', () => {
     });
   });
 });
+
+function makeAnchor(rect: Partial<DOMRect>): HTMLElement {
+  const el = document.createElement('div');
+  vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({
+    top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0,
+    toJSON: () => ({}),
+    ...rect,
+  } as DOMRect);
+  return el;
+}

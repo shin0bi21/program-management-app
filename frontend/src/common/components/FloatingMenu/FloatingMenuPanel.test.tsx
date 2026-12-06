@@ -4,30 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import FloatingMenuPanel from './FloatingMenuPanel';
 
-function renderPanel(onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>()) {
-  const menuRef = createRef<HTMLDivElement>();
-  const onPointerDown = vi.fn<NonNullable<ComponentProps<'div'>['onPointerDown']>>();
-  render(
-    <div onPointerDown={onPointerDown}>
-      <FloatingMenuPanel
-        menuRef={menuRef}
-        position={{ top: 24, left: 48 }}
-        onClose={onClose}
-        className="actions-menu"
-        width={220}
-      >
-        <button type="button" role="menuitem" disabled>Unavailable first action</button>
-        <button type="button" role="menuitem">First</button>
-        <button type="button" role="menuitem" disabled>Unavailable middle action</button>
-        <button type="button" role="menuitem">Second</button>
-        <button type="button" role="menuitem">Third</button>
-        <button type="button" role="menuitem" disabled>Unavailable last action</button>
-      </FloatingMenuPanel>
-    </div>,
-  );
-  return { menuRef, onClose, onPointerDown };
-}
-
 describe('FloatingMenuPanel', () => {
   it('portals the positioned menu to the document body and contains pointer events', () => {
     const { menuRef, onPointerDown } = renderPanel();
@@ -82,3 +58,27 @@ describe('floating form keyboard interaction', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+function renderPanel(onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>()) {
+  const menuRef = createRef<HTMLDivElement>();
+  const onPointerDown = vi.fn<NonNullable<ComponentProps<'div'>['onPointerDown']>>();
+  render(
+    <div onPointerDown={onPointerDown}>
+      <FloatingMenuPanel
+        menuRef={menuRef}
+        position={{ top: 24, left: 48 }}
+        onClose={onClose}
+        className="actions-menu"
+        width={220}
+      >
+        <button type="button" role="menuitem" disabled>Unavailable first action</button>
+        <button type="button" role="menuitem">First</button>
+        <button type="button" role="menuitem" disabled>Unavailable middle action</button>
+        <button type="button" role="menuitem">Second</button>
+        <button type="button" role="menuitem">Third</button>
+        <button type="button" role="menuitem" disabled>Unavailable last action</button>
+      </FloatingMenuPanel>
+    </div>,
+  );
+  return { menuRef, onClose, onPointerDown };
+}

@@ -20,29 +20,6 @@ const load = vi.fn<DashboardItemsOptions['load']>();
 const saveItem = vi.fn<DashboardItemsOptions['saveItem']>();
 const deleteItem = vi.fn<DashboardItemsOptions['deleteItem']>();
 
-function renderDashboardItems(target = session, client = createTestQueryClient()) {
-  return {
-    client,
-    ...renderHook(
-      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
-        queryKey: ['sessions'],
-        resourceKey: 'notes',
-        session: activeSession,
-        load,
-        loadErrorMessage: 'Could not load items.',
-        saveItem,
-        deleteItem,
-        deleteConfirmation: () => ({
-          title: 'Delete Item',
-          message: 'Delete this item?',
-          successMessage: 'Item deleted.',
-        }),
-      }),
-      { initialProps: { activeSession: target }, wrapper: createQueryClientWrapper(client) },
-    ),
-  };
-}
-
 describe('useSessionDashboardItems', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -174,3 +151,26 @@ describe('useSessionDashboardItems', () => {
     expect(result.current.confirmAction).toBeNull();
   });
 });
+
+function renderDashboardItems(target = session, client = createTestQueryClient()) {
+  return {
+    client,
+    ...renderHook(
+      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
+        queryKey: ['sessions'],
+        resourceKey: 'notes',
+        session: activeSession,
+        load,
+        loadErrorMessage: 'Could not load items.',
+        saveItem,
+        deleteItem,
+        deleteConfirmation: () => ({
+          title: 'Delete Item',
+          message: 'Delete this item?',
+          successMessage: 'Item deleted.',
+        }),
+      }),
+      { initialProps: { activeSession: target }, wrapper: createQueryClientWrapper(client) },
+    ),
+  };
+}

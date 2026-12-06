@@ -8,12 +8,6 @@ type TestNoteProps = Omit<ComponentProps<typeof NoteModal>, 'detailsField' | 'on
   onSubmit: (values: { details: string }) => void;
 };
 
-/** Mounts the shared modal with a real registered note field. @example <TestNote {...props} /> */
-function TestNote({ onSubmit, ...props }: TestNoteProps) {
-  const { register, handleSubmit } = useForm({ defaultValues: { details: 'Current note' } });
-  return <NoteModal {...props} detailsField={register('details')} onSubmit={handleSubmit(onSubmit)} />;
-}
-
 describe('NoteModal', () => {
   it('owns the shared category and required-note form wiring', async () => {
     const onCategoryChange = vi.fn<ComponentProps<typeof NoteModal>['onCategoryChange']>();
@@ -65,3 +59,9 @@ describe('NoteModal', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });
+
+/** Mounts the shared modal with a real registered note field. @example <TestNote {...props} /> */
+function TestNote({ onSubmit, ...props }: TestNoteProps) {
+  const { register, handleSubmit } = useForm({ defaultValues: { details: 'Current note' } });
+  return <NoteModal {...props} detailsField={register('details')} onSubmit={handleSubmit(onSubmit)} />;
+}

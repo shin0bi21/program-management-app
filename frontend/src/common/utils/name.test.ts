@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { formatCompactPersonName } from './name';
 
@@ -10,4 +11,3 @@ describe('formatCompactPersonName', () => {
     expect(formatCompactPersonName('Zoe', '  ')).toBe('Zoe');
   });
 });
-// @vitest-environment node

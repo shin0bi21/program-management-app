@@ -6,15 +6,8 @@ import useItemMenu from './useItemMenu';
 const click = { clientX: 0 } as MouseEvent<HTMLButtonElement>;
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
-
-function options(hasActions = true) {
-  const trigger = document.createElement('button');
-  document.body.appendChild(trigger);
-  return { triggerRef: { current: trigger }, hasActions, hideDetails: vi.fn(), showDetails: vi.fn() };
-}
 
 it('hides details without opening a menu for an item with no actions', () => {
   const props = options(false);
@@ -52,3 +45,9 @@ it('closes the menu and stops item activation before running actions or showing 
   expect(props.showDetails).toHaveBeenCalledOnce();
   expect(stopPropagation).toHaveBeenCalledTimes(2);
 });
+
+function options(hasActions = true) {
+  const trigger = document.createElement('button');
+  document.body.appendChild(trigger);
+  return { triggerRef: { current: trigger }, hasActions, hideDetails: vi.fn(), showDetails: vi.fn() };
+}

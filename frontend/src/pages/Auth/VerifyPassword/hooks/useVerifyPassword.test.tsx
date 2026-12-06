@@ -34,22 +34,6 @@ const user = {
   email: 'test@example.com',
 };
 
-function renderVerification(state: unknown = null) {
-  function wrapper({ children }: PropsWithChildren) {
-    return (
-      <MemoryRouter initialEntries={[{
-        pathname: '/verify-password',
-        state,
-      }]}
-      >
-        {children}
-      </MemoryRouter>
-    );
-  }
-
-  return renderHook(() => useVerifyPassword(), { wrapper });
-}
-
 describe('useVerifyPassword', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -121,3 +105,19 @@ describe('useVerifyPassword', () => {
     expect(authLogin).not.toHaveBeenCalled();
   });
 });
+
+function renderVerification(state: unknown = null) {
+  function wrapper({ children }: PropsWithChildren) {
+    return (
+      <MemoryRouter initialEntries={[{
+        pathname: '/verify-password',
+        state,
+      }]}
+      >
+        {children}
+      </MemoryRouter>
+    );
+  }
+
+  return renderHook(() => useVerifyPassword(), { wrapper });
+}

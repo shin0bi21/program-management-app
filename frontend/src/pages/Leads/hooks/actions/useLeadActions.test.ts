@@ -1,10 +1,13 @@
-import { createTestQueryClient, createQueryClientWrapper } from '../../../../tests/queryClientTestUtils';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
 import useLeadActions from './useLeadActions';
+
+type LeadActionsOptions = Parameters<typeof useLeadActions>[0];
 
 vi.mock('../../api/leads.api', () => ({
   deleteLead: vi.fn(),
@@ -16,22 +19,12 @@ vi.mock('../../api/leads.api', () => ({
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach', status: 'new', school: 'Central', createdAt: '2026-01-01' } as Lead;
 const tableKey = ['leads', 'table', 'external'] as const;
 
-/**
- * Creates an isolated query cache and React provider for an action example.
- * @example const { client, wrapper } = setup()
- */
-function setup() {
-  const client = createTestQueryClient();
-  const wrapper = createQueryClientWrapper(client);
-  return { client, wrapper };
-}
-
 beforeEach(() => vi.clearAllMocks());
 
 it('updates the saved lead row and selected context after a status save', async () => {
   const { client, wrapper } = setup();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
+  const onLeadSynced = vi.fn<NonNullable<LeadActionsOptions['onLeadSynced']>>();
   const savedLead = { ...lead, status: 'contacted' } as Lead;
   vi.mocked(updateLeadStatus).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
@@ -45,7 +38,7 @@ it('updates the saved lead row and selected context after a status save', async 
 
 it('saves lead modal edits through setLead and updates selected context', async () => {
   const { wrapper } = setup();
-  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
+  const onLeadSynced = vi.fn<NonNullable<LeadActionsOptions['onLeadSynced']>>();
   const savedLead = { ...lead, school: 'Updated High' } as Lead;
   vi.mocked(setLead).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
@@ -68,7 +61,7 @@ it('saves lead modal edits through setLead and updates selected context', async 
 it('removes the lead row and clears selected context after a confirmed delete', async () => {
   const { client, wrapper } = setup();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadRemoved = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadRemoved']>>();
+  const onLeadRemoved = vi.fn<NonNullable<LeadActionsOptions['onLeadRemoved']>>();
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadRemoved }), { wrapper });
 
   act(() => result.current.delete(lead));
@@ -87,7 +80,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
     uniqueAttendeeCount: 0,
   };
   const invalidate = vi.spyOn(client, 'invalidateQueries');
-  const onLeadSynced = vi.fn<NonNullable<Parameters<typeof useLeadActions>[0]['onLeadSynced']>>();
+  const onLeadSynced = vi.fn<NonNullable<LeadActionsOptions['onLeadSynced']>>();
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
   const signedUp = { ...lead, status: 'signed_up' as const, convertedYouthId: 'youth-1' };
   vi.mocked(signUpLead).mockResolvedValue({ lead: signedUp, updatedProgramCycle: programCycle });
@@ -101,3 +94,13 @@ it('signs up the targeted lead and invalidates affected collections', async () =
     ['youth', 'table'], ['programs', 'cycle-assignments'],
   ]);
 });
+
+/**
+ * Creates an isolated query cache and React provider for an action example.
+ * @example const { client, wrapper } = setup()
+ */
+function setup() {
+  const client = createTestQueryClient();
+  const wrapper = createQueryClientWrapper(client);
+  return { client, wrapper };
+}

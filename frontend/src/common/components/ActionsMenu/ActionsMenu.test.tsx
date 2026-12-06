@@ -2,13 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ActionsMenu, { type ActionItem } from './ActionsMenu';
 
-function makeItems(): ActionItem[] {
-  return [
-    { id: 'edit', label: 'Edit', onClick: vi.fn() },
-    { id: 'delete', label: 'Delete', onClick: vi.fn(), variant: 'danger' },
-  ];
-}
-
 describe('ActionsMenu', () => {
   it('shows the supplied actions and closes after invoking only the selected handler', () => {
     const items = makeItems();
@@ -32,3 +25,10 @@ describe('ActionsMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });
+
+function makeItems(): ActionItem[] {
+  return [
+    { id: 'edit', label: 'Edit', onClick: vi.fn() },
+    { id: 'delete', label: 'Delete', onClick: vi.fn(), variant: 'danger' },
+  ];
+}

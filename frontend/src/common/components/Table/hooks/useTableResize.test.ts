@@ -4,31 +4,6 @@ import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import useTableResize from './useTableResize';
 
-function setup() {
-  const commit = vi.fn<Parameters<typeof useTableResize>[0]>();
-  const viewport = document.createElement('div');
-  const cell = document.createElement('th');
-  const button = document.createElement('button');
-  cell.append(button);
-  viewport.append(cell);
-  const { result, unmount } = renderHook(() => {
-    const resize = useTableResize(commit);
-    const table = useReactTable({
-      data: [], columns: [{ id: 'name', size: 150 }],
-      getCoreRowModel: getCoreRowModel(), columnResizeMode: 'onEnd',
-      state: { columnSizingInfo: resize.info },
-      onColumnSizingInfoChange: resize.onSizingInfoChange,
-      onColumnSizingChange: () => { resize.commitResize(); },
-    });
-    return { resize, header: table.getHeaderGroups()[0].headers[0] };
-  });
-  act(() => result.current.resize.startResize(result.current.header, {
-    type: 'mousedown', button: 0, clientX: 150, currentTarget: button,
-  } as MouseEvent<HTMLButtonElement>, { name: 240, hidden: 280 }, viewport));
-
-  return { result, commit, unmount, viewport };
-}
-
 describe('useTableResize', () => {
   it('commits from captured geometry and includes scrolling since the gesture began', () => {
     const { commit, viewport } = setup();
@@ -60,3 +35,28 @@ describe('useTableResize', () => {
     }
   });
 });
+
+function setup() {
+  const commit = vi.fn<Parameters<typeof useTableResize>[0]>();
+  const viewport = document.createElement('div');
+  const cell = document.createElement('th');
+  const button = document.createElement('button');
+  cell.append(button);
+  viewport.append(cell);
+  const { result, unmount } = renderHook(() => {
+    const resize = useTableResize(commit);
+    const table = useReactTable({
+      data: [], columns: [{ id: 'name', size: 150 }],
+      getCoreRowModel: getCoreRowModel(), columnResizeMode: 'onEnd',
+      state: { columnSizingInfo: resize.info },
+      onColumnSizingInfoChange: resize.onSizingInfoChange,
+      onColumnSizingChange: () => { resize.commitResize(); },
+    });
+    return { resize, header: table.getHeaderGroups()[0].headers[0] };
+  });
+  act(() => result.current.resize.startResize(result.current.header, {
+    type: 'mousedown', button: 0, clientX: 150, currentTarget: button,
+  } as MouseEvent<HTMLButtonElement>, { name: 240, hidden: 280 }, viewport));
+
+  return { result, commit, unmount, viewport };
+}

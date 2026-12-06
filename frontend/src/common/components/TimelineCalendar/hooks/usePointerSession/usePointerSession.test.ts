@@ -6,22 +6,6 @@ import { usePointerSession, type StartPointerSession } from './usePointerSession
 
 type PointerSessionOptions = Parameters<StartPointerSession>[0];
 
-function dispatchPointer(type: string, values: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.entries(values).forEach(([key, value]) => {
-    Object.defineProperty(event, key, { value });
-  });
-  window.dispatchEvent(event);
-}
-
-function dispatchPointerFrom(element: HTMLElement, type: string, values: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.entries(values).forEach(([key, value]) => {
-    Object.defineProperty(event, key, { value });
-  });
-  element.dispatchEvent(event);
-}
-
 describe('usePointerSession', () => {
   beforeEach(() => {
     vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
@@ -378,3 +362,19 @@ describe('usePointerSession', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 });
+
+function dispatchPointer(type: string, values: Record<string, unknown>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.entries(values).forEach(([key, value]) => {
+    Object.defineProperty(event, key, { value });
+  });
+  window.dispatchEvent(event);
+}
+
+function dispatchPointerFrom(element: HTMLElement, type: string, values: Record<string, unknown>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.entries(values).forEach(([key, value]) => {
+    Object.defineProperty(event, key, { value });
+  });
+  element.dispatchEvent(event);
+}

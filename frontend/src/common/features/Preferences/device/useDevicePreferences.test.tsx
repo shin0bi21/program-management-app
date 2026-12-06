@@ -9,29 +9,6 @@ import useDevicePreferences from './useDevicePreferences';
 vi.mock('../account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 
 const defaults = { label: '', selectedIds: [] };
-const storageKey = (user = 'user-1', namespace = 'sidebar', key = 'main') => `${namespace}:v1:${user}:${key}`;
-
-function login(id = 'user-1') {
-  setAuthData('token', { id, firstName: 'Test', lastName: 'User', email: 'test@example.com' });
-}
-
-function setup(options: { namespace: string; key: string; allowedIds?: readonly string[] } = {
-  namespace: 'sidebar', key: 'main', allowedIds: ['a', 'b'],
-}) {
-  const client = createTestQueryClient();
-  const hook = renderHook(({ namespace, key, allowedIds }) => useDevicePreferences({
-    namespace,
-    key,
-    fields: {
-      label: preferenceText(),
-      selectedIds: preferenceIds(allowedIds),
-    },
-  }), {
-    initialProps: options,
-    wrapper: createQueryClientWrapper(client),
-  });
-  return { ...hook, client };
-}
 
 describe('useDevicePreferences', () => {
   beforeEach(() => {
@@ -140,3 +117,29 @@ describe('useDevicePreferences', () => {
     await waitFor(() => expect(result.current.preferences).toEqual(defaults));
   });
 });
+
+function login(id = 'user-1') {
+  setAuthData('token', { id, firstName: 'Test', lastName: 'User', email: 'test@example.com' });
+}
+
+function setup(options: { namespace: string; key: string; allowedIds?: readonly string[] } = {
+  namespace: 'sidebar', key: 'main', allowedIds: ['a', 'b'],
+}) {
+  const client = createTestQueryClient();
+  const hook = renderHook(({ namespace, key, allowedIds }) => useDevicePreferences({
+    namespace,
+    key,
+    fields: {
+      label: preferenceText(),
+      selectedIds: preferenceIds(allowedIds),
+    },
+  }), {
+    initialProps: options,
+    wrapper: createQueryClientWrapper(client),
+  });
+  return { ...hook, client };
+}
+
+function storageKey(user = 'user-1', namespace = 'sidebar', key = 'main') {
+  return `${namespace}:v1:${user}:${key}`;
+}
