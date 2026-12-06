@@ -74,6 +74,7 @@ Do not create hooks merely to rename state or forward props.
 - Reserve `common/styles/` for what every route shares: `brand.css` design tokens, `forms.css` form primitives, and `pages.css` application-shell layout. `main.tsx` loads them once; do not import them again.
 - Scope overrides of shared classes under the owner's root class so they do not leak once the owner's chunk loads.
 - Use `brand.css` tokens for colors, radii, spacing, and shadows instead of literal values, and reference only tokens that `brand.css` or a themed ancestor defines.
+- Write one declaration per line with two-space indentation, one selector per line, and a blank line between rule blocks, including inside `@media`. Write fractional numbers with a leading zero (`0.75rem`). `node scripts/patterns/run-pattern-checks.ts` enforces this for `frontend/src` stylesheets.
 
 ## Own Interaction Lifecycles
 
