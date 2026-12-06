@@ -164,6 +164,33 @@ describe('Task service', () => {
         .resolves.toMatchObject({ title: 'Reopened task', state: 'open' });
     });
 
+    it('returns 404 for an unknown task ID without creating a task', async () => {
+      const id = crypto.randomUUID();
+
+      await expect(setTask(taskInput(fixture), fixture.admin.auth, id)).rejects.toBeInstanceOf(NotFoundError);
+      expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    });
+
+    it('preserves creation metadata and audits canonical rows across saves', async () => {
+      const { admin, firstStaff } = fixture;
+      const created = await setTask(taskInput(fixture, { title: 'Drafted task' }), firstStaff.auth);
+      const updated = await setTask(taskInput(fixture, { title: 'Revised task' }), admin.auth, created.id);
+
+      expect(updated).toEqual({ ...created, title: 'Revised task' });
+      expect(await sql`SELECT created_by, updated_by FROM tasks WHERE id = ${created.id}`)
+        .toEqual([{ createdBy: firstStaff.userId, updatedBy: admin.userId }]);
+      const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+        SELECT action, old_data, new_data
+        FROM audit_log
+        WHERE table_name = 'tasks' AND record_id = ${created.id}
+        ORDER BY created_at
+      `;
+      expect(audits).toEqual([
+        { action: 'INSERT', oldData: null, newData: { ...created } },
+        { action: 'UPDATE', oldData: { ...created }, newData: { ...updated } },
+      ]);
+    });
+
     it('records audit snapshots for saved state changes and deletion', async () => {
       const { admin, firstStaff } = fixture;
       const task = await setTask(taskInput(fixture, { title: 'Audited task' }), admin.auth);

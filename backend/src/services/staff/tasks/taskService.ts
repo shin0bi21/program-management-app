@@ -34,44 +34,63 @@ export function getTaskReferenceData() {
 }
 
 /**
- * Creates or updates an open task and returns the saved record.
+ * Creates or replaces an open task and audits the canonical change.
  * @param input - Validated task details.
  * @param user - User whose write access is checked.
- * @param id - Existing task ID; omit to create.
- * @example setTask(input, user, taskId)
+ * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404; closed tasks are 409.
+ * @example setTask(input, user, taskId) // canonical saved task
  */
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  // 1. Check the task change and assignee.
-  if (id) return updateTaskRecord(id, input, user);
+  // 1. Check the assignee.
   assertTaskWriteAccess(user, input.staffId);
   const transactionId = crypto.randomUUID();
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
 
-    // 2. Check the selected staff member and program.
+    // 2. Lock the existing task as the audit's previous value.
+    let previous: TaskRow | undefined;
+    if (id) {
+      [previous] = await trx<TaskRow[]>`
+        ${getTaskRows(user, trx`
+          task.id = ${id}
+          AND ${taskWriteScopePredicate(user, trx`task.staff_id`)}
+        `, trx)}
+        FOR UPDATE OF task
+      `;
+      if (!previous) throw new NotFoundError('Task not found');
+      if (previous.state === 'closed') {
+        throw new ConflictError('Closed tasks must be reopened before they can be edited');
+      }
+    }
+
+    // 3. Check the selected staff member and program.
     await assertStaffActive(input.staffId, trx);
     await assertProgramExists(input.programId, trx);
 
-    // 3. Save the task.
+    // 4. Save the task, preserving its lifecycle and creation metadata.
     const rows = await trx<{ id: string }[]>`
       INSERT INTO tasks (
-        title, details, category, staff_id, program_id, state, start_date, due_date, created_by, updated_by
+        id, staff_id, title, program_id, category, start_date, due_date, state, details, created_by, updated_by
       ) VALUES (
-        ${input.title}, ${input.details}, ${input.category}, ${input.staffId}, ${input.programId}, 'open', ${input.startDate}, ${input.dueDate},
-        ${user.userId}, ${user.userId}
+        ${id ?? crypto.randomUUID()}, ${input.staffId}, ${input.title}, ${input.programId}, ${input.category},
+        ${input.startDate}, ${input.dueDate}, 'open', ${input.details}, ${user.userId}, ${user.userId}
       )
+      ON CONFLICT (id) DO UPDATE SET
+        staff_id = EXCLUDED.staff_id, title = EXCLUDED.title, program_id = EXCLUDED.program_id,
+        category = EXCLUDED.category, start_date = EXCLUDED.start_date, due_date = EXCLUDED.due_date,
+        details = EXCLUDED.details, updated_by = EXCLUDED.updated_by, updated_at = NOW()
       RETURNING id
     `;
-    if (!rows[0]) throw new InternalServerError('Task creation returned no record');
-    const [created] = await getTaskRows(user, trx`task.id = ${rows[0].id}`, trx);
-    if (!created) throw new InternalServerError('Saved task record is unavailable');
+    if (!rows[0]) throw new InternalServerError('Task save returned no record');
 
-    // 4. Record the change.
-    await audit(trx, user.userId, transactionId, 'tasks', created.id, 'INSERT', null, { ...created });
+    // 5. Read and audit the canonical saved task.
+    const [saved] = await getTaskRows(user, trx`task.id = ${rows[0].id}`, trx);
+    if (!saved) throw new InternalServerError('Saved task record is unavailable');
+    await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
 
-    // 5. Return the complete saved task before commit.
-    return created;
+    return saved;
   });
 }
 
@@ -213,59 +232,6 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
     if (!deleted.length) throw new ConflictError('This task has historical Hours. Close it instead.');
     await audit(trx, user.userId, transactionId, 'tasks', id, 'DELETE',
       { ...existingRows[0] }, null);
-  });
-}
-
-/**
- * Replaces an open task's details.
- * @param id - Task to lock and update.
- * @param input - Validated replacement details.
- * @param user - User whose write access is checked.
- * @example updateTaskRecord(taskId, input, user)
- */
-async function updateTaskRecord(id: string, input: SetTaskInput, user: AccessTokenPayload) {
-  // 1. Check the assignee.
-  assertTaskWriteAccess(user, input.staffId);
-  const transactionId = crypto.randomUUID();
-
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-
-    // 2. Check the selected staff member and program.
-    await assertStaffActive(input.staffId, trx);
-    await assertProgramExists(input.programId, trx);
-
-    // 3. Lock the task and check whether it can be edited.
-    const [existing] = await trx<TaskRow[]>`
-      ${getTaskRows(user, trx`
-        task.id = ${id}
-        AND ${taskWriteScopePredicate(user, trx`task.staff_id`)}
-      `, trx)}
-      FOR UPDATE OF task
-    `;
-    if (!existing) throw new NotFoundError('Task not found');
-    if (existing.state === 'closed') {
-      throw new ConflictError('Closed tasks must be reopened before they can be edited');
-    }
-
-    // 4. Save the task details.
-    const rows = await trx<{ id: string }[]>`
-      UPDATE tasks
-      SET title = ${input.title}, details = ${input.details}, category = ${input.category},
-        staff_id = ${input.staffId}, program_id = ${input.programId},
-        start_date = ${input.startDate}, due_date = ${input.dueDate},
-        updated_by = ${user.userId}, updated_at = NOW()
-      WHERE id = ${id}
-      RETURNING id
-    `;
-    if (!rows[0]) throw new InternalServerError('Task update returned no record');
-
-    // 5. Read and audit the saved task before committing.
-    const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
-    if (!updated) throw new InternalServerError('Saved task record is unavailable');
-    await audit(trx, user.userId, transactionId, 'tasks', id, 'UPDATE', { ...existing }, { ...updated });
-
-    return updated;
   });
 }
 
