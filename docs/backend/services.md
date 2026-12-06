@@ -78,18 +78,26 @@ small example. Follow [Code Documentation](../coding-standards/documentation.md)
 
 ## Save a Full Record
 
-Use one `INSERT ... ON CONFLICT ... DO UPDATE` statement for a record save whose
-contract allows creation when the supplied identity is absent. Generate an ID
-when none is supplied. Keep one validation and authorization flow, one write,
-and one canonical read inside the owning transaction. Avoid separate insert and
-update helpers that duplicate the same field mapping and result handling.
+A `set<Domain>(data, user, id?)` operation creates a record when `id` is
+omitted and replaces it when `id` is supplied. Run these steps in one transaction:
 
-Map only validated editable fields. On conflict, preserve creation metadata and
-unrelated lifecycle fields; set the update metadata on the saved record. Enforce
-record scope and lifecycle rules before or within the write. Never treat an
-inaccessible record as a missing record that may be recreated.
+1. Authorize the save. With an `id`, lock the previous canonical row
+   (`${get<Domain>Rows(...)} FOR UPDATE OF <alias>`); an unknown or inaccessible
+   `id` is a `NotFoundError`, never a new record.
+2. Validate referenced records and lifecycle rules.
+3. Write once with `INSERT ... ON CONFLICT (id) DO UPDATE`. Map only validated
+   editable fields; on conflict, preserve creation metadata and unrelated
+   lifecycle fields, and set `updated_at` and `updated_by`.
+4. Read the canonical saved row with `get<Domain>Rows` through `trx`.
+5. Write one audit row from the canonical previous row to the saved row
+   (`INSERT` or `UPDATE`), then return the saved row.
 
-Document each endpoint's creation and missing-ID behavior in its source contract.
+Run network calls after the transaction commits. Avoid separate insert and
+update helpers that duplicate the same field mapping and result handling. The
+controller returns 201 for a create and 200 for an update; the route shape is in
+[Shape Full-Record Routes](api.md#shape-full-record-routes).
+
+Document each operation's creation and missing-ID behavior in its source contract.
 Existing-only commands such as moves, status changes,
 and deletion continue to require their target. Multi-record workflows retain
 their relationship, audit, and external-operation rules. Keep a separate path

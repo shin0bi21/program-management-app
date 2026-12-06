@@ -3,67 +3,75 @@ import type { AccessTokenPayload } from '../../../types/auth';
 import { getProgramCycleRowsByKeys } from '../../programming/programCycles/programCycleRowQuery';
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../errors';
-import type { CreateLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
+import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
 import { audit } from '../../shared/auditService';
 import { setContacts } from '../../youth/youthContactService';
 import { getLeadRows, type LeadRow } from './leadRowQuery';
 
 /**
- * Upserts and audits intake details independently of any linked Youth profile.
+ * Creates or replaces a lead's intake details and audits the canonical change.
  * @param data - Validated intake fields; omitted notes are stored as null.
  * @param userId - Staff user recorded on the save.
- * @param id - Lead identity; an absent or unknown ID creates intake. Signed-up intake remains editable.
- * @example setLead(data, userId, id) // creates or replaces intake at this ID
+ * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; signed-up intake remains editable.
+ * @example setLead(data, userId, id) // canonical saved lead
  */
-export async function setLead(data: CreateLeadInput, userId: string, id?: string) {
+export async function setLead(data: SetLeadInput, userId: string, id?: string) {
   return sql.begin(async rawTx => {
     const trx = asTransactionSql(rawTx);
+    const transactionId = crypto.randomUUID();
 
-    // 1. Define the editable intake fields once for both new and existing leads.
+    // 1. Lock the existing intake as the audit's previous value.
+    let previous: LeadRow | undefined;
+    if (id) {
+      [previous] = await trx<LeadRow[]>`
+        ${getLeadRows(trx`lead.id = ${id}`, trx)}
+        FOR UPDATE OF lead
+      `;
+      if (!previous) throw new NotFoundError('Lead not found');
+    }
+
+    // 2. Save intake while retaining an existing lead's origin and workflow metadata.
     const values = {
       youthFirstName: data.youthFirstName,
       youthLastName: data.youthLastName,
       school: data.school,
+      dateOfBirth: data.dateOfBirth,
       contactPhoneNumber: data.contactPhoneNumber,
       contactRelationship: data.contactRelationship,
       discoverySource: data.discoverySource,
       notes: data.notes ?? null,
-      dateOfBirth: data.dateOfBirth,
       updatedBy: userId,
     };
-
-    // 2. Save intake while retaining an existing lead's origin and workflow metadata.
-    const [record] = await trx<{
-      id: string;
-      oldData: Record<string, unknown> | null;
-      newData: Record<string, unknown>;
-    }[]>`
+    const [written] = await trx<{ id: string }[]>`
       INSERT INTO leads ${trx({
         ...(id ? { id } : {}),
-        origin: 'internal',
         submittedByRole: 'staff',
+        origin: 'internal',
         createdBy: userId,
         ...values,
       })}
       ON CONFLICT (id) DO UPDATE
       SET ${trx(values)}, updated_at = NOW()
-      RETURNING
-        id,
-        CASE
-          WHEN old.id IS NULL THEN NULL
-          ELSE to_jsonb(old)
-        END AS old_data,
-        to_jsonb(new) AS new_data
+      RETURNING id
     `;
-    if (!record) throw new InternalServerError('Lead save returned no record');
+    if (!written) throw new InternalServerError('Lead save returned no record');
 
-    // 3. Record the database's before and after values within the same transaction.
-    await audit(trx, userId, crypto.randomUUID(), 'leads', record.id,
-      record.oldData ? 'UPDATE' : 'INSERT', record.oldData, record.newData);
-
-    // 4. Return the canonical row before committing the save.
-    const [saved] = await getLeadRows(trx`lead.id = ${record.id}`, trx);
+    // 3. Read the canonical saved lead.
+    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved lead record is unavailable');
+
+    // 4. Record the canonical change before committing.
+    await audit(
+      trx,
+      userId,
+      transactionId,
+      'leads',
+      saved.id,
+      previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null,
+      { ...saved },
+    );
+
     return saved;
   });
 }
@@ -76,7 +84,7 @@ export async function setLead(data: CreateLeadInput, userId: string, id?: string
  * @example await createExternalLead(data, 'parent', trx) // saved external lead
  */
 export async function createExternalLead(
-  data: CreateLeadInput,
+  data: SetLeadInput,
   submittedByRole: 'youth' | 'parent' | 'guardian',
   trx: typeof sql,
 ) {

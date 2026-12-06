@@ -111,37 +111,59 @@ describe('Leads API', () => {
     }));
   });
 
-  it('creates an unknown supplied ID and updates that same lead on the next save', async () => {
+  it('returns 404 for an unknown lead ID without creating a lead', async () => {
     const id = randomUUID();
-    const input = { ...payload, youthFirstName: 'UpsertIdentity' };
-    const created = await request(app).put(`/api/leads/${id}`)
-      .set('Authorization', `Bearer ${staffToken}`).send(input);
+    const res = await request(app).put(`/api/leads/${id}`)
+      .set('Authorization', `Bearer ${staffToken}`).send(payload);
 
-    const updated = await request(app).put(`/api/leads/${id}`)
+    expect(res.status).toBe(404);
+    const rows = await sql`SELECT id FROM leads WHERE id = ${id}`;
+    expect(rows).toHaveLength(0);
+  });
+
+  it('preserves creation metadata and audits canonical rows across saves', async () => {
+    const input = { ...payload, youthFirstName: 'UpsertIdentity' };
+    const created = await request(app).post('/api/leads')
+      .set('Authorization', `Bearer ${staffToken}`).send(input);
+    const updated = await request(app).put(`/api/leads/${created.body.id}`)
       .set('Authorization', `Bearer ${staffToken}`).send({ ...input, school: 'Clarified School' });
 
-    expect(created.status).toBe(200);
-    expect(created.body).toMatchObject({ id, status: 'new', createdBy: staffUserId });
+    expect(created.status).toBe(201);
     expect(updated.status).toBe(200);
     expect(updated.body).toMatchObject({
-      id, school: 'Clarified School', createdAt: created.body.createdAt,
+      id: created.body.id, school: 'Clarified School', createdAt: created.body.createdAt,
       createdBy: staffUserId, statusUpdatedAt: created.body.statusUpdatedAt,
     });
+
+    const audits = await sql<{ action: string; oldData: Record<string, unknown> | null; newData: Record<string, unknown> }[]>`
+      SELECT action, old_data, new_data
+      FROM audit_log
+      WHERE table_name = 'leads' AND record_id = ${created.body.id}
+      ORDER BY created_at, action
+    `;
+    expect(audits).toEqual([
+      { action: 'INSERT', oldData: null, newData: expect.objectContaining({ school: payload.school, recommendedProgram: eligibleProgramName }) },
+      {
+        action: 'UPDATE',
+        oldData: expect.objectContaining({ school: payload.school, recommendedProgram: eligibleProgramName }),
+        newData: expect.objectContaining({ school: 'Clarified School', recommendedProgram: eligibleProgramName }),
+      },
+    ]);
   });
 
   it('rolls back intake when its audit cannot be written', async () => {
-    const id = randomUUID();
+    const youthLastName = `AuditRollback-${randomUUID()}`;
     const writeAudit = vi.spyOn(auditService, 'audit').mockRejectedValueOnce(new Error('Audit unavailable'));
 
     try {
-      const saved = await request(app).put(`/api/leads/${id}`)
-        .set('Authorization', `Bearer ${staffToken}`).send(payload);
+      const saved = await request(app).post('/api/leads')
+        .set('Authorization', `Bearer ${staffToken}`).send({ ...payload, youthLastName });
       expect(saved.status).toBe(500);
     } finally {
       writeAudit.mockRestore();
     }
 
-    const rows = await sql`SELECT id FROM leads WHERE id = ${id}`;
+    const rows = await sql`SELECT id FROM leads WHERE youth_last_name = ${youthLastName}`;
     expect(rows).toHaveLength(0);
   });
 

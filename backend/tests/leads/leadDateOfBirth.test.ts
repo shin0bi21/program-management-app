@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dateOfBirthSchema } from '../../src/validation/dateOfBirth';
-import { createLeadSchema, signUpLeadSchema, updateLeadSchema } from '../../src/validation/leadSchemas';
+import { setLeadSchema, signUpLeadSchema } from '../../src/validation/leadSchemas';
 import { publicLeadSchema } from '../../src/validation/publicSchemas';
 
 describe('Lead date of birth validation', () => {
@@ -29,7 +29,7 @@ describe('Lead date of birth validation', () => {
       youthFirstName: 'Test', youthLastName: 'Youth', school: 'Test School',
       contactPhoneNumber: '416-555-0101', contactRelationship: 'parent', discoverySource: 'online',
     };
-    for (const schema of [createLeadSchema, updateLeadSchema, publicLeadSchema]) {
+    for (const schema of [setLeadSchema, publicLeadSchema]) {
       const data = { params: { id: '00000000-0000-4000-8000-000000000001' }, body: { ...body, submittedByRole: 'parent' } };
       if (schema !== publicLeadSchema) delete (data.body as Partial<typeof data.body>).submittedByRole;
       expect(schema.safeParse(data).success).toBe(false);
