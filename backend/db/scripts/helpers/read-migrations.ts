@@ -1,5 +1,5 @@
 /**
- * Migration catalog shared by the schema runner and collapse workflow.
+ * Migration catalog shared by the schema runner and reset-migrations workflow.
  * Resolves ledger versions against backend/db, validates baseline artifacts,
  * and orders schema/data migrations in one stream. It never connects to a DB.
  */
@@ -31,7 +31,7 @@ export const INIT_FILES: InitFiles = {
   data: 'data/init.sql',
 };
 
-const initFilePaths = Object.values(INIT_FILES);
+export const INIT_FILE_PATHS = Object.values(INIT_FILES);
 
 /**
  * Returns init files followed by increments in filename order; inconsistent layouts and duplicate filenames throw.
@@ -42,7 +42,7 @@ export function listMigrationFiles(root: string): string[] {
   const baseline = readBaseline(root);
   const legacy = listSqlFiles(root, 'migrations');
   if (baseline && legacy.length) throw new Error('A baseline cannot coexist with legacy migration files');
-  if (!baseline && initFilePaths.some(file => fs.existsSync(path.join(root, file)))) {
+  if (!baseline && INIT_FILE_PATHS.some(file => fs.existsSync(path.join(root, file)))) {
     throw new Error('Init files require a complete baseline.json manifest');
   }
 
@@ -68,7 +68,7 @@ export function listMigrationFiles(root: string): string[] {
     if (leftName === rightName) return 0;
     return leftName < rightName ? -1 : 1;
   });
-  return [...(baseline ? initFilePaths : []), ...incremental];
+  return [...(baseline ? INIT_FILE_PATHS : []), ...incremental];
 }
 
 /**
@@ -83,7 +83,7 @@ export function readBaseline(root: string): Baseline | null {
   // 2. Validate manifest structure and the explicit seed table selection.
   const baseline = JSON.parse(fs.readFileSync(filename, 'utf8')) as Baseline;
   if (baseline.format !== 1 || typeof baseline.id !== 'string' || !baseline.id
-    || !baseline.files || Object.keys(baseline.files).length !== initFilePaths.length
+    || !baseline.files || Object.keys(baseline.files).length !== INIT_FILE_PATHS.length
     || !Array.isArray(baseline.replaces)) {
     throw new Error('Invalid database baseline manifest');
   }
@@ -91,7 +91,7 @@ export function readBaseline(root: string): Baseline | null {
   validateSeedTables(baseline.seedTables);
 
   // 3. Verify each init file against its recorded checksum.
-  for (const version of initFilePaths) {
+  for (const version of INIT_FILE_PATHS) {
     const checksum = baseline.files[version];
     if (typeof checksum !== 'string' || !/^[a-f0-9]{64}$/.test(checksum)
       || calculateChecksum(migrationFilePath(root, version)) !== checksum) {
@@ -143,7 +143,7 @@ export function calculateChecksum(filepath: string): string {
  */
 export function migrationFilePath(root: string, version: string): string {
   // 1. Accept known init files before checking incremental migration layouts.
-  if (initFilePaths.some(file => file === version)) return path.join(root, version);
+  if (INIT_FILE_PATHS.some(file => file === version)) return path.join(root, version);
 
   // 2. Validate current schema/data paths or a single legacy filename.
   const current = /^(schema|data)\/migrations\/([^/]+)$/.exec(version);
@@ -192,7 +192,7 @@ export function validateAppliedMigrations(root: string, records: AppliedMigratio
   // 2. Report missing or changed applied files without modifying history.
   for (const record of records) {
     if (!files.has(record.version)) {
-      errors.push(`${record.version}: applied file is missing; use the explicit collapse workflow to replace migration history`);
+      errors.push(`${record.version}: applied file is missing; use the explicit reset-migrations workflow to replace migration history`);
       continue;
     }
     if (record.checksum !== null && calculateChecksum(migrationFilePath(root, record.version)) !== record.checksum) {

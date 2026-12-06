@@ -1,18 +1,66 @@
+#!/usr/bin/env node
+
 /**
- * SNAPSHOT DATA — export a verified, private PostgreSQL recovery archive.
- *
- * Accepts the caller's database URL and requires local pg_dump/pg_restore clients. Existing snapshots
- * are never overwritten; failed exports leave no published archive.
+ * SNAPSHOT SERVER DATA — export and verify a private PostgreSQL recovery archive.
+ * Flow: validate output/help, export and verify the archive, then report success.
+ * Also exports `snapshotData` and `dumpDatabase` for database maintenance workflows.
+ * See usage() for commands and required configuration.
  */
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, linkSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { requireEnv } from '../../src/utils/env';
+import { databaseEnvironment } from './helpers/database-environment';
+
+type SnapshotArguments = { help: true } | { help: false; outputFile: string };
 
 export interface SnapshotOptions {
   databaseUrl: string;
   outputFile: string;
+}
+
+/**
+ * Validates the requested output, exports a private archive, and reports success.
+ * @example main() // with --help, prints usage without database configuration.
+ */
+function main(): void {
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log(usage());
+    return;
+  }
+
+  snapshotData({ databaseUrl: requireEnv('DATABASE_URL'), outputFile: options.outputFile });
+  console.log('Database snapshot exported and verified.');
+}
+
+/**
+ * Requires one output path, or a standalone help flag, before export configuration.
+ * @example parseArgs(['--output', '/private/database.dump']).outputFile // '/private/database.dump'
+ */
+function parseArgs(args: string[]): SnapshotArguments {
+  if (args.length === 1 && ['-h', '--help'].includes(args[0])) return { help: true };
+  if (args.length !== 2 || args[0] !== '--output' || !args[1] || args[1].startsWith('--')) {
+    throw new Error(usage());
+  }
+
+  return { outputFile: args[1], help: false };
+}
+
+/**
+ * Describes private snapshot output and required local tools.
+ * @example usage().includes('--output FILE') // true
+ */
+function usage(): string {
+  return `Usage: npx tsx db/scripts/snapshot-server-data.ts --output FILE
+
+  --output FILE  Export to a new private archive; existing files are rejected.
+  -h, --help     Show help without database access.
+
+Requires DATABASE_URL and local pg_dump/pg_restore clients.
+Exports and verifies the archive without changing the source database.`;
 }
 
 /**
@@ -59,20 +107,6 @@ export function snapshotData(options: SnapshotOptions): void {
 }
 
 /**
- * Attempts to write diagnostic detail to a new private log under directory, suppressing write failures.
- * @example privateDiagnostic('/private/recovery', 'Export failed') // writes a private log when possible
- */
-function privateDiagnostic(directory: string, detail: string): void {
-  try {
-    writeFileSync(join(directory, `snapshot-error-${randomBytes(8).toString('hex')}.log`), detail, {
-      mode: 0o600, flag: 'wx',
-    });
-  } catch {
-    // A diagnostic write failure must not expose connection details to the CLI.
-  }
-}
-
-/**
  * Writes a new private dump file using the supplied PostgreSQL URL and pg_dump format arguments.
  * Rejects existing output; failed exports remove their output and retain private diagnostics.
  * @example dumpDatabase(databaseUrl, '/private/schema.sql', ['--schema-only']) // writes a new schema dump
@@ -106,25 +140,25 @@ export function dumpDatabase(databaseUrl: string, outputFile: string, args: read
 }
 
 /**
- * Validates a PostgreSQL URL and returns private child-process connection settings; invalid URLs throw.
- * @example databaseEnvironment('postgres://user:secret@db/app').PGDATABASE // 'app'
+ * Attempts to write diagnostic detail to a new private log under directory, suppressing write failures.
+ * @example privateDiagnostic('/private/recovery', 'Export failed') // writes a private log when possible
  */
-function databaseEnvironment(databaseUrl: string): NodeJS.ProcessEnv {
-  // 1. Validate the PostgreSQL URL before deriving child-process settings.
-  const url = new URL(databaseUrl);
-  if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.pathname.slice(1)) {
-    throw new Error('Invalid PostgreSQL connection configuration');
+function privateDiagnostic(directory: string, detail: string): void {
+  try {
+    writeFileSync(join(directory, `snapshot-error-${randomBytes(8).toString('hex')}.log`), detail, {
+      mode: 0o600, flag: 'wx',
+    });
+  } catch {
+    // A diagnostic write failure must not expose connection details to the CLI.
   }
+}
 
-  // 2. Pass credentials through the child environment rather than command arguments.
-  // Credentials belong in the child environment, never argv or recovery files.
-  return {
-    ...process.env,
-    PGHOST: url.hostname,
-    PGPORT: url.port || '5432',
-    PGUSER: decodeURIComponent(url.username),
-    PGPASSWORD: decodeURIComponent(url.password),
-    PGDATABASE: decodeURIComponent(url.pathname.slice(1)),
-    ...(url.searchParams.has('sslmode') ? { PGSSLMODE: url.searchParams.get('sslmode')! } : {}),
-  };
+if (require.main === module) {
+  try {
+    main();
+  } catch (error) {
+    // Export helpers return safe summaries; configuration errors contain no URL.
+    console.error(error instanceof Error ? error.message : 'Snapshot failed');
+    process.exitCode = 1;
+  }
 }

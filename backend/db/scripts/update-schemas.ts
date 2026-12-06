@@ -19,24 +19,23 @@
  * See usage() for commands, modes, and prerequisites.
  */
 
-import { execFileSync, execSync } from 'child_process';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import postgres from 'postgres';
-import path from 'path';
 import { requireEnv } from '../../src/utils/env';
 import {
   calculateChecksum, listMigrationFiles, migrationFilePath, validateAppliedMigrations,
 } from './helpers/read-migrations';
+import { databaseEnvironment } from './helpers/database-environment';
 
-const DB_FILES_ROOT = process.env.MIGRATION_FILES_ROOT || path.join(__dirname, '..');
+// Stable session-lock key shared by every migration invocation.
+const ADVISORY_LOCK_ID = 123456789;
 
 interface MigrationOptions {
   dryRun: boolean;
   checkPending: boolean;
   help: boolean;
 }
-
-// Stable session-lock key shared by every migration invocation.
-const ADVISORY_LOCK_ID = 123456789;
 
 interface MigrationRecord {
   version: string;
@@ -74,6 +73,7 @@ async function main(): Promise<void> {
     return;
   }
 
+  const dbFilesRoot = process.env.MIGRATION_FILES_ROOT || path.join(__dirname, '..');
   const { sql, url } = createDbClient();
   let lockAcquired = false;
 
@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     }
 
     // 3. Build one plan and validate applied checksums for both modes.
-    const plan = await getMigrationPlan(sql);
+    const plan = await getMigrationPlan(sql, dbFilesRoot);
     if (dryRun) printMigrationPlan(plan);
     validateMigrationHistory(plan);
 
@@ -114,7 +114,7 @@ async function main(): Promise<void> {
     plan.pendingFiles.forEach(f => console.log(`  - ${f}`));
 
     // 5. Apply pending files atomically and reject partial completion.
-    const result = await applyPendingMigrations(plan.pendingFiles, url);
+    const result = await applyPendingMigrations(plan.pendingFiles, dbFilesRoot, url);
 
     if (!result.completed) {
       console.log(`\nPartial apply (${result.appliedFiles.length}/${plan.pendingFiles.length}) — skipping type generation.`);
@@ -152,11 +152,14 @@ function parseArgs(args: string[]): MigrationOptions {
   const unknownArgument = args.find(argument => !['--dry-run', '--check', '-h', '--help'].includes(argument));
   if (unknownArgument) throw new Error(`Unknown argument: ${unknownArgument}`);
 
+  const help = args.includes('-h') || args.includes('--help');
+  if (help) return { dryRun: false, checkPending: false, help: true };
+
   const dryRun = args.includes('--dry-run');
   const checkPending = args.includes('--check');
   if (checkPending && !dryRun) throw new Error('--check requires --dry-run');
 
-  return { dryRun, checkPending, help: args.includes('-h') || args.includes('--help') };
+  return { dryRun, checkPending, help: false };
 }
 
 /**
@@ -213,16 +216,17 @@ async function acquireMigrationLock(sql: postgres.Sql): Promise<void> {
 /**
  * Reads the shared file catalog and database ledger to derive pending files and drift without applying migrations.
  * @param sql - Migration client used to read applied history.
- * @example (await getMigrationPlan(sql)).pendingFiles // unapplied catalog versions in execution order
+ * @param dbFilesRoot - Root holding baseline.json and the schema/data migration folders.
+ * @example (await getMigrationPlan(sql, dbFilesRoot)).pendingFiles // unapplied catalog versions in execution order
  */
-async function getMigrationPlan(sql: postgres.Sql): Promise<MigrationPlan> {
+async function getMigrationPlan(sql: postgres.Sql, dbFilesRoot: string): Promise<MigrationPlan> {
   // 1. Read the repository catalog and the database ledger.
-  const allFiles = listMigrationFiles(DB_FILES_ROOT);
+  const allFiles = listMigrationFiles(dbFilesRoot);
   const appliedMigrations = await getAppliedMigrations(sql);
   // 2. Derive pending files and checksum drift from the same history boundary.
   const appliedVersions = new Set(appliedMigrations.map(record => record.version));
   const pendingFiles = allFiles.filter(file => !appliedVersions.has(file));
-  const drift = validateAppliedMigrations(DB_FILES_ROOT, appliedMigrations);
+  const drift = validateAppliedMigrations(dbFilesRoot, appliedMigrations);
   return { allFiles, appliedMigrations, pendingFiles, drift };
 }
 
@@ -268,16 +272,21 @@ function validateMigrationHistory(plan: MigrationPlan): void {
   for (const error of plan.drift) console.warn(`WARNING: ${error}`);
   // 2. Abort before applying any files when applied history has drifted.
   if (plan.drift.length) {
-    throw new Error('ABORTED: Applied migration history differs from the repository. Use the explicit collapse workflow when replacing an init.');
+    throw new Error('ABORTED: Applied migration history differs from the repository. Use the explicit reset-migrations workflow when replacing an init.');
   }
 }
 
 /**
  * Applies ordered pending filenames until the first failure, returning the committed subset and whether every file succeeded.
+ * @param dbFilesRoot - Root holding baseline.json and the schema/data migration folders.
  * @param databaseUrl - Target connection used by each atomic psql invocation.
- * @example await applyPendingMigrations([], databaseUrl) // { appliedFiles: [], completed: true }
+ * @example await applyPendingMigrations([], dbFilesRoot, databaseUrl) // { appliedFiles: [], completed: true }
  */
-async function applyPendingMigrations(pendingFiles: string[], databaseUrl: string): Promise<ApplyResult> {
+async function applyPendingMigrations(
+  pendingFiles: string[],
+  dbFilesRoot: string,
+  databaseUrl: string,
+): Promise<ApplyResult> {
   console.log(`\n------------------------------------------`);
   console.log(`Applying migrations...`);
   console.log(`------------------------------------------\n`);
@@ -285,7 +294,7 @@ async function applyPendingMigrations(pendingFiles: string[], databaseUrl: strin
   // 1. Apply pending files in catalog order and stop at the first failure.
   const appliedFiles: string[] = [];
   for (const file of pendingFiles) {
-    const success = await applyMigrationFile(file, databaseUrl);
+    const success = await applyMigrationFile(file, dbFilesRoot, databaseUrl);
     if (success) {
       appliedFiles.push(file);
       console.log(`  Applied: ${file}\n`);
@@ -301,12 +310,13 @@ async function applyPendingMigrations(pendingFiles: string[], databaseUrl: strin
 
 /**
  * Resolves and prints a migration filename and checksum before returning its atomic execution result.
+ * @param dbFilesRoot - Root holding baseline.json and the schema/data migration folders.
  * @param databaseUrl - Target connection passed to the atomic psql invocation.
- * @example await applyMigrationFile('schema/init.sql', databaseUrl) // true after successful apply
+ * @example await applyMigrationFile('schema/init.sql', dbFilesRoot, databaseUrl) // true after successful apply
  */
-async function applyMigrationFile(filename: string, databaseUrl: string): Promise<boolean> {
+async function applyMigrationFile(filename: string, dbFilesRoot: string, databaseUrl: string): Promise<boolean> {
   // 1. Resolve the migration path and checksum before reporting the selected file.
-  const ctx = buildMigrationContext(filename);
+  const ctx = buildMigrationContext(filename, dbFilesRoot);
   console.log(`  Applying: ${ctx.filename}`);
   console.log(`  Checksum: ${ctx.checksum.slice(0, 12)}...`);
   // 2. Return the atomic execution result to the ordered apply loop.
@@ -315,24 +325,25 @@ async function applyMigrationFile(filename: string, databaseUrl: string): Promis
 
 /**
  * Resolves a validated catalog filename and its current checksum; path and filesystem errors propagate.
- * @example buildMigrationContext('schema/init.sql').filename // 'schema/init.sql'
+ * @param dbFilesRoot - Root holding baseline.json and the schema/data migration folders.
+ * @example buildMigrationContext('schema/init.sql', '/repo/backend/db').filename // 'schema/init.sql'
  */
-function buildMigrationContext(filename: string): MigrationContext {
-  const filepath = migrationFilePath(DB_FILES_ROOT, filename);
+function buildMigrationContext(filename: string, dbFilesRoot: string): MigrationContext {
+  const filepath = migrationFilePath(dbFilesRoot, filename);
   const checksum = calculateChecksum(filepath);
   return { filename, filepath, checksum };
 }
 
 /**
  * Applies a validated SQL file and checksum ledger entry atomically through psql; reports failure and returns false on rollback.
- * @param databaseUrl - Target connection passed directly to psql without a shell.
+ * @param databaseUrl - Target connection passed to psql through PG* environment variables, never argv.
  * @example executeMigration(context, databaseUrl) // true when the file and ledger insert commit
  */
 function executeMigration(ctx: MigrationContext, databaseUrl: string): boolean {
   try {
     // 1. Build the ledger insert from the validated filename and checksum.
-    // execFileSync (argv array, no shell) — databaseUrl and filepath are not
-    // interpreted as shell metacharacters. psql flags:
+    // execFileSync (argv array, no shell) keeps filepath free of shell interpretation;
+    // the connection travels in PG* environment variables. psql flags:
     //   -X                       ignore .psqlrc
     //   -v ON_ERROR_STOP=1       abort on first SQL error
     //   --single-transaction     wraps -f and -c in one BEGIN/COMMIT so the
@@ -347,15 +358,14 @@ function executeMigration(ctx: MigrationContext, databaseUrl: string): boolean {
       `INSERT INTO public.schema_migrations (version, name, checksum) VALUES ` +
       `('${ctx.filename}', '${ctx.filename}', '${ctx.checksum}') ` +
       `ON CONFLICT (version) DO NOTHING`;
-    // 2. Apply the file and ledger insert in one PostgreSQL transaction.
+    // 2. Apply the file and ledger insert in one PostgreSQL transaction (credentials stay in env, never argv).
     execFileSync('psql', [
-      databaseUrl,
       '-X',
       '-v', 'ON_ERROR_STOP=1',
       '--single-transaction',
       '-f', ctx.filepath,
       '-c', trackingInsert,
-    ], { stdio: 'inherit' });
+    ], { stdio: 'inherit', env: databaseEnvironment(databaseUrl) });
     return true;
   } catch (error) {
     console.error(`  Failed to apply ${ctx.filename}`);
@@ -374,7 +384,12 @@ function regenerateDatabaseTypes(databaseUrl: string): void {
   // 1. Generate types from the migrated schema using the current database connection.
   console.log('  Generating TypeScript types from database...');
   try {
-    execSync('npx kysely-codegen --dialect postgres --date-parser string --out-file src/types/database.ts', {
+    execFileSync('npx', [
+      'kysely-codegen',
+      '--dialect', 'postgres',
+      '--date-parser', 'string',
+      '--out-file', 'src/types/database.ts',
+    ], {
       stdio: 'inherit',
       env: { ...process.env, DATABASE_URL: databaseUrl },
     });
@@ -410,7 +425,7 @@ async function cleanup(sql: postgres.Sql, lockAcquired: boolean): Promise<void> 
 
 if (require.main === module) {
   main().catch(error => {
-    console.error('Fatal error:', error);
+    console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
   });
 }
