@@ -1,6 +1,6 @@
 import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, NotFoundError } from '../../../errors';
-import { assertSessionAccess, programAccessPredicate } from '../../../policies/programAccessPolicy';
+import { assertSessionAccess } from '../../../policies/programAccessPolicy';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type {
   CreateSessionNoteInput,
@@ -216,65 +216,6 @@ export async function unlinkYouthFromSessionNote(
     RETURNING sny.note_id
   `;
   if (!unlinked.length) throw new NotFoundError('Session note youth link not found');
-}
-
-/**
- * Lists a youth profile's linked notes within the user's program scope.
- * @param youthId - Required youth profile whose notes are requested.
- * @param user - User whose program scope restricts the result.
- * @param programCycle - Optional program and cycle pair restricting the notes.
- * @example listSessionNotesForYouth(youthId, user) // accessible notes across cycles
- */
-export async function listSessionNotesForYouth(
-  youthId: string,
-  user: AccessTokenPayload,
-  programCycle?: { programId: string; cycleId: string },
-) {
-  const profiles = await sql`SELECT 1 FROM youth_profiles WHERE user_id = ${youthId} LIMIT 1`;
-  if (!profiles.length) throw new NotFoundError('Youth profile not found');
-
-  return sql`
-    SELECT
-      sn.id,
-      sn.session_id,
-      sn.category,
-      sn.details,
-      sn.created_at,
-      sn.updated_at,
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
-      cs.title AS session_title,
-      cs.date,
-      cs.cycle_id,
-
-      cycle.title AS cycle,
-
-      p.id AS program_id,
-      p.title AS program,
-      p.enrollment_required,
-      COALESCE(
-        JSON_AGG(
-          JSON_BUILD_OBJECT(
-            'youthId', linked_youth.id,
-            'firstName', linked_youth.first_name,
-            'lastName', linked_youth.last_name
-          ) ORDER BY linked_youth.first_name, linked_youth.last_name
-        ) FILTER (WHERE linked_youth.id IS NOT NULL),
-        '[]'::json
-      ) AS youth
-    FROM session_notes sn
-    INNER JOIN session_note_has_youth selected_youth
-      ON selected_youth.note_id = sn.id AND selected_youth.youth_id = ${youthId}
-    INNER JOIN program_sessions cs ON cs.id = sn.session_id
-    INNER JOIN program_cycles cycle ON cycle.id = cs.cycle_id
-    INNER JOIN programs p ON p.id = cs.program_id
-    LEFT JOIN users author ON author.id = sn.created_by
-    LEFT JOIN session_note_has_youth linked_note ON linked_note.note_id = sn.id
-    LEFT JOIN users linked_youth ON linked_youth.id = linked_note.youth_id
-    WHERE ${programAccessPredicate(user, sql`p.id`)}
-      AND ${programCycle ? sql`cs.program_id = ${programCycle.programId} AND cs.cycle_id = ${programCycle.cycleId}` : sql`TRUE`}
-    GROUP BY sn.id, author.id, cs.id, cycle.id, p.id
-    ORDER BY cs.date DESC, cs.start_time DESC, sn.created_at DESC
-  `;
 }
 
 /**

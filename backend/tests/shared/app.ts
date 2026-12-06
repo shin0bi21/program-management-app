@@ -10,7 +10,6 @@ import youthRoutes from '../../src/routes/youthRoutes';
 import schoolRoutes from '../../src/routes/schoolRoutes';
 import leadRoutes from '../../src/routes/leadRoutes';
 import programRoutes from '../../src/routes/programRoutes';
-import cycleRoutes from '../../src/routes/cycleRoutes';
 import sessionRoutes from '../../src/routes/sessionRoutes';
 import homepageRoutes, { publicHomepageRoutes } from '../../src/routes/homepageRoutes';
 import preferenceRoutes from '../../src/routes/preferenceRoutes';
@@ -39,7 +38,6 @@ export function createApp() {
   app.use('/api/schools', schoolRoutes);
   app.use('/api/leads', leadRoutes);
   app.use('/api/programs', programRoutes);
-  app.use('/api/cycles', cycleRoutes);
   app.use('/api', sessionRoutes);
   app.use('/api/homepage', homepageRoutes);
   app.use('/api/preferences', preferenceRoutes);

@@ -9,19 +9,6 @@ import { setContacts } from '../../youth/youthContactService';
 import { getLeadRows, type LeadRow } from './leadRowQuery';
 
 /**
- * Loads one canonical lead, including its current age and recommended program.
- * @param id - Lead ID; a missing record throws 404.
- * @param query - Database client; pass trx inside a transaction.
- * @example await getLead(id, trx) // complete intake row
- */
-export async function getLead(id: string, query = sql) {
-  // 1. Load the lead.
-  const rows = await getLeadRows(query`lead.id = ${id}`, query);
-  if (!rows.length) throw new NotFoundError('Lead not found');
-  return rows[0];
-}
-
-/**
  * Upserts and audits intake details independently of any linked Youth profile.
  * @param data - Validated intake fields; omitted notes are stored as null.
  * @param userId - Staff user recorded on the save.

@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { listYouth } from '../services/youth/youthListService';
 import { getYouthProfile, setYouthContacts, setYouthProfile } from '../services/youth/youthService';
-import { listSessionNotesForYouth } from '../services/programming/sessions/sessionNoteService';
 import { inviteYouthAccount } from '../services/accounts/accountService';
 import type { SetYouthContactsInput, YouthQuery } from '../validation/youthSchemas';
 import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/youth/youthProfileNoteService';
@@ -50,17 +49,6 @@ export const handleSetYouthContacts = async (req: Request, res: Response) => {
 };
 
 /**
- * Returns notes linked to the selected youth within the signed-in user's program scope.
- * @param req - Authenticated request with validated Youth parameters and input.
- * @param res - Receives the operation's JSON result.
- * @example handleGetYouthSessionNotes(req, res)
- */
-export const handleGetYouthSessionNotes = async (req: Request, res: Response) => {
-  const user = (req as AuthRequest).user!;
-  res.json(await listSessionNotesForYouth(req.params.id, user));
-};
-
-/**
  * Returns saved attendance grouped by program/cycle for the requested youth IDs and filters.
  * @param req - Authenticated request with validated Youth parameters and input.
  * @param res - Receives the operation's JSON result.
@@ -87,18 +75,6 @@ export const handleSetAttendance = async (req: Request, res: Response) => {
     req.body as SetAttendanceInput,
     user,
   ));
-};
-
-/**
- * Invites the selected youth using the validated email and returns the created account.
- * @param req - Authenticated request with validated Youth parameters and input.
- * @param res - Receives the operation's JSON result.
- * @example handleInviteYouth(req, res)
- */
-export const handleInviteYouth = async (req: Request, res: Response) => {
-  const userId = (req as AuthRequest).user!.userId;
-  const account = await inviteYouthAccount(req.params.id, req.body.email, userId);
-  res.status(201).json(account);
 };
 
 /**

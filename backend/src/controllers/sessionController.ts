@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
 
-import { deleteSession, getSessionTypes, setSession } from '../services/programming/sessions/sessionService';
+import { deleteSession, setSession } from '../services/programming/sessions/sessionService';
 import { getSessionReferenceData } from '../services/programming/sessions/sessionReferenceDataService';
 import { listSessions } from '../services/programming/sessions/sessionListService';
 import { getSessionRoster, setSessionAttendance } from '../services/programming/sessions/sessionAttendanceService';
@@ -22,10 +22,6 @@ export const handleGetSessionList = async (req: Request, res: Response) => {
 
 export const handleGetSessionReferenceData = async (req: Request, res: Response) => {
   res.json(await getSessionReferenceData(user(req)));
-};
-
-export const handleGetSessionTypes = async (_req: Request, res: Response) => {
-  res.json(await getSessionTypes());
 };
 
 export const handleSetSession = async (req: Request, res: Response) => {

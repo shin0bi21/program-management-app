@@ -2,12 +2,8 @@ import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware';
 import { getTaskList } from '../services/staff/tasks/taskListService';
 import { getTasksCalendarData } from '../services/staff/tasks/taskCalendarService';
-import { deleteTask, getTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/staff/tasks/taskService';
+import { deleteTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/staff/tasks/taskService';
 import type { AssignedTaskQuery, TaskCalendarQuery, TaskListQuery } from '../validation/taskSchemas';
-
-export async function handleGetTask(req: Request, res: Response) {
-  res.json(await getTask(req.params.id, (req as AuthRequest).user!));
-}
 
 export async function handleGetAssignedTasks(req: Request, res: Response) {
   const query = req.query as unknown as AssignedTaskQuery;

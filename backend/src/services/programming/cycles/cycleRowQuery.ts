@@ -23,17 +23,3 @@ export const cycleRowColumns = sql`
 
   ${cycleState} AS state
 `;
-
-/**
- * Builds rows for table and calendar items.
- * @param appliedFilters - SQL filters supplied by the service.
- * @param query - Database client; pass trx inside a transaction.
- * @example getCycleRows(appliedFilters, trx)
- */
-export function getCycleRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<CycleRow[]>`
-    SELECT ${cycleRowColumns}
-    FROM program_cycles cycle
-    WHERE ${appliedFilters}
-  `;
-}

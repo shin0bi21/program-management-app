@@ -2,8 +2,6 @@ import { sql } from '../../db/client';
 import { NotFoundError, ConflictError, InternalServerError, isUniqueViolation } from '../../errors';
 import type { SetSchoolInput } from '../../validation/schoolSchemas';
 
-export { getSchoolReferenceData as getSchools } from '../referenceData/schoolReferenceData';
-
 /**
  * Creates a school or updates the required target, returning its stored row.
  * Missing targets are 404; duplicate names are 409, including concurrent writes.
