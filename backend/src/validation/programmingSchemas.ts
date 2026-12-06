@@ -111,19 +111,21 @@ const sessionFields = z.strictObject({
 
 const sessionId = z.string().uuid('Invalid session ID');
 
-export const setSessionSchema = z.object({
-  body: z.union([
-    sessionFields.partial({ date: true, startTime: true, endTime: true })
-      .extend({ programId: z.string().uuid('Invalid program ID') }),
-    sessionFields.partial().extend({ id: sessionId })
-      .refine(data => Object.keys(data).some(field => field !== 'id'), {
-        message: 'At least one session field is required',
-      }),
-  ]).refine(
-    data => !data.startTime || !data.endTime || data.endTime > data.startTime,
-    { message: 'End time must be after start time', path: ['endTime'] },
-  ),
-});
+const sessionTimeOrder = {
+  check: (data: { startTime?: string; endTime?: string }) => !data.startTime || !data.endTime || data.endTime > data.startTime,
+  issue: { message: 'End time must be after start time', path: ['endTime'] },
+};
+
+const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true })
+  .extend({ programId: z.string().uuid('Invalid program ID') })
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
+const editSessionBody = sessionFields.partial()
+  .refine(data => Object.keys(data).length > 0, { message: 'At least one session field is required' })
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
+export const createSessionSchema = z.object({ body: createSessionBody });
+export const editSessionSchema = z.object({ params: z.object({ sessionId }), body: editSessionBody });
 
 export const sessionListQuerySchema = z.object({
   query: z.object({
@@ -242,7 +244,7 @@ export const sessionAttachmentParamsSchema = z.object({
   }),
 });
 
-export type SetSessionInput = z.infer<typeof setSessionSchema.shape.body>;
+export type SetSessionInput = z.infer<typeof createSessionBody> | (z.infer<typeof editSessionBody> & { id: string });
 export type SetProgramRosterInput = z.infer<typeof setProgramRosterSchema.shape.body>;
 export type SessionListQuery = z.infer<typeof sessionListQuerySchema.shape.query>;
 export type ProgramCycleQuery = z.infer<typeof programCycleQuerySchema.shape.query>;

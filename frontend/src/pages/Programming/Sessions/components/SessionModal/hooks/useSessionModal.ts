@@ -12,7 +12,7 @@ type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
 export interface SessionModalOptions {
   target: ActiveSessionModalTarget;
   programs: Program[];
-  onSave: (input: SetSessionInput) => Promise<void>;
+  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
 }
 
 /**
@@ -60,7 +60,6 @@ export default function useSessionModal({
 
     try {
       const fields = {
-        ...(session ? { id: session.id } : { programId: draft.programId }),
         sessionType: draft.sessionType,
         title: draft.title.trim(),
         description: draft.description.trim() || null,
@@ -68,7 +67,7 @@ export default function useSessionModal({
         startTime: draft.startTime,
         endTime: draft.endTime,
       };
-      await onSave(fields);
+      await onSave(session ? fields : { ...fields, programId: draft.programId }, session?.id);
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session') });
     }

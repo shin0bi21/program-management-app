@@ -49,7 +49,7 @@ describe('single session creation', () => {
     expect(onSave).toHaveBeenCalledWith({
       programId: 'p2', sessionType: 'Regular', title: 'Music workshop',
       date: '2026-11-12', startTime: '15:00', endTime: '17:00', description: null,
-    });
+    }, undefined);
   });
 
   it('uses program times and preserves a supplied calendar date when changing programs', async () => {
@@ -66,7 +66,7 @@ describe('single session creation', () => {
     expect(onSave).toHaveBeenCalledWith({
       programId: 'p2', description: 'Practice session',
       sessionType: 'Regular', title: 'Music', date: '2026-11-04', startTime: '16:00', endTime: '18:00',
-    });
+    }, undefined);
     expect(result.current.submitStatus).toBe('success');
   });
 

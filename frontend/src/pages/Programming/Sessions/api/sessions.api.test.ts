@@ -11,7 +11,7 @@ import {
 } from './sessions.api';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { delete: vi.fn(), get: vi.fn(), post: vi.fn(), put: vi.fn() },
+  apiClient: { delete: vi.fn(), get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 
 describe('sessions API', () => {
@@ -31,18 +31,17 @@ describe('sessions API', () => {
     const date = '2027-01-12';
     const fields = { sessionType: 'Regular', title: 'Workshop', date, startTime: '13:00', endTime: '15:00' } as const;
     const create = { programId: 'program-1', ...fields };
-    const edit = { id: 'session-1', ...fields };
-    const move = { id: 'session-1', date };
+    const move = { date };
 
     setSession(create);
-    setSession(edit);
-    setSession(move);
+    setSession(fields, 'session-1');
+    setSession(move, 'session-1');
     setSessionAttendance('session-1', []);
     deleteSession('session-1');
 
-    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/sessions', create);
-    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/sessions', edit);
-    expect(apiClient.post).toHaveBeenNthCalledWith(3, '/sessions', move);
+    expect(apiClient.post).toHaveBeenCalledWith('/sessions', create);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/sessions/session-1', fields);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/sessions/session-1', move);
     expect(apiClient.put).toHaveBeenCalledWith('/sessions/session-1/attendance', { records: [] });
     expect(apiClient.delete).toHaveBeenCalledWith('/sessions/session-1');
   });
