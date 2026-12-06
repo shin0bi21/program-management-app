@@ -5,16 +5,15 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # Prepare disposable fixtures and verify deployment planning, readiness, and cleanup.
-# Example: run_deployment_tests
-run_deployment_tests() {
-  TEST_ROOT="$(mktemp -d /tmp/myapp-deployment-test.XXXXXX)"
-  REEXECUTED_ARGUMENTS=''
-  trap 'rm -rf -- "$TEST_ROOT"; if [ -n "$REEXECUTED_ARGUMENTS" ]; then rm -f -- "$REEXECUTED_ARGUMENTS"; fi' EXIT
+# Example: main
+main() {
+  TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/myapp-deployment-test.XXXXXX")"
+  trap 'rm -rf -- "$TEST_ROOT"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
   TEST_REPO="$TEST_ROOT/checkout"
-  REEXECUTED_ARGUMENTS="$(mktemp /tmp/myapp-deployment-arguments.XXXXXX)"
+  REEXECUTED_ARGUMENTS="$TEST_ROOT/reexecuted-arguments"
 
   mkdir -p "$TEST_REPO"
   git -C "$TEST_REPO" init -q
@@ -91,7 +90,7 @@ run_deployment_tests() {
 
   write_test_file docker-compose.prod.yml "services: { nginx: {} }"
   INFRASTRUCTURE_REVISION_SHA="$(commit_test_state infrastructure)"
-  assert_plan infrastructure "$INFRASTRUCTURE_REVISION_SHA" "$MIGRATION_REVISION_SHA" "$MIGRATION_REVISION_SHA" "$MIGRATION_REVISION_SHA" true true true true
+  assert_plan infrastructure "$INFRASTRUCTURE_REVISION_SHA" "$BASELINE_REVISION_SHA" "$BASELINE_REVISION_SHA" "$BASELINE_REVISION_SHA" true true true true
 
   write_test_file README.md "documentation only"
   DOCUMENTATION_REVISION_SHA="$(commit_test_state documentation)"
@@ -355,4 +354,4 @@ assert_preview_unchanged() {
   [ -z "$(ls -A "$TEST_ROOT/temporary")" ] || { echo "FAIL: preview left temporary files" >&2; exit 1; }
 }
 
-run_deployment_tests
+main

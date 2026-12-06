@@ -21,7 +21,10 @@ initialize_process() {
 
   # 3. Attach logging only after the lock's failure cleanup is ready.
   if [ "$initialize_logging" = true ]; then
-    mkdir -p "$(dirname "$LOGFILE")"
+    # Keep the log owner-only without a process-wide umask, which would also restrict
+    # files written by repository synchronization and copied into service images.
+    (umask 077 && mkdir -p "$(dirname "$LOGFILE")" && touch "$LOGFILE")
+    chmod 600 "$LOGFILE"
     exec > >(tee -a "$LOGFILE") 2>&1
   fi
 
