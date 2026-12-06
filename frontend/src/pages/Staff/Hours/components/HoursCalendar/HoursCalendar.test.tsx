@@ -1,8 +1,8 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import type { ComponentProps, MutableRefObject } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
+import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import HoursCalendar from './HoursCalendar';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
@@ -43,92 +43,6 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
 vi.mock('./api/hoursCalendar.api', () => ({
   getHoursCalendarData: vi.fn(),
 }));
-
-/**
- * Builds a complete regular-hours row with scenario-specific values.
- * @example buildItem({ hours: 3 }) // regular entry with three hours
- */
-function buildItem(overrides: Partial<Hours> = {}): Hours {
-  return makeHoursItem({
-    id: 'entry-1',
-    programId: 'program-1',
-    program: 'Soft Skills',
-    category: 'session',
-    categoryLabel: 'Session',
-    hours: 2,
-    note: 'Workshop',
-    ...overrides,
-  });
-}
-
-/**
- * Mounts the Hours calendar with domain filters, staff, and command spies.
- * @example renderCalendar({ canWrite: false }) // read-only calendar and its callbacks
- */
-function renderCalendar({
-  data = [],
-  staff = [staffMember],
-  staffIds = [],
-  search = '',
-  filters = {},
-  dateRange = { start: '2026-08-01', end: '2026-08-31' },
-  canWrite = true,
-  onAdd = vi.fn<HoursCalendarActions['add']>(),
-  onEdit = vi.fn<HoursCalendarActions['edit']>(),
-  onDelete = vi.fn<HoursCalendarActions['delete']>(),
-  onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>(),
-  onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined),
-}: {
-  data?: Hours[];
-  staff?: StaffReference[];
-  staffIds?: string[];
-  search?: string;
-  filters?: Partial<HoursFilters>;
-  dateRange?: ComponentProps<typeof HoursCalendar>['dateRange'];
-  canWrite?: boolean;
-  onAdd?: Mock<HoursCalendarActions['add']>;
-  onEdit?: Mock<HoursCalendarActions['edit']>;
-  onDelete?: Mock<HoursCalendarActions['delete']>;
-  onStaffSelect?: Mock<HoursCalendarSelection['selectStaff']>;
-  onMove?: Mock<HoursCalendarActions['move']>;
-} = {}) {
-  vi.mocked(getHoursCalendarData).mockResolvedValue(data);
-  const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
-  const result = render(
-      <HoursCalendar
-        staff={staff}
-        filters={{ staffIds, categories: [], programIds: [], types: [], cycleIds: ['cycle-1'], search, ...filters }}
-        dateRange={dateRange}
-        canWrite={canWrite}
-        actions={{
-          add: onAdd,
-          edit: onEdit,
-          delete: onDelete,
-          move: onMove,
-        }}
-        calendarCacheRef={calendarCacheRef}
-        selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
-      />
-  );
-  return {
-    ...result,
-    calendarCacheRef,
-    onAdd,
-    onEdit,
-    onDelete,
-    onStaffSelect,
-    onMove,
-  };
-}
-
-/**
- * Supplies the initial visible periods and waits for the domain range request.
- * @example await initializeCalendar(periods) // request inputs are ready to inspect
- */
-async function initializeCalendar(periods: CalendarPeriod[]) {
-  act(() => calendarState.props?.onInitialPeriods?.(periods));
-  await waitFor(() => expect(getHoursCalendarData).toHaveBeenCalled());
-}
 
 describe('HoursCalendar', () => {
   beforeEach(() => {
@@ -267,3 +181,89 @@ describe('HoursCalendar', () => {
     expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
+
+/**
+ * Mounts the Hours calendar with domain filters, staff, and command spies.
+ * @example renderCalendar({ canWrite: false }) // read-only calendar and its callbacks
+ */
+function renderCalendar({
+  data = [],
+  staff = [staffMember],
+  staffIds = [],
+  search = '',
+  filters = {},
+  dateRange = { start: '2026-08-01', end: '2026-08-31' },
+  canWrite = true,
+  onAdd = vi.fn<HoursCalendarActions['add']>(),
+  onEdit = vi.fn<HoursCalendarActions['edit']>(),
+  onDelete = vi.fn<HoursCalendarActions['delete']>(),
+  onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>(),
+  onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined),
+}: {
+  data?: Hours[];
+  staff?: StaffReference[];
+  staffIds?: string[];
+  search?: string;
+  filters?: Partial<HoursFilters>;
+  dateRange?: ComponentProps<typeof HoursCalendar>['dateRange'];
+  canWrite?: boolean;
+  onAdd?: Mock<HoursCalendarActions['add']>;
+  onEdit?: Mock<HoursCalendarActions['edit']>;
+  onDelete?: Mock<HoursCalendarActions['delete']>;
+  onStaffSelect?: Mock<HoursCalendarSelection['selectStaff']>;
+  onMove?: Mock<HoursCalendarActions['move']>;
+} = {}) {
+  vi.mocked(getHoursCalendarData).mockResolvedValue(data);
+  const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
+  const result = render(
+    <HoursCalendar
+      staff={staff}
+      filters={{ staffIds, categories: [], programIds: [], types: [], cycleIds: ['cycle-1'], search, ...filters }}
+      dateRange={dateRange}
+      canWrite={canWrite}
+      actions={{
+        add: onAdd,
+        edit: onEdit,
+        delete: onDelete,
+        move: onMove,
+      }}
+      calendarCacheRef={calendarCacheRef}
+      selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
+    />,
+  );
+  return {
+    ...result,
+    calendarCacheRef,
+    onAdd,
+    onEdit,
+    onDelete,
+    onStaffSelect,
+    onMove,
+  };
+}
+
+/**
+ * Builds a complete regular-hours row with scenario-specific values.
+ * @example buildItem({ hours: 3 }) // regular entry with three hours
+ */
+function buildItem(overrides: Partial<Hours> = {}): Hours {
+  return makeHoursItem({
+    id: 'entry-1',
+    programId: 'program-1',
+    program: 'Soft Skills',
+    category: 'session',
+    categoryLabel: 'Session',
+    hours: 2,
+    note: 'Workshop',
+    ...overrides,
+  });
+}
+
+/**
+ * Supplies the initial visible periods and waits for the domain range request.
+ * @example await initializeCalendar(periods) // request inputs are ready to inspect
+ */
+async function initializeCalendar(periods: CalendarPeriod[]) {
+  act(() => calendarState.props?.onInitialPeriods?.(periods));
+  await waitFor(() => expect(getHoursCalendarData).toHaveBeenCalled());
+}

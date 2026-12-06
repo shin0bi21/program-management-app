@@ -1,12 +1,12 @@
-import { makeHoursItem } from '../../../../../tests/factories/hours';
-import { makeStaffReference } from '../../../../../tests/factories/staff';
-import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getHoursSessions } from './api/hoursModal.api';
 import { getUser } from '../../../../../auth/storage';
+import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
+import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { getHoursSessions } from './api/hoursModal.api';
 import HoursModal from './HoursModal';
 
 vi.mock('./api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
@@ -21,23 +21,6 @@ const categories = [
   { id: 'session' as const, name: 'Session' },
   { id: 'meeting' as const, name: 'Meeting' },
 ];
-
-/**
- * Opens an Hours form with reference choices and the supplied entry context.
- */
-function renderModal(overrides: Partial<ComponentProps<typeof HoursModal>> = {}) {
-  const props: ComponentProps<typeof HoursModal> = {
-    target: { mode: 'add', context: {} },
-    staff,
-    programs,
-    categories,
-    onSave: vi.fn().mockResolvedValue(undefined),
-    onClose: vi.fn(),
-    ...overrides,
-  };
-  renderWithQueryClient(<HoursModal {...props} />);
-  return props;
-}
 
 describe('HoursModal', () => {
   beforeEach(() => {
@@ -111,5 +94,21 @@ describe('HoursModal', () => {
     expect(screen.getByLabelText('Hours')).toHaveValue(2);
     expect(screen.getByLabelText('Note')).toHaveValue('Original note');
   });
-
 });
+
+/**
+ * Opens an Hours form with reference choices and the supplied entry context.
+ */
+function renderModal(overrides: Partial<ComponentProps<typeof HoursModal>> = {}) {
+  const props: ComponentProps<typeof HoursModal> = {
+    target: { mode: 'add', context: {} },
+    staff,
+    programs,
+    categories,
+    onSave: vi.fn().mockResolvedValue(undefined),
+    onClose: vi.fn(),
+    ...overrides,
+  };
+  renderWithQueryClient(<HoursModal {...props} />);
+  return props;
+}

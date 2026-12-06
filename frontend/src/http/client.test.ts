@@ -3,26 +3,6 @@ import { apiClient } from './client';
 import { reAuthCoordinator } from '../auth/reauth/reAuthCoordinator';
 import { STORAGE_KEYS } from '../auth/storage';
 
-/**
- * Creates an unsigned cache-test token with the requested expiration time.
- * @param expiryMs - Unix expiration timestamp in milliseconds.
- * @example tokenWithExpiry(Date.now() + 60000)
- */
-function tokenWithExpiry(expiryMs: number): string {
-  return `header.${btoa(JSON.stringify({ exp: Math.floor(expiryMs / 1000) }))}.signature`;
-}
-
-/**
- * Creates a fetch response with the supplied status and JSON body.
- * @example jsonResponse(200, { ok: true })
- */
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json' },
-  });
-}
-
 let unsubscribePromptListener: (() => void) | undefined;
 
 describe('apiClient re-authentication', () => {
@@ -174,5 +154,24 @@ describe('apiClient re-authentication', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/remaining$/), expect.anything());
   });
-
 });
+
+/**
+ * Creates an unsigned cache-test token with the requested expiration time.
+ * @param expiryMs - Unix expiration timestamp in milliseconds.
+ * @example tokenWithExpiry(Date.now() + 60000)
+ */
+function tokenWithExpiry(expiryMs: number): string {
+  return `header.${btoa(JSON.stringify({ exp: Math.floor(expiryMs / 1000) }))}.signature`;
+}
+
+/**
+ * Creates a fetch response with the supplied status and JSON body.
+ * @example jsonResponse(200, { ok: true })
+ */
+function jsonResponse(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}

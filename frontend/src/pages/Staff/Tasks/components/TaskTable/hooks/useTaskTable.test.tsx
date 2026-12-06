@@ -16,19 +16,6 @@ vi.mock('../TaskActionsMenu', () => ({
   },
 }));
 
-function renderTable(canWrite: boolean) {
-  const actions = {
-    setState: vi.fn().mockResolvedValue(undefined),
-    edit: vi.fn(),
-    delete: vi.fn(),
-  };
-  const rendered = renderHook(() => useTaskTable({
-    canWrite,
-    actions,
-  }));
-  return { ...rendered, actions };
-}
-
 describe('useTaskTable', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -59,3 +46,16 @@ describe('useTaskTable', () => {
     });
   });
 });
+
+function renderTable(canWrite: boolean) {
+  const actions = {
+    setState: vi.fn().mockResolvedValue(undefined),
+    edit: vi.fn(),
+    delete: vi.fn(),
+  };
+  const rendered = renderHook(() => useTaskTable({
+    canWrite,
+    actions,
+  }));
+  return { ...rendered, actions };
+}

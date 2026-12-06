@@ -11,6 +11,8 @@ vi.mock('../../../api/sessions.api', () => ({
   getSessionRoster: vi.fn(),
 }));
 
+type SaveSessionNote = Parameters<typeof useSessionNoteModal>[0]['onSave'];
+
 const session = makeProgramSession();
 const note: SessionNote = {
   id: 'note-1',
@@ -23,14 +25,6 @@ const note: SessionNote = {
   youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
 };
 
-/**
- * Isolates roster queries for each note workflow example.
- * @example renderHook(useExample, { wrapper: wrapper() })
- */
-function wrapper() {
-  return createQueryClientWrapper(createTestQueryClient());
-}
-
 describe('useSessionNoteModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,7 +32,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('initializes an edit target and submits its normalized update command', async () => {
-    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       note,
@@ -67,7 +61,7 @@ describe('useSessionNoteModal', () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       youthId: 'youth-1',
@@ -86,7 +80,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('rejects a blank note before calling onSave', async () => {
-    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       onSave,
@@ -100,7 +94,7 @@ describe('useSessionNoteModal', () => {
   });
 
   it('reports a save failure and allows a retry', async () => {
-    const onSave = vi.fn<Parameters<typeof useSessionNoteModal>[0]['onSave']>()
+    const onSave = vi.fn<SaveSessionNote>()
       .mockRejectedValueOnce(new Error('Save failed'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
@@ -120,3 +114,11 @@ describe('useSessionNoteModal', () => {
     expect(result.current.submitStatus).toBe('success');
   });
 });
+
+/**
+ * Isolates roster queries for each note workflow example.
+ * @example renderHook(useExample, { wrapper: wrapper() })
+ */
+function wrapper() {
+  return createQueryClientWrapper(createTestQueryClient());
+}

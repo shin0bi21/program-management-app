@@ -16,12 +16,12 @@ const roster: SessionRosterMember[] = (['present', 'present', 'present', 'late',
   status, notes: null,
 }));
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getSessionRoster).mockResolvedValue(roster);
-});
-
 describe('SessionAttendanceDashboard', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getSessionRoster).mockResolvedValue(roster);
+  });
+
   it('shows an unselected state without loading attendance and disables management', () => {
     render(<SessionAttendanceDashboard queryKey={['sessions']} session={null} canWrite onManage={vi.fn()} />);
 

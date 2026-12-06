@@ -32,10 +32,6 @@ vi.mock('../../../common/components/FloatingMenu/hooks/useFloatingMenu', () => (
   }),
 }));
 
-function CurrentPath() {
-  return <span data-testid="current-path">{useLocation().pathname}</span>;
-}
-
 describe('AppNavigation', () => {
   beforeEach(() => {
     authState.isAuthenticated = true;
@@ -278,3 +274,7 @@ describe('AppNavigation', () => {
     expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
   });
 });
+
+function CurrentPath() {
+  return <span data-testid="current-path">{useLocation().pathname}</span>;
+}

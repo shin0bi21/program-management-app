@@ -21,4 +21,3 @@ describe('age utilities', () => {
     expect(getAge(null, today)).toBeNull();
   });
 });
-// @vitest-environment node

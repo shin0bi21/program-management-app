@@ -12,22 +12,6 @@ vi.mock('./api/schoolModal.api', () => ({ createSchool: vi.fn(), deleteSchool: v
 
 const school = { id: 'school-1', name: 'Central High' };
 
-/**
- * Connects a selector's target owner to the mounted school form.
- * @param props - Current selector value and its saved-selection callback.
- * @example <SchoolWorkflow schoolId={school.id} onChange={selectSchool} />
- */
-function SchoolWorkflow({ schoolId = '', onChange }: { schoolId?: string; onChange: SchoolSelection['onChange'] }) {
-  const workflow = useSchoolModal();
-  const selection = { schoolId, onChange };
-  return <>
-    <button onClick={() => workflow.open({ type: 'add' }, selection)}>Add</button>
-    <button onClick={() => workflow.open({ type: 'edit', school }, selection)}>Edit</button>
-    <button onClick={() => workflow.open({ type: 'delete', school }, selection)}>Delete</button>
-    <SchoolModal workflow={workflow} />
-  </>;
-}
-
 describe('SchoolModal', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -152,3 +136,19 @@ describe('SchoolModal', () => {
     expect(onChange).toHaveBeenCalledOnce();
   });
 });
+
+/**
+ * Connects a selector's target owner to the mounted school form.
+ * @param props - Current selector value and its saved-selection callback.
+ * @example <SchoolWorkflow schoolId={school.id} onChange={selectSchool} />
+ */
+function SchoolWorkflow({ schoolId = '', onChange }: { schoolId?: string; onChange: SchoolSelection['onChange'] }) {
+  const workflow = useSchoolModal();
+  const selection = { schoolId, onChange };
+  return <>
+    <button onClick={() => workflow.open({ type: 'add' }, selection)}>Add</button>
+    <button onClick={() => workflow.open({ type: 'edit', school }, selection)}>Edit</button>
+    <button onClick={() => workflow.open({ type: 'delete', school }, selection)}>Delete</button>
+    <SchoolModal workflow={workflow} />
+  </>;
+}

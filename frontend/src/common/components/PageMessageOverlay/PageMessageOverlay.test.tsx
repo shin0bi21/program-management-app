@@ -50,46 +50,46 @@ describe('PageMessageOverlay', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Unable to load preferences.');
   });
-});
 
-it('presents a warning with a disabled pending action', () => {
-  const refresh = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
-  const warning = {
-    message: 'This table’s data is out of order.', severity: 'warning' as const,
-    action: { label: 'Refresh', onClick: refresh, disabled: true },
-  };
-  const view = render(<PageMessageOverlay messages={[warning]} />);
+  it('presents a warning with a disabled pending action', () => {
+    const refresh = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
+    const warning = {
+      message: 'This table’s data is out of order.', severity: 'warning' as const,
+      action: { label: 'Refresh', onClick: refresh, disabled: true },
+    };
+    const view = render(<PageMessageOverlay messages={[warning]} />);
 
-  expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-  expect(refresh).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(refresh).not.toHaveBeenCalled();
 
-  view.rerender(<PageMessageOverlay messages={[{ ...warning, action: { ...warning.action, disabled: false } }]} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
-  expect(refresh).toHaveBeenCalledOnce();
-});
+    view.rerender(<PageMessageOverlay messages={[{ ...warning, action: { ...warning.action, disabled: false } }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    expect(refresh).toHaveBeenCalledOnce();
+  });
 
-it('flattens grouped messages and deduplicates by severity and message', () => {
-  render(<PageMessageOverlay messages={[
-    'Unable to load records.',
-    [{ message: 'Unable to load records.' }, { message: 'Unable to load records.', severity: 'warning' }],
-  ]} />);
+  it('flattens grouped messages and deduplicates by severity and message', () => {
+    render(<PageMessageOverlay messages={[
+      'Unable to load records.',
+      [{ message: 'Unable to load records.' }, { message: 'Unable to load records.', severity: 'warning' }],
+    ]} />);
 
-  const items = within(screen.getByRole('alert')).getAllByRole('listitem');
-  expect(items).toHaveLength(2);
-});
+    const items = within(screen.getByRole('alert')).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+  });
 
-it('keeps equivalent messages dismissed and resets dismissal when severity changes or messages clear', () => {
-  const view = render(<PageMessageOverlay messages={['Check the view.']} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
+  it('keeps equivalent messages dismissed and resets dismissal when severity changes or messages clear', () => {
+    const view = render(<PageMessageOverlay messages={['Check the view.']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
 
-  view.rerender(<PageMessageOverlay messages={['Check the view.']} />);
-  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    view.rerender(<PageMessageOverlay messages={['Check the view.']} />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-  view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
-  expect(screen.getByRole('status')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
-  view.rerender(<PageMessageOverlay messages={[]} />);
-  view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
-  expect(screen.getByRole('status')).toBeVisible();
+    view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
+    expect(screen.getByRole('status')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
+    view.rerender(<PageMessageOverlay messages={[]} />);
+    view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
+    expect(screen.getByRole('status')).toBeVisible();
+  });
 });

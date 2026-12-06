@@ -9,11 +9,6 @@ vi.mock('./components/ReLoginModal/ReLoginModal', () => ({
   default: ({ isOpen, onReAuthenticated }: ComponentProps<typeof import('./components/ReLoginModal/ReLoginModal').default>) => isOpen ? <button onClick={onReAuthenticated}>Complete re-auth</button> : null,
 }));
 
-function ReAuthProbe() {
-  const { status } = useReAuth();
-  return <p>Re-auth status: {status}</p>;
-}
-
 describe('ReAuthProvider', () => {
   it('shows the re-login UI and resolves the shared workflow', async () => {
     render(
@@ -35,3 +30,8 @@ describe('ReAuthProvider', () => {
     expect(screen.queryByRole('button', { name: 'Complete re-auth' })).not.toBeInTheDocument();
   });
 });
+
+function ReAuthProbe() {
+  const { status } = useReAuth();
+  return <p>Re-auth status: {status}</p>;
+}

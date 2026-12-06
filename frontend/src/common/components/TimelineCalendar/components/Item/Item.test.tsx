@@ -17,6 +17,11 @@ const itemProps = {
 };
 
 describe('Item', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('selects its row before activating the item', () => {
     const calls: string[] = [];
     const calendar = makeItemCalendarProps(target, {
@@ -83,12 +88,6 @@ describe('Item', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));
     expect(screen.getByRole('menu')).toHaveStyle({ top: '216px' });
-  });
-
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   it('opens item details from the action menu for touch-accessible discovery', () => {

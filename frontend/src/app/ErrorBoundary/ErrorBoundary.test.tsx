@@ -2,10 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ErrorBoundary from './ErrorBoundary';
 
-function BrokenComponent(): never {
-  throw new Error('Render failed');
-}
-
 describe('ErrorBoundary', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -30,3 +26,7 @@ describe('ErrorBoundary', () => {
     expect(screen.getByRole('button', { name: 'Reload page' })).toBeInTheDocument();
   });
 });
+
+function BrokenComponent(): never {
+  throw new Error('Render failed');
+}
