@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
 import { audit } from '../../shared/auditService';
+import { upsertRecord } from '../../shared/upsertRecord';
 import { ConflictError, NotFoundError, InternalServerError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../../../validation/taskSchemas';
@@ -43,10 +44,10 @@ export function getTaskReferenceData() {
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
   // 1. Check the assignee.
   assertTaskWriteAccess(user, input.staffId);
-  const transactionId = crypto.randomUUID();
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 2. Lock the existing task as the audit's previous value.
     let previous: TaskRow | undefined;
@@ -69,23 +70,20 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
     await assertProgramExists(input.programId, trx);
 
     // 4. Save the task, preserving its lifecycle and creation metadata.
-    const rows = await trx<{ id: string }[]>`
-      INSERT INTO tasks (
-        id, staff_id, title, program_id, category, start_date, due_date, state, details, created_by, updated_by
-      ) VALUES (
-        ${id ?? crypto.randomUUID()}, ${input.staffId}, ${input.title}, ${input.programId}, ${input.category},
-        ${input.startDate}, ${input.dueDate}, 'open', ${input.details}, ${user.userId}, ${user.userId}
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        staff_id = EXCLUDED.staff_id, title = EXCLUDED.title, program_id = EXCLUDED.program_id,
-        category = EXCLUDED.category, start_date = EXCLUDED.start_date, due_date = EXCLUDED.due_date,
-        details = EXCLUDED.details, updated_by = EXCLUDED.updated_by, updated_at = NOW()
-      RETURNING id
-    `;
-    if (!rows[0]) throw new InternalServerError('Task save returned no record');
+    const values = {
+      staffId: input.staffId,
+      title: input.title,
+      programId: input.programId,
+      category: input.category,
+      startDate: input.startDate,
+      dueDate: input.dueDate,
+      details: input.details,
+    };
+    const [written] = await upsertRecord(trx, 'tasks', values, { id, userId: user.userId, createOnly: { state: 'open' } });
+    if (!written) throw new InternalServerError('Task save returned no record');
 
     // 5. Read and audit the canonical saved task.
-    const [saved] = await getTaskRows(user, trx`task.id = ${rows[0].id}`, trx);
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved task record is unavailable');
     await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
       previous ? { ...previous } : null, { ...saved });
@@ -108,10 +106,10 @@ export async function updateTaskPlacement(
 ) {
   // 1. Check the destination assignee.
   if (input.staffId) assertTaskWriteAccess(user, input.staffId);
-  const transactionId = crypto.randomUUID();
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 2. Lock the accessible task.
     const existingRows = await trx<TaskRow[]>`
@@ -159,10 +157,9 @@ export async function updateTaskPlacement(
  * @example updateTaskState(taskId, 'closed', user)
  */
 export async function updateTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 1. Lock the accessible task.
     const [existing] = await trx<TaskRow[]>`
@@ -207,10 +204,9 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
  * @example deleteTask(taskId, user) // throws 409 when hours exist
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 1. Lock the accessible task.
     const existingRows = await trx<TaskRow[]>`

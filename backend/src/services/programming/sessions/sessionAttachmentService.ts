@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import { asTransactionSql, sql } from '../../../db/client';
@@ -144,16 +144,16 @@ export async function createSessionAttachment(
   if (!extension) throw new BadRequestError('Unsupported attachment file type');
 
   // 2. Store the validated file before saving its metadata.
-  const storageKey = `${randomUUID()}${extension}`;
+  const storageKey = `${crypto.randomUUID()}${extension}`;
   const filePath = path.join(attachmentRoot, storageKey);
   await mkdir(attachmentRoot, { recursive: true });
   await writeFile(filePath, file.buffer, { flag: 'wx' });
-  const transactionId = randomUUID();
 
   // 3. Save and audit metadata and youth links, compensating for persistence failure.
   try {
     return await sql.begin(async tx => {
       const trx = asTransactionSql(tx);
+      const transactionId = crypto.randomUUID();
       const sessions = await trx<{ enrollmentRequired: boolean }[]>`
         SELECT p.enrollment_required
         FROM program_sessions cs
@@ -209,10 +209,10 @@ export async function updateSessionAttachment(
 ) {
   // 1. Check session access.
   await assertSessionAccess(user, sessionId);
-  const transactionId = randomUUID();
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
     const attachments = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT sa.id, p.enrollment_required
       FROM session_attachments sa
@@ -274,6 +274,7 @@ export async function deleteSessionAttachment(
   try {
     await sql.begin(async tx => {
       const trx = asTransactionSql(tx);
+      const transactionId = crypto.randomUUID();
       const locked = await trx`
         SELECT id
         FROM session_attachments
@@ -283,7 +284,7 @@ export async function deleteSessionAttachment(
       if (!locked.length) throw new NotFoundError('Session attachment not found');
       const [previous] = await getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx);
       await trx`DELETE FROM session_attachments WHERE id = ${attachmentId}`;
-      await audit(trx, user.userId, randomUUID(), 'session_attachments', attachmentId, 'DELETE', { ...previous }, null);
+      await audit(trx, user.userId, transactionId, 'session_attachments', attachmentId, 'DELETE', { ...previous }, null);
     });
   } catch (error) {
     await restoreQuarantinedUpload(quarantined);

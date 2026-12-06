@@ -5,17 +5,18 @@ import { asTransactionSql, sql } from '../../../db/client';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../errors';
 import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../../../validation/leadSchemas';
 import { audit } from '../../shared/auditService';
+import { upsertRecord } from '../../shared/upsertRecord';
 import { setContacts } from '../../youth/youthContactService';
 import { getLeadRows, type LeadRow } from './leadRowQuery';
 
 /**
  * Creates or replaces a lead's intake details and audits the canonical change.
  * @param data - Validated intake fields; omitted notes are stored as null.
- * @param userId - Staff user recorded on the save.
+ * @param user - Staff user recorded on the save.
  * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; signed-up intake remains editable.
- * @example setLead(data, userId, id) // canonical saved lead
+ * @example setLead(data, user, id) // canonical saved lead
  */
-export async function setLead(data: SetLeadInput, userId: string, id?: string) {
+export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?: string) {
   return sql.begin(async rawTx => {
     const trx = asTransactionSql(rawTx);
     const transactionId = crypto.randomUUID();
@@ -40,20 +41,10 @@ export async function setLead(data: SetLeadInput, userId: string, id?: string) {
       contactRelationship: data.contactRelationship,
       discoverySource: data.discoverySource,
       notes: data.notes ?? null,
-      updatedBy: userId,
     };
-    const [written] = await trx<{ id: string }[]>`
-      INSERT INTO leads ${trx({
-        ...(id ? { id } : {}),
-        submittedByRole: 'staff',
-        origin: 'internal',
-        createdBy: userId,
-        ...values,
-      })}
-      ON CONFLICT (id) DO UPDATE
-      SET ${trx(values)}, updated_at = NOW()
-      RETURNING id
-    `;
+    const [written] = await upsertRecord(trx, 'leads', values, {
+      id, userId: user.userId, createOnly: { submittedByRole: 'staff', origin: 'internal' },
+    });
     if (!written) throw new InternalServerError('Lead save returned no record');
 
     // 3. Read the canonical saved lead.
@@ -63,7 +54,7 @@ export async function setLead(data: SetLeadInput, userId: string, id?: string) {
     // 4. Record the canonical change before committing.
     await audit(
       trx,
-      userId,
+      user.userId,
       transactionId,
       'leads',
       saved.id,

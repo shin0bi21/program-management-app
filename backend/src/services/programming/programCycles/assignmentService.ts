@@ -15,11 +15,10 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKe
  * @example setProgramCycles(programId, [], user) // remove unused assignments
  */
 export async function setProgramCycles(programId: string, cycleIds: string[], user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-
   // 1. Check access and lock the program.
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
     await lockAssignmentProgram(trx, programId, user);
 
     // 2. Check the selected cycles.

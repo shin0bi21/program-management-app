@@ -9,6 +9,7 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKe
 import { getYouthRows, type YouthRow } from './youth/youthRowQuery';
 import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programming/programs/programRowQuery';
 import { audit } from './shared/auditService';
+import { upsertRecord } from './shared/upsertRecord';
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
@@ -35,10 +36,9 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
 export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
-  const transactionId = crypto.randomUUID();
-
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 1. Lock the existing program as the audit's previous value.
     let previous: ProgramRow | undefined;
@@ -76,35 +76,30 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     }
 
     // 4. Save the program, preserving its creation metadata.
-    const rows = await trx<{ id: string }[]>`
-      INSERT INTO programs (
-        id, title, min_age, max_age, enrollment_required, description,
-        default_day_of_week, default_start_time, default_end_time, created_by, updated_by
-      ) VALUES (
-        ${id ?? crypto.randomUUID()}, ${title}, ${data.minAge ?? null}, ${data.maxAge ?? null},
-        ${data.enrollmentRequired}, ${data.description ?? null},
-        ${data.defaultDayOfWeek}, ${data.defaultStartTime}, ${data.defaultEndTime}, ${user.userId}, ${user.userId}
-      )
-      ON CONFLICT (id) DO UPDATE SET
-        title = EXCLUDED.title, min_age = EXCLUDED.min_age, max_age = EXCLUDED.max_age,
-        enrollment_required = EXCLUDED.enrollment_required, description = EXCLUDED.description,
-        default_day_of_week = EXCLUDED.default_day_of_week, default_start_time = EXCLUDED.default_start_time,
-        default_end_time = EXCLUDED.default_end_time, updated_by = EXCLUDED.updated_by, updated_at = NOW()
-      RETURNING id
-    `;
-    if (!rows[0]) throw new InternalServerError('Program save returned no record');
+    const values = {
+      title,
+      minAge: data.minAge ?? null,
+      maxAge: data.maxAge ?? null,
+      enrollmentRequired: data.enrollmentRequired,
+      description: data.description ?? null,
+      defaultDayOfWeek: data.defaultDayOfWeek,
+      defaultStartTime: data.defaultStartTime,
+      defaultEndTime: data.defaultEndTime,
+    };
+    const [written] = await upsertRecord(trx, 'programs', values, { id, userId: user.userId });
+    if (!written) throw new InternalServerError('Program save returned no record');
 
     // 5. Read and audit the canonical saved program.
-    const [program] = await getProgramRows(trx`p.id = ${rows[0].id}`, trx) as YouthProgramRow[];
-    if (!program) throw new InternalServerError('Saved program record is unavailable');
-    await audit(trx, user.userId, transactionId, 'programs', program.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...program });
+    const [saved] = await getProgramRows(trx`p.id = ${written.id}`, trx) as YouthProgramRow[];
+    if (!saved) throw new InternalServerError('Saved program record is unavailable');
+    await audit(trx, user.userId, transactionId, 'programs', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
 
     // 6. Return the program with its affected rows.
     const keys = await trx<ProgramCycleKey[]>`
       SELECT program_id, cycle_id
       FROM program_cycle_assignments
-      WHERE program_id = ${program.id}
+      WHERE program_id = ${saved.id}
       ORDER BY cycle_id
     `;
     const updatedProgramCycles = user.permissions.includes('read:programs')
@@ -115,7 +110,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       updatedYouth = await getYouthRows(trx`youth.id = ANY(${trx.array(youthIds)}::uuid[])`, trx);
     }
 
-    return { program, updatedProgramCycles, removedProgramCycles: [], createdProgramCycles: [], updatedYouth };
+    return { program: saved, updatedProgramCycles, removedProgramCycles: [], createdProgramCycles: [], updatedYouth };
   }).catch(rethrowProgramConflict);
 }
 

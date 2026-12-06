@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { sql, asTransactionSql } from '../../../db/client';
 import { audit } from '../../shared/auditService';
+import { upsertRecord } from '../../shared/upsertRecord';
 import { ConflictError, InternalServerError, NotFoundError, createValidationError } from '../../../errors';
 import type { AccessTokenPayload } from '../../../types/auth';
 import {
@@ -132,18 +133,8 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
       date,
       hours: record.hours,
       note: record.note,
-      updatedBy: user.userId,
     };
-    const [written] = await trx<Pick<Hours, 'id'>[]>`
-      INSERT INTO time_entries ${trx({
-        ...(id ? { id } : {}),
-        ...values,
-        createdBy: user.userId,
-      })}
-      ON CONFLICT (id) DO UPDATE
-      SET ${trx(values)}, updated_at = NOW()
-      RETURNING id
-    `;
+    const [written] = await upsertRecord(trx, 'time_entries', values, { id, userId: user.userId });
     if (!written) throw new InternalServerError('Hours save returned no record');
 
     const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);

@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import crypto from 'crypto';
 import { access, mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
@@ -154,7 +154,7 @@ export async function createHomepageImage(
   }
 
   // 2. Prepare the original and generated variant paths.
-  const storageKey = `${randomUUID()}${extension}`;
+  const storageKey = `${crypto.randomUUID()}${extension}`;
   const storageStem = path.parse(storageKey).name;
   const thumbnailKey = `${storageStem}-thumbnail.webp`;
   const mobileKey = `${storageStem}-mobile.webp`;
