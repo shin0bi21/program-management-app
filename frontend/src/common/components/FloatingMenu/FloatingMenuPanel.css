@@ -24,7 +24,7 @@
   text-align: left;
   background: none;
   border: none;
-  color: var(--brand-ink);
+  color: var(--color-ink);
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
@@ -45,6 +45,6 @@
 .floating-menu-panel [role="menuitem"]:not(.btn):focus-visible,
 .floating-menu-panel [role="menuitemcheckbox"]:focus-visible,
 .floating-menu-panel [role="menuitemradio"]:focus-visible {
-  outline: 2px solid var(--brand-primary, currentColor);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }

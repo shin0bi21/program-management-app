@@ -234,7 +234,7 @@
 .table-resize-guide {
   position: absolute;
   width: 1px;
-  background: var(--brand-primary);
+  background: var(--color-accent);
   pointer-events: none;
   z-index: 12;
 }

@@ -4,7 +4,7 @@
   padding: 24px;
   place-items: center;
   background: #f7f7f5;
-  color: #12161f;
+  color: var(--color-ink);
   text-align: center;
 }
 
@@ -29,7 +29,7 @@
   padding: 0 20px;
   border: 0;
   border-radius: 8px;
-  background: #12161f;
+  background: var(--color-ink);
   color: #fff;
   cursor: pointer;
   font: inherit;
@@ -37,6 +37,6 @@
 }
 
 .app-error-boundary button:focus-visible {
-  outline: 3px solid #ffb52e;
+  outline: 3px solid var(--color-brand-orange);
   outline-offset: 3px;
 }

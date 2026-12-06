@@ -74,12 +74,6 @@
   margin-left: auto;
 }
 
-.dashboard__metric {
-  display: block;
-  color: var(--color-ink);
-  font-size: var(--dashboard-value-size, 1.65rem);
-}
-
 .dashboard__loading {
   display: flex;
   align-items: center;
