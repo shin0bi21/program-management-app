@@ -187,6 +187,8 @@ export interface ProgramEnrollments {
 }
 
 export interface Programs {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
   default_day_of_week: string | null;
   default_end_time: string | null;
   default_start_time: string | null;
@@ -197,6 +199,8 @@ export interface Programs {
   min_age: number | null;
   title: string;
   type: Generated<string>;
+  updated_at: Generated<Timestamp>;
+  updated_by: string | null;
 }
 
 export interface ProgramSessions {

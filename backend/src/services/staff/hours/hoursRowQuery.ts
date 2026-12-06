@@ -6,6 +6,7 @@ import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData';
 export interface Hours {
   id: string;
   staffId: string;
+  date: string;
   programId: string;
   category:
     | 'session'
@@ -16,7 +17,6 @@ export interface Hours {
     | 'outreach'
     | 'maintenance'
     | 'other';
-  date: string;
   hours: number;
   note: string;
   sessionId: string | null;
@@ -65,9 +65,9 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
     SELECT
       entry.id,
       entry.staff_id,
+      entry.date,
       entry.program_id,
       entry.category,
-      entry.date,
       entry.hours::double precision,
       entry.note,
       entry.session_id,

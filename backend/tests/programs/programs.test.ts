@@ -71,6 +71,13 @@ describe('Programs API', () => {
       defaultEndTime: '19:30',
     }));
     createdProgramId = res.body.program.id;
+
+    const [metadata] = await sql<{ createdBy: string | null; updatedBy: string | null }[]>`
+      SELECT created_by, updated_by
+      FROM programs
+      WHERE id = ${createdProgramId}
+    `;
+    expect(metadata).toEqual({ createdBy: adminUserId, updatedBy: adminUserId });
   });
 
   it('allows admins to edit a program', async () => {
@@ -93,6 +100,13 @@ describe('Programs API', () => {
       minAge: 15,
       maxAge: 19,
     }));
+
+    const [metadata] = await sql<{ createdBy: string | null; updatedBy: string | null; updatedAfterCreate: boolean }[]>`
+      SELECT created_by, updated_by, updated_at > created_at AS updated_after_create
+      FROM programs
+      WHERE id = ${editableProgramId}
+    `;
+    expect(metadata).toEqual({ createdBy: null, updatedBy: adminUserId, updatedAfterCreate: true });
   });
 
   it('returns canonical retained program cycles and youth memberships after a program edit without expanding read capabilities', async () => {

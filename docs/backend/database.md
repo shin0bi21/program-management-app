@@ -41,20 +41,42 @@ in the catalog so maintenance commands cannot accept a different history.
 
 ## Create a Data Table
 
-Every new data table uses `LIKE base_table INCLUDING ALL` for audit columns and their defaults. Define `id` explicitly first; it is not part of `base_table`. Do not redefine `created_at`, `updated_at`, `created_by`, or `updated_by`.
+Every new data table uses `LIKE base_table INCLUDING ALL` for audit columns and their defaults. Define `id` explicitly first; it is not part of `base_table`. Place `LIKE base_table` after the business columns so the audit columns come last. Do not redefine `created_at`, `updated_at`, `created_by`, or `updated_by`.
 
 ```sql
 CREATE TABLE posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  LIKE base_table INCLUDING ALL,
-  title TEXT NOT NULL,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  LIKE base_table INCLUDING ALL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_posts_user_id ON posts(user_id);
 ```
+
+## Keep Column Order
+
+Store a data table's columns in its record order:
+
+1. `id`.
+2. Business columns in the order its frontend table displays them, then the remaining form fields in form order.
+3. Lifecycle and relationship columns the record does not display.
+4. Audit columns last: `created_at`, `updated_at`, `created_by`, `updated_by`.
+
+PostgreSQL appends `ADD COLUMN` after the audit columns. When a migration adds a
+business column to an existing table, rebuild the table in the same migration so
+the order holds: copy it into a reordered definition, then restore every
+constraint, index, trigger, comment, and foreign key under its original name, as
+[the column reorder migration](../../backend/db/schema/migrations/2026-12-06_1_reorder_table_columns.sql)
+does. Compare `pg_dump --schema-only` before and after; only the intended columns
+should differ. `users` is exempt: its many incoming foreign keys make a rebuild
+costlier than its `role_id` position.
+
+Row types and `SELECT`/`RETURNING` projections follow stored order
+([SQL projections](services.md#organize-sql-projections)). The generated
+`backend/src/types/database.ts` stays alphabetical; do not reorder it by hand.
 
 Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. Services set `updated_at = NOW()` on every update because there is no automatic update trigger.
 
