@@ -20,6 +20,7 @@ repo=''
 lock=''
 caller_identity=''
 work=''
+probe_image=''
 provisional_backend=''
 paused=false
 committed=false
@@ -31,8 +32,7 @@ main() {
   require_local_docker
   acquire_reset_lock
 
-  local backend_image
-  backend_image="$(resolve_running_backend_image)"
+  pin_probe_image
   work="$(mktemp -d "${TMPDIR:-/tmp}/reset-migrations.XXXXXX")"
   printf 'Private recovery directory: %s\n' "$work"
 
@@ -40,7 +40,7 @@ main() {
   stop_backend
   paused=true
   run_phase prepare
-  verify_provisional_health "$backend_image"
+  verify_provisional_health
 
   # 2. Commit only after provisional health succeeds, then clean up disposable databases.
   stop_backend
@@ -128,19 +128,21 @@ acquire_reset_lock() {
   trap 'exit 143' TERM
 }
 
-# Require baseline.json and pin the currently running backend's exact image digest.
-# Example: image="$(resolve_running_backend_image)"
-resolve_running_backend_image() {
+# Require baseline.json and pin the backend service's current image under a tag owned by this run.
+# Compose reads a bare image ID as a name on the containerd image store, so the probe runs a tag instead.
+# Example: pin_probe_image # sets probe_image=reset-migrations-probe:<pid>
+pin_probe_image() {
   [ -f "$repo/backend/db/baseline.json" ] || fail 'baseline.json is required.'
 
   local container image
   container="$("${compose[@]}" ps --status running --quiet backend)"
   [ -n "$container" ] || fail 'Start the backend before resetting its migrations.'
 
-  image="$(docker inspect --type container --format '{{.Image}}' "$container")"
-  [[ "$image" =~ ^sha256:[0-9a-f]{64}$ ]] || fail 'Could not identify the running backend image.'
+  image="$(docker inspect --type container --format '{{.Config.Image}}' "$container")"
+  docker image inspect "$image" >/dev/null 2>&1 || fail "Could not resolve the backend image '$image'."
 
-  printf '%s\n' "$image"
+  probe_image="reset-migrations-probe:$$"
+  docker tag "$image" "$probe_image"
 }
 
 # An uncommitted replacement is read-only; restore it before resuming the app.
@@ -176,6 +178,9 @@ finish() {
     fi
   fi
 
+  if [ -n "$probe_image" ]; then
+    docker image rm "$probe_image" >/dev/null 2>&1 || true
+  fi
   rm -rf "$lock"
   exit "$status"
 }
@@ -211,12 +216,11 @@ run_phase() {
     backend "${command[@]}" "${arguments[@]}"
 }
 
-# Check the read-only replacement using the running service's exact image and no public route.
-# Example: verify_provisional_health "$backend_image"
+# Check the read-only replacement using the pinned backend image and no public route.
+# Example: verify_provisional_health
 verify_provisional_health() {
-  local backend_image="$1"
   local probe_config="$work/provisional-backend.yml"
-  printf 'services:\n  backend:\n    image: "%s"\n' "$backend_image" > "$probe_config"
+  printf 'services:\n  backend:\n    image: "%s"\n' "$probe_image" > "$probe_config"
 
   local command=("${compose[@]}" -f "$probe_config" run -T --detach --no-deps --pull never backend)
   # The local service command migrates and seeds before starting the app.
