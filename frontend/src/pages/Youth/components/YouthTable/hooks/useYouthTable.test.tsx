@@ -26,7 +26,7 @@ describe('useYouthTable', () => {
       canWrite: false, onEdit: vi.fn(), onAddNote: vi.fn(),
     }));
 
-    expect(result.current.columns.some(column => column.id === 'actions')).toBe(false);
+    expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
 
@@ -35,7 +35,7 @@ describe('useYouthTable', () => {
     const onEdit = vi.fn<Parameters<typeof useYouthTable>[0]['onEdit']>();
     const onAddNote = vi.fn<Parameters<typeof useYouthTable>[0]['onAddNote']>();
     const { result } = renderHook(() => useYouthTable({ canWrite: true, onEdit, onAddNote }));
-    const actionColumn = result.current.columns.find(column => column.id === 'actions')!;
+    const actionColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionColumn, profile)}</>);
     menu.items.find(item => item.id === 'edit')!.onClick();

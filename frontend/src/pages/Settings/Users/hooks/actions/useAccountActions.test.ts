@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from '../../types';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import { setYouth } from '../../../../Youth/api/youth.api';
 import useAccountActions from './useAccountActions';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
@@ -12,6 +13,7 @@ vi.mock('../../api/accounts.api', () => ({
   setAccount: vi.fn(),
   toggleAccountStatus: vi.fn(),
 }));
+vi.mock('../../../../Youth/api/youth.api', () => ({ setYouth: vi.fn() }));
 
 const account: User = {
   id: 'admin-1',
@@ -78,7 +80,7 @@ describe('useAccountActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
   });
 
-  it('saves a new staff invitation and invalidates account queries and both domains for youth invitations', async () => {
+  it('saves a new staff invitation and invalidates account queries', async () => {
     vi.mocked(setAccount).mockResolvedValue(account);
     const { result, queryClient } = renderActions();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
@@ -92,9 +94,21 @@ describe('useAccountActions', () => {
 
     act(() => result.current.add());
     await act(() => result.current.accountModal.save(input));
-    act(() => result.current.youthInviteModal.sync());
 
     expect(setAccount).toHaveBeenCalledWith(input);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
+  });
+
+  it('saves a youth invitation and invalidates account and youth tables', async () => {
+    const { result, queryClient } = renderActions();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    const input = {
+      firstName: 'Maya', lastName: 'Lee', email: 'maya@example.com', dateOfBirth: null, addresses: [], contacts: [],
+    };
+
+    await act(() => result.current.youthInviteModal.save(input));
+
+    expect(setYouth).toHaveBeenCalledWith(input);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
   });

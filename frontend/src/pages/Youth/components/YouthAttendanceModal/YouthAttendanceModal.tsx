@@ -1,4 +1,3 @@
-import type { YouthAttendanceResult } from './api/youthAttendance.api';
 import type { AttendanceGroup, AttendanceYouth } from '../../../../common/features/Attendance/api/attendance.api';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -7,7 +6,7 @@ import Modal from '../../../../common/components/Modal/Modal';
 import type { YouthProfile } from '../../types';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
 import YouthSessionNoteDialogs from './components/YouthSessionNoteDialogs';
-import useYouthAttendance from './hooks/useYouthAttendance';
+import useYouthAttendance, { type UseYouthAttendanceOptions } from './hooks/useYouthAttendance';
 import useYouthSessionNotes from './hooks/useYouthSessionNotes';
 import './YouthAttendanceModal.css';
 
@@ -17,13 +16,13 @@ interface YouthAttendanceModalProps {
   refresh: () => Promise<unknown>;
   canManageSessionNotes?: boolean;
   onClose: () => void;
-  onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
+  onSave: UseYouthAttendanceOptions['onSave'];
 }
 
 /**
  * Mounts a fresh editor with the cycle attendance already loaded by its dashboard.
  * @param props - Supplied youth, complete cycle attendance and completion/refresh actions.
- * @example <YouthAttendanceModal youth={youth} attendance={attendance} refresh={retry} onClose={close} onSaved={save} />
+ * @example <YouthAttendanceModal youth={youth} attendance={attendance} refresh={retry} onClose={close} onSave={save} />
  */
 export default function YouthAttendanceModal({ youth, attendance, ...props }: YouthAttendanceModalProps) {
   if (!youth || !attendance) return null;
@@ -41,12 +40,12 @@ export default function YouthAttendanceModal({ youth, attendance, ...props }: Yo
  * @param props - Loaded cycle attendance, youth and completion/refresh actions.
  * @example <AttendanceForm {...loadedAttendanceProps} />
  */
-function AttendanceForm({ youth, attendance, participant, refresh, canManageSessionNotes = false, onClose, onSaved }: Omit<YouthAttendanceModalProps, 'youth' | 'attendance'> & {
+function AttendanceForm({ youth, attendance, participant, refresh, canManageSessionNotes = false, onClose, onSave }: Omit<YouthAttendanceModalProps, 'youth' | 'attendance'> & {
   youth: YouthProfile; attendance: AttendanceGroup; participant: AttendanceYouth;
 }) {
   const { programCycle } = attendance;
   const { selections, updateStatus, save, submitStatus, statusMessages, isFormLocked } = useYouthAttendance({
-    youthId: youth.id, attendance, onSaved,
+    youthId: youth.id, attendance, onSave,
   });
   const attendanceSessions = participant.sessions;
   const sessionNotes = useYouthSessionNotes({

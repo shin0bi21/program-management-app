@@ -7,7 +7,7 @@ import { type PageMessageValue } from '../../common/components/PageMessageOverla
 import SchoolModal from '../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from './components/YouthModal/YouthModal';
-import { YOUTH_TABLE_KEYS, type YouthProfile } from './types';
+import { YOUTH_TABLE_KEYS } from './types';
 import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
@@ -20,6 +20,9 @@ import { useYouthSelection } from './hooks/selection/useYouthSelection';
 import useYouthPreferences from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
+
+const YOUTH_QUERY_KEY = ['youth'] as const;
+const YOUTH_TABLE_QUERY_KEY = [...YOUTH_QUERY_KEY, 'table'] as const;
 
 /**
  * Coordinates saved Youth selection, collection preferences, and profile workflows.
@@ -51,34 +54,31 @@ export default function Youth(): ReactElement {
   const { selectedProfile, selectedProfileId, selectProfile, updateSelectedProfile } = useYouthSelection();
 
   // Page actions.
-  const { reconcileCreatedYouth, reconcileSavedYouth, reconcileAttendance } = useYouthActions(updateSelectedProfile);
+  const actions = useYouthActions({
+    youthQueryKey: YOUTH_QUERY_KEY,
+    youthTableQueryKey: YOUTH_TABLE_QUERY_KEY,
+    onYouthSynced: updateSelectedProfile,
+  });
+  const youthModalTarget = actions.youthModal.target;
 
   // Profile-note actions and dialogs.
   const profileNotes = useProfileNotes(selectedProfileId);
   const openProfileNoteEditor = profileNotes.openEditor;
 
-  // Youth modal.
-  const [modalTarget, setModalTarget] = useState<YouthProfile | 'new' | null>(null);
-  const isYouthModalOpen = modalTarget !== null;
-  const modalYouthData = modalTarget && modalTarget !== 'new' ? modalTarget : undefined;
+  // School management for the youth editor.
   const schoolModal = useSchoolModal();
   const closeYouthModal = () => {
     schoolModal.close();
-    setModalTarget(null);
+    actions.youthModal.close();
   };
-
-  // Primary-contact modal.
-  const [contactTarget, setContactTarget] = useState<YouthProfile | null>(null);
-  const isContactModalOpen = contactTarget !== null;
-  const closeContactModal = () => setContactTarget(null);
 
   // Table configuration.
   const addProfileNote = useCallback((youthId: string) => {
     openProfileNoteEditor('new', youthId);
   }, [openProfileNoteEditor]);
-  const { columns: youthColumns } = useYouthTable({
+  const youthColumns = useYouthTable({
     canWrite,
-    onEdit: setModalTarget,
+    onEdit: actions.youthModal.openEdit,
     onAddNote: addProfileNote,
   });
 
@@ -105,14 +105,15 @@ export default function Youth(): ReactElement {
           variant="secondary"
           disabled={!selectedProfile}
           aria-label="Manage primary contact"
-          onClick={() => { if (selectedProfile) setContactTarget(selectedProfile); }}
+          onClick={() => { if (selectedProfile) actions.youthModal.openContact(selectedProfile); }}
         >Manage</Button> : undefined}
       />
       {canReadAttendance && <YouthAttendanceDashboard
+        queryKey={YOUTH_QUERY_KEY}
         youthId={selectedProfileId}
         canManage={canManageAttendance}
         youth={selectedProfile}
-        onSaved={reconcileAttendance}
+        onSave={actions.saveAttendance}
         canViewReport={canViewAttendanceReport}
       />}
       <YouthNotesDashboard
@@ -129,6 +130,7 @@ export default function Youth(): ReactElement {
   // Page body.
   const body = (
     <YouthTable
+      queryKey={YOUTH_TABLE_QUERY_KEY}
       columns={youthColumns}
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
@@ -139,29 +141,27 @@ export default function Youth(): ReactElement {
   );
 
   // Actions and dialogs.
-  const youthModal = (
+  const youthModal = youthModalTarget?.mode === 'contact' ? (
     <YouthModal
-      isOpen={isYouthModalOpen}
+      isOpen
+      mode="contact"
+      youthData={youthModalTarget.youth}
+      onClose={actions.youthModal.close}
+      onSave={actions.youthModal.saveContacts}
+    />
+  ) : (
+    <YouthModal
+      isOpen={youthModalTarget !== null}
       suspended={schoolModal.action !== null}
       onManageSchool={schoolModal.open}
-      youthData={modalYouthData}
+      youthData={youthModalTarget?.mode === 'edit' ? youthModalTarget.youth : undefined}
       onClose={closeYouthModal}
-      onSuccess={modalTarget === 'new' ? reconcileCreatedYouth : reconcileSavedYouth}
+      onSave={actions.youthModal.save}
     />
   );
 
   const schoolDialog = (
     <SchoolModal workflow={schoolModal} />
-  );
-
-  const contactModal = (
-    <YouthModal
-      isOpen={isContactModalOpen}
-      youthData={contactTarget ?? undefined}
-      mode="contact"
-      onClose={closeContactModal}
-      onSuccess={reconcileSavedYouth}
-    />
   );
 
   const noteDialogs = (
@@ -171,7 +171,7 @@ export default function Youth(): ReactElement {
       canManage={canWrite}
       confirmAction={profileNotes.confirmAction}
       onCloseEditor={profileNotes.closeEditor}
-      onSaved={profileNotes.handleSaved}
+      onSave={profileNotes.saveNote}
       onCloseDetails={profileNotes.closeDetails}
       onEdit={profileNotes.openEditor}
       onRequestDelete={profileNotes.requestDelete}
@@ -179,7 +179,7 @@ export default function Youth(): ReactElement {
     />
   );
 
-  const addYouthAction = canWrite ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined;
+  const addYouthAction = canWrite ? <Button onClick={actions.youthModal.openAdd}>+ Add</Button> : undefined;
 
   return <>
     <PageContainer
@@ -197,7 +197,6 @@ export default function Youth(): ReactElement {
     />
     {youthModal}
     {schoolDialog}
-    {contactModal}
     {noteDialogs}
   </>;
 }

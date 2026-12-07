@@ -1,31 +1,24 @@
 import { useForm } from 'react-hook-form';
 
-import { setYouthProfileNote } from '../../../api/youth.api';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
+import type { YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
+import type { ProfileNoteModalProps } from '../ProfileNoteModal';
 
 interface ProfileNoteDraft {
   category: YouthProfileNoteCategory | '';
   details: string;
 }
 
-interface UseProfileNoteModalOptions {
-  youthId: string;
-  note?: YouthProfileNote;
-  onSaved: (note: YouthProfileNote) => void;
-}
-
 /**
- * Owns one mounted profile-note draft and saves its supplied youth/note target.
- * @param options - Youth ID, optional saved note, and authoritative save callback.
- * @example useProfileNoteModal({ youthId, note, onSaved }) // edits supplied note values
+ * Owns one mounted profile-note draft and submits it through the opening owner.
+ * @param options - Optional saved note and save action.
+ * @example useProfileNoteModal({ note, onSave }) // edits supplied note values
  */
 export default function useProfileNoteModal({
-  youthId,
   note,
-  onSaved,
-}: UseProfileNoteModalOptions) {
+  onSave,
+}: Omit<ProfileNoteModalProps, 'onClose'>) {
   const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
@@ -56,22 +49,11 @@ export default function useProfileNoteModal({
       return;
     }
 
-    const input = {
-      category: draft.category,
-      details,
-    };
-
-    let saved: YouthProfileNote;
     try {
-      saved = note
-        ? await setYouthProfileNote(youthId, input, note.id)
-        : await setYouthProfileNote(youthId, input);
+      await onSave({ category: draft.category, details });
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Failed to save profile note') });
-      return;
     }
-
-    onSaved(saved);
   }
 
   const action: ModalAction = note ? 'update' : 'add';
