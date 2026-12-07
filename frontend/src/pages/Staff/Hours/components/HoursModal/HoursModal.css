@@ -1,8 +1,33 @@
-.hours-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 var(--space-4); padding-top: var(--space-2); }
-.hours-form .form-field { margin-bottom: var(--space-4); }
-.hours-form__staff, .hours-form__source, .hours-form__note { grid-column: 1 / -1; }
-.hours-form textarea { min-height: 120px; resize: vertical; }
+.hours-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.hours-form .form-field {
+  margin-bottom: var(--space-4);
+}
+
+.hours-form__staff,
+.hours-form__source,
+.hours-form__note {
+  grid-column: 1 / -1;
+}
+
+.hours-form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
 @media (max-width: 600px) {
-  .hours-form { grid-template-columns: minmax(0, 1fr); }
-  .hours-form__staff, .hours-form__source, .hours-form__note { grid-column: auto; }
+  .hours-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hours-form__staff,
+  .hours-form__source,
+  .hours-form__note {
+    grid-column: auto;
+  }
 }

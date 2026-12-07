@@ -34,7 +34,7 @@
 .task-overview-dashboard__report dt {
   grid-row: 2;
   color: var(--color-muted);
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
@@ -81,7 +81,7 @@
 .task-overview-dashboard__task-section h3 {
   margin: 0 0 var(--space-3);
   color: var(--color-muted);
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 650;
 }
 
@@ -144,18 +144,18 @@
 
 .task-overview-dashboard__task-description span {
   color: var(--color-muted);
-  font-size: .82rem;
+  font-size: 0.82rem;
 }
 
 .task-overview-dashboard__task-section li strong {
   min-width: 0;
-  font-size: .85rem;
+  font-size: 0.85rem;
   font-weight: 400;
 }
 
 .task-overview-dashboard__task-date,
 .task-overview-dashboard__task-section p {
-  font-size: .82rem;
+  font-size: 0.82rem;
 }
 
 .task-overview-dashboard__task-date {

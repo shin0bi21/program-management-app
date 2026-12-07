@@ -19,7 +19,7 @@
     "test:hours": "vitest run src/services/staff/hours/ src/routes/hoursRoutes.test.ts",
     "test:reference-data": "vitest run tests/referenceData/",
     "test:tasks": "vitest run src/services/staff/tasks/ src/routes/taskRoutes.test.ts src/validation/taskSchemas.test.ts",
-    "test:outreach": "vitest run tests/leads/",
+    "test:outreach": "vitest run src/services/outreach/ src/routes/leadRoutes.test.ts src/validation/dateOfBirth.test.ts",
     "db:migrate:test": "sh -c 'set -a && . ./.env.test && set +a && npx tsx db/scripts/update-schemas.ts'",
     "test:watch": "vitest",
     "test:related": "vitest related --run",
@@ -27,6 +27,7 @@
     "test:trace": "TEST_SILENT=false vitest run --reporter=verbose",
     "db:migrate": "npx tsx db/scripts/update-schemas.ts",
     "db:status": "npx tsx db/scripts/update-schemas.ts --dry-run",
+    "db:reset-migrations": "npx tsx db/scripts/reset-migrations.ts",
     "db:types": "kysely-codegen --dialect postgres --date-parser string --out-file src/types/database.ts",
     "seed:admin": "npx tsx db/scripts/seed-admin.ts",
     "typecheck": "tsc --noEmit"

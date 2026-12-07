@@ -146,22 +146,28 @@ describe('Task service', () => {
   });
 
   describe('Lifecycle and auditing', () => {
-    it('requires a closed task to be reopened before editing or moving it', async () => {
-      const { admin, firstStaff, nextDate } = fixture;
+    it('allows editing, moving, and reassigning a closed task while keeping it closed', async () => {
+      const { admin, firstStaff, secondStaff, nextDate } = fixture;
       const id = await seedTask(fixture);
       await seedTaskHours(fixture, id);
       await updateTaskState(id, 'closed', firstStaff.auth);
 
-      await expect(setTask(taskInput(fixture), admin.auth, id))
-        .rejects.toThrow('Closed tasks must be reopened before they can be edited');
-      await expect(updateTaskPlacement(id, { startDate: nextDate, dueDate: nextDate }, admin.auth))
-        .rejects.toThrow('Closed tasks must be reopened before their placement can change');
+      const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
+      expect(edited).toMatchObject({ title: 'Edited closed task', state: 'closed', status: 'closed' });
 
-      await expect(updateTaskState(id, 'open', firstStaff.auth)).resolves.toMatchObject({
-        state: 'open',
+      const moved = await updateTaskPlacement(id, {
+        startDate: nextDate,
+        dueDate: nextDate,
+        staffId: secondStaff.userId,
+      }, admin.auth);
+      expect(moved).toMatchObject({
+        title: 'Edited closed task',
+        startDate: nextDate,
+        dueDate: nextDate,
+        staffId: secondStaff.userId,
+        state: 'closed',
+        status: 'closed',
       });
-      await expect(setTask(taskInput(fixture, { title: 'Reopened task' }), admin.auth, id))
-        .resolves.toMatchObject({ title: 'Reopened task', state: 'open' });
     });
 
     it('returns 404 for an unknown task ID without creating a task', async () => {
