@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { formatHours, formatShortDate, formatShortDateRange, getDateKeyInTimeZone } from './date';
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatHours, formatShortDate, formatShortDateRange, getDate } from './date';
 
 describe('formatHours', () => {
   it('formats and pluralizes hour durations', () => {
@@ -18,8 +19,17 @@ describe('formatShortDate', () => {
     expect(formatShortDate(new Date('2026-01-05T12:00:00Z'))).toBe('Jan 5, 2026');
   });
 
+  it('shows event dates in program Eastern time across the UTC date boundary', () => {
+    expect(formatShortDate('2026-08-07T02:30:00Z')).toBe('Aug 6, 2026');
+  });
+
   it('keeps date-only values on their calendar day', () => {
     expect(formatShortDate('2026-07-01')).toBe('Jul 1, 2026');
+  });
+
+  it('preserves business-date years below 100', () => {
+    expect(formatShortDate('0001-01-01')).toBe('Jan 1, 1');
+    expect(formatShortDateRange('0099-12-30', '0100-01-02')).toBe('Dec 30, 99 – Jan 2, 100');
   });
 });
 
@@ -29,12 +39,17 @@ describe('formatShortDateRange', () => {
   });
 });
 
-describe('getDateKeyInTimeZone', () => {
-  it('uses the Toronto calendar day instead of UTC', () => {
-    expect(getDateKeyInTimeZone(
-      new Date('2026-08-07T02:30:00.000Z'),
-      'America/Toronto',
-    )).toBe('2026-08-06');
+describe('getDate', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    [2026, 9, 28, '2026-10-28', '2026-10-27'],
+    [2028, 2, 1, '2028-03-01', '2028-02-29'],
+  ] as const)('offsets local calendar days from %s/%s/%s', (year, month, day, today, yesterday) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(year, month, day, 12));
+
+    expect(getDate()).toBe(today);
+    expect(getDate(-1)).toBe(yesterday);
   });
 });
-// @vitest-environment node

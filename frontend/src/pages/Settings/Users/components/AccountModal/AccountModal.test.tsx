@@ -1,18 +1,13 @@
+import type { ComponentProps } from 'react';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getPrograms } from '../../../../../common/features/programs/programs.api';
-import { inviteAccount, updateAccount } from '../../accounts.api';
+import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import AccountModal from './AccountModal';
 
-vi.mock('../../../../../common/features/programs/programs.api', () => ({
-  getPrograms: vi.fn(),
-}));
-
-vi.mock('../../accounts.api', () => ({
-  inviteAccount: vi.fn(),
-  updateAccount: vi.fn(),
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getProgramReferences: vi.fn(),
 }));
 
 const softSkillsId = '11111111-1111-4111-8111-111111111111';
@@ -21,63 +16,38 @@ const dropInId = '22222222-2222-4222-8222-222222222222';
 
 describe('AccountModal program assignments', () => {
   beforeEach(() => {
-    vi.mocked(getPrograms).mockResolvedValue([
-      {
-        id: softSkillsId,
-        name: 'Soft Skills',
-        description: null,
-        rosterMode: 'enrolled',
-        minAge: 12,
-        maxAge: 15,
-      },
-      {
-        id: jobReadinessId,
-        name: 'Job Readiness',
-        description: null,
-        rosterMode: 'enrolled',
-        minAge: 16,
-        maxAge: 19,
-      },
-      {
-        id: dropInId,
-        name: 'Drop In',
-        description: null,
-        rosterMode: 'open',
-        minAge: null,
-        maxAge: null,
-      },
+    vi.mocked(getProgramReferences).mockResolvedValue([
+      { id: softSkillsId, title: 'Soft Skills' },
+      { id: jobReadinessId, title: 'Job Readiness' },
+      { id: dropInId, title: 'Drop In' },
     ]);
-    vi.mocked(inviteAccount).mockResolvedValue({
-      id: '33333333-3333-4333-8333-333333333333',
-      firstName: 'Sam',
-      lastName: 'Staff',
-      email: 'sam@example.com',
-      role: 'staff',
-      status: 'invited',
-      createdAt: '2026-07-25T00:00:00.000Z',
-      programIds: [softSkillsId, dropInId],
-    });
-    vi.mocked(updateAccount).mockResolvedValue({
-      id: '33333333-3333-4333-8333-333333333333',
-      firstName: 'Sam',
-      lastName: 'Staff',
-      email: 'sam@example.com',
-      role: 'staff',
-      status: 'active',
-      createdAt: '2026-07-25T00:00:00.000Z',
-      programIds: [softSkillsId, jobReadinessId],
-    });
+  });
+
+  it('submits a project manager invitation from the role selector', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
+    renderWithQueryClient(<AccountModal onClose={vi.fn()} onSave={onSave} />);
+
+    await user.type(screen.getByLabelText('First Name *'), 'Project');
+    await user.type(screen.getByLabelText('Last Name *'), 'Manager');
+    await user.type(screen.getByLabelText('Email *'), 'manager@example.com');
+    await user.click(screen.getByRole('button', { name: 'Role' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Project Manager' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      role: 'project_manager', email: 'manager@example.com',
+    })));
   });
 
   it('assigns selected enrolled and open-roster programs', async () => {
     const user = userEvent.setup();
-    const onClose = vi.fn();
-    const onSuccess = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof AccountModal>['onClose']>();
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <AccountModal
-        isOpen
         onClose={onClose}
-        onSuccess={onSuccess}
+        onSave={onSave}
       />,
     );
 
@@ -85,19 +55,19 @@ describe('AccountModal program assignments', () => {
     await user.type(screen.getByLabelText('First Name *'), 'Sam');
     await user.type(screen.getByLabelText('Last Name *'), 'Staff');
     await user.type(screen.getByLabelText('Email *'), 'sam@example.com');
+    await user.click(screen.getByRole('button', { name: 'Role' }));
+    await user.click(screen.getByRole('menuitemradio', { name: 'Staff' }));
     await user.click(screen.getByRole('checkbox', { name: 'Soft Skills' }));
     await user.click(screen.getByRole('checkbox', { name: 'Drop In' }));
-    await user.click(screen.getByRole('button', { name: 'Send Invite' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(inviteAccount).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',
       lastName: 'Staff',
       email: 'sam@example.com',
       role: 'staff',
       programIds: [softSkillsId, dropInId],
     }));
-    expect(onSuccess).toHaveBeenCalled();
-    expect(screen.getByText('Invitation sent!')).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Invite Staff Account' })).toBeInTheDocument();
     expect(screen.getByLabelText('First Name *')).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Soft Skills' })).toBeDisabled();
@@ -106,9 +76,9 @@ describe('AccountModal program assignments', () => {
 
   it('lets an admin edit an existing staff member program assignments', async () => {
     const user = userEvent.setup();
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
       <AccountModal
-        isOpen
         account={{
           id: '33333333-3333-4333-8333-333333333333',
           firstName: 'Sam',
@@ -120,29 +90,30 @@ describe('AccountModal program assignments', () => {
           programIds: [softSkillsId],
         }}
         onClose={vi.fn()}
-        onSuccess={vi.fn()}
+        onSave={onSave}
       />,
     );
 
     expect(await screen.findByRole('checkbox', { name: 'Soft Skills' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Job Readiness' })).not.toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Soft Skills' }));
     await user.click(screen.getByRole('checkbox', { name: 'Job Readiness' }));
-    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(updateAccount).toHaveBeenCalledWith({
-      id: '33333333-3333-4333-8333-333333333333',
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',
       lastName: 'Staff',
       email: 'sam@example.com',
       role: 'staff',
-      programIds: [softSkillsId, jobReadinessId],
+      programIds: [jobReadinessId],
     }));
   });
 
   it('uses the shared role selector and preserves explicit program assignments for admins', async () => {
     const user = userEvent.setup();
+    const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(
-      <AccountModal isOpen onClose={vi.fn()} onSuccess={vi.fn()} />,
+      <AccountModal onClose={vi.fn()} onSave={onSave} />,
     );
 
     await screen.findByRole('checkbox', { name: 'Drop In' });
@@ -154,8 +125,8 @@ describe('AccountModal program assignments', () => {
     await user.click(screen.getByRole('menuitemradio', { name: 'Admin' }));
 
     expect(screen.getByRole('checkbox', { name: 'Soft Skills' })).toBeChecked();
-    await user.click(screen.getByRole('button', { name: 'Send Invite' }));
-    await waitFor(() => expect(inviteAccount).toHaveBeenCalledWith(expect.objectContaining({
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       role: 'admin',
       programIds: [softSkillsId],
     })));

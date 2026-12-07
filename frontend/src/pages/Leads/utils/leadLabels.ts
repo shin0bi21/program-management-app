@@ -1,0 +1,11 @@
+/**
+ * Formats an underscore-separated lead status or submitter role as capitalized words.
+ * @param value - Nonempty underscore-separated identifier.
+ * @example formatLeadLabel('signed_up') // 'Signed Up'
+ */
+export function formatLeadLabel(value: string): string {
+  return value
+    .split('_')
+    .map(part => part[0].toUpperCase() + part.slice(1))
+    .join(' ');
+}

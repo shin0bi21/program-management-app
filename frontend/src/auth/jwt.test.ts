@@ -1,15 +1,6 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { decodeToken, getTimeUntilExpiry, getTokenExpiry, isTokenExpired } from './jwt';
-
-function encodePayload(payload: object): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-function token(payload: object): string {
-  return `header.${encodePayload(payload)}.signature`;
-}
 
 describe('JWT helpers', () => {
   it('decodes base64url and UTF-8 payloads without trusting the signature', () => {
@@ -43,4 +34,13 @@ describe('JWT helpers', () => {
     expect(getTimeUntilExpiry(token({}))).toBeNull();
   });
 });
-// @vitest-environment node
+
+function token(payload: object): string {
+  return `header.${encodePayload(payload)}.signature`;
+}
+
+function encodePayload(payload: object): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}

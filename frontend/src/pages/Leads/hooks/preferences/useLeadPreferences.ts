@@ -1,110 +1,82 @@
-import { useMemo, useState } from 'react';
-import type { FilterCardCategory } from '../../../../common/components/FilterCard/FilterCard';
-import type { TableSorting } from '../../../../common/components/Table/Table.types';
-import type { Program } from '../../../../common/features/programs/types';
-import usePreferences from '../../../../common/features/Preferences/usePreferences';
+import { useMemo } from 'react';
+import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
+import { programFilter } from '../../../../common/features/referenceData/filters';
 import {
+  availableIds,
   preferenceOptions,
   preferenceIds,
-  preferenceText,
-  fixedPreference,
-  preferenceSorting,
-  preferenceColumnWidths,
-  preferenceHiddenColumns,
+  type PagePreferences,
 } from '../../../../common/features/Preferences/preferences';
-import type { ListSort } from '../../../../common/components/Table/Table.types';
-import type { LeadOrigin, LeadSortKey, LeadStatus, LeadSubmitterRole } from '../../types';
+import {
+  EXTERNAL_LEAD_SUBMITTER_ROLES,
+  LEAD_STATUSES,
+  type LeadFilters,
+  type LeadOrigin,
+  type LeadPreferenceKey,
+  type LeadSubmitterRole,
+} from '../../types';
+import { formatLeadLabel } from '../../utils/leadLabels';
 
-const statuses: LeadStatus[] = ['new', 'contacted', 'eligible', 'ineligible', 'deferred', 'closed', 'signed_up'];
-const externalSubmitterRoles: LeadSubmitterRole[] = ['youth', 'parent', 'guardian'];
-const DEFAULT_SORTING: ListSort<LeadSortKey> = { key: 'created', direction: 'desc' };
+type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'search' | 'origins'>>;
 
-export function useLeadPreferences(
+/**
+ * Restores lead preferences and supplies applied filters restricted to the selected origin.
+ * @param origin - Lead collection whose filters are being edited.
+ * @param preferenceKey - Account preference record for that collection.
+ * @param programs - Available program choices.
+ * @param programsLoading - Whether program choices are still loading.
+ * @param programsError - Failed program lookup; preserves unverified selections.
+ * @example Internal leads discard saved external submitter-role filters.
+ */
+export default function useLeadPreferences(
   origin: LeadOrigin,
-  preferenceKey: 'outreach-external-leads-filters' | 'outreach-internal-leads-filters',
-  programs: Program[],
+  preferenceKey: LeadPreferenceKey,
+  programs: ProgramReference[],
   programsLoading: boolean,
   programsError: string | null,
-  tableKeys: readonly LeadSortKey[],
-) {
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+): LeadPreferences {
+  const availableProgramIds = availableIds(programs, programsLoading || Boolean(programsError));
+
+  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: preferenceKey,
     waiting: programsLoading,
-    fields: {
-      search: preferenceText(),
-      statuses: preferenceOptions(statuses),
-      programIds: preferenceIds(programsLoading || programsError ? undefined : programs.map(program => program.id)),
-      origins: fixedPreference([origin]),
-      submitterRoles: preferenceOptions(origin === 'external' ? externalSubmitterRoles : []),
-      sorting: preferenceSorting(tableKeys, DEFAULT_SORTING),
-      columnWidths: preferenceColumnWidths(tableKeys),
-      hiddenColumns: preferenceHiddenColumns(tableKeys),
+    filters: {
+      statuses: preferenceOptions(LEAD_STATUSES),
+      programIds: preferenceIds(availableProgramIds),
+      submitterRoles: preferenceOptions<LeadSubmitterRole>(
+        origin === 'external' ? EXTERNAL_LEAD_SUBMITTER_ROLES : [],
+      ),
     },
   });
 
-  const [searchDraft, setSearchDraft] = useState<string | null>(null);
-  const searchValue = searchDraft ?? preferences.search;
-
-  const filterCategories = useMemo<FilterCardCategory[]>(() => [
-    { id: 'program', label: 'Program', options: programs.map(program => ({ value: program.id, label: program.name })) },
-    { id: 'status', label: 'Status', options: statuses.map(status => ({ value: status, label: statusLabel(status) })) },
+  const filterDefinitions = useMemo(() => [
+    programFilter(programs),
+    { id: 'statuses' as const, label: 'Status', options: LEAD_STATUSES.map(status => ({ id: status, label: formatLeadLabel(status) })) },
     ...(origin === 'external' ? [{
-      id: 'submitterRole',
+      id: 'submitterRoles' as const,
       label: 'Filled Out By',
-      options: externalSubmitterRoles.map(role => ({ value: role, label: statusLabel(role) })),
+      options: EXTERNAL_LEAD_SUBMITTER_ROLES.map(role => ({ id: role, label: formatLeadLabel(role) })),
     }] : []),
   ], [origin, programs]);
 
-  const applySearch = () => {
-    updatePreferences({ search: searchValue });
-    setSearchDraft(null);
-  };
-
-  const clearSearch = () => {
-    updatePreferences({ search: '' });
-    setSearchDraft(null);
-  };
-
-  const applyFilter = (category: string, selected: string[]) => {
-    if (category === 'status') updatePreferences({ statuses: selected as LeadStatus[] });
-    if (category === 'program') updatePreferences({ programIds: selected });
-    if (category === 'submitterRole' && origin === 'external') {
-      updatePreferences({ submitterRoles: selected as LeadSubmitterRole[] });
-    }
-  };
+  const appliedFilters = useMemo<LeadFilters>(
+    () => ({ search: preferences.search, origins: [origin], ...preferences.filters }),
+    [origin, preferences.filters, preferences.search],
+  );
 
   return {
     ready,
     error,
+    appliedFilters,
     search: {
-      value: searchValue,
       appliedValue: preferences.search,
-      setValue: setSearchDraft,
-      apply: applySearch,
-      clear: clearSearch,
+      apply: search => applyPreferences({ search }),
     },
     filters: {
-      statuses: preferences.statuses,
-      programIds: preferences.programIds,
-      submitterRoles: preferences.submitterRoles,
-      definitions: filterCategories,
-      apply: applyFilter,
-      clear: () => updatePreferences({ statuses: [], programIds: [], submitterRoles: [] }),
-    },
-    table: {
-      sorting: preferences.sorting,
-      setSorting: (sorting: TableSorting) => updatePreferences({ sorting: sorting as ListSort<LeadSortKey> }),
-      columnWidths: preferences.columnWidths,
-      setColumnWidths: (columnWidths: Record<string, number>) => updatePreferences({ columnWidths }),
-      hiddenColumns: preferences.hiddenColumns,
-      setHiddenColumns: (hiddenColumns: string[]) => updatePreferences({ hiddenColumns }),
+      values: preferences.filters,
+      definitions: filterDefinitions,
+      apply: filters => applyPreferences({ filters }),
     },
   };
-}
-
-function statusLabel(value: string) {
-  return value
-    .split('_')
-    .map(part => part[0].toUpperCase() + part.slice(1))
-    .join(' ');
 }

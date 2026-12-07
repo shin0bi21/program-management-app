@@ -1,29 +1,33 @@
+import type { ReactElement } from 'react';
+import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
-import type { HoursItem } from '../../../types';
-import HoursTypeLabel from '../../HoursTypeLabel/HoursTypeLabel';
-import { getHoursEntryType, HOURS_ENTRY_TYPE_LABELS } from '../../../utils/hoursEntryType';
+import { formatHours } from '../../../../../../common/utils/date';
+import type { Hours } from '../../../types';
+import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import './HoursItem.css';
 
-interface HoursItemProps {
-  item: HoursItem;
+interface HoursItemProps<TRow, TItemData> {
+  calendar?: ItemCalendarProps<TRow, TItemData>;
+  item: Hours;
   onEdit?: () => void;
   onDelete?: () => void;
 }
 
-export default function HoursItem({ item, onEdit, onDelete }: HoursItemProps) {
-  const type = getHoursEntryType(item);
-  const label = HOURS_ENTRY_TYPE_LABELS[type];
-  const title = item.taskTitle ?? item.sessionLabel ?? item.categoryLabel;
+/**
+ * Displays an Hours entry and its available actions.
+ * @example <HoursItem item={entry} onEdit={openEditor} />
+ */
+export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onDelete }: HoursItemProps<TRow, TItemData>): ReactElement {
   return <Item
+    calendar={calendar}
     id={item.id}
     className="hours-item"
-    ariaLabel={`${title}, ${item.hours} hours, ${label}`}
+    ariaLabel={`${item.categoryLabel}, ${formatHours(item.hours)}`}
     leading={`${item.hours}h`}
-    summary={<HoursTypeLabel item={item} />}
-    detailTitle={title}
+    summary={<HoursCategoryLabel item={item} />}
+    detailTitle={item.sessionTitle}
     details={[
-      { label: 'Cycle', value: item.cycleName ?? '—' },
-      { label: 'Program', value: item.programName ?? '—' },
+      { label: 'Program', value: item.program },
       { label: 'Category', value: item.categoryLabel },
       { label: 'Hours', value: item.hours, sectionStart: true },
       { label: 'Notes', value: item.note, multiline: true },

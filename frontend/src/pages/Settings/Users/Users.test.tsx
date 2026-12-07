@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Users from './Users';
 
 const mockUseAuth = vi.fn();
@@ -11,10 +11,12 @@ vi.mock('../../../auth/authContext', () => ({ useAuth: () => mockUseAuth() }));
 vi.mock('./components/UserTable/hooks/useUserTableData', () => ({
   default: (...args: unknown[]) => mockUseUserTableData(...args),
 }));
-vi.mock('../../../common/features/Preferences/preferences.api', () => preferenceApi);
-vi.mock('./accounts.api', () => ({
-  revokeAccountInvite: vi.fn(),
-  toggleAccountStatus: vi.fn(),
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
+  getSchoolReferences: vi.fn().mockResolvedValue([]),
+}));
+vi.mock('../../../common/features/SchoolModal/api/schoolModal.api', () => ({
+  setSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
 }));
 
 const accounts = [
@@ -38,14 +40,12 @@ const accounts = [
   },
 ] as const;
 
-const renderPage = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) => ({
-  client,
-  ...render(
-  <QueryClientProvider client={client}>
-    <Users />
-  </QueryClientProvider>,
-  ),
-});
+/**
+ * Mounts the accounts route with an isolated query cache.
+ * @returns The rendered route and its QueryClient for the current test.
+ * @example renderPage() // renders Users under its query provider
+ */
+const renderPage = () => renderWithQueryClient(<Users />);
 
 describe('Users', () => {
   beforeEach(() => {
@@ -59,26 +59,27 @@ describe('Users', () => {
     });
   });
 
-  // Permissions and application services.
-  it('shows admin account controls and sends search state to the accounts query', async () => {
+  // Entry and readiness.
+  it('offers staff and youth invitations to administrators', async () => {
     mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts', 'write:youth_profiles'] });
     renderPage();
     await screen.findByRole('button', { name: 'Filters' });
-
-    expect(screen.getByRole('heading', { name: 'Users' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
     expect(screen.getByRole('menuitem', { name: 'Invite Staff' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Invite Youth' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+  });
 
-    fireEvent.change(screen.getByRole('textbox', { name: 'Search accounts' }), { target: { value: 'Yara' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
-    expect(mockUseUserTableData).toHaveBeenLastCalledWith(
+  it('forwards restored account filters to the table', async () => {
+    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts'] });
+    preferenceApi.getPreference.mockResolvedValueOnce({ search: 'Jamie', filters: { statuses: ['invited'] } });
+    renderPage();
+
+    await waitFor(() => expect(mockUseUserTableData).toHaveBeenLastCalledWith(
       ['accounts', 'table'],
-      expect.objectContaining({ search: 'Yara' }),
+      expect.objectContaining({ statuses: ['invited'], search: 'Jamie' }),
       expect.any(Object),
-    );
+    ));
   });
 
   it('shows the staff-scoped presentation without staff-management controls', async () => {
@@ -91,17 +92,35 @@ describe('Users', () => {
 
     renderPage();
     await screen.findByRole('button', { name: 'Filters' });
-
-    expect(screen.getByRole('heading', { name: 'Users' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '+ Add', expanded: false })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(screen.queryByRole('menuitem', { name: 'Role' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Status' })).toBeInTheDocument();
-    expect(screen.getByText('Yara Youth')).toBeInTheDocument();
   });
 
-  // Modal and confirmation workflows.
+  // Commands and dialogs.
+  it('returns to the invitation draft with the saved school selected', async () => {
+    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:youth_profiles', 'write:schools'] });
+    renderPage();
+    await screen.findByRole('button', { name: 'Filters' });
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Unsaved youth' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'School' })).not.toBeDisabled());
+
+    fireEvent.click(screen.getByRole('button', { name: 'School' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '+ Add school' }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: 'Add School' })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await screen.findByRole('dialog', { name: 'Invite Youth' });
+    expect(screen.getByLabelText('First Name *')).toHaveValue('Unsaved youth');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'School' })).toHaveTextContent('Authoritative School'));
+  });
+
   it('opens the account status confirmation from the table action', async () => {
     mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts'] });
     renderPage();
@@ -113,5 +132,4 @@ describe('Users', () => {
     expect(screen.getByRole('heading', { name: 'Deactivate Account' })).toBeInTheDocument();
     expect(screen.getByText('Deactivate login access for Alice Admin?')).toBeInTheDocument();
   });
-
 });

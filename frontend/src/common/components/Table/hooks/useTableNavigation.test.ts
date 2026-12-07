@@ -9,21 +9,12 @@ interface Row {
 
 const rows: Row[] = [{ id: 'one' }, { id: 'two' }, { id: 'three' }];
 
-function makeWrapper() {
-  const wrapper = document.createElement('div');
-  wrapper.innerHTML = `<table><tbody>${rows
-    .map((row, index) => `<tr class="${row.id === 'two' ? 'table-row--selected' : ''}" data-table-row-index="${index}" tabindex="-1"><td>${row.id}</td></tr>`)
-    .join('')}</tbody></table>`;
-  document.body.append(wrapper);
-  return wrapper;
-}
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  document.body.replaceChildren();
-});
-
 describe('useTableNavigation', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
   it('uses the selected row as the tab stop and falls back to the first row', () => {
     const wrapper = makeWrapper();
     const selected = renderHook(() => useTableNavigation({
@@ -47,7 +38,7 @@ describe('useTableNavigation', () => {
 
   it('selects and focuses bounded destinations for arrow, Home, and End navigation', () => {
     const wrapper = makeWrapper();
-    const onRowSelect = vi.fn();
+    const onRowSelect = vi.fn<NonNullable<Parameters<typeof useTableNavigation>[0]['onRowSelect']>>();
     const { result } = renderHook(() => useTableNavigation({
       data: rows,
       keyExtractor: row => row.id,
@@ -76,7 +67,7 @@ describe('useTableNavigation', () => {
   it('scrolls each selected key once and permits it again after selection is cleared', () => {
     const wrapper = makeWrapper();
     const selectedRow = wrapper.querySelector('.table-row--selected') as HTMLElement;
-    const scrollIntoView = vi.fn();
+    const scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>();
     selectedRow.scrollIntoView = scrollIntoView;
     const { rerender } = renderHook(
       ({ data, selectedKey }) => useTableNavigation({
@@ -98,3 +89,12 @@ describe('useTableNavigation', () => {
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
 });
+
+function makeWrapper() {
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = `<table><tbody>${rows
+    .map((row, index) => `<tr class="${row.id === 'two' ? 'table-row--selected' : ''}" data-table-row-index="${index}" tabindex="-1"><td>${row.id}</td></tr>`)
+    .join('')}</tbody></table>`;
+  document.body.append(wrapper);
+  return wrapper;
+}

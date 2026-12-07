@@ -1,41 +1,52 @@
+import type { ReactElement } from 'react';
+import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import PageErrorOverlay from '../../../common/components/PageErrorOverlay/PageErrorOverlay';
+import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
-import type { AccountPageData } from './types';
 import './Account.css';
 
-export default function Account() {
+/**
+ * Displays the current account identity and assigned programs.
+ * @example <Account />
+ */
+export default function Account(): ReactElement {
   // Page data.
-  const data: AccountPageData = useAccountData();
-  const programError = data.programsError ? {
-    message: data.programsError,
-    action: { label: 'Retry', onClick: () => { void data.retryPrograms(); } },
+  const { name, email, role, programData } = useAccountData();
+  const programNames = (programData.data ?? []).map(program => program.title).join(', ');
+
+  // Page messages.
+  const programError = programData.error ? {
+    message: getErrorMessage(programData.error, 'Could not load programs'),
+    action: { label: 'Retry', onClick: () => { void programData.refetch(); } },
   } : null;
 
-  // Render.
-  return <main className="page-container">
-    <PageHeader title="My Account" />
-
+  // Page body.
+  const body = (
     <div className="account-card">
       <div className="account-field">
         <span className="account-label">Name</span>
-        <span className="account-value">{data.name}</span>
+        <span className="account-value">{name}</span>
       </div>
       <div className="account-field">
         <span className="account-label">Email</span>
-        <span className="account-value">{data.email}</span>
+        <span className="account-value">{email}</span>
       </div>
       <div className="account-field">
         <span className="account-label">Role</span>
-        <span className="account-value account-role">{data.role}</span>
+        <span className="account-value account-role">{role === 'project_manager' ? 'Project Manager' : role}</span>
       </div>
       <div className="account-field">
         <span className="account-label">Programs</span>
         <span className="account-value">
-          {data.programsLoading ? 'Loading…' : data.programNames || '—'}
+          {programData.isLoading ? 'Loading…' : programNames || '—'}
         </span>
       </div>
     </div>
-    <PageErrorOverlay errors={[programError]} />
+  );
+
+  return <main className="page-container">
+    <PageHeader title="My Account" />
+    {body}
+    <PageMessageOverlay messages={[programError]} />
   </main>;
 }

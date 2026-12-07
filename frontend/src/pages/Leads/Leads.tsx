@@ -1,159 +1,160 @@
-import { useMemo, useState } from 'react';
+import { useMemo, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
+import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
-import ColumnVisibilityMenu from '../../common/components/ColumnVisibilityMenu/ColumnVisibilityMenu';
+import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
-import FilterCard from '../../common/components/FilterCard/FilterCard';
-import PageBody from '../../common/components/PageBody/PageBody';
-import PageErrorOverlay, { type PageErrorItem } from '../../common/components/PageErrorOverlay/PageErrorOverlay';
-import PageHeader from '../../common/components/PageHeader/PageHeader';
-import SearchInput from '../../common/components/SearchInput/SearchInput';
-import LeadDashboard from './components/LeadDashboard/LeadDashboard';
+import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
+import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
+import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
 import useLeadTable from './components/LeadTable/hooks/useLeadTable';
 import LeadModal from './components/LeadModal/LeadModal';
 import SignUpLeadModal from './components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './hooks/actions/useLeadActions';
-import useLeadData from './hooks/data/useLeadData';
-import { useLeadPreferences } from './hooks/preferences/useLeadPreferences';
+import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
+import { getErrorMessage } from '../../http/errors';
+import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadOrigin } from './types';
-import './Leads.css';
+import { LEAD_TABLE_KEYS, type LeadOrigin } from './types';
 
-const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-cohorts'] as const;
-export default function Leads({ origin }: { origin: LeadOrigin }) {
-  // Page-local errors.
-  const [viewError, setViewError] = useState<PageErrorItem | null>(null);
-  const [dashboardError, setDashboardError] = useState<PageErrorItem | null>(null);
+const LEADS_QUERY_KEY = ['leads'] as const;
+const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
+interface LeadsProps {
+  origin: LeadOrigin;
+}
+
+/**
+ * Displays outreach leads with current saved selection and independent edit drafts.
+ * @param props - The internal or external outreach collection to display.
+ * @example <Leads origin="external" />
+ */
+export default function Leads({ origin }: LeadsProps): ReactElement {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:outreach');
 
   // Page data and preferences.
   const preferenceKey = origin === 'external' ? 'outreach-external-leads-filters' : 'outreach-internal-leads-filters';
-  const tableQueryKey = ['leads', origin, 'table'] as const;
-  const data = useLeadData();
+  const tableQueryKey = useMemo(() => [...LEADS_QUERY_KEY, 'table', origin] as const, [origin]);
+  const programData = useProgramReferences();
+  const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
   const preferences = useLeadPreferences(
     origin,
     preferenceKey,
-    data.programs,
-    data.programsLoading,
-    data.programsError,
-    LEAD_TABLE_KEYS,
+    programData.data ?? [],
+    programData.isLoading,
+    programError,
   );
-
-  // Filter configuration.
-  const leadFilters = useMemo<LeadFilters | null>(() => preferences.ready ? {
-    search: preferences.search.appliedValue,
-    statuses: preferences.filters.statuses,
-    programIds: preferences.filters.programIds,
-    origins: [origin],
-    submitterRoles: preferences.filters.submitterRoles,
-  } : null, [origin, preferences.filters.programIds, preferences.filters.statuses, preferences.filters.submitterRoles, preferences.ready, preferences.search.appliedValue]);
+  const tablePreferences = useTablePreferences({
+    key: preferenceKey,
+    tableKeys: LEAD_TABLE_KEYS,
+    defaultSorting: { key: 'created', direction: 'desc' },
+  });
 
   // Selection and actions.
   const selection = useLeadSelection();
   const actions = useLeadActions({
     tableQueryKey,
-    onLeadSynced: selection.syncSelectedLead,
     onLeadRemoved: selection.removeSelectedLead,
+    onLeadSynced: selection.updateSelectedLead,
   });
 
-  // Lead modal.
-  const [modalTarget, setModalTarget] = useState<Lead | 'new' | null>(null);
-  const closeLeadModal = () => setModalTarget(null);
-
-  // Sign-up modal.
-  const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
-  const requestSignUp = (lead: Lead) => setSignUpTarget(lead);
-  const closeSignUpModal = () => setSignUpTarget(null);
-
   // Table configuration.
-  const { columns } = useLeadTable({
+  const columns = useLeadTable({
     origin,
     canWrite,
-    onEdit: setModalTarget,
-    onDelete: actions.requestDelete,
-    onSignUp: requestSignUp,
-    onStatusChange: actions.setStatus,
+    actions,
   });
 
   // Derived presentation.
   const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
+  const editedLead = actions.leadModal.target?.mode === 'edit' ? actions.leadModal.target.lead : undefined;
 
-  // Render.
-  return <>
-    <main className="page-container">
-      <PageHeader
-        title={viewTitle}
-        actions={canWrite && origin === 'internal' ? <Button onClick={() => setModalTarget('new')}>+ Add</Button> : undefined}
-        search={<SearchInput
-          label="Search leads"
-          value={preferences.search.value}
-          appliedValue={preferences.search.appliedValue}
-          onChange={event => preferences.search.setValue(event.target.value)}
-          onApply={preferences.search.apply}
-          onClear={preferences.search.clear}
-          placeholder="Search youth or school"
-        />}
-        columns={preferences.ready ? <ColumnVisibilityMenu
-          columns={columns}
-          hiddenColumnKeys={preferences.table.hiddenColumns}
-          onHiddenColumnKeysChange={preferences.table.setHiddenColumns}
-        /> : undefined}
-        filters={preferences.ready ? <FilterCard
-          categories={preferences.filters.definitions}
-          values={{
-            status: preferences.filters.statuses,
-            program: preferences.filters.programIds,
-            submitterRole: preferences.filters.submitterRoles,
-          }}
-          onApply={preferences.filters.apply}
-          onClearAll={preferences.filters.clear}
-        /> : undefined}
+  // Page messages.
+  const pageMessages = [preferences.error, programError, actions.actionError];
+
+  // Dashboard.
+  const dashboardContainer = (
+    <>
+      <ContactDashboard
+        contact={selection.selectedLead ? {
+          phoneNumber: selection.selectedLead.contactPhoneNumber,
+          relationship: selection.selectedLead.contactRelationship,
+        } : null}
+        selected={selection.selectedLead !== null}
       />
-      <PageErrorOverlay errors={[preferences.error, data.programsError, actions.actionError, viewError, dashboardError]} />
-      {!preferences.ready ? <p role="status">Loading saved lead preferences…</p> : <PageBody
-        ariaLabel={viewTitle}
-        table={<LeadTable
-          queryKey={tableQueryKey}
-          columns={columns}
-          hiddenColumnKeys={preferences.table.hiddenColumns}
-          filters={leadFilters}
-          sorting={preferences.table.sorting}
-          columnWidths={preferences.table.columnWidths}
-          selectedLeadId={selection.selectedLeadId}
-          onLeadSelect={selection.selectLead}
-          onSortingChange={preferences.table.setSorting}
-          onColumnWidthsChange={preferences.table.setColumnWidths}
-          onErrorChange={setViewError}
-        />}
-        dashboard={<LeadDashboard
-          lead={selection.selectedLead}
-          canWrite={canWrite}
-          onErrorChange={setDashboardError}
-        />}
-      />}
-    </main>
+      <IntakeInformationDashboard
+        notes={selection.selectedLead?.notes}
+        selected={selection.selectedLead !== null}
+      />
+      <LeadNotesDashboard
+        queryKey={LEADS_QUERY_KEY}
+        lead={selection.selectedLead}
+        canWrite={canWrite}
+      />
+    </>
+  );
+
+  // Page body.
+  const body = (
+    <LeadTable
+      queryKey={tableQueryKey}
+      columns={columns}
+      filters={preferences.appliedFilters}
+      preferences={tablePreferences}
+      selection={selection}
+    />
+  );
+
+  // Actions and dialogs.
+  const leadModal = actions.leadModal.target && (
     <LeadModal
-      isOpen={modalTarget !== null}
-      lead={modalTarget !== 'new' && modalTarget !== null ? modalTarget : undefined}
-      onClose={closeLeadModal}
-      onSuccess={savedLead => {
-        if (modalTarget === 'new') void actions.refreshLeads();
-        else actions.syncLead(savedLead);
-      }}
+      key={editedLead?.id ?? 'new'}
+      lead={editedLead}
+      onClose={actions.leadModal.close}
+      onSave={actions.leadModal.save}
     />
+  );
+
+  const signUpModal = actions.signUpModal.target && (
     <SignUpLeadModal
+      key={actions.signUpModal.target.id}
       queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY}
-      lead={signUpTarget}
-      onClose={closeSignUpModal}
-      onSuccess={actions.reconcileSignUp}
+      lead={actions.signUpModal.target}
+      onClose={actions.signUpModal.close}
+      onSave={actions.signUpModal.save}
     />
+  );
+
+  const confirmationModal = (
     <ConfirmModal
-      action={actions.confirmAction}
-      onClose={actions.closeConfirmation}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
+  );
+
+  const addLeadAction = canWrite && origin === 'internal'
+    ? <Button onClick={actions.add}>+ Add</Button>
+    : undefined;
+
+  return <>
+    <PageContainer
+      title={viewTitle}
+      ariaLabel={viewTitle}
+      loadingLabel="Loading saved lead preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
+      dashboardContainer={dashboardContainer}
+      columns={columns}
+      tablePreferences={tablePreferences}
+      table={body}
+      actions={addLeadAction}
+    />
+    {leadModal}
+    {signUpModal}
+    {confirmationModal}
   </>;
 }

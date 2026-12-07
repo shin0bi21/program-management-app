@@ -9,17 +9,20 @@ import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint, getDeviceName } from '../../../../auth/deviceFingerprint';
 import { getErrorMessage } from '../../../../http/errors';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
-import { formatTime } from '../../../../common/utils/time';
 
 interface VerifyPasswordFormData {
   code: string;
-  trustDevice?: boolean;
+  trustDevice: boolean;
 }
 
 const verifyPasswordSchema = z.object({
   code: z.string().length(6, 'Code must be 6 digits').regex(/^\d{6}$/, 'Code must be numeric'),
-  trustDevice: z.boolean().optional(),
+  trustDevice: z.boolean(),
 }) satisfies z.ZodType<VerifyPasswordFormData, VerifyPasswordFormData>;
+
+const verificationContextSchema = z.object({
+  userId: z.string().trim().min(1),
+});
 
 export const useVerifyPassword = () => {
   const [error, setError] = useState('');
@@ -32,7 +35,8 @@ export const useVerifyPassword = () => {
   const location = useLocation();
   const { login: updateAuthState } = useAuth();
 
-  const userId = (location.state as { userId?: string } | undefined)?.userId;
+  const context = verificationContextSchema.safeParse(location.state);
+  const userId = context.success ? context.data.userId : undefined;
 
   const form = useForm<VerifyPasswordFormData>({
     resolver: zodResolver(verifyPasswordSchema),
@@ -49,18 +53,16 @@ export const useVerifyPassword = () => {
   }, [userId, navigate]);
 
   // Countdown timer for code expiration
+  const isCountingDown = timeRemaining > 0;
   useEffect(() => {
+    if (!isCountingDown) return;
+
     const timer = setInterval(() => {
-      setTimeRemaining((prev) => {
-        if (prev <= 1) {
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [isCountingDown]);
 
   // Resend cooldown timer
   useEffect(() => {
@@ -84,7 +86,7 @@ export const useVerifyPassword = () => {
       const response = await verify2FA(
         userId,
         data.code,
-        data.trustDevice ?? false,
+        data.trustDevice,
         deviceFingerprint,
         deviceName
       );
@@ -131,6 +133,5 @@ export const useVerifyPassword = () => {
     timeRemaining,
     onSubmit,
     handleResendCode,
-    formatTime,
   };
 };

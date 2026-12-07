@@ -1,34 +1,39 @@
-import Button from '../../../../../common/components/Button/Button';
+import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 
-import type { Task, TaskCategory, TaskModalState, TaskProgram, TaskResource } from '../../types';
+import type { TaskReferenceData } from '../../api/tasks.api';
+import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { Task } from '../../types';
 
-import useTaskModal from './hooks/useTaskModal';
+import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
 import './TaskModal.css';
 
-export interface TaskModalProps {
-  target: Exclude<TaskModalState, null>;
-  resources: readonly TaskResource[];
-  programs: readonly TaskProgram[];
-  categories: ReadonlyArray<{ value: TaskCategory; label: string }>;
-  onSaved: (task: Task) => void;
+interface TaskModalProps extends UseTaskModalOptions {
+  staff: readonly StaffReference[];
+  programs: readonly ProgramReference[];
+  categories: Readonly<TaskReferenceData['categories']>;
   onClose: () => void;
 }
 
-export default function TaskModal(props: TaskModalProps) {
+/**
+ * Displays one mounted task editor using its supplied row or add context.
+ * @param props - Edit/add target, page reference choices, and save/close callbacks.
+ * @example <TaskModal target={{ mode: 'edit', task }} {...options} />
+ */
+export default function TaskModal(props: TaskModalProps): ReactElement {
   const {
     target,
-    resources,
+    staff,
     programs,
     categories,
     onClose,
   } = props;
   const modal = useTaskModal(props);
   const isEdit = target.mode === 'edit';
-  const staffId = target.mode === 'add' ? target.initialValues.staffId : undefined;
+  const staffId = target.mode === 'add' ? target.context.staffId : undefined;
 
   return (
     <Modal
@@ -36,29 +41,19 @@ export default function TaskModal(props: TaskModalProps) {
       onClose={onClose}
       title={isEdit ? 'Edit Task' : 'Add Task'}
       maxWidth="620px"
-      status={modal.status}
-      statusMessage={modal.statusMessage}
-      successDelay={1200}
-      footer={(
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={modal.submissionComplete}>Cancel</Button>
-          <Button
-            type="submit"
-            form="task-form"
-            disabled={modal.submissionComplete || !modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
-          >
-            {isEdit ? 'Save task' : 'Add task'}
-          </Button>
-        </>
-      )}
+      formId="task-form"
+      submitDisabled={!modal.draft.staffId || !modal.draft.category || !modal.draft.startDate || !modal.draft.dueDate}
+      status={modal.submitStatus}
+      statusMessages={modal.statusMessages}
+      action={modal.action}
     >
       <form id="task-form" className="task-modal__form" onSubmit={modal.submit}>
         <FormField id="task-title" label="Task title *">
           <input
             id="task-title"
-            value={modal.draft.title}
-            onChange={event => modal.updateDraft('title', event.target.value)}
+            {...modal.register('title')}
             maxLength={255}
+            disabled={modal.isFormLocked}
             required
           />
         </FormField>
@@ -67,25 +62,24 @@ export default function TaskModal(props: TaskModalProps) {
           <FloatingSelect
             id="task-staff"
             value={modal.draft.staffId}
-            options={resources.map(resource => ({ value: resource.id, label: resource.name }))}
-            onChange={value => modal.updateDraft('staffId', value)}
+            options={staff.map(({ id, name }) => ({ id, label: name }))}
+            onChange={value => modal.setValue('staffId', value)}
             placeholder="Select staff"
             ariaLabel="Task staff"
-            disabled={modal.submissionComplete}
+            disabled={modal.isFormLocked}
           />
         </FormField>}
 
         <div className="task-modal__field-row">
-          <FormField id="task-program" label="Program (optional)">
+          <FormField id="task-program" label="Program *">
             <FloatingSelect
               id="task-program"
               value={modal.draft.programId}
-              options={programs.map(program => ({ value: program.id, label: program.name }))}
-              onChange={value => modal.updateDraft('programId', value)}
+              options={programs.map(({ id, title }) => ({ id, label: title }))}
+              onChange={value => modal.setValue('programId', value)}
               placeholder="Select a program"
               ariaLabel="Task program"
-              disabled={modal.submissionComplete}
-              action={modal.draft.programId ? { label: 'Clear program', onSelect: () => modal.updateDraft('programId', '') } : undefined}
+              disabled={modal.isFormLocked}
             />
           </FormField>
 
@@ -93,10 +87,10 @@ export default function TaskModal(props: TaskModalProps) {
             <FloatingSelect
               id="task-category"
               value={modal.draft.category}
-              options={categories}
-              onChange={value => modal.updateDraft('category', value as TaskCategory)}
+              options={categories.map(({ id, name }) => ({ id, label: name }))}
+              onChange={value => modal.setValue('category', value as Task['category'])}
               ariaLabel="Task category"
-              disabled={modal.submissionComplete}
+              disabled={modal.isFormLocked}
             />
           </FormField>
         </div>
@@ -106,31 +100,29 @@ export default function TaskModal(props: TaskModalProps) {
             <input
               id="task-start-date"
               type="date"
-              value={modal.draft.startDate}
-              onChange={event => modal.updateStartDate(event.target.value)}
-              disabled={modal.submissionComplete}
               required
+              {...modal.register('startDate', { onChange: event => modal.updateStartDate(event.target.value) })}
+              disabled={modal.isFormLocked}
             />
           </FormField>
           <FormField id="task-due-date" label="Due date *">
             <input
               id="task-due-date"
               type="date"
-              value={modal.draft.dueDate}
-              min={modal.draft.startDate || undefined}
-              onChange={event => modal.updateDraft('dueDate', event.target.value)}
-              disabled={modal.submissionComplete}
               required
+              min={modal.draft.startDate || undefined}
+              {...modal.register('dueDate')}
+              disabled={modal.isFormLocked}
             />
           </FormField>
         </div>
         <FormField id="task-details" label="Details (optional)">
           <textarea
             id="task-details"
-            value={modal.draft.details}
-            onChange={event => modal.updateDraft('details', event.target.value)}
+            {...modal.register('details')}
             rows={4}
             maxLength={2000}
+            disabled={modal.isFormLocked}
           />
         </FormField>
       </form>

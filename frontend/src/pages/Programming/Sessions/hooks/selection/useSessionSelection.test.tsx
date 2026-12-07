@@ -1,42 +1,84 @@
 import type { PropsWithChildren } from 'react';
 import { act, renderHook } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-
-import { makeCohortSession } from '../../../../../tests/factories/session';
+import { makeProgramSession } from '../../../../../tests/factories/session';
+import type { Program } from '../../../Programs/types';
 import useSessionSelection from './useSessionSelection';
 
-function Router({ children }: PropsWithChildren) {
-  return <MemoryRouter
-    initialEntries={['/programming/sessions?session=session-1']}
-    future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-  >{children}</MemoryRouter>;
-}
+const programs: Program[] = [{
+  id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
+  defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  enrollmentRequired: true, minAge: 12, maxAge: 15,
+}];
 
 describe('useSessionSelection', () => {
-  it('resolves the selected record from the active view owner', () => {
-    const session = makeCohortSession();
-    const { result } = renderHook(useSessionSelection, { wrapper: Router });
+  it('receives the loaded URL target and follows subsequent saves', () => {
+    const { result } = renderSelection();
+    expect(result.current.selection.selectedSession).toBeNull();
+    const session = makeProgramSession();
+    act(() => result.current.selection.syncSelectedSession(session));
+    expect(result.current.selection.selectedSession).toEqual(session);
 
-    act(() => result.current.setSelectedTableSession(session));
-    expect(result.current.getSelectedSession('table')).toEqual(session);
-
-    act(() => result.current.selectCalendarSession(session));
-    expect(result.current.getSelectedSession('calendar')).toEqual(session);
+    const saved = makeProgramSession({ title: 'Updated title' });
+    act(() => result.current.selection.syncSelectedSession(saved));
+    expect(result.current.selection.selectedSession).toEqual(saved);
+    expect(result.current.selection.selectedSessionId).toBe(session.id);
   });
 
-  it('clears a removed selected session from every selection owner', () => {
-    const session = makeCohortSession();
-    const { result } = renderHook(useSessionSelection, { wrapper: Router });
+  it('keeps the clicked row as selection context and derives its program', () => {
+    const { result } = renderSelection();
+    const next = makeProgramSession({ id: 'session-2', programId: programs[0].id });
+    act(() => { result.current.selection.selectSession(next); });
+    expect(result.current.selection.selectedSession).toEqual(next);
+    expect(result.current.selection.selectedSessionId).toBe(next.id);
+    expect(result.current.selection.selectedProgram).toEqual(programs[0]);
+  });
 
-    act(() => {
-      result.current.setSelectedTableSession(session);
-      result.current.setCalendarSessions([session]);
-    });
-    act(() => result.current.removeSelectedSession(session.id));
+  it('preserves session selection on item row clicks, clears it on direct program clicks, and clears removed programs', () => {
+    const { result, rerender } = renderSelection();
+    const session = makeProgramSession({ programId: programs[0].id });
+    act(() => result.current.selection.selectSession(session));
 
-    expect(result.current.selectedSessionId).toBe('');
-    expect(result.current.getSelectedSession('table')).toBeNull();
-    expect(result.current.getSelectedSession('calendar')).toBeNull();
+    act(() => result.current.selection.selectProgram(programs[0], 'item'));
+    expect(result.current.selection.selectedSession).toEqual(session);
+    expect(result.current.selection.selectedProgramId).toBe(programs[0].id);
+
+    act(() => result.current.selection.selectProgram(programs[0]));
+    expect(result.current.selection.selectedSession).toBeNull();
+    expect(result.current.selection.selectedSessionId).toBeNull();
+    expect(result.current.selection.selectedProgramId).toBe(programs[0].id);
+
+    rerender({ programs: [], programsReady: true });
+    expect(result.current.selection.selectedProgramId).toBeNull();
+  });
+
+  it('removes a deleted selection from the URL', () => {
+    const { result } = renderSelection();
+    act(() => result.current.selection.syncSelectedSession(makeProgramSession()));
+    act(() => { result.current.selection.removeSelectedSession('session-1'); });
+    expect(result.current.selection.selectedSession).toBeNull();
+    expect(result.current.selection.selectedSessionId).toBeNull();
+  });
+
+  it('clears a session restored through navigation', () => {
+    const { result } = renderSelection();
+    act(() => result.current.navigate('?session=restored-session'));
+    act(() => result.current.selection.clearSelectedSession());
+    expect(result.current.selection.selectedSessionId).toBeNull();
   });
 });
+
+function renderSelection(initialProps: { programs?: Program[]; programsReady?: boolean } = { programs, programsReady: true }) {
+  function Wrapper({ children }: PropsWithChildren) {
+    return <MemoryRouter initialEntries={['/programming/sessions?session=session-1']}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter>;
+  }
+  return renderHook(
+    (props: { programs?: Program[]; programsReady?: boolean }) => ({
+      selection: useSessionSelection(props),
+      navigate: useNavigate(),
+    }),
+    { initialProps, wrapper: Wrapper },
+  );
+}

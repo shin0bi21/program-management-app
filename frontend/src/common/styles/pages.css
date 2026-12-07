@@ -15,7 +15,6 @@
 @media (max-width: 768px) {
   .page-container {
     margin-left: 0;
-    min-height: 100vh;
     padding: 72px 20px 32px;
   }
 }
@@ -27,6 +26,12 @@
   margin: 0;
 }
 
+.page-loading-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 @media (min-width: 1001px) {
   .page-container {
     height: 100dvh;
@@ -35,61 +40,6 @@
     flex-direction: column;
     overflow: hidden;
   }
-}
-
-/* ── Shared decorative background shapes ───────────────── */
-/* Used by .auth-container */
-
-.auth-container::before {
-  content: '';
-  position: absolute;
-  bottom: -110px;
-  right: -120px;
-  width: 420px;
-  height: 420px;
-  border-radius: 50%;
-  border: 2px solid var(--accent-18);
-  pointer-events: none;
-}
-
-.auth-container::after {
-  content: '';
-  position: absolute;
-  top: -72px;
-  left: -68px;
-  width: 240px;
-  height: 240px;
-  border-radius: 18px;
-  border: 1.5px solid var(--ink-08);
-  transform: rotate(-18deg);
-  pointer-events: none;
-}
-
-/* ── Status badges ──────────────────────────────────────── */
-
-.status-badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 12px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
-.status-active {
-  background-color: var(--color-status-active-bg);
-  color: var(--color-status-active);
-}
-
-.status-inactive {
-  background-color: var(--color-danger-bg);
-  color: var(--color-danger);
-}
-
-.status-invited {
-  background-color: var(--color-status-warn-bg);
-  color: var(--color-status-warn);
 }
 
 .page-empty {

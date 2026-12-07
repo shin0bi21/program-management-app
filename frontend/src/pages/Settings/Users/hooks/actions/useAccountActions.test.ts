@@ -1,0 +1,138 @@
+import { act, renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { User } from '../../types';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import useAccountActions from './useAccountActions';
+import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+
+vi.mock('../../api/accounts.api', () => ({
+  revokeAccountInvite: vi.fn(),
+  setAccount: vi.fn(),
+  toggleAccountStatus: vi.fn(),
+}));
+
+const account: User = {
+  id: 'admin-1',
+  firstName: 'Alice',
+  lastName: 'Admin',
+  email: 'alice@example.com',
+  role: 'admin',
+  status: 'active',
+  createdAt: '2026-01-01T00:00:00Z',
+  programIds: [],
+};
+const tableQueryKey = ['accounts', 'table'] as const;
+
+describe('useAccountActions', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('opens and closes account and youth invitation workflows', () => {
+    const { result } = renderActions();
+
+    act(() => result.current.add());
+    expect(result.current.accountModal.target).toEqual({ mode: 'add' });
+    act(() => result.current.edit(account));
+    expect(result.current.accountModal.target).toEqual({ mode: 'edit', account });
+    act(() => result.current.accountModal.close());
+    expect(result.current.accountModal.target).toBeNull();
+
+    act(() => result.current.inviteYouth());
+    expect(result.current.youthInviteModal.open).toBe(true);
+    act(() => result.current.youthInviteModal.close());
+    expect(result.current.youthInviteModal.open).toBe(false);
+  });
+
+  it('confirms and revokes the selected account invitation', async () => {
+    const { result } = renderActions();
+
+    act(() => result.current.revoke(account));
+    expect(result.current.confirmation.action).toMatchObject({
+      title: 'Revoke Invitation',
+      confirmVariant: 'danger',
+    });
+
+    await act(() => result.current.confirmation.action!.onConfirm());
+
+    expect(revokeAccountInvite).toHaveBeenCalledWith(account.id);
+  });
+
+  it('confirms status changes and refreshes active staff references', async () => {
+    const savedAccount = { ...account, status: 'inactive' as const };
+    vi.mocked(toggleAccountStatus).mockResolvedValue(savedAccount);
+    const { result, queryClient } = renderActions();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+
+    act(() => result.current.toggleStatus(account));
+    expect(result.current.confirmation.action).toMatchObject({
+      title: 'Deactivate Account',
+      confirmVariant: 'danger',
+    });
+
+    await act(() => result.current.confirmation.action!.onConfirm());
+
+    expect(toggleAccountStatus).toHaveBeenCalledWith(account.id);
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
+  });
+
+  it('saves a new staff invitation and invalidates account queries and both domains for youth invitations', async () => {
+    vi.mocked(setAccount).mockResolvedValue(account);
+    const { result, queryClient } = renderActions();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    const input = {
+      firstName: account.firstName,
+      lastName: account.lastName,
+      email: account.email,
+      role: 'admin' as const,
+      programIds: [],
+    };
+
+    act(() => result.current.add());
+    await act(() => result.current.accountModal.save(input));
+    act(() => result.current.youthInviteModal.sync());
+
+    expect(setAccount).toHaveBeenCalledWith(input);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
+  });
+
+  it('refreshes resource identity and assignment scope after editing an account', async () => {
+    vi.mocked(setAccount).mockResolvedValue(account);
+    const { result, queryClient } = renderActions();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
+    const input = {
+      firstName: account.firstName,
+      lastName: account.lastName,
+      email: account.email,
+      role: 'admin' as const,
+      programIds: [],
+    };
+
+    act(() => result.current.edit(account));
+    await act(() => result.current.accountModal.save(input));
+
+    expect(setAccount).toHaveBeenCalledWith(input, account.id);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs(true) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.sessionScheduling });
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
+  });
+});
+
+/**
+ * Mounts account actions with an isolated query cache for the test.
+ * @param queryClient - Cache to use; creates a fresh cache when omitted.
+ * @example renderActions() // hook result and the cache it updates
+ */
+function renderActions(queryClient = createTestQueryClient()) {
+  return {
+    queryClient,
+    ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey }), {
+      wrapper: createQueryClientWrapper(queryClient),
+    }),
+  };
+}

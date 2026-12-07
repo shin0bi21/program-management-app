@@ -1,16 +1,22 @@
 import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import Label from '../../../../../common/components/Label/Label';
 import Button from '../../../../../common/components/Button/Button';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { YouthAttendanceSession } from '../types';
+import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import SessionNoteCard from './SessionNoteCard';
 
+/**
+ * Displays attendance and linked notes on the saved Session date.
+ * @param props - Session data, draft attendance, note capabilities, and editor actions.
+ * @example <SessionAttendanceItem {...props} /> // cancellation disables attendance and note creation
+ */
 export default function SessionAttendanceItem({
   session,
-  rosterMode,
+  enrollmentRequired,
   status,
   canManageSessionNotes,
   notesExpanded,
@@ -21,8 +27,8 @@ export default function SessionAttendanceItem({
   onEditNote,
   onUnlinkNote,
 }: {
-  session: YouthAttendanceSession;
-  rosterMode: 'enrolled' | 'open';
+  session: SessionAttendance;
+  enrollmentRequired: boolean;
   status: AttendanceStatus | '';
   canManageSessionNotes: boolean;
   notesExpanded: boolean;
@@ -33,24 +39,24 @@ export default function SessionAttendanceItem({
   onEditNote: (note: SessionNote) => void;
   onUnlinkNote: (note: SessionNote) => void;
 }) {
-  const sessionLabel = session.theme;
-  const canAddNote = rosterMode === 'enrolled' || session.status === 'present';
+  const sessionTitle = session.title;
+  const canAddNote = enrollmentRequired || session.status === 'present';
 
   return (
     <article className="youth-attendance-modal__session">
       <div className="youth-attendance-modal__session-overview">
         <div className="youth-attendance-modal__session-details">
-          <strong>{sessionLabel}</strong>
-          <span>{formatShortDate(session.startsAt)}</span>
+          <strong>{sessionTitle}</strong>
+          <span>{formatShortDate(session.date)}</span>
           {session.cancelledAt && (
-            <span className="status-badge youth-attendance-modal__cancelled">Cancelled</span>
+            <Label tone="negative">Cancelled</Label>
           )}
         </div>
-        <section className="youth-attendance-modal__attendance" aria-label={`Attendance for ${sessionLabel}`}>
+        <section className="youth-attendance-modal__attendance" aria-label={`Attendance for ${sessionTitle}`}>
           <AttendanceStatusSelect
             id={`youth-attendance-${session.id}`}
-            ariaLabel={`Attendance for ${sessionLabel} on ${formatShortDate(session.startsAt)}`}
-            rosterMode={rosterMode}
+            ariaLabel={`Attendance for ${sessionTitle} on ${formatShortDate(session.date)}`}
+            enrollmentRequired={enrollmentRequired}
             value={status}
             disabled={Boolean(session.cancelledAt)}
             onChange={onStatusChange}
@@ -58,7 +64,7 @@ export default function SessionAttendanceItem({
         </section>
       </div>
 
-      <section className="youth-attendance-modal__notes" aria-label={`Notes for ${sessionLabel}`}>
+      <section className="youth-attendance-modal__notes" aria-label={`Notes for ${sessionTitle}`}>
         <div className="youth-attendance-modal__notes-header">
           {session.sessionNotes.length > 0 ? (
             <Button

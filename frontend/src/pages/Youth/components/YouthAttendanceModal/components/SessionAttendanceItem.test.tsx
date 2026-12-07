@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
@@ -15,16 +16,16 @@ const note = {
 
 describe('SessionAttendanceItem', () => {
   it('wires expanded note actions to the selected session note', () => {
-    const onViewNote = vi.fn();
-    const onEditNote = vi.fn();
-    const onUnlinkNote = vi.fn();
+    const onViewNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onViewNote']>();
+    const onEditNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onEditNote']>();
+    const onUnlinkNote = vi.fn<ComponentProps<typeof SessionAttendanceItem>['onUnlinkNote']>();
     render(<SessionAttendanceItem
       session={{
-        id: 'session-1', sessionTypeName: 'Workshop', theme: 'Communication',
-        startsAt: '2026-08-19T17:00:00.000Z', endsAt: '2026-08-19T18:00:00.000Z',
+        id: 'session-1', sessionType: 'Regular', title: 'Communication',
+        date: '2026-08-19', startTime: '13:00', completed: true,
         cancelledAt: null, status: 'present', notes: null, sessionNotes: [note],
       }}
-      rosterMode="enrolled"
+      enrollmentRequired={true}
       status="present"
       canManageSessionNotes
       notesExpanded
@@ -36,6 +37,7 @@ describe('SessionAttendanceItem', () => {
       onUnlinkNote={onUnlinkNote}
     />);
 
+    expect(screen.queryByText(note.details)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View session note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Unlink session note' }));

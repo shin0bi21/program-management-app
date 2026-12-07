@@ -1,78 +1,92 @@
-import { useEffect, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
-import { useSubmitStatus } from '../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
-import { getYouthCohortAttendance, setYouthCohortAttendance } from '../youthAttendance.api';
-import type { YouthCohortAttendance } from '../types';
+import { setAttendance, type YouthAttendanceResult } from '../api/youthAttendance.api';
+import type { AttendanceGroup } from '../../../../../common/features/Attendance/api/attendance.api';
 
+/**
+ * Edits one mounted attendance draft supplied by the dashboard.
+ * @param options - Supplied attendance, youth identity and saved-result callback.
+ * @example useYouthAttendance({ youthId, attendance, onSaved }) // starts with saved statuses
+ */
 export default function useYouthAttendance({
   youthId,
-  cohortId,
+  attendance,
   onSaved,
 }: {
-  youthId: string | null;
-  cohortId: string | null;
-  onSaved: () => void | Promise<void>;
+  youthId: string;
+  attendance: AttendanceGroup;
+  onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
 }) {
-  const queryClient = useQueryClient();
-  const [selections, setSelections] = useState<Record<string, AttendanceStatus | ''>>({});
-  const { submitStatus, setSubmitStatus, error, setError, resetStatus } = useSubmitStatus();
-  const queryKey = ['youth-cohort-attendance', youthId, cohortId];
-  const query = useQuery({
-    queryKey,
-    queryFn: ({ signal }) => getYouthCohortAttendance(youthId!, cohortId!, { signal }),
-    enabled: Boolean(youthId && cohortId),
+  const sessions = attendance.youth.find(person => person.id === youthId)?.sessions ?? [];
+  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<{ selections: Record<string, AttendanceStatus | ''> }>({
+    defaultValues: {
+      selections: Object.fromEntries(sessions.map(session => [session.id, session.status ?? ''])),
+    },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const { selections } = watch();
+  const [successMessage, setSuccessMessage] = useState('');
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-  useEffect(() => {
-    resetStatus();
-    setSelections({});
-  }, [cohortId, resetStatus, youthId]);
-
-  useEffect(() => {
-    if (!query.data) return;
-    setSelections(Object.fromEntries(
-      query.data.sessions.map(session => [session.id, session.status ?? '']),
-    ));
-  }, [query.data]);
-
+  /**
+   * Changes the supplied session's draft attendance while editing is available.
+   * @example updateStatus(sessionId, "late")
+   */
   const updateStatus = (sessionId: string, status: AttendanceStatus | '') => {
-    setSelections(current => ({ ...current, [sessionId]: status }));
+    if (isFormLocked) return;
+    setValue('selections', { ...getValues('selections'), [sessionId]: status });
   };
 
-  const save = async () => {
-    if (!youthId || !cohortId || !query.data) return;
-    setSubmitStatus('submitting');
-    setError('');
+  /**
+   * Saves the complete draft, preserving failures for retry and successful feedback until close.
+   * @example await save()
+   */
+  const save = handleSubmit(async ({ selections }) => {
+    if (sessions.length === 0) {
+      setError('root.submission', { type: 'blocked' });
+      return;
+    }
+
+    const { programId, cycleId } = attendance.programCycle;
+    let saved: YouthAttendanceResult;
     try {
-      const saved = await setYouthCohortAttendance(
+      saved = await setAttendance(
         youthId,
-        cohortId,
-        query.data.sessions.map(session => ({
+        { programId, cycleId },
+        sessions.map(session => ({
           sessionId: session.id,
           status: selections[session.id] || null,
           notes: session.notes,
         })),
       );
-      queryClient.setQueryData<YouthCohortAttendance>(queryKey, saved);
-      await onSaved();
-      setSubmitStatus('success');
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Could not save youth attendance'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save youth attendance') });
+      return;
     }
-  };
+
+    let message = 'Youth attendance saved.';
+    try {
+      await onSaved(saved);
+    } catch {
+      message = 'Attendance was saved, but the page could not refresh. Reload to see it.';
+    }
+    setSuccessMessage(message);
+  });
 
   return {
-    attendance: query.data,
-    loading: query.isLoading,
-    loadError: query.error ? getErrorMessage(query.error, 'Could not load youth attendance') : '',
-    refresh: query.refetch,
     selections,
     updateStatus,
     save,
     submitStatus,
-    error,
+    statusMessages: {
+      submitting: 'Saving youth attendance...',
+      success: successMessage,
+      error,
+    },
+    isFormLocked,
   };
 }

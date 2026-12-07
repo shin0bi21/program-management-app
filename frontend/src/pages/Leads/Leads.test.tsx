@@ -1,113 +1,112 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { renderWithQueryClient } from '../../tests/queryClientTestUtils';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
+import type { Lead, LeadOrigin } from './types';
+import { getLeadsTableData } from './components/LeadTable/api/leadTable.api';
+import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
+import { deleteLead, setLead, signUpLead, updateLeadStatus } from './api/leads.api';
 
-const renderPage = (
-  origin: 'external' | 'internal' = 'external',
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-) => {
-  return render(
-    <QueryClientProvider client={queryClient}><Leads origin={origin} /></QueryClientProvider>,
-  );
-};
+// Retain the real shared container while observing its public domain preferences.
+vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
+  const original = await importOriginal<typeof import('../../common/components/PageContainer/PageContainer')>();
+  return { default: vi.fn(original.default) };
+});
 
-const getLeads = vi.fn();
-const updateLead = vi.fn();
-const updateLeadStatus = vi.fn();
-const deleteLead = vi.fn();
-const signUpLead = vi.fn();
-const getLeadNotes = vi.fn();
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
+let lead: Lead;
 
-vi.mock('./leads.api', () => ({
-  getLeads: (...args: unknown[]) => getLeads(...args),
-  createLead: vi.fn(),
-  updateLead: (...args: unknown[]) => updateLead(...args),
-  deleteLead: (...args: unknown[]) => deleteLead(...args),
-  signUpLead: (...args: unknown[]) => signUpLead(...args),
-  getLeadNotes: (...args: unknown[]) => getLeadNotes(...args),
-  updateLeadStatus: (...args: unknown[]) => updateLeadStatus(...args),
+vi.mock('./components/LeadTable/api/leadTable.api', () => ({
+  getLeadsTableData: vi.fn(),
+}));
+vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () => ({
+  getLeadNotes: vi.fn(),
+  createLeadNote: vi.fn(),
+  updateLeadNote: vi.fn(),
+  deleteLeadNote: vi.fn(),
+}));
+vi.mock('./api/leads.api', () => ({
+  setLead: vi.fn(),
+  deleteLead: vi.fn(),
+  signUpLead: vi.fn(),
+  updateLeadStatus: vi.fn(),
 }));
 
 vi.mock('../../auth/authContext', () => ({
   useAuth: () => ({ permissions: ['read:outreach', 'write:outreach'] }),
 }));
-vi.mock('../../common/features/Preferences/preferences.api', () => preferenceApi);
+vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
-vi.mock('../../common/features/programs/hooks/usePrograms', () => ({
-  usePrograms: () => ({ programs: [{ id: 'program-1', name: 'Future Ready' }], loading: false, error: '' }),
+vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
+  ...await importOriginal<typeof import('../../common/features/referenceData/hooks/useReferenceData')>(),
+  useProgramReferences: () => ({ data: [{ id: 'program-1', title: 'Future Ready' }], isLoading: false, error: null }),
 }));
 
-vi.mock('../Programming/Cohorts/cohorts.api', () => ({
-  getCohorts: vi.fn().mockResolvedValue([]),
+vi.mock('../Programming/Programs/api/programCycleAssignments.api', () => ({
+  getProgramCycleAssignments: vi.fn().mockResolvedValue([]),
 }));
 
 describe('Leads', () => {
   beforeEach(() => {
+    vi.clearAllMocks();
+    lead = {
+      id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: null,
+      youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14,
+      dateOfBirth: `${new Date().getFullYear() - 14}-01-01`, school: 'Outreach Test School',
+      recommendedProgramId: 'program-1', recommendedProgram: 'Future Ready',
+      contactPhoneNumber: '416-555-0142', contactRelationship: 'guardian',
+      discoverySource: 'community_outreach', notes: null, status: 'new',
+      statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+    };
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
-    signUpLead.mockResolvedValue({
-      id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: 'youth-1',
-      youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14, school: 'Outreach Test School',
-      recommendedProgramId: 'program-1', recommendedProgramName: 'Future Ready',
-      contactPhoneNumber: '416-555-0142', contactRelationship: 'guardian',
-      discoverySource: 'community_outreach', notes: null, status: 'signed_up',
-      statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
-    });
-    updateLeadStatus.mockReset();
-    updateLead.mockReset();
-    deleteLead.mockReset();
-    deleteLead.mockResolvedValue({ id: 'lead-1' });
-    getLeads.mockReset();
-    getLeadNotes.mockResolvedValue([]);
-    getLeads.mockResolvedValue([{
-      id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: null,
-      youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14, school: 'Outreach Test School',
-      recommendedProgramId: 'program-1', recommendedProgramName: 'Future Ready',
-      contactPhoneNumber: '416-555-0142',
-      contactRelationship: 'guardian', discoverySource: 'community_outreach', notes: null,
-      status: 'new', statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
-    }]);
+    vi.mocked(signUpLead).mockResolvedValue({ lead: {
+      ...lead, convertedYouthId: 'youth-1', status: 'signed_up',
+    } });
+    vi.mocked(updateLeadStatus).mockReset();
+    vi.mocked(setLead).mockReset();
+    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-1' });
+    vi.mocked(getLeadsTableData).mockReset();
+    vi.mocked(getLeadNotes).mockResolvedValue([]);
+    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
   });
 
-  // Page data.
-  it('shows who filled out an external lead', async () => {
-    renderPage();
-    expect(await screen.findByRole('columnheader', { name: 'Filled Out By' })).toBeInTheDocument();
-    expect(await screen.findByRole('cell', { name: 'Parent' })).toBeInTheDocument();
+  // Controls and views.
+  it('queries internal leads with the internal origin', async () => {
+    const internalLead: Lead = {
+      ...lead,
+      origin: 'internal',
+      submittedByRole: 'staff',
+    };
+    vi.mocked(getLeadsTableData).mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
+    renderPage('internal');
+
+    await screen.findByRole('row', { name: /Avery Outreach/ });
+    expect(getLeadsTableData).toHaveBeenLastCalledWith(
+      expect.objectContaining({ origins: ['internal'] }),
+      { signal: expect.any(AbortSignal) },
+      expect.any(Object),
+    );
   });
 
   it('filters external leads by who filled out the form', async () => {
     renderPage();
     await screen.findByRole('row', { name: /Avery Outreach/ });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: /Filled Out By/ }));
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Parent' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
+    act(() => pagePreferences().filters!.apply({ submitterRoles: ['parent'] }));
 
-    await waitFor(() => expect(getLeads).toHaveBeenLastCalledWith(
+    await waitFor(() => expect(getLeadsTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),
-      expect.any(Object),
       { signal: expect.any(AbortSignal) },
+      expect.any(Object),
     ));
   });
 
-  // Selection and page-spanning actions.
-  it('shows primary contact details when a lead row is selected', async () => {
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-
-    expect(screen.getByText('416-555-0142')).toBeInTheDocument();
-    expect(screen.getByText('No intake information recorded.')).toBeInTheDocument();
-  });
-
+  // Selection and coordination.
   it('keeps the selected dashboard synchronized with status responses', async () => {
-    const initialLead = (await getLeads())[0];
-    const updatedLead = { ...initialLead, status: 'contacted', contactPhoneNumber: '416-555-0199' };
-    updateLeadStatus.mockResolvedValue(updatedLead);
+    const updatedLead: Lead = { ...lead, status: 'contacted', contactPhoneNumber: '416-555-0199' };
+    vi.mocked(updateLeadStatus).mockResolvedValue(updatedLead);
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
@@ -118,33 +117,44 @@ describe('Leads', () => {
     expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
   });
 
+  it('preserves an open edit draft while the table refetches', async () => {
+    const { queryClient } = renderPage();
+    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
+    openLeadEditor();
+    fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0188' } });
+    const readsBeforeRefresh = vi.mocked(getLeadsTableData).mock.calls.length;
+    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [{ ...lead, contactPhoneNumber: '416-555-0199' }], nextCursor: null });
+
+    await act(async () => queryClient.invalidateQueries({ queryKey: ['leads', 'table'] }));
+
+    expect(screen.getByLabelText('Phone Number *')).toHaveValue('416-555-0188');
+    expect(getLeadsTableData).toHaveBeenCalledTimes(readsBeforeRefresh + 1);
+  });
+
   it('keeps the selected dashboard synchronized after editing', async () => {
-    const initialLead = (await getLeads())[0];
-    updateLead.mockResolvedValue({ ...initialLead, contactPhoneNumber: '416-555-0188' });
+    vi.mocked(setLead).mockResolvedValue({ ...lead, contactPhoneNumber: '416-555-0188' });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    openLeadEditor();
     fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0188' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Update Lead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('416-555-0188')).toBeInTheDocument();
     expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
   });
 
   it('keeps the selected dashboard synchronized after sign-up', async () => {
-    const initialLead = (await getLeads())[0];
-    signUpLead.mockResolvedValue({
-      ...initialLead,
+    vi.mocked(signUpLead).mockResolvedValue({ lead: {
+      ...lead,
       status: 'signed_up',
       convertedYouthId: 'youth-1',
       contactPhoneNumber: '416-555-0177',
-    });
+    } });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign Up' }));
-    const submit = screen.getByRole('button', { name: 'Create Profile' });
+    const submit = screen.getByRole('button', { name: 'Save' });
     await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(submit);
 
@@ -158,73 +168,57 @@ describe('Leads', () => {
     expect(screen.getByText('416-555-0142')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(deleteLead).toHaveBeenCalledWith('lead-1'));
     await waitFor(() => expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument());
   });
 
   it('preserves the selected dashboard after deleting another lead', async () => {
-    const initialLead = (await getLeads())[0];
     const otherLead = {
-      ...initialLead,
+      ...lead,
       id: 'lead-2',
       youthFirstName: 'Sam',
       youthLastName: 'Stable',
       contactPhoneNumber: '416-555-0101',
     };
-    getLeads.mockResolvedValue([initialLead, otherLead]);
-    deleteLead.mockResolvedValue({ id: 'lead-2' });
+    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
+    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-2' });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Sam Stable' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(deleteLead).toHaveBeenCalledWith('lead-2'));
     expect(screen.getByText('416-555-0142')).toBeInTheDocument();
   });
 
-  it('opens the selected Lead for editing from its actions menu', async () => {
-    renderPage();
-    await screen.findByRole('row', { name: /Avery Outreach/ });
-
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-
-    expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();
-    expect(document.getElementById('lead-youthFirstName')).toHaveValue('Avery');
-  });
-
-  // Render.
-  it('does not show the filled-out-by field for internal leads', async () => {
-    const internalLead = {
-      id: 'lead-1',
-      origin: 'internal',
-      submittedByRole: 'staff',
-      convertedYouthId: null,
-      youthFirstName: 'Avery',
-      youthLastName: 'Outreach',
-      age: 14,
-      school: 'Outreach Test School',
-      recommendedProgramId: 'program-1',
-      recommendedProgramName: 'Future Ready',
-      contactPhoneNumber: '416-555-0142',
-      contactRelationship: 'guardian',
-      discoverySource: 'community_outreach',
-      notes: null,
-      status: 'new',
-      statusUpdatedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-    } as const;
-    getLeads.mockResolvedValueOnce([internalLead]);
-    renderPage('internal');
-
-    await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(screen.queryByRole('columnheader', { name: 'Filled Out By' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('cell', { name: 'Staff' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-    expect(screen.queryByRole('menuitem', { name: /Filled Out By/ })).not.toBeInTheDocument();
-  });
-
 });
+
+/**
+ * Renders the requested outreach collection with an isolated query cache.
+ * @param origin - Internal or external leads collection to exercise.
+ * @example renderPage('internal')
+ */
+function renderPage(origin: LeadOrigin = 'external') {
+  return renderWithQueryClient(<Leads origin={origin} />);
+}
+
+/** Returns domain preferences supplied by the route to the real shared container.
+ * Requires the route to have rendered its container.
+ * @example pagePreferences().filters?.values // current applied lead selections
+ */
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
+}
+
+/**
+ * Opens the selected Avery Outreach lead through its rendered row action menu.
+ * Requires the lead's row to be loaded and selected.
+ * @example openLeadEditor() // opens the edit form before changing its draft
+ */
+function openLeadEditor() {
+  fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+}

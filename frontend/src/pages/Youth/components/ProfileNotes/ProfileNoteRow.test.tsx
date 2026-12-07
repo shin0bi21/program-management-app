@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -16,9 +17,9 @@ const note: YouthProfileNote = {
 
 describe('ProfileNoteRow', () => {
   it('maps profile-note values and delegates the selected note', () => {
-    const onView = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+    const onView = vi.fn<ComponentProps<typeof ProfileNoteRow>['onView']>();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof ProfileNoteRow>['onEdit']>>();
+    const onDelete = vi.fn<NonNullable<ComponentProps<typeof ProfileNoteRow>['onDelete']>>();
     render(<ProfileNoteRow note={note} onView={onView} onEdit={onEdit} onDelete={onDelete} />);
 
     expect(screen.queryByText('Learning preferences')).not.toBeInTheDocument();

@@ -1,24 +1,22 @@
-import type { CohortSession } from '../../pages/Programming/Sessions/types';
+import type { Session } from '../../common/types/session';
 
-export function makeCohortSession(overrides: Partial<CohortSession> = {}): CohortSession {
+export function makeProgramSession(overrides: Partial<Session> = {}): Session {
   return {
     id: 'session-1',
-    cohortId: 'cohort-1',
-    sessionTypeId: 'type-1',
-    sessionTypeName: 'Regular',
-    theme: 'Communication',
-    cohortName: 'Summer 2026',
+    cycleId: 'cycle-1',
+
+    sessionType: 'Regular',
+    title: 'Communication',
+    cycle: 'Summer 2026',
     programId: 'program-1',
-    programName: 'Future Ready',
-    rosterMode: 'enrolled',
-    startsAt: '2026-08-10T17:00:00.000Z',
-    endsAt: '2026-08-10T19:00:00.000Z',
+    program: 'Future Ready',
+    enrollmentRequired: true,
+    date: '2026-08-10', startTime: '13:00',
+    endTime: '15:00',
     cancelledAt: null,
     description: null,
-    attendanceMarkedCount: 0,
-    attendedCount: 0,
-    attendanceRate: null,
     state: 'upcoming',
+    movable: false,
     ...overrides,
   };
 }

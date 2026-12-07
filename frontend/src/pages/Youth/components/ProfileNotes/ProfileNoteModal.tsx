@@ -6,11 +6,17 @@ import type { YouthProfileNote, YouthProfileNoteCategory } from '../../types';
 
 interface ProfileNoteModalProps {
   youthId: string;
-  note?: YouthProfileNote | null;
+  note?: YouthProfileNote;
   onClose: () => void;
   onSaved: (note: YouthProfileNote) => void;
 }
 
+/**
+ * Edits supplied note values for the lifetime of its mounted dialog.
+ * The opening owner keys this editor by youth and note identity.
+ * @param props - Youth target, optional saved note and completion actions.
+ * @example <ProfileNoteModal youthId={youth.id} note={note} onClose={close} onSaved={save} />
+ */
 export default function ProfileNoteModal({
   youthId,
   note,
@@ -27,17 +33,15 @@ export default function ProfileNoteModal({
       categoryLabel="Category"
       category={workflow.draft.category}
       categoryOptions={[
-        { value: 'general', label: 'General' },
-        { value: 'health', label: 'Health' },
-        { value: 'preference', label: 'Preference' },
+        { id: 'general', name: 'General' },
+        { id: 'health', name: 'Health' },
+        { id: 'preference', name: 'Preference' },
       ]}
-      details={workflow.draft.details}
-      submitLabel="Save"
+      detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
-      successDelay={1400}
+      statusMessages={workflow.statusMessages}
+      action={workflow.action}
       onCategoryChange={value => workflow.selectCategory(value as YouthProfileNoteCategory)}
-      onDetailsChange={workflow.updateDetails}
       onSubmit={workflow.submit}
       onClose={onClose}
     />

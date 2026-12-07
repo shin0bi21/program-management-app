@@ -32,10 +32,6 @@ vi.mock('../../../common/components/FloatingMenu/hooks/useFloatingMenu', () => (
   }),
 }));
 
-function CurrentPath() {
-  return <span data-testid="current-path">{useLocation().pathname}</span>;
-}
-
 describe('AppNavigation', () => {
   beforeEach(() => {
     authState.isAuthenticated = true;
@@ -69,34 +65,38 @@ describe('AppNavigation', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('menuitem', { name: 'Manage Homepage' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Homepage' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'My Account' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Youth' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Schools' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Leads' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Manage Accounts' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Users' })).not.toBeInTheDocument();
   });
 
-  it('opens homepage management from Settings for staff with homepage access', () => {
+  it('opens image management directly from Homepage and closes the mobile sidebar', async () => {
     authState.permissions = ['read:homepage'];
-    authState.role = 'staff';
-
+    const user = userEvent.setup();
     render(
-      <MemoryRouter initialEntries={['/homepage/manage']}>
+      <MemoryRouter initialEntries={['/settings/account']}>
         <AppNavigation />
+        <CurrentPath />
       </MemoryRouter>,
     );
 
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('button', { name: 'Homepage' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/homepage/images');
+    expect(screen.getByRole('button', { name: 'Homepage' })).toHaveClass('active');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
+  });
+
+  it('requires Homepage read access even when the user has write access', () => {
+    authState.permissions = ['write:homepage'];
+    render(<MemoryRouter><AppNavigation /></MemoryRouter>);
+
     expect(screen.queryByRole('button', { name: 'Homepage' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Settings' })).toHaveClass('active');
-    expect(screen.getByRole('menuitem', { name: 'Manage Homepage' })).toHaveClass('active');
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
-      'My Account',
-      'Manage Homepage',
-    ]);
-    expect(screen.queryByRole('menuitem', { name: 'Manage Accounts' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Manage Programming' })).not.toBeInTheDocument();
   });
 
   it('shows Leads as top-level navigation for users with outreach access', () => {
@@ -114,85 +114,77 @@ describe('AppNavigation', () => {
     expect(screen.getByRole('menuitem', { name: 'Internal Leads' })).toBeInTheDocument();
   });
 
-  it('keeps the Youth navigation focused on profiles', () => {
+  it('opens Youth profiles directly and closes the mobile sidebar', async () => {
     authState.permissions = ['read:youth_profiles'];
     authState.role = 'staff';
+    const user = userEvent.setup();
 
     render(
-      <MemoryRouter initialEntries={['/youth/profiles']}>
+      <MemoryRouter initialEntries={['/settings/account']}>
         <AppNavigation />
+        <CurrentPath />
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('button', { name: 'Youth' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Profiles' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Attendance' })).not.toBeInTheDocument();
+    const youth = screen.getByRole('button', { name: 'Youth' });
+    expect(youth).not.toHaveAttribute('aria-haspopup');
+    expect(screen.queryByRole('menuitem', { name: 'Profiles' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(youth);
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/youth/profiles');
+    expect(youth).toHaveClass('active');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
   });
 
-  it('does not expose a standalone Schools destination', () => {
-    authState.permissions = ['read:schools', 'write:schools'];
+  it('opens Sessions from Programming and closes the mobile sidebar', async () => {
+    authState.permissions = ['read:sessions'];
     authState.role = 'staff';
+    const user = userEvent.setup();
 
     render(
-      <MemoryRouter>
+      <MemoryRouter initialEntries={['/staff/hours']}>
         <AppNavigation />
-      </MemoryRouter>,
-    );
-
-    expect(screen.queryByRole('button', { name: 'Schools' })).not.toBeInTheDocument();
-  });
-
-  it('shows Cohorts and Sessions in Programming navigation', () => {
-    authState.permissions = ['read:programs', 'read:cohorts', 'read:sessions'];
-    authState.role = 'staff';
-
-    render(
-      <MemoryRouter initialEntries={['/programming/cohorts']}>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Programming' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Cohorts' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Sessions' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Calendar' })).not.toBeInTheDocument();
-  });
-
-  it('places Programming before Leads in application navigation', () => {
-    authState.permissions = [
-      'read:programs',
-      'read:cohorts',
-      'read:sessions',
-      'read:outreach',
-    ];
-    authState.role = 'staff';
-
-    render(
-      <MemoryRouter>
-        <AppNavigation />
+        <CurrentPath />
       </MemoryRouter>,
     );
 
     const programming = screen.getByRole('button', { name: 'Programming' });
-    const leads = screen.getByRole('button', { name: 'Leads' });
-    expect(
-      programming.compareDocumentPosition(leads) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(programming).toHaveAttribute('aria-haspopup', 'menu');
+    expect(screen.queryByRole('menuitem', { name: 'Cohorts' })).not.toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Sessions' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Programs' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Sessions' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/programming/sessions');
+    expect(programming).toHaveClass('active');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
   });
 
-  it('places Staff before Youth in application navigation', () => {
-    authState.permissions = ['read:hours', 'read:youth_profiles'];
-    authState.role = 'staff';
+  it('shows Programs independently of session access', () => {
+    authState.permissions = ['read:programs'];
 
-    render(
-      <MemoryRouter>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
+    render(<MemoryRouter><AppNavigation /></MemoryRouter>);
 
-    const staff = screen.getByRole('button', { name: 'Staff' });
-    const youth = screen.getByRole('button', { name: 'Youth' });
-    expect(staff.compareDocumentPosition(youth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Programming' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Programs' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Sessions' })).not.toBeInTheDocument();
+  });
+
+  it('opens Programs from Programming', async () => {
+    authState.permissions = ['read:programs', 'read:sessions', 'write:programs'];
+    const user = userEvent.setup();
+
+    render(<MemoryRouter><AppNavigation /><CurrentPath /></MemoryRouter>);
+
+    const programs = screen.getByRole('menuitem', { name: 'Programs' });
+
+    await user.click(programs);
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/programming/programs');
+    expect(programs).toHaveClass('active');
   });
 
   it('shows each Staff destination only with its read permission', () => {
@@ -226,21 +218,6 @@ describe('AppNavigation', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Staff' })).not.toBeInTheDocument();
-  });
-
-  it('places Hours before Tasks in the Staff menu', () => {
-    authState.permissions = ['read:hours', 'read:tasks'];
-    authState.role = 'staff';
-
-    render(
-      <MemoryRouter>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
-
-    const hours = screen.getByRole('menuitem', { name: 'Hours' });
-    const tasks = screen.getByRole('menuitem', { name: 'Tasks' });
-    expect(hours.compareDocumentPosition(tasks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('uses the canonical Hours URL from Staff navigation', async () => {
@@ -296,41 +273,8 @@ describe('AppNavigation', () => {
     expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute('aria-expanded', 'false');
     expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
   });
-
-  it('shows programming management in Settings only with program write access', () => {
-    authState.permissions = ['write:programs'];
-    authState.role = 'admin';
-    const { rerender } = render(
-      <MemoryRouter initialEntries={['/settings/programming']}>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('menuitem', { name: 'Manage Programming' })).toHaveClass('active');
-
-    authState.permissions = ['read:programs'];
-    rerender(
-      <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
-    expect(screen.queryByRole('menuitem', { name: 'Manage Programming' })).not.toBeInTheDocument();
-  });
-
-  it('orders admin Settings destinations by account, programming, then homepage management', () => {
-    authState.permissions = ['read:accounts', 'write:programs', 'read:homepage'];
-    authState.role = 'admin';
-    render(
-      <MemoryRouter>
-        <AppNavigation />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getAllByRole('menuitem').map(item => item.textContent)).toEqual([
-      'My Account',
-      'Manage Accounts',
-      'Manage Programming',
-      'Manage Homepage',
-    ]);
-  });
 });
+
+function CurrentPath() {
+  return <span data-testid="current-path">{useLocation().pathname}</span>;
+}

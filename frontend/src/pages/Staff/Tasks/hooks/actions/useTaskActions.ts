@@ -1,161 +1,156 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-
-import { setHours, type SetHoursInput } from '../../../Hours/hours.api';
-import {
-  deleteTask,
-  updateTaskPlacement,
-  updateTaskState,
-} from '../../tasks.api';
-import type { Task } from '../../types';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
-import type { TaskCalendarCache } from '../../types';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import {
+  deleteTask,
+  setTask,
+  updateTaskPlacement,
+  updateTaskState,
+  type SetTaskInput,
+} from '../../api/tasks.api';
+import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
 
-const EMPTY_CALENDAR_CACHE: TaskCalendarCache = {
-  upsert: () => undefined,
-  remove: () => undefined,
-};
-
-interface TaskActionHandlers {
+interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
   taskTableQueryKey: readonly unknown[];
-  hoursQueryKey: readonly unknown[];
-  onTaskSynced?: (task: Task) => void;
-  onTaskRemoved?: (taskId: string) => void;
+  onTaskSynced: (task: Task) => void;
+  onTaskRemoved: (taskId: Task['id']) => void;
 }
 
+/**
+ * Coordinates task modal/confirmation workflows, mutations, and cache reconciliation.
+ * @param options - Query prefixes, selected task context, and callbacks that notify the page of saved and deleted tasks.
+ * @example actions.setState(task, 'closed')
+ */
 export default function useTaskActions({
   taskQueryKey,
   taskTableQueryKey,
-  hoursQueryKey,
-  onTaskSynced,
   onTaskRemoved,
-}: TaskActionHandlers) {
-  
-  // Action state and shared cache dependency.
+  onTaskSynced,
+}: UseTaskActionsOptions): TaskActions {
   const queryClient = useQueryClient();
-  const [actionError, setActionError] = useState('');
-  const calendarCacheRef = useRef<TaskCalendarCache>(EMPTY_CALENDAR_CACHE);
-  const pendingTaskIdsRef = useRef(new Set<string>());
-  const [pendingTaskIds, setPendingTaskIds] = useState<ReadonlySet<string>>(() => new Set());
-
-  const startTaskAction = useCallback((taskId: string) => {
-    if (pendingTaskIdsRef.current.has(taskId)) return false;
-    pendingTaskIdsRef.current.add(taskId);
-    setPendingTaskIds(new Set(pendingTaskIdsRef.current));
-    return true;
-  }, []);
-
-  const finishTaskAction = useCallback((taskId: string) => {
-    pendingTaskIdsRef.current.delete(taskId);
-    setPendingTaskIds(new Set(pendingTaskIdsRef.current));
-  }, []);
-
-  const isTaskPending = useCallback(
-    (taskId: string) => pendingTaskIds.has(taskId),
-    [pendingTaskIds],
-  );
+  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   // Cache synchronization.
   const refreshTaskOverview = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...taskQueryKey, 'overview'] });
   }, [queryClient, taskQueryKey]);
 
-  const syncTask = useCallback((task: Task, created = false) => {
-    if (created) {
+  const syncTask = useCallback((task: Task, operation: 'create' | 'update' = 'update') => {
+    if (operation === 'create') {
       void queryClient.invalidateQueries({ queryKey: taskTableQueryKey });
     } else {
       replaceInfiniteListRow(queryClient, taskTableQueryKey, task);
     }
 
-    calendarCacheRef.current.upsert(task);
-    onTaskSynced?.(task);
+    calendarCacheRef.current?.upsert(task);
+    onTaskSynced(task);
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
-  // User-triggered task actions.
-  const deleteTaskAction = useCallback(async (task: Task) => {
-    if (!startTaskAction(task.id)) return;
+  // Task modal workflow (add, edit, save).
+  const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
+  const editedTaskId = taskModalState?.mode === 'edit' ? taskModalState.task.id : undefined;
 
-    try {
-      await deleteTask(task.id);
-      removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-      calendarCacheRef.current.remove(task.id);
-      onTaskRemoved?.(task.id);
-      refreshTaskOverview();
-    } finally {
-      finishTaskAction(task.id);
-    }
-  }, [finishTaskAction, onTaskRemoved, queryClient, refreshTaskOverview, startTaskAction, taskTableQueryKey]);
+  const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
+    setTaskModalState({ mode: 'add', context });
+  }, []);
 
-  const setTaskRange = useCallback(async (
-    task: Task,
-    nextRange: { start: string; end: string },
-    action: 'move' | 'resize',
-    staffId = task.assignee.id,
+  const openEditTaskModal = useCallback((task: Task) => {
+    setTaskModalState({ mode: 'edit', task });
+  }, []);
+
+  const closeTaskModal = useCallback(() => setTaskModalState(null), []);
+
+  const saveTask = useCallback(async (input: SetTaskInput) => {
+    const saved = await setTask(input, editedTaskId);
+    syncTask(saved, editedTaskId ? 'update' : 'create');
+
+  }, [editedTaskId, syncTask]);
+
+  // Placement and status workflows.
+  const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
+    task,
+    nextRange,
+    action,
+    staffId = task.staffId,
   ) => {
-    setActionError('');
-
-    if (!startTaskAction(task.id)) return null;
+    setActionError(null);
 
     try {
       const updatedTask = await updateTaskPlacement(task.id, {
         startDate: nextRange.start,
         dueDate: nextRange.end,
-        ...(staffId !== task.assignee.id ? { staffId } : {}),
+        ...(staffId !== task.staffId ? { staffId } : {}),
       });
+
       syncTask(updatedTask);
+
       return updatedTask;
     } catch {
       setActionError(`Unable to ${action} task.`);
       return null;
-    } finally {
-      finishTaskAction(task.id);
     }
-  }, [finishTaskAction, startTaskAction, syncTask]);
+  }, [syncTask]);
 
-  const setState = useCallback(async (task: Task, state: Task['state']) => {
-    setActionError('');
-
-    if (!startTaskAction(task.id)) return;
+  const setState = useCallback<TaskActions['setState']>(async (task, state) => {
+    setActionError(null);
 
     try {
       const updatedTask = await updateTaskState(task.id, state);
+
       syncTask(updatedTask);
+      for (const status of [task.status, updatedTask.status]) {
+        void queryClient.invalidateQueries({ queryKey: [...taskTableQueryKey, { statuses: [status] }] });
+      }
     } catch {
       setActionError('Unable to update task status.');
-    } finally {
-      finishTaskAction(task.id);
     }
-  }, [finishTaskAction, startTaskAction, syncTask]);
+  }, [queryClient, syncTask, taskTableQueryKey]);
 
-  const logHours = useCallback(async (input: SetHoursInput) => {
-    const saved = await setHours(input);
-    setActionError('');
+  // Delete workflow (confirmation and removal).
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
-    if (input.source === 'task') {
-      if (saved.updatedTask) {
-        syncTask(saved.updatedTask);
-      } else {
-        // A committed save must not invite duplicate submission if its task projection is unavailable.
-        setActionError('Hours saved, but task details could not be refreshed. Reload the page to see the updated task.');
-      }
-    } else {
-      refreshTaskOverview();
-    }
+  const deleteTaskAction = useCallback(async (task: Task) => {
+    await deleteTask(task.id);
 
-    await queryClient.invalidateQueries({ queryKey: hoursQueryKey });
-  }, [queryClient, hoursQueryKey, refreshTaskOverview, syncTask]);
+    removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
+    setTaskModalState(current => (
+      current?.mode === 'edit' && current.task.id === task.id ? null : current
+    ));
+    calendarCacheRef.current?.remove(task.id);
+    onTaskRemoved(task.id);
+    refreshTaskOverview();
+  }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);
+
+  const requestDelete = useCallback((task: Task) => setConfirmation({
+    title: 'Delete Task',
+    message: `Delete “${task.title}”?`,
+    action: 'delete',
+    onConfirm: () => deleteTaskAction(task),
+  }), [deleteTaskAction]);
+
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
   return {
+    add: openAddTaskModal,
+    edit: openEditTaskModal,
+    delete: requestDelete,
+    setState,
+    setTaskRange,
+    taskModal: {
+      target: taskModalState,
+      save: saveTask,
+      close: closeTaskModal,
+    },
+    confirmation: {
+      action: confirmation,
+      close: closeConfirmation,
+    },
     actionError,
     calendarCacheRef,
-    isTaskPending,
-    syncTask,
-    deleteTask: deleteTaskAction,
-    setTaskRange,
-    setState,
-    logHours,
   };
 }

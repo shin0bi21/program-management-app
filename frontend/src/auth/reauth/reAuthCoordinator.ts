@@ -1,13 +1,13 @@
-export type ReAuthStatus = 'idle' | 'prompting';
+type ReAuthStatus = 'idle' | 'prompting';
 
-export interface ReAuthSnapshot {
+interface ReAuthSnapshot {
   status: ReAuthStatus;
 }
 
 export interface ReAuthCoordinator {
   getSnapshot(): ReAuthSnapshot;
   subscribe(listener: () => void): () => void;
-  requestReAuth(): Promise<void>;
+  requestReAuth(signal?: AbortSignal): Promise<void>;
   resolveReAuth(): void;
   rejectReAuth(error?: Error): void;
 }
@@ -15,11 +15,16 @@ export interface ReAuthCoordinator {
 const IDLE_SNAPSHOT: ReAuthSnapshot = { status: 'idle' };
 const PROMPTING_SNAPSHOT: ReAuthSnapshot = { status: 'prompting' };
 
+/**
+ * Creates a coordinator that shares one re-login prompt between every request whose session expired.
+ * Callers wait on requestReAuth until the prompt is resolved, rejected, or their signal aborts;
+ * subscribers are notified whenever the prompt opens or closes.
+ * @example const coordinator = createReAuthCoordinator(); await coordinator.requestReAuth();
+ */
 export function createReAuthCoordinator(): ReAuthCoordinator {
   let snapshot = IDLE_SNAPSHOT;
   let pendingPromise: Promise<void> | null = null;
-  let resolvePending: (() => void) | null = null;
-  let rejectPending: ((error: Error) => void) | null = null;
+  const waiters = new Set<{ resolve: () => void; reject: (error: unknown) => void }>();
   const listeners = new Set<() => void>();
 
   const publish = (nextSnapshot: ReAuthSnapshot) => {
@@ -35,37 +40,43 @@ export function createReAuthCoordinator(): ReAuthCoordinator {
       return () => listeners.delete(listener);
     },
 
-    requestReAuth() {
-      if (pendingPromise) return pendingPromise;
+    requestReAuth(signal) {
+      if (signal?.aborted) return Promise.reject(signal.reason);
+      if (!signal && pendingPromise) return pendingPromise;
 
-      pendingPromise = new Promise<void>((resolve, reject) => {
-        resolvePending = resolve;
-        rejectPending = reject;
+      const promise = new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          signal?.removeEventListener('abort', abort);
+          waiters.delete(waiter);
+        };
+        const waiter = {
+          resolve: () => { cleanup(); resolve(); },
+          reject: (error: unknown) => { cleanup(); reject(error); },
+        };
+        const abort = () => waiter.reject(signal?.reason);
+
+        waiters.add(waiter);
+        signal?.addEventListener('abort', abort, { once: true });
       });
-      publish(PROMPTING_SNAPSHOT);
-      return pendingPromise;
+      if (!signal) pendingPromise = promise;
+      if (snapshot.status !== 'prompting') publish(PROMPTING_SNAPSHOT);
+      return promise;
     },
 
     resolveReAuth() {
-      if (!pendingPromise) return;
+      if (snapshot.status !== 'prompting') return;
 
-      const resolve = resolvePending;
       pendingPromise = null;
-      resolvePending = null;
-      rejectPending = null;
+      waiters.forEach(waiter => waiter.resolve());
       publish(IDLE_SNAPSHOT);
-      resolve?.();
     },
 
     rejectReAuth(error = new Error('Re-authentication was cancelled.')) {
-      if (!pendingPromise) return;
+      if (snapshot.status !== 'prompting') return;
 
-      const reject = rejectPending;
       pendingPromise = null;
-      resolvePending = null;
-      rejectPending = null;
+      waiters.forEach(waiter => waiter.reject(error));
       publish(IDLE_SNAPSHOT);
-      reject?.(error);
     },
   };
 }

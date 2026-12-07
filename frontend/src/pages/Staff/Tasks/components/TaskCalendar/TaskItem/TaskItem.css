@@ -1,6 +1,11 @@
-.calendar-item.task-item--active {
-  border-color: var(--color-task-active-border);
-  background: var(--color-task-active-bg);
+.calendar-item.task-item--upcoming {
+  border-color: var(--color-info);
+  background: var(--color-info-bg);
+}
+
+.calendar-item.task-item--in_progress {
+  border-color: var(--color-status-warn-border);
+  background: var(--color-status-warn-bg);
 }
 
 .calendar-item.task-item--overdue {
@@ -8,14 +13,9 @@
   background: var(--color-danger-bg);
 }
 
-.calendar-item.task-item--completed {
+.calendar-item.task-item--closed {
   border-color: var(--color-success);
   background: var(--color-success-bg);
-}
-
-.calendar-item.task-item--cancelled {
-  border-color: var(--color-border);
-  background: var(--ink-06);
 }
 
 .task-item__detail-title {
@@ -25,7 +25,7 @@
   gap: 5px;
 }
 
-.task-item__detail-badges {
+.task-item__detail-labels {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;

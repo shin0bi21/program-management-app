@@ -1,132 +1,109 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
 
-import { setTask } from '../../../tasks.api';
-import type { TaskCategory } from '../../../types';
-import { getSubmitStatusMessage, useSubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+import type { SetTaskInput } from '../../../api/tasks.api';
+import type { Task, TaskModalState } from '../../../types';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
-import type { TaskModalProps } from '../TaskModal';
+import { getDate } from '../../../../../../common/utils/date';
 
-type UseTaskModalOptions = Pick<TaskModalProps,
-  | 'target'
-  | 'onSaved'
->;
+export interface UseTaskModalOptions {
+  target: NonNullable<TaskModalState>;
+  onSave: (input: SetTaskInput) => Promise<void>;
+}
 
-interface TaskDraft {
-  title: string;
-  details: string;
-  category: TaskCategory | '';
+type TaskDraft = Pick<Task, 'title' | 'staffId' | 'startDate' | 'dueDate'> & {
   programId: string;
-  startDate: string;
-  dueDate: string;
-  staffId: string;
-}
+  category: Task['category'] | '';
+  details: string;
+};
 
-function getInitialDraft(target: TaskModalProps['target']): TaskDraft {
-  if (target.mode === 'add') {
-    return {
-      title: '',
-      details: '',
-      category: '',
-      programId: '',
-      startDate: target.initialValues.startDate,
-      dueDate: target.initialValues.dueDate,
-      staffId: target.initialValues.staffId ?? '',
-    };
-  }
-
-  return {
-    title: target.task.title,
-    details: target.task.details ?? '',
-    category: target.task.category,
-    programId: target.task.programId ?? '',
-    startDate: target.task.startDate,
-    dueDate: target.task.dueDate,
-    staffId: target.task.assignee.id,
-  };
-}
-
+/**
+ * Owns one mounted task draft and its submission feedback.
+ * Missing add dates default to today for the start and the start date for the due date.
+ * @example useTaskModal({ target, onSave }) // saved record updates preserve the draft
+ */
 export default function useTaskModal({
   target,
-  onSaved,
+  onSave,
 }: UseTaskModalOptions) {
-  const initialDraftRef = useRef(getInitialDraft(target));
-  initialDraftRef.current = getInitialDraft(target);
-  const targetKey = target.mode === 'edit'
-    ? target.task
-    : `${target.initialValues.startDate}:${target.initialValues.dueDate}:${target.initialValues.staffId ?? ''}`;
-  const submittingRef = useRef(false);
-  const [draft, setDraft] = useState(initialDraftRef.current);
-  const {
-    submitStatus,
-    setSubmitStatus,
-    error,
-    setError,
-    resetStatus,
-  } = useSubmitStatus();
-
-  // Reset the create/edit form whenever a modal lifecycle begins.
-  useEffect(() => {
-    submittingRef.current = false;
-    setDraft(initialDraftRef.current);
-    resetStatus();
-  }, [resetStatus, targetKey]);
-
-  const updateDraft = <Key extends keyof TaskDraft>(key: Key, value: TaskDraft[Key]) => {
-    setDraft(current => ({ ...current, [key]: value }));
-  };
+  const task = target.mode === 'edit' ? target.task : undefined;
+  const addContext = target.mode === 'add' ? target.context : undefined;
+  const startDate = task?.startDate ?? addContext?.startDate ?? getDate();
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<TaskDraft>({
+    defaultValues: {
+      title: task?.title ?? '',
+      staffId: task?.staffId ?? addContext?.staffId ?? '',
+      programId: task?.programId ?? '',
+      category: task?.category ?? '',
+      startDate,
+      dueDate: task?.dueDate ?? addContext?.dueDate ?? startDate,
+      details: task?.details ?? '',
+    },
+  });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const draft = watch();
 
   const updateStartDate = (value: string) => {
-    setDraft(current => ({ ...current, startDate: value, dueDate: value }));
+    setValue('startDate', value);
+    if (value) setValue('dueDate', value);
   };
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (submittingRef.current) return;
+  const submit = handleSubmit(async draft => {
+    const title = draft.title.trim();
+    if (!title) {
+      setError('root.submission', { message: 'Enter a task title.' });
+      return;
+    }
     if (!draft.category) {
-      setError('Select a category.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Select a category.' });
+      return;
+    }
+    if (!draft.programId) {
+      setError('root.submission', { message: 'Select a program.' });
+      return;
+    }
+    if (!draft.startDate || !draft.dueDate) {
+      setError('root.submission', { message: 'Enter a start date and due date.' });
+      return;
+    }
+    if (draft.dueDate < draft.startDate) {
+      setError('root.submission', { message: 'Due date must be on or after start date.' });
       return;
     }
 
-    submittingRef.current = true;
-    setSubmitStatus('submitting');
-    setError('');
-
     try {
-      const input = {
-        title: draft.title.trim(),
+      const input: SetTaskInput = {
+        title,
         details: draft.details.trim() || null,
         category: draft.category,
-        programId: draft.programId || null,
+        programId: draft.programId,
         startDate: draft.startDate,
         dueDate: draft.dueDate,
         staffId: draft.staffId,
       };
 
-      const taskId = target.mode === 'edit' ? target.task.id : undefined;
-      const savedTask = await setTask(input, taskId);
-
-      setSubmitStatus('success');
-      onSaved(savedTask);
+      await onSave(input);
     } catch (cause) {
-      submittingRef.current = false;
-      setError(getErrorMessage(cause, target.mode === 'edit' ? 'Unable to update task' : 'Unable to create task'));
-      setSubmitStatus('error');
+      setError('root.submission', { message: getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task') });
     }
-  };
-
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
-    submitting: target.mode === 'edit' ? 'Updating task…' : 'Creating task…',
-    success: target.mode === 'edit' ? 'Task updated.' : 'Task created.',
   });
 
+  const statusMessages = {
+    submitting: task ? 'Updating task…' : 'Creating task…',
+    error,
+  };
+
+  const action: ModalAction = task ? 'update' : 'add';
   return {
     draft,
-    updateDraft,
+    register,
+    setValue,
     updateStartDate,
-    submissionComplete: submitStatus === 'submitting' || submitStatus === 'success',
-    status: submitStatus,
-    statusMessage,
+    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
+    submitStatus,
+    action,
+    statusMessages,
     submit,
   };
 }

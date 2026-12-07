@@ -1,0 +1,25 @@
+.note-category {
+  background: var(--ink-05);
+  color: var(--color-muted);
+}
+
+.note-category--attendance {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.note-category--behaviour,
+.note-category--health {
+  background: var(--color-status-warn-bg);
+  color: var(--color-status-warn);
+}
+
+.note-category--achievement {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.note-category--preference {
+  background: var(--accent-12);
+  color: var(--color-accent);
+}

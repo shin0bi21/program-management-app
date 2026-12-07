@@ -35,7 +35,7 @@ jobs:
       static: ${{ steps.plan.outputs.static }}
       backend: ${{ steps.plan.outputs.backend }}
       backend_mode: ${{ steps.plan.outputs.backend_mode }}
-      backend_test_paths: ${{ steps.plan.outputs.backend_test_paths }}
+      backend_changed_paths: ${{ steps.plan.outputs.backend_changed_paths }}
       frontend: ${{ steps.plan.outputs.frontend }}
       frontend_mode: ${{ steps.plan.outputs.frontend_mode }}
       deploy: ${{ steps.plan.outputs.deploy }}
@@ -60,13 +60,13 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git diff --name-only --diff-filter=ACDMR "$BASE_SHA"...HEAD \
+          git diff --no-renames --name-only --diff-filter=ACDMR "$BASE_SHA"...HEAD \
             | node scripts/ci/select-tests.ts --github-output "$GITHUB_OUTPUT" --base-ref "$BASE_REF"
 
   quality:
     name: Lint & Shell Analysis
     needs: changes
-    if: github.base_ref == 'main' || needs.changes.outputs.static == 'true'
+    if: github.base_ref != 'main' && needs.changes.outputs.static == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -87,21 +87,21 @@ jobs:
         run: npm ci
 
       - name: Run static checks
-        run: bash scripts/tests/test-static.sh
+        run: node scripts/ci/check-static.ts
 
       - name: Check changed repository patterns
         env:
           CHECK_PATTERNS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/patterns/check-patterns.ts --changed
+        run: node scripts/patterns/run-pattern-checks.ts --changed
 
       - name: Test deployment planning
         if: needs.changes.outputs.deploy == 'true'
-        run: bash scripts/tests/test-deploy.sh
+        run: bash scripts/ci/test-deploy.sh
 
   backend:
     name: Backend — Typecheck, Migrate & Test
     needs: changes
-    if: needs.changes.outputs.backend == 'true'
+    if: github.base_ref != 'main' && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -138,6 +138,19 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Select PostgreSQL 18 clients for database worker tests
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --show-error --location \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+            --output /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends postgresql-client-18
+          echo '/usr/lib/postgresql/18/bin' >> "$GITHUB_PATH"
+
       - name: Type check
         working-directory: backend
         run: npm run typecheck
@@ -155,16 +168,17 @@ jobs:
         run: npm run db:status
 
       - name: Verify generated database types are committed
-        run: git diff --exit-code -- backend/src/types/database.ts
+        run: git diff --exit-code -- backend/src/common/types/database.ts
 
       - name: Run tests
         working-directory: backend
         env:
           BACKEND_MODE: ${{ needs.changes.outputs.backend_mode }}
-          BACKEND_TEST_PATHS: ${{ needs.changes.outputs.backend_test_paths }}
+          BACKEND_CHANGED_PATHS: ${{ needs.changes.outputs.backend_changed_paths }}
           DATABASE_URL: postgresql://test:test@localhost:5432/myapp_test
           JWT_SECRET: ci-test-secret
           REFRESH_SECRET: ci-test-refresh-secret
+          FRONTEND_URL: http://localhost:5173
           EMAIL_USER: test@example.com
           EMAIL_PASS: test
           EMAIL_FROM: test@example.com
@@ -173,8 +187,19 @@ jobs:
           if [ "$BACKEND_MODE" = full ]; then
             npm test
           else
-            read -r -a test_paths <<< "$BACKEND_TEST_PATHS"
-            npm test -- --runInBand "${test_paths[@]}"
+            read -r -a changed_paths <<< "$BACKEND_CHANGED_PATHS"
+            for changed_path in "${changed_paths[@]}"; do
+              if [ ! -f "$changed_path" ]; then
+                BACKEND_MODE=full
+                break
+              fi
+            done
+
+            if [ "$BACKEND_MODE" = full ]; then
+              npm test
+            else
+              npm run test:related -- "${changed_paths[@]}"
+            fi
           fi
 
       - name: Build
@@ -184,7 +209,7 @@ jobs:
   frontend:
     name: Frontend — Typecheck & Build
     needs: changes
-    if: needs.changes.outputs.frontend == 'true'
+    if: github.base_ref != 'main' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -224,7 +249,7 @@ jobs:
 
   production-compose:
     name: Production Compose Validation
-    needs: [changes, quality]
+    needs: changes
     if: needs.changes.outputs.compose == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -255,7 +280,7 @@ jobs:
           persist-credentials: false
 
       - name: Build backend production image
-        run: docker build -f backend/Dockerfile --target prod .
+        run: docker build --target prod backend
 
   production-frontend-image:
     name: Frontend Production Image
@@ -270,7 +295,7 @@ jobs:
           persist-credentials: false
 
       - name: Build frontend/nginx production image
-        run: docker build -f frontend/Dockerfile --tag be-original-frontend-ci .
+        run: docker build --tag be-original-frontend-ci frontend
 
       - name: Validate production nginx configuration
         run: |

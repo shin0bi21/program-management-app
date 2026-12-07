@@ -1,96 +1,75 @@
 # Backend
 
-The backend is an Express 4 and TypeScript HTTP API. Zod validates request input, postgres.js connects services to PostgreSQL, and each layer has one direction of responsibility.
+The backend is a Fastify 5 and TypeScript HTTP API. Zod route schemas validate request input through `fastify-type-provider-zod`, postgres.js connects services to PostgreSQL, and each layer has one direction of responsibility.
 
 ```text
-HTTP request → route + middleware → controller → service → PostgreSQL
+HTTP request → hooks (auth, permission, limiter) → schema → route guards → handler → service → PostgreSQL
+                                                                                  ↘ report renderer → PDF
 ```
 
-Dependencies flow from routes through middleware and controllers to services and the database. Controllers do not contain business logic or SQL; services do not depend on controllers or routes. Every Express 4 async route handler uses `asyncHandler`.
+Routes depend on policies and services; services do not depend on routes. Handlers stay one call to a service owner and contain no business logic or SQL.
 
-Protected routes normally apply middleware in this order:
+## Development Flow
 
-1. `authenticateToken`
-2. `requirePermission(...)`
-3. rate limiter
-4. `validateRequest(...)`
-5. `asyncHandler(controller)`
-
-Services use parameterized `sql` templates. The owner of a multi-write operation opens one transaction, nested helpers join it, and audit entries commit or roll back with the mutation. Routes authorize capabilities; policies constrain authoritative reads and locked mutations. Required environment variables use `requireEnv()`, and user-controlled values interpolated into email HTML are escaped.
-
-## Development flow
-
-1. Define stored data, invariants, authorized actors, record scope, API shapes, and important failures.
+1. Define stored data, invariants, authorized users, record scope, API shapes, and important failures.
 2. Add a forward-only migration when persistence changes and regenerate database types through the migration workflow.
-3. Add or change the policy when access depends on the record.
-4. Put SQL, business rules, transactions, locking, policy checks, audits, and external coordination in the service owner.
-5. Define validation, keep controllers thin, and compose the route with the standard middleware order.
-6. Mount new routers in `backend/src/index.ts` and `backend/tests/shared/app.ts`.
-7. Add authoritative feature tests and register new paths in changed-suite routing.
-8. Update the API reference, restart after TypeScript changes, and run the focused runner.
-
-## API areas
-
-All paths are under `/api`; route files remain authoritative for exact validation and permissions.
-
-| Base path | Capability |
-|---|---|
-| `/auth` | Login, 2FA, refresh, logout, invitations, and password reset |
-| `/accounts` | Account invitation, status, and revocation |
-| `/public` | Public homepage content and outreach intake |
-| `/leads` | Outreach leads, status, notes, and youth signup |
-| `/youth` | Youth profiles, invitations, attendance, and notes |
-| `/programs`, `/cohorts`, `/schools` | Programming, enrollment, sessions, attendance, reports, and lookups |
-| `/tasks` | Staff task lists, placement, status, and lifecycle |
-| `/time-entries` | Timesheets, range/list views, placement, and overview data |
-
-See the [backend API reference](api.md) for endpoint-level details.
+3. Add or change the policy when access depends on the record: a route guard for the requested target, a SQL scope helper for row queries.
+4. Put SQL, business rules, transactions, locking, audits, and external coordination in the service owner.
+5. Define the route schema and compose the route with the standard [hook order](middleware.md#request-ordering).
+6. Register new route plugins in `backend/src/app.ts`.
+7. Verify behavior with colocated tests; related-test selection follows Vitest's import graph.
+8. Restart after TypeScript changes and run the focused runner.
 
 ## Layers
 
 | Layer | Responsibility |
 |---|---|
-| `backend/src/index.ts` | Application composition, global middleware, route mounting, health check, and process lifecycle |
-| `backend/src/routes/` | Endpoint definitions and ordered middleware chains |
-| `backend/src/middleware/` | Authentication, authorization, rate limiting, validation, request IDs, uploads, and error handling |
-| `backend/src/policies/` | Record-scope predicates and assertions applied by services |
-| `backend/src/controllers/` | Thin HTTP adapters that extract input, call services, and send successful responses |
-| `backend/src/services/` | Business rules, transactions, SQL, audit writes, and external-operation coordination |
-| `backend/src/validation/` | Zod schemas for request parameters, queries, and bodies |
-| `backend/src/db/` | Shared PostgreSQL client and transaction helpers |
-| `backend/src/types/` | Runtime-independent contracts and generated database types |
+| `backend/src/app.ts` | Application composition: plugins, request IDs, schema compilers, health check, error handling, and route registration |
+| `backend/src/index.ts` | Listening and process lifecycle |
+| `backend/src/common/http/` | Auth hooks, rate limits, multipart uploads, file replies, and the error handler |
+| `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and the program-cycle route guard |
+| `backend/src/common/services/` | Cross-feature services: auditing, cursor pagination, uploads, and reference options |
+| `backend/src/common/validation/` | Cross-feature Zod helpers for dates and query parameters |
+| `backend/src/common/db/` | Shared PostgreSQL client and transaction helpers |
+| `backend/src/features/` | One folder per page: `routes/`, `policies/`, `services/`, and its schemas |
+| `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
+| `backend/src/common/types/` | Runtime-independent contracts and generated database types |
 
-## Feature structure
+## Feature Structure
+
+Each feature folder matches a frontend page. Services break down by the page's components, matching the frontend's `components/` folders:
 
 ```text
-backend/
-├── db/migrations/<date>_add_example.sql # only when persistence changes
-├── src/policies/examplePolicy.ts
-├── src/services/<product-area>/<capability>/
-│   ├── exampleListService.ts
-│   ├── exampleRecordQuery.ts
-│   ├── exampleService.ts
-│   └── exampleFilters.ts                 # only when filters need a separate owner
-├── src/validation/exampleSchemas.ts
-├── src/controllers/exampleController.ts
-├── src/routes/exampleRoutes.ts
-└── tests/example/
+backend/src/features/<product-area>/<feature>/
+├── example.schemas.ts          # Zod route schemas and their inferred request types
+├── routes/
+│   ├── example.routes.ts       # endpoints: hooks, schema, handler
+│   └── example.routes.test.ts  # HTTP wiring: auth, guards, validation, status codes
+├── policies/
+│   ├── example.policies.ts     # route guards owned by this page
+│   └── example.policies.test.ts
+└── services/
+    ├── exampleService.ts       # writes shared by the page
+    ├── exampleRowQuery.ts      # canonical row projection, filters, and read scope
+    ├── calendar/exampleCalendarService.ts
+    ├── table/exampleTableService.ts
+    ├── dashboard/exampleDashboardService.ts
+    └── modal/exampleModalService.ts
 ```
 
-Use stable product areas such as `staff`, `programming`, `youth`, and `outreach`; do not name backend folders after temporary page layouts. A standalone service may stay directly under `src/services/`.
+For example, Staff Hours has `services/calendar/`, `services/table/`, `services/dashboard/`, and `services/modal/`, matching `HoursCalendar`, `HoursTable`, `HoursDashboard`, and `HoursModal`. A query shared by several components stays at the top of `services/`. Group features under stable product areas such as `staff`, `programming`, `youth`, `outreach`, and `settings`. Migrations stay in `backend/db/schema/migrations/` and `backend/db/data/migrations/`.
 
 ## Guides
 
 | Owner | Guide |
 |---|---|
-| Endpoint catalog | [API](api.md) |
-| Request middleware and ordering | [Middleware](middleware.md) |
+| Route ownership and request and response contracts | [API overview](api.md) |
+| Shared filter and selector lookups | [Reference Data](reference-data.md) |
+| Request hooks, route guards, and ordering | [Middleware](middleware.md) |
 | Authentication, tokens, and RBAC | [Auth](auth.md) |
-| Product access and record scope | [Authorization](authorization.md) |
-| Policy placement and enforcement | [Policies](policies.md) |
-| Services, commands, and transactions | [Services](services.md) |
+| Product access, record scope, and policy enforcement | [Authorization and Policies](authorization.md) |
+| Services, commands, transactions, and report rendering | [Services](services.md) |
 | Persistence, migrations, and audits | [Database](database.md) |
 | Typed errors and request failures | [Errors](errors.md) |
 | Backend test ownership | [Testing](testing.md) |
-| Client-to-database request sequence | [HTTP flow](http.mmd) |
-| Google Sheets | [Integration](integrations/google-sheets.md) |
+| Google integrations (Sheets, future Google APIs) | [Google](integrations/google.md) |

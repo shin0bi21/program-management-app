@@ -1,112 +1,155 @@
 #!/usr/bin/env node
 
 /**
- * ADMIN USER SEEDING
- * 
- * Creates the initial admin user from environment variables.
- * Idempotent - safe to run multiple times (won't duplicate).
- * 
- * Usage:
- *   npx tsx db/scripts/seed-admin.ts
- * 
- * Required env vars:
- *   ADMIN_EMAIL - Admin email address
- *   ADMIN_PASSWORD - Admin password (plaintext, will be hashed)
- *   ADMIN_FIRST_NAME - Admin first name (optional, defaults to "Admin")
- *   ADMIN_LAST_NAME - Admin last name (optional, defaults to "User")
+ * SEED ADMIN — creates the configured administrator without changing an existing account.
+ * Also exports `seedAdmin` for shared use by local import preparation (caller owns the transaction).
  */
 
-import postgres from 'postgres';
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
+import crypto from 'node:crypto';
+import postgres, { type Sql } from 'postgres';
+import { requireEnv } from '../../src/common/utils/env';
 
-const DATABASE_URL = process.env.DATABASE_URL;
-if (!DATABASE_URL) {
-  console.error('ERROR: DATABASE_URL environment variable not set');
-  process.exit(1);
+export interface AdminConfiguration {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
 }
 
-if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD) {
-  console.error('ERROR: ADMIN_EMAIL and ADMIN_PASSWORD environment variables are required');
-  console.error('\nUsage:');
-  console.error('  ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=SecurePass123! npx tsx db/scripts/seed-admin.ts');
-  process.exit(1);
+export interface AdminSeedResult {
+  created: boolean;
+  userId: string;
 }
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const ADMIN_FIRST_NAME = process.env.ADMIN_FIRST_NAME || 'Bilal';
-const ADMIN_LAST_NAME = process.env.ADMIN_LAST_NAME || 'Khan';
+export interface AdminSeedOptions {
+  resetExisting?: boolean;
+}
 
-const sql = postgres(DATABASE_URL);
+interface AdminSeedConfiguration extends AdminConfiguration {
+  databaseUrl: string;
+}
 
-async function main() {
-  console.log(`\n========================================`);
-  console.log(`ADMIN USER SEEDING`);
-  console.log(`========================================\n`);
-  
+/**
+ * Creates the configured administrator in one transaction, reports whether it already existed, and always closes its connection.
+ * @example // npm run seed:admin preserves an existing account's credentials.
+ */
+async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  if (args.length === 1 && ['-h', '--help'].includes(args[0])) {
+    console.log(usage());
+    return;
+  }
+  if (args.length > 0) {
+    console.error(`ERROR: Unknown argument: ${args[0]}\n${usage()}`);
+    process.exitCode = 2;
+    return;
+  }
+
   try {
-    // Check if admin already exists
-    const existing = await sql`
-      SELECT user_id FROM user_credentials WHERE email = ${ADMIN_EMAIL}
-    `;
-    
-    if (existing.length > 0) {
-      console.log(`Admin user already exists: ${ADMIN_EMAIL}`);
-      console.log(`Skipping creation.\n`);
-      return;
+    // 1. Require complete administrator configuration before opening the connection.
+    const configuration = adminSeedConfiguration();
+    const sql = postgres(configuration.databaseUrl, { max: 1 });
+
+    try {
+      // 2. Seed inside one transaction, preserving existing accounts by default.
+      const result = await sql.begin(transaction => {
+        // Match the application adapter for postgres.js transaction callable typings.
+        return seedAdmin(transaction as unknown as typeof sql, configuration);
+      });
+
+      // 3. Report whether the administrator was created or already existed.
+      if (!result.created) {
+        console.log(`Account already exists for ${configuration.email}; credentials were left unchanged.`);
+        return;
+      }
+
+      console.log(`Admin user created: ${configuration.email}`);
+      console.log(`Name: ${configuration.firstName} ${configuration.lastName}`);
+      console.log('Admin can now log in with the configured credentials.');
+    } finally {
+      // 4. Close the owned connection on every path.
+      await sql.end({ timeout: 5 });
     }
-    
-    console.log(`Creating admin user: ${ADMIN_EMAIL}`);
-    
-    // Generate secure password hash
-    const passwordHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
-    
-    // Generate UUID (idempotency handled by email check above)
-    const adminId = crypto.randomUUID();
-    
-    // Get admin role id
-    const roles = await sql`
-      SELECT id FROM user_roles WHERE name = 'admin' LIMIT 1
-    `;
-
-    if (roles.length === 0) {
-      console.error('ERROR: admin role not found. Has the init migration been applied?');
-      process.exit(1);
-    }
-
-    const adminRoleId = roles[0].id;
-
-    // Insert admin user
-    await sql`
-      INSERT INTO users (id, first_name, last_name, role_id)
-      VALUES (${adminId}::uuid, ${ADMIN_FIRST_NAME}, ${ADMIN_LAST_NAME}, ${adminRoleId}::uuid)
-    `;
-    
-    // Insert admin credentials
-    await sql`
-      INSERT INTO user_credentials (user_id, email, password_hash, email_verified, status)
-      VALUES (${adminId}::uuid, ${ADMIN_EMAIL}, ${passwordHash}, true, 'active')
-    `;
-    
-    console.log(`\n========================================`);
-    console.log(`ADMIN USER CREATED SUCCESSFULLY`);
-    console.log(`========================================\n`);
-    console.log(`Email: ${ADMIN_EMAIL}`);
-    console.log(`Name: ${ADMIN_FIRST_NAME} ${ADMIN_LAST_NAME}`);
-    console.log(`\nAdmin can now log in with the provided credentials.\n`);
-    
-  } catch (error) {
-    console.error('ERROR: Failed to create admin user');
-    console.error(error);
-    process.exit(1);
-  } finally {
-    await sql.end({ timeout: 5 });
+  } catch {
+    // Database exceptions may contain query values, including credential material.
+    console.error('Admin seeding failed. Verify the database init, DATABASE_URL, and ADMIN_* configuration.');
+    process.exitCode = 1;
   }
 }
 
-main().catch(async (error) => {
-  console.error('Fatal error:', error);
-  await sql.end({ timeout: 5 });
-  process.exit(1);
-});
+/**
+ * Describes the command and its required configuration without opening a connection.
+ * @example usage().includes('--help') // true
+ */
+function usage(): string {
+  return `Usage: npm run seed:admin -- [--help]
+
+Creates the configured administrator; existing credentials remain unchanged.
+Requires DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_FIRST_NAME, and ADMIN_LAST_NAME.
+  -h, --help  Show help without reading configuration or opening a connection.`;
+}
+
+/**
+ * Reads required database and administrator environment values; missing configuration throws before any database connection.
+ * @example adminSeedConfiguration().firstName // configured ADMIN_FIRST_NAME
+ */
+function adminSeedConfiguration(): AdminSeedConfiguration {
+  return {
+    databaseUrl: requireEnv('DATABASE_URL'),
+    email: requireEnv('ADMIN_EMAIL'),
+    password: requireEnv('ADMIN_PASSWORD'),
+    firstName: requireEnv('ADMIN_FIRST_NAME'),
+    lastName: requireEnv('ADMIN_LAST_NAME'),
+  };
+}
+
+/**
+ * Seeds an administrator within the caller's active transaction using configured identity and credentials.
+ * Existing accounts are preserved unless resetExisting is enabled; missing admin roles throw.
+ * @example await seedAdmin(transaction, configuration) // { created: false, userId } for an existing account
+ */
+export async function seedAdmin(
+  transaction: Sql,
+  configuration: AdminConfiguration,
+  options: AdminSeedOptions = {},
+): Promise<AdminSeedResult> {
+  // 1. Choose whether an existing administrator may be reset.
+  const { resetExisting = false } = options;
+
+  // 2. Lock and look up the same normalized identity within the caller transaction.
+  // Normalize the lock key and lookup together so case variants cannot race.
+  const email = configuration.email.trim();
+  await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${email.toLowerCase()}, 0))`;
+
+  const [existing] = await transaction<{ user_id: string }[]>`
+    SELECT user_id FROM user_credentials WHERE lower(email) = lower(${email}) FOR UPDATE
+  `;
+  if (existing && !resetExisting) return { created: false, userId: existing.user_id };
+
+  // 3. Require the admin role and hash credentials only when a write is needed.
+  const [role] = await transaction<{ id: string }[]>`SELECT id FROM user_roles WHERE name = 'admin'`;
+  if (!role) throw new Error('Admin role not found. Apply the database init before seeding an administrator.');
+
+  const passwordHash = await bcrypt.hash(configuration.password, 10);
+  // 4. Reset the selected account only when the caller enabled that mode.
+  if (existing) {
+    await transaction`UPDATE users SET role_id = ${role.id}, updated_at = NOW() WHERE id = ${existing.user_id}`;
+    await transaction`UPDATE user_credentials SET password_hash = ${passwordHash}, status = 'active',
+      email_verified = TRUE, updated_at = NOW() WHERE user_id = ${existing.user_id}`;
+    return { created: false, userId: existing.user_id };
+  }
+
+  // 5. Create the user and credentials together in the caller transaction.
+  const userId = crypto.randomUUID();
+  await transaction`INSERT INTO users (id, first_name, last_name, role_id)
+    VALUES (${userId}, ${configuration.firstName}, ${configuration.lastName}, ${role.id})`;
+  await transaction`INSERT INTO user_credentials (user_id, email, password_hash, email_verified, status)
+    VALUES (${userId}, ${email}, ${passwordHash}, TRUE, 'active')`;
+
+  return { created: true, userId };
+}
+
+if (require.main === module) {
+  void main();
+}

@@ -1,10 +1,24 @@
 #!/usr/bin/env node
 
+/**
+ * SELECT TESTS — shared check planning for GitHub Actions and change reports.
+ *
+ * Flow:
+ *   1. Validate output options and handle help
+ *   2. Read changed paths and classify checks
+ *   3. Emit the requested plan representation
+ * Reads newline-delimited paths from stdin. Prints JSON or local commands, or
+ * appends outputs to --github-output FILE. Does not run the selected checks.
+ *
+ * See usage() for commands and output options.
+ */
+
 import { appendFileSync } from 'node:fs';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-type BackendMode = 'none' | 'focused' | 'full';
+type BackendMode = 'none' | 'related' | 'full';
+
 type FrontendMode = 'none' | 'related' | 'full';
 
 export interface TestPlan {
@@ -12,7 +26,7 @@ export interface TestPlan {
   deploy: boolean;
   backend: boolean;
   backendMode: BackendMode;
-  backendTestPaths: string[];
+  backendChangedPaths: string[];
   frontend: boolean;
   frontendMode: FrontendMode;
   backendImage: boolean;
@@ -20,206 +34,165 @@ export interface TestPlan {
   compose: boolean;
 }
 
+interface TestSelectionOptions {
+  baseRef?: string;
+}
+
 type PlanCommand = [command: string, value: string];
 
-type SourceDirectory = `${string}/`;
-type BackendDomain = {
-  testPaths: readonly string[];
-  sourceDirectories?: readonly SourceDirectory[];
-  sourceFiles: readonly string[];
-};
+interface CliOptions {
+  baseRef: string;
+  commands: boolean;
+  githubOutput?: string;
+  help: boolean;
+}
 
-// Each domain declares its authoritative tests and the source files they own.
-// Directories end in a slash; conventional files match exactly.
-const BACKEND_DOMAINS = {
-  accounts: {
-    testPaths: ['tests/accounts'],
-    sourceDirectories: ['services/accounts/'],
-    sourceFiles: [
-      'controllers/accountController.ts',
-      'policies/accountPolicy.ts',
-      'routes/accountRoutes.ts',
-      'validation/accountSchemas.ts',
-    ],
-  },
-  auth: {
-    testPaths: ['tests/auth'],
-    sourceDirectories: ['services/auth/'],
-    sourceFiles: ['controllers/authController.ts', 'routes/authRoutes.ts', 'validation/authSchemas.ts'],
-  },
-  cohorts: {
-    testPaths: ['tests/cohorts'],
-    sourceDirectories: ['services/programming/cohorts/', 'services/programming/sessions/'],
-    sourceFiles: ['controllers/cohortController.ts', 'routes/cohortRoutes.ts', 'validation/cohortSchemas.ts'],
-  },
-  homepage: {
-    testPaths: ['tests/homepage'],
-    sourceFiles: [
-      'controllers/homepageController.ts',
-      'routes/homepageRoutes.ts',
-      'services/homepageService.ts',
-      'validation/homepageSchemas.ts',
-    ],
-  },
-  outreach: {
-    testPaths: ['tests/public', 'tests/expressionOfInterest', 'tests/leads'],
-    sourceDirectories: ['services/outreach/'],
-    sourceFiles: [
-      'controllers/leadController.ts',
-      'controllers/publicController.ts',
-      'routes/leadRoutes.ts',
-      'routes/publicRoutes.ts',
-      'validation/leadNoteSchemas.ts',
-      'validation/leadSchemas.ts',
-      'validation/publicSchemas.ts',
-    ],
-  },
-  preferences: {
-    testPaths: ['tests/preferences'],
-    sourceFiles: [
-      'controllers/preferenceController.ts',
-      'routes/preferenceRoutes.ts',
-      'services/preferenceService.ts',
-      'validation/preferenceSchemas.ts',
-    ],
-  },
-  programs: {
-    testPaths: ['tests/programs'],
-    sourceFiles: [
-      'controllers/programController.ts',
-      'routes/programRoutes.ts',
-      'services/programService.ts',
-      'validation/programSchemas.ts',
-    ],
-  },
-  schools: {
-    testPaths: ['tests/schools'],
-    sourceFiles: ['controllers/schoolController.ts', 'routes/schoolRoutes.ts', 'validation/schoolSchemas.ts'],
-  },
-  tasks: {
-    testPaths: ['tests/tasks'],
-    sourceDirectories: ['services/staff/tasks/'],
-    sourceFiles: [
-      'controllers/taskController.ts',
-      'policies/taskPolicy.ts',
-      'routes/taskRoutes.ts',
-      'validation/taskSchemas.ts',
-    ],
-  },
-  hours: {
-    testPaths: ['tests/hours'],
-    sourceDirectories: ['services/staff/hours/'],
-    sourceFiles: [
-      'controllers/hoursController.ts',
-      'policies/hoursPolicy.ts',
-      'routes/hoursRoutes.ts',
-      'validation/hoursSchemas.ts',
-    ],
-  },
-  youth: {
-    testPaths: ['tests/youth'],
-    sourceDirectories: ['services/youth/'],
-    sourceFiles: [
-      'controllers/youthController.ts',
-      'routes/youthRoutes.ts',
-      'validation/youthProfileNoteSchemas.ts',
-      'validation/youthSchemas.ts',
-    ],
-  },
-} as const satisfies Record<string, BackendDomain>;
-
-type BackendSuite = keyof typeof BACKEND_DOMAINS;
-
-const RELATED_BACKEND_SUITES: Partial<Record<BackendSuite, readonly BackendSuite[]>> = {
-  tasks: ['hours'],
-  hours: ['tasks'],
-};
-
-const SHARED_BACKEND_FILES: Readonly<Record<string, readonly BackendSuite[]>> = {
-  'backend/src/policies/staffResourcePolicy.ts': ['tasks', 'hours'],
-};
-
-// Match a backend source or test file to the smallest safe domain suite. Files
-// without a known owner return null so the caller can fail closed to all tests.
-function backendSuitesFor(file: string): BackendSuite[] | null {
-  const sharedSuites = SHARED_BACKEND_FILES[file];
-  if (sharedSuites) return [...sharedSuites];
-
-  const sourcePath = file.startsWith('backend/src/') ? file.slice('backend/src/'.length) : null;
-
-  for (const suite of Object.keys(BACKEND_DOMAINS) as BackendSuite[]) {
-    const domain: BackendDomain = BACKEND_DOMAINS[suite];
-    const ownsTest = domain.testPaths.some(testPath => file.startsWith(`backend/${testPath}/`));
-    const ownsSource = sourcePath !== null && (
-      domain.sourceFiles.includes(sourcePath)
-      || domain.sourceDirectories?.some(directory => sourcePath.startsWith(directory))
-    );
-
-    if (ownsTest || ownsSource) return [suite, ...(RELATED_BACKEND_SUITES[suite] ?? [])];
+/**
+ * Reads CLI options and stdin, then prints a plan or appends GitHub outputs; help avoids stdin reads.
+ * @example // node scripts/ci/select-tests.ts --help prints the CLI reference.
+ */
+async function main(): Promise<void> {
+  // Step 1. Validate options before reading stdin or appending GitHub outputs.
+  const options = parseArgs(process.argv.slice(2));
+  if (options.help) {
+    console.log(usage());
+    return;
   }
 
-  return null;
+  // Step 2. Read changed paths and derive the shared local/CI test plan.
+  const files = await readFiles();
+  const plan = selectTests(files, { baseRef: options.baseRef });
+
+  // Step 3. Emit the requested representation; selected checks are not executed.
+  if (options.githubOutput) {
+    const lines = Object.entries(githubOutputs(plan)).map(([key, value]) => `${key}=${value}`);
+    appendFileSync(options.githubOutput, `${lines.join('\n')}\n`);
+    return;
+  }
+
+  if (options.commands) {
+    for (const [command, value] of planCommands(plan)) {
+      console.log(`${command}\t${value}`);
+    }
+    return;
+  }
+
+  console.log(JSON.stringify(plan, null, 2));
 }
 
-// Start with no work selected. Each changed path only enables the checks it
-// owns, keeping documentation-only and unrelated jobs off paid runners.
-function emptyPlan(): TestPlan {
-  return {
-    static: false,
-    deploy: false,
-    backend: false,
-    backendMode: 'none',
-    backendTestPaths: [],
-    frontend: false,
-    frontendMode: 'none',
-    backendImage: false,
-    frontendImage: false,
-    compose: false,
-  };
+/**
+ * Parses output options and target branch tokens; missing values and unknown flags throw.
+ * @param args - CLI tokens after the script path.
+ * @example parseArgs(['--commands']).commands // true
+ */
+function parseArgs(args: string[]): CliOptions {
+  // 1. Default to development planning and JSON output.
+  const options: CliOptions = { baseRef: 'develop', commands: false, help: false };
+
+  // 2. Consume flags and their values, rejecting unknown options.
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+
+    switch (argument) {
+      case '--base-ref':
+      case '--github-output': {
+        const value = args[index + 1];
+        const valueName = argument === '--base-ref' ? 'a revision' : 'a file path';
+        if (!value || value.startsWith('-')) {
+          throw new Error(`${argument} requires ${valueName}`);
+        }
+
+        if (argument === '--base-ref') {
+          options.baseRef = value;
+        } else {
+          options.githubOutput = value;
+        }
+
+        // Consume the value so it is not interpreted as the next option.
+        index += 1;
+        break;
+      }
+
+      case '--commands':
+        options.commands = true;
+        break;
+
+      case '-h':
+      case '--help':
+        options.help = true;
+        break;
+
+      default:
+        throw new Error(`Unknown argument: ${argument}`);
+    }
+  }
+
+  return options;
 }
 
-// Unknown repository paths can affect either application, so their safe
-// fallback is every local application check rather than an incomplete subset.
-function enableFullApplication(plan: TestPlan): void {
-  plan.static = true;
-  plan.deploy = true;
-  plan.backend = true;
-  plan.backendMode = 'full';
-  plan.frontend = true;
-  plan.frontendMode = 'full';
+/**
+ * Supplies CLI input and output options without reading stdin or running checks.
+ * @example usage().includes('--commands') // true
+ */
+function usage(): string {
+  return `Usage: git diff --name-only HEAD | node scripts/ci/select-tests.ts --commands
+       git diff --name-only HEAD | node scripts/ci/select-tests.ts --base-ref main
+       node scripts/ci/select-tests.ts --help
+
+Read newline-delimited changed paths from stdin and plan checks without running them.
+
+  --base-ref REF       Target branch; main also selects production packaging checks.
+  --commands           Print tab-delimited planned check commands.
+  --github-output FILE Append job outputs to this GitHub Actions output file.
+  -h, --help           Show this help.
+
+Without an output option, print JSON. GitHub output takes precedence over commands.`;
+}
+
+// Changed paths are streamed over stdin by Git locally and in GitHub Actions.
+/**
+ * Consumes UTF-8 stdin and returns nonempty newline-delimited repository paths in input order.
+ * @example await readFiles() // ['README.md'] when stdin contains 'README.md\n'
+ */
+async function readFiles(): Promise<string[]> {
+  // 1. Read the complete path stream as UTF-8 before splitting records.
+  process.stdin.setEncoding('utf8');
+
+  let input = '';
+  for await (const chunk of process.stdin) {
+    input += chunk;
+  }
+
+  // 2. Omit empty records while preserving path order.
+  return input.split(/\r?\n/).filter(Boolean);
 }
 
 // Classify repository-relative changed paths into static, application, and
 // production checks. This function is the shared policy for local and CI runs.
-export function selectTests(files: string[], { baseRef = 'develop' }: { baseRef?: string } = {}): TestPlan {
+/**
+ * Classifies repository-relative paths into local and CI checks; unknown owners select full application coverage.
+ * @param files - Changed paths relative to the repository root.
+ * @param options - Target branch; main always requires production packaging checks.
+ * @example selectTests(['README.md']).backend // false
+ */
+export function selectTests(files: string[], { baseRef = 'develop' }: TestSelectionOptions = {}): TestPlan {
+  // Step 1. Start with no checks; paths can only add coverage.
   const plan = emptyPlan();
-  const backendSuites = new Set<BackendSuite>();
+  const backendChangedPaths = new Set<string>();
 
+  // Step 2. Classify each path, escalating unknown owners to full coverage.
   for (const file of files.filter(Boolean)) {
     // Documentation changes do not need application runners.
     if (file.startsWith('docs/') || file.endsWith('.md')) continue;
 
     // Deployment inputs require both image builds and Compose validation.
-    if (file.startsWith('scripts/deploy/') || file === 'scripts/tests/test-deploy.sh'
+    if (file.startsWith('scripts/deploy/') || file === 'scripts/ci/test-deploy.sh'
       || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
       plan.deploy = true;
       plan.static = true;
       plan.backendImage = true;
       plan.frontendImage = true;
       plan.compose = true;
-      continue;
-    }
-
-    // Shared compiler policy can affect both applications; the root config
-    // owns repository scripts only.
-    if (file === 'tsconfig.base.json') {
-      plan.static = true;
-      plan.backend = true;
-      plan.backendMode = 'full';
-      plan.frontend = true;
-      plan.frontendMode = 'full';
-      plan.backendImage = true;
-      plan.frontendImage = true;
       continue;
     }
 
@@ -232,55 +205,44 @@ export function selectTests(files: string[], { baseRef = 'develop' }: { baseRef?
       continue;
     }
 
-    // Automation and repository-policy changes validate their own static layer.
-    if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')
-      || file === 'scripts/tests/test-app.sh' || file === 'scripts/tests/test-static.sh'
-      || /^scripts\/tests\/check-doc-links\.(?:js|ts)$/.test(file)
-      || file.startsWith('.agents/skills/') || file === 'AGENTS.md'
+    // Automation, tooling, and repository-policy changes validate their own static layer.
+    if (file.startsWith('.github/') || file.startsWith('scripts/ci/')
+      || file.startsWith('scripts/dev/') || file.startsWith('scripts/shared/')
+      || file.startsWith('.agents/skills/')
       || file === 'eslint.config.js' || file === 'tsconfig.json'
-      || file === 'package.json' || file === 'package-lock.json') {
+      || file === 'package.json' || file === 'package-lock.json'
+      || file === '.gitignore' || file === '.codexignore' || file === '.env.example') {
       plan.static = true;
       continue;
     }
 
-    // Runner changes can alter suite execution, so validate their whole layer.
-    if (file.startsWith('scripts/tests/backend/')) {
-      plan.static = true;
-      plan.backend = true;
-      plan.backendMode = 'full';
-      continue;
-    }
-
-    if (file.startsWith('scripts/tests/frontend/')) {
-      plan.static = true;
-      plan.frontend = true;
-      plan.frontendMode = 'full';
-      continue;
-    }
-
-    if (file.startsWith('scripts/agents/') || file.startsWith('scripts/patterns/')
+    if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/patterns/')
       || file.startsWith('scripts/reports/')) {
       plan.static = true;
       continue;
     }
 
-    // Known backend owners use focused Jest paths. Shared infrastructure,
-    // migrations, dependencies, and unknown backend paths run the full suite.
+    // Application sources and test files go directly to Vitest's dependency graph.
+    // Database, configuration, and shared test setup changes require every suite.
     if (file.startsWith('backend/')) {
       plan.static = true;
       plan.backend = true;
-      if (/^backend\/(?:Dockerfile|\.dockerignore|package(?:-lock)?\.json)$/.test(file)) plan.backendImage = true;
-      if (file.startsWith('backend/db/migrations/') || file.startsWith('backend/db/scripts/')
-        || /^backend\/(?:package(?:-lock)?\.json|tsconfig.*\.json|jest.*)/.test(file)) {
+      const affectsBackendImage = /^backend\/(?:Dockerfile|\.dockerignore|package(?:-lock)?\.json|tsconfig(?:\.build)?\.json)$/.test(file);
+      if (affectsBackendImage) {
+        plan.backendImage = true;
+      }
+
+      const isSource = file.startsWith('backend/src/');
+      const isColocatedTest = /^backend\/(?:db|integrations)\/.+\.test\.ts$/.test(file);
+      const isSharedTestSetup = file.startsWith('backend/src/common/test/');
+      if ((!isSource && !isColocatedTest) || isSharedTestSetup) {
         plan.backendMode = 'full';
         continue;
       }
-      const suites = backendSuitesFor(file);
-      if (!suites) {
-        plan.backendMode = 'full';
-      } else if (plan.backendMode !== 'full') {
-        plan.backendMode = 'focused';
-        suites.forEach(suite => backendSuites.add(suite));
+
+      if (plan.backendMode !== 'full') {
+        plan.backendMode = 'related';
+        backendChangedPaths.add(file.slice('backend/'.length));
       }
       continue;
     }
@@ -289,10 +251,19 @@ export function selectTests(files: string[], { baseRef = 'develop' }: { baseRef?
     // unit's tests and tests for importing components and route pages. Tooling
     // or dependency changes run the complete frontend suite.
     if (file.startsWith('frontend/')) {
-      if (file.startsWith('frontend/playwright/') || file === 'frontend/playwright.config.ts') continue;
+      const belongsToBrowserSuite = file.startsWith('frontend/playwright/') || file === 'frontend/playwright.config.ts';
+      if (belongsToBrowserSuite) {
+        plan.static = true;
+        continue;
+      }
+
       plan.static = true;
       plan.frontend = true;
-      if (/^frontend\/(?:Dockerfile|\.dockerignore|package(?:-lock)?\.json)$/.test(file)) plan.frontendImage = true;
+      const affectsFrontendImage = /^frontend\/(?:Dockerfile|\.dockerignore|index\.html|vite\.config\.ts|package(?:-lock)?\.json|tsconfig(?:\.node)?\.json)$/.test(file);
+      if (affectsFrontendImage) {
+        plan.frontendImage = true;
+      }
+
       if (file.startsWith('frontend/src/') && plan.frontendMode !== 'full') {
         plan.frontendMode = 'related';
       } else {
@@ -301,55 +272,76 @@ export function selectTests(files: string[], { baseRef = 'develop' }: { baseRef?
       continue;
     }
 
-    // Both production Dockerfiles use the repository root as their context.
-    if (file === '.dockerignore') {
-      plan.static = true;
-      plan.backendImage = true;
-      plan.frontendImage = true;
-      continue;
-    }
-
     // New top-level paths are deliberately expensive until explicitly mapped.
     enableFullApplication(plan);
   }
 
-  // Resolve selected backend domains into one deduplicated Jest invocation.
-  if (plan.backendMode === 'focused') {
-    plan.backendTestPaths = [...backendSuites]
-      .flatMap(suite => BACKEND_DOMAINS[suite].testPaths)
-      .filter((path, index, paths) => paths.indexOf(path) === index);
+  // Step 3. Deduplicate changed inputs for Vitest; it discovers the affected tests.
+  if (plan.backendMode === 'related') {
+    plan.backendChangedPaths = [...backendChangedPaths];
   }
 
-  // Release pull requests always validate production packaging, even when the
+  // Step 4. Release pull requests always validate production packaging, even when the
   // individual changed paths would not select it for a feature pull request.
   if (baseRef === 'main') {
     plan.backendImage = true;
     plan.frontendImage = true;
     plan.compose = true;
   }
+
   return plan;
 }
 
-// Convert the plan into stable commands consumed by the local test-app runner.
-export function planCommands(plan: TestPlan): PlanCommand[] {
-  const commands: PlanCommand[] = [];
-  if (plan.deploy) commands.push(['deploy', '']);
-  if (plan.static) commands.push(['static', '']);
-  if (plan.backendMode === 'full') commands.push(['backend-full', '']);
-  if (plan.backendMode === 'focused') commands.push(['backend-focused', plan.backendTestPaths.join(' ')]);
-  if (plan.frontendMode === 'full') commands.push(['frontend-full', '']);
-  if (plan.frontendMode === 'related') commands.push(['frontend-related', '']);
-  return commands;
+// Start with no work selected. Each changed path only enables the checks it
+// owns, keeping documentation-only and unrelated jobs off paid runners.
+/**
+ * Creates an independent plan with no checks or changed backend inputs selected.
+ * @example emptyPlan().backendMode // 'none'
+ */
+function emptyPlan(): TestPlan {
+  return {
+    static: false,
+    deploy: false,
+    backend: false,
+    backendMode: 'none',
+    backendChangedPaths: [],
+    frontend: false,
+    frontendMode: 'none',
+    backendImage: false,
+    frontendImage: false,
+    compose: false,
+  };
+}
+
+// Unknown repository paths can affect either application, so their safe
+// fallback is every local application check rather than an incomplete subset.
+/**
+ * Mutates a plan to require static, deployment, and full application checks for an unknown owner.
+ * @param plan - Mutable plan whose coverage must include every application layer.
+ * @example enableFullApplication(plan) // plan.backendMode and plan.frontendMode become 'full'
+ */
+function enableFullApplication(plan: TestPlan): void {
+  plan.static = true;
+  plan.deploy = true;
+  plan.backend = true;
+  plan.backendMode = 'full';
+  plan.frontend = true;
+  plan.frontendMode = 'full';
 }
 
 // Convert the same plan to names suitable for GitHub job outputs.
+/**
+ * Maps a completed plan to GitHub job output names without writing an output file.
+ * @param plan - Selected checks to expose to downstream GitHub jobs.
+ * @example githubOutputs(emptyPlan()).backend_mode // 'none'
+ */
 function githubOutputs(plan: TestPlan): Record<string, string | boolean> {
   return {
     static: plan.static,
     deploy: plan.deploy,
     backend: plan.backend,
     backend_mode: plan.backendMode,
-    backend_test_paths: plan.backendTestPaths.join(' '),
+    backend_changed_paths: plan.backendChangedPaths.join(' '),
     frontend: plan.frontend,
     frontend_mode: plan.frontendMode,
     backend_image: plan.backendImage,
@@ -358,35 +350,25 @@ function githubOutputs(plan: TestPlan): Record<string, string | boolean> {
   };
 }
 
-// Changed paths are streamed over stdin by Git locally and in GitHub Actions.
-async function readFiles(): Promise<string[]> {
-  let input = '';
-  process.stdin.setEncoding('utf8');
-  for await (const chunk of process.stdin) input += chunk;
-  return input.split(/\r?\n/).filter(Boolean);
-}
+// Convert the plan into stable check commands for reports and CLI consumers.
+/**
+ * Returns ordered local runner commands, retaining space-delimited inputs for related backend tests.
+ * @param plan - Selected checks and application suite modes.
+ * @example planCommands(selectTests(['README.md'])) // []
+ */
+export function planCommands(plan: TestPlan): PlanCommand[] {
+  // 1. Emit deployment and static checks before application suites.
+  const commands: PlanCommand[] = [];
+  if (plan.deploy) commands.push(['deploy', '']);
+  if (plan.static) commands.push(['static', '']);
 
-// Support human-readable JSON, local command planning, and GitHub outputs from
-// one entry point so CI cannot drift from the local --changed behavior.
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const outputIndex = args.indexOf('--github-output');
-  const baseIndex = args.indexOf('--base-ref');
-  const baseRef = baseIndex >= 0 ? args[baseIndex + 1] : 'develop';
-  const plan = selectTests(await readFiles(), { baseRef });
+  // 2. Select full or related application commands from the shared plan.
+  if (plan.backendMode === 'full') commands.push(['backend-full', '']);
+  if (plan.backendMode === 'related') commands.push(['backend-related', plan.backendChangedPaths.join(' ')]);
+  if (plan.frontendMode === 'full') commands.push(['frontend-full', '']);
+  if (plan.frontendMode === 'related') commands.push(['frontend-related', '']);
 
-  if (outputIndex >= 0) {
-    const outputFile = args[outputIndex + 1];
-    if (!outputFile) throw new Error('--github-output requires a file path');
-    const lines = Object.entries(githubOutputs(plan)).map(([key, value]) => `${key}=${value}`);
-    appendFileSync(outputFile, `${lines.join('\n')}\n`);
-    return;
-  }
-  if (args.includes('--commands')) {
-    for (const [command, value] of planCommands(plan)) console.log(`${command}\t${value}`);
-    return;
-  }
-  console.log(JSON.stringify(plan, null, 2));
+  return commands;
 }
 
 // Keep the exported planner testable without executing the command-line path.

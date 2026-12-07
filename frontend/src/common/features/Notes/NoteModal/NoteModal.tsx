@@ -1,9 +1,9 @@
+import type { UseFormRegisterReturn } from 'react-hook-form';
 import type { FormEvent, ReactNode } from 'react';
 import FloatingSelect from '../../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../../components/FormField/FormField';
 import Modal from '../../../components/Modal/Modal';
-import ModalFormFooter from '../../../components/Modal/components/ModalFormFooter';
-import type { SubmitStatus } from '../../../hooks/useSubmitStatus';
+import type { ModalAction, SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
 
 interface NoteModalProps {
   isOpen: boolean;
@@ -11,21 +11,25 @@ interface NoteModalProps {
   formId: string;
   categoryLabel: string;
   category: string;
-  categoryOptions: Array<{ value: string; label: string }>;
+  categoryOptions: Array<{ id: string; name: string }>;
   categoryDisabled?: boolean;
-  details: string;
-  submitLabel: string;
+  detailsField: UseFormRegisterReturn<'details'>;
   submitStatus: SubmitStatus;
-  statusMessage?: string;
-  successDelay?: number;
+  statusMessages?: SubmitStatusMessages;
+  action?: ModalAction;
   maxLength?: number;
   children?: ReactNode;
   onCategoryChange: (category: string) => void;
-  onDetailsChange: (details: string) => void;
-  onSubmit: () => void | Promise<void>;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
   onClose: () => void;
 }
 
+/**
+ * Displays a caller-owned note draft with shared submission feedback.
+ * The caller's mounted form owns initialization and the draft's lifetime.
+ * @param props - Visibility, controlled fields, submission state, and form callbacks.
+ * @example <NoteModal isOpen={isOpen} {...noteFields} onClose={close} />
+ */
 export default function NoteModal({
   isOpen,
   title,
@@ -34,43 +38,37 @@ export default function NoteModal({
   category,
   categoryOptions,
   categoryDisabled = false,
-  details,
-  submitLabel,
+  detailsField,
   submitStatus,
-  statusMessage,
-  successDelay = 1200,
+  statusMessages,
+  action,
   maxLength = 5000,
   children,
   onCategoryChange,
-  onDetailsChange,
   onSubmit,
   onClose,
 }: NoteModalProps) {
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void onSubmit();
-  };
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
+      formId={formId}
       status={submitStatus}
-      statusMessage={statusMessage}
-      successDelay={successDelay}
-      footer={<ModalFormFooter formId={formId} submitLabel={submitLabel} submitStatus={submitStatus} onClose={onClose} />}
+      statusMessages={statusMessages}
+      action={action}
     >
-      <form id={formId} aria-busy={submissionComplete || undefined} onSubmit={submit}>
+      <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>
           <FloatingSelect
             id={`${formId}-category`}
             ariaLabel={categoryLabel}
             value={category}
-            options={categoryOptions}
+            options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
             onChange={onCategoryChange}
-            disabled={categoryDisabled || submissionComplete}
+            disabled={categoryDisabled || isFormLocked}
           />
         </FormField>
         <FormField id={`${formId}-details`} label="Note *">
@@ -78,10 +76,9 @@ export default function NoteModal({
             id={`${formId}-details`}
             rows={5}
             maxLength={maxLength}
-            value={details}
             required
-            disabled={submissionComplete}
-            onChange={event => onDetailsChange(event.target.value)}
+            disabled={isFormLocked}
+            {...detailsField}
           />
         </FormField>
         {children}

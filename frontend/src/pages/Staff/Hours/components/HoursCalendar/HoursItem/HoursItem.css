@@ -1,4 +1,10 @@
 .hours-item .summary {
-  flex: 0 0 auto;
   margin-left: auto;
+}
+
+.hours-item .summary .label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

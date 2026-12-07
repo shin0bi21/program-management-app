@@ -1,65 +1,215 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
-import { deleteSession } from '../../sessions.api';
-import type { CohortSession } from '../../types';
+import {
+  deleteSession,
+  setSession,
+  setSessionAttendance,
+  type SessionAttendanceRecord,
+  type SessionAttendanceResult,
+  type SetSessionInput,
+} from '../../api/sessions.api';
+import type { ProgramCycleAssignment } from '../../../Programs/types';
+import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
+import type { Session } from '../../../../../common/types/session';
+import type {
+  AddSessionFormContext,
+  SessionActions,
+  SessionAttendanceTarget,
+  SessionCalendarCache,
+  SessionModalState,
+  SessionRosterMember,
+} from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
-import { removeInfiniteListRow } from '../../../../../query/infiniteListCache';
+import { getErrorMessage } from '../../../../../http/errors';
 
-const COHORT_QUERY_KEY = ['cohorts'] as const;
-const YOUTH_QUERY_KEY = ['youth'] as const;
-const SESSION_QUERY_KEY = ['sessions'] as const;
-const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
-const SESSION_CALENDAR_QUERY_KEY = [...SESSION_QUERY_KEY, 'calendar'] as const;
-
-export default function useSessionActions({
-  onSessionRemoved,
-}: {
+interface SessionActionsOptions {
+  sessionQueryKey: readonly unknown[];
+  sessionTableQueryKey: readonly unknown[];
   onSessionRemoved: (sessionId: string) => void;
-}) {
-  const queryClient = useQueryClient();
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  onSessionSynced: (session: Session) => void;
+}
 
-  const refreshSessionQueries = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: SESSION_TABLE_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: SESSION_CALENDAR_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: COHORT_QUERY_KEY }),
-    ]);
+/**
+ * Coordinates session mutations, modals, confirmations, and cache reconciliation.
+ * @param options.sessionQueryKey - Session query root prefix for roster invalidation.
+ * @param options.sessionTableQueryKey - List-only session table query prefix.
+ * @param options.onSessionRemoved - Clears selected/open context after a confirmed deletion.
+ * @param options.onSessionSynced - Receives authoritative rows for selected-page context.
+ * @example actions.move(session, date) // replaces the saved row in loaded views
+ */
+export default function useSessionActions({
+  sessionQueryKey,
+  sessionTableQueryKey,
+  onSessionRemoved,
+  onSessionSynced,
+}: SessionActionsOptions): SessionActions {
+  const queryClient = useQueryClient();
+  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalState>(null);
+  const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [calendarRevision, setCalendarRevision] = useState(0);
+  const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // Cache reconciliation helpers.
+  const refreshProgramOverviews = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
+    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
+    void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
   }, [queryClient]);
 
-  const refreshAttendance = useCallback(async () => {
-    await Promise.all([
-      refreshSessionQueries(),
-      queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY }),
-    ]);
-  }, [queryClient, refreshSessionQueries]);
+  const refreshHoursQueries = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['hours'] });
+    void queryClient.invalidateQueries({ queryKey: ['hours-sessions'] });
+  }, [queryClient]);
 
-  const requestDelete = useCallback((session: CohortSession) => setConfirmAction({
+  const syncSession = useCallback((session: Session) => {
+    replaceInfiniteListRow(queryClient, sessionTableQueryKey, session);
+    calendarCacheRef.current?.upsert(session);
+    onSessionSynced(session);
+    refreshProgramOverviews();
+  }, [onSessionSynced, queryClient, refreshProgramOverviews, sessionTableQueryKey]);
+
+  const syncAssignments = useCallback((assignments: readonly ProgramCycleAssignment[] = []) => {
+    updateProgramCycleAssignments(queryClient, assignments);
+  }, [queryClient]);
+
+  const syncUpdatedSession = useCallback((session: Session) => {
+    syncSession(session);
+    void queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
+    refreshHoursQueries();
+  }, [queryClient, refreshHoursQueries, sessionQueryKey, syncSession]);
+
+  const refreshCreatedSessions = useCallback(async () => {
+    // Creation cannot establish membership in every filtered collection or buffered range.
+    await queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
+    refreshProgramOverviews();
+    refreshHoursQueries();
+    setCalendarRevision(revision => revision + 1);
+  }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
+
+  // Add and edit modal workflow.
+  const add = useCallback((context: AddSessionFormContext = {}) => {
+    setSessionModalTarget({ mode: 'add', context });
+  }, []);
+
+  const edit = useCallback((session: Session) => {
+    setSessionModalTarget({ mode: 'edit', session });
+  }, []);
+
+  const closeSessionModal = useCallback(() => {
+    setSessionModalTarget(null);
+  }, []);
+
+  const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']): Promise<void> => {
+    const saved = await setSession(input, id);
+    if (id) {
+      syncUpdatedSession(saved);
+      return;
+    }
+
+    await refreshCreatedSessions();
+  }, [refreshCreatedSessions, syncUpdatedSession]);
+
+  // Attendance modal workflow.
+  const openAttendanceModal = useCallback((session: Session, roster: SessionRosterMember[]) => {
+    setAttendanceTarget({ session, roster });
+  }, []);
+
+  const closeAttendanceModal = useCallback(() => {
+    setAttendanceTarget(null);
+  }, []);
+
+  const syncAttendance = useCallback((result: SessionAttendanceResult) => {
+    syncSession(result.session);
+    queryClient.setQueryData([...sessionQueryKey, result.session.id, 'roster'], result.roster);
+    for (const youth of result.updatedYouth ?? []) {
+      replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
+    }
+    if (result.updatedProgramCycle) {
+      syncAssignments([result.updatedProgramCycle]);
+    }
+  }, [queryClient, sessionQueryKey, syncAssignments, syncSession]);
+
+  const saveAttendance = useCallback(async (records: SessionAttendanceRecord[]): Promise<void> => {
+    if (!attendanceTarget) return;
+
+    const saved = await setSessionAttendance(attendanceTarget.session.id, records);
+    syncAttendance(saved);
+  }, [attendanceTarget, syncAttendance]);
+
+  // Calendar move workflow.
+  const move = useCallback(async (session: Session, date: string): Promise<Session | null> => {
+    setActionError(null);
+
+    try {
+      const saved = await setSession({ date }, session.id);
+      const changedCycle = saved.cycleId !== session.cycleId;
+      if (changedCycle) {
+        await queryClient.cancelQueries({ queryKey: sessionTableQueryKey });
+      }
+
+      syncUpdatedSession(saved);
+      if (changedCycle) {
+        void queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
+      }
+      return saved;
+    } catch (cause) {
+      setActionError(getErrorMessage(cause, 'Could not move session'));
+      return null;
+    }
+  }, [queryClient, sessionTableQueryKey, syncUpdatedSession]);
+
+  // Delete confirmation workflow.
+  const remove = useCallback((session: Session) => setConfirmAction({
     title: 'Delete Session',
-    message: `Delete the ${session.theme} session for the ${session.programName} program on ${formatShortDate(session.startsAt)}? This cannot be undone.`,
-    confirmLabel: 'Delete',
-    confirmVariant: 'danger',
-    successMessage: 'Session deleted',
+    message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
+    action: 'delete',
     onConfirm: async () => {
-      await deleteSession(session.id);
-      removeInfiniteListRow(queryClient, SESSION_TABLE_QUERY_KEY, session.id);
+      const saved = await deleteSession(session.id);
+
+      syncAssignments(saved.updatedProgramCycles);
+      removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
+      calendarCacheRef.current?.remove(session.id);
+      setSessionModalTarget(current => (
+        current?.mode === 'edit' && current.session.id === session.id ? null : current
+      ));
+      setAttendanceTarget(current => (
+        current?.session.id === session.id ? null : current
+      ));
       onSessionRemoved(session.id);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: SESSION_CALENDAR_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: COHORT_QUERY_KEY }),
-      ]);
+      refreshProgramOverviews();
+      refreshHoursQueries();
     },
-  }), [onSessionRemoved, queryClient]);
+  }), [onSessionRemoved, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
 
   const closeConfirmation = useCallback(() => setConfirmAction(null), []);
 
   return {
-    confirmAction,
-    refreshSessionQueries,
-    refreshAttendance,
-    requestDelete,
-    closeConfirmation,
+    add,
+    edit,
+    delete: remove,
+    move,
+    sessionModal: {
+      target: sessionModalTarget,
+      save: saveSession,
+      close: closeSessionModal,
+    },
+    attendanceModal: {
+      target: attendanceTarget,
+      open: openAttendanceModal,
+      save: saveAttendance,
+      close: closeAttendanceModal,
+    },
+    confirmation: {
+      action: confirmAction,
+      close: closeConfirmation,
+    },
+    actionError,
+    calendarRevision,
+    calendarCacheRef,
   };
 }

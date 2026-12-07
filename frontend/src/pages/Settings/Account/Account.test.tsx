@@ -14,20 +14,24 @@ describe('My Account', () => {
       name: 'Sofia Soft Skills',
       email: 'softskills.staff@local.test',
       role: 'staff',
-      programNames: 'Soft Skills, Drop In',
-      programsLoading: false,
-      programsError: null,
-      retryPrograms: vi.fn(),
+      programData: {
+        data: [{ id: 'soft-skills', title: 'Soft Skills' }, { id: 'drop-in', title: 'Drop In' }],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      },
     });
   });
 
-  it('shows identity, role, and accessible programs', () => {
+  it('labels the project manager role without exposing its stored identifier', () => {
+    mockUseAccountData.mockReturnValue({
+      ...mockUseAccountData(),
+      role: 'project_manager',
+    });
+
     render(<Account />);
 
-    expect(screen.getByText('Sofia Soft Skills')).toBeInTheDocument();
-    expect(screen.getByText('softskills.staff@local.test')).toBeInTheDocument();
-    expect(screen.getByText('staff')).toBeInTheDocument();
-    expect(screen.getByText('Soft Skills, Drop In')).toBeInTheDocument();
+    expect(screen.getByText('Project Manager')).toBeInTheDocument();
   });
 
   it('reports program failures through the page overlay and retries them', () => {
@@ -36,10 +40,12 @@ describe('My Account', () => {
       name: 'Sofia Soft Skills',
       email: 'softskills.staff@local.test',
       role: 'staff',
-      programNames: '',
-      programsLoading: false,
-      programsError: 'Could not load assigned programs.',
-      retryPrograms,
+      programData: {
+        data: undefined,
+        isLoading: false,
+        error: new Error('Could not load assigned programs.'),
+        refetch: retryPrograms,
+      },
     });
 
     render(<Account />);

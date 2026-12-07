@@ -1,179 +1,177 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
+import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 import {
-  getSessionRoster,
-  searchAttendanceYouth,
-  setSessionAttendance,
-} from '../../../sessions.api';
-import useSubmitLock from '../../../../../../common/hooks/useSubmitLock';
-
-const SESSION_QUERY_KEY = ['sessions'] as const;
-import type { SubmitStatus } from '../../../../../../common/hooks/useSubmitStatus';
+  getAttendanceYouth,
+  type AttendanceYouth,
+} from '../api/sessionAttendance.api';
+import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
-import type { AttendanceYouth, CohortSession, SessionRosterMember } from '../../../types';
+import type { Session } from '../../../../../../common/types/session';
+import type { SessionRosterMember } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
 
-interface UseSessionAttendanceModalOptions {
-  session: CohortSession | null;
-  onSaved: () => void | Promise<void>;
+const SESSION_QUERY_KEY = ['sessions'] as const;
+
+interface SessionAttendanceDraft {
+  selectedYouthIds: string[];
+  selections: Record<string, AttendanceStatus | ''>;
 }
 
+interface UseSessionAttendanceModalOptions {
+  session: Session;
+  roster: SessionRosterMember[];
+  onSave: (records: SessionAttendanceRecord[]) => Promise<void>;
+}
+
+/**
+ * Edits attendance supplied by the opening dashboard for one mounted session form.
+ * Open sessions check youth in as present; enrolled sessions edit roster statuses.
+ * @param options.session - Saved session whose attendance is being edited.
+ * @param options.roster - Already-loaded attendance supplied when the form opens.
+ * @param options.onSave - Persists attendance records and reconciles page state.
+ * @example Checking a new youth enables Save without changing supplied attendance.
+ */
 export default function useSessionAttendanceModal({
   session,
-  onSaved,
+  roster,
+  onSave,
 }: UseSessionAttendanceModalOptions) {
-  const draftDirtyRef = useRef(false);
-  const { tryLock, unlock } = useSubmitLock();
-  const sessionId = session?.id;
-
-  const [roster, setRoster] = useState<SessionRosterMember[]>([]);
-  const [selections, setSelections] = useState<Record<string, AttendanceStatus | ''>>({});
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [submitStatus, setSubmitStatus] = useState<SubmitStatus>('idle');
-  const [statusMessage, setStatusMessage] = useState('');
-
-  const isOpenRoster = session?.rosterMode === 'open';
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-
-  // A different session starts a fresh attendance draft and submission lifecycle.
-  useEffect(() => {
-    draftDirtyRef.current = false;
-    unlock();
-    setRoster([]);
-    setSelections({});
-    setSearch('');
-    setAppliedSearch('');
-    setSubmitStatus('idle');
-    setStatusMessage('');
-  }, [sessionId, unlock]);
-
-  const rosterQuery = useQuery<SessionRosterMember[]>({
-    queryKey: [...SESSION_QUERY_KEY, sessionId, 'roster'],
-    queryFn: ({ signal }) => getSessionRoster(sessionId!, { signal }),
-    enabled: sessionId !== undefined,
+  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttendanceDraft>({
+    defaultValues: {
+      selectedYouthIds: roster.map(member => member.youthId),
+      selections: Object.fromEntries(roster.map(member => [member.youthId, member.status ?? ''])),
+    },
   });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const sessionTitle = session.title || `${session.program} session`;
+  const { selectedYouthIds, selections } = watch();
 
-  useEffect(() => {
-    if (!rosterQuery.data || draftDirtyRef.current) return;
+  const isOpenRoster = !session.enrollmentRequired;
+  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-    setRoster(rosterQuery.data);
-    setSelections(Object.fromEntries(
-      rosterQuery.data.map(member => [member.youthId, member.status ?? '']),
-    ));
-  }, [rosterQuery.data]);
-
-  const applySearch = useCallback(() => setAppliedSearch(search.trim()), [search]);
-  const clearSearch = useCallback(() => {
-    setSearch('');
-    setAppliedSearch('');
-  }, []);
-
-  const searchQuery = useQuery<AttendanceYouth[]>({
-    queryKey: ['sessions', 'attendance-youth-search', appliedSearch],
-    queryFn: ({ signal }) => searchAttendanceYouth(appliedSearch, { signal }),
-    enabled: Boolean(isOpenRoster && appliedSearch.length >= 2),
+  const youthQuery = useQuery({
+    queryKey: [...SESSION_QUERY_KEY, 'attendance-youth'],
+    queryFn: ({ signal }) => getAttendanceYouth({ signal }),
+    enabled: isOpenRoster,
   });
+  const attendanceUnavailable = isOpenRoster && Boolean(youthQuery.error);
+  const attendanceLoading = isOpenRoster && youthQuery.isLoading;
+  const controlsDisabled = isFormLocked || attendanceLoading || attendanceUnavailable;
 
-  const searchResults = useMemo(() => {
-    const checkedInYouthIds = new Set(roster.map(member => member.youthId));
-    return (searchQuery.data ?? []).filter(profile => !checkedInYouthIds.has(profile.id));
-  }, [roster, searchQuery.data]);
-  const rosterUnavailable = Boolean(rosterQuery.error && !rosterQuery.data);
+  let youth: AttendanceYouth[] = [];
+  if (isOpenRoster) {
+    youth = [...(youthQuery.data ?? [])];
+    const youthIds = new Set(youth.map(profile => profile.id));
+    // Keep saved attendees available even if the current youth lookup no longer includes them.
+    for (const member of roster) {
+      if (!youthIds.has(member.youthId)) {
+        youth.push({ id: member.youthId, firstName: member.firstName, lastName: member.lastName });
+      }
+    }
+    youth.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
+  }
 
-  const addOpenAttendee = (
-    profile: AttendanceYouth,
-  ) => {
-    draftDirtyRef.current = true;
-    setRoster(current => current.some(member => member.youthId === profile.id)
-      ? current
-      : [...current, {
-          youthId: profile.id,
-          firstName: profile.firstName,
-          lastName: profile.lastName,
-          status: 'present' as const,
-          notes: null,
-        }].sort((a, b) => (
-          `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`)
-        )));
-    setSearch('');
+  let hasAttendanceChanges = false;
+  if (isOpenRoster) {
+    const savedYouthIds = new Set(roster.map(member => member.youthId));
+    hasAttendanceChanges = selectedYouthIds.length !== savedYouthIds.size
+      || selectedYouthIds.some(youthId => !savedYouthIds.has(youthId));
+  }
+  const noOpenAttendanceChanges = isOpenRoster && !hasAttendanceChanges;
+  const emptyEnrolledRoster = !isOpenRoster && roster.length === 0;
+  const submitDisabled = controlsDisabled || noOpenAttendanceChanges || emptyEnrolledRoster;
+
+  /**
+   * Checks or unchecks an available youth in an editable open-session draft.
+   * @param youthId - ID from the available youth list, including saved attendees.
+   * @example Toggling a saved attendee off removes their ID from the next replacement.
+   */
+  const toggleOpenAttendee = (youthId: string) => {
+    if (!isOpenRoster || controlsDisabled) return;
+
+    if (!youth.some(profile => profile.id === youthId)) return;
+
+    const ids = getValues('selectedYouthIds');
+    setValue('selectedYouthIds', ids.includes(youthId)
+      ? ids.filter(id => id !== youthId)
+      : [...ids, youthId]);
   };
 
-  const removeOpenAttendee = (youthId: string) => {
-    draftDirtyRef.current = true;
-    setRoster(current => current.filter(member => member.youthId !== youthId));
-  };
-
+  /**
+   * Changes a roster member's draft status while editing is available.
+   * @param youthId - ID of the enrolled roster member being edited.
+   * @param status - Attendance choice; an empty choice omits the member from the saved records.
+   * @example Setting a member to 'absent' leaves the loaded roster record untouched.
+   */
   const updateAttendanceStatus = (youthId: string, status: AttendanceStatus | '') => {
-    draftDirtyRef.current = true;
-    setSelections(current => ({ ...current, [youthId]: status }));
+    if (controlsDisabled) return;
+
+    setValue('selections', { ...getValues('selections'), [youthId]: status });
   };
 
-  const submit = async () => {
-    if (!session || rosterUnavailable || !tryLock()) return;
-
-    const sessionName = session.theme || `${session.programName} session`;
-    const attendance = isOpenRoster
-      ? roster.map(member => ({
-          youthId: member.youthId,
-          status: 'present' as const,
-          notes: member.notes,
-        }))
-      : roster.flatMap(member => {
-          const status = selections[member.youthId];
-          return status ? [{ youthId: member.youthId, status, notes: member.notes }] : [];
-        });
-
-    setSubmitStatus('submitting');
-    setStatusMessage(`Saving attendance for ${sessionName}...`);
-
-    try {
-      await setSessionAttendance(session.id, attendance);
-    } catch (cause) {
-      setStatusMessage(getErrorMessage(cause, 'Could not save attendance'));
-      setSubmitStatus('error');
-      unlock();
+  /**
+   * Saves an eligible draft, then awaits page reconciliation before showing success.
+   * Failed writes stay retryable; unchanged open rosters cannot submit.
+   * @returns Resolves after saving and page reconciliation, or after recording a write failure.
+   * @example An unchecked open roster saves [] only when it differs from saved attendance.
+   */
+  const submit = handleSubmit(async ({ selectedYouthIds, selections }) => {
+    if (submitDisabled) {
+      setError('root.submission', { type: 'blocked' });
       return;
     }
 
-    let refreshFailed = false;
-    try {
-      await onSaved();
-    } catch {
-      refreshFailed = true;
+    const attendance: SessionAttendanceRecord[] = [];
+    if (isOpenRoster) {
+      for (const youthId of selectedYouthIds) {
+        const savedMember = roster.find(member => member.youthId === youthId);
+        attendance.push({
+          youthId,
+          status: 'present',
+          notes: savedMember?.notes ?? null,
+        });
+      }
+    } else {
+      for (const member of roster) {
+        const status = selections[member.youthId];
+        if (!status) continue;
+
+        attendance.push({ youthId: member.youthId, status, notes: member.notes });
+      }
     }
 
-    setStatusMessage(refreshFailed
-      ? 'Attendance was saved, but the page could not refresh. Reload to see it.'
-      : `Attendance successfully saved for ${sessionName}.`);
-    setSubmitStatus('success');
-  };
+    try {
+      await onSave(attendance);
+    } catch (cause) {
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save attendance') });
+    }
+  });
 
   return {
     roster,
+    selectedYouthIds,
+    hasAttendanceChanges,
     selections,
-    search,
-    appliedSearch,
-    searchResults,
+    youth,
     isOpenRoster,
-    rosterLoading: rosterQuery.isLoading,
-    rosterError: rosterQuery.error
-      ? getErrorMessage(rosterQuery.error, 'Could not load session roster')
-      : null,
-    rosterUnavailable,
-    searching: searchQuery.isFetching,
-    searchError: searchQuery.error
-      ? getErrorMessage(searchQuery.error, 'Could not search youth profiles')
+    attendanceLoading,
+    attendanceUnavailable,
+    controlsDisabled,
+    submitDisabled,
+    youthUnavailable: attendanceUnavailable,
+    youthError: isOpenRoster && youthQuery.error
+      ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
       : null,
     submitStatus,
-    statusMessage: statusMessage || undefined,
-    submissionComplete,
-    setSearch,
-    applySearch,
-    clearSearch,
-    addOpenAttendee,
-    removeOpenAttendee,
+    statusMessages: {
+      submitting: `Saving attendance for ${sessionTitle}...`,
+      success: `Attendance successfully saved for ${sessionTitle}.`,
+      error,
+    },
+    toggleOpenAttendee,
     updateAttendanceStatus,
     submit,
   };

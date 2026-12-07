@@ -1,141 +1,168 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useMemo, type MutableRefObject, type ReactElement } from 'react';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import usePageErrorReporter, { type PageErrorChangeHandler } from '../../../../../common/components/PageErrorOverlay/usePageErrorReporter';
-import { useDataBuffer } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
-import { getTasksCalendarData } from '../../tasks.api';
-import type { Task, TaskResource, TasksFilters } from '../../types';
+import type {
+  BuildItemContext,
+  CalendarCellContext,
+  ItemCapabilityContext,
+  ItemMoveContext,
+  ItemResizeContext,
+  RenderRowContext,
+} from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { AddTaskModalInitialValues, TaskCalendarCache } from '../../types';
-import {
-  canCancelTask, canCompleteTask, canDeleteTask, canEditTask, canReopenTask,
-} from '../../utils/taskCapabilities';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
+import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
 import TaskItem from './TaskItem/TaskItem';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import useTaskCalendarData from './hooks/useTaskCalendarData';
+import { getTaskId, getTaskRange } from './taskCalendarRecords';
 
 const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
-const getTaskId = (task: Task) => task.id;
-const getTaskRange = (task: Task) => ({ start: task.startDate, end: task.dueDate });
-
-function getTaskCalendarCapabilities(task: Task, canWriteTask: boolean, taskPending: boolean) {
-  const canAdjustDates = canWriteTask && canEditTask(task);
-  return { draggable: canAdjustDates && !taskPending, resizable: canAdjustDates };
-}
-
-function canReassignTask(task: Task) {
-  return task.state === 'open' && task.hoursLogged === 0;
-}
-
-export interface TaskCalendarActions {
-  isTaskPending: (taskId: string) => boolean;
-  requestDelete: (task: Task) => void;
-  setState: (task: Task, state: Task['state']) => Promise<void>;
-  setTaskRange: (
-    task: Task,
-    nextRange: { start: string; end: string },
-    action: 'move' | 'resize',
-    staffId?: string,
-  ) => Promise<Task | null>;
-}
 
 interface TaskCalendarProps {
-  resources: TaskResource[];
-  filters: TasksFilters;
+  staff: StaffReference[];
+  filters: TaskFilters;
+  dateRange: DateRange;
   canWrite: boolean;
-  selectedResourceId: string | null;
-  selectedTaskId: string | null;
-  actions: TaskCalendarActions;
-  calendarCacheRef: React.MutableRefObject<TaskCalendarCache>;
-  onTaskSelect: (task: Task) => void;
-  onResourceSelect: (resourceId: string) => void;
-  onAddTask: (initialValues: AddTaskModalInitialValues) => void;
-  onEditTask: (task: Task) => void;
-  onErrorChange?: PageErrorChangeHandler;
+  actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
+  selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
+  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
 }
 
+/**
+ * Displays buffered task records and inclusive date placement.
+ * @example <TaskCalendar filters={filters} {...viewProps} />
+ */
 export default function TaskCalendar({
-  resources, filters, canWrite, selectedResourceId, selectedTaskId, actions, calendarCacheRef,
-  onTaskSelect, onResourceSelect, onAddTask, onEditTask, onErrorChange,
-}: TaskCalendarProps) {
-  const loadRange = useCallback(async ({ start, end }: PeriodRange) => {
-    const tasks = await getTasksCalendarData(filters, { start: start.key, end: end.key });
-    return tasks.reduce<Record<string, Record<string, Task[]>>>((data, task) => {
-      data[task.assignee.id] ??= {};
-      data[task.assignee.id][start.key] ??= [];
-      data[task.assignee.id][start.key].push(task);
-      return data;
-    }, {});
-  }, [filters]);
-  const calendar = useDataBuffer({
-    load: loadRange,
-    getItemId: getTaskId,
-    getItemRange: getTaskRange,
-    errorMessage: 'Unable to load task calendar data',
-  });
-  const { upsertItem, removeItem } = calendar;
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageErrorReporter(onErrorChange, calendar.error, retryAction);
-  useEffect(() => {
-    calendarCacheRef.current = {
-      upsert: task => upsertItem(task.assignee.id, task.startDate, task),
-      remove: removeItem,
-    };
-    return () => { calendarCacheRef.current = { upsert: () => undefined, remove: () => undefined }; };
-  }, [calendarCacheRef, removeItem, upsertItem]);
-  const visibleResources = useMemo(() => filters.staffIds.length
-    ? resources.filter(resource => filters.staffIds.includes(resource.id))
-    : resources, [filters.staffIds, resources]);
+  staff,
+  filters,
+  dateRange,
+  canWrite,
+  actions,
+  selection,
+  calendarCacheRef,
+}: TaskCalendarProps): ReactElement {
+  const { add, edit, delete: deleteTask, setState, setTaskRange } = actions;
+  const { staffIds } = filters;
+  const calendar = useTaskCalendarData(filters, calendarCacheRef);
 
-  if (calendar.error) return <UnavailableState title="Task calendar unavailable" onRetry={calendar.retry} />;
+  const visibleStaff = useMemo(() => {
+    if (!staffIds.length) return staff;
 
-  return <>
+    return staff.filter(staffMember => staffIds.includes(staffMember.id));
+  }, [staffIds, staff]);
+
+  /**
+   * Displays a buffered task with actions allowed by its permissions and state.
+   * @example buildItem(context) // task item with permitted actions
+   */
+  function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
+    const actionsAvailable = canWrite && task.writable;
+
+    return (
+      <TaskItem
+        calendar={itemCalendar}
+        task={task}
+        selected={task.id === selection.selectedTaskId}
+        onCloseTask={actionsAvailable && task.state === 'open' ? () => void setState(task, 'closed') : undefined}
+        onReopenTask={actionsAvailable && task.state === 'closed' ? () => void setState(task, 'open') : undefined}
+        onEdit={actionsAvailable ? () => edit(task) : undefined}
+        onDelete={actionsAvailable ? () => deleteTask(task) : undefined}
+      />
+    );
+  }
+
+  /**
+   * Enables date interactions according to task write permissions.
+   * @example getItemCapabilities(context) // draggable and resizable flags
+   */
+  function getItemCapabilities({ data: task }: ItemCapabilityContext<StaffReference, Task>) {
+    const canAdjustDates = canWrite && task.writable;
+
+    return { draggable: canAdjustDates, resizable: canAdjustDates };
+  }
+
+  /**
+   * Checks destination write access and task reassignment eligibility.
+   * @example canMoveTask(context) // false for a read-only task or destination
+   */
+  function canMoveTask({ item: task, destinationRow }: ItemMoveContext<StaffReference, Task>) {
+    return canWrite && task.writable && destinationRow.writable;
+  }
+
+  /**
+   * Saves the requested task dates and assignee, then selects a successful result.
+   * @example moveTask(context) // reports a move to the page action owner
+   */
+  async function moveTask({ item: task, nextRange, destinationRow }: ItemMoveContext<StaffReference, Task>) {
+    const updatedTask = await setTaskRange(task, nextRange, 'move', destinationRow.id);
+
+    if (updatedTask) selection.selectTask(updatedTask);
+  }
+
+  /**
+   * Saves a changed task range and selects the successful result.
+   * @example resizeTask(context) // reports a resize to the page action owner
+   */
+  async function resizeTask({ item: task, nextRange }: ItemResizeContext<StaffReference, Task>) {
+    const updatedTask = await setTaskRange(task, nextRange, 'resize');
+
+    if (updatedTask) selection.selectTask(updatedTask);
+  }
+
+  /**
+   * Opens task creation for a writable staff row and selected day.
+   * @example addTask(context) // adds a task scoped to this staff member
+   */
+  function addTask({ row, period }: CalendarCellContext<StaffReference, Task>) {
+    if (!row.writable) return;
+
+    add({ startDate: period.key, dueDate: period.key, staffId: row.id });
+  }
+
+  return (
     <TimelineCalendar
-      rows={visibleResources}
-      items={calendar.items}
-      onInitialPeriods={calendar.initialize}
+      ariaLabel="Task calendar"
+      dateRange={dateRange}
+      positionStorageKey={TASK_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
+      onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
-      getRowId={row => row.id}
+      error={calendar.error}
+      errorTitle="Task calendar unavailable"
+      onRetry={calendar.retry}
+
+      rows={visibleStaff}
+      rowHeader="Staff"
+      getRowId={getStaffId}
+      renderRow={renderStaffRow}
+      selectedRowId={selection.selectedStaffId}
+      onRowSelect={row => selection.selectStaff(row.id)}
+
+      items={calendar.items}
       getItemId={getTaskId}
       getItemRange={getTaskRange}
-      getItemCapabilities={({ data: task }) => (
-        getTaskCalendarCapabilities(task, canWrite && task.writable, actions.isTaskPending(task.id))
-      )}
-      renderRow={({ row }) => <span aria-label={row.name}>{formatCompactPersonName(row.firstName, row.lastName)}</span>}
-      selectedRowId={selectedResourceId}
-      onRowSelect={row => onResourceSelect(row.id)}
-      buildItem={({ data: task }) => {
-        const actionsAvailable = canWrite && task.writable && !actions.isTaskPending(task.id);
-        return <TaskItem
-          task={task}
-          selected={task.id === selectedTaskId}
-          onComplete={actionsAvailable && canCompleteTask(task) ? () => void actions.setState(task, 'completed') : undefined}
-          onCancel={actionsAvailable && canCancelTask(task) ? () => void actions.setState(task, 'cancelled') : undefined}
-          onReopen={actionsAvailable && canReopenTask(task) ? () => void actions.setState(task, 'open') : undefined}
-          onEdit={actionsAvailable && canEditTask(task) ? () => onEditTask(task) : undefined}
-          onDelete={actionsAvailable && canDeleteTask(task) ? () => actions.requestDelete(task) : undefined}
-        />;
-      }}
-      onItemActivate={({ data: task }) => onTaskSelect(task)}
-      onCellActivate={canWrite ? ({ row, period }) => {
-        if (row.writable) onAddTask({ startDate: period.key, dueDate: period.key, staffId: row.id });
-      } : undefined}
-      onItemResize={canWrite ? async ({ item: task, nextRange }) => {
-        const updatedTask = await actions.setTaskRange(task, nextRange, 'resize');
-        if (updatedTask) onTaskSelect(updatedTask);
-      } : undefined}
-      canItemMove={({ item: task, row, destinationRow }) => task.writable
-        && !actions.isTaskPending(task.id)
-        && destinationRow.writable
-        && (row.id === destinationRow.id || canReassignTask(task))}
-      onItemMove={canWrite ? async ({ item: task, nextRange, destinationRow }) => {
-        const updatedTask = await actions.setTaskRange(task, nextRange, 'move', destinationRow.id);
-        if (updatedTask) onTaskSelect(updatedTask);
-      } : undefined}
-      ariaLabel="Task calendar"
-      positionStorageKey={TASK_CALENDAR_POSITION_KEY}
-      rowHeader="Staff"
-      rowHeight={112}
+      buildItem={buildItem}
+
+      getItemCapabilities={getItemCapabilities}
+      onItemActivate={({ data: task }) => selection.selectTask(task)}
+      onItemMove={canWrite ? moveTask : undefined}
+      canItemMove={canMoveTask}
+      onItemResize={canWrite ? resizeTask : undefined}
+
+      onCellActivate={canWrite ? addTask : undefined}
     />
-  </>;
+  );
+}
+
+/** Identifies a staff row. @example getStaffId(staffMember) // staffMember.id */
+function getStaffId(staffMember: StaffReference) {
+  return staffMember.id;
+}
+/**
+ * Displays a compact staff name in the staff member header.
+ * @example renderStaffRow(context) // staff display name
+ */
+function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
+  return <span aria-label={row.name}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
 }

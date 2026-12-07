@@ -1,31 +1,45 @@
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getLeads } from '../../../leads.api';
+import { getLeadsTableData } from '../api/leadTable.api';
 import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 
-export function useLeadTableData(
+/**
+ * Loads paginated lead rows for the applied filters and sorting.
+ * @param queryKey - List-only scope for this outreach collection.
+ * @param filters - Applied search and filter selections.
+ * @param sorting - Server-compatible table order.
+ * @example useLeadTableData(['leads', 'table', 'external'], filters, sorting)
+ */
+export default function useLeadTableData(
   queryKey: readonly unknown[],
-  filters: LeadFilters | null,
+  filters: LeadFilters,
   sorting: ListSort<LeadSortKey>,
 ) {
-  const query = useInfiniteListQuery<Lead>({
+  return useInfiniteListQuery<Lead>({
+    ordering: { direction: sorting.direction, getValue: lead => getLeadSortValue(lead, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => {
-      if (filters === null) throw new Error('Lead filters must be initialized before loading leads.');
-      return getLeads(filters, { ...sorting, cursor: pageParam ?? undefined, limit: 25 }, { signal });
-    },
+    queryFn: ({ signal, pageParam }) => getLeadsTableData(
+      filters,
+      { signal },
+      { ...sorting, cursor: pageParam ?? undefined },
+    ),
     errorMessage: 'Failed to load leads',
-    enabled: filters !== null,
   });
+}
 
+/**
+ * Supplies the server-compatible value for a lead's selected order.
+ * @param lead - Complete saved lead.
+ * @param key - Active table sort column.
+ * @example getLeadSortValue(lead, 'firstName') // lower-case youth first name
+ */
+function getLeadSortValue(lead: Lead, key: LeadSortKey) {
   return {
-    leads: query.rows,
-    loading: query.loading,
-    refreshing: query.refreshing,
-    error: query.error,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage: query.loadingNextPage,
-    loadNextPage: query.loadNextPage,
-    retry: query.retry,
-  };
+    firstName: lead.youthFirstName.toLowerCase(),
+    lastName: lead.youthLastName.toLowerCase(),
+    school: lead.school.toLowerCase(),
+    program: lead.recommendedProgram?.toLowerCase() ?? null,
+    status: lead.status,
+    created: lead.createdAt,
+  }[key];
 }

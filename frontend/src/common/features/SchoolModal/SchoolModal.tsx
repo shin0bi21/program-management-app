@@ -1,70 +1,75 @@
-import { type FormEvent } from 'react';
+import type { ReactElement } from 'react';
 
 import Button from '../../components/Button/Button';
 import FormField from '../../components/FormField/FormField';
 import Modal from '../../components/Modal/Modal';
-import type { School } from './types';
-import useSchoolModal from './hooks/useSchoolModal';
-
-export type SchoolAction =
-  | { type: 'add' }
-  | { type: 'edit'; school: School }
-  | { type: 'delete'; school: School };
+import useSchoolForm, { type UseSchoolFormOptions } from './hooks/useSchoolForm';
+import type { SchoolModalState } from './hooks/useSchoolModal';
 
 interface Props {
-  action: SchoolAction | null;
-  onClose: () => void;
-  onUpsert: (school: School) => void;
-  onDelete: (school: School) => void;
+  workflow: SchoolModalState;
 }
 
-export default function SchoolModal({ action, onClose, onUpsert, onDelete }: Props) {
-  const workflow = useSchoolModal({ action, onUpsert, onDelete });
+/**
+ * Mounts a school form only while its selector has an active action.
+ * @param props.workflow - Active action, supplied selector, and close callback.
+ * @example <SchoolModal workflow={schoolModal} />
+ */
+export default function SchoolModal({ workflow }: Props): ReactElement | null {
+  if (!workflow.session) return null;
 
-  if (!action) return null;
+  const { action, selection } = workflow.session;
+  const targetKey = action.type === 'add' ? 'add' : `${action.type}:${action.school.id}`;
+  return <SchoolForm key={targetKey} action={action} selection={selection} onClose={workflow.close} />;
+}
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void workflow.submit();
-  };
+/**
+ * Renders the mounted school action form.
+ * @param props - Supplied action/selection and the callback that unmounts this form.
+ * @example <SchoolForm action={{ type: 'edit', school }} selection={selection} onClose={close} />
+ */
+function SchoolForm({ action, selection, onClose }: UseSchoolFormOptions) {
+  const { register, submit, submitStatus, error, isFormLocked, canSubmit } = useSchoolForm({ action, selection, onClose });
+  const deleting = action.type === 'delete';
 
-  const title = workflow.deleting ? 'Delete School' : workflow.editing ? 'Edit School' : 'Add School';
-  const submitLabel = workflow.deleting ? 'Delete' : workflow.editing ? 'Save' : 'Add';
+  let title = 'Add School';
+  if (action.type === 'edit') title = 'Edit School';
+  if (deleting) title = 'Delete School';
 
   return (
     <Modal
       isOpen
       onClose={onClose}
       title={title}
-      status={workflow.error ? 'error' : workflow.submitting ? 'submitting' : 'idle'}
-      statusMessage={workflow.error || (workflow.submitting ? (workflow.deleting ? 'Deleting school...' : 'Saving school...') : undefined)}
+      status={submitStatus}
+      action={action.type === 'edit' ? 'update' : action.type}
+      statusMessages={{ submitting: deleting ? 'Deleting school...' : 'Saving school...', error }}
       footer={(
         <>
-          <Button variant="secondary" onClick={onClose} disabled={workflow.submitting}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose} disabled={isFormLocked}>Cancel</Button>
           <Button
-            type={workflow.deleting ? 'button' : 'submit'}
-            form={workflow.deleting ? undefined : 'school-action-form'}
-            variant={workflow.deleting ? 'danger' : 'primary'}
-            onClick={workflow.deleting ? () => void workflow.submit() : undefined}
-            disabled={workflow.submitting || (!workflow.deleting && !workflow.name.trim())}
+            type={deleting ? 'button' : 'submit'}
+            form={deleting ? undefined : 'school-action-form'}
+            variant={deleting ? 'danger' : 'primary'}
+            onClick={deleting ? () => void submit() : undefined}
+            disabled={isFormLocked || !canSubmit}
           >
-            {submitLabel}
+            {deleting ? 'Confirm' : 'Save'}
           </Button>
         </>
       )}
     >
-      {workflow.deleting ? (
-        <p>Delete {workflow.school?.name}? Schools assigned to youth profiles cannot be deleted.</p>
+      {action.type === 'delete' ? (
+        <p>Delete {action.school.name}? Schools assigned to youth profiles cannot be deleted.</p>
       ) : (
-        <form id="school-action-form" onSubmit={handleSubmit}>
+        <form id="school-action-form" onSubmit={submit}>
           <FormField id="school-name" label="School Name *">
             <input
               id="school-name"
               autoFocus
               required
-              value={workflow.name}
-              onChange={event => workflow.setName(event.target.value)}
-              disabled={workflow.submitting}
+              {...register('name')}
+              disabled={isFormLocked}
             />
           </FormField>
         </form>

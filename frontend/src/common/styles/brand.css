@@ -4,6 +4,9 @@
    ============================================================ */
 
 :root {
+  --dashboard-height: 125px;
+  --dashboard-height-short: 75px;
+
   /* ── Brand palette ──────────────────────────────────────── */
   --color-ink:          #12161f;
   --color-white:         #ffffff;
@@ -32,19 +35,9 @@
   --ink-20: rgba(18, 22, 31, 0.20);
   --ink-35: rgba(18, 22, 31, 0.35);
   --ink-40: rgba(18, 22, 31, 0.40);
-  --ink-42: rgba(18, 22, 31, 0.42);
-  --ink-45: rgba(18, 22, 31, 0.45);
-
-  /* ── Dark-surface text at standard opacities ───────────── */
-  --dark-text-70: rgba(240, 236, 228, 0.70);
-  --dark-text-55: rgba(240, 236, 228, 0.55);
-  --dark-text-45: rgba(240, 236, 228, 0.45);
-  --dark-text-35: rgba(240, 236, 228, 0.35);
 
   /* ── Accent at standard opacities ──────────────────────── */
-  --accent-55: rgba(59, 92, 204, 0.55);
   --accent-50: rgba(59, 92, 204, 0.50);
-  --accent-45: rgba(59, 92, 204, 0.45);
   --accent-35: rgba(59, 92, 204, 0.35);
   --accent-28: rgba(59, 92, 204, 0.28);
   --accent-20: rgba(59, 92, 204, 0.20);
@@ -53,19 +46,12 @@
   --accent-12: rgba(59, 92, 204, 0.12);
   --accent-10: rgba(59, 92, 204, 0.10);
   --accent-08: rgba(59, 92, 204, 0.08);
-  --accent-06: rgba(59, 92, 204, 0.06);
   /* ── Be Original orange at standard opacities ──────────── */
   --brand-orange-25: rgba(255, 181, 46, 0.25);
 
   /* ── White at standard opacities (dark sections) ───────── */
   --white-88: rgba(255, 255, 255, 0.88);
   --white-12: rgba(255, 255, 255, 0.12);
-  --white-10: rgba(255, 255, 255, 0.10);
-  --white-04: rgba(255, 255, 255, 0.04);
-
-  /* ── Semantic danger/red (for Button, Table, badges) ─── */
-  --color-danger-dark:  #9b2c2c;
-  --color-danger-btn:   #c53030;
 
   /* ── Spacing scale (4px base) ──────────────────────────── */
   --space-1:  4px;
@@ -73,36 +59,20 @@
   --space-3:  12px;
   --space-4:  16px;
   --space-5:  20px;
-  --space-6:  24px;
-  --space-7:  28px;
   --space-8:  32px;
-  --space-9:  36px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-14: 56px;
-  --space-18: 72px;
-
-  /* ── Letter spacing ─────────────────────────────────────── */
-  --tracking-wide:   0.10em;
-  --tracking-wider:  0.14em;
-  --tracking-widest: 0.18em;
 
   /* ── Radius ─────────────────────────────────────────────── */
   --radius-sm:   10px;
   --radius-md:   12px;
   --radius-lg:   14px;
-  --radius-xl:   16px;
   --radius-full: 999px;
 
   /* ── Borders ────────────────────────────────────────────── */
   --border-line:      1px solid var(--ink-12);
   --border-line-soft: 1px solid var(--ink-06);
-  --border-dark:      1px solid var(--white-10);
-  --border-accent:    1px solid var(--accent-45);
 
   /* ── Shadows ────────────────────────────────────────────── */
   --shadow-card:  0 10px 30px var(--ink-05);
-  --shadow-hover: 0 12px 32px var(--ink-10);
 
   /* ── Semantic UI colors ─────────────────────────────────── */
   --color-danger:         #dc3545;
@@ -119,21 +89,9 @@
   --color-status-active:     #065f46;
   --color-status-warn-bg:    #fef3c7;
   --color-status-warn:       #92400e;
-  --color-task-active-bg:    #fff0dc;
-  --color-task-active:       #b34f00;
-  --color-task-active-border: #f28c28;
+  --color-status-warn-border: #fcd34d;
   --color-status-upcoming-bg: #ffedd5;
   --color-status-upcoming:    #c2410c;
   --color-border:         #d4d8e0;  /* input/form borders */
   --color-input-bg:       #f9f9f9;  /* unfocused input background */
-
-  /* ── Legacy aliases (backwards compat) ─────────────────── */
-  --brand-ink:            var(--color-ink);
-  --brand-accent:         var(--color-accent);
-  --brand-primary:        var(--color-accent);
-  --brand-muted:          var(--color-muted);
-  --homepage-bg:          var(--color-page-surface);
-  --homepage-card-radius: var(--radius-xl);
-  --homepage-line:        var(--ink-12);
-  --homepage-line-soft:   var(--ink-06);
 }

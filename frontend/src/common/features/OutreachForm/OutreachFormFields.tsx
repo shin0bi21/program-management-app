@@ -3,22 +3,28 @@ import type { ReactNode } from 'react';
 import FloatingSelect from '../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../components/FormField/FormField';
 import type { OutreachFormValues } from './outreachFormSchema';
+import { getDate } from '../../utils/date';
 import './OutreachForm.css';
 
 const contactRelationshipOptions = [
-  { value: 'parent', label: 'Parent' },
-  { value: 'guardian', label: 'Guardian' },
-  { value: 'sibling', label: 'Sibling' },
+  { id: 'parent', name: 'Parent' },
+  { id: 'guardian', name: 'Guardian' },
+  { id: 'sibling', name: 'Sibling' },
 ] as const;
 
 const discoverySourceOptions = [
-  { value: 'online', label: 'Online' },
-  { value: 'friend_family', label: 'Friend / Family' },
-  { value: 'school', label: 'School' },
-  { value: 'community_outreach', label: 'Community Outreach' },
-  { value: 'other', label: 'Other' },
+  { id: 'online', name: 'Online' },
+  { id: 'friend_family', name: 'Friend / Family' },
+  { id: 'school', name: 'School' },
+  { id: 'community_outreach', name: 'Community Outreach' },
+  { id: 'other', name: 'Other' },
 ] as const;
 
+/**
+ * Displays intake fields with supplied form registration, validation, and submission locking.
+ * @param props - Form controls, ID namespace, optional program choice, and locked state.
+ * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
+ */
 export default function OutreachFormFields<T extends OutreachFormValues & FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: {
   idPrefix: string;
   register: UseFormRegister<T>;
@@ -27,7 +33,9 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
   programField?: ReactNode;
   disabled?: boolean;
 }) {
+  /** Namespaces a field's DOM ID. @example id('school') // lead-school */
   const id = (field: keyof OutreachFormValues) => `${idPrefix}-${field}`;
+  /** Restricts registration to intake fields shared by the supplied form. @example field('school') // school */
   const field = (name: keyof OutreachFormValues) => name as Path<T>;
 
   return <>
@@ -38,7 +46,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
         <FormField id={id('youthLastName')} label="Last Name *" error={errors.youthLastName?.message as string | undefined}><input id={id('youthLastName')} autoComplete="family-name" disabled={disabled} {...register(field('youthLastName'))} /></FormField>
       </div>
       <div className="form-row">
-        <FormField id={id('age')} label="Age *" error={errors.age?.message as string | undefined}><input id={id('age')} type="number" min="12" max="19" disabled={disabled} {...register(field('age'), { valueAsNumber: true })} /></FormField>
+        <FormField id={id('dateOfBirth')} label="Date of Birth *" error={errors.dateOfBirth?.message as string | undefined}><input id={id('dateOfBirth')} type="date" max={getDate(-1)} required disabled={disabled} {...register(field('dateOfBirth'))} /></FormField>
         <FormField id={id('school')} label="School *" error={errors.school?.message as string | undefined}><input id={id('school')} disabled={disabled} {...register(field('school'))} /></FormField>
       </div>
       {programField && <div className="form-row">{programField}</div>}
@@ -47,7 +55,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-contact-title`}>
       <h3 id={`${idPrefix}-contact-title`} className="outreach-form-section-title">Primary Contact</h3>
       <div className="form-row">
-        <FormField id={id('contactPhoneNumber')} label="Phone Number *" error={errors.contactPhoneNumber?.message as string | undefined}><input id={id('contactPhoneNumber')} type="tel" {...register(field('contactPhoneNumber'))} /></FormField>
+        <FormField id={id('contactPhoneNumber')} label="Phone Number *" error={errors.contactPhoneNumber?.message as string | undefined}><input id={id('contactPhoneNumber')} type="tel" disabled={disabled} {...register(field('contactPhoneNumber'))} /></FormField>
         <Controller
           name={field('contactRelationship')}
           control={control}
@@ -57,7 +65,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
                 id={id('contactRelationship')}
                 ariaLabel="Relationship"
                 value={String(relationshipField.value ?? '')}
-                options={contactRelationshipOptions}
+                options={contactRelationshipOptions.map(({ id, name }) => ({ id, label: name }))}
                 onChange={relationshipField.onChange}
                 disabled={disabled}
               />
@@ -77,7 +85,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
               id={id('discoverySource')}
               ariaLabel="How Did You Hear About Us?"
               value={String(discoveryField.value ?? '')}
-              options={discoverySourceOptions}
+              options={discoverySourceOptions.map(({ id, name }) => ({ id, label: name }))}
               onChange={discoveryField.onChange}
               disabled={disabled}
             />

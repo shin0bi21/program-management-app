@@ -1,34 +1,45 @@
 import { useMemo } from 'react';
 
+import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { Task } from '../../../types';
+import { formatShortDate } from '../../../../../../common/utils/date';
+import type { Task, TaskActions } from '../../../types';
 
-import TaskStatusBadge from '../../TaskStatusBadge/TaskStatusBadge';
-import TaskActionsMenu, { type TaskTableActions } from '../TaskActionsMenu';
+import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
+import TaskActionsMenu from '../TaskActionsMenu';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: TaskTableActions;
+  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
 }
 
+/**
+ * Supplies task columns and permitted row actions for the table.
+ * @param options - Write capability and page-coordinated task commands.
+ * @example useTaskTable({ canWrite, actions })
+ */
 export default function useTaskTable({
   canWrite,
   actions,
-}: UseTaskTableOptions) {
-  const { isTaskPending, setState, edit, requestDelete } = actions;
+}: UseTaskTableOptions): TableColumnDef<Task>[] {
+  const { setState, edit, delete: deleteTask } = actions;
+  const menuActions = useMemo(
+    () => ({ setState, edit, delete: deleteTask }),
+    [deleteTask, edit, setState],
+  );
 
-  const columns = useMemo<TableColumnDef<Task>[]>(() => [
+  return useMemo(() => [
     {
       id: 'firstName',
       header: 'First Name',
       size: 150,
-      accessorFn: task => task.assignee.firstName,
+      accessorFn: task => task.firstName,
     },
     {
       id: 'lastName',
       header: 'Last Name',
       size: 150,
-      accessorFn: task => task.assignee.lastName,
+      accessorFn: task => task.lastName,
     },
     {
       id: 'title',
@@ -39,7 +50,7 @@ export default function useTaskTable({
       id: 'program',
       header: 'Program',
       size: 160,
-      accessorFn: task => task.programName ?? '—',
+      accessorFn: task => task.program,
     },
     {
       id: 'category',
@@ -50,21 +61,26 @@ export default function useTaskTable({
     {
       id: 'startDate',
       header: 'Start',
-      size: 120,
-      accessorFn: task => task.startDate,
+      size: 140,
+      accessorFn: task => formatShortDate(task.startDate),
     },
     {
       id: 'dueDate',
       header: 'Due',
-      size: 120,
-      accessorFn: task => task.dueDate,
+      size: 140,
+      accessorFn: task => formatShortDate(task.dueDate),
+      cell: ({ row }) => {
+        const task = row.original;
+        const date = formatShortDate(task.dueDate);
+        return task.schedule === 'overdue' ? <>{date} <Label tone="negative">Overdue</Label></> : date;
+      },
     },
     {
       id: 'status',
       header: 'Status',
       size: 150,
       accessorFn: task => task.status,
-      cell: ({ row }) => <TaskStatusBadge task={row.original} />,
+      cell: ({ row }) => <TaskStatusLabel task={row.original} />,
     },
     ...(canWrite ? [{
       id: 'actions',
@@ -72,15 +88,7 @@ export default function useTaskTable({
       size: 40,
       enableResizing: false,
       enableHiding: false,
-      cell: ({ row }: { row: { original: Task } }) => <TaskActionsMenu
-        task={row.original}
-        isTaskPending={isTaskPending}
-        setState={setState}
-        edit={edit}
-        requestDelete={requestDelete}
-      />,
-    }] : []),
-  ], [canWrite, edit, isTaskPending, requestDelete, setState]);
-
-  return { columns };
+      cell: ({ row }) => <TaskActionsMenu task={row.original} actions={menuActions} />,
+    } satisfies TableColumnDef<Task>] : []),
+  ], [canWrite, menuActions]);
 }

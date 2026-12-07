@@ -1,141 +1,128 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import {
   deleteHours,
   setHours,
-  type SetHoursInput,
-  updateHoursPlacement,
-} from '../../hours.api';
+} from '../../api/hours.api';
 
 import type {
+  AddHoursFormContext,
+  Hours,
+  HoursActions,
   HoursCalendarCache,
-  HoursEntryMove,
-  HoursEntryTarget,
+  HoursFormTarget,
 } from '../../types';
 
-const EMPTY_CALENDAR_CACHE: HoursCalendarCache = {
-  upsert: () => undefined,
-  remove: () => undefined,
-};
+interface UseHoursActionsOptions {
+  hoursQueryKey: readonly unknown[];
+  hoursTableQueryKey: readonly unknown[];
+}
 
+/**
+ * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
+ * @param options - Query prefixes for reconciling changed or deleted entries.
+ * @example actions.move(item, date) // reports a preview followed by the saved or restored entry
+ */
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
-  taskQueryKey,
-  onEntryRemoved,
-}: {
-  hoursQueryKey: readonly unknown[];
-  hoursTableQueryKey: readonly unknown[];
-  taskQueryKey: readonly unknown[];
-  onEntryRemoved?: (entryId: string) => void;
-}) {
+}: UseHoursActionsOptions): HoursActions {
   const queryClient = useQueryClient();
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
-  const [pendingEntryIds, setPendingEntryIds] = useState<ReadonlySet<string>>(() => new Set());
-  const pendingEntryIdsRef = useRef(new Set<string>());
-  const calendarCacheRef = useRef<HoursCalendarCache>(EMPTY_CALENDAR_CACHE);
+  const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
 
-  const startEntryAction = useCallback((entryId: string) => {
-    if (pendingEntryIdsRef.current.has(entryId)) return false;
-    pendingEntryIdsRef.current.add(entryId);
-    setPendingEntryIds(new Set(pendingEntryIdsRef.current));
-    return true;
-  }, []);
-
-  const finishEntryAction = useCallback((entryId: string) => {
-    pendingEntryIdsRef.current.delete(entryId);
-    setPendingEntryIds(new Set(pendingEntryIdsRef.current));
-  }, []);
-
-  const isEntryPending = useCallback(
-    (entryId: string) => pendingEntryIds.has(entryId),
-    [pendingEntryIds],
-  );
-
+  // Cache reconciliation.
   const refreshOverview = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
 
-  const refreshRelatedData = useCallback(async (taskId: string | null) => {
-    const refreshes = [queryClient.invalidateQueries({ queryKey: hoursQueryKey })];
-    if (taskId) refreshes.push(queryClient.invalidateQueries({ queryKey: taskQueryKey }));
-    await Promise.all(refreshes);
-  }, [queryClient, taskQueryKey, hoursQueryKey]);
-
-  const saveHours = useCallback(async (input: SetHoursInput, entryId?: string) => {
-    if (entryId && !startEntryAction(entryId)) return;
-
-    try {
-      const saved = entryId
-        ? await setHours(input, entryId)
-        : await setHours(input);
-      calendarCacheRef.current.upsert(saved.staffId, saved.workDate, saved);
-      refreshOverview();
-      await refreshRelatedData(saved.taskId);
-    } finally {
-      if (entryId) finishEntryAction(entryId);
+  const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {
+    if (operation === 'create') {
+      void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
+    } else {
+      replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
     }
-  }, [finishEntryAction, refreshOverview, refreshRelatedData, startEntryAction]);
+    calendarCacheRef.current?.upsert(entry);
+    refreshOverview();
+  }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const moveHours = useCallback(async ({
-    item,
-    source,
-    destination,
-  }: HoursEntryMove) => {
-    if (!startEntryAction(item.id)) return;
+  // Modal workflow (add, edit, save).
+  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
+  const editedItemId = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item.id : undefined;
 
-    setMoveError(null);
-    calendarCacheRef.current.upsert(destination.resourceId, destination.date, item);
+  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
+    setHoursModalTarget({ mode: 'add', context });
+  }, []);
+
+  const openEditHoursModal = useCallback((target: Hours) => {
+    setHoursModalTarget({ mode: 'edit', item: target });
+  }, []);
+
+  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
+
+  const saveHours = useCallback(async (input: Partial<Hours>) => {
+    const saved = await setHours(input, editedItemId);
+    syncHours(saved, editedItemId ? 'update' : 'create');
+  }, [editedItemId, syncHours]);
+
+  // Placement workflow (drag-and-drop move).
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
+    const previous = item;
+    setActionError(null);
+    calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
-      const updated = await updateHoursPlacement(item.id, { workDate: destination.date });
-      calendarCacheRef.current.upsert(destination.resourceId, destination.date, updated);
-      refreshOverview();
-
-      const refreshes = [queryClient.invalidateQueries({ queryKey: hoursTableQueryKey })];
-      if (item.taskId) refreshes.push(queryClient.invalidateQueries({ queryKey: taskQueryKey }));
-      await Promise.all(refreshes);
+      const updated = await setHours({ date }, item.id);
+      syncHours(updated);
     } catch {
-      calendarCacheRef.current.upsert(source.resourceId, source.date, item);
-      setMoveError('Unable to move logged hours. The hours were returned to their original day.');
-    } finally {
-      finishEntryAction(item.id);
+      calendarCacheRef.current?.upsert(previous);
+      setActionError('Unable to move logged hours. The hours were returned to their original day.');
     }
-  }, [finishEntryAction, queryClient, refreshOverview, startEntryAction, taskQueryKey, hoursTableQueryKey]);
+  }, [syncHours]);
 
-  const requestDelete = useCallback((target: HoursEntryTarget) => setConfirmAction({
-    title: 'Delete logged hours',
-    message: `Delete these ${target.item.categoryLabel.toLowerCase()} hours?`,
-    confirmLabel: 'Delete',
-    confirmVariant: 'danger',
-    onConfirm: async () => {
-      if (!startEntryAction(target.item.id)) return;
+  // Delete workflow (confirmation and removal).
+  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
-      try {
-        await deleteHours(target.item.id);
-        calendarCacheRef.current.remove(target.item.id);
-        onEntryRemoved?.(target.item.id);
-        refreshOverview();
-        await refreshRelatedData(target.item.taskId);
-      } finally {
-        finishEntryAction(target.item.id);
-      }
-    },
-  }), [finishEntryAction, onEntryRemoved, refreshOverview, refreshRelatedData, startEntryAction]);
+  const deleteHoursAction = useCallback(async (target: Hours) => {
+    await deleteHours(target.id);
+    removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
+    setHoursModalTarget(current => (
+      current?.mode === 'edit' && current.item.id === target.id ? null : current
+    ));
+    calendarCacheRef.current?.remove(target.id);
+    refreshOverview();
+  }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const closeConfirmation = useCallback(() => setConfirmAction(null), []);
+  const requestDelete = useCallback((target: Hours) => {
+    setConfirmation({
+      title: 'Delete logged hours',
+      message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
+      action: 'delete',
+      onConfirm: () => deleteHoursAction(target),
+    });
+  }, [deleteHoursAction]);
+
+  const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
   return {
-    confirmAction,
-    moveError,
+    add: openAddHoursModal,
+    edit: openEditHoursModal,
+    move: moveHours,
+    delete: requestDelete,
+    modal: {
+      target: hoursModalTarget,
+      save: saveHours,
+      close: closeHoursModal,
+    },
+    confirmation: {
+      action: confirmation,
+      close: closeConfirmation,
+    },
+    actionError,
     calendarCacheRef,
-    isEntryPending,
-    saveHours,
-    moveHours,
-    requestDelete,
-    closeConfirmation,
   };
 }

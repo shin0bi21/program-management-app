@@ -1,57 +1,70 @@
-import type { HomepageSession } from '../../../types';
-import type { Program } from './programCardSchema';
+import type { ReactElement } from 'react';
+import { Temporal } from 'temporal-polyfill';
+import { getDate } from '../../../../../../common/utils/date';
+import type { HomepageProgram } from '../../../types';
 
-const monthFormatter = new Intl.DateTimeFormat('en-CA', { month: 'short' });
-const millisecondsPerDay = 86_400_000;
-
-function daysUntil(startsAt: string) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const sessionDate = new Date(startsAt);
-  sessionDate.setHours(0, 0, 0, 0);
-  return Math.round((sessionDate.getTime() - today.getTime()) / millisecondsPerDay);
+interface ProgramCardProps {
+  program: HomepageProgram;
 }
 
-type SessionsState = 'ready' | 'loading' | 'error';
+/**
+ * Displays one public program with its age range and upcoming Session dates.
+ * @example <ProgramCard program={program} /> // program description and upcoming days
+ */
+export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
+  return (
+    <article className="program-card">
+      <header className="program-card-head">
+        <h3 className="program-title">{program.title}</h3>
+        <p className="program-age">{formatAgeRange(program.minAge, program.maxAge)}</p>
+      </header>
+      <div className="program-copy-block">
+        {program.description && <p className="program-copy">{program.description}</p>}
+      </div>
+      <div className="program-sessions">
+        <p className="program-sessions-label">Upcoming</p>
+        <UpcomingSessions sessions={program.sessions} />
+      </div>
+    </article>
+  );
+}
 
-function UpcomingSessions({
-  sessions,
-  dropIn,
-  state,
-}: {
-  sessions: HomepageSession[];
-  dropIn?: boolean;
-  state: SessionsState;
-}) {
-  if (state === 'loading') return <p className="program-empty">Loading schedule…</p>;
-  if (state === 'error') return <p className="program-empty">Schedule unavailable.</p>;
+/**
+ * Formats inclusive age bounds or an unrestricted label when either bound is absent.
+ * @example formatAgeRange(12, 15) // 'Ages 12–15'
+ */
+function formatAgeRange(minAge: number | null, maxAge: number | null) {
+  if (minAge === null || maxAge === null) return 'All Ages';
+  if (minAge === maxAge) return `Age ${minAge}`;
+  return `Ages ${minAge}–${maxAge}`;
+}
 
-  const [next] = sessions;
-
-  if (!next) {
-    return (
-      <p className="program-empty">
-        {dropIn ? 'No upcoming drop-in days scheduled.' : 'No upcoming sessions scheduled.'}
-      </p>
-    );
+/**
+ * Lists the saved titles and dates for one program's upcoming sessions.
+ * @param props.sessions - Upcoming sessions in date order.
+ * @example <UpcomingSessions sessions={program.sessions} />
+ */
+function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>): ReactElement {
+  if (sessions.length === 0) {
+    return <p className="program-empty">No upcoming sessions scheduled.</p>;
   }
 
   return (
-    <ul className="upcoming-rows" aria-label={dropIn ? 'Upcoming drop-in days' : 'Upcoming sessions'}>
+    <ul className="upcoming-rows" aria-label="Upcoming sessions">
       {sessions.map((session, index) => {
-        const date = new Date(session.startsAt);
-        const days = daysUntil(session.startsAt);
+        const date = Temporal.PlainDate.from(session.date);
+        const days = daysUntil(session.date);
         return (
           <li
             key={session.id}
             className={`next-session${index === 0 ? ' next-session--featured' : ''}`}
           >
-            <time className="next-session-date" dateTime={session.startsAt}>
-              <span className="next-session-day">{date.getDate()}</span>
-              <span className="next-session-month">{monthFormatter.format(date)}</span>
+            <time className="next-session-date" dateTime={session.date}>
+              <span className="next-session-day">{date.day}</span>
+              <span className="next-session-month">{date.toLocaleString('en-CA', { month: 'short' })}</span>
             </time>
             <div className="next-session-body">
-              <p className="next-session-topic">{dropIn ? 'Drop-in Day' : session.theme}</p>
+              <p className="next-session-topic">{session.title}</p>
               <span className="next-session-tag">
                 {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
               </span>
@@ -63,27 +76,11 @@ function UpcomingSessions({
   );
 }
 
-interface ProgramCardProps {
-  program: Program;
-  sessions: HomepageSession[];
-  sessionsState?: SessionsState;
-}
-
-export default function ProgramCard({ program, sessions, sessionsState = 'ready' }: ProgramCardProps) {
-  return (
-    <article className="program-card">
-      <header className="program-card-head">
-        <span className="program-schedule">{program.day}</span>
-        <p className="program-age">{program.age}</p>
-      </header>
-      <div className="program-copy-block">
-        <span className="program-copy-label">{program.dropIn ? 'Drop-in Days' : program.title}</span>
-        <p className="program-copy">{program.copy}</p>
-      </div>
-      <div className="program-sessions">
-        <p className="program-sessions-label">Upcoming</p>
-        <UpcomingSessions sessions={sessions} dropIn={program.dropIn} state={sessionsState} />
-      </div>
-    </article>
-  );
+/**
+ * Counts calendar days from local today to the saved Session date.
+ * @param date - Saved YYYY-MM-DD business date.
+ * @example On November 10, daysUntil('2026-11-11') returns 1.
+ */
+function daysUntil(date: string) {
+  return Temporal.PlainDate.from(getDate()).until(date).days;
 }

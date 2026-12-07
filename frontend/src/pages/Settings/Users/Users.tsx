@@ -1,145 +1,144 @@
-import { useMemo, useState } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
+import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import ColumnVisibilityMenu from '../../../common/components/ColumnVisibilityMenu/ColumnVisibilityMenu';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import FilterCard from '../../../common/components/FilterCard/FilterCard';
-import PageErrorOverlay, { type PageErrorItem } from '../../../common/components/PageErrorOverlay/PageErrorOverlay';
-import PageBody from '../../../common/components/PageBody/PageBody';
-import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import SearchInput from '../../../common/components/SearchInput/SearchInput';
+import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
+import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from '../../Youth/components/YouthModal/YouthModal';
-import { USER_TABLE_KEYS, type UserFilters } from './types';
+import { USER_TABLE_KEYS } from './types';
 import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
-import { useAccountControls } from './hooks/useAccountControls';
-import useAccountModals from './hooks/useAccountModals';
-import './Users.css';
+import useUserPreferences from './hooks/preferences/useUserPreferences';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
 
-export default function Users() {
-  // Page-local errors.
-  const [viewError, setViewError] = useState<PageErrorItem | null>(null);
-
+/**
+ * Composes account preferences, permitted invitation actions, and mounted editors.
+ * @example <Users /> // account records and invitation workflows
+ */
+export default function Users(): ReactElement {
   // Permissions and services.
   const { role, permissions } = useAuth();
   const isAdmin = role === 'admin';
   const canWrite = permissions.includes('write:accounts');
   const canInviteYouth = permissions.includes('write:youth_profiles');
+  const canManageStaff = isAdmin && canWrite;
 
   // Page data and preferences.
-  const controls = useAccountControls(isAdmin, USER_TABLE_KEYS);
-  const { search, filters, table, ready: controlsReady, error: preferencesError } = controls;
+  const preferences = useUserPreferences(isAdmin);
+  const tablePreferences = useTablePreferences({
+    key: 'account-filters',
+    tableKeys: USER_TABLE_KEYS,
+    defaultSorting: { key: 'name', direction: 'asc' },
+  });
 
-  // Filter configuration.
-  const accountFilters = useMemo<UserFilters | null>(() => controlsReady ? {
-    search: search.appliedValue,
-    roles: filters.roles,
-    statuses: filters.statuses,
-  } : null, [search.appliedValue, controlsReady, filters.roles, filters.statuses]);
-
-  // Page-spanning account actions and cache reconciliation.
-  const { revokeInvite, toggleStatus, syncSavedAccount, syncYouthInvitation } = useAccountActions({
+  // Page-spanning account actions, dialogs, and cache reconciliation.
+  const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
-
-  // Account, youth-invitation, and confirmation modal workflows.
-  const modals = useAccountModals({ revokeInvite, toggleStatus });
+  const schoolModal = useSchoolModal();
+  const closeYouthInvite = () => {
+    schoolModal.close();
+    actions.youthInviteModal.close();
+  };
 
   // Table configuration.
-  const { columns } = useUserTable({
+  const columns = useUserTable({
     canWrite,
     isAdmin,
-    onEdit: modals.account.open,
-    onRevoke: modals.confirmation.requestRevoke,
-    onToggleStatus: modals.confirmation.requestStatusToggle,
+    onEdit: actions.edit,
+    onRevoke: actions.revoke,
+    onToggleStatus: actions.toggleStatus,
   });
 
-  // Render.
-  return (
-    <>
-      <main className="page-container manage-accounts-page">
-        <PageHeader
-          title="Users"
-          actions={(
-            <div className="users-actions">
-              {isAdmin && canWrite && canInviteYouth ? (
-                <ActionsMenu
-                  triggerLabel="+ Add"
-                  items={[
-                    { id: 'invite-staff', label: 'Invite Staff', onClick: modals.account.openNew },
-                    { id: 'invite-youth', label: 'Invite Youth', onClick: modals.youthInvite.show },
-                  ]}
-                />
-              ) : canInviteYouth ? (
-                <Button onClick={modals.youthInvite.show}>+ Add</Button>
-              ) : isAdmin && canWrite ? (
-                <Button onClick={modals.account.openNew}>+ Add</Button>
-              ) : null}
-            </div>
-          )}
-          search={<SearchInput
-            label="Search accounts"
-            value={search.value}
-            appliedValue={search.appliedValue}
-            onChange={event => search.setValue(event.target.value)}
-            onApply={search.apply}
-            onClear={search.clear}
-            placeholder="Search by name or email"
-          />}
-          columns={controlsReady ? <ColumnVisibilityMenu columns={columns} hiddenColumnKeys={table.hiddenColumns} onHiddenColumnKeysChange={table.setHiddenColumns} /> : undefined}
-          filters={controlsReady ? <FilterCard
-            categories={filters.definitions}
-            values={{ status: filters.statuses, role: filters.roles }}
-            onApply={filters.apply}
-            onClearAll={filters.clear}
-          /> : undefined}
-        />
-        <PageErrorOverlay errors={[preferencesError, viewError]} />
+  const editedAccount = actions.accountModal.target?.mode === 'edit'
+    ? actions.accountModal.target.account
+    : undefined;
 
-        {!controlsReady ? <p role="status">Loading saved account preferences…</p> : <PageBody
-          ariaLabel="Account records"
-          dashboard={null}
-          table={<UserTable
-            queryKey={ACCOUNTS_TABLE_QUERY_KEY}
-            filters={accountFilters}
-            columns={columns}
-            hiddenColumnKeys={table.hiddenColumns}
-            sorting={table.sorting}
-            onSortingChange={table.setSorting}
-            columnWidths={table.columnWidths}
-            onColumnWidthsChange={table.setColumnWidths}
-            onErrorChange={setViewError}
-          />}
-        />}
-      </main>
+  // Page messages.
+  const pageMessages = [preferences.error];
 
-      {isAdmin && canWrite && modals.account.target !== null && (
-        <AccountModal
-          isOpen
-          account={modals.account.target !== 'new' ? modals.account.target : undefined}
-          onClose={modals.account.close}
-          onSuccess={savedAccount => syncSavedAccount(savedAccount, modals.account.target === 'new')}
-        />
-      )}
-
-      {modals.youthInvite.open && (
-        <YouthModal
-          isOpen
-          showLoginEmail
-          onClose={modals.youthInvite.close}
-          onSuccess={syncYouthInvitation}
-        />
-      )}
-
-      <ConfirmModal
-        action={modals.confirmation.action}
-        onClose={modals.confirmation.close}
-      />
-    </>
+  // Page body.
+  const body = (
+    <UserTable
+      queryKey={ACCOUNTS_TABLE_QUERY_KEY}
+      filters={preferences.appliedFilters}
+      columns={columns}
+      preferences={tablePreferences}
+    />
   );
+
+  // Actions and dialogs.
+  const accountModal = canManageStaff && actions.accountModal.target && (
+    <AccountModal
+      key={editedAccount?.id ?? 'new'}
+      account={editedAccount}
+      onClose={actions.accountModal.close}
+      onSave={actions.accountModal.save}
+    />
+  );
+
+  const youthInviteModal = (
+    <YouthModal
+      isOpen={actions.youthInviteModal.open}
+      inviteYouth
+      suspended={schoolModal.action !== null}
+      onManageSchool={schoolModal.open}
+      onClose={closeYouthInvite}
+      onSuccess={actions.youthInviteModal.sync}
+    />
+  );
+
+  const schoolDialog = (
+    <SchoolModal workflow={schoolModal} />
+  );
+
+  const confirmationModal = (
+    <ConfirmModal
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
+    />
+  );
+
+  let addAction: ReactNode = null;
+  if (canManageStaff && canInviteYouth) {
+    addAction = <ActionsMenu
+      triggerLabel="+ Add"
+      items={[
+        { id: 'invite-staff', label: 'Invite Staff', onClick: actions.add },
+        { id: 'invite-youth', label: 'Invite Youth', onClick: actions.inviteYouth },
+      ]}
+    />;
+  } else if (canInviteYouth) {
+    addAction = <Button onClick={actions.inviteYouth}>+ Add</Button>;
+  } else if (canManageStaff) {
+    addAction = <Button onClick={actions.add}>+ Add</Button>;
+  }
+
+  return <>
+    <PageContainer
+      title="Users"
+      ariaLabel="Account records"
+      loadingLabel="Loading saved account preferences…"
+      messages={pageMessages}
+      preferences={preferences}
+      search={{
+        label: 'Search accounts',
+        placeholder: 'Search by name or email',
+      }}
+      columns={columns}
+      tablePreferences={tablePreferences}
+      table={body}
+      actions={addAction}
+    />
+    {accountModal}
+    {youthInviteModal}
+    {schoolDialog}
+    {confirmationModal}
+  </>;
 }

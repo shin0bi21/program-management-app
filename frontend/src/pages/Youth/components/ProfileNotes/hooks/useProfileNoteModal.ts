@@ -1,76 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 
-import { setYouthProfileNote } from '../../../youth.api';
-import {
-  getSubmitStatusMessage,
-  useSubmitStatus,
-} from '../../../../../common/hooks/useSubmitStatus';
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
+import { setYouthProfileNote } from '../../../api/youth.api';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
 
 interface ProfileNoteDraft {
-  category: YouthProfileNoteCategory;
+  category: YouthProfileNoteCategory | '';
   details: string;
 }
 
-export interface UseProfileNoteModalOptions {
+interface UseProfileNoteModalOptions {
   youthId: string;
-  note?: YouthProfileNote | null;
+  note?: YouthProfileNote;
   onSaved: (note: YouthProfileNote) => void;
 }
 
-function buildDraft(note?: YouthProfileNote | null): ProfileNoteDraft {
-  return {
-    category: note?.category ?? 'general',
-    details: note?.details ?? '',
-  };
-}
-
+/**
+ * Owns one mounted profile-note draft and saves its supplied youth/note target.
+ * @param options - Youth ID, optional saved note, and authoritative save callback.
+ * @example useProfileNoteModal({ youthId, note, onSaved }) // edits supplied note values
+ */
 export default function useProfileNoteModal({
   youthId,
   note,
   onSaved,
 }: UseProfileNoteModalOptions) {
-  const [draft, setDraft] = useState(() => buildDraft(note));
-  const initialDraftRef = useRef(buildDraft(note));
-  const { submitStatus, setSubmitStatus, error, setError, resetStatus } = useSubmitStatus();
-  const targetKey = `${youthId}:${note?.id ?? 'new'}`;
-  const submitLock = useSubmitLock();
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
+  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
+    category: note?.category ?? '',
+    details: note?.details ?? '',
+  } });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const draft = watch();
+  const statusMessages = {
     submitting: 'Saving note...',
-    success: note ? 'Profile note updated.' : 'Profile note added.',
-  });
-  initialDraftRef.current = buildDraft(note);
-
-  // A new create or edit target starts a fresh form lifecycle.
-  useEffect(() => {
-    setDraft(initialDraftRef.current);
-    resetStatus();
-  }, [resetStatus, targetKey]);
-
+    error,
+  };
   // Draft events.
   const selectCategory = (category: YouthProfileNoteCategory) => {
-    setDraft(current => ({ ...current, category }));
-  };
-  const updateDetails = (details: string) => {
-    setDraft(current => ({ ...current, details }));
+    setValue('category', category);
   };
 
   // Submission boundary.
-  const submit = async () => {
+  /** Saves validated note values for this editor. @example await saveNote(draft) */
+  async function saveNote(draft: ProfileNoteDraft): Promise<void> {
     const details = draft.details.trim();
     if (!details) {
-      setError('Enter a note.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Enter a note.' });
       return;
     }
 
-    if (!submitLock.tryLock()) return;
-
-    setError('');
-    setSubmitStatus('submitting');
+    if (!draft.category) {
+      setError('root.submission', { message: 'Choose a category.' });
+      return;
+    }
 
     const input = {
       category: draft.category,
@@ -83,24 +67,22 @@ export default function useProfileNoteModal({
         ? await setYouthProfileNote(youthId, input, note.id)
         : await setYouthProfileNote(youthId, input);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Failed to save profile note'));
-      setSubmitStatus('error');
-      submitLock.unlock();
+      setError('root.submission', { message: getErrorMessage(cause, 'Failed to save profile note') });
       return;
     }
 
-    setSubmitStatus('success');
-    submitLock.unlock();
     onSaved(saved);
-  };
+  }
 
+  const action: ModalAction = note ? 'update' : 'add';
   return {
     draft,
     submitStatus,
-    statusMessage,
-    submissionComplete,
+    action,
+    statusMessages,
     selectCategory,
-    updateDetails,
-    submit,
+    detailsField: register('details'),
+    setValue,
+    submit: handleSubmit(saveNote),
   };
 }

@@ -99,6 +99,7 @@
     opacity: 0;
     transform: translateY(-10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -112,28 +113,6 @@
   font-size: 0.95rem;
   font-weight: 500;
   position: relative;
-}
-
-.modal-status-dismiss {
-  margin-left: auto;
-  background: none;
-  border: none;
-  font-size: 1.5rem;
-  line-height: 1;
-  color: inherit;
-  opacity: 0.6;
-  cursor: pointer;
-  padding: 0;
-  width: 1.5rem;
-  height: 1.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.2s;
-}
-
-.modal-status-dismiss:hover {
-  opacity: 1;
 }
 
 .modal-status-submitting {

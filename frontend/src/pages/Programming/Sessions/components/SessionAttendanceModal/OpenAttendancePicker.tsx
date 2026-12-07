@@ -1,68 +1,45 @@
-import Button from '../../../../../common/components/Button/Button';
-import SearchInput from '../../../../../common/components/SearchInput/SearchInput';
-import type { AttendanceYouth } from '../../types';
+import type { ReactElement } from 'react';
+import Checklist from '../../../../../common/components/Checklist/Checklist';
+import type { AttendanceYouth } from './api/sessionAttendance.api';
 
 interface OpenAttendancePickerProps {
-  search: string;
-  appliedSearch: string;
-  searchResults: AttendanceYouth[];
-  searching: boolean;
+  youth: readonly AttendanceYouth[];
+  selectedYouthIds: readonly string[];
+  loading: boolean;
+  unavailable: boolean;
   disabled: boolean;
-  onSearchChange: (value: string) => void;
-  onSearchApply: () => void;
-  onSearchClear: () => void;
-  onCheckIn: (profile: AttendanceYouth) => void;
+  onToggle: (youthId: string) => void;
 }
 
+/**
+ * Shows an open session's youth choices with search and incremental checkbox rendering.
+ * @param props.youth - Complete choices with unique youth IDs, including any saved attendees.
+ * @param props.selectedYouthIds - Youth marked present in the attendance draft.
+ * @param props.onToggle - Receives the activated youth ID; the caller updates selectedYouthIds.
+ * @example Searching "Person 60" finds that youth beyond the initial 25 choices without clearing other selections.
+ */
 export default function OpenAttendancePicker({
-  search,
-  appliedSearch,
-  searchResults,
-  searching,
+  youth,
+  selectedYouthIds,
+  loading,
+  unavailable,
   disabled,
-  onSearchChange,
-  onSearchApply,
-  onSearchClear,
-  onCheckIn,
-}: OpenAttendancePickerProps) {
-  const showResults = appliedSearch.length >= 2;
+  onToggle,
+}: OpenAttendancePickerProps): ReactElement | null {
+  if (loading) return <p className="page-empty">Loading youth…</p>;
+  if (unavailable) return null;
+  if (youth.length === 0) return <p className="page-empty">No youth profiles available.</p>;
 
   return (
-    <div className="open-attendance-picker">
-      <div className="open-attendance-picker__controls">
-        <SearchInput
-          label="Find youth profile"
-          value={search}
-          appliedValue={appliedSearch}
-          onChange={(event) => onSearchChange(event.target.value)}
-          onApply={onSearchApply}
-          onClear={onSearchClear}
-          placeholder="Search youth profiles"
-          disabled={disabled}
-        />
-      </div>
-
-      {showResults && (
-        <div className="open-attendance-results" aria-label="Youth profile results">
-          {searching && <p className="page-empty">Searching…</p>}
-          {!searching && !searchResults.length && (
-            <p className="page-empty">No matching profiles.</p>
-          )}
-          {!searching && searchResults.map(profile => (
-            <div className="open-attendance-results__row" key={profile.id}>
-              <span>{profile.firstName} {profile.lastName}</span>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => onCheckIn(profile)}
-                disabled={disabled}
-              >
-                Check in
-              </Button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <Checklist
+      variant="form"
+      ariaLabel="Youth attendance"
+      options={youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
+      value={selectedYouthIds}
+      onToggle={onToggle}
+      disabled={disabled}
+      search
+      dynamicItems
+    />
   );
 }

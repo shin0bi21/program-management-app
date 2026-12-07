@@ -1,37 +1,43 @@
+import type { ReactElement } from 'react';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
-import type { Lead, LeadNote } from '../../types';
+import type { LeadNote } from '../../types';
 
 import useLeadNoteModal from './hooks/useLeadNoteModal';
 
-export default function LeadNoteModal({
-  lead,
-  onClose,
-  onSaved,
-}: {
-  lead: Lead | null;
+interface LeadNoteModalProps {
+  note?: LeadNote;
   onClose: () => void;
-  onSaved: (note: LeadNote) => void;
-}) {
-  const workflow = useLeadNoteModal({ lead, onSaved });
+  onSave: (details: LeadNote['details']) => Promise<void>;
+}
+
+/**
+ * Adds or edits a follow-up note for a lead while the editor is mounted.
+ * @param props - Optional saved note and close/save callbacks.
+ * @example <LeadNoteModal note={note} onClose={close} onSave={save} />
+ */
+export default function LeadNoteModal({
+  note,
+  onClose,
+  onSave,
+}: LeadNoteModalProps): ReactElement {
+  const workflow = useLeadNoteModal({ note, onSave });
 
   return (
     <NoteModal
-      isOpen={lead !== null}
-      title="Add Follow-up Note"
+      isOpen
+      title={note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
       formId="lead-note-form"
       categoryLabel="Category"
       category="follow_up"
-      categoryOptions={[{ value: 'follow_up', label: 'Follow-up' }]}
+      categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
       categoryDisabled
-      details={workflow.details}
-      submitLabel="Add Note"
+      detailsField={workflow.detailsField}
       submitStatus={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
-      successDelay={900}
+      statusMessages={workflow.statusMessages}
+      action={workflow.action}
       maxLength={500}
       onCategoryChange={() => undefined}
-      onDetailsChange={workflow.updateDetails}
       onSubmit={workflow.submit}
       onClose={onClose}
     />
