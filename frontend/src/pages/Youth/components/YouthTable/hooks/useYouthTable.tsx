@@ -9,7 +9,7 @@ import type { YouthProfile } from '../../../types';
 interface UseYouthTableOptions {
   canWrite: boolean;
   onEdit: (profile: YouthProfile) => void;
-  onAddNote: (youthId: string) => void;
+  onAddNote: (youthId: YouthProfile['id']) => void;
 }
 
 /**
@@ -19,8 +19,8 @@ interface UseYouthTableOptions {
  * @param options.onAddNote - Receives the youth ID whose Add Note action was selected.
  * @example useYouthTable({ canWrite: false, onEdit, onAddNote }) // read-only columns
  */
-export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthTableOptions) {
-  const columns = useMemo<TableColumnDef<YouthProfile>[]>(() => [
+export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthTableOptions): TableColumnDef<YouthProfile>[] {
+  return useMemo<TableColumnDef<YouthProfile>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: profile => profile.firstName },
     { id: 'lastName', header: 'Last Name', accessorFn: profile => profile.lastName },
     { id: 'dateOfBirth', header: 'Date of Birth', accessorFn: profile => profile.dateOfBirth ? formatShortDate(profile.dateOfBirth) : '—', size: 150 },
@@ -45,6 +45,4 @@ export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthT
       />,
     }] : []),
   ], [canWrite, onAddNote, onEdit]);
-
-  return { columns };
 }

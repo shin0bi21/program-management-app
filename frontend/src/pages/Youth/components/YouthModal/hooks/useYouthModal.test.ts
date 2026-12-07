@@ -2,10 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
-import { setYouth, setYouthContacts } from '../../../api/youth.api';
 import { useYouthModal } from './useYouthModal';
 
-vi.mock('../../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
 vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
   useSchoolReferences: () => ({
     data: [],
@@ -28,21 +26,15 @@ const formData = {
 };
 
 describe('useYouthModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(setYouth).mockResolvedValue(makeYouthProfile());
-  });
+  beforeEach(() => vi.clearAllMocks());
 
-  it('builds the narrow create payload and immediately reconciles the saved youth', async () => {
-    const onSuccess = vi.fn<Parameters<typeof useYouthModal>[0]['onSuccess']>();
-    const { result } = renderHook(() => useYouthModal({
-      inviteYouth: true,
-      onSuccess,
-    }));
+  it('submits the narrow normalized profile input', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useYouthModal({ inviteYouth: true, onSave }));
 
     await act(async () => result.current.onValid(formData));
 
-    expect(setYouth).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledWith({
       firstName: 'Jamie',
       lastName: 'Test',
       email: 'youth@example.com',
@@ -51,57 +43,54 @@ describe('useYouthModal', () => {
       addresses: [{ address: '123 Main Street' }],
       contacts: [{ phoneNumber: '4165550100', type: 'parent' }],
     });
-    expect(onSuccess).toHaveBeenCalledWith(expect.objectContaining({ id: 'youth-1' }));
   });
 
-  it.each([undefined, null, '2012-08-19'])('saves blank DOB as null for a profile with DOB %s', async dateOfBirth => {
+  it.each([undefined, null, '2012-08-19'])('submits blank DOB as null for a profile with DOB %s', async dateOfBirth => {
     const youthData = dateOfBirth === undefined ? undefined : makeYouthProfile({ dateOfBirth });
-    const { result } = renderHook(() => useYouthModal({
-      youthData, onSuccess: vi.fn(),
-    }));
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useYouthModal({ youthData, onSave }));
 
     await act(async () => result.current.onValid({ ...formData, dateOfBirth: '' }));
 
-    expect(setYouth).toHaveBeenCalledWith(expect.objectContaining({
-      ...(youthData && { id: youthData.id }),
-      dateOfBirth: null,
-    }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ dateOfBirth: null }));
   });
 
-  it('saves legacy contacts without validating or writing other profile fields', async () => {
+  it('submits legacy contacts without validating other profile fields', async () => {
     const legacy = makeYouthProfile({
       dateOfBirth: null,
       addresses: [{ id: 'address-1', address: '' }],
       contacts: [{ id: 'contact-1', phoneNumber: '4165550100', type: 'parent' }],
     });
-    const saved = makeYouthProfile({ firstName: 'Authoritative', dateOfBirth: null });
-    vi.mocked(setYouthContacts).mockResolvedValue(saved);
-    const onSuccess = vi.fn<Parameters<typeof useYouthModal>[0]['onSuccess']>();
-    const { result } = renderHook(() => useYouthModal({
-      youthData: legacy, mode: 'contact', onSuccess,
-    }));
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useYouthModal({ youthData: legacy, mode: 'contact', onSave }));
 
     await act(async () => result.current.rhfHandleSubmit(result.current.onValid)());
 
-    expect(setYouth).not.toHaveBeenCalled();
-    expect(setYouthContacts).toHaveBeenCalledWith(legacy.id, [{ id: 'contact-1', phoneNumber: '4165550100', type: 'parent' }]);
-    expect(onSuccess).toHaveBeenCalledWith(saved);
+    expect(onSave).toHaveBeenCalledWith([{ id: 'contact-1', phoneNumber: '4165550100', type: 'parent' }]);
     expect(result.current.submitStatus).toBe('success');
   });
 
-  it('stops before the API when nested profile data is invalid', async () => {
-    const { result } = renderHook(() => useYouthModal({
-      onSuccess: vi.fn(),
-    }));
+  it('reports a rejected save so the draft can be retried', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('Server unavailable'));
+    const { result } = renderHook(() => useYouthModal({ youthData: makeYouthProfile(), onSave }));
+
+    await act(async () => result.current.rhfHandleSubmit(result.current.onValid)());
+
+    expect(result.current.submitStatus).toBe('error');
+    expect(result.current.error).toBe('Server unavailable');
+  });
+
+  it('stops before saving when nested profile data is invalid', async () => {
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useYouthModal({ onSave }));
 
     await act(async () => result.current.onValid({
       ...formData,
       contacts: [{ id: 'contact-1', phoneNumber: ' ', type: 'parent' }],
     }));
 
-    expect(setYouth).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.error).toBe('Contact 1: Phone number is required');
   });
-
 });

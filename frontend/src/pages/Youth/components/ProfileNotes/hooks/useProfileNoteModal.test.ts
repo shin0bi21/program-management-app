@@ -1,13 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setYouthProfileNote } from '../../../api/youth.api';
 import type { YouthProfileNote } from '../../../types';
 import useProfileNoteModal from './useProfileNoteModal';
-
-vi.mock('../../../api/youth.api', () => ({
-  setYouthProfileNote: vi.fn(),
-}));
 
 const note: YouthProfileNote = {
   id: 'note-1',
@@ -20,18 +15,11 @@ const note: YouthProfileNote = {
 };
 
 describe('useProfileNoteModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(setYouthProfileNote).mockResolvedValue(note);
-  });
+  beforeEach(() => vi.clearAllMocks());
 
-  it('initializes and submits a normalized edit command', async () => {
-    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
-    const { result } = renderHook(() => useProfileNoteModal({
-      youthId: 'youth-1',
-      note,
-      onSaved,
-    }));
+  it('initializes from the saved note and submits normalized values', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useProfileNoteModal({ note, onSave }));
 
     expect(result.current.draft).toEqual({
       category: 'health',
@@ -42,62 +30,35 @@ describe('useProfileNoteModal', () => {
     });
     await act(async () => result.current.submit());
 
-    expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', {
-      category: 'health',
-      details: 'Updated details.',
-    }, 'note-1');
-    expect(onSaved).toHaveBeenCalledWith(note);
+    expect(onSave).toHaveBeenCalledWith({ category: 'health', details: 'Updated details.' });
+    expect(result.current.submitStatus).toBe('success');
   });
 
-  it('submits a new note without an edit id', async () => {
-    const { result } = renderHook(() => useProfileNoteModal({
-      youthId: 'youth-1',
-      onSaved: vi.fn(),
-    }));
-
-    act(() => { result.current.setValue('details', 'Check in'); result.current.selectCategory('general'); });
-    await act(async () => result.current.submit());
-
-    expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', {
-      category: 'general',
-      details: 'Check in',
-    });
-  });
-
-  it('rejects a blank note before calling the API', async () => {
-    const { result } = renderHook(() => useProfileNoteModal({
-      youthId: 'youth-1',
-      onSaved: vi.fn(),
-    }));
+  it('rejects a blank note before saving', async () => {
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useProfileNoteModal({ onSave }));
 
     await act(async () => result.current.submit());
 
-    expect(setYouthProfileNote).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Enter a note.');
   });
 
   it('reports a save failure and allows a retry', async () => {
-    vi.mocked(setYouthProfileNote).mockRejectedValueOnce(new Error('Save failed'));
-    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
-    const { result } = renderHook(() => useProfileNoteModal({
-      youthId: 'youth-1',
-      onSaved,
-    }));
+    const onSave = vi.fn().mockRejectedValueOnce(new Error('Save failed')).mockResolvedValue(undefined);
+    const { result } = renderHook(() => useProfileNoteModal({ onSave }));
     act(() => { result.current.setValue('details', 'Retry this note'); result.current.selectCategory('general'); });
 
     await act(async () => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
     expect(result.current.statusMessages.error).toBe('Save failed');
-    expect(onSaved).not.toHaveBeenCalled();
 
-    vi.mocked(setYouthProfileNote).mockResolvedValue(note);
     await act(async () => result.current.submit());
 
-    expect(setYouthProfileNote).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledWith(note);
+    expect(onSave).toHaveBeenCalledTimes(2);
+    expect(onSave).toHaveBeenLastCalledWith({ category: 'general', details: 'Retry this note' });
     expect(result.current.submitStatus).toBe('success');
   });
-
 });

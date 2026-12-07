@@ -8,7 +8,7 @@ vi.mock('../../../../../../common/features/Attendance/api/attendance.api', () =>
 
 it('loads only the selected youth and forwards cancellation to the attendance request', async () => {
   vi.mocked(getAttendance).mockResolvedValue({ groups: [] });
-  const { result, rerender } = renderHook(({ youthId }: { youthId: string | null }) => useYouthAttendanceData(youthId), {
+  const { result, rerender } = renderHook(({ youthId }: { youthId: string | null }) => useYouthAttendanceData(['youth'], youthId), {
     initialProps: { youthId: null } as { youthId: string | null },
     wrapper: createQueryClientWrapper(createTestQueryClient()),
   });

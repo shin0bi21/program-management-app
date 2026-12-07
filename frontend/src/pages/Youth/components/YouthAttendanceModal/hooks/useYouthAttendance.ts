@@ -1,25 +1,28 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
-import { setAttendance, type YouthAttendanceResult } from '../api/youthAttendance.api';
 import type { AttendanceGroup } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { YouthProfile } from '../../../types';
+import type { setAttendance } from '../api/youthAttendance.api';
+
+export interface UseYouthAttendanceOptions {
+  youthId: YouthProfile['id'];
+  attendance: AttendanceGroup;
+  /** Persists the complete replacement and reconciles the page; rejects when the save fails. */
+  onSave: (...args: Parameters<typeof setAttendance>) => Promise<void>;
+}
 
 /**
- * Edits one mounted attendance draft supplied by the dashboard.
- * @param options - Supplied attendance, youth identity and saved-result callback.
- * @example useYouthAttendance({ youthId, attendance, onSaved }) // starts with saved statuses
+ * Edits one mounted attendance draft supplied by the dashboard and submits it through the opening owner.
+ * @param options - Supplied attendance, youth identity and save action.
+ * @example useYouthAttendance({ youthId, attendance, onSave }) // starts with saved statuses
  */
 export default function useYouthAttendance({
   youthId,
   attendance,
-  onSaved,
-}: {
-  youthId: string;
-  attendance: AttendanceGroup;
-  onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
-}) {
+  onSave,
+}: UseYouthAttendanceOptions) {
   const sessions = attendance.youth.find(person => person.id === youthId)?.sessions ?? [];
   const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<{ selections: Record<string, AttendanceStatus | ''> }>({
     defaultValues: {
@@ -29,7 +32,6 @@ export default function useYouthAttendance({
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const { selections } = watch();
-  const [successMessage, setSuccessMessage] = useState('');
   const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
   /**
@@ -52,9 +54,8 @@ export default function useYouthAttendance({
     }
 
     const { programId, cycleId } = attendance.programCycle;
-    let saved: YouthAttendanceResult;
     try {
-      saved = await setAttendance(
+      await onSave(
         youthId,
         { programId, cycleId },
         sessions.map(session => ({
@@ -65,16 +66,7 @@ export default function useYouthAttendance({
       );
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save youth attendance') });
-      return;
     }
-
-    let message = 'Youth attendance saved.';
-    try {
-      await onSaved(saved);
-    } catch {
-      message = 'Attendance was saved, but the page could not refresh. Reload to see it.';
-    }
-    setSuccessMessage(message);
   });
 
   return {
@@ -84,7 +76,7 @@ export default function useYouthAttendance({
     submitStatus,
     statusMessages: {
       submitting: 'Saving youth attendance...',
-      success: successMessage,
+      success: 'Youth attendance saved.',
       error,
     },
     isFormLocked,

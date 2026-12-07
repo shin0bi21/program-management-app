@@ -5,7 +5,7 @@ import ProfileNoteModal from './ProfileNoteModal';
 
 describe('ProfileNoteModal', () => {
   it('renders and updates the shared category selector', () => {
-    render(<ProfileNoteModal youthId="youth-1" onClose={vi.fn()} onSaved={vi.fn()} />);
+    render(<ProfileNoteModal onClose={vi.fn()} onSave={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }));

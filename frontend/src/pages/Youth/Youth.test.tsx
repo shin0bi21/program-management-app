@@ -18,6 +18,7 @@ const youthApi = vi.hoisted(() => ({
   getYouthProfileNotes: vi.fn(),
   setYouthProfileNote: vi.fn(),
   deleteYouthProfileNote: vi.fn(),
+  setYouthContacts: vi.fn(),
 }));
 const attendanceApi = vi.hoisted(() => ({ getAttendance: vi.fn() }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -26,7 +27,7 @@ const authState = vi.hoisted(() => ({
 }));
 
 vi.mock('./components/YouthTable/hooks/useYouthTableData', () => ({
-  default: (filters: unknown) => mockUseYouthTableData(filters),
+  default: (_queryKey: unknown, filters: unknown) => mockUseYouthTableData(filters),
 }));
 vi.mock('./api/youth.api', () => youthApi);
 vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
@@ -47,15 +48,13 @@ vi.mock('../../auth/authContext', () => ({
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSuccess }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => isOpen && !suspended
+  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => isOpen && !suspended
     ? <div data-testid="youth-modal">
       {mode ?? 'full'}
       {onManageSchool && <button onClick={() => onManageSchool({ type: 'add' }, { schoolId: '', onChange: schoolSelectionChanged })}>Manage school</button>}
-      {youthData && <button onClick={() => onSuccess({
-        ...youthData,
-        firstName: 'Authoritative',
-        contacts: [{ id: 'contact-saved', phoneNumber: '416-555-0199', type: 'guardian' }],
-      })}>Complete save</button>}
+      {mode === 'contact' && youthData && <button onClick={() => {
+        void onSave([{ phoneNumber: '416-555-0199', type: 'guardian' }]);
+      }}>Complete save</button>}
     </div>
     : null,
 }));
@@ -147,6 +146,12 @@ describe('Youth', () => {
   });
 
   it('reconciles an authoritative contact save into the selected dashboard', async () => {
+    const profile = makeYouthProfile({ account: null });
+    youthApi.setYouthContacts.mockResolvedValue({
+      ...profile,
+      firstName: 'Authoritative',
+      contacts: [{ id: 'contact-saved', phoneNumber: '416-555-0199', type: 'guardian' }],
+    });
     render(<Youth />);
     await screen.findByRole('button', { name: 'Filters' });
 
@@ -155,6 +160,7 @@ describe('Youth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Complete save' }));
 
     expect(await screen.findByText('416-555-0199')).toBeInTheDocument();
+    expect(youthApi.setYouthContacts).toHaveBeenCalledWith(profile.id, [{ phoneNumber: '416-555-0199', type: 'guardian' }]);
   });
 
   // Commands and dialogs.

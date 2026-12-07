@@ -5,23 +5,24 @@ import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuer
 
 /**
  * Loads complete Youth profiles for the table.
- * @param filters - Applied search, program, and cycle selections.
+ * @param queryKey - Youth table query prefix shared with the page's save reconciliation.
+ * @param filters - Applied search and program, cycle, and school selections.
  * @param sorting - Selected column and direction, also used to reconcile saved rows in the cache.
  * @returns Loaded profiles, request feedback, and actions to load or retry pages.
- * @example useYouthTableData({ search: 'Jamie' }, { key: 'firstName', direction: 'asc' })
+ * @example useYouthTableData(YOUTH_TABLE_QUERY_KEY, filters, { key: 'firstName', direction: 'asc' })
  */
 export default function useYouthTableData(
+  queryKey: readonly unknown[],
   filters: YouthFilters,
   sorting: ListSort<YouthSortKey>,
 ) {
   return useInfiniteListQuery<YouthProfile>({
     ordering: { direction: sorting.direction, getValue: profile => getYouthSortValue(profile, sorting.key) },
-    queryKey: ['youth', 'table', filters, sorting],
+    queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getYouth(
-      undefined,
       filters,
-      { signal },
       { ...sorting, cursor: pageParam ?? undefined },
+      { signal },
     ),
     errorMessage: 'Failed to load youth profiles',
   });

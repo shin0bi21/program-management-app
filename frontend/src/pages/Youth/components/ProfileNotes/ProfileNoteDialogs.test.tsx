@@ -21,7 +21,7 @@ const baseProps = {
   canManage: true,
   confirmAction: null,
   onCloseEditor: vi.fn(),
-  onSaved: vi.fn(),
+  onSave: vi.fn(),
   onCloseDetails: vi.fn(),
   onEdit: vi.fn(),
   onRequestDelete: vi.fn(),
