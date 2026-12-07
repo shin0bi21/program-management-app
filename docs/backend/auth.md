@@ -50,7 +50,7 @@ Staff program scope is assignment-based for every program. A program's `enrollme
 
 ### Permission Definitions
 
-The [Permission union](../../backend/src/types/auth.ts) lists supported capability
+The [Permission union](../../backend/src/common/types/auth.ts) lists supported capability
 names. [Route modules](../../backend/src/features) declare the permissions required
 by each endpoint; [policies](../../backend/src/common/policies) determine record scope.
 Role grants are persisted in `user_role_has_permissions` through data migrations.
@@ -70,7 +70,7 @@ capability; `requirePermission(...)` continues to require all listed capabilitie
 
 ## Token Payloads
 
-[auth.ts](../../backend/src/types/auth.ts) owns JWT payload types. Access tokens
+[auth.ts](../../backend/src/common/types/auth.ts) owns JWT payload types. Access tokens
 include role, permissions, and the `access` discriminator; refresh tokens contain
 identity and the `refresh` discriminator without permissions. The base payload
 allows `iat` and `exp` to be omitted when signing because `jsonwebtoken` stamps

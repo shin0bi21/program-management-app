@@ -70,7 +70,7 @@ issued and refreshed. `requirePermission(...)` requires all named capabilities;
 `requireAnyPermission(...)` accepts any listed capability, as used by
 [shared reference data](reference-data.md).
 
-1. Add the permission to the backend [Permission union](../../backend/src/types/auth.ts).
+1. Add the permission to the owning feature's `<feature>.permissions.ts` union, which [Permission](../../backend/src/common/types/auth.ts) composes.
 2. Add a forward-only migration inserting it into `user_permissions` and assigning roles through `user_role_has_permissions`.
 3. Add the permission check to each affected route in the standard [hook order](middleware.md#request-ordering).
 4. Update the frontend [Permission union](../../frontend/src/auth/authContext.ts).

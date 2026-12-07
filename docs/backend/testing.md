@@ -12,8 +12,8 @@
 ## Backend Test Environment
 
 - Backend tests run in Vitest's `node` environment, one file at a time, because suites share the Docker test database. [vitest.config.mts](../../backend/vitest.config.mts) owns these settings.
-- [src/test/env.ts](../../backend/src/test/env.ts) loads `.env.test` and rejects non-test database URLs before any other module loads. Keep environment loading out of files that import the database client: ES module imports run before the file's own code.
-- [src/test/setup.ts](../../backend/src/test/setup.ts) confirms the open connection targets a `_test` database, then seeds shared defaults.
+- [src/common/test/env.ts](../../backend/src/common/test/env.ts) loads `.env.test` and rejects non-test database URLs before any other module loads. Keep environment loading out of files that import the database client: ES module imports run before the file's own code.
+- [src/common/test/setup.ts](../../backend/src/common/test/setup.ts) confirms the open connection targets a `_test` database, then seeds shared defaults.
 - `vi.mock` calls move to the top of the file. Create values a mock factory uses with `vi.hoisted`, and give mocked default imports a `default` key.
 
 ## Colocate Tests with Their Owners
