@@ -52,7 +52,7 @@ classify_infrastructure_changes() {
         ;;
       frontend/*|backend/*|.agents/*|.github/*|docs/*|AGENTS.md|README.md|.gitignore|.codexignore|.env.example)
         ;;
-      docker-compose.yml|eslint.config.js|package.json|package-lock.json|tsconfig.json)
+      docker-compose.dev.yml|eslint.config.js|package.json|package-lock.json|tsconfig.json)
         ;;
       scripts/tests/*|scripts/dev/*|scripts/reports/*|scripts/ci/*|scripts/patterns/*|scripts/scaffold/*|scripts/shared/*|"")
         ;;

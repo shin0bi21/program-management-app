@@ -16,23 +16,32 @@ This page covers common issues that may arise during setup.
 no configuration file provided: not found
 ```
 
-Docker Compose cannot find the project's `docker-compose.yml`. This file lists
-the services to start. Your terminal is outside the downloaded project folder.
+Docker Compose cannot find the project's `docker-compose.dev.yml`. This file lists
+the services to start. Either your terminal is outside the downloaded project
+folder, or `.env` is missing the line that names the file.
 
 1. In VS Code, choose **File → Open Folder** and open the folder you cloned
    (`program-management-app`). The Explorer panel must
-   show `docker-compose.yml`, `frontend`, and `backend` at the top level.
+   show `docker-compose.dev.yml`, `frontend`, and `backend` at the top level.
 2. Close the old terminal with its trash icon, then choose **Terminal → New
    Terminal**. The new terminal starts in the folder you opened.
 3. Confirm that the terminal can see the file:
 
    ```bash
-   ls docker-compose.yml
+   ls docker-compose.dev.yml
    ```
 
-   It should print `docker-compose.yml`. If it says `No such file or directory`,
+   It should print `docker-compose.dev.yml`. If it says `No such file or directory`,
    repeat step 1 and select the project folder itself.
-4. Return to [Start the Containers](04-containers.md) and run
+4. Confirm that `.env` names the file:
+
+   ```bash
+   grep COMPOSE_FILE .env
+   ```
+
+   It should print `COMPOSE_FILE=docker-compose.dev.yml`. If it prints nothing,
+   copy that line from `.env.example` into `.env`.
+5. Return to [Start the Containers](04-containers.md) and run
    `docker compose up -d --build` again.
 
 ## Cannot Connect to the Docker Daemon
@@ -88,7 +97,7 @@ Docker documents these errors under
    This preserves the development database. It stops this project, so another
    application's use of the port may continue. Do not add `-v`; that deletes
    stored volumes, including your development database.
-2. Open `docker-compose.yml` in the project root. Find the service and its
+2. Open `docker-compose.dev.yml` in the project root. Find the service and its
    `ports:` entry using the table below. Change only the number for your
    computer, on the left of the last colon. Leave the container port on the
    right unchanged. For a `5432` error, find this block under `db:`:

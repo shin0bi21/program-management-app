@@ -21,7 +21,7 @@ cannot see it, ask a repository administrator for access before continuing.
 
 ## Check the Project Folder
 
-The Explorer panel should show `frontend`, `backend`, and `docker-compose.yml`
+The Explorer panel should show `frontend`, `backend`, and `docker-compose.dev.yml`
 at the top level. The folder containing these is the **project root**. Open the
 whole project folder, rather than just `frontend` or `backend`.
 

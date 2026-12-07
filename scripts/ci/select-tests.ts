@@ -196,7 +196,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    if (file === 'docker-compose.yml') {
+    if (file === 'docker-compose.dev.yml') {
       plan.static = true;
       plan.backend = true;
       plan.backendMode = 'full';

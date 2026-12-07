@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:browser": "playwright test --project=components",
-    "test:browser:ui": "playwright test --project=components --ui",
+    "test:browser": "playwright test",
+    "test:browser:ui": "playwright test --ui",
     "test:browser:install": "playwright install chromium"
   },
   "dependencies": {

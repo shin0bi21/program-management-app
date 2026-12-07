@@ -6,7 +6,8 @@ Open a terminal in the `program-management-app` root directory and run:
 docker compose up -d --build
 ```
 
-Docker Compose reads `docker-compose.yml` to work out which services to start.
+Docker Compose reads `docker-compose.dev.yml`, named by `COMPOSE_FILE` in `.env`,
+to work out which services to start.
 `--build` builds the required images, and `-d` keeps the services running in the
 background so you can keep using the terminal.
 
