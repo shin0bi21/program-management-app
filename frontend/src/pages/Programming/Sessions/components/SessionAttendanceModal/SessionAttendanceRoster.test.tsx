@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -24,7 +25,7 @@ describe('SessionAttendanceRoster', () => {
   });
 
   it('forwards enrolled status changes and disables the control while saving', () => {
-    const onStatusChange = vi.fn();
+    const onStatusChange = vi.fn<ComponentProps<typeof SessionAttendanceRoster>['onStatusChange']>();
     const view = render(<SessionAttendanceRoster
       roster={roster}
       selections={{ 'youth-1': 'present' }}

@@ -1,6 +1,6 @@
 import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
 
-export type SortDirection = 'asc' | 'desc';
+type SortDirection = 'asc' | 'desc';
 
 /** One server-supported ordering used by list queries and saved preferences. */
 export interface ListSort<TKey extends string = string> {
@@ -70,8 +70,6 @@ export interface TableProps<T> {
   loading?: boolean;
   /** Retains loaded rows and makes the body inert during a collection refresh. */
   refreshing?: boolean;
-  /** @deprecated Prefer a domain-named unavailable state with an optional retry action. */
-  error?: string;
   /** Supply only when no rows loaded; report refresh failures at the page with the same retry. */
   unavailable?: {
     title: string;

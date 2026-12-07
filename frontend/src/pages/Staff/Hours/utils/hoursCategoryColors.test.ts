@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Scope: verifies every Hours category defines the shared color variables used by labels and breakdowns.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

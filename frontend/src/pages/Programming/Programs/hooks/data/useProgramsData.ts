@@ -4,7 +4,7 @@ import { useCycleReferences } from '../../../../../common/features/referenceData
 import type { ProgramCycleAssignmentsState } from '../../types';
 import { useProgramCycleAssignments } from './useProgramCycleAssignments';
 
-export interface ProgramsData {
+interface ProgramsData {
   assignments: ProgramCycleAssignmentsState;
   cycleData: UseQueryResult<CycleReference[]>;
 }

@@ -1,7 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
-import YouthModal from './YouthModal';
+import type { ComponentProps } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { makeYouthProfile } from '../../../../tests/factories/youth';
+import { setYouth, setYouthContacts } from '../../api/youth.api';
+import YouthModal from './YouthModal';
 
 vi.mock('../../api/youth.api', () => ({
   setYouth: vi.fn(),
@@ -28,46 +31,7 @@ vi.mock('../../../../auth/authContext', () => ({
   useAuth: () => authState,
 }));
 
-import { setYouth, setYouthContacts } from '../../api/youth.api';
-
-const mockSetYouth = setYouth as ReturnType<typeof vi.fn>;
-
-/**
- * Renders one open Youth form with default callbacks and the supplied scenario props.
- * @param props - Initial profile, mode, school workflow, or callbacks for this test.
- * @example renderModal({ youthData: profile }) // edits the supplied profile
- */
-function renderModal(props: Partial<React.ComponentProps<typeof YouthModal>> = {}) {
-  return render(
-    <YouthModal
-      isOpen
-      onClose={vi.fn()}
-      onSuccess={vi.fn()}
-      onManageSchool={vi.fn()}
-      {...props}
-    />
-  );
-}
-
-/**
- * Enters profile names and a valid birth date before the test submits the form.
- * @param firstName - First name to enter.
- * @param lastName - Last name to enter.
- * @example fillRequiredFields('Jordan', 'Smith')
- */
-function fillRequiredFields(firstName = 'Jamie', lastName = 'Test') {
-  fireEvent.change(document.getElementById('firstName')!, { target: { value: firstName } });
-  fireEvent.change(document.getElementById('lastName')!, { target: { value: lastName } });
-  fireEvent.change(screen.getByLabelText('Date of Birth (optional)'), { target: { value: '2012-08-19' } });
-}
-
-/**
- * Submits the currently rendered Youth form through its validation boundary.
- * @example submitForm() // displays validation errors or starts the profile save
- */
-function submitForm() {
-  fireEvent.submit(document.getElementById('youth-form')!);
-}
+const mockSetYouth = vi.mocked(setYouth);
 
 describe('YouthModal', () => {
   beforeEach(() => {
@@ -125,7 +89,7 @@ describe('YouthModal', () => {
     });
 
     it('delegates school actions and accepts the new school selection', async () => {
-      const onManageSchool = vi.fn();
+      const onManageSchool = vi.fn<NonNullable<ComponentProps<typeof YouthModal>['onManageSchool']>>();
       renderModal({ onManageSchool });
       fillRequiredFields();
 
@@ -192,7 +156,6 @@ describe('YouthModal', () => {
         expect(screen.getByText(/last name is required/i)).toBeInTheDocument();
       });
     });
-
   });
 
   describe('api calls', () => {
@@ -291,6 +254,42 @@ describe('YouthModal', () => {
       ]));
       expect(mockSetYouth).not.toHaveBeenCalled();
     });
-
   });
 });
+
+/**
+ * Renders one open Youth form with default callbacks and the supplied scenario props.
+ * @param props - Initial profile, mode, school workflow, or callbacks for this test.
+ * @example renderModal({ youthData: profile }) // edits the supplied profile
+ */
+function renderModal(props: Partial<ComponentProps<typeof YouthModal>> = {}) {
+  return render(
+    <YouthModal
+      isOpen
+      onClose={vi.fn()}
+      onSuccess={vi.fn()}
+      onManageSchool={vi.fn()}
+      {...props}
+    />,
+  );
+}
+
+/**
+ * Enters profile names and a valid birth date before the test submits the form.
+ * @param firstName - First name to enter.
+ * @param lastName - Last name to enter.
+ * @example fillRequiredFields('Jordan', 'Smith')
+ */
+function fillRequiredFields(firstName = 'Jamie', lastName = 'Test') {
+  fireEvent.change(document.getElementById('firstName')!, { target: { value: firstName } });
+  fireEvent.change(document.getElementById('lastName')!, { target: { value: lastName } });
+  fireEvent.change(screen.getByLabelText('Date of Birth (optional)'), { target: { value: '2012-08-19' } });
+}
+
+/**
+ * Submits the currently rendered Youth form through its validation boundary.
+ * @example submitForm() // displays validation errors or starts the profile save
+ */
+function submitForm() {
+  fireEvent.submit(document.getElementById('youth-form')!);
+}

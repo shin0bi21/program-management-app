@@ -1,85 +1,62 @@
 # Backend Middleware
 
-Middleware owns reusable HTTP request-chain behavior. It may authenticate a request, require an endpoint capability, limit traffic, parse an upload, validate request input, attach request metadata, or normalize failures. Business rules, record-level access, SQL, transactions, and audit behavior remain in services and policies.
+The backend runs on Fastify. Reusable request-chain behavior lives in plugins and route hooks: they authenticate a request, require an endpoint capability, limit traffic, validate input, guard a record's scope, parse an upload, attach a request ID, or normalize failures. Business rules, SQL, transactions, and audit behavior stay in services.
 
 ## Ownership
 
 | Owner | Responsibility |
 |---|---|
-| `backend/src/index.ts` | Register application-wide middleware, mount routers, install the not-found handler, and register the global error handler last |
-| `backend/src/routes/` | Select endpoint middleware and preserve its execution order |
-| `backend/src/middleware/authMiddleware.ts` | Verify access tokens, attach the authenticated user, and require endpoint permissions |
-| `backend/src/middleware/rateLimiter.ts` | Apply general or operation-specific request limits and forward typed failures |
-| `backend/src/middleware/routeMiddleware.ts` | Wrap Express 4 async handlers, assign request IDs, and validate request input |
-| `backend/src/errors.ts` | Classify failures and create typed validation errors |
-| `backend/src/middleware/errorMiddleware.ts` | Log classified failures and serialize the canonical error response through `handleError` |
-| `backend/src/middleware/fileUpload.ts` | Parse the standard bounded in-memory `file` upload and translate parser failures into typed errors |
-| `backend/src/validation/` | Own Zod schemas consumed by `validateRequest` |
-| `backend/src/services/` and `backend/src/policies/` | Own business decisions, authoritative reads, and record-level access |
+| `backend/src/app.ts` | Register plugins (helmet, CORS, cookies, multipart, rate limits), request IDs, schema compilers, the not-found and error handlers, and route plugins |
+| `backend/src/index.ts` | Build the app, listen, and own process lifecycle |
+| `backend/src/features/<area>/<feature>/routes/<feature>.routes.ts` | Declare each endpoint's hooks, schema, and handler |
+| `backend/src/common/http/authHooks.ts` | Verify access tokens, attach `request.user`, and require endpoint permissions |
+| `backend/src/common/http/rateLimits.ts` | Create the shared general, auth, strict, and password-reset limiters exposed as `app.limits` |
+| `backend/src/common/http/fileUpload.ts` | Read the standard single `file` upload with its fields and translate parser failures into typed errors |
+| `backend/src/common/http/errorHandler.ts` | Map schema failures to field details, log classified failures, and serialize the canonical error response |
+| `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and the program-cycle route guard |
+| `backend/src/features/**/policies/<feature>.policies.ts` | Route guards owned by one feature |
 
-Do not put reusable business logic in middleware just because multiple routes need it. Extract that logic to a service or policy so HTTP composition does not become the application owner.
+Do not put business logic in a hook because several routes need it. Extract it to a service so HTTP composition does not become the application owner.
 
 ## Request Ordering
 
-Application-wide middleware is ordered in `backend/src/index.ts`:
+Fastify runs each request through fixed phases:
 
-1. `requestId` runs first so later logs and errors can identify the request.
-2. Security headers, CORS, JSON parsing, and cookie parsing run before mounted routers.
-3. Routers handle known application paths.
-4. The not-found handler converts unmatched paths to `NotFoundError`.
-5. `handleError` runs last and is the only owner of error response serialization.
+1. `onRequest`: the request ID is assigned from a valid `X-Request-ID` header or a new UUID and echoed on the response.
+2. Body parsing: JSON bodies above 20 KB fail with 413; a route may raise its own `bodyLimit`.
+3. `preValidation`: `authenticate`, then `requirePermission(...)` or `requireAnyPermission(...)`, then the route's limiter from `app.limits`.
+4. Schema validation: Zod `params`, `querystring`, and `body` schemas replace the request values with parsed output.
+5. `preHandler`: record-scope guards, which read the validated `request.params`, `request.query`, or `request.body`.
+6. The handler calls one service owner and returns the successful response.
+7. Thrown errors and unmatched paths reach `handleError`, the only owner of error responses.
 
-A normal protected JSON route uses this order:
-
-1. `authenticateToken`
-2. `requirePermission(...)`
-3. the appropriate rate limiter
-4. parameter, query, and body `validateRequest(...)` calls
-5. `asyncHandler(controller)`
-
-Public routes omit authentication and authorization intentionally but still apply an appropriate limiter, validation, and `asyncHandler`. Single-file endpoints use `uploadFile`, accept the multipart field `file`, and share the 15 MB transport limit and parser errors. Upload parsing runs before validation that depends on the parsed file or multipart fields. Endpoint services remain responsible for allowed file types and other domain rules. Preserve the order unless the endpoint contract gives a concrete reason to differ.
+Authentication and permission checks therefore run before validation, so an unauthenticated or unauthorized request never learns which inputs are valid. Public routes omit authentication intentionally but still apply a limiter.
 
 ## Route Example
 
-Keep the route as a readable declaration of the HTTP contract:
+Keep the route a readable declaration of the HTTP contract:
 
 ```ts
-router.patch(
-  '/:id/state',
-  authenticateToken,
-  requirePermission('write:tasks'),
-  generalLimiter,
-  validateRequest(taskParamsSchema),
-  validateRequest(updateTaskStateSchema),
-  asyncHandler(handleUpdateTaskState),
-);
+const hoursRoutes: FastifyPluginAsyncZod = async app => {
+  const write = [authenticate, requirePermission('write:hours'), app.limits.general];
+
+  app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: createHoursSchema }, async (request, reply) => (
+    reply.code(201).send(await setHours(request.body, request.user))
+  ));
+};
 ```
 
-For a single-file endpoint, insert `uploadFile` after the limiter and before multipart-dependent validation:
+`request.body`, `request.query`, and `request.params` are typed from the route schema, and `request.user` from the auth hooks. Handlers need no casts, wrappers, or controllers.
 
-```ts
-router.post(
-  '/images',
-  authenticateToken,
-  requirePermission('write:homepage'),
-  generalLimiter,
-  uploadFile,
-  validateRequest(createHomepageImageSchema),
-  asyncHandler(handleCreateHomepageImage),
-);
-```
+Single-file endpoints call `readUpload(request, schema.body)` in the handler. It accepts the multipart field `file`, enforces the 15 MB limit, and validates the remaining fields with the same field-detail errors as schema validation. Services remain responsible for allowed file types and other domain rules.
 
-Each `validateRequest` schema parses the combined `{ body, query, params }` request shape and replaces the matching request values with its parsed output. Controllers receive validated values, call one service owner, and send the successful response.
+## Adding or Changing Hooks
 
-Every Express 4 async middleware or controller must use `asyncHandler`. Throw typed application errors or pass parser errors to `next(error)`; do not catch them to build an endpoint-specific response. The global handler owns status resolution, logging, production redaction, request IDs, and the JSON error shape. See [Errors](errors.md) for that contract.
+1. Decide whether the behavior is application-wide (register it in `app.ts`) or endpoint-specific (attach it in the owning route).
+2. Put a reusable hook in `backend/src/common/http/`. Put a record-scope guard in the feature's `policies/<feature>.policies.ts`, or in `backend/src/common/policies/` when several features share it.
+3. Write guards as async functions that take the request and throw a typed error. Fastify waits for them; a synchronous hook that never calls `done` stalls the request.
+4. Reuse typed errors and the global error path. Never send a failure response from a hook or handler.
+5. Preserve authentication, permission, limiter, validation, guard, and handler order.
+6. Register a new route plugin in `backend/src/app.ts` with its URL prefix; route tests build the same app through `buildApp()`.
 
-## Adding or Changing Middleware
-
-1. Decide whether the behavior is application-wide or endpoint-specific and whether it is truly HTTP request-chain behavior.
-2. Put reusable middleware in `backend/src/middleware/`; keep endpoint validation schemas in `backend/src/validation/`.
-3. Reuse typed errors and the global error path. Do not call `res.json()` for failures outside `handleError`.
-4. Mount application-wide middleware in `backend/src/index.ts`; compose endpoint-specific middleware in the owning route.
-5. Preserve authentication, permission, rate-limit, validation, and controller order.
-6. Mount new routers in both `backend/src/index.ts` and `backend/tests/shared/app.ts`.
-
-Authentication and permission internals are documented in [Auth](auth.md). Record-level authorization remains in [Authorization and Policies](authorization.md).
+Authentication and permission internals are documented in [Auth](auth.md). Record scope is documented in [Authorization and Policies](authorization.md).

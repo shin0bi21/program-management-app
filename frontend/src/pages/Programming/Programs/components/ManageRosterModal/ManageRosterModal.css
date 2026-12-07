@@ -29,7 +29,7 @@
   display: grid;
   gap: var(--space-1);
   color: var(--color-muted);
-  font-size: var(--font-size-sm);
+  font-size: 0.8rem;
 }
 
 .manage-roster-age-filter input {
@@ -51,7 +51,7 @@
 .manage-roster-age-filter__help {
   margin: 0;
   color: var(--color-muted);
-  font-size: var(--font-size-sm);
+  font-size: 0.8rem;
 }
 
 .manage-roster-list {

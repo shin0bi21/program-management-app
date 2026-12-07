@@ -9,7 +9,11 @@ parse_arguments() {
     case "$argument" in
       -h|--help) usage; exit 0 ;;
       --preview) PREVIEW_ONLY=true ;;
-      *) printf "ERROR: Unknown deploy argument '%s'\n" "$argument" >&2; exit 2 ;;
+      *)
+        printf "ERROR: Unknown deploy argument '%s'\n" "$argument" >&2
+        usage >&2
+        exit 2
+        ;;
     esac
   done
 }

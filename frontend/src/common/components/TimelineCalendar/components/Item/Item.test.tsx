@@ -1,8 +1,9 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import { useState } from 'react';
 // Scope: verifies shared calendar-item actions, detail discovery, and hover dismissal.
+import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
+import type { ItemCalendarProps } from '../../types';
 import Item from './Item';
 
 const target = { row: { id: 'row-1' }, data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } };
@@ -16,6 +17,11 @@ const itemProps = {
 };
 
 describe('Item', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it('selects its row before activating the item', () => {
     const calls: string[] = [];
     const calendar = makeItemCalendarProps(target, {
@@ -32,8 +38,8 @@ describe('Item', () => {
 
   it('reads click suppression at event time before selection, activation, or opening menus', () => {
     let suppressed = true;
-    const onSelect = vi.fn();
-    const onActivate = vi.fn();
+    const onSelect = vi.fn<ItemCalendarProps['onSelect']>();
+    const onActivate = vi.fn<ItemCalendarProps['onActivate']>();
     const calendar = makeItemCalendarProps(target, {
       environment: { ...makeItemCalendarProps(target).environment, isClickSuppressed: () => suppressed }, onSelect, onActivate,
     });
@@ -53,8 +59,8 @@ describe('Item', () => {
   });
 
   it('selects the row without activating the item when clicking a resize handle', () => {
-    const onSelect = vi.fn();
-    const onActivate = vi.fn();
+    const onSelect = vi.fn<ItemCalendarProps['onSelect']>();
+    const onActivate = vi.fn<ItemCalendarProps['onActivate']>();
     const calendar = makeItemCalendarProps(target, { resizable: true, onSelect, onActivate });
     render(<Item {...itemProps} calendar={calendar} />);
 
@@ -82,12 +88,6 @@ describe('Item', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));
     expect(screen.getByRole('menu')).toHaveStyle({ top: '216px' });
-  });
-
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
   });
 
   it('opens item details from the action menu for touch-accessible discovery', () => {
@@ -132,7 +132,7 @@ describe('Item', () => {
   });
 
   it('offers edit when delete is unavailable', () => {
-    const onEdit = vi.fn();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof Item>['onEdit']>>();
     render(<Item
       {...itemProps}
       onEdit={onEdit}

@@ -26,7 +26,7 @@ describe('useLeadModal', () => {
   });
 
   it('normalizes creation input and delegates saving to its owner', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useLeadModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useLeadModal({ onSave }));
 
     await act(() => result.current.onValid(values));
@@ -44,7 +44,7 @@ describe('useLeadModal', () => {
   });
 
   it('submits updated fields for an existing lead', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useLeadModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useLeadModal({ lead, onSave }));
 
     await act(() => result.current.onValid({ ...values, school: ' Updated School ' }));
@@ -55,7 +55,7 @@ describe('useLeadModal', () => {
   });
 
   it('reports save failures in submission state', async () => {
-    const onSave = vi.fn().mockRejectedValue(new Error('Could not create lead'));
+    const onSave = vi.fn<Parameters<typeof useLeadModal>[0]['onSave']>().mockRejectedValue(new Error('Could not create lead'));
     const { result } = renderHook(() => useLeadModal({ onSave }));
 
     await act(() => result.current.onValid(values));

@@ -2,23 +2,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { createElement, StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePointerSession } from './usePointerSession';
+import { usePointerSession, type StartPointerSession } from './usePointerSession';
 
-function dispatchPointer(type: string, values: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.entries(values).forEach(([key, value]) => {
-    Object.defineProperty(event, key, { value });
-  });
-  window.dispatchEvent(event);
-}
-
-function dispatchPointerFrom(element: HTMLElement, type: string, values: Record<string, unknown>) {
-  const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.entries(values).forEach(([key, value]) => {
-    Object.defineProperty(event, key, { value });
-  });
-  element.dispatchEvent(event);
-}
+type PointerSessionOptions = Parameters<StartPointerSession>[0];
 
 describe('usePointerSession', () => {
   beforeEach(() => {
@@ -53,10 +39,10 @@ describe('usePointerSession', () => {
     source.setPointerCapture = vi.fn();
     source.hasPointerCapture = vi.fn(() => true);
     source.releasePointerCapture = vi.fn();
-    const onActivate = vi.fn();
-    const onMove = vi.fn();
-    const onEnd = vi.fn();
-    const onCancel = vi.fn();
+    const onActivate = vi.fn<PointerSessionOptions['onActivate']>();
+    const onMove = vi.fn<PointerSessionOptions['onMove']>();
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result, rerender } = renderHook(() => usePointerSession(), {
       wrapper: ({ children }) => createElement(StrictMode, null, children),
     });
@@ -115,8 +101,8 @@ describe('usePointerSession', () => {
     captureOwner.setPointerCapture = vi.fn();
     captureOwner.hasPointerCapture = vi.fn(() => true);
     captureOwner.releasePointerCapture = vi.fn();
-    const onCancel = vi.fn();
-    const onMove = vi.fn();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
+    const onMove = vi.fn<PointerSessionOptions['onMove']>();
     const { result } = renderHook(() => usePointerSession());
 
     act(() => result.current.startPointerSession({
@@ -175,9 +161,9 @@ describe('usePointerSession', () => {
     captureOwner.setPointerCapture = vi.fn();
     captureOwner.hasPointerCapture = vi.fn(() => true);
     captureOwner.releasePointerCapture = vi.fn();
-    const onMove = vi.fn();
-    const onEnd = vi.fn();
-    const onCancel = vi.fn();
+    const onMove = vi.fn<PointerSessionOptions['onMove']>();
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result } = renderHook(() => usePointerSession());
 
     act(() => result.current.startPointerSession({
@@ -229,7 +215,7 @@ describe('usePointerSession', () => {
     const source = document.createElement('div');
     source.setPointerCapture = vi.fn(() => { throw new DOMException('Pointer is no longer active'); });
     source.hasPointerCapture = vi.fn(() => false);
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result } = renderHook(() => usePointerSession());
     const options = {
       type: 'item-move' as const, pointerId: 7, startX: 100, startY: 100,
@@ -254,8 +240,8 @@ describe('usePointerSession', () => {
     captureOwner.setPointerCapture = vi.fn();
     captureOwner.hasPointerCapture = vi.fn(() => true);
     captureOwner.releasePointerCapture = vi.fn();
-    const onEnd = vi.fn();
-    const onCancel = vi.fn();
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result } = renderHook(() => usePointerSession());
 
     act(() => result.current.startPointerSession({
@@ -299,7 +285,7 @@ describe('usePointerSession', () => {
 
   it('cancels an active session when the browser window loses focus', () => {
     const source = document.createElement('div');
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result } = renderHook(() => usePointerSession());
 
     act(() => result.current.startPointerSession({
@@ -320,7 +306,7 @@ describe('usePointerSession', () => {
   });
 
   it('cancels the session when the document becomes hidden', () => {
-    const onCancel = vi.fn();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result } = renderHook(() => usePointerSession());
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
 
@@ -346,8 +332,8 @@ describe('usePointerSession', () => {
     source.setPointerCapture = vi.fn();
     source.hasPointerCapture = vi.fn(() => true);
     source.releasePointerCapture = vi.fn();
-    const onEnd = vi.fn();
-    const onCancel = vi.fn();
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result, unmount } = renderHook(() => usePointerSession());
 
     act(() => result.current.startPointerSession({
@@ -376,3 +362,19 @@ describe('usePointerSession', () => {
     expect(onEnd).not.toHaveBeenCalled();
   });
 });
+
+function dispatchPointer(type: string, values: Record<string, unknown>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.entries(values).forEach(([key, value]) => {
+    Object.defineProperty(event, key, { value });
+  });
+  window.dispatchEvent(event);
+}
+
+function dispatchPointerFrom(element: HTMLElement, type: string, values: Record<string, unknown>) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.entries(values).forEach(([key, value]) => {
+    Object.defineProperty(event, key, { value });
+  });
+  element.dispatchEvent(event);
+}

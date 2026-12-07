@@ -1,6 +1,6 @@
 import type { Session } from '../../../common/types/session';
 
-export type HomepageSession = Pick<Session, 'id' | 'title' | 'date'>;
+type HomepageSession = Pick<Session, 'id' | 'title' | 'date'>;
 
 export interface HomepageProgram {
   id: string;

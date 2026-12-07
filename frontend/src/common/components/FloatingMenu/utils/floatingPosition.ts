@@ -1,5 +1,5 @@
-export type Side = 'top' | 'bottom' | 'left' | 'right';
-export type Alignment = 'start' | 'end' | 'center';
+type Side = 'top' | 'bottom' | 'left' | 'right';
+type Alignment = 'start' | 'end' | 'center';
 
 export interface Placement {
   side: Side;
@@ -24,6 +24,16 @@ const DEFAULT_OFFSET = 4;
 const DEFAULT_WIDTH_ESTIMATE = 160;
 const DEFAULT_HEIGHT_ESTIMATE = 200;
 
+/**
+ * Chooses which side of the anchor the menu opens on, flipping to the opposite side
+ * only when the preferred side lacks room and the opposite side has it.
+ * @param preferred - Side requested by the caller.
+ * @param rect - Anchor bounds in viewport pixels.
+ * @param heightEstimate - Expected menu height in pixels.
+ * @param widthEstimate - Expected menu width in pixels.
+ * @param offset - Gap between anchor and menu in pixels.
+ * @example resolveSide('bottom', rectNearViewportBottom, 200, 160, 4) // 'top'
+ */
 function resolveSide(
   preferred: Side,
   rect: DOMRect,
@@ -51,6 +61,16 @@ function resolveSide(
   }
 }
 
+/**
+ * Chooses how the menu lines up along the anchor's edge, swapping start and end when the
+ * preferred alignment would overflow the viewport. Center alignment is clamped later instead.
+ * @param preferred - Alignment requested by the caller.
+ * @param side - Resolved side the menu opens on.
+ * @param rect - Anchor bounds in viewport pixels.
+ * @param heightEstimate - Expected menu height in pixels.
+ * @param widthEstimate - Expected menu width in pixels.
+ * @example resolveAlignment('start', 'bottom', rectNearRightEdge, 200, 160) // 'end'
+ */
 function resolveAlignment(
   preferred: Alignment,
   side: Side,
@@ -83,6 +103,16 @@ function resolveAlignment(
   return preferred; // 'center' — handled in computePosition with clamping
 }
 
+/**
+ * Converts a resolved side and alignment into viewport coordinates, clamped so the menu stays on screen.
+ * @param side - Side of the anchor the menu opens on.
+ * @param align - Alignment along the anchor's edge.
+ * @param rect - Anchor bounds in viewport pixels.
+ * @param offset - Gap between anchor and menu in pixels.
+ * @param widthEstimate - Expected menu width in pixels.
+ * @param heightEstimate - Expected menu height in pixels.
+ * @example computePosition('bottom', 'start', new DOMRect(10, 20, 80, 30), 4, 160, 200) // { top: 54, left: 10 }
+ */
 function computePosition(
   side: Side,
   align: Alignment,
@@ -136,6 +166,13 @@ function computePosition(
   };
 }
 
+/**
+ * Positions a floating menu beside an anchor element, flipping and clamping it to stay within the viewport.
+ * @param anchor - Element the menu opens from.
+ * @param placement - Preferred side and alignment; defaults to below, start-aligned.
+ * @param options - Gap and size estimates in pixels.
+ * @example calculateFloatingPosition(button) // { top, left } just below the button
+ */
 export function calculateFloatingPosition(
   anchor: HTMLElement,
   placement: Placement = { side: 'bottom', align: 'start' },
@@ -144,6 +181,13 @@ export function calculateFloatingPosition(
   return calculateFloatingPositionFromRect(anchor.getBoundingClientRect(), placement, options);
 }
 
+/**
+ * Positions a floating menu beside viewport bounds, flipping and clamping it to stay within the viewport.
+ * @param rect - Anchor bounds in viewport pixels.
+ * @param placement - Preferred side and alignment; defaults to below, start-aligned.
+ * @param options - Gap (default 4px) and size estimates (default 160×200px).
+ * @example calculateFloatingPositionFromRect(new DOMRect(10, 20, 80, 30)) // { top: 54, left: 10 }
+ */
 export function calculateFloatingPositionFromRect(
   rect: DOMRect,
   placement: Placement = { side: 'bottom', align: 'start' },
@@ -160,6 +204,14 @@ export function calculateFloatingPositionFromRect(
   return computePosition(resolvedSide, resolvedAlign, rect, offset, widthEstimate, heightEstimate);
 }
 
+/**
+ * Positions a floating menu at a pointer location, such as a context-menu click.
+ * @param x - Horizontal viewport coordinate in pixels.
+ * @param y - Vertical viewport coordinate in pixels.
+ * @param placement - Preferred side and alignment; defaults to below, start-aligned.
+ * @param options - Gap and size estimates in pixels.
+ * @example calculateFloatingPositionFromPoint(100, 200) // { top: 204, left: 100 }
+ */
 export function calculateFloatingPositionFromPoint(
   x: number,
   y: number,

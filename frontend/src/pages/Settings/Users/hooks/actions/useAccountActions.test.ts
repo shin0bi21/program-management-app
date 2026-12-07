@@ -25,20 +25,6 @@ const account: User = {
 };
 const tableQueryKey = ['accounts', 'table'] as const;
 
-/**
- * Mounts account actions with an isolated query cache for the test.
- * @param queryClient - Cache to use; creates a fresh cache when omitted.
- * @example renderActions() // hook result and the cache it updates
- */
-function renderActions(queryClient = createTestQueryClient()) {
-  return {
-    queryClient,
-    ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey }), {
-      wrapper: createQueryClientWrapper(queryClient),
-    }),
-  };
-}
-
 describe('useAccountActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -136,3 +122,17 @@ describe('useAccountActions', () => {
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
   });
 });
+
+/**
+ * Mounts account actions with an isolated query cache for the test.
+ * @param queryClient - Cache to use; creates a fresh cache when omitted.
+ * @example renderActions() // hook result and the cache it updates
+ */
+function renderActions(queryClient = createTestQueryClient()) {
+  return {
+    queryClient,
+    ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey }), {
+      wrapper: createQueryClientWrapper(queryClient),
+    }),
+  };
+}

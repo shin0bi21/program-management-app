@@ -147,8 +147,9 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const componentTest = context.sourceFile(
     join(directory, `${name}.test.tsx`),
     `
-    // Shared Modal tests cover feedback rendering, dismissal, and delayed close.
     import { describe, it } from 'vitest';
+
+    // Shared Modal tests cover feedback rendering, dismissal, and delayed close.
 
     describe('${name}', () => {
       it.todo('prevents editing context-locked values');

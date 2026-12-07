@@ -1,5 +1,5 @@
 export const SESSION_TYPES = ['Regular', 'Guest Speaker', 'Field Trip'] as const;
-export type SessionTypeValue = typeof SESSION_TYPES[number];
+type SessionTypeValue = typeof SESSION_TYPES[number];
 
 export interface Session {
   id: string;

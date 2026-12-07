@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,7 +84,7 @@ describe('SessionAttachmentViewerModal', () => {
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       originalFilename: 'workshop.docx',
     };
-    const onClose = vi.fn();
+    const onClose = vi.fn<ComponentProps<typeof SessionAttachmentViewerModal>['onClose']>();
     render(
       <SessionAttachmentViewerModal
         session={session}

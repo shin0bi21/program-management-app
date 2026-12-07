@@ -1,11 +1,12 @@
 // Scope: verifies the password step's field, error, and submission wiring.
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import PasswordStep from './PasswordStep';
 
 describe('PasswordStep', () => {
   it('renders authentication context and submits the entered password', async () => {
-    const onSubmit = vi.fn();
+    const onSubmit = vi.fn<ComponentProps<typeof PasswordStep>['onSubmit']>();
 
     render(<PasswordStep
       email="staff@example.com"

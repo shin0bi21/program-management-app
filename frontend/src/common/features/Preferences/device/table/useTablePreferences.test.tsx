@@ -7,14 +7,6 @@ import useTablePreferences from './useTablePreferences';
 const defaultSorting = { key: 'name' as const, direction: 'asc' as const };
 const storageKey = 'table-preferences:v1:user-1:task-preferences';
 
-function setup(tableKeys: readonly ('name' | 'status')[] = ['name', 'status']) {
-  const client = createTestQueryClient();
-  return renderHook(
-    ({ keys }) => useTablePreferences({ key: 'task-preferences', tableKeys: keys, defaultSorting }),
-    { initialProps: { keys: tableKeys }, wrapper: createQueryClientWrapper(client) },
-  );
-}
-
 describe('useTablePreferences', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -59,3 +51,11 @@ describe('useTablePreferences', () => {
     });
   });
 });
+
+function setup(tableKeys: readonly ('name' | 'status')[] = ['name', 'status']) {
+  const client = createTestQueryClient();
+  return renderHook(
+    ({ keys }) => useTablePreferences({ key: 'task-preferences', tableKeys: keys, defaultSorting }),
+    { initialProps: { keys: tableKeys }, wrapper: createQueryClientWrapper(client) },
+  );
+}

@@ -29,8 +29,8 @@
 ## Stable invariants
 
 - Do not change pinned runtime, database, framework, or TypeScript versions unless the user explicitly requests it.
-- Never edit a committed migration or one applied to a shared environment. Retire applied files only through the explicitly authorized, verified [database collapse workflow](docs/workflows/delivery/collapse-database.md). An uncommitted migration used only in confirmed-disposable local databases may be folded before shipping, but reset every affected database so checksums and generated types match.
-- Preserve the middleware ordering and permission checks defined in `docs/backend/middleware.md`. Use `asyncHandler` for Express 4 async routes.
+- Never edit a committed migration or one applied to a shared environment. Retire applied files only through the explicitly authorized, verified [reset migrations workflow](docs/workflows/delivery/reset-migrations.md). An uncommitted migration used only in confirmed-disposable local databases may be folded before shipping, but reset every affected database so checksums and generated types match.
+- Preserve the hook ordering, permission checks, and route guards defined in `docs/backend/middleware.md`.
 - Use parameterized database queries and join existing transactions rather than opening nested transactions.
 - Use `requireEnv()` for required backend environment variables.
 - Escape user-controlled values interpolated into email HTML.

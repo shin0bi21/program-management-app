@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,7 @@ describe('SessionModal', () => {
   });
 
   it('submits edits with the saved date and minute-based clock times', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<ComponentProps<typeof SessionModal>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
     render(
       <SessionModal
@@ -56,9 +57,8 @@ describe('SessionModal', () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave).toHaveBeenCalledWith({
-      id: session.id,
       sessionType: 'Guest Speaker', title: 'Career Stories', description: null,
       date: '2026-12-22', startTime: '17:00', endTime: '19:30',
-    });
+    }, session.id);
   });
 });

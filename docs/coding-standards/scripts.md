@@ -8,9 +8,12 @@ local-development, CI, or deployment guide.
 ## Choose the Owner
 
 Place generators under `scripts/scaffold/`, reports under `scripts/reports/`,
-check selection under `scripts/ci/`, and stable test commands under `scripts/tests/`.
-Keep command-only types and formatting with their command. Shared modules own
-reusable behavior and do not need CLI sections.
+CI check selection and verification scripts under `scripts/ci/`, pattern
+enforcement under `scripts/patterns/`, developer maintenance wrappers under
+`scripts/dev/`, deployment phases under `scripts/deploy/`, shared script helpers
+under `scripts/shared/`, and database maintenance/migration workers under
+`backend/db/scripts/`. Keep command-only types and formatting with their command.
+Shared modules own reusable behavior and do not need CLI sections.
 
 ## Present the Execution Flow
 
@@ -74,7 +77,7 @@ function parseArgs(args: string[]): Options {
 
 /** Describes the CLI without running Git. @example usage().includes('--help') // true */
 function usage(): string {
-  return 'Usage: node scripts/report-files.ts [--help]\nLists tracked files; requires Git.';
+  return 'Usage: node scripts/reports/report-files.ts [--help]\nLists tracked files; requires Git.';
 }
 
 /** Lists tracked paths in Git order. @example collectFiles().includes('README.md') // true */
@@ -101,8 +104,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 - Keep the CLI reference in `usage()`: concrete commands, option meanings,
   defaults, prerequisites, and relevant output notes. Other guides link to it
   instead of maintaining duplicate references.
-- Send failures to stderr and return a nonzero exit status. Report success only
-  after all required work passes; preserve a child command's failure.
+- Send failures to stderr and return a nonzero exit status (prefer exit `2` for
+  invalid CLI usage and `1` for runtime failures). Report success only after all
+  required work passes; preserve a child command's failure.
 - Guard executable entrypoints in modules intended for import. Importing helpers
   must not start the command. Sourced shell phase files define behavior for their
   entrypoint; preparation helpers document any intentional work when sourced.

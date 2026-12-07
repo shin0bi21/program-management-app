@@ -10,7 +10,7 @@ import {
 import { getMenuItems } from '../utils/floatingMenuUtils';
 import useViewportDismissal from './useViewportDismissal';
 
-export interface UseFloatingMenuOptions extends PlacementOptions {
+interface UseFloatingMenuOptions extends PlacementOptions {
   /**
    * Selector for the control that receives focus when the trigger ref points to a wrapper.
    * @example 'button' returns focus to the wrapper's button when the popup closes.
@@ -20,7 +20,7 @@ export interface UseFloatingMenuOptions extends PlacementOptions {
   dismissOnViewportChange?: boolean;
 }
 
-export interface UseFloatingMenuReturn {
+interface UseFloatingMenuReturn {
   isOpen: boolean;
   open: () => void;
   openAtRect: (rect: DOMRect) => void;

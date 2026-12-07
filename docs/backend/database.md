@@ -2,7 +2,7 @@
 
 ## Create a Migration
 
-1. Add structural SQL under `backend/db/schema/migrations/` or seed/backfill SQL under `backend/db/data/migrations/`, named `YYYY-MM-DD_#_description.sql`. Use the date written, an integer starting at 1 for that date, and a short snake_case description. Filenames must be unique across both folders; all files run in one lexicographic order. Existing `backend/db/migrations/` history remains supported until the first explicit collapse.
+1. Add structural SQL under `backend/db/schema/migrations/` or seed/backfill SQL under `backend/db/data/migrations/`, named `YYYY-MM-DD_#_description.sql`. Use the date written, an integer starting at 1 for that date, and a short snake_case description. Filenames must be unique across both folders; all files run in one lexicographic order.
 2. Encode the persistence contract and use the base-table pattern below for new data tables.
 3. Update seeds and fixtures for required fields and relationships.
 4. Apply the migration and regenerate database types using the [migration commands below](#apply-local-migrations).
@@ -17,7 +17,7 @@ To apply pending migrations to a running local database, run from the project ro
 docker compose exec backend npm run db:migrate
 ```
 
-`db:migrate` regenerates `backend/src/types/database.ts`. If generation fails
+`db:migrate` regenerates `backend/src/common/types/database.ts`. If generation fails
 after migration succeeds, run `docker compose exec backend npm run db:types`.
 
 Check migration state with:
@@ -28,27 +28,27 @@ docker compose exec backend npm run db:migrate -- --dry-run
 
 ## Keep Migration History Immutable
 
-Once a migration is committed or applied to a shared environment, never edit or rename it. Add a forward migration instead. The explicit [database collapse workflow](../workflows/delivery/collapse-database.md) is the sole exception for retiring history: it exports the current PostgreSQL state, verifies a replacement database with the same data, and replaces the ledger and covered files only after a successful switch. Uncommitted migrations used only in confirmed-disposable local databases may be folded before shipping; reset every affected database to match the final checksums. Keep independently shippable concerns in separate migrations.
+Once a migration is committed or applied to a shared environment, never edit or rename it. Add a forward migration instead. The [reset migrations workflow](../workflows/delivery/reset-migrations.md) is the sole exception for retiring history: after migrations have been deployed to production, it replays the current SQL catalog in disposable temporary databases, dumps verified `init.sql` files, and records the retired checksums in `backend/db/baseline.json`. Uncommitted migrations used only in confirmed-disposable local databases may be folded before shipping; reset every affected database to match the final checksums. Keep independently shippable concerns in separate migrations.
 
 Write the final migration from the last committed schema to the intended result. When preserving local data during a draft reset, verify the old draft checksums, apply the equivalent changes to each affected local database, and reconcile those draft ledger rows in the same transaction. Replay the final migration on a fresh database with representative old values and compare the result. Run `db:migrate -- --dry-run --check` against each reconciled database.
 
-The runner applies each file and its tracking record in one transaction. A failed file rolls back; previously applied files remain committed. An advisory lock prevents parallel migration runs, and strict checksum validation rejects changed or missing applied files. The runner does not automatically clear or adopt history. Use `db:migrate -- --dry-run` to inspect the same plan without applying it, and add `--check` for a nonzero exit on pending files. Drift always fails validation. `db:status` remains an alias for dry-run mode. Runner details live in [update_schemas.ts](../../backend/db/scripts/update_schemas.ts).
+The runner applies each file and its tracking record in one transaction. A failed file rolls back; previously applied files remain committed. An advisory lock prevents parallel migration runs, and strict checksum validation rejects changed or missing applied files. When `public.schema_migrations` matches `backend/db/baseline.json`'s `replaces` list 1-for-1 (exact versions and checksums), `db:migrate` atomically swaps the ledger to the new `init.sql` checksums before applying any newer increments; any mismatch aborts with drift errors. Use `db:migrate -- --dry-run` to inspect the same plan without applying it, and add `--check` for a nonzero exit on pending work. `db:status` remains an alias for dry-run mode. Runner details live in [update-schemas.ts](../../backend/db/scripts/update-schemas.ts).
 
-The schema runner, collapse workflow, and migration immutability check use the same
+The schema runner, reset-migrations workflow, and migration immutability check use the same
 [migration catalog](../../backend/db/scripts/helpers/read-migrations.ts) for file discovery,
-safe paths, baseline checksums, and shared schema/data ordering. Keep those rules
+safe paths, baseline `replaces` validation, and shared schema/data ordering. Keep those rules
 in the catalog so maintenance commands cannot accept a different history.
 
 ## Create a Data Table
 
-Every new data table uses `LIKE base_table INCLUDING ALL` for audit columns and their defaults. Define `id` explicitly first; it is not part of `base_table`. Do not redefine `created_at`, `updated_at`, `created_by`, or `updated_by`.
+Every new data table, including link tables, uses `LIKE base_table INCLUDING ALL` for audit columns and their defaults. Define `id` explicitly first; it is not part of `base_table`. Place `LIKE base_table` after the business columns so the audit columns come last. Do not redefine `created_by`, `updated_by`, `created_at`, or `updated_at`. Only system and log tables, such as tokens, auth codes, `audit_log`, and `auth_log`, omit them.
 
 ```sql
 CREATE TABLE posts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  LIKE base_table INCLUDING ALL,
-  title TEXT NOT NULL,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  LIKE base_table INCLUDING ALL,
   FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
   FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
 );
@@ -56,7 +56,28 @@ CREATE TABLE posts (
 CREATE INDEX idx_posts_user_id ON posts(user_id);
 ```
 
-Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. Services set `updated_at = NOW()` on every update because there is no automatic update trigger.
+## Keep Column Order
+
+Store a data table's columns in its record order:
+
+1. `id`.
+2. Business columns in the order its frontend table displays them, then the remaining form fields in form order.
+3. Lifecycle and relationship columns the record does not display.
+4. Audit columns last: `created_by`, `updated_by`, `created_at`, `updated_at`.
+
+PostgreSQL appends `ADD COLUMN` after the audit columns. When a migration adds a
+business column to an existing table, rebuild the table in the same migration so
+the order holds: copy it into a reordered definition, then restore every
+constraint, index, trigger, comment, and foreign key under its original name.
+Compare `pg_dump --schema-only` before and after; only the intended columns
+should differ. `users` is exempt: its many incoming foreign keys make a rebuild
+costlier than its `role_id` position.
+
+Row types and `SELECT`/`RETURNING` projections follow stored order
+([SQL projections](services.md#organize-sql-projections)). The generated
+`backend/src/common/types/database.ts` stays alphabetical; do not reorder it by hand.
+
+Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. There is no automatic update trigger: services write audit columns through the [audit column helpers](services.md#write-audit-columns). Audit timestamps are always `NOT NULL`.
 
 ## Persistence Design Contract
 
@@ -119,11 +140,11 @@ In the same change, search for both the stored value and its user-facing label, 
 - deterministic seed scripts and fixtures.
 - integration documentation when the value crosses an external boundary.
 
-Run the migration against a fresh test database, regenerate `backend/src/types/database.ts`, run affected backend and frontend tests, and query the database to confirm the old value no longer exists.
+Run the migration against a fresh test database, regenerate `backend/src/common/types/database.ts`, run affected backend and frontend tests, and query the database to confirm the old value no longer exists.
 
 ## Record Audited Changes
 
-Auditing is explicit: adding a write service does not automatically record its changes. Call [auditService.ts](../../backend/src/services/shared/auditService.ts) inside the mutation's transaction so data and audit rows commit or roll back together.
+Auditing is explicit: adding a write service does not automatically record its changes. Call [auditService.ts](../../backend/src/common/services/auditService.ts) inside the mutation's transaction so data and audit rows commit or roll back together.
 
 ```ts
 await audit(trx, userId, transactionId, 'youth_profiles', profileId, 'UPDATE', oldRow, newRow);

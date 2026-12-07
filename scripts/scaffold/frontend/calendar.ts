@@ -36,7 +36,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
      * @example <${name} /> shows the ${title} calendar setup prompt.
      */
     export default function ${name}(): ReactElement {
-      // TODO: Accept appliedFilters, dateRange (and hasCycleBounds), calendarCacheRef ({ upsert, remove }),
+      // TODO: Accept filters, dateRange, calendarCacheRef ({ upsert, remove }),
       // reference slices, and narrowed Pick slices of selection and actions; destructure picked callbacks for stable deps.
       // Extract hooks/use${name}Data.ts and api/${camelName}.api.ts for useDataBuffer range loading and calendarCacheRef registration.
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
@@ -65,10 +65,11 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
   const test = context.sourceFile(
     join(directory, `${name}.test.tsx`),
     `
+    import { describe, it } from 'vitest';
+
     // Shared TimelineCalendar tests retain generic rendering, geometry, pointer, focus, and cleanup mechanics.
     // Shared page-message suites own aggregation, cleanup, dismissal, severity, and action state.
     // Test only domain message choices and recovery actions here; omit generic reporter callback assertions.
-    import { describe, it } from 'vitest';
 
     describe('${name}', () => {
       it.todo('allows domain actions only for writable records');

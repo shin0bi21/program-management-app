@@ -12,20 +12,6 @@ const programs: Program[] = [{
   enrollmentRequired: true, minAge: 12, maxAge: 15,
 }];
 
-function renderSelection(initialProps: { programs?: Program[]; programsReady?: boolean } = { programs, programsReady: true }) {
-  function Wrapper({ children }: PropsWithChildren) {
-    return <MemoryRouter initialEntries={['/programming/sessions?session=session-1']}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter>;
-  }
-  return renderHook(
-    (props: { programs?: Program[]; programsReady?: boolean }) => ({
-      selection: useSessionSelection(props),
-      navigate: useNavigate(),
-    }),
-    { initialProps, wrapper: Wrapper },
-  );
-}
-
 describe('useSessionSelection', () => {
   it('receives the loaded URL target and follows subsequent saves', () => {
     const { result } = renderSelection();
@@ -82,3 +68,17 @@ describe('useSessionSelection', () => {
     expect(result.current.selection.selectedSessionId).toBeNull();
   });
 });
+
+function renderSelection(initialProps: { programs?: Program[]; programsReady?: boolean } = { programs, programsReady: true }) {
+  function Wrapper({ children }: PropsWithChildren) {
+    return <MemoryRouter initialEntries={['/programming/sessions?session=session-1']}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{children}</MemoryRouter>;
+  }
+  return renderHook(
+    (props: { programs?: Program[]; programsReady?: boolean }) => ({
+      selection: useSessionSelection(props),
+      navigate: useNavigate(),
+    }),
+    { initialProps, wrapper: Wrapper },
+  );
+}

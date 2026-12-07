@@ -1,24 +1,17 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { ProgramCycleAssignment } from '../../../types';
 import useProgramCyclesModal from './useProgramCyclesModal';
 
+type SaveCycles = Parameters<typeof useProgramCyclesModal>[0]['onSave'];
+
 const assignments = [{ programId: 'program-1', cycleId: 'cycle-1' }] as ProgramCycleAssignment[];
 
-/** Holds the assignment save pending until the test resolves it. @example const pending = deferred(); pending.resolve() */
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>(done => { resolve = done; });
-  return { promise, resolve };
-}
-
 describe('useProgramCyclesModal', () => {
-  beforeEach(() => vi.resetAllMocks());
-
   it('saves the supplied program assignments atomically', async () => {
     const pending = deferred();
-    const onSave = vi.fn(() => pending.promise);
+    const onSave = vi.fn<SaveCycles>(() => pending.promise);
     const { result } = renderHook(() => useProgramCyclesModal({
       programId: 'program-1', assignments, cyclesReady: true, onSave,
     }));
@@ -38,7 +31,7 @@ describe('useProgramCyclesModal', () => {
   });
 
   it('preserves the draft and displays the authoritative rejection for a used assignment', async () => {
-    const onSave = vi.fn().mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
+    const onSave = vi.fn<SaveCycles>().mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
     const { result } = renderHook(() => useProgramCyclesModal({
       programId: 'program-1', assignments, cyclesReady: true, onSave,
     }));
@@ -50,3 +43,10 @@ describe('useProgramCyclesModal', () => {
     expect(result.current.isFormLocked).toBe(false);
   });
 });
+
+/** Holds the assignment save pending until the test resolves it. @example const pending = deferred(); pending.resolve() */
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>(done => { resolve = done; });
+  return { promise, resolve };
+}

@@ -19,8 +19,8 @@ export function checkFrontendOwnership(
   routePageDirectories: string[],
   repoRoot: string,
 ): void {
-  // 1. Restrict ownership checks to frontend source files.
-  if (!file.startsWith('frontend/src/')) return;
+  // 1. Restrict ownership checks to frontend TypeScript modules.
+  if (!file.startsWith('frontend/src/') || !/\.tsx?$/.test(file)) return;
 
   // 2. Keep page, component, and common-feature API adapters inside colocated api/ directories.
   if (

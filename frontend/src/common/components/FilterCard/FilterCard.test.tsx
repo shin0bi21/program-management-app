@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import FilterCard from './FilterCard';
@@ -10,7 +11,7 @@ const categories = [{
 
 describe('FilterCard', () => {
   it('submits the category ID with the selected option IDs', () => {
-    const onApply = vi.fn();
+    const onApply = vi.fn<ComponentProps<typeof FilterCard>['onApply']>();
     const cycle = { id: 'cycleIds', label: 'Cycle', options: [{ id: 'cycle-1', label: 'Fall' }] };
     render(<FilterCard categories={[cycle]} values={{}} onApply={onApply} />);
 
@@ -23,7 +24,7 @@ describe('FilterCard', () => {
   });
 
   it('discards the draft on Back and keeps the applied count in the category list', () => {
-    const onApply = vi.fn();
+    const onApply = vi.fn<ComponentProps<typeof FilterCard>['onApply']>();
     render(<FilterCard categories={categories} values={{ status: ['active'] }} onApply={onApply} />);
 
     openStatus();
@@ -63,8 +64,8 @@ describe('FilterCard', () => {
   });
 
   it('updates the trigger count and Clear all availability when applied values change', () => {
-    const onApply = vi.fn();
-    const onClearAll = vi.fn();
+    const onApply = vi.fn<ComponentProps<typeof FilterCard>['onApply']>();
+    const onClearAll = vi.fn<NonNullable<ComponentProps<typeof FilterCard>['onClearAll']>>();
     const { rerender } = render(
       <FilterCard categories={categories} values={{ status: ['active'] }} onApply={onApply} onClearAll={onClearAll} />,
     );

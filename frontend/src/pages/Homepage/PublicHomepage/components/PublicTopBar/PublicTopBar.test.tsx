@@ -10,18 +10,6 @@ vi.mock('../../../../../auth/authContext', () => ({
   useAuth: () => auth,
 }));
 
-function renderTopBar(initialPath = '/') {
-  render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route path="*" element={<PublicTopBar />} />
-        <Route path="/login" element={<div>Login page</div>} />
-        <Route path="/settings/account" element={<div>Account page</div>} />
-      </Routes>
-    </MemoryRouter>,
-  );
-}
-
 describe('PublicTopBar', () => {
   beforeEach(() => {
     auth.isAuthenticated = false;
@@ -86,3 +74,15 @@ describe('PublicTopBar', () => {
     }
   });
 });
+
+function renderTopBar(initialPath = '/') {
+  render(
+    <MemoryRouter initialEntries={[initialPath]}>
+      <Routes>
+        <Route path="*" element={<PublicTopBar />} />
+        <Route path="/login" element={<div>Login page</div>} />
+        <Route path="/settings/account" element={<div>Account page</div>} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}

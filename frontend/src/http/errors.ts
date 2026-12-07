@@ -1,5 +1,5 @@
 /** Field-level validation metadata returned by the API. */
-export interface ValidationDetail {
+interface ValidationDetail {
   field: string;
   message: string;
 }
@@ -31,6 +31,13 @@ export class RequestTimeoutError extends NetworkError {
   }
 }
 
+/**
+ * Extracts a displayable message from an unknown thrown value.
+ * @param error - Error, message-bearing object, string, or any other thrown value.
+ * @param fallback - Message used when no text can be found.
+ * @example getErrorMessage(new Error('Offline')) // 'Offline'
+ * @example getErrorMessage(42) // 'An error occurred'
+ */
 export function getErrorMessage(error: unknown, fallback = 'An error occurred'): string {
   if (error instanceof Error) return error.message;
   if (error && typeof error === 'object' && 'message' in error) {

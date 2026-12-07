@@ -1,30 +1,20 @@
-import { removeInfiniteListRow, replaceInfiniteListRow } from '../infiniteListCache';
-import { createTestQueryClient, createQueryClientWrapper } from '../../tests/queryClientTestUtils';
 import { onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import useInfiniteListQuery from './useInfiniteListQuery';
+
+import { createQueryClientWrapper, createTestQueryClient } from '../../tests/queryClientTestUtils';
+import { removeInfiniteListRow, replaceInfiniteListRow } from '../infiniteListCache';
 import type { CursorPage } from '../types';
+import useInfiniteListQuery from './useInfiniteListQuery';
 
 interface Row { id: string; name: string }
 
-type ListQueryContext = Parameters<Parameters<typeof useInfiniteListQuery<Row>>[0]['queryFn']>[0];
-
-/**
- * Holds a test response until its request should complete.
- * @returns A promise and the function that supplies its eventual value.
- * @example response.resolve(page) // completes response.promise with page
- */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(next => { resolve = next; });
-  return { promise, resolve };
-}
+type ListQueryOptions = Parameters<typeof useInfiniteListQuery<Row>>[0];
 
 describe('useInfiniteListQuery', () => {
   it('requests and appends the next cursor page', async () => {
     const nextPage = deferred<CursorPage<Row>>();
-    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => pageParam === null
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => pageParam === null
       ? Promise.resolve({ rows: [{ id: '1', name: 'First' }], nextCursor: 'cursor-2' })
       : nextPage.promise);
     const client = createTestQueryClient();
@@ -51,7 +41,7 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('deduplicates stable row IDs across cursor page boundaries', async () => {
-    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => Promise.resolve(
       pageParam === null
         ? { rows: [{ id: '1', name: 'Original' }], nextCursor: 'cursor-2' }
         : { rows: [{ id: '1', name: 'Updated' }, { id: '2', name: 'Second' }], nextCursor: null },
@@ -101,7 +91,7 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('maps a failed request and retries successfully', async () => {
-    const queryFn = vi.fn()
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>()
       .mockRejectedValueOnce(new Error('Request failed'))
       .mockResolvedValueOnce({ rows: [{ id: '1', name: 'Recovered' }], nextCursor: null });
     const client = createTestQueryClient();
@@ -117,7 +107,7 @@ describe('useInfiniteListQuery', () => {
     expect(queryFn).toHaveBeenCalledTimes(2);
   });
   it('keeps collection refresh failures separate and blocks automatic pagination', async () => {
-    const queryFn = vi.fn()
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>()
       .mockResolvedValueOnce({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' })
       .mockRejectedValueOnce(new Error('Refresh failed'));
     const client = createTestQueryClient();
@@ -135,7 +125,7 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('does not paginate a disabled cached collection', async () => {
-    const queryFn = vi.fn().mockResolvedValue({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' });
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>().mockResolvedValue({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' });
     const client = createTestQueryClient();
     const { result, rerender } = renderHook(({ enabled }) => useInfiniteListQuery<Row>({
       queryKey: ['disabled-pagination'], queryFn, errorMessage: 'Could not load rows', enabled,
@@ -149,7 +139,7 @@ describe('useInfiniteListQuery', () => {
   });
 
   it('retains stable rows and pauses automatic pagination after repeated failures until explicit recovery', async () => {
-    const queryFn = vi.fn()
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>()
       .mockResolvedValueOnce({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' })
       .mockRejectedValueOnce(new Error('More failed'))
       .mockRejectedValueOnce(new Error('More failed again'))
@@ -185,73 +175,72 @@ describe('useInfiniteListQuery', () => {
     expect(queryFn).toHaveBeenLastCalledWith(expect.objectContaining({ pageParam: 'next' }));
   });
 
-});
+  for (const mode of ['next-page', 'refetch'] as const) {
+    it(`preserves a saved page-one row while ${mode} waits for page two`, async () => {
+      const first = { id: 'row-1', name: 'Old' };
+      const second = { id: 'row-2', name: 'Second' };
+      const firstPage: { rows: typeof first[]; nextCursor: string | null } = { rows: [first], nextCursor: 'page-2' };
+      const secondPage = { rows: [second], nextCursor: null };
+      const pending = deferred<typeof secondPage>();
+      const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => Promise.resolve(pageParam ? secondPage : firstPage));
+      const client = createTestQueryClient();
+      const key = ['concurrent-list', mode];
+      const { result } = renderHook(() => useInfiniteListQuery<Row>({
+        queryKey: key, queryFn, errorMessage: 'Could not load rows',
+      }), { wrapper: createQueryClientWrapper(client) });
+      await waitFor(() => expect(result.current.rows).toEqual([first]));
+      if (mode === 'refetch') {
+        act(() => result.current.loadNextPage());
+        await waitFor(() => expect(result.current.rows).toEqual([first, second]));
+      }
+      queryFn.mockImplementation(({ pageParam }) => pageParam ? pending.promise : Promise.resolve(firstPage));
+      queryFn.mockClear();
 
-for (const mode of ['next-page', 'refetch'] as const) {
-  it(`preserves a saved page-one row while ${mode} waits for page two`, async () => {
+      act(() => mode === 'next-page' ? result.current.loadNextPage() : result.current.retry());
+      await waitFor(() => expect(queryFn).toHaveBeenCalledWith(expect.objectContaining({ pageParam: 'page-2' })));
+      act(() => {
+        replaceInfiniteListRow(client, key, { ...first, name: 'Saved' });
+      });
+      act(() => pending.resolve(secondPage));
+
+      await waitFor(() => expect(result.current.loadingNextPage || result.current.refreshing).toBe(false));
+      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
+      expect(result.current.error).toBe('');
+
+      queryFn.mockImplementation(({ pageParam }) => Promise.resolve(pageParam ? secondPage : {
+        rows: [{ ...first, name: 'Newest server value' }], nextCursor: 'page-2',
+      }));
+      act(() => result.current.retry());
+      await waitFor(() => expect(result.current.rows[0]?.name).toBe('Newest server value'));
+    });
+  }
+
+  it('preserves a saved row while next-page loading is paused offline before the request starts', async () => {
     const first = { id: 'row-1', name: 'Old' };
     const second = { id: 'row-2', name: 'Second' };
-    const firstPage: { rows: typeof first[]; nextCursor: string | null } = { rows: [first], nextCursor: 'page-2' };
-    const secondPage = { rows: [second], nextCursor: null };
-    const pending = deferred<typeof secondPage>();
-    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam ? secondPage : firstPage));
     const client = createTestQueryClient();
-    const key = ['concurrent-list', mode];
-    const { result } = renderHook(() => useInfiniteListQuery<Row>({
-      queryKey: key, queryFn, errorMessage: 'Could not load rows',
-    }), { wrapper: createQueryClientWrapper(client) });
-    await waitFor(() => expect(result.current.rows).toEqual([first]));
-    if (mode === 'refetch') {
-      act(() => result.current.loadNextPage());
-      await waitFor(() => expect(result.current.rows).toEqual([first, second]));
-    }
-    queryFn.mockImplementation(({ pageParam }) => pageParam ? pending.promise : Promise.resolve(firstPage));
-    queryFn.mockClear();
-
-    act(() => mode === 'next-page' ? result.current.loadNextPage() : result.current.retry());
-    await waitFor(() => expect(queryFn).toHaveBeenCalledWith(expect.objectContaining({ pageParam: 'page-2' })));
-    act(() => {
-      replaceInfiniteListRow(client, key, { ...first, name: 'Saved' });
+    const key = ['paused-list'];
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => Promise.resolve(pageParam
+      ? { rows: [second], nextCursor: null }
+      : { rows: [first], nextCursor: 'next' }));
+    const { result } = renderHook(() => useInfiniteListQuery<Row>({ queryKey: key, queryFn, errorMessage: 'Unavailable' }), {
+      wrapper: createQueryClientWrapper(client),
     });
-    act(() => pending.resolve(secondPage));
+    await waitFor(() => expect(result.current.rows).toEqual([first]));
 
-    await waitFor(() => expect(result.current.loadingNextPage || result.current.refreshing).toBe(false));
-    expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
-    expect(result.current.error).toBe('');
+    try {
+      onlineManager.setOnline(false);
+      act(() => result.current.loadNextPage());
+      await waitFor(() => expect(client.getQueryState(key)?.fetchStatus).toBe('paused'));
+      act(() => replaceInfiniteListRow(client, key, { ...first, name: 'Saved' }));
+      onlineManager.setOnline(true);
 
-    queryFn.mockImplementation(({ pageParam }) => Promise.resolve(pageParam ? secondPage : {
-      rows: [{ ...first, name: 'Newest server value' }], nextCursor: 'page-2',
-    }));
-    act(() => result.current.retry());
-    await waitFor(() => expect(result.current.rows[0]?.name).toBe('Newest server value'));
+      await waitFor(() => expect(result.current.rows).toHaveLength(2));
+      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
-}
-
-it('preserves a saved row while next-page loading is paused offline before the request starts', async () => {
-  const first = { id: 'row-1', name: 'Old' };
-  const second = { id: 'row-2', name: 'Second' };
-  const client = createTestQueryClient();
-  const key = ['paused-list'];
-  const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam
-    ? { rows: [second], nextCursor: null }
-    : { rows: [first], nextCursor: 'next' }));
-  const { result } = renderHook(() => useInfiniteListQuery<Row>({ queryKey: key, queryFn, errorMessage: 'Unavailable' }), {
-    wrapper: createQueryClientWrapper(client),
-  });
-  await waitFor(() => expect(result.current.rows).toEqual([first]));
-
-  try {
-    onlineManager.setOnline(false);
-    act(() => result.current.loadNextPage());
-    await waitFor(() => expect(client.getQueryState(key)?.fetchStatus).toBe('paused'));
-    act(() => replaceInfiniteListRow(client, key, { ...first, name: 'Saved' }));
-    onlineManager.setOnline(true);
-
-    await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
-  } finally {
-    onlineManager.setOnline(true);
-  }
 });
 
 describe('out-of-order refresh notice', () => {
@@ -261,21 +250,7 @@ describe('out-of-order refresh notice', () => {
   const firstPage: { rows: typeof first[]; nextCursor: string | null } = { rows: [first, second], nextCursor: 'page-2' };
   const secondPage = { rows: [third], nextCursor: null };
   const ordering = { getValue: (row: typeof first) => row.name.toLowerCase(), direction: 'asc' as const };
-
-  /**
-   * Mounts an ordered list with isolated cache state and two available cursor pages.
-   * @returns Hook controls, cache identity, and the mocked page loader.
-   * @example renderList().result.current.loadNextPage() // requests the second page
-   */
-  function renderList() {
-    const client = createTestQueryClient();
-    const key = ['refreshable-rows'];
-    const queryFn = vi.fn(({ pageParam }: ListQueryContext) => Promise.resolve(pageParam ? secondPage : firstPage));
-    const hook = renderHook(() => useInfiniteListQuery({ queryKey: key, queryFn, ordering, errorMessage: 'Unavailable' }), {
-      wrapper: createQueryClientWrapper(client),
-    });
-    return { ...hook, client, key, queryFn };
-  }
+  type NotedListQueryOptions = Parameters<typeof useInfiniteListQuery<typeof first>>[0];
 
   it('ignores unrelated edits and changed sort values that still fit, then clears a corrected position', async () => {
     const { result, client, key, queryFn } = renderList();
@@ -463,8 +438,7 @@ describe('out-of-order refresh notice', () => {
     const next = deferred<typeof secondPage>();
     const refreshed = deferred<typeof firstPage>();
     let firstPageReads = 0;
-    const queryFn = vi.fn(({ pageParam, signal }: ListQueryContext) => {
-      void signal;
+    const queryFn = vi.fn<NotedListQueryOptions['queryFn']>(({ pageParam }) => {
       if (pageParam) return next.promise;
       firstPageReads += 1;
       return firstPageReads === 1 ? Promise.resolve(firstPage) : refreshed.promise;
@@ -490,4 +464,30 @@ describe('out-of-order refresh notice', () => {
     act(() => next.resolve(secondPage));
     expect(client.getQueryData(key)).toEqual({ pages: [{ rows: [second, saved], nextCursor: null }], pageParams: [null] });
   });
+
+  /**
+   * Mounts an ordered list with isolated cache state and two available cursor pages.
+   * @returns Hook controls, cache identity, and the mocked page loader.
+   * @example renderList().result.current.loadNextPage() // requests the second page
+   */
+  function renderList() {
+    const client = createTestQueryClient();
+    const key = ['refreshable-rows'];
+    const queryFn = vi.fn<NotedListQueryOptions['queryFn']>(({ pageParam }) => Promise.resolve(pageParam ? secondPage : firstPage));
+    const hook = renderHook(() => useInfiniteListQuery({ queryKey: key, queryFn, ordering, errorMessage: 'Unavailable' }), {
+      wrapper: createQueryClientWrapper(client),
+    });
+    return { ...hook, client, key, queryFn };
+  }
 });
+
+/**
+ * Holds a test response until its request should complete.
+ * @returns A promise and the function that supplies its eventual value.
+ * @example response.resolve(page) // completes response.promise with page
+ */
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(next => { resolve = next; });
+  return { promise, resolve };
+}

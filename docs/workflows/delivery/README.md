@@ -6,7 +6,7 @@ have separate stopping points; production release requires explicit authorizatio
 | Task | Guide |
 |---|---|
 | Populate the local stack with production records | [Refresh Local Data](refresh-data.md) |
-| Replace migration history with a current PostgreSQL init | [Collapse Database History](collapse-database.md) |
+| Replace migration history with a current PostgreSQL init | [Reset Migrations](reset-migrations.md) |
 | Choose focused tests and understand suite ownership | [Testing](testing.md) |
 | Map, review, ship, and clean up changes | [Phase order](../../../AGENTS.md#canonical-documentation); [Map](../../../.agents/skills/01-map-changes/SKILL.md), [Review](../../../.agents/skills/02-review-changes/SKILL.md), [Ship](../../../.agents/skills/03-update-repo/SKILL.md), [Complete](../../../.agents/skills/04-complete-changes/SKILL.md) |
 | Understand required checks, diagnose CI, or change automation | [Continuous Integration](ci.md) |

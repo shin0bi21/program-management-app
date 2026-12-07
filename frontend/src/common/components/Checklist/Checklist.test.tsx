@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ const options = [{ id: 'fall', label: 'Fall 2026' }, { id: 'spring', label: 'Spr
 
 it.each(['compact', 'form'] as const)('renders controlled native checkboxes with keyboard access (%s)', async variant => {
   const user = userEvent.setup();
-  const onToggle = vi.fn();
+  const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
   const { rerender } = render(<Checklist variant={variant} options={options} value={['fall']} onToggle={onToggle} ariaLabel="Cycles" />);
 
   expect(screen.getByRole('group', { name: 'Cycles' })).toBeInTheDocument();
@@ -25,7 +26,7 @@ it.each([
   { variant: 'compact', inMenu: true },
   { variant: 'form', inMenu: false },
 ] as const)('disables every choice when locked ($variant, menu: $inMenu)', async ({ variant, inMenu }) => {
-  const onToggle = vi.fn();
+  const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
   render(<Checklist variant={variant} options={options} value={['fall']} onToggle={onToggle} ariaLabel="Cycles" disabled inMenu={inMenu} />);
 
   for (const option of screen.getAllByRole(inMenu ? 'menuitemcheckbox' : 'checkbox')) {
@@ -36,8 +37,8 @@ it.each([
 });
 
 it('preserves checkbox menu semantics without submitting a surrounding form', async () => {
-  const onToggle = vi.fn();
-  const onSubmit = vi.fn(event => event.preventDefault());
+  const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
+  const onSubmit = vi.fn<NonNullable<ComponentProps<'form'>['onSubmit']>>(event => event.preventDefault());
   render(<form onSubmit={onSubmit}><div role="menu">
     <Checklist options={options} value={['fall']} onToggle={onToggle} ariaLabel="Cycles" inMenu />
   </div></form>);
@@ -50,7 +51,7 @@ it('preserves checkbox menu semantics without submitting a surrounding form', as
 
 it('filters labels without changing selected values', async () => {
   const user = userEvent.setup();
-  const onToggle = vi.fn();
+  const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
   render(<Checklist options={options} value={['fall']} onToggle={onToggle} ariaLabel="Cycles" search />);
   const search = screen.getByRole('searchbox', { name: 'Search Cycles' });
 
@@ -66,7 +67,7 @@ it('filters labels without changing selected values', async () => {
 
 it('allows selection of a search result beyond the initial batch', async () => {
   const user = userEvent.setup();
-  const onToggle = vi.fn();
+  const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
   const rows = Array.from({ length: 60 }, (_, index) => ({ id: String(index), label: `Person ${index + 1}` }));
   render(<Checklist options={rows} value={[]} onToggle={onToggle} ariaLabel="People" dynamicItems search />);
   expect(screen.getAllByRole('checkbox')).toHaveLength(25);

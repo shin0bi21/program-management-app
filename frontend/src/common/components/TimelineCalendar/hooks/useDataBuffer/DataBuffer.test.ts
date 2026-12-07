@@ -2,16 +2,19 @@
 // This suite owns buffered loading, pruning, range retention, and optimistic reconciliation.
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, buildDayPeriod, buildInitialDayPeriods } from '../../utils/periods';
-import { DataBuffer, type PeriodRange } from './DataBuffer';
+import { DataBuffer, type DataBufferOptions, type PeriodRange } from './DataBuffer';
 import type { RowPeriodData } from '../../types';
+
+type Item = { id: string };
+type HoursItem = { id: string; hours: number };
 
 describe('DataBuffer', () => {
   it('discards a late response and queued reads when disposed', async () => {
     let resolveLoad!: (data: RowPeriodData<{ id: string }>) => void;
-    const load = vi.fn((_range: PeriodRange, _signal: AbortSignal) => (
+    const load = vi.fn<DataBufferOptions<Item>['load']>((_range: PeriodRange, _signal: AbortSignal) => (
       new Promise<RowPeriodData<{ id: string }>>(resolve => { resolveLoad = resolve; })
     ));
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
     const buffer = new DataBuffer({ load, onData, getItemId: item => item.id });
     const pending = buffer.initialize(buildInitialDayPeriods('2026-08-09', 1));
     const queued = buffer.periodsBuilt(buildInitialDayPeriods('2026-12-01', 1), 'right');
@@ -28,7 +31,7 @@ describe('DataBuffer', () => {
   });
 
   it('uses a six-week day runway on initialization', async () => {
-    const load = vi.fn().mockResolvedValue({});
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({});
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const buffer = new DataBuffer({ load, onData: vi.fn() });
 
@@ -42,8 +45,8 @@ describe('DataBuffer', () => {
   });
 
   it.each(['initialize', 'reset'] as const)('recovers through %s after rejecting an oversized initial window', async recovery => {
-    const load = vi.fn().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'recovered' }] } });
-    const onData = vi.fn();
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'recovered' }] } });
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
     const buffer = new DataBuffer({ load, onData, maxRetainedPeriods: 86 });
 
     try {
@@ -65,7 +68,7 @@ describe('DataBuffer', () => {
   });
 
   it('replenishes three weeks when the right runway reaches three weeks', async () => {
-    const load = vi.fn().mockResolvedValue({});
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({});
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const buffer = new DataBuffer({ load, onData: vi.fn() });
     await buffer.initialize(periods);
@@ -82,7 +85,7 @@ describe('DataBuffer', () => {
   });
 
   it('serializes and deduplicates directional replenishment ranges', async () => {
-    const load = vi.fn().mockResolvedValue({});
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({});
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const buffer = new DataBuffer({ load, onData: vi.fn() });
     await buffer.initialize(periods);
@@ -96,7 +99,7 @@ describe('DataBuffer', () => {
 
   it('waits for the initial range before replenishing periods built during initialization', async () => {
     let resolveInitial!: (data: Record<string, never>) => void;
-    const load = vi.fn(({ direction }: PeriodRange) => (
+    const load = vi.fn<DataBufferOptions<Item>['load']>(({ direction }: PeriodRange) => (
       direction === 'initial'
         ? new Promise<Record<string, never>>(resolve => { resolveInitial = resolve; })
         : Promise.resolve({})
@@ -117,7 +120,7 @@ describe('DataBuffer', () => {
 
   it('propagates a pending initialization failure and retries initialization on the next edge load', async () => {
     let rejectInitial!: (error: Error) => void;
-    const load = vi.fn()
+    const load = vi.fn<DataBufferOptions<Item>['load']>()
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectInitial = reject; }))
       .mockResolvedValue({});
     const buffer = new DataBuffer({ load, onData: vi.fn(), targetSize: 2, threshold: 0 });
@@ -143,8 +146,8 @@ describe('DataBuffer', () => {
     const moved = { id: 'moved', start: '2026-08-08', end: '2026-08-13' };
     const updated = { ...moved, start: '2026-08-12', end: '2026-08-13' };
     const untouched = { '2026-08-08': [{ ...disjoint, id: 'untouched' }] };
-    const onData = vi.fn();
-    const load = vi.fn()
+    const onData = vi.fn<DataBufferOptions<Task>['onData']>();
+    const load = vi.fn<DataBufferOptions<Task>['load']>()
       .mockResolvedValueOnce({ staff: { '2026-08-08': [disjoint, deleted, moved] }, untouched })
       .mockResolvedValueOnce({ other: { '2026-08-12': [updated] } });
     const buffer = new DataBuffer<Task>({
@@ -161,7 +164,7 @@ describe('DataBuffer', () => {
     });
     expect(onData.mock.lastCall?.[0].staff['2026-08-08'][0]).toBe(disjoint);
     expect(onData.mock.lastCall?.[0].untouched).toBe(untouchedSnapshot);
-    expect(onData.mock.lastCall?.[0].untouched['2026-08-08']).toBe(untouchedSnapshot['2026-08-08']);
+    expect(onData.mock.lastCall?.[0].untouched['2026-08-08']).toBe(untouchedSnapshot?.['2026-08-08']);
   });
 
   it('preserves newer local overrides when a sparse reset omits their buckets', async () => {
@@ -169,8 +172,8 @@ describe('DataBuffer', () => {
     const deleted = { id: 'deleted', start: '2026-08-07', end: '2026-08-13' };
     const local = { id: 'local', start: '2026-08-08', end: '2026-08-14' };
     let resolveReset!: (data: RowPeriodData<Task>) => void;
-    const onData = vi.fn();
-    const load = vi.fn().mockResolvedValueOnce({ staff: { '2026-08-07': [deleted] } })
+    const onData = vi.fn<DataBufferOptions<Task>['onData']>();
+    const load = vi.fn<DataBufferOptions<Task>['load']>().mockResolvedValueOnce({ staff: { '2026-08-07': [deleted] } })
       .mockImplementationOnce(() => new Promise<RowPeriodData<Task>>(resolve => { resolveReset = resolve; }));
     const buffer = new DataBuffer<Task>({
       load, onData, getItemId: item => item.id, getItemRange: item => item,
@@ -190,8 +193,8 @@ describe('DataBuffer', () => {
   });
 
   it('clears omitted rows and buckets when resetting an overlapping range with an empty response', async () => {
-    const onData = vi.fn();
-    const load = vi.fn()
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
+    const load = vi.fn<DataBufferOptions<Item>['load']>()
       .mockResolvedValueOnce({ staff: { '2026-08-09': [{ id: 'deleted' }] } })
       .mockResolvedValueOnce({});
     const buffer = new DataBuffer({ load, onData, getItemId: (item: { id: string }) => item.id });
@@ -204,7 +207,7 @@ describe('DataBuffer', () => {
   });
 
   it('recenters its runway when virtualization jumps beyond the loaded range', async () => {
-    const load = vi.fn().mockResolvedValue({});
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({});
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const buffer = new DataBuffer({ load, onData: vi.fn() });
     await buffer.initialize(periods);
@@ -220,7 +223,7 @@ describe('DataBuffer', () => {
   });
 
   it('retries initialization and does not commit a failed loaded range', async () => {
-    const load = vi.fn()
+    const load = vi.fn<DataBufferOptions<Item>['load']>()
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValueOnce({});
     const periods = buildInitialDayPeriods('2026-08-09', 3);
@@ -233,8 +236,8 @@ describe('DataBuffer', () => {
   });
 
   it('reinitializes its loaded runway when the rendered window resets', async () => {
-    const onData = vi.fn();
-    const load = vi.fn().mockResolvedValue({});
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
+    const load = vi.fn<DataBufferOptions<Item>['load']>().mockResolvedValue({});
     const buffer = new DataBuffer({
       load,
       onData,
@@ -256,7 +259,7 @@ describe('DataBuffer', () => {
   it('loads and displays the latest window when resets are requested concurrently', async () => {
     type Item = { id: string };
     let resolveEarlier: ((data: RowPeriodData<Item>) => void) | undefined;
-    const load = vi.fn(({ start }: PeriodRange): Promise<RowPeriodData<Item>> => {
+    const load = vi.fn<DataBufferOptions<Item>['load']>(({ start }: PeriodRange): Promise<RowPeriodData<Item>> => {
       if (start.key === '2026-08-07') {
         return new Promise(resolve => { resolveEarlier = resolve; });
       }
@@ -265,7 +268,7 @@ describe('DataBuffer', () => {
       }
       return Promise.resolve({});
     });
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
     const buffer = new DataBuffer<Item>({ load, onData, targetSize: 2 });
     await buffer.initialize(buildInitialDayPeriods('2026-06-09', 1));
 
@@ -293,9 +296,10 @@ describe('DataBuffer', () => {
   });
 
   it('evicts data beyond a configurable retained-period limit', async () => {
+    type PeriodMarker = { key: string };
     const snapshots: Array<Record<string, Record<string, readonly unknown[]>>> = [];
-    const load = vi.fn(async ({ start, end }) => {
-      const periods: Record<string, readonly { key: string }[]> = {};
+    const load = vi.fn<DataBufferOptions<PeriodMarker>['load']>(async ({ start, end }) => {
+      const periods: Record<string, readonly PeriodMarker[]> = {};
       let current = start;
       while (current.key <= end.key) {
         periods[current.key] = [{ key: current.key }];
@@ -320,9 +324,9 @@ describe('DataBuffer', () => {
   });
 
   it('keeps an item upsert when a stale range response is merged later', async () => {
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<HoursItem>['onData']>();
     let resolveLoad!: (data: { staff: { '2026-08-09': Array<{ id: string; hours: number }> } }) => void;
-    const load = vi.fn(() => new Promise<{
+    const load = vi.fn<DataBufferOptions<HoursItem>['load']>(() => new Promise<{
       staff: { '2026-08-09': Array<{ id: string; hours: number }> };
     }>(resolve => { resolveLoad = resolve; }));
     const buffer = new DataBuffer({
@@ -351,7 +355,7 @@ describe('DataBuffer', () => {
     type Task = { id: string; startDate: string; dueDate: string };
     const task = { id: 'task-1', startDate: '2026-08-01', dueDate: '2026-08-10' };
     const snapshots: RowPeriodData<Task>[] = [];
-    const load = vi.fn(({ direction }: PeriodRange): Promise<RowPeriodData<Task>> => Promise.resolve<RowPeriodData<Task>>(
+    const load = vi.fn<DataBufferOptions<Task>['load']>(({ direction }: PeriodRange): Promise<RowPeriodData<Task>> => Promise.resolve<RowPeriodData<Task>>(
       direction === 'initial' ? { staff: { '2026-08-07': [task] } } : {},
     ));
     const buffer = new DataBuffer({
@@ -375,8 +379,8 @@ describe('DataBuffer', () => {
     type Task = { id: string; startDate: string; dueDate: string; version: number };
     const stale = { id: 'task-1', startDate: '2026-08-01', dueDate: '2026-08-10', version: 1 };
     let resolveLoad!: (data: RowPeriodData<Task>) => void;
-    const load = vi.fn(() => new Promise<RowPeriodData<Task>>(resolve => { resolveLoad = resolve; }));
-    const onData = vi.fn();
+    const load = vi.fn<DataBufferOptions<Task>['load']>(() => new Promise<RowPeriodData<Task>>(resolve => { resolveLoad = resolve; }));
+    const onData = vi.fn<DataBufferOptions<Task>['onData']>();
     const buffer = new DataBuffer({
       load,
       onData,
@@ -400,7 +404,7 @@ describe('DataBuffer', () => {
     type Task = { id: string; startDate: string; dueDate: string };
     const task = { id: 'task-1', startDate: '2026-08-01', dueDate: '2026-08-10' };
     let resolveLoad!: (data: RowPeriodData<Task>) => void;
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<Task>['onData']>();
     const buffer = new DataBuffer({
       load: vi.fn(() => new Promise<RowPeriodData<Task>>(resolve => { resolveLoad = resolve; })),
       onData,
@@ -419,10 +423,10 @@ describe('DataBuffer', () => {
   });
 
   it('does not clear an override when a newer disjoint range finishes first', async () => {
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<HoursItem>['onData']>();
     let resolveLeft!: (data: { staff: { '2026-06-20': Array<{ id: string; hours: number }> } }) => void;
     let resolveRight!: (data: Record<string, never>) => void;
-    const load = vi.fn(({ direction }: PeriodRange): Promise<RowPeriodData<{ id: string; hours: number }>> => {
+    const load = vi.fn<DataBufferOptions<HoursItem>['load']>(({ direction }: PeriodRange): Promise<RowPeriodData<HoursItem>> => {
       if (direction === 'initial') return Promise.resolve({});
       if (direction === 'left') {
         return new Promise(resolve => { resolveLeft = resolve; });
@@ -456,12 +460,12 @@ describe('DataBuffer', () => {
     const task = { id: 'deleted', start: '2026-08-01', end: '2026-08-20' };
     let resolveLeft: ((data: RowPeriodData<Task>) => void) | undefined;
     let resolveRight: ((data: RowPeriodData<Task>) => void) | undefined;
-    const load = vi.fn(({ direction }: PeriodRange): Promise<RowPeriodData<Task>> => {
+    const load = vi.fn<DataBufferOptions<Task>['load']>(({ direction }: PeriodRange): Promise<RowPeriodData<Task>> => {
       if (direction === 'initial') return Promise.resolve({ staff: { '2026-08-07': [task] } });
       if (direction === 'left') return new Promise(resolve => { resolveLeft = resolve; });
       return new Promise(resolve => { resolveRight = resolve; });
     });
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<Task>['onData']>();
     const buffer = new DataBuffer<Task>({
       load, onData, getItemId: item => item.id, getItemRange: item => item,
       targetSize: 2, threshold: 0, replenishSize: 2,
@@ -492,7 +496,7 @@ describe('DataBuffer', () => {
       resolveLeft?.({ staff: { '2026-08-05': [task] } });
       await left;
 
-      const finalData: RowPeriodData<Task> = onData.mock.lastCall?.[0];
+      const finalData = onData.mock.lastCall![0];
       const remainingItems = Object.values(finalData).flatMap(periods => Object.values(periods).flat());
       expect(remainingItems).toEqual([]);
     } finally {
@@ -506,7 +510,7 @@ describe('DataBuffer', () => {
   it('preserves unaffected row and period references during an item upsert', () => {
     const untouchedItems = [{ id: 'other-entry' }];
     const untouchedPeriods = { '2026-08-09': untouchedItems };
-    const onData = vi.fn();
+    const onData = vi.fn<DataBufferOptions<Item>['onData']>();
     const buffer = new DataBuffer({
       load: vi.fn().mockResolvedValue({}),
       onData,

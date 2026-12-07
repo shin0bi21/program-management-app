@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
 import type { Task } from '../../../types';
 import TaskOverviewDashboard from './TaskOverviewDashboard';
@@ -7,7 +8,7 @@ import useTaskOverviewData from './hooks/useTaskOverviewData';
 
 vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };
-const staff = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true };
+const staff = makeStaffReference();
 const cardProps = { queryKey: ['tasks'], staff };
 const baseTask = makeTask();
 

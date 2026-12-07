@@ -58,12 +58,12 @@ The shared selector applies these rules locally and in CI:
 - Changed production inputs select deployment planning, image builds, and Compose validation.
 - Unrecognized paths on pull requests to `develop` fail closed to the full local application plan until deliberately classified.
 
-Jobs use job-level conditions rather than workflow path filters so required check names remain present while unrelated application runners are skipped. Pull requests to `main` always validate production packaging; the workflow skips static and application verification jobs while preserving their check identities. Local changed-suite selection still includes application checks when comparing against `main`.
+Jobs use job-level conditions rather than workflow path filters so required check names remain present while unrelated application runners are skipped. Local changed-suite selection still includes application checks when comparing against `main`.
 
 ## Pattern Checks
 
-The quality job checks dependency direction, centralized frontend HTTP, Express
-async-handler wrapping, and migration immutability. The checker does not enforce
+The quality job checks dependency direction, centralized frontend HTTP, audit
+columns, and migration immutability. The checker does not enforce
 all architecture conventions or require test files.
 
 ## Diagnose a Failed Check
@@ -78,9 +78,8 @@ all architecture conventions or require test files.
    infrastructure or transient failure after confirming the commit has not
    changed.
 
-Changed pattern checks run in the quality job alongside static analysis.
-Scheduled Playwright retains failure traces. Deployment failures and
-reruns belong to the privately maintained production runbooks.
+Scheduled Playwright runs retain failure traces for 14 days. Deployment failures
+and reruns belong to the privately maintained production runbooks.
 
 ## Required Checks
 
@@ -99,8 +98,7 @@ changes.
 | Owner | Responsibility |
 |---|---|
 | `.github/workflows/` | Jobs, services, permissions, caching, artifacts, and triggers |
-| `scripts/ci/` | Changed-path classification and plans |
-| `scripts/tests/` | Stable repository-root commands and suite composition |
+| `scripts/ci/` | Changed-path classification, static checks, and deployment safety tests |
 | Package scripts | Framework commands |
 
 A wrapper is useful when it provides a shared command, prepares the environment,

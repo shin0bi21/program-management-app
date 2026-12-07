@@ -4,7 +4,6 @@
 
 .homepage-theme {
   --color-accent: var(--color-brand-orange);
-  --brand-accent: var(--color-accent);
   --color-accent-soft: #fff6df;
   --color-accent-selected: #ffedbd;
   --accent-50: rgba(255, 181, 46, 0.5);
@@ -71,7 +70,7 @@
 }
 
 .homepage-theme .btn:hover {
-  color: var(--brand-ink);
+  color: var(--color-ink);
 }
 
 .section-inner {
@@ -180,7 +179,7 @@
   gap: 12px;
   min-height: 52px;
   padding: 0 28px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   font-size: var(--text-base);
   font-weight: 800;
   text-decoration: none;
@@ -198,12 +197,12 @@
 
 .hero-action--primary {
   background: var(--color-accent);
-  color: var(--brand-ink);
+  color: var(--color-ink);
 }
 
 .hero-action--primary:hover {
   background: var(--color-accent-border);
-  color: var(--brand-ink);
+  color: var(--color-ink);
 }
 
 .hero-image-container {
@@ -607,7 +606,7 @@
   top: 18px;
   bottom: 18px;
   width: 2px;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--home-line-strong);
 }
 
@@ -630,7 +629,7 @@
   width: 16px;
   height: 16px;
   border: 3px solid var(--color-white);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-accent);
 }
@@ -763,7 +762,7 @@
   margin-top: 2px;
   padding: 5px 10px;
   border: 1px solid var(--accent-35);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--color-accent-soft);
   color: var(--color-ink);
   font-size: var(--text-xs);

@@ -38,7 +38,6 @@
 
   /* ── Accent at standard opacities ──────────────────────── */
   --accent-50: rgba(59, 92, 204, 0.50);
-  --accent-45: rgba(59, 92, 204, 0.45);
   --accent-35: rgba(59, 92, 204, 0.35);
   --accent-28: rgba(59, 92, 204, 0.28);
   --accent-20: rgba(59, 92, 204, 0.20);
@@ -53,11 +52,6 @@
   /* ── White at standard opacities (dark sections) ───────── */
   --white-88: rgba(255, 255, 255, 0.88);
   --white-12: rgba(255, 255, 255, 0.12);
-  --white-10: rgba(255, 255, 255, 0.10);
-
-  /* ── Semantic danger/red (for Button, Table, badges) ─── */
-  --color-danger-dark:  #9b2c2c;
-  --color-danger-btn:   #c53030;
 
   /* ── Spacing scale (4px base) ──────────────────────────── */
   --space-1:  4px;
@@ -71,7 +65,6 @@
   --radius-sm:   10px;
   --radius-md:   12px;
   --radius-lg:   14px;
-  --radius-xl:   16px;
   --radius-full: 999px;
 
   /* ── Borders ────────────────────────────────────────────── */
@@ -101,11 +94,4 @@
   --color-status-upcoming:    #c2410c;
   --color-border:         #d4d8e0;  /* input/form borders */
   --color-input-bg:       #f9f9f9;  /* unfocused input background */
-
-  /* ── Legacy aliases (backwards compat) ─────────────────── */
-  --brand-ink:            var(--color-ink);
-  --brand-accent:         var(--color-accent);
-  --brand-primary:        var(--color-accent);
-  --brand-muted:          var(--color-muted);
-  --homepage-bg:          var(--color-page-surface);
 }

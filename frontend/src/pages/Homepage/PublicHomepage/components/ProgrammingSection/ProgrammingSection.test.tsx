@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { HomepageProgram } from '../../types';
@@ -34,7 +35,7 @@ describe('ProgrammingSection', () => {
   });
 
   it('shows one retry action when schedules fail', () => {
-    const onRetry = vi.fn();
+    const onRetry = vi.fn<NonNullable<ComponentProps<typeof ProgrammingSection>['onRetry']>>();
     render(<ProgrammingSection programs={[]} error="Network error" onRetry={onRetry} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Programming couldn’t load.');

@@ -21,7 +21,7 @@ describe('useProgramModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('normalizes a new program and delegates to onSave', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useProgramModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
       target: { mode: 'add' },
       onSave,
@@ -52,7 +52,7 @@ describe('useProgramModal', () => {
   });
 
   it('initializes and submits updates for an existing program', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<typeof useProgramModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
       target: { mode: 'edit', program },
       onSave,
@@ -89,7 +89,7 @@ describe('useProgramModal', () => {
     ['12', '31', 'Ages must be whole numbers from 0 to 30.'],
     ['16', '15', 'Minimum age cannot be greater than maximum age.'],
   ])('rejects invalid age values %s and %s', async (minAge, maxAge, message) => {
-    const onSave = vi.fn();
+    const onSave = vi.fn<Parameters<typeof useProgramModal>[0]['onSave']>();
     const { result } = renderHook(() => useProgramModal({
       target: { mode: 'add' },
       onSave,
@@ -108,7 +108,7 @@ describe('useProgramModal', () => {
   });
 
   it('rejects a default end time that is not after the start time', async () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn<Parameters<typeof useProgramModal>[0]['onSave']>();
     const { result } = renderHook(() => useProgramModal({ target: { mode: 'edit', program }, onSave }));
     act(() => result.current.setValue('defaultEndTime', '16:00'));
 
@@ -119,7 +119,7 @@ describe('useProgramModal', () => {
   });
 
   it('reports a save failure and allows retry', async () => {
-    const onSave = vi.fn()
+    const onSave = vi.fn<Parameters<typeof useProgramModal>[0]['onSave']>()
       .mockRejectedValueOnce(new Error('Program title already exists'))
       .mockResolvedValueOnce(undefined);
     const { result } = renderHook(() => useProgramModal({

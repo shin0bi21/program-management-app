@@ -104,9 +104,9 @@ export default function useSessionActions({
     setSessionModalTarget(null);
   }, []);
 
-  const saveSession = useCallback(async (input: SetSessionInput): Promise<void> => {
-    const saved = await setSession(input);
-    if ('id' in input) {
+  const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']): Promise<void> => {
+    const saved = await setSession(input, id);
+    if (id) {
       syncUpdatedSession(saved);
       return;
     }
@@ -146,7 +146,7 @@ export default function useSessionActions({
     setActionError(null);
 
     try {
-      const saved = await setSession({ id: session.id, date });
+      const saved = await setSession({ date }, session.id);
       const changedCycle = saved.cycleId !== session.cycleId;
       if (changedCycle) {
         await queryClient.cancelQueries({ queryKey: sessionTableQueryKey });

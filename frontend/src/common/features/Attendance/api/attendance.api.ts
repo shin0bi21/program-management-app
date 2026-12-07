@@ -7,7 +7,7 @@ export interface AttendanceData {
   groups: AttendanceGroup[];
 }
 
-export interface AttendanceFilters {
+interface AttendanceFilters {
   youthIds?: string[];
   sessionId?: Session['id'];
   programId?: string;

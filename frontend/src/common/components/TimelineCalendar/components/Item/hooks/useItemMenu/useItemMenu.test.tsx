@@ -6,15 +6,8 @@ import useItemMenu from './useItemMenu';
 const click = { clientX: 0 } as MouseEvent<HTMLButtonElement>;
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
-
-function options(hasActions = true) {
-  const trigger = document.createElement('button');
-  document.body.appendChild(trigger);
-  return { triggerRef: { current: trigger }, hasActions, hideDetails: vi.fn(), showDetails: vi.fn() };
-}
 
 it('hides details without opening a menu for an item with no actions', () => {
   const props = options(false);
@@ -38,9 +31,9 @@ it('toggles the anchored item menu and exposes touch detail discovery', () => {
 it('closes the menu and stops item activation before running actions or showing details', () => {
   const props = options();
   const { result } = renderHook(() => useItemMenu(props));
-  const stopPropagation = vi.fn();
+  const stopPropagation = vi.fn<Event['stopPropagation']>();
   const event = { stopPropagation } as unknown as MouseEvent<HTMLButtonElement>;
-  const action = vi.fn();
+  const action = vi.fn<Parameters<ReturnType<typeof useItemMenu>['runAction']>[1]>();
 
   act(() => result.current.onClick(click));
   act(() => result.current.runAction(event, action));
@@ -52,3 +45,9 @@ it('closes the menu and stops item activation before running actions or showing 
   expect(props.showDetails).toHaveBeenCalledOnce();
   expect(stopPropagation).toHaveBeenCalledTimes(2);
 });
+
+function options(hasActions = true) {
+  const trigger = document.createElement('button');
+  document.body.appendChild(trigger);
+  return { triggerRef: { current: trigger }, hasActions, hideDetails: vi.fn(), showDetails: vi.fn() };
+}

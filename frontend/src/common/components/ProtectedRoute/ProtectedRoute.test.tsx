@@ -13,10 +13,6 @@ vi.mock('../../../auth/authContext', () => ({
   }),
 }));
 
-function Location() {
-  return <span>{useLocation().pathname}</span>;
-}
-
 describe('ProtectedRoute youth access', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -67,3 +63,7 @@ describe('ProtectedRoute youth access', () => {
     expect(screen.getByText('My Account page')).toBeInTheDocument();
   });
 });
+
+function Location() {
+  return <span>{useLocation().pathname}</span>;
+}

@@ -12,7 +12,7 @@
   height: 10px;
   margin-top: var(--space-5);
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--ink-08);
 }
 
@@ -46,7 +46,9 @@
   font-weight: 700;
 }
 
-.hours-breakdown__segments .hours-breakdown__segment { background: var(--hours-category-color); }
+.hours-breakdown__segments .hours-breakdown__segment {
+  background: var(--hours-category-color);
+}
 
 .hours-breakdown__no-breakdown {
   margin: var(--space-5) 0 0;

@@ -1,0 +1,53 @@
+import { sql } from '../db/client';
+import { ForbiddenError } from '../errors';
+import type { AccessTokenPayload, Permission } from '../types/auth';
+
+type SqlFragment = ReturnType<typeof sql>;
+
+/**
+ * Restricts rows to staff visible to the user: administrators see everyone; others see
+ * themselves and staff sharing one of their programs.
+ * @param user - Signed-in user whose role and assignments define visibility.
+ * @param staffId - SQL expression identifying the row's staff member.
+ * @example sql`WHERE ${staffReadScope(user, sql`task.staff_id`)}`
+ */
+export function staffReadScope(user: AccessTokenPayload, staffId: SqlFragment) {
+  if (user.role === 'admin') return sql`TRUE`;
+  return sql`(
+    ${staffId} = ${user.userId}
+    OR EXISTS (
+      SELECT 1
+      FROM user_program_assignments user_program
+      INNER JOIN user_program_assignments staff_program
+        ON staff_program.program_id = user_program.program_id
+      WHERE user_program.user_id = ${user.userId}
+        AND staff_program.user_id = ${staffId}
+    )
+  )`;
+}
+
+/**
+ * Restricts writes to the user's own rows, or every row for administrators, when the user holds the permission.
+ * @param user - Signed-in user.
+ * @param permission - Write permission the feature requires.
+ * @param staffId - SQL expression identifying the row's staff member.
+ * @example sql`WHERE ${staffWriteScope(user, 'write:tasks', sql`task.staff_id`)}`
+ */
+export function staffWriteScope(user: AccessTokenPayload, permission: Permission, staffId: SqlFragment) {
+  if (!user.permissions.includes(permission)) return sql`FALSE`;
+  return user.role === 'admin' ? sql`TRUE` : sql`${staffId} = ${user.userId}`;
+}
+
+/**
+ * Rejects staff targets other than the user unless the user is an administrator holding the permission.
+ * @param user - Signed-in user.
+ * @param permission - Write permission the feature requires.
+ * @param staffId - Staff member the write targets.
+ * @param message - 403 message naming the feature.
+ * @example assertSelfOrAdmin(user, 'write:hours', staffId, 'Staff can only manage their own logged hours')
+ */
+export function assertSelfOrAdmin(user: AccessTokenPayload, permission: Permission, staffId: string, message: string) {
+  if (!user.permissions.includes(permission) || (user.role !== 'admin' && user.userId !== staffId)) {
+    throw new ForbiddenError(message);
+  }
+}

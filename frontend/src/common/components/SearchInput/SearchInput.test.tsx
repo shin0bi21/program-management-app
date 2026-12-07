@@ -1,11 +1,12 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import SearchInput from './SearchInput';
 
 describe('SearchInput', () => {
   it('reports live edits and clearing without submitting a surrounding form', () => {
-    const onChange = vi.fn();
-    const onSubmit = vi.fn(event => event.preventDefault());
+    const onChange = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onChange']>>();
+    const onSubmit = vi.fn<NonNullable<ComponentProps<'form'>['onSubmit']>>(event => event.preventDefault());
     render(<form onSubmit={onSubmit}>
       <SearchInput label="Search choices" onChange={onChange} />
     </form>);
@@ -23,7 +24,7 @@ describe('SearchInput', () => {
   });
 
   it.each(['Search', 'Enter'])('submits a trimmed local draft with %s without caller state updates', action => {
-    const onApply = vi.fn();
+    const onApply = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onApply']>>();
     render(<SearchInput label="Search records" appliedValue="Maya" onApply={onApply} />);
     const input = screen.getByRole('textbox', { name: 'Search records' });
 
@@ -56,8 +57,8 @@ describe('SearchInput', () => {
   });
 
   it('allows clearing an applied search with an empty draft and disables Clear only when both are empty', () => {
-    const onApply = vi.fn();
-    const onChange = vi.fn();
+    const onApply = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onApply']>>();
+    const onChange = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onChange']>>();
     const props = { label: 'Search records', onApply, onChange };
     const { rerender } = render(<SearchInput {...props} appliedValue="Maya" />);
     const input = screen.getByRole('textbox', { name: 'Search records' });
@@ -83,8 +84,8 @@ describe('SearchInput', () => {
   });
 
   it('blurs on Escape, preserves its draft, bubbles Tab, and honors caller-prevented Enter', () => {
-    const onParentKeyDown = vi.fn();
-    const onApply = vi.fn();
+    const onParentKeyDown = vi.fn<NonNullable<ComponentProps<'div'>['onKeyDown']>>();
+    const onApply = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onApply']>>();
     render(<div onKeyDown={onParentKeyDown}>
       <SearchInput label="Search choices" onApply={onApply} onKeyDown={event => {
         if (event.key === 'Enter') event.preventDefault();

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * SELECT TESTS — shared check planning for local runners and GitHub Actions.
+ * SELECT TESTS — shared check planning for GitHub Actions and change reports.
  *
  * Flow:
  *   1. Validate output options and handle help
@@ -98,7 +98,7 @@ function parseArgs(args: string[]): CliOptions {
       case '--github-output': {
         const value = args[index + 1];
         const valueName = argument === '--base-ref' ? 'a revision' : 'a file path';
-        if (!value || value.startsWith('--')) {
+        if (!value || value.startsWith('-')) {
           throw new Error(`${argument} requires ${valueName}`);
         }
 
@@ -142,7 +142,7 @@ function usage(): string {
 Read newline-delimited changed paths from stdin and plan checks without running them.
 
   --base-ref REF       Target branch; main also selects production packaging checks.
-  --commands           Print tab-delimited commands for the local test runner.
+  --commands           Print tab-delimited planned check commands.
   --github-output FILE Append job outputs to this GitHub Actions output file.
   -h, --help           Show this help.
 
@@ -186,7 +186,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     if (file.startsWith('docs/') || file.endsWith('.md')) continue;
 
     // Deployment inputs require both image builds and Compose validation.
-    if (file.startsWith('scripts/deploy/') || file === 'scripts/tests/test-deploy.sh'
+    if (file.startsWith('scripts/deploy/') || file === 'scripts/ci/test-deploy.sh'
       || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
       plan.deploy = true;
       plan.static = true;
@@ -205,33 +205,19 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    // Automation and repository-policy changes validate their own static layer.
-    if (file.startsWith('.github/workflows/') || file.startsWith('scripts/ci/')
-      || file === 'scripts/tests/test-app.sh' || file === 'scripts/tests/test-static.sh'
-      || file.startsWith('.agents/skills/') || file === 'AGENTS.md'
+    // Automation, tooling, and repository-policy changes validate their own static layer.
+    if (file.startsWith('.github/') || file.startsWith('scripts/ci/')
+      || file.startsWith('scripts/dev/') || file.startsWith('scripts/shared/')
+      || file.startsWith('.agents/skills/')
       || file === 'eslint.config.js' || file === 'tsconfig.json'
-      || file === 'package.json' || file === 'package-lock.json') {
+      || file === 'package.json' || file === 'package-lock.json'
+      || file === '.gitignore' || file === '.codexignore' || file === '.env.example') {
       plan.static = true;
-      continue;
-    }
-
-    // Runner changes can alter suite execution, so validate their whole layer.
-    if (file.startsWith('scripts/tests/backend/')) {
-      plan.static = true;
-      plan.backend = true;
-      plan.backendMode = 'full';
-      continue;
-    }
-
-    if (file.startsWith('scripts/tests/frontend/')) {
-      plan.static = true;
-      plan.frontend = true;
-      plan.frontendMode = 'full';
       continue;
     }
 
     if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/patterns/')
-      || file.startsWith('scripts/reports/') || file.startsWith('data/reports/')) {
+      || file.startsWith('scripts/reports/')) {
       plan.static = true;
       continue;
     }
@@ -247,10 +233,9 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       }
 
       const isSource = file.startsWith('backend/src/');
-      const isTest = file.startsWith('backend/tests/');
-      const isSharedTestSetup = file.startsWith('backend/tests/shared/')
-        || file === 'backend/tests/setup.ts' || file === 'backend/tests/env.ts';
-      if ((!isSource && !isTest) || isSharedTestSetup) {
+      const isColocatedTest = /^backend\/(?:db|integrations)\/.+\.test\.ts$/.test(file);
+      const isSharedTestSetup = file.startsWith('backend/src/common/test/');
+      if ((!isSource && !isColocatedTest) || isSharedTestSetup) {
         plan.backendMode = 'full';
         continue;
       }
@@ -268,12 +253,13 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     if (file.startsWith('frontend/')) {
       const belongsToBrowserSuite = file.startsWith('frontend/playwright/') || file === 'frontend/playwright.config.ts';
       if (belongsToBrowserSuite) {
+        plan.static = true;
         continue;
       }
 
       plan.static = true;
       plan.frontend = true;
-      const affectsFrontendImage = /^frontend\/(?:Dockerfile|\.dockerignore|package(?:-lock)?\.json|tsconfig(?:\.node)?\.json)$/.test(file);
+      const affectsFrontendImage = /^frontend\/(?:Dockerfile|\.dockerignore|index\.html|vite\.config\.ts|package(?:-lock)?\.json|tsconfig(?:\.node)?\.json)$/.test(file);
       if (affectsFrontendImage) {
         plan.frontendImage = true;
       }
@@ -364,7 +350,7 @@ function githubOutputs(plan: TestPlan): Record<string, string | boolean> {
   };
 }
 
-// Convert the plan into stable commands consumed by the local test-app runner.
+// Convert the plan into stable check commands for reports and CLI consumers.
 /**
  * Returns ordered local runner commands, retaining space-delimited inputs for related backend tests.
  * @param plan - Selected checks and application suite modes.

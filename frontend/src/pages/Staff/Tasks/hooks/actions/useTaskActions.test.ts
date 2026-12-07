@@ -131,8 +131,8 @@ describe('useTaskActions', () => {
 
 /** Renders actions with a fresh account cache, mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
 function renderActions(client: QueryClient = createTestQueryClient()) {
-  const onTaskRemoved = vi.fn();
-  const onTaskSynced = vi.fn();
+  const onTaskRemoved = vi.fn<Parameters<typeof useTaskActions>[0]['onTaskRemoved']>();
+  const onTaskSynced = vi.fn<Parameters<typeof useTaskActions>[0]['onTaskSynced']>();
   const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const result = renderHook(() => useTaskActions({
     taskQueryKey: ['tasks'], taskTableQueryKey: ['tasks', 'table'],

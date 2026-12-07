@@ -50,9 +50,9 @@ Staff program scope is assignment-based for every program. A program's `enrollme
 
 ### Permission Definitions
 
-The [Permission union](../../backend/src/types/auth.ts) lists supported capability
-names. [Route modules](../../backend/src/routes) declare the permissions required
-by each endpoint; [policies](../../backend/src/policies) determine record scope.
+The [Permission union](../../backend/src/common/types/auth.ts) lists supported capability
+names. [Route modules](../../backend/src/features) declare the permissions required
+by each endpoint; [policies](../../backend/src/common/policies) determine record scope.
 Role grants are persisted in `user_role_has_permissions` through data migrations.
 
 ### How Permissions Flow into a Token
@@ -65,12 +65,12 @@ capability; `requirePermission(...)` continues to require all listed capabilitie
 
 1. On login/verify, `authService.ts` loads the role and its permissions from the database.
 2. Both `role` (name string) and `permissions` (string array) are embedded in the **access token payload**.
-3. `requirePermission(...required)` middleware reads `req.user.permissions` — it never reads `req.user.role`.
+3. The `requirePermission(...required)` hook reads `request.user.permissions` — it never reads `request.user.role`.
 4. On refresh, a fresh permission set is re-fetched from DB so role changes take effect on the next rotation.
 
 ## Token Payloads
 
-[auth.ts](../../backend/src/types/auth.ts) owns JWT payload types. Access tokens
+[auth.ts](../../backend/src/common/types/auth.ts) owns JWT payload types. Access tokens
 include role, permissions, and the `access` discriminator; refresh tokens contain
 identity and the `refresh` discriminator without permissions. The base payload
 allows `iat` and `exp` to be omitted when signing because `jsonwebtoken` stamps
@@ -79,17 +79,17 @@ them; verified token types require both fields.
 ## Signing Helpers
 
 `signAccessToken` and `signRefreshToken` in
-[authService.ts](../../backend/src/services/auth/authService.ts) are the only
+[authService.ts](../../backend/src/features/auth/services/authService.ts) are the only
 signing owners. They set the secret, expiry, and token discriminator. Required
-secrets use `requireEnv()`. Access-token middleware verifies the signature,
+secrets use `requireEnv()`. The `authenticate` hook verifies the signature,
 requires the access discriminator, and checks revocation before attaching
-`req.user`.
+`request.user`.
 
-[Auth middleware](../../backend/src/middleware/authMiddleware.ts) calls
-`isAccountActive` in [accountStatusService.ts](../../backend/src/services/auth/accountStatusService.ts)
+[Auth hooks](../../backend/src/common/http/authHooks.ts) call
+`isAccountActive` in [accountStatusService.ts](../../backend/src/features/auth/services/accountStatusService.ts)
 on every protected request. Inactive, invited, or missing credentials are rejected
 with 403, including for an already-issued access token. Database failures propagate
-to the global error handler; middleware does not query the database directly.
+to the global error handler; the hooks do not query the database directly.
 
 ## Preserve Session Security
 
@@ -98,9 +98,9 @@ to the global error handler; middleware does not query the database directly.
 - Refresh reloads role and permissions from the database. Permission changes take effect on rotation, not midway through an existing access token's lifetime.
 - Consume one-time secrets atomically. 2FA uses a conditional update; password reset claims a valid token with a locked update. A separate read followed by a write can allow concurrent reuse.
 - Password reset revokes the user's active refresh tokens and activates invited accounts.
-- Logout handles either token independently and tolerates expired or invalid tokens. Persistence failures propagate, and the controller clears the refresh cookie even on failure. Access-token revocation updates the local cache immediately; other processes refresh stale caches on protected requests after 60 seconds.
+- Logout handles either token independently and tolerates expired or invalid tokens. Persistence failures propagate, and the route clears the refresh cookie even on failure. Access-token revocation updates the local cache immediately; other processes refresh stale caches on protected requests after 60 seconds.
 
-Revocation is owned by [tokenRevocationService.ts](../../backend/src/services/auth/tokenRevocationService.ts). Logic shared by middleware and auth services belongs in services or utilities; services must not import middleware.
+Revocation is owned by [tokenRevocationService.ts](../../backend/src/features/auth/services/tokenRevocationService.ts). Logic shared by the auth hooks and auth services belongs in services or utilities; services must not import HTTP hooks.
 
 Reset forms and requests call the replacement password `newPassword`;
 confirmation stays within frontend validation. Reset and invitation URLs carry a
@@ -109,7 +109,7 @@ Renaming the stored column preserves existing links and historical audit records
 
 ## Invite an Account
 
-The [account service](../../backend/src/services/accounts/accountService.ts) creates invited credentials with an unusable password and sends a 7-day activation link to `/reset-password?token=...`. Youth credential creation reuses this mechanism. The normal password-reset endpoint sets the password and promotes `invited` to `active`.
+The [account service](../../backend/src/features/settings/accounts/services/accountService.ts) creates invited credentials with an unusable password and sends a 7-day activation link to `/reset-password?token=...`. Youth credential creation reuses this mechanism. The normal password-reset endpoint sets the password and promotes `invited` to `active`.
 
 Invitation changes and password-reset issuance/completion lock the surviving user
 row before validating credential state or claiming reset tokens. Revocation
@@ -120,6 +120,6 @@ Account policies limit staff to youth accounts; administrators can manage staff,
 
 ## Record Auth Events
 
-Use [authLogService.ts](../../backend/src/services/auth/authLogService.ts) for login, lockout, 2FA, trusted-device, logout, password-reset, and token-reuse events. Its `AuthEvent` union owns the event names. Logging failures are reported without failing the auth operation.
+Use [authLogService.ts](../../backend/src/features/auth/services/authLogService.ts) for login, lockout, 2FA, trusted-device, logout, password-reset, and token-reuse events. Its `AuthEvent` union owns the event names. Logging failures are reported without failing the auth operation.
 
 Pass the request IP to the service; never store it raw. Auth logs store an HMAC-SHA256 hash of the IPv4 /24 or IPv6 /64 prefix. `LOG_HMAC_SECRET` overrides the `JWT_SECRET` fallback; a separate production secret allows independent rotation. Changing the HMAC secret changes correlation across logs. Email remains stored in plaintext, so IP hashing does not make these records anonymous.

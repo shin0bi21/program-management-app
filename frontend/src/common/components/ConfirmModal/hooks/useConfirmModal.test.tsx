@@ -3,31 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { useConfirmModal } from './useConfirmModal';
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
-function ConfirmHarness({
-  action,
-  onClose,
-}: Parameters<typeof useConfirmModal>[0]) {
-  const confirmation = useConfirmModal({ action, onClose });
-
-  return <>
-    <span data-testid="status">{confirmation.status}</span>
-    <span data-testid="message">{confirmation.statusMessage}</span>
-    {confirmation.footer}
-  </>;
-}
+type ConfirmModalOptions = Parameters<typeof useConfirmModal>[0];
 
 describe('useConfirmModal', () => {
   it('disables confirmation controls while pending', async () => {
     const pending = deferred();
-    const onConfirm = vi.fn(() => pending.promise);
+    const onConfirm = vi.fn<ConfirmModalOptions['action']['onConfirm']>(() => pending.promise);
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={vi.fn()}
@@ -45,10 +26,10 @@ describe('useConfirmModal', () => {
   });
 
   it('surfaces the current action failure and allows retry', async () => {
-    const onConfirm = vi.fn()
+    const onConfirm = vi.fn<ConfirmModalOptions['action']['onConfirm']>()
       .mockRejectedValueOnce(new Error('Unable to delete'))
       .mockResolvedValueOnce(undefined);
-    const onClose = vi.fn();
+    const onClose = vi.fn<ConfirmModalOptions['onClose']>();
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={onClose}
@@ -66,7 +47,7 @@ describe('useConfirmModal', () => {
     ['the standard action message', { action: 'delete' as const }, 'Deleted successfully.'],
     ['a custom message over the action message', { action: 'delete' as const, successMessage: 'Invitation revoked' }, 'Invitation revoked'],
   ])('exposes %s for the modal-owned delayed close', async (_case, feedback, expected) => {
-    const onClose = vi.fn();
+    const onClose = vi.fn<ConfirmModalOptions['onClose']>();
     render(<ConfirmHarness
       action={{
         title: 'Delete',
@@ -98,3 +79,21 @@ describe('useConfirmModal', () => {
     else expect(confirm).not.toHaveClass('btn--danger');
   });
 });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function ConfirmHarness({ action, onClose }: ConfirmModalOptions) {
+  const confirmation = useConfirmModal({ action, onClose });
+
+  return <>
+    <span data-testid="status">{confirmation.status}</span>
+    <span data-testid="message">{confirmation.statusMessage}</span>
+    {confirmation.footer}
+  </>;
+}

@@ -5,7 +5,7 @@
   overflow: hidden;
   border: var(--border-line-soft);
   border-radius: var(--radius-md);
-  background: var(--color-surface-muted);
+  background: var(--color-page-surface);
 }
 
 .view-file-modal__preview img,

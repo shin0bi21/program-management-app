@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -73,8 +74,8 @@ describe('HomepageImageList', () => {
 
   it('emits edit and delete actions', async () => {
     const user = userEvent.setup();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+    const onEdit = vi.fn<ComponentProps<typeof HomepageImageList>['onEdit']>();
+    const onDelete = vi.fn<ComponentProps<typeof HomepageImageList>['onDelete']>();
     render(
       <HomepageImageList
         {...defaultProps}
@@ -94,7 +95,7 @@ describe('HomepageImageList', () => {
   });
 
   it('emits the source and target ids after a drop', () => {
-    const onReorder = vi.fn();
+    const onReorder = vi.fn<ComponentProps<typeof HomepageImageList>['onReorder']>();
     render(<HomepageImageList {...defaultProps} onReorder={onReorder} />);
     const rows = screen.getAllByRole('listitem');
     const dataTransfer = {

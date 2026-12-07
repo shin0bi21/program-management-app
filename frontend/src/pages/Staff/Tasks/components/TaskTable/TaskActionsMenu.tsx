@@ -1,7 +1,6 @@
 import type { ReactElement } from 'react';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { Task, TaskActions } from '../../types';
-import { isTaskOpen } from '../../utils/taskCapabilities';
 
 interface TaskActionsMenuProps {
   task: Task;
@@ -23,10 +22,10 @@ export default function TaskActionsMenu({
   return <ActionsMenu
     ariaLabel={`Actions for ${task.title}`}
     items={[
-      ...(isTaskOpen(task) ? [
-        { id: 'close', label: 'Close task', onClick: () => void setState(task, 'closed') },
-        { id: 'edit', label: 'Edit', onClick: () => edit(task) },
-      ] : [{ id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') }]),
+      task.state === 'open'
+        ? { id: 'close', label: 'Close task', onClick: () => void setState(task, 'closed') }
+        : { id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') },
+      { id: 'edit', label: 'Edit', onClick: () => edit(task) },
       { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => deleteTask(task) },
     ]}
   />;

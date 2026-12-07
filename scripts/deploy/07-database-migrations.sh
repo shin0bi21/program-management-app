@@ -17,7 +17,7 @@ run_migration_flow() {
   echo "Applying pending migrations..."
   # 2. Arm rollback only around migration apply and its post-apply status check.
   ROLLBACK_NEEDED=true
-  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update_schemas.js
+  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update-schemas.js
 
   echo ""
   echo "Checking migration status after apply..."
@@ -33,8 +33,9 @@ take_database_snapshot() {
   require_database
   echo ""
   echo "Taking pre-migration snapshot..."
-  SNAPSHOT="$(mktemp /tmp/migration-snapshot.XXXXXX.sql.gz)"
-  SNAPSHOT_TMP="${SNAPSHOT}.tmp"
+  # Create both paths via mktemp (0600) so the production dump is never world-readable.
+  SNAPSHOT="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.sql.gz")"
+  SNAPSHOT_TMP="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.tmp")"
   docker exec "$DB_CONTAINER" pg_dump --clean --if-exists -U "$DB_USER" "$DB_NAME" | gzip > "$SNAPSHOT_TMP"
 
   # 2. Reject empty or corrupt output before publishing the snapshot path.
@@ -65,5 +66,5 @@ require_database() {
 # Validate production migration history without applying pending migrations.
 # Example: run_migration_status
 run_migration_status() {
-  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update_schemas.js --dry-run
+  docker compose run --rm --no-deps -e NODE_ENV=production backend node dist/db/scripts/update-schemas.js --dry-run
 }

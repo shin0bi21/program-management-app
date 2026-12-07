@@ -8,14 +8,14 @@ import useItemMove from './hooks/useItemMove/useItemMove';
 import useItemResize from './hooks/useItemResize/useItemResize';
 import './Item.css';
 
-export interface ItemDetail {
+interface ItemDetail {
   label: string;
   value: ReactNode;
   multiline?: boolean;
   sectionStart?: boolean;
 }
 
-export interface ItemAction {
+interface ItemAction {
   id: string;
   label: string;
   onClick: () => void;

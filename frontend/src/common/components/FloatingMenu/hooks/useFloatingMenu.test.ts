@@ -3,31 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useFloatingMenu } from './useFloatingMenu';
 
-function rect(overrides: Partial<DOMRect>): DOMRect {
-  return {
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    width: 0,
-    height: 0,
-    x: 0,
-    y: 0,
-    toJSON: () => ({}),
-    ...overrides,
-  } as DOMRect;
-}
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  document.body.replaceChildren();
-});
-
 describe('useFloatingMenu', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.replaceChildren();
+  });
+
   it('repositions from rendered dimensions, focuses the first item, and restores focus after outside dismissal', () => {
-    const observe = vi.fn();
-    const disconnect = vi.fn();
+    const observe = vi.fn<ResizeObserver['observe']>();
+    const disconnect = vi.fn<ResizeObserver['disconnect']>();
     vi.stubGlobal('ResizeObserver', class {
       observe = observe;
       disconnect = disconnect;
@@ -165,3 +150,18 @@ describe('useFloatingMenu', () => {
     expect(result.current.position).toBeNull();
   });
 });
+
+function rect(overrides: Partial<DOMRect>): DOMRect {
+  return {
+    top: 0,
+    bottom: 0,
+    left: 0,
+    right: 0,
+    width: 0,
+    height: 0,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+    ...overrides,
+  } as DOMRect;
+}

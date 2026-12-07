@@ -10,7 +10,7 @@ describe('useSignupSection', () => {
 
   it('owns the successful submission lifecycle and normalized API payload', async () => {
     vi.mocked(submitPublicLead).mockResolvedValue({ message: 'ok' });
-    const onSuccess = vi.fn();
+    const onSuccess = vi.fn<Parameters<typeof useSignupSection>[0]>();
     const { result } = renderHook(() => useSignupSection(onSuccess));
 
     await act(async () => result.current.onValid({
