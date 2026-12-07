@@ -3,6 +3,7 @@ import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
 import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
+import { USER_ROLE_LABELS, USER_ROLES, type UserRole } from '../Users/types';
 import './Account.css';
 
 /**
@@ -33,7 +34,7 @@ export default function Account(): ReactElement {
       </div>
       <div className="account-field">
         <span className="account-label">Role</span>
-        <span className="account-value account-role">{role === 'project_manager' ? 'Project Manager' : role}</span>
+        <span className="account-value account-role">{isUserRole(role) ? USER_ROLE_LABELS[role] : role}</span>
       </div>
       <div className="account-field">
         <span className="account-label">Programs</span>
@@ -49,4 +50,14 @@ export default function Account(): ReactElement {
     {body}
     <PageMessageOverlay messages={[programError]} />
   </main>;
+}
+
+/**
+ * Narrows the signed-in role, which authentication supplies as an unvalidated string, to a known user role.
+ * @param role - Role identifier from authentication, or `—` when absent.
+ * @example isUserRole('project_manager') // true
+ * @example isUserRole('—') // false
+ */
+function isUserRole(role: string): role is UserRole {
+  return (USER_ROLES as readonly string[]).includes(role);
 }

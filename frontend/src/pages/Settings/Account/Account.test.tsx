@@ -23,15 +23,18 @@ describe('My Account', () => {
     });
   });
 
-  it('labels the project manager role without exposing its stored identifier', () => {
+  it.each([
+    ['project_manager', 'Project Manager'],
+    ['admin', 'Admin'],
+  ])('labels the %s role as the Users table does', (role, label) => {
     mockUseAccountData.mockReturnValue({
       ...mockUseAccountData(),
-      role: 'project_manager',
+      role,
     });
 
     render(<Account />);
 
-    expect(screen.getByText('Project Manager')).toBeInTheDocument();
+    expect(screen.getByText(label)).toBeInTheDocument();
   });
 
   it('reports program failures through the page overlay and retries them', () => {

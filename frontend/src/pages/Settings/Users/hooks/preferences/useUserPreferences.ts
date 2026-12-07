@@ -5,6 +5,7 @@ import {
   type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
 import {
+  USER_ROLE_LABELS,
   USER_ROLES,
   USER_STATUSES,
   type UserFilters,
@@ -36,12 +37,11 @@ export default function useUserPreferences(
       { id: 'invited', label: 'Invited' },
       { id: 'inactive', label: 'Inactive' },
     ] },
-    ...(isAdmin ? [{ id: 'roles' as const, label: 'Role', options: [
-      { id: 'admin', label: 'Admin' },
-      { id: 'project_manager', label: 'Project Manager' },
-      { id: 'staff', label: 'Staff' },
-      { id: 'youth', label: 'Youth' },
-    ] }] : []),
+    ...(isAdmin ? [{
+      id: 'roles' as const,
+      label: 'Role',
+      options: USER_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
+    }] : []),
   ], [isAdmin]);
 
   const appliedFilters = useMemo<UserFilters>(
