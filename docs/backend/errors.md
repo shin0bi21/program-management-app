@@ -57,7 +57,7 @@ authoritative where they deliberately conceal inaccessible records with `404`.
 | `src/common/errors.ts` | Standard HTTP constructors, classification, validation-error creation, response/detail types, constraint recognition, safe diagnostics |
 | `src/common/http/errorHandler.ts` | `handleError`, the Fastify error handler, maps schema validation to field details, logs failures, and sends error responses |
 | `src/app.ts` | Request IDs (`genReqId` and the `X-Request-ID` echo), the not-found handler, and route schema compilation |
-| `src/types/` | TypeScript shape declarations only — no runtime logic |
+| `src/common/types/` | TypeScript shape declarations only — no runtime logic |
 
 <a id="1-error-classes"></a>
 

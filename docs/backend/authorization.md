@@ -17,8 +17,8 @@ Do not infer one decision from another. In particular, shared program membership
 ## Put Authority in One Place
 
 - Keep route capability checks permission-based: `requirePermission(...)` in `preValidation`.
-- Check the requested target in a route guard: an async `preHandler` that reads the validated params, query, or body and throws. Put guards owned by one page in its `<feature>.policies.ts`; shared guards, such as `sessionGuard` and `programCycleGuard`, live in `backend/src/common/policies/`.
-- Scope row queries with the shared SQL helpers in `backend/src/common/policies/`: `programAccessScope`, `staffReadScope`, `staffWriteScope`, and `accountRoleScope`. Add a helper only for a relationship that differs; do not add per-domain aliases.
+- Check the requested target in a route guard: an async `preHandler` that reads the validated params, query, or body and throws. Put guards owned by one page in its `policies/<feature>.policies.ts`; shared guards, such as `programCycleGuard`, live in `backend/src/common/policies/`.
+- Scope row queries with the shared SQL helpers in `backend/src/common/policies/`: `programAccessScope`, `staffReadScope`, and `staffWriteScope`. A helper used by one feature, such as `accountRoleScope`, stays in that feature's policies. Add a helper only for a relationship that differs; do not add per-domain aliases.
 - Services own domain state, transactions, locking, and audits. They apply SQL scope inside their queries and do not call route guards. A check on a stored owner that must hold the row lock, such as an hours entry's staff member, stays in the locked lookup and selects its scope with the SQL helper.
 
 ## Enforce Reads and Writes

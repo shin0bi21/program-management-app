@@ -3,7 +3,7 @@
 ## Find an API Owner
 
 1. Find the route plugin's URL prefix in [backend/src/app.ts](../../backend/src/app.ts).
-2. Open the feature's `<feature>.routes.ts` under [backend/src/features/](../../backend/src/features/)
+2. Open the feature's `routes/<feature>.routes.ts` under [backend/src/features/](../../backend/src/features/)
    to find the HTTP method, relative path, hooks, and guards. Combine the prefix
    and relative path to get the endpoint URL.
 3. Read the route's schema in `<feature>.schemas.ts` for accepted input, then

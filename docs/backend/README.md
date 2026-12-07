@@ -27,13 +27,13 @@ Routes depend on policies and services; services do not depend on routes. Handle
 | `backend/src/app.ts` | Application composition: plugins, request IDs, schema compilers, health check, error handling, and route registration |
 | `backend/src/index.ts` | Listening and process lifecycle |
 | `backend/src/common/http/` | Auth hooks, rate limits, multipart uploads, file replies, and the error handler |
-| `backend/src/common/policies/` | Shared SQL scope helpers and the session and program-cycle route guards |
+| `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and the program-cycle route guard |
 | `backend/src/common/services/` | Cross-feature services: auditing, cursor pagination, uploads, and reference options |
 | `backend/src/common/validation/` | Cross-feature Zod helpers for dates and query parameters |
 | `backend/src/common/db/` | Shared PostgreSQL client and transaction helpers |
-| `backend/src/features/` | One folder per page: routes, schemas, policies, and services |
-| `backend/src/test/` | Test environment, setup, database helpers, tokens, and shared fixtures; excluded from builds |
-| `backend/src/types/` | Runtime-independent contracts and generated database types |
+| `backend/src/features/` | One folder per page: `routes/`, `policies/`, `services/`, and its schemas |
+| `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
+| `backend/src/common/types/` | Runtime-independent contracts and generated database types |
 
 ## Feature Structure
 
@@ -41,11 +41,13 @@ Each feature folder matches a frontend page. Services break down by the page's c
 
 ```text
 backend/src/features/<product-area>/<feature>/
-├── example.routes.ts           # endpoints: hooks, schema, handler
-├── example.routes.test.ts      # HTTP wiring: auth, guards, validation, status codes
 ├── example.schemas.ts          # Zod route schemas and their inferred request types
-├── example.policies.ts         # route guards owned by this page
-├── example.policies.test.ts
+├── routes/
+│   ├── example.routes.ts       # endpoints: hooks, schema, handler
+│   └── example.routes.test.ts  # HTTP wiring: auth, guards, validation, status codes
+├── policies/
+│   ├── example.policies.ts     # route guards owned by this page
+│   └── example.policies.test.ts
 └── services/
     ├── exampleService.ts       # writes shared by the page
     ├── exampleRowQuery.ts      # canonical row projection, filters, and read scope

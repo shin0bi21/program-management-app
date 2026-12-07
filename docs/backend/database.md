@@ -17,7 +17,7 @@ To apply pending migrations to a running local database, run from the project ro
 docker compose exec backend npm run db:migrate
 ```
 
-`db:migrate` regenerates `backend/src/types/database.ts`. If generation fails
+`db:migrate` regenerates `backend/src/common/types/database.ts`. If generation fails
 after migration succeeds, run `docker compose exec backend npm run db:types`.
 
 Check migration state with:
@@ -75,7 +75,7 @@ costlier than its `role_id` position.
 
 Row types and `SELECT`/`RETURNING` projections follow stored order
 ([SQL projections](services.md#organize-sql-projections)). The generated
-`backend/src/types/database.ts` stays alphabetical; do not reorder it by hand.
+`backend/src/common/types/database.ts` stays alphabetical; do not reorder it by hand.
 
 Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. There is no automatic update trigger: services write audit columns through the [audit column helpers](services.md#write-audit-columns). Audit timestamps are always `NOT NULL`.
 
@@ -140,7 +140,7 @@ In the same change, search for both the stored value and its user-facing label, 
 - deterministic seed scripts and fixtures.
 - integration documentation when the value crosses an external boundary.
 
-Run the migration against a fresh test database, regenerate `backend/src/types/database.ts`, run affected backend and frontend tests, and query the database to confirm the old value no longer exists.
+Run the migration against a fresh test database, regenerate `backend/src/common/types/database.ts`, run affected backend and frontend tests, and query the database to confirm the old value no longer exists.
 
 ## Record Audited Changes
 
