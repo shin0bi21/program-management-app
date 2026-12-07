@@ -4,6 +4,7 @@ import logoUrl from '../../../../../assets/logo.webp';
 import logo160Url from '../../../../../assets/logo-160.webp';
 import logo320Url from '../../../../../assets/logo-320.webp';
 import { useAuth } from '../../../../../auth/authContext';
+import { getLastAuthPath, getUser } from '../../../../../auth/storage';
 import { useFloatingMenu } from '../../../../../common/components/FloatingMenu/hooks/useFloatingMenu';
 import FloatingMenuPanel from '../../../../../common/components/FloatingMenu/FloatingMenuPanel';
 import { scrollToHomepageSection } from '../../hooks/useSectionRouting';
@@ -109,7 +110,7 @@ export default function PublicTopBar(): ReactElement {
       </div>
 
       <Link
-        to={isAuthenticated ? '/settings/account' : '/login'}
+        to={isAuthenticated ? getLastAuthPath(getUser()?.id) : '/login'}
         className="btn topbar-login-btn"
       >
         {isAuthenticated ? 'My Account' : 'Login'}

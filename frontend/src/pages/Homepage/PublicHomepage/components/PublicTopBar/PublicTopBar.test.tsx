@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { rememberAuthPath, setAuthData } from '../../../../../auth/storage';
 import PublicTopBar from './PublicTopBar';
 
 const auth = vi.hoisted(() => ({ isAuthenticated: false }));
@@ -13,6 +14,7 @@ vi.mock('../../../../../auth/authContext', () => ({
 describe('PublicTopBar', () => {
   beforeEach(() => {
     auth.isAuthenticated = false;
+    localStorage.clear();
     vi.restoreAllMocks();
   });
 
@@ -42,7 +44,7 @@ describe('PublicTopBar', () => {
     expect(screen.getByText('Login page')).toBeInTheDocument();
   });
 
-  it('takes authenticated visitors to My Account', async () => {
+  it('takes authenticated visitors to My Account by default when no last page is saved', async () => {
     auth.isAuthenticated = true;
     const user = userEvent.setup();
     renderTopBar();
@@ -51,6 +53,28 @@ describe('PublicTopBar', () => {
     expect(link).toHaveAttribute('href', '/settings/account');
     await user.click(link);
     expect(screen.getByText('Account page')).toBeInTheDocument();
+  });
+
+  it('returns authenticated visitors to their remembered last page on this device', async () => {
+    auth.isAuthenticated = true;
+    setAuthData('token', { id: 'user-1', firstName: 'Sam', lastName: 'Lee', email: 'sam@example.com' });
+    rememberAuthPath('user-1', '/staff/tasks?view=table');
+    const user = userEvent.setup();
+    renderTopBar();
+
+    const link = screen.getByRole('link', { name: 'My Account' });
+    expect(link).toHaveAttribute('href', '/staff/tasks?view=table');
+    await user.click(link);
+    expect(screen.getByText('Tasks page')).toBeInTheDocument();
+  });
+
+  it('does not leak another user’s remembered last page', () => {
+    auth.isAuthenticated = true;
+    rememberAuthPath('user-1', '/staff/tasks');
+    setAuthData('token', { id: 'user-2', firstName: 'Alex', lastName: 'Kim', email: 'alex@example.com' });
+    renderTopBar();
+
+    expect(screen.getByRole('link', { name: 'My Account' })).toHaveAttribute('href', '/settings/account');
   });
 
   it('highlights only the section represented by the current URL', async () => {
@@ -82,6 +106,7 @@ function renderTopBar(initialPath = '/') {
         <Route path="*" element={<PublicTopBar />} />
         <Route path="/login" element={<div>Login page</div>} />
         <Route path="/settings/account" element={<div>Account page</div>} />
+        <Route path="/staff/tasks" element={<div>Tasks page</div>} />
       </Routes>
     </MemoryRouter>,
   );

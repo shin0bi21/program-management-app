@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAuthData,
   DEFAULT_AUTH_PATH,
@@ -19,6 +19,7 @@ const user = {
 
 describe('auth storage', () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
 
   it('stores and retrieves authentication data', () => {
     setAuthData('token-1', user);
@@ -58,6 +59,14 @@ describe('auth storage', () => {
     expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
 
     localStorage.setItem('lastAuthPath:user-1', '/login');
+    expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
+  });
+
+  it('falls back without throwing when browser storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked'); });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
+
+    expect(() => rememberAuthPath('user-1', '/staff/tasks')).not.toThrow();
     expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
   });
 });
