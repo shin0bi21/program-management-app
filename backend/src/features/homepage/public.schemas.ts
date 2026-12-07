@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { dateOfBirthSchema } from '../../common/validation/dateOfBirth';
+import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
 
 const optionalTrimmedString = (max: number, tooLongMessage: string) =>
   z.string().trim().max(max, tooLongMessage).optional().or(z.literal(''));

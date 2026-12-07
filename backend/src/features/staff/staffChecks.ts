@@ -1,5 +1,5 @@
-import { sql } from '../../common/db/client';
-import { NotFoundError } from '../../common/errors';
+import { sql } from '../../common/db/client.ts';
+import { NotFoundError } from '../../common/errors.ts';
 
 /**
  * Requires an active staff account for logged time or task assignment.

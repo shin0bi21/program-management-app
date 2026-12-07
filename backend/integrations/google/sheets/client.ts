@@ -1,6 +1,6 @@
 import { google } from 'googleapis';
 import type { sheets_v4 } from 'googleapis';
-import { assertOutboundAllowed, createGoogleAuth } from '../auth';
+import { assertOutboundAllowed, createGoogleAuth } from '../auth.ts';
 
 const SHEETS_SCOPES = ['https://www.googleapis.com/auth/spreadsheets'];
 

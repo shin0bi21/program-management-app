@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { AttendanceGroup } from '../services/attendanceModal/youthAttendanceService';
-import type { ProgramCycleKey } from '../../programming/programs/services/programCycles/programCycleRowQuery';
-import { buildApp } from '../../../app';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db';
-import { generateToken } from '../../../common/test/fixtures/authFixtures';
-import { deleteTestYouth } from './youthTestHelpers';
+import type { AttendanceGroup } from '../services/attendanceModal/youthAttendanceService.ts';
+import type { ProgramCycleKey } from '../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import { buildApp } from '../../../app.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db.ts';
+import { generateToken } from '../../../common/test/fixtures/authFixtures.ts';
+import { deleteTestYouth } from './youthTestHelpers.ts';
 
 const app = buildApp();
 

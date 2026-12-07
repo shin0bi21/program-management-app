@@ -1,10 +1,10 @@
 import { access } from 'fs/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
-import { NotFoundError } from '../../../common/errors';
-import type { AccessTokenPayload } from '../../../common/types/auth';
-import type { UploadedFile } from '../../../common/services/uploadFileService';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db';
+import { NotFoundError } from '../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
+import type { UploadedFile } from '../../../common/services/uploadFileService.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db.ts';
 import {
   createHomepageImage,
   deleteHomepageImage,
@@ -15,7 +15,7 @@ import {
   reorderHomepageImages,
   submitPublicLead,
   updateHomepageImage,
-} from './homepageService';
+} from './homepageService.ts';
 
 describe('homepageService', () => {
   const leadLastName = `HomepageLead-${Date.now()}`;

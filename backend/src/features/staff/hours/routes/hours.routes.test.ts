@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../../app';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
+import { buildApp } from '../../../../app.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, regularHoursInput, type HoursFixture,
-} from '../../../../common/test/fixtures/hoursFixtures';
+} from '../../../../common/test/fixtures/hoursFixtures.ts';
 
 const app = buildApp();
 

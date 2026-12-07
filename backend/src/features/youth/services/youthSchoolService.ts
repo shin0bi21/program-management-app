@@ -1,7 +1,7 @@
-import { sql } from '../../../common/db/client';
-import { NotFoundError, ConflictError, InternalServerError, isUniqueViolation } from '../../../common/errors';
-import type { SetSchoolInput } from '../school.schemas';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow';
+import { sql } from '../../../common/db/client.ts';
+import { NotFoundError, ConflictError, InternalServerError, isUniqueViolation } from '../../../common/errors.ts';
+import type { SetSchoolInput } from '../school.schemas.ts';
+import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
 
 /**
  * Creates a school or updates the required target, returning its stored row.

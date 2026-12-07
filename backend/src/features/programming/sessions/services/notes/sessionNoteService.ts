@@ -1,11 +1,11 @@
-import { asTransactionSql, sql } from '../../../../../common/db/client';
-import { ConflictError, NotFoundError } from '../../../../../common/errors';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
+import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionNoteInput,
   UpdateSessionNoteInput,
-} from '../../session.schemas';
+} from '../../session.schemas.ts';
 
 /**
  * Lists notes and linked youth for an accessible session.

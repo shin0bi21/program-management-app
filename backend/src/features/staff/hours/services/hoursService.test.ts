@@ -1,15 +1,15 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from '../../../../common/db/client';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors';
-import { deleteTestUser } from '../../../../common/test/db';
+import { sql } from '../../../../common/db/client.ts';
+import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import { deleteTestUser } from '../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
   regularHoursInput, seedHoursTask, seedHoursUser, type HoursFixture,
-} from '../../../../common/test/fixtures/hoursFixtures';
-import { getHoursRows } from './hoursRowQuery';
-import { deleteHours, setHours } from './hoursService';
-import { getHoursCalendarData } from './calendar/hoursCalendarService';
-import { getHoursSessions } from './modal/hoursModalService';
+} from '../../../../common/test/fixtures/hoursFixtures.ts';
+import { getHoursRows } from './hoursRowQuery.ts';
+import { deleteHours, setHours } from './hoursService.ts';
+import { getHoursCalendarData } from './calendar/hoursCalendarService.ts';
+import { getHoursSessions } from './modal/hoursModalService.ts';
 
 describe('Hours service', () => {
   let fixture: HoursFixture;

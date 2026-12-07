@@ -1,8 +1,8 @@
 import crypto from 'crypto';
-import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db';
-import type { AccessTokenPayload } from '../../types/auth';
-import type { HoursCalendarQuery } from '../../../features/staff/hours/hours.schemas';
-import type { HoursRow } from '../../../features/staff/hours/services/hoursRowQuery';
+import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
+import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { HoursCalendarQuery } from '../../../features/staff/hours/hours.schemas.ts';
+import type { HoursRow } from '../../../features/staff/hours/services/hoursRowQuery.ts';
 
 export interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;

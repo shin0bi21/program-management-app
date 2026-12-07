@@ -12,8 +12,9 @@
  * See usage() for commands and required configuration.
  */
 
+import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
-import { seedAdmin } from './seed-admin';
+import { seedAdmin } from './seed-admin.ts';
 
 interface LocalImportConfiguration {
   databaseUrl: string;
@@ -140,6 +141,6 @@ export async function prepareLocalImport(configuration: LocalImportConfiguration
   }
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   void main();
 }

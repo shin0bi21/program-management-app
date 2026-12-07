@@ -1,14 +1,14 @@
 import crypto from 'crypto';
-import { sql, asTransactionSql } from '../../../../common/db/client';
-import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow';
-import { audit } from '../../../../common/services/auditService';
-import { ConflictError, NotFoundError, InternalServerError } from '../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas';
-import { staffWriteScope } from '../../../../common/policies/staff.policies';
-import { getTaskRows, type TaskRow } from './taskRowQuery';
-import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData';
-import { assertProgramExists, assertStaffActive } from '../../staffChecks';
+import { sql, asTransactionSql } from '../../../../common/db/client.ts';
+import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { ConflictError, NotFoundError, InternalServerError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
+import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
+import { getTaskRows, type TaskRow } from './taskRowQuery.ts';
+import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
+import { assertProgramExists, assertStaffActive } from '../../staffChecks.ts';
 
 /**
  * Lists accessible open tasks ordered by due date.

@@ -1,17 +1,17 @@
 import createError from 'http-errors';
 
-export {
-  BadRequest as BadRequestError,
-  Conflict as ConflictError,
-  Forbidden as ForbiddenError,
+export const {
+  BadRequest: BadRequestError,
+  Conflict: ConflictError,
+  Forbidden: ForbiddenError,
   InternalServerError,
-  Locked as LockedError,
-  NotFound as NotFoundError,
-  PayloadTooLarge as PayloadTooLargeError,
-  ServiceUnavailable as ServiceUnavailableError,
-  TooManyRequests as TooManyRequestsError,
-  Unauthorized as UnauthorizedError,
-} from 'http-errors';
+  Locked: LockedError,
+  NotFound: NotFoundError,
+  PayloadTooLarge: PayloadTooLargeError,
+  ServiceUnavailable: ServiceUnavailableError,
+  TooManyRequests: TooManyRequestsError,
+  Unauthorized: UnauthorizedError,
+} = createError;
 
 /** A single field-level validation failure, returned in `ErrorResponse.details`. */
 export interface ValidationDetail {

@@ -1,8 +1,8 @@
-import { sql } from '../../../common/db/client';
-import { ForbiddenError } from '../../../common/errors';
-import { staffWriteScope, staffReadScope } from '../../../common/policies/staff.policies';
-import type { AccessTokenPayload } from '../../../common/types/auth';
-import type { StaffReferenceFeature } from '../referenceData.schemas';
+import { sql } from '../../../common/db/client.ts';
+import { ForbiddenError } from '../../../common/errors.ts';
+import { staffWriteScope, staffReadScope } from '../../../common/policies/staff.policies.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
+import type { StaffReferenceFeature } from '../referenceData.schemas.ts';
 
 /**
  * Lists active staff visible to the user with feature-specific write access.

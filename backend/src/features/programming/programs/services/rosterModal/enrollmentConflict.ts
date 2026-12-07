@@ -1,4 +1,4 @@
-import { ConflictError } from '../../../../../common/errors';
+import { ConflictError } from '../../../../../common/errors.ts';
 
 /**
  * Reports overlapping programs and aborted concurrent enrollment transactions as conflicts.

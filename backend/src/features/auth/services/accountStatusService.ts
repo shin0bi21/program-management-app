@@ -1,4 +1,4 @@
-import { sql } from '../../../common/db/client';
+import { sql } from '../../../common/db/client.ts';
 
 /**
  * Checks whether the user has active account credentials; missing credentials are inactive.

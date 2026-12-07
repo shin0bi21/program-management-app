@@ -1,5 +1,5 @@
-import { createValidationError } from '../../../../common/errors';
-import type { AttendanceReportInput } from '../programCycle.schemas';
+import { createValidationError } from '../../../../common/errors.ts';
+import type { AttendanceReportInput } from '../programCycle.schemas.ts';
 
 /**
  * Route guard: a report body must describe the program cycle named in its URL.

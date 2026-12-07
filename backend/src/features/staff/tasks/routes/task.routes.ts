@@ -1,8 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks';
-import { getTaskTableData } from '../services/table/taskTableService';
-import { getTaskCalendarData } from '../services/calendar/taskCalendarService';
-import { deleteTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/taskService';
+import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
+import { getTaskTableData } from '../services/table/taskTableService.ts';
+import { getTaskCalendarData } from '../services/calendar/taskCalendarService.ts';
+import { deleteTask, getAssignedTasks, getTaskReferenceData, setTask, updateTaskPlacement, updateTaskState } from '../services/taskService.ts';
 import {
   assignedTaskQuerySchema,
   setTaskSchema,
@@ -11,8 +11,8 @@ import {
   taskParamsSchema,
   updateTaskPlacementSchema,
   updateTaskStateSchema,
-} from '../task.schemas';
-import { taskAssigneeGuard } from '../policies/task.policies';
+} from '../task.schemas.ts';
+import { taskAssigneeGuard } from '../policies/task.policies.ts';
 
 /**
  * Task reads, full-record saves, calendar placement, state changes, and deletes under `/api/tasks`.

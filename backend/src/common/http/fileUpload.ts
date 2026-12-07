@@ -1,7 +1,7 @@
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
-import { BadRequestError, createValidationError, PayloadTooLargeError } from '../errors';
-import type { UploadedFile } from '../services/uploadFileService';
+import { BadRequestError, createValidationError, PayloadTooLargeError } from '../errors.ts';
+import type { UploadedFile } from '../services/uploadFileService.ts';
 
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 

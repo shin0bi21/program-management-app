@@ -1,21 +1,21 @@
 import crypto from 'crypto';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
-import { asTransactionSql, sql } from '../../../../../common/db/client';
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow';
-import { audit } from '../../../../../common/services/auditService';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
+import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
+import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
+import { audit } from '../../../../../common/services/auditService.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
   UpdateSessionAttachmentInput,
-} from '../../session.schemas';
+} from '../../session.schemas.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
   restoreQuarantinedUpload,
   type UploadedFile,
-} from '../../../../../common/services/uploadFileService';
+} from '../../../../../common/services/uploadFileService.ts';
 
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
 const attachmentRoot = path.join(uploadRoot, 'sessions');

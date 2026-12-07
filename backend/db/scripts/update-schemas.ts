@@ -21,8 +21,9 @@
 
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
-import { requireEnv } from '../../src/common/utils/env';
+import { requireEnv } from '../../src/common/utils/env.ts';
 import {
   INIT_FILE_PATHS,
   calculateChecksum,
@@ -31,8 +32,8 @@ import {
   migrationFilePath,
   readBaseline,
   validateAppliedMigrations,
-} from './helpers/read-migrations';
-import { databaseEnvironment } from './helpers/database-environment';
+} from './helpers/read-migrations.ts';
+import { databaseEnvironment } from './helpers/database-environment.ts';
 
 // Stable session-lock key shared by every migration invocation.
 const ADVISORY_LOCK_ID = 123456789;
@@ -80,7 +81,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const dbFilesRoot = process.env.MIGRATION_FILES_ROOT || path.join(__dirname, '..');
+  const dbFilesRoot = process.env.MIGRATION_FILES_ROOT || path.join(import.meta.dirname, '..');
   const { sql, url } = createDbClient();
   let lockAcquired = false;
 
@@ -480,7 +481,7 @@ async function cleanup(sql: postgres.Sql, lockAcquired: boolean): Promise<void> 
   await sql.end({ timeout: 5 });
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(error => {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;

@@ -1,10 +1,10 @@
-import type { ProgramCycleKey } from '../../features/programming/programs/services/programCycles/programCycleRowQuery';
+import type { ProgramCycleKey } from '../../features/programming/programs/services/programCycles/programCycleRowQuery.ts';
 /**
  * Shared database helpers for all test suites.
  * Provides: seedTestUser, deleteTestUser, and raw sql access.
  */
 import bcrypt from 'bcryptjs';
-import { sql } from '../db/client';
+import { sql } from '../db/client.ts';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 

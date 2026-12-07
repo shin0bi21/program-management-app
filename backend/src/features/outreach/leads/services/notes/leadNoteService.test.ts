@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db';
-import { NotFoundError } from '../../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from './leadNoteService';
-import { setLead } from '../leadService';
+import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
+import { NotFoundError } from '../../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from './leadNoteService.ts';
+import { setLead } from '../leadService.ts';
 
 describe('leadNoteService', () => {
   let staffUser: AccessTokenPayload;

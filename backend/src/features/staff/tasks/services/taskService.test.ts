@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures';
-import { sql } from '../../../../common/db/client';
-import { NotFoundError } from '../../../../common/errors';
-import { deleteTask, getAssignedTasks, setTask, updateTaskPlacement, updateTaskState } from './taskService';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures.ts';
+import { sql } from '../../../../common/db/client.ts';
+import { NotFoundError } from '../../../../common/errors.ts';
+import { deleteTask, getAssignedTasks, setTask, updateTaskPlacement, updateTaskState } from './taskService.ts';
 
 describe('Task service', () => {
   let fixture: TaskFixture;

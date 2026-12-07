@@ -1,14 +1,14 @@
 import crypto from 'crypto';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery';
-import { asTransactionSql, sql } from '../../../../common/db/client';
-import { ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors';
-import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas';
-import { createRowAudit, updateRowAudit, upsertRecord } from '../../../../common/services/auditRow';
-import { audit } from '../../../../common/services/auditService';
-import { setContacts } from '../../../youth/services/youthContactService';
-import { getYouthRoleId } from '../../../youth/services/youthService';
-import { getLeadRows, type LeadRow } from './leadRowQuery';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
+import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas.ts';
+import { createRowAudit, updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { setContacts } from '../../../youth/services/youthContactService.ts';
+import { getYouthRoleId } from '../../../youth/services/youthService.ts';
+import { getLeadRows, type LeadRow } from './leadRowQuery.ts';
 
 /**
  * Creates or replaces a lead's intake details and audits the canonical change.

@@ -2,23 +2,23 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import escapeHtml from 'escape-html';
-import { sql, asTransactionSql } from '../../../common/db/client';
-import { sendEmail, send2FACode } from '../../../common/utils/emailService';
-import { hashDeviceFingerprint } from './deviceUtils';
-import { revokeAccessToken } from './tokenRevocationService';
-import { authLog as logAuthEvent } from './authLogService';
-import { lockAccountUser } from '../../settings/accounts/services/accountService';
-import { updateRowAudit } from '../../../common/services/auditRow';
+import { sql, asTransactionSql } from '../../../common/db/client.ts';
+import { sendEmail, send2FACode } from '../../../common/utils/emailService.ts';
+import { hashDeviceFingerprint } from './deviceUtils.ts';
+import { revokeAccessToken } from './tokenRevocationService.ts';
+import { authLog as logAuthEvent } from './authLogService.ts';
+import { lockAccountUser } from '../../settings/accounts/services/accountService.ts';
+import { updateRowAudit } from '../../../common/services/auditRow.ts';
 import type {
   UserCredentials,
   Users,
   UserRefreshTokens,
   UserPasswordResetTokens,
   UserTrustedDevices,
-} from '../../../common/types/database';
-import type { DbRow } from '../../../common/types/db';
-import { requireEnv } from '../../../common/utils/env';
-import type { AccessTokenPayload, RefreshTokenPayload, UserRole, Permission } from '../../../common/types/auth';
+} from '../../../common/types/database.ts';
+import type { DbRow } from '../../../common/types/db.ts';
+import { requireEnv } from '../../../common/utils/env.ts';
+import type { AccessTokenPayload, RefreshTokenPayload, UserRole, Permission } from '../../../common/types/auth.ts';
 import {
   LockedError,
   UnauthorizedError,
@@ -26,7 +26,7 @@ import {
   NotFoundError,
   ForbiddenError,
   BadRequestError,
-} from '../../../common/errors';
+} from '../../../common/errors.ts';
 
 const JWT_SECRET = requireEnv('JWT_SECRET');
 const REFRESH_SECRET = requireEnv('REFRESH_SECRET');

@@ -1,6 +1,6 @@
 import type { FastifyInstance, preValidationAsyncHookHandler } from 'fastify';
 import rateLimit from '@fastify/rate-limit';
-import { TooManyRequestsError } from '../errors';
+import { TooManyRequestsError } from '../errors.ts';
 
 /** Per-IP request limiters shared by the routes that use them; each keeps its own counters. */
 export interface RateLimits {

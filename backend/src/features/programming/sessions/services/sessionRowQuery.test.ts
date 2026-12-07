@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { sql } from '../../../../common/test/db';
-import { buildSessionFilters, type SessionRow } from './sessionRowQuery';
+import { sql } from '../../../../common/test/db.ts';
+import { buildSessionFilters, type SessionRow } from './sessionRowQuery.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000011';
 const secondId = '00000000-0000-4000-8000-000000000012';

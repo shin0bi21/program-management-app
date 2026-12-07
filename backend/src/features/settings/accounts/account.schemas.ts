@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams';
+import { cursorListFields } from '../../../common/validation/queryParams.ts';
 
 const accountRoleSchema = z.enum(['admin', 'project_manager', 'staff', 'youth']);
 const accountStatusSchema = z.enum(['active', 'invited', 'inactive']);

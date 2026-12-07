@@ -1,6 +1,6 @@
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { getPrograms } from '../../programs/services/programService';
-import { getSessionTypes } from './sessionService';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { getPrograms } from '../../programs/services/programService.ts';
+import { getSessionTypes } from './sessionService.ts';
 
 /**
  * Supplies programs the user can access and session types for session controls.

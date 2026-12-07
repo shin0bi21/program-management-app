@@ -1,4 +1,4 @@
-import { sql } from '../../../common/db/client';
+import { sql } from '../../../common/db/client.ts';
 
 export function getSchoolReferenceData() {
   return sql<Array<{ id: string; name: string }>>`

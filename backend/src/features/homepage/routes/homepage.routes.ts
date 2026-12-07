@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../common/http/authHooks';
-import { sendStoredFile } from '../../../common/http/fileReply';
-import { readUpload } from '../../../common/http/fileUpload';
+import { authenticate, requirePermission } from '../../../common/http/authHooks.ts';
+import { sendStoredFile } from '../../../common/http/fileReply.ts';
+import { readUpload } from '../../../common/http/fileUpload.ts';
 import {
   createHomepageImage,
   deleteHomepageImage,
@@ -12,15 +12,15 @@ import {
   reorderHomepageImages,
   submitPublicLead,
   updateHomepageImage,
-} from '../services/homepageService';
+} from '../services/homepageService.ts';
 import {
   createHomepageImageSchema,
   homepageImageFileParamsSchema,
   homepageImageParamsSchema,
   reorderHomepageImagesSchema,
   updateHomepageImageSchema,
-} from '../homepage.schemas';
-import { publicLeadSchema } from '../public.schemas';
+} from '../homepage.schemas.ts';
+import { publicLeadSchema } from '../public.schemas.ts';
 
 const IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, immutable',

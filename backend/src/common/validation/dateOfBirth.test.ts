@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dateOfBirthSchema } from './dateOfBirth';
-import { setLeadSchema, signUpLeadSchema } from '../../features/outreach/leads/lead.schemas';
-import { publicLeadSchema } from '../../features/homepage/public.schemas';
+import { dateOfBirthSchema } from './dateOfBirth.ts';
+import { setLeadSchema, signUpLeadSchema } from '../../features/outreach/leads/lead.schemas.ts';
+import { publicLeadSchema } from '../../features/homepage/public.schemas.ts';
 
 describe('Lead date of birth validation', () => {
   afterEach(() => vi.useRealTimers());

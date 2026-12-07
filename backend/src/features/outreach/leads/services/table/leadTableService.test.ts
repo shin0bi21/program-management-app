@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import type { LeadQuery, SetLeadInput } from '../../lead.schemas';
-import { getLeadTableData } from './leadTableService';
-import type { LeadRow } from '../leadRowQuery';
-import { setLead } from '../leadService';
+import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { LeadQuery, SetLeadInput } from '../../lead.schemas.ts';
+import { getLeadTableData } from './leadTableService.ts';
+import type { LeadRow } from '../leadRowQuery.ts';
+import { setLead } from '../leadService.ts';
 
 const baseQuery: LeadQuery = {
   search: '',

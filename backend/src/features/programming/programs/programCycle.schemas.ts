@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { SESSION_TYPES } from '../../../common/types/programming';
-import { calendarDateSchema } from '../../../common/validation/dateRange';
+import { SESSION_TYPES } from '../../../common/types/programming.ts';
+import { calendarDateSchema } from '../../../common/validation/dateRange.ts';
 
 const dateSchema = calendarDateSchema();
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:mm');

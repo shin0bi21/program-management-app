@@ -1,14 +1,14 @@
-import { sql } from '../../../../common/db/client';
-import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange';
-import type { SetTaskInput, TaskListQuery, TaskState } from '../task.schemas';
+import { sql } from '../../../../common/db/client.ts';
+import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies.ts';
+import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange.ts';
+import type { SetTaskInput, TaskListQuery, TaskState } from '../task.schemas.ts';
 import {
   TASK_CATEGORY_OPTIONS,
   TASK_STATUS_OPTIONS,
-} from './taskReferenceData';
-import { normalizeSearch } from '../../../../common/utils/normalizeSearch';
+} from './taskReferenceData.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export interface TaskRow {
   id: string;

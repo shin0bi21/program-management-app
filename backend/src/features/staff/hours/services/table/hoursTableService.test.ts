@@ -1,11 +1,11 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from '../../../../../common/db/client';
-import type { HoursCalendarQuery } from '../../hours.schemas';
+import { sql } from '../../../../../common/db/client.ts';
+import type { HoursCalendarQuery } from '../../hours.schemas.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters, type HoursFixture,
-} from '../../../../../common/test/fixtures/hoursFixtures';
-import { getHoursTableData } from './hoursTableService';
-import { getHoursCalendarData } from '../calendar/hoursCalendarService';
+} from '../../../../../common/test/fixtures/hoursFixtures.ts';
+import { getHoursTableData } from './hoursTableService.ts';
+import { getHoursCalendarData } from '../calendar/hoursCalendarService.ts';
 
 describe('Hours collection queries', () => {
   let fixture: HoursFixture;

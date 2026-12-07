@@ -1,8 +1,8 @@
 import crypto from 'crypto';
-import type { TaskRow } from '../../../features/staff/tasks/services/taskRowQuery';
-import type { AccessTokenPayload } from '../../types/auth';
-import type { SetTaskInput, TaskListQuery } from '../../../features/staff/tasks/task.schemas';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../db';
+import type { TaskRow } from '../../../features/staff/tasks/services/taskRowQuery.ts';
+import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { SetTaskInput, TaskListQuery } from '../../../features/staff/tasks/task.schemas.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../db.ts';
 
 type TaskTestUser = Awaited<ReturnType<typeof seedTestUser>> & { auth: AccessTokenPayload };
 

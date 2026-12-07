@@ -1,7 +1,7 @@
-import { SESSION_TYPES } from '../../../common/types/programming';
+import { SESSION_TYPES } from '../../../common/types/programming.ts';
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange';
+import { cursorListFields } from '../../../common/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
 
 const dateSchema = calendarDateSchema();
 const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:mm');
