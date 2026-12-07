@@ -233,10 +233,9 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       }
 
       const isSource = file.startsWith('backend/src/');
-      const isTest = file.startsWith('backend/tests/');
-      const isSharedTestSetup = file.startsWith('backend/tests/shared/')
-        || file === 'backend/tests/setup.ts' || file === 'backend/tests/env.ts';
-      if ((!isSource && !isTest) || isSharedTestSetup) {
+      const isColocatedTest = /^backend\/(?:db|integrations)\/.+\.test\.ts$/.test(file);
+      const isSharedTestSetup = file.startsWith('backend/src/common/test/');
+      if ((!isSource && !isColocatedTest) || isSharedTestSetup) {
         plan.backendMode = 'full';
         continue;
       }

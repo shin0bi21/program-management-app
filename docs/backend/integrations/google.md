@@ -1,7 +1,7 @@
 # Google Integrations
 
 Use the helpers in [backend/integrations/google](../../../backend/integrations/google/)
-for script-only Google API utilities outside the Express request path.
+for script-only Google API utilities outside the HTTP request path.
 
 Shared authentication lives directly under `backend/integrations/google/`, while
 product-specific clients and helpers are nested by service (currently `sheets/`,
@@ -77,7 +77,7 @@ Place Sheets scripts under `backend/integrations/google/sheets/`. For example,
 ```ts
 import 'dotenv/config';
 import { readSheet } from './index';
-import { errorForLog } from '../../../src/errors';
+import { errorForLog } from '../../../src/common/errors';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);

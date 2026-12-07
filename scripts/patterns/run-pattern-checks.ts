@@ -12,7 +12,6 @@ import { pathToFileURL } from 'node:url';
 import { readBaseline } from '../../backend/db/scripts/helpers/read-migrations.ts';
 import { gitRaw, listRepositoryFiles, resolveDefaultBase, resolveMergeBase } from '../shared/git.ts';
 import { checkAuditColumns } from './backend/auditColumns.ts';
-import { checkBackendRoutes } from './backend/routes.ts';
 import { checkCentralizedHttp } from './frontend/data.ts';
 import { checkFrontendOwnership } from './frontend/ownership.ts';
 import { checkStylesheetFormat } from './frontend/stylesheets.ts';
@@ -22,6 +21,7 @@ import type { Findings } from './utils.ts';
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const FRONTEND_STYLESHEET = /^frontend\/src\/.*\.css$/;
+const BACKEND_SOURCE = /^backend\/src\/(?:common|features)\//;
 
 type CheckOptions =
   | { mode: 'help' }
@@ -51,7 +51,7 @@ function main(): void {
   const routePageDirectories = collectRoutePageDirectories(repositoryFiles);
   const violations: string[] = [];
 
-  // 2. Inspect only existing TypeScript modules owned by frontend/src, backend/src/routes, or backend/src/services.
+  // 2. Inspect only existing TypeScript modules owned by frontend/src or backend/src/{common,features}.
   for (const file of files) {
     if (!isCheckedSourcePath(file)) continue;
     const absolute = resolve(REPO_ROOT, file);
@@ -109,7 +109,7 @@ function usage(): string {
 function isCheckedSourcePath(file: string): boolean {
   if (FRONTEND_STYLESHEET.test(file)) return true;
   if (!SOURCE_EXTENSIONS.has(extname(file))) return false;
-  return file.startsWith('frontend/src/') || file.startsWith('backend/src/routes/') || file.startsWith('backend/src/services/');
+  return file.startsWith('frontend/src/') || BACKEND_SOURCE.test(file);
 }
 
 /**
@@ -155,11 +155,7 @@ export function runEnforcementChecks(
     checkCentralizedHttp(violations, file, source);
   }
 
-  if (file.startsWith('backend/src/routes/')) {
-    checkBackendRoutes(violations, file, source);
-  }
-
-  if (file.startsWith('backend/src/services/')) {
+  if (BACKEND_SOURCE.test(file)) {
     checkAuditColumns(violations, file, source);
   }
 }

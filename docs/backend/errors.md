@@ -4,7 +4,7 @@ Unless stated otherwise, source paths in this document are relative to `backend/
 
 ## Overview
 
-1. A service (or middleware) **throws a typed error** — e.g. `throw new NotFoundError('User not found')`
+1. A service, hook, or route guard **throws a typed error** — e.g. `throw new NotFoundError('User not found')`
 2. That error flows to the **global error handler**, which reads the status, logs it, and sends a JSON response
 3. The client always gets the same shape — `{ error: "..." }`
 
@@ -54,10 +54,10 @@ authoritative where they deliberately conceal inaccessible records with `404`.
 
 | File | What lives there |
 |---|---|
-| `src/errors.ts` | Standard HTTP constructors, classification, validation-error creation, response/detail types, constraint recognition, safe diagnostics |
-| `src/middleware/errorMiddleware.ts` | `handleError` logs failures and sends error responses |
-| `src/middleware/routeMiddleware.ts` | `asyncHandler`, `requestId` (UUID middleware), `validateRequest` (Zod → 400 with field details) |
-| `src/types/` | TypeScript shape declarations only — no runtime logic |
+| `src/common/errors.ts` | Standard HTTP constructors, classification, validation-error creation, response/detail types, constraint recognition, safe diagnostics |
+| `src/common/http/errorHandler.ts` | `handleError`, the Fastify error handler, maps schema validation to field details, logs failures, and sends error responses |
+| `src/app.ts` | Request IDs (`genReqId` and the `X-Request-ID` echo), the not-found handler, and route schema compilation |
+| `src/common/types/` | TypeScript shape declarations only — no runtime logic |
 
 <a id="1-error-classes"></a>
 
@@ -76,7 +76,7 @@ authoritative where they deliberately conceal inaccessible records with `404`.
 | `ServiceUnavailableError` | 503 | Database or upstream dependency unavailable |
 | `InternalServerError` | 500 | Unexpected failure |
 
-[errors.ts](../../backend/src/errors.ts) re-exports standard `http-errors`
+[errors.ts](../../backend/src/common/errors.ts) re-exports standard `http-errors`
 constructors under the existing application names. Use those constructors for
 ordinary HTTP failures. Attach an original cause to a fresh library error with
 `Object.assign` when adding service context. Do not add custom subclasses for
@@ -128,7 +128,7 @@ and explicitly best-effort secondary work retain their successful contracts.
 
 ## Response Contract
 
-Every error response has an `error` message and the request ID assigned by middleware. Validation errors also include field details:
+Every error response has an `error` message and the request ID assigned in `app.ts`. Validation errors also include field details:
 
 ```json
 {
@@ -144,11 +144,11 @@ The `/health` probe has its own status contract: `{ status: 'ok'|'degraded', db:
 
 ## Connect the Error Path
 
-Wrap every Express 4 async controller or middleware in `asyncHandler` so rejected promises reach the global handler. Controllers normally need no catch block.
+Handlers and hooks are async: Fastify sends every thrown error and rejected promise to the global handler, so they normally need no catch block.
 
-Follow [middleware ordering](middleware.md#request-ordering), with `handleError` last.
-[errors.ts](../../backend/src/errors.ts) classifies failures;
-[errorMiddleware.ts](../../backend/src/middleware/errorMiddleware.ts) logs them and
+Follow the [request ordering](middleware.md#request-ordering); `handleError` owns every failure response.
+[errors.ts](../../backend/src/common/errors.ts) classifies failures;
+[errorHandler.ts](../../backend/src/common/http/errorHandler.ts) logs them and
 serializes the response.
 
 ## Trace Failures
@@ -174,7 +174,7 @@ Outside tests, uncaught exceptions and unhandled rejections are logged and termi
 
 Request-path failures must be thrown as the appropriate application error and
 allowed to reach the global error handler. Do not catch and re-log the same
-error in controllers or services, and do not send an ad hoc error response.
+error in route handlers or services, and do not send an ad hoc error response.
 The global handler is the single owner of request-error severity, stack output,
 redaction, response shape, and request-ID correlation.
 
@@ -183,7 +183,7 @@ background cleanup, or fire-and-forget logging, must log once:
 
 - Include a stable subsystem or operation prefix.
 - Include the non-sensitive identifiers needed to locate the operation.
-- Format the error with `errorForLog` from `src/errors.ts`; never dump the raw object.
+- Format the error with `errorForLog` from `src/common/errors.ts`; never dump the raw object.
 
 `errorForLog` retains error classes, codes, constraint identifiers, and source
 locations for application and dependency files. Each diagnostic separates `name`,

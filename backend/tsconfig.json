@@ -13,6 +13,6 @@
     "sourceMap": true,
     "types": ["node"]
   },
-  "include": ["src/**/*", "db/**/*", "integrations/**/*", "tests/**/*"],
+  "include": ["src/**/*", "db/**/*", "integrations/**/*"],
   "exclude": ["node_modules"]
 }

@@ -2,14 +2,14 @@
 
 Reference data supplies the small projections used by filters and selectors across
 route families. Each shared lookup has one query under
-`backend/src/services/referenceData/`, one HTTP adapter, and one frontend cache
+`backend/src/features/referenceData/services/`, one HTTP adapter, and one frontend cache
 contract. Feature services compose those lookups when necessary; they do not copy
 their SQL into each feature's reference endpoint.
 
 ## Projections and Access
 
 All paths below are relative to `/api`. Authentication, rate limiting, request
-validation where applicable, and the normal error middleware still apply.
+validation where applicable, and the global error handler still apply.
 
 | Endpoint | Projection | Access |
 |---|---|---|

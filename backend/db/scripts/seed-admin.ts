@@ -8,7 +8,7 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import postgres, { type Sql } from 'postgres';
-import { requireEnv } from '../../src/utils/env';
+import { requireEnv } from '../../src/common/utils/env';
 
 export interface AdminConfiguration {
   email: string;
