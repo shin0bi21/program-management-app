@@ -11,7 +11,7 @@ export default tseslint.config(
       '**/node_modules/**',
       'frontend/coverage/**',
       'backend/coverage/**',
-      'backend/src/types/database.ts',
+      'backend/src/common/types/database.ts',
     ],
   },
   eslint.configs.recommended,
@@ -40,27 +40,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['frontend/src/**/*.test.{ts,tsx}', 'frontend/src/tests/**/*.{ts,tsx}'],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-    },
-  },
-  {
     files: [
       'backend/src/**/*.ts',
       'backend/db/scripts/**/*.ts',
       'backend/integrations/**/*.ts',
       'backend/vitest.config.mts',
     ],
-    languageOptions: {
-      globals: globals.node,
-    },
-  },
-  {
-    files: ['backend/tests/**/*.ts'],
     languageOptions: {
       globals: globals.node,
     },
