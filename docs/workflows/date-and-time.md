@@ -52,7 +52,7 @@ rules (including enrollment defaults and withdrawal writes) use PostgreSQL
 `Temporal.Now.plainDateISO()` for local today (used by calendar navigation such
 as Today without modifying saved values); calendar period keys, bounds, anchors,
 and buffered dates stay `YYYY-MM-DD` strings throughout. See the
-[session service](../../backend/src/services/programming/sessions/sessionService.ts)
+[session service](../../backend/src/features/programming/sessions/services/sessionService.ts)
 for scheduling behavior.
 
 Authentication, audit, and lifecycle events remain exact UTC instants in storage

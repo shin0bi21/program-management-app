@@ -7,26 +7,27 @@
 - Keep domain behavior owned by that suite. Cross-domain suites should retain only integration assertions at their boundary, not duplicate another domain's CRUD, policy, validation, and audit matrix.
 - Use the shared test application and database helpers so route composition, authentication, errors, and cleanup follow repository conventions.
 - Keep fixtures deterministic and clean up created records without weakening foreign-key or history assertions.
-- Shared program and homepage examples are seeded explicitly by `tests/shared/seedTestDefaults.ts` for each suite and its created rows are removed after domain cleanup; tests must not depend on existing business records or retired migrations inserting examples. Required application seeds remain in the database data init.
+- Shared program and homepage examples are seeded explicitly by `src/common/test/fixtures/defaultFixtures.ts` for each suite and its created rows are removed after domain cleanup; tests must not depend on existing business records or retired migrations inserting examples. Required application seeds remain in the database data init.
 
 ## Backend Test Environment
 
 - Backend tests run in Vitest's `node` environment, one file at a time, because suites share the Docker test database. [vitest.config.mts](../../backend/vitest.config.mts) owns these settings.
-- [tests/env.ts](../../backend/tests/env.ts) loads `.env.test` and rejects non-test database URLs before any other module loads. Keep environment loading out of files that import the database client: ES module imports run before the file's own code.
-- [tests/setup.ts](../../backend/tests/setup.ts) confirms the open connection targets a `_test` database, then seeds shared defaults.
+- [src/common/test/env.ts](../../backend/src/common/test/env.ts) loads `.env.test` and rejects non-test database URLs before any other module loads. Keep environment loading out of files that import the database client: ES module imports run before the file's own code.
+- [src/common/test/setup.ts](../../backend/src/common/test/setup.ts) confirms the open connection targets a `_test` database, then seeds shared defaults.
 - `vi.mock` calls move to the top of the file. Create values a mock factory uses with `vi.hoisted`, and give mocked default imports a `default` key.
 
 ## Colocate Tests with Their Owners
 
-- Put `<owner>.test.ts` beside its service, policy or validator. Call the owner directly; use the real database for persistence behavior.
-- Keep middleware, request validation and HTTP wiring in a small colocated route suite. Thin controllers need no separate forwarding tests.
-- Keep reusable fixtures in `backend/tests/shared`; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
+- Put `<owner>.test.ts` beside its service, policy, schema, or validator. Call the owner directly; use the real database for persistence behavior.
+- Test route guards directly in `<feature>.policies.test.ts`, then prove each guard is attached with an HTTP case in the route suite.
+- Keep hooks, request validation, and HTTP wiring in `<feature>.routes.test.ts`, using `app.inject()` on `buildApp()` from `src/app.ts`. Tests for `db/` scripts and `integrations/` sit beside those files.
+- Keep reusable fixtures in `backend/src/test/`; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
 - Exclude tests from production builds and source coverage. Verify focused normal/shuffled runs (`--sequence.shuffle`) and `npm run test:related` selection.
 
 ## Cover Public and Persistence Behavior
 
 - Cover authentication, route permission, validation, success, not-found concealment, conflict, destructive behavior, and stable error responses as applicable.
-- Exercise route permissions with tokens that explicitly lack the required capability; role-default tokens do not prove the middleware contract.
+- Exercise route permissions with tokens that explicitly lack the required capability; role-default tokens do not prove the hook contract.
 - For scoped resources, test administrator, own, shared-readable, and unrelated users. Include a record whose metadata does not match the relationship granting resource visibility.
 - Keep each behavior matrix at its owning layer; cross-layer tests cover only their added integration behavior.
 - Verify transactions roll back all durable writes and audit records on failure. Cover external-side-effect compensation or retry behavior when present.

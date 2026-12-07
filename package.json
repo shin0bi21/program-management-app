@@ -7,7 +7,7 @@
     "report:loc": "node scripts/reports/loc-report.ts",
     "scaffold:frontend": "node scripts/scaffold/frontend/index.ts",
     "report:changes": "node scripts/reports/file-changes-report.ts",
-    "lint": "eslint frontend/src frontend/vite.config.ts frontend/playwright.config.ts frontend/playwright backend/src backend/tests backend/db/scripts backend/integrations backend/vitest.config.mts scripts",
+    "lint": "eslint frontend/src frontend/vite.config.ts frontend/playwright.config.ts frontend/playwright backend/src backend/db/scripts backend/integrations backend/vitest.config.mts scripts",
     "lint:fix": "npm run lint -- --fix",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

@@ -1,0 +1,76 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { authenticate, requirePermission } from '../../../common/http/authHooks';
+import { sendStoredFile } from '../../../common/http/fileReply';
+import { readUpload } from '../../../common/http/fileUpload';
+import {
+  createHomepageImage,
+  deleteHomepageImage,
+  getHomepageImageFile,
+  getManagedHomepage,
+  getPublicHomepageImages,
+  getPublicHomepagePrograms,
+  reorderHomepageImages,
+  submitPublicLead,
+  updateHomepageImage,
+} from '../services/homepageService';
+import {
+  createHomepageImageSchema,
+  homepageImageFileParamsSchema,
+  homepageImageParamsSchema,
+  reorderHomepageImagesSchema,
+  updateHomepageImageSchema,
+} from '../homepage.schemas';
+import { publicLeadSchema } from '../public.schemas';
+
+const IMAGE_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=31536000, immutable',
+  'Cross-Origin-Resource-Policy': 'cross-origin',
+};
+
+/**
+ * Unauthenticated homepage content, image files, and lead submissions under `/api/public`.
+ * @example await app.register(publicHomepageRoutes, { prefix: '/api/public' });
+ */
+export const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
+  const limited = [app.limits.general];
+
+  app.get('/homepage/images', { preValidation: limited }, () => getPublicHomepageImages());
+  app.get('/homepage/programs', { preValidation: limited }, () => getPublicHomepagePrograms());
+  app.get('/homepage/images/:imageId/file', { preValidation: limited, schema: homepageImageParamsSchema }, async (request, reply) => (
+    sendStoredFile(reply, await getHomepageImageFile(request.params.imageId), { headers: IMAGE_CACHE_HEADERS })
+  ));
+  app.get('/homepage/images/:imageId/:variant', { preValidation: limited, schema: homepageImageFileParamsSchema }, async (request, reply) => (
+    sendStoredFile(reply, await getHomepageImageFile(request.params.imageId, request.params.variant), { headers: IMAGE_CACHE_HEADERS })
+  ));
+  app.post('/leads', { preValidation: [app.limits.strict], schema: publicLeadSchema }, async (request, reply) => {
+    await submitPublicLead(request.body);
+    return reply.code(201).send({ message: 'Lead submitted successfully' });
+  });
+};
+
+/**
+ * Managed homepage images: listing, upload, caption edits, ordering, and deletion under `/api/homepage`.
+ * @example await app.register(homepageRoutes, { prefix: '/api/homepage' });
+ */
+const homepageRoutes: FastifyPluginAsyncZod = async app => {
+  const read = [authenticate, requirePermission('read:homepage'), app.limits.general];
+  const write = [...read, requirePermission('write:homepage')];
+
+  app.get('/', { preValidation: read }, () => getManagedHomepage());
+  app.post('/images', { preValidation: write }, async (request, reply) => {
+    const { fields, file } = await readUpload(request, createHomepageImageSchema.body);
+    return reply.code(201).send(await createHomepageImage(fields, file, request.user));
+  });
+  app.put('/images/order', { preValidation: write, schema: reorderHomepageImagesSchema }, request => (
+    reorderHomepageImages(request.body, request.user)
+  ));
+  app.put('/images/:imageId', { preValidation: write, schema: updateHomepageImageSchema }, request => (
+    updateHomepageImage(request.params.imageId, request.body, request.user)
+  ));
+  app.delete('/images/:imageId', { preValidation: write, schema: homepageImageParamsSchema }, async request => {
+    await deleteHomepageImage(request.params.imageId);
+    return { id: request.params.imageId };
+  });
+};
+
+export default homepageRoutes;
