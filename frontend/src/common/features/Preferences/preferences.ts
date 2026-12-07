@@ -1,105 +1,163 @@
-import type { ListSort } from '../../components/Table/Table.types';
+import type { FilterCardValues } from '../../components/FilterCard/types';
+import type { PageFilterPreferences, PageSearchPreferences } from '../../components/PageContainer/PageContainer.types';
 
-export type PreferenceFields<T extends object> = { [K in keyof T]: (value: unknown) => T[K] };
+type DefaultFilterValues<Filters extends object> = Omit<Filters, 'search'> extends FilterCardValues
+  ? Omit<Filters, 'search'>
+  : FilterCardValues;
 
-function isPreferenceObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
+export interface PagePreferences<
+  Filters extends object,
+  FilterValues extends FilterCardValues = DefaultFilterValues<Filters>,
+> {
+  ready: boolean;
+  error: string | null;
+  appliedFilters: Filters;
+  search: PageSearchPreferences;
+  filters: PageFilterPreferences<FilterValues>;
 }
 
+type PreferenceRule<V = unknown> = (value: unknown) => V;
+export type PreferenceRules = Record<string, PreferenceRule>;
+export type InferPreferenceRules<R extends PreferenceRules> = {
+  [K in keyof R]: ReturnType<R[K]>;
+};
+
+/**
+ * Checks whether a stored value is a plain object whose fields can be read by key.
+ * @param value - Untrusted stored value.
+ * @example isPreferenceObject({ search: 'Maya' }) // true
+ */
+export function isPreferenceObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object') return false;
+
+  return !Array.isArray(value);
+}
+
+/**
+ * Reads the string entries of a stored list, or copies the fallback when the value is not a list.
+ * @param value - Untrusted stored value.
+ * @param fallback - Values used when nothing valid was stored.
+ * @example readPreferenceStrings(['a', 3], []) // ['a']
+ */
 function readPreferenceStrings(value: unknown, fallback: readonly string[]): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [...fallback];
+  if (!Array.isArray(value)) return [...fallback];
+
+  return value.filter((item): item is string => typeof item === 'string');
 }
 
+/**
+ * Builds a rule that keeps one allowed stored option or restores the fallback.
+ * @param allowed - Options the page supports.
+ * @param fallback - Option used when the stored value is missing or unsupported.
+ * @example preferenceOption(['calendar', 'table'], 'calendar')('list') // 'calendar'
+ */
 export function preferenceOption<T extends string>(allowed: readonly T[], fallback: T) {
-  return (value: unknown): T => (
-    typeof value === 'string' && allowed.includes(value as T) ? value as T : fallback
-  );
-}
+  return (value: unknown): T => {
+    if (typeof value !== 'string') return fallback;
 
-export function optionalPreferenceOption<T extends string>(allowed: readonly T[], fallback: T | null = null) {
-  return (value: unknown): T | null => {
-    if (value === null) return null;
-    return typeof value === 'string' && allowed.includes(value as T) ? value as T : fallback;
+    const option = value as T;
+    return allowed.includes(option) ? option : fallback;
   };
 }
 
+/**
+ * Builds a rule that keeps stored options the page supports and, when known, currently offers.
+ * @param allowed - Options the page supports.
+ * @param fallback - Options used when nothing was stored.
+ * @param available - Options currently offered, or null while they cannot be verified.
+ * @example preferenceOptions(['active', 'inactive'])(['active', 'removed']) // ['active']
+ */
 export function preferenceOptions<T extends string>(
   allowed: readonly T[],
   fallback: readonly T[] = [],
   available: readonly T[] | null = allowed,
 ) {
-  return (value: unknown): T[] => readPreferenceStrings(value, fallback)
-    .filter((item): item is T => allowed.includes(item as T))
-    .filter(item => available === null || available.includes(item));
+  return (value: unknown): T[] => {
+    const stored = readPreferenceStrings(value, fallback);
+    const supported = stored.filter((item): item is T => allowed.includes(item as T));
+    if (available === null) return supported;
+
+    return supported.filter(item => available.includes(item));
+  };
 }
 
+/**
+ * Lists reference ids a saved selection may keep, or undefined while the choices cannot be verified.
+ * Unavailable choices preserve saved selections; confirmed empty choices clear them.
+ * @param items - Loaded reference choices.
+ * @param unavailable - Whether the choices are still loading or failed to load.
+ * @example preferenceIds(availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error)))
+ */
+export function availableIds(items: readonly { id: string }[] | undefined, unavailable: boolean): string[] | undefined {
+  if (unavailable) return undefined;
+
+  const loadedItems = items ?? [];
+  return loadedItems.map(item => item.id);
+}
+
+/**
+ * Builds a rule that keeps stored ids, dropping ids that are no longer available once choices are known.
+ * @param available - Ids currently offered, or undefined while they cannot be verified.
+ * @param fallback - Ids used when nothing was stored.
+ * @example preferenceIds(['program-1'])(['program-1', 'removed']) // ['program-1']
+ */
 export function preferenceIds(available: readonly string[] | undefined, fallback: readonly string[] = []) {
   return (value: unknown): string[] => {
     const selected = readPreferenceStrings(value, fallback);
-    return available === undefined ? selected : selected.filter(id => available.includes(id));
+    if (available === undefined) return selected;
+
+    return selected.filter(id => available.includes(id));
   };
 }
 
-export function optionalPreferenceId(available: readonly string[] | undefined, fallback: string | null = null) {
-  return (value: unknown): string | null => {
-    if (value === null) return null;
-    const selected = typeof value === 'string' ? value : fallback;
-    if (selected === null || available === undefined) return selected;
-    return available.includes(selected) ? selected : null;
-  };
-}
-
-export function preferenceSorting<T extends string>(keys: readonly T[], fallback: ListSort<T>) {
-  return (value: unknown): ListSort<T> => {
-    if (!isPreferenceObject(value)) return fallback;
-    const { key, direction } = value;
-    if (typeof key !== 'string' || !keys.includes(key as T)) return fallback;
-    if (direction !== 'asc' && direction !== 'desc') return fallback;
-    return { key: key as T, direction };
-  };
-}
-
-export function preferenceColumnWidths(keys: readonly string[]) {
-  return (value: unknown): Record<string, number> => {
-    if (!isPreferenceObject(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(
-      (entry): entry is [string, number] => keys.includes(entry[0])
-        && typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
-    ));
-  };
-}
-
+/**
+ * Builds a rule that keeps trimmed stored text or restores the fallback.
+ * @param fallback - Text used when the stored value is not a string.
+ * @example preferenceText()('  workshop  ') // 'workshop'
+ */
 export function preferenceText(fallback = '') {
-  return (value: unknown) => typeof value === 'string' ? value.trim() : fallback;
+  return (value: unknown): string => {
+    if (typeof value !== 'string') return fallback;
+
+    return value.trim();
+  };
 }
 
-export function fixedPreference<T>(value: T) {
-  return (_stored: unknown): T => value;
-}
-
-export function preferenceHiddenColumns(keys: readonly string[]) {
-  return preferenceIds(keys);
-}
-
-function equalPreferenceValues(left: unknown, right: unknown): boolean {
+/**
+ * Compares two stored preference values by structure, recursing through lists and plain objects.
+ * @param left - First value.
+ * @param right - Second value.
+ * @example equalPreferenceValues({ ids: ['a'] }, { ids: ['a'] }) // true
+ */
+export function equalPreferenceValues(left: unknown, right: unknown): boolean {
   if (left === right) return true;
+
   if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, index) => equalPreferenceValues(item, right[index]));
+    if (left.length !== right.length) return false;
+
+    return left.every((item, index) => equalPreferenceValues(item, right[index]));
   }
+
   if (!isPreferenceObject(left) || !isPreferenceObject(right)) return false;
+
   const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length
-    && keys.every(key => Object.prototype.hasOwnProperty.call(right, key) && equalPreferenceValues(left[key], right[key]));
+  if (keys.length !== Object.keys(right).length) return false;
+
+  return keys.every(key => Object.prototype.hasOwnProperty.call(right, key) && equalPreferenceValues(left[key], right[key]));
 }
 
-// Persisted JSON is untrusted. Each field repairs itself without discarding valid sibling fields.
-export function normalizePreferences<T extends object>(fields: PreferenceFields<T>, stored: unknown): T {
+/**
+ * Repairs untrusted persisted preferences field by field without discarding valid siblings.
+ * Returns the stored object itself when nothing changed, so unchanged preferences keep their identity.
+ * @param rules - One repair rule per preference field.
+ * @param stored - Persisted JSON value.
+ * @example normalizePreferences({ search: preferenceText() }, { search: ' a ' }) // { search: 'a' }
+ */
+export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown): InferPreferenceRules<R> {
   const source = isPreferenceObject(stored) ? stored : {};
-  const normalized = Object.fromEntries(
-    Object.entries<(value: unknown) => unknown>(fields).map(([key, normalize]) => [key, normalize(source[key])]),
-  ) as T;
+  const entries = Object.entries(rules).map(([key, rule]) => [key, rule(source[key])]);
+  const normalized = Object.fromEntries(entries) as InferPreferenceRules<R>;
+  if (equalPreferenceValues(stored, normalized)) return stored as InferPreferenceRules<R>;
 
-  return equalPreferenceValues(stored, normalized) ? stored as T : normalized;
+  return normalized;
 }

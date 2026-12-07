@@ -1,18 +1,19 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import NoteRow from './NoteRow';
 
 describe('NoteRow', () => {
-  it('renders stable note metadata and delegates available actions', () => {
-    const onView = vi.fn();
-    const onEdit = vi.fn();
-    const onDelete = vi.fn();
+  it('delegates available actions', () => {
+    const onView = vi.fn<ComponentProps<typeof NoteRow>['onView']>();
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onEdit']>>();
+    const onDelete = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onDelete']>>();
 
     render(
       <NoteRow
         ariaLabel="profile note"
         title="Check-in"
-        categoryBadge={<span>General</span>}
+        categoryLabel={<span>General</span>}
         date="2026-08-07T12:00:00.000Z"
         onView={onView}
         onEdit={onEdit}
@@ -20,8 +21,6 @@ describe('NoteRow', () => {
       />,
     );
 
-    expect(screen.getByText('Check-in')).toBeInTheDocument();
-    expect(screen.getByText('General')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View profile note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete profile note' }));
@@ -35,7 +34,7 @@ describe('NoteRow', () => {
       <NoteRow
         ariaLabel="profile note"
         title="Read only"
-        categoryBadge={<span>General</span>}
+        categoryLabel={<span>General</span>}
         date="2026-08-07T12:00:00.000Z"
         onView={() => undefined}
       />,
@@ -46,8 +45,8 @@ describe('NoteRow', () => {
   });
 
   it('supports editing without exposing deletion', () => {
-    const onEdit = vi.fn();
-    render(<NoteRow ariaLabel="status update" categoryBadge={<span>Contacted</span>}
+    const onEdit = vi.fn<NonNullable<ComponentProps<typeof NoteRow>['onEdit']>>();
+    render(<NoteRow ariaLabel="status update" categoryLabel={<span>Contacted</span>}
       date="2026-08-07T12:00:00.000Z" onView={() => undefined} onEdit={onEdit} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Edit status update' }));

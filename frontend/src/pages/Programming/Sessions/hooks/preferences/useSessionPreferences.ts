@@ -1,0 +1,95 @@
+import { useMemo } from 'react';
+
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
+import { SESSION_TYPES } from '../../../../../common/types/session';
+import type { DateRange } from '../../../../../common/utils/dateRange';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
+import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
+import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
+import {
+  availableIds,
+  preferenceIds,
+  preferenceOptions,
+  type PagePreferences,
+} from '../../../../../common/features/Preferences/preferences';
+import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
+import { SESSION_STATUS_FILTERS, type SessionFilters } from '../../types';
+import type { SessionReferences } from '../data/useSessionReferenceData';
+
+export interface SavedSessionPreferences {
+  search: string;
+  filters: Omit<SessionFilters, 'search'>;
+}
+
+interface SessionPreferences extends PagePreferences<SessionFilters> {
+  dateRange: DateRange | undefined;
+  view: PageView;
+  setView: (view: PageView) => void;
+}
+
+/**
+ * Restores session controls and supplies applied filters with cycle-derived date bounds.
+ * @param references - Reference choices and availability from the Sessions reference data hook.
+ * @example Submitting search.apply('workshop') saves the applied session search.
+ */
+export default function useSessionPreferences(
+  references: SessionReferences,
+): SessionPreferences {
+  const { sessionData, cycleData } = references;
+  const programs = sessionData.data?.programs;
+  const sessionTypes = sessionData.data?.sessionTypes;
+  const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
+
+  // Unavailable choices preserve saved selections; confirmed empty choices clear them.
+  const availableProgramIds = availableIds(programs, loadingDependencies || Boolean(sessionData.error));
+  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
+  const availableSessionTypes = !loadingDependencies && !sessionData.error
+    ? (sessionTypes ?? []).map(type => type.id)
+    : null;
+
+  const { view, setView } = useViewPreference('session-filters', 'calendar');
+  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
+    key: 'session-filters',
+    waiting: loadingDependencies,
+    filters: {
+      programIds: preferenceIds(availableProgramIds),
+      cycleIds: preferenceIds(availableCycleIds),
+      sessionTypes: preferenceOptions(SESSION_TYPES, [], availableSessionTypes),
+      statuses: preferenceOptions(SESSION_STATUS_FILTERS),
+    },
+  });
+
+  const filterDefinitions = useMemo(() => [
+    programFilter(programs),
+    cycleFilter(cycleData.data),
+    { id: 'sessionTypes' as const, label: 'Type', options: (sessionTypes ?? []).map(({ id, name }) => ({ id, label: name })) },
+    { id: 'statuses' as const, label: 'Status', options: [{ id: 'upcoming', label: 'Upcoming' }, { id: 'completed', label: 'Completed' }] },
+  ], [cycleData.data, programs, sessionTypes]);
+
+  const appliedFilters = useMemo(
+    () => ({ search: preferences.search, ...preferences.filters }),
+    [preferences.filters, preferences.search],
+  );
+  const dateRange = useMemo(
+    () => getCycleDateRange(cycleData.data ?? [], preferences.filters.cycleIds),
+    [cycleData.data, preferences.filters.cycleIds],
+  );
+
+  return {
+    ready,
+    error,
+    appliedFilters,
+    dateRange,
+    view,
+    setView,
+    search: {
+      appliedValue: preferences.search,
+      apply: search => applyPreferences({ search }),
+    },
+    filters: {
+      values: preferences.filters,
+      definitions: filterDefinitions,
+      apply: filters => applyPreferences({ filters }),
+    },
+  };
+}

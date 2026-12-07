@@ -1,5 +1,10 @@
-export type UserRole = 'admin' | 'staff' | 'youth';
-export type UserStatus = 'invited' | 'active' | 'inactive';
+export const STAFF_ROLES = ['staff', 'project_manager', 'admin'] as const;
+
+export const USER_ROLES = ['admin', 'project_manager', 'staff', 'youth'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+
+export const USER_STATUSES = ['invited', 'active', 'inactive'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
 
 export interface User {
   id: string;
@@ -9,13 +14,18 @@ export interface User {
   role: UserRole;
   status: UserStatus;
   createdAt: string;
-  programIds?: string[];
+  programIds: string[];
 }
 
 export interface UserFilters {
-  search?: string;
-  roles?: UserRole[];
-  statuses?: UserStatus[];
+  search: string;
+  roles: UserRole[];
+  statuses: UserStatus[];
 }
+
 export const USER_TABLE_KEYS = ['name', 'email', 'role', 'status', 'createdAt'] as const;
-export type UserSortKey = typeof USER_TABLE_KEYS[number];
+export type UserSortKey = (typeof USER_TABLE_KEYS)[number];
+
+export type AccountModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; account: User };

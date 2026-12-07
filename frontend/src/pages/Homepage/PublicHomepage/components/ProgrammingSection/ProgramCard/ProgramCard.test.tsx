@@ -1,65 +1,48 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import type { HomepageSession } from '../../../types';
+import { render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { HomepageProgram } from '../../../types';
 import ProgramCard from './ProgramCard';
-import type { Program } from './programCardSchema';
 
-const session: HomepageSession = {
-  id: 'session-1',
-  cohortId: 'cohort-1',
-  theme: 'Guest Speaker',
-  description: null,
-  startsAt: new Date(Date.now() + 2 * 86_400_000).toISOString(),
-  endsAt: new Date(Date.now() + 2 * 86_400_000 + 7_200_000).toISOString(),
-  cohortName: 'Summer 2026',
-  programId: 'program-1',
-  programName: 'Future Ready',
-  programDescription: 'Build confidence and communication skills.',
-  rosterMode: 'enrolled',
-  minAge: 12,
-  maxAge: 15,
-  addedAt: new Date().toISOString(),
+const program: HomepageProgram = {
+  id: 'program-1', title: 'Future Ready', description: 'Build confidence and communication skills.',
+  enrollmentRequired: true, minAge: 12, maxAge: 15,
+  sessions: [
+    { id: 'session-1', title: 'Communication', date: '2026-11-10' },
+    { id: 'session-2', title: 'Cooking', date: '2026-11-11' },
+    { id: 'session-3', title: 'Careers', date: '2026-11-12' },
+  ],
 };
 
 describe('ProgramCard', () => {
-  it('keeps program details and renders its next database session', () => {
-    const program: Program = {
-      programName: 'Future Ready',
-      age: 'Ages 12–15',
-      day: 'Every Tuesday',
-      title: 'Future Ready Program',
-      copy: 'Build confidence and communication skills.',
-    };
-    render(<ProgramCard program={program} sessions={[session]} />);
-
-    expect(screen.getByText('Every Tuesday')).toBeInTheDocument();
-    expect(screen.getByText('Future Ready Program')).toBeInTheDocument();
-    expect(screen.getByText('Ages 12–15')).toBeInTheDocument();
-    expect(screen.getByText('Build confidence and communication skills.')).toBeInTheDocument();
-    expect(screen.queryByText('Summer 2026')).not.toBeInTheDocument();
-    expect(screen.getByText('Guest Speaker')).toBeInTheDocument();
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 10, 21));
   });
 
-  it('uses the same session structure for every upcoming date', () => {
-    const program: Program = {
-      programName: 'Drop In',
-      age: 'Ages 12–18',
-      day: 'Every Tuesday',
-      title: 'Drop In',
-      copy: 'Join the weekly drop-in.',
-      dropIn: true,
-    };
-    const sessions = [0, 1, 2].map((week) => ({
-      ...session,
-      id: `session-${week}`,
-      startsAt: new Date(Date.now() + (week + 1) * 7 * 86_400_000).toISOString(),
-    }));
+  afterEach(() => vi.useRealTimers());
 
-    const { container } = render(<ProgramCard program={program} sessions={sessions} />);
+  it('renders saved dates and counts days from local today', () => {
+    render(<ProgramCard program={program} />);
 
-    expect(container.querySelectorAll('.next-session')).toHaveLength(3);
-    expect(container.querySelectorAll('.next-session-date')).toHaveLength(3);
-    expect(container.querySelectorAll('.next-session-body')).toHaveLength(3);
-    expect(container.querySelectorAll('.next-session--featured')).toHaveLength(1);
+    const rows = within(screen.getByRole('list', { name: 'Upcoming sessions' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('10NovCommunicationToday');
+    expect(rows[1]).toHaveTextContent('11NovCookingTomorrow');
+    expect(rows[2]).toHaveTextContent('12NovCareersIn 2 days');
+    expect(rows[0].querySelector('time')).toHaveAttribute('datetime', '2026-11-10');
+    expect(screen.getByText('Ages 12–15')).toBeInTheDocument();
+  });
+
+  it('renders saved session titles for open-attendance programs', () => {
+    render(<ProgramCard program={{ ...program, enrollmentRequired: false, minAge: null, maxAge: null,
+      sessions: program.sessions.slice(0, 1) }} />);
+
+    expect(screen.getByText('All Ages')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', { name: 'Upcoming sessions' })).getByText('Communication')).toBeInTheDocument();
+  });
+
+  it('uses the standard empty state for open-attendance programs', () => {
+    render(<ProgramCard program={{ ...program, enrollmentRequired: false, sessions: [] }} />);
+
+    expect(screen.getByText('No upcoming sessions scheduled.')).toBeInTheDocument();
   });
 });

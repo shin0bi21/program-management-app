@@ -1,48 +1,57 @@
+import type { ReactElement } from 'react';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { YouthProfile } from '../../../types';
-import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNoteModal/SessionNoteModal';
-import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNoteDetails/SessionNoteDetails';
+import type { SessionNoteInput } from '../../../../Programming/Sessions/api/sessions.api';
+import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
+import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
 
-export default function YouthSessionNoteDialogs({
-  youth,
-  rosterMode,
-  noteTarget,
-  detailTarget,
-  unlinkTarget,
-  unlinking,
-  unlinkError,
-  onCloseNote,
-  onCloseDetails,
-  onNoteSaved,
-  onCloseUnlink,
-  onConfirmUnlink,
-}: {
+interface YouthSessionNoteDialogsProps {
   youth: YouthProfile | null;
-  rosterMode: 'enrolled' | 'open';
+  enrollmentRequired: boolean;
   noteTarget: SessionNoteTarget | null;
   detailTarget: SessionNote | null;
   unlinkTarget: SessionNoteUnlinkTarget | null;
-  unlinking: boolean;
-  unlinkError: string;
+  onSaveNote: (data: SessionNoteInput) => Promise<void>;
   onCloseNote: () => void;
   onCloseDetails: () => void;
-  onNoteSaved: () => Promise<void>;
-  onCloseUnlink: () => void;
   onConfirmUnlink: () => Promise<void>;
-}) {
+  onCloseUnlink: () => void;
+}
+
+/**
+ * Displays the attendance interaction's supplied note targets and shared unlink confirmation.
+ * @param props - Saved youth/note context and close/save/unlink actions.
+ * @example <YouthSessionNoteDialogs {...noteTargets} />
+ */
+export default function YouthSessionNoteDialogs({
+  youth,
+  enrollmentRequired,
+  noteTarget,
+  detailTarget,
+  unlinkTarget,
+  onSaveNote,
+  onCloseNote,
+  onCloseDetails,
+  onConfirmUnlink,
+  onCloseUnlink,
+}: YouthSessionNoteDialogsProps): ReactElement {
   return (
     <>
-      <SessionNoteModal
-        session={noteTarget ? { id: noteTarget.session.id, rosterMode } : null}
-        note={noteTarget?.note ?? null}
-        initialYouthId={noteTarget?.note ? undefined : youth?.id}
-        hideYouthSelection
-        onClose={onCloseNote}
-        onSaved={onNoteSaved}
-      />
+      {noteTarget && (
+        <SessionNoteModal
+          key={`${noteTarget.session.id}:${noteTarget.note?.id ?? 'new'}:${youth?.id ?? ''}`}
+          session={{ id: noteTarget.session.id, enrollmentRequired }}
+          note={noteTarget.note ?? null}
+          youthId={youth?.id}
+          hideYouthSelection
+          onSave={onSaveNote}
+          onClose={onCloseNote}
+        />
+      )}
 
       <Modal
         isOpen={detailTarget !== null}
@@ -53,24 +62,16 @@ export default function YouthSessionNoteDialogs({
         {detailTarget && <SessionNoteDetails note={detailTarget} />}
       </Modal>
 
-      <Modal
-        isOpen={unlinkTarget !== null}
+      <ConfirmModal
+        action={unlinkTarget && youth ? {
+          title: 'Unlink Session Note',
+          message: `Unlink this note from ${youth.firstName} ${youth.lastName}? The session note will remain available and any other youth links will be unchanged.`,
+          confirmVariant: 'danger',
+          successMessage: 'Session note unlinked.',
+          onConfirm: onConfirmUnlink,
+        } : null}
         onClose={onCloseUnlink}
-        title="Unlink Session Note"
-        status={unlinkError ? 'error' : unlinking ? 'submitting' : 'idle'}
-        statusMessage={unlinkError || (unlinking ? 'Unlinking session note...' : undefined)}
-        footer={<>
-          <Button variant="secondary" disabled={unlinking} onClick={onCloseUnlink}>Cancel</Button>
-          <Button variant="danger" disabled={unlinking} onClick={() => void onConfirmUnlink()}>Unlink</Button>
-        </>}
-      >
-        {unlinkTarget && youth && (
-          <p>
-            Unlink this note from {youth.firstName} {youth.lastName}?
-            {' '}The session note will remain available and any other youth links will be unchanged.
-          </p>
-        )}
-      </Modal>
+      />
     </>
   );
 }

@@ -14,7 +14,8 @@
   z-index: 9999;
 }
 
-/* Shared item base — all [role="menuitem"] children across every consumer */
+/* Form actions share menu styling without taking a menu-item role. */
+.floating-menu-panel .floating-menu-action,
 .floating-menu-panel [role="menuitem"]:not(.btn),
 .floating-menu-panel [role="menuitemcheckbox"],
 .floating-menu-panel [role="menuitemradio"] {
@@ -23,7 +24,7 @@
   text-align: left;
   background: none;
   border: none;
-  color: var(--brand-ink);
+  color: var(--color-ink);
   cursor: pointer;
   font-size: 0.875rem;
   font-weight: 500;
@@ -33,15 +34,17 @@
   transition: background 0.15s;
 }
 
+.floating-menu-panel .floating-menu-action:hover,
 .floating-menu-panel [role="menuitem"]:not(.btn):hover,
 .floating-menu-panel [role="menuitemcheckbox"]:hover,
 .floating-menu-panel [role="menuitemradio"]:hover {
   background: var(--ink-05);
 }
 
+.floating-menu-panel .floating-menu-action:focus-visible,
 .floating-menu-panel [role="menuitem"]:not(.btn):focus-visible,
 .floating-menu-panel [role="menuitemcheckbox"]:focus-visible,
 .floating-menu-panel [role="menuitemradio"]:focus-visible {
-  outline: 2px solid var(--brand-primary, currentColor);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }

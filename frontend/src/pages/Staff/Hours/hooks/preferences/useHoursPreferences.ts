@@ -1,201 +1,104 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
-import type { FilterCardCategory } from '../../../../../common/components/FilterCard/FilterCard';
-import usePreferences from '../../../../../common/features/Preferences/usePreferences';
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
+import type { DateRange } from '../../../../../common/utils/dateRange';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
+import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
+import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
-  preferenceOption,
+  availableIds,
   preferenceOptions,
   preferenceIds,
-  optionalPreferenceId,
-  preferenceText,
-  preferenceSorting,
-  preferenceColumnWidths,
-  preferenceHiddenColumns,
+  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import type {
-  StaffResource,
-  HoursCategory,
-  HoursEntryType,
-  HoursProgram,
-  HoursSortKey,
+import {
+  HOURS_CATEGORIES,
+  HOURS_TYPES,
+  type HoursFilters,
 } from '../../types';
-import type { ProgramCycle } from '../../../../Programming/Cohorts/types';
-import type { ListSort } from '../../../../../common/components/Table/Table.types';
+import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { HoursReferences } from '../data/useHoursReferenceData';
 
-type HoursView = 'calendar' | 'table';
-
-interface HoursPreferences {
-  view: HoursView;
+export interface SavedHoursPreferences {
   search: string;
-  staffIds: string[];
-  programIds: string[];
-  categories: HoursCategory[];
-  types: HoursEntryType[];
-  cycleId: string | null;
-  sorting: ListSort<HoursSortKey>;
-  columnWidths: Record<string, number>;
-  hiddenColumns: string[];
+  filters: Omit<HoursFilters, 'search'>;
 }
 
-export type StoredHoursPreferences = Partial<HoursPreferences>;
+interface HoursPreferences extends PagePreferences<HoursFilters> {
+  dateRange: DateRange | undefined;
+  view: PageView;
+  setView: (view: PageView) => void;
+}
 
-export default function useHoursPreferences({
-  role,
-  resources,
-  programs,
-  cycles,
-  categories,
-  types,
-  loadingDependencies,
-  optionsError,
-  cyclesError,
-  tableKeys,
-}: {
-  role: string | null;
-  resources: readonly StaffResource[];
-  programs: readonly HoursProgram[];
-  cycles: readonly ProgramCycle[];
-  categories: ReadonlyArray<{ value: HoursCategory; label: string }>;
-  types: ReadonlyArray<{ value: HoursEntryType; label: string }>;
-  loadingDependencies: boolean;
-  optionsError: boolean;
-  cyclesError: boolean;
-  tableKeys: readonly HoursSortKey[];
-}) {
-  const canVerifyOptions = !loadingDependencies && !optionsError;
-  const canVerifyCycles = !loadingDependencies && !cyclesError;
-  const defaultCycleId = cycles.find(cycle => cycle.state === 'active')?.id ?? cycles[0]?.id ?? null;
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+/**
+ * Restores Hours preferences and supplies applied filters with cycle-derived calendar bounds.
+ * @param references - Reference choices and availability from the Hours reference data hook.
+ * @example Submitting search.apply('workshop') saves the applied hours search.
+ */
+export default function useHoursPreferences(
+  references: HoursReferences,
+): HoursPreferences {
+  const { hoursData, staffData, programData, cycleData } = references;
+  const categories = hoursData.data?.categories;
+  const types = hoursData.data?.types;
+  const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
+
+  // Unavailable choices preserve saved selections; confirmed empty choices clear them.
+  const availableStaffIds = availableIds(staffData.data, loadingDependencies || Boolean(staffData.error));
+  const availableProgramIds = availableIds(programData.data, loadingDependencies || Boolean(programData.error));
+  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
+  const availableCategories = !loadingDependencies && !hoursData.error
+    ? (categories ?? []).map(category => category.id)
+    : null;
+  const availableTypes = !loadingDependencies && !hoursData.error
+    ? (types ?? []).map(type => type.id)
+    : null;
+
+  const { view, setView } = useViewPreference('hours-filters', 'calendar');
+  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'hours-filters',
-    waiting: loadingDependencies || role === null,
-    fields: {
-      view: preferenceOption(['calendar', 'table'] as const, 'calendar'),
-      search: preferenceText(),
-      staffIds: preferenceIds(role !== 'admin' ? [] : canVerifyOptions
-        ? resources.map(resource => resource.id) : undefined),
-      programIds: preferenceIds(canVerifyOptions ? ['general', ...programs.map(program => program.id)] : undefined),
-      categories: preferenceOptions<HoursCategory>(
-        ['program_delivery', 'planning_prep', 'meeting', 'administration', 'outreach', 'maintenance', 'other'],
-        [],
-        canVerifyOptions ? categories.map(category => category.value) : null,
-      ),
-      types: preferenceOptions<HoursEntryType>(
-        ['task', 'session', 'other'],
-        [],
-        canVerifyOptions ? types.map(type => type.value) : null,
-      ),
-      cycleId: optionalPreferenceId(canVerifyCycles ? cycles.map(cycle => cycle.id) : undefined, defaultCycleId),
-      sorting: preferenceSorting(tableKeys, { key: 'date', direction: 'desc' }),
-      columnWidths: preferenceColumnWidths(tableKeys),
-      hiddenColumns: preferenceHiddenColumns(tableKeys),
+    waiting: loadingDependencies,
+    filters: {
+      staffIds: preferenceIds(availableStaffIds),
+      programIds: preferenceIds(availableProgramIds),
+      categories: preferenceOptions(HOURS_CATEGORIES, [], availableCategories),
+      types: preferenceOptions(HOURS_TYPES, [], availableTypes),
+      cycleIds: preferenceIds(availableCycleIds),
     },
   });
-  const [searchDraft, setSearchValue] = useState<string | null>(null);
-  const searchValue = searchDraft ?? preferences.search;
 
-  // View preference.
-  const setView = (view: HoursPreferences['view']) => {
-    updatePreferences({ view });
-  };
+  const filterDefinitions = useMemo(() => [
+    staffFilter(staffData.data),
+    programFilter(programData.data),
+    cycleFilter(cycleData.data),
+    { id: 'types' as const, label: 'Type', options: (types ?? []).map(({ id, name }) => ({ id, label: name })) },
+    { id: 'categories' as const, label: 'Category', options: (categories ?? []).map(({ id, name }) => ({ id, label: name })) },
+  ], [categories, cycleData.data, programData.data, staffData.data, types]);
 
-  // Search preference.
-  const applySearch = () => {
-    updatePreferences({ search: searchValue.trim() });
-  };
-  const clearSearch = () => {
-    setSearchValue('');
-    updatePreferences({ search: '' });
-  };
-
-  // Filter preferences.
-  const filterDefinitions = useMemo<FilterCardCategory[]>(() => [
-    ...(role === 'admin' ? [{
-      id: 'staff',
-      label: 'Staff',
-      options: resources.map(resource => ({ value: resource.id, label: resource.name })),
-    }] : []),
-    {
-      id: 'program',
-      label: 'Program',
-      options: [
-        { value: 'general', label: 'General' },
-        ...programs.map(program => ({ value: program.id, label: program.name })),
-      ],
-    },
-    {
-      id: 'cycle',
-      label: 'Cycle',
-      selectionMode: 'single',
-      options: cycles.map(cycle => ({ value: cycle.id, label: cycle.name })),
-    },
-    { id: 'type', label: 'Type', options: [...types] },
-    { id: 'entryType', label: 'Category', options: [...categories] },
-  ], [categories, cycles, programs, resources, role, types]);
-
-  const applyFilter = (id: string, selected: string[]) => {
-    if (id === 'staff') updatePreferences({ staffIds: selected });
-    if (id === 'program') updatePreferences({ programIds: selected });
-    if (id === 'entryType') updatePreferences({ categories: selected as HoursCategory[] });
-    if (id === 'type') updatePreferences({ types: selected as HoursEntryType[] });
-    if (id === 'cycle') updatePreferences({ cycleId: selected[0] ?? null });
-  };
-
-  const clearFilters = () => updatePreferences({
-    staffIds: [],
-    programIds: [],
-    categories: [],
-    types: [],
-    cycleId: null,
-  });
-
-  const selectCycle = (cycleId: string) => {
-    updatePreferences({ cycleId });
-  };
-
-  const updateSorting = (sorting: ListSort<HoursSortKey>) => {
-    updatePreferences({ sorting });
-  };
-  const updateColumnWidths = (columnWidths: Record<string, number>) => {
-    updatePreferences({ columnWidths });
-  };
-  const updateHiddenColumns = (hiddenColumns: string[]) => {
-    updatePreferences({ hiddenColumns });
-  };
+  const appliedFilters = useMemo(
+    () => ({ search: preferences.search, ...preferences.filters }),
+    [preferences.filters, preferences.search],
+  );
+  const dateRange = useMemo(
+    () => getCycleDateRange(cycleData.data ?? [], preferences.filters.cycleIds),
+    [cycleData.data, preferences.filters.cycleIds],
+  );
 
   return {
     ready,
     error,
-
-    view: preferences.view,
+    appliedFilters,
+    dateRange,
+    view,
     setView,
-
     search: {
-      value: searchValue,
       appliedValue: preferences.search,
-      setValue: setSearchValue,
-      apply: applySearch,
-      clear: clearSearch,
+      apply: search => applyPreferences({ search }),
     },
-
     filters: {
-      staffIds: preferences.staffIds,
-      programIds: preferences.programIds,
-      categories: preferences.categories,
-      types: preferences.types,
-      cycleId: preferences.cycleId,
+      values: preferences.filters,
       definitions: filterDefinitions,
-      apply: applyFilter,
-      clear: clearFilters,
-      selectCycle,
-    },
-
-    table: {
-      sorting: preferences.sorting,
-      setSorting: updateSorting,
-      columnWidths: preferences.columnWidths,
-      setColumnWidths: updateColumnWidths,
-      hiddenColumns: preferences.hiddenColumns,
-      setHiddenColumns: updateHiddenColumns,
+      apply: filters => applyPreferences({ filters }),
     },
   };
 }

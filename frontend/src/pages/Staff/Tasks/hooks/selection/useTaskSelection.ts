@@ -1,65 +1,85 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { Task, TaskResource } from '../../types';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { Task } from '../../types';
 
 interface UseTaskSelectionOptions {
-  resources: TaskResource[];
+  staff: StaffReference[];
+  staffReady: boolean;
 }
 
-export default function useTaskSelection({
-  resources,
-}: UseTaskSelectionOptions) {
-  const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+export interface TaskSelection {
+  selectedStaffId: Task['staffId'] | null;
+  selectedStaff: StaffReference | null;
+  selectedTaskId: Task['id'] | null;
+  selectedTask: Task | null;
+  selectTask: (task: Task) => void;
+  selectStaff: (staffId: Task['staffId']) => void;
+  removeSelectedTask: (taskId: Task['id']) => void;
+  onTaskSynced: (task: Task) => void;
+}
 
-  const selectedResource = useMemo(
-    () => resources.find(resource => resource.id === selectedResourceId) ?? null,
-    [resources, selectedResourceId],
+/**
+ * Keeps the clicked task as temporary selection context for dashboards.
+ * @param options - Current staff choices supplied by the page.
+ * @example useTaskSelection({ staff, staffReady: true }).selectedTask
+ */
+export default function useTaskSelection({
+  staff,
+  staffReady,
+}: UseTaskSelectionOptions): TaskSelection {
+  const [staffId, setStaffId] = useState<string | null>(null);
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const selectedStaffId = selectedTask?.staffId ?? staffId;
+
+  const selectedStaff = useMemo(
+    () => staff.find(staffMember => staffMember.id === selectedStaffId) ?? null,
+    [staff, selectedStaffId],
   );
 
-  // Preserve a valid selection, then prefer a writable resource before a readable fallback.
+  // Preserve a valid selection, then prefer a writable staff member before a readable fallback.
   useEffect(() => {
-    if (selectedResourceId && resources.some(resource => resource.id === selectedResourceId)) return;
+    if (!staffReady) return;
+    if (selectedStaffId && staff.some(staffMember => staffMember.id === selectedStaffId)) {
+      if (staffId !== selectedStaffId) setStaffId(selectedStaffId);
+      return;
+    }
 
-    const fallbackResourceId = resources.find(resource => resource.writable)?.id
-      ?? resources[0]?.id
+    const fallbackStaffId = staff.find(staffMember => staffMember.writable)?.id
+      ?? staff[0]?.id
       ?? null;
 
-    setSelectedResourceId(fallbackResourceId);
-    setSelectedTask(current => (
-      current?.assignee.id === fallbackResourceId ? current : null
-    ));
-  }, [resources, selectedResourceId]);
+    setStaffId(fallbackStaffId);
+    setSelectedTask(null);
+  }, [staffId, staff, staffReady, selectedStaffId]);
 
   // Selection transitions.
   const selectTask = useCallback((task: Task) => {
-    setSelectedResourceId(task.assignee.id);
+    setStaffId(task.staffId);
     setSelectedTask(task);
   }, []);
 
-  const selectResource = useCallback((resourceId: string) => {
-    setSelectedResourceId(resourceId);
+  const selectStaff = useCallback((staffId: string) => {
+    setStaffId(staffId);
     setSelectedTask(null);
   }, []);
-
-  // Keep selection aligned with completed task actions.
-  const updateSelectedTask = useCallback((task: Task) => {
-    if (selectedTask?.id === task.id) setSelectedResourceId(task.assignee.id);
-    setSelectedTask(current => current?.id === task.id ? task : current);
-  }, [selectedTask?.id]);
 
   const removeSelectedTask = useCallback((taskId: string) => {
     setSelectedTask(current => current?.id === taskId ? null : current);
   }, []);
 
+  const onTaskSynced = useCallback((task: Task) => {
+    setSelectedTask(current => current?.id === task.id ? task : current);
+  }, []);
+
   return {
-    selectedResourceId,
-    selectedResource,
+    selectedStaffId,
+    selectedStaff,
     selectedTaskId: selectedTask?.id ?? null,
     selectedTask,
     selectTask,
-    selectResource,
-    updateSelectedTask,
+    selectStaff,
     removeSelectedTask,
+    onTaskSynced,
   };
 }

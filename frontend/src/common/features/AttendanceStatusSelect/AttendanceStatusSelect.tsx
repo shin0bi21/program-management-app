@@ -7,29 +7,29 @@ const statusClassName = (status: AttendanceStatus | '') => (
 );
 
 const enrolledOptions = [
-  { value: 'present', label: 'Present', className: statusClassName('present') },
-  { value: 'absent', label: 'Absent', className: statusClassName('absent') },
-  { value: 'late', label: 'Late', className: statusClassName('late') },
-  { value: 'excused', label: 'Excused', className: statusClassName('excused') },
-  { value: '', label: 'Not marked', className: statusClassName('') },
+  { id: 'present', label: 'Present', className: statusClassName('present') },
+  { id: 'absent', label: 'Absent', className: statusClassName('absent') },
+  { id: 'late', label: 'Late', className: statusClassName('late') },
+  { id: 'excused', label: 'Excused', className: statusClassName('excused') },
+  { id: '', label: 'Not marked', className: statusClassName('') },
 ] as const;
 
 const openOptions = [
-  { value: 'present', label: 'Attended', className: statusClassName('present') },
-  { value: '', label: 'Not attended', className: statusClassName('') },
+  { id: 'present', label: 'Attended', className: statusClassName('present') },
+  { id: '', label: 'Not attended', className: statusClassName('') },
 ] as const;
 
 export default function AttendanceStatusSelect({
   id,
   ariaLabel,
-  rosterMode,
+  enrollmentRequired,
   value,
   disabled = false,
   onChange,
 }: {
   id: string;
   ariaLabel: string;
-  rosterMode: 'enrolled' | 'open';
+  enrollmentRequired: boolean;
   value: AttendanceStatus | '';
   disabled?: boolean;
   onChange: (value: AttendanceStatus | '') => void;
@@ -42,7 +42,7 @@ export default function AttendanceStatusSelect({
       disabled={disabled}
       className={statusClassName(value)}
       onChange={nextValue => onChange(nextValue as AttendanceStatus | '')}
-      options={rosterMode === 'open' ? openOptions : enrolledOptions}
+      options={!enrollmentRequired ? openOptions : enrolledOptions}
     />
   );
 }

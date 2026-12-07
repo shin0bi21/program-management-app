@@ -1,177 +1,103 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
+import type { TaskReferences } from '../data/useTaskReferenceData';
+import type { DateRange } from '../../../../../common/utils/dateRange';
+import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
 
-import type { FilterCardCategory } from '../../../../../common/components/FilterCard/FilterCard';
-import usePreferences from '../../../../../common/features/Preferences/usePreferences';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
+import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
+import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
-  preferenceOption,
+  availableIds,
   preferenceOptions,
   preferenceIds,
-  preferenceText,
-  preferenceSorting,
-  preferenceColumnWidths,
-  preferenceHiddenColumns,
+  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import type { ListSort } from '../../../../../common/components/Table/Table.types';
+import { HOURS_CATEGORIES } from '../../../Hours/types';
 
 import {
-  type TaskCategory,
-  type TaskStatus,
-  type TaskReferenceData,
-  type TaskSortKey,
+  TASK_STATUSES,
+  type TaskFilters,
 } from '../../types';
 
-type TasksView = 'calendar' | 'table';
-
-interface TaskPreferences {
-  view: TasksView;
+export interface SavedTaskPreferences {
   search: string;
-  staffIds: string[];
-  programIds: string[];
-  categories: TaskCategory[];
-  statuses: TaskStatus[];
-  sorting: ListSort<TaskSortKey>;
-  columnWidths: Record<string, number>;
-  hiddenColumns: string[];
+  filters: Omit<TaskFilters, 'search'>;
 }
 
-export type StoredTaskPreferences = Partial<TaskPreferences>;
-
-interface UseTaskPreferencesOptions {
-  referenceData: TaskReferenceData | undefined;
-  referenceDataLoading: boolean;
-  referenceDataError: boolean;
-  tableKeys: readonly TaskSortKey[];
+interface TaskPreferences extends PagePreferences<TaskFilters> {
+  dateRange: DateRange | undefined;
+  view: PageView;
+  setView: (view: PageView) => void;
 }
 
-export default function useTaskPreferences({
-  referenceData,
-  referenceDataLoading,
-  referenceDataError,
-  tableKeys,
-}: UseTaskPreferencesOptions) {
-  const options = referenceDataLoading || referenceDataError ? undefined : referenceData;
-  const { preferences, updatePreferences, ready, error } = usePreferences({
+/**
+ * Restores Task preferences and supplies applied request filters with derived calendar bounds.
+ * @param references - Task reference choices and availability.
+ * @example Submitting search.apply('workshop') saves the applied task search.
+ */
+export default function useTaskPreferences(
+  references: TaskReferences,
+): TaskPreferences {
+  const { taskData, staffData, programData, cycleData } = references;
+  const options = taskData.isLoading || taskData.error ? undefined : taskData.data;
+  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
+  const availableStaffIds = availableIds(staffData.data, staffData.isLoading || Boolean(staffData.error));
+  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
+
+  const { view, setView } = useViewPreference('task-preferences', 'calendar');
+  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'task-preferences',
-    waiting: referenceDataLoading,
-    fields: {
-      view: preferenceOption(['calendar', 'table'] as const, 'calendar'),
-      search: preferenceText(),
-      staffIds: preferenceIds(options?.resources.map(resource => resource.id)),
-      programIds: preferenceIds(options?.programs.map(program => program.id)),
-      categories: preferenceOptions<TaskCategory>(
-        ['program_delivery', 'planning_prep', 'meeting', 'administration', 'outreach', 'maintenance', 'other'],
+    waiting: taskData.isLoading || cycleData.isLoading || staffData.isLoading || programData.isLoading,
+    filters: {
+      cycleIds: preferenceIds(availableCycleIds),
+      staffIds: preferenceIds(availableStaffIds),
+      programIds: preferenceIds(availableProgramIds),
+      categories: preferenceOptions(
+        HOURS_CATEGORIES,
         [],
-        options?.categories.map(category => category.value) ?? null,
+        options?.categories.map(category => category.id) ?? null,
       ),
-      statuses: preferenceOptions<TaskStatus>(
-        ['upcoming', 'active', 'overdue', 'completed', 'cancelled'],
+      statuses: preferenceOptions(
+        TASK_STATUSES,
         [],
-        options?.statuses.map(status => status.value) ?? null,
+        options?.statuses.map(status => status.id) ?? null,
       ),
-      sorting: preferenceSorting(tableKeys, { key: 'startDate', direction: 'asc' }),
-      columnWidths: preferenceColumnWidths(tableKeys),
-      hiddenColumns: preferenceHiddenColumns(tableKeys),
     },
   });
-  const [searchDraft, setSearchValue] = useState<string | null>(null);
-  const searchValue = searchDraft ?? preferences.search;
 
-  // View preference.
-  const setView = (view: TasksView) => {
-    updatePreferences({ view });
-  };
+  const filterDefinitions = useMemo(() => [
+    staffFilter(staffData.data),
+    programFilter(programData.data),
+    cycleFilter(cycleData.data),
+    { id: 'categories' as const, label: 'Category', options: (taskData.data?.categories ?? []).map(({ id, name }) => ({ id, label: name })) },
+    { id: 'statuses' as const, label: 'Status', options: (taskData.data?.statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
+  ], [taskData.data, cycleData.data, staffData.data, programData.data]);
 
-  // Search preference.
-  const applySearch = () => {
-    updatePreferences({ search: searchValue.trim() });
-  };
-
-  const clearSearch = () => {
-    setSearchValue('');
-    updatePreferences({ search: '' });
-  };
-
-  // Filter preferences.
-  const filterDefinitions = useMemo<FilterCardCategory[]>(() => [
-    {
-      id: 'staff',
-      label: 'Staff',
-      options: (referenceData?.resources ?? []).map(item => ({ value: item.id, label: item.name })),
-    },
-    {
-      id: 'program',
-      label: 'Program',
-      options: (referenceData?.programs ?? []).map(item => ({ value: item.id, label: item.name })),
-    },
-    { id: 'category', label: 'Category', options: referenceData?.categories ?? [] },
-    { id: 'status', label: 'Status', options: referenceData?.statuses ?? [] },
-  ], [referenceData]);
-
-  const applyFilter = (id: string, selected: string[]) => {
-    if (id === 'staff') updatePreferences({ staffIds: selected });
-    if (id === 'program') updatePreferences({ programIds: selected });
-    if (id === 'category') updatePreferences({
-      categories: selected as TaskCategory[],
-    });
-    if (id === 'status') updatePreferences({
-      statuses: selected as TaskStatus[],
-    });
-  };
-
-  const clearFilters = () => updatePreferences({
-    staffIds: [],
-    programIds: [],
-    categories: [],
-    statuses: [],
-  });
-
-  // Table sorting.
-  const setSorting = (sorting: ListSort<TaskSortKey>) => {
-    updatePreferences({ sorting });
-  };
-
-  // Column widths.
-  const setColumnWidths = (columnWidths: Record<string, number>) => {
-    updatePreferences({ columnWidths });
-  };
-
-  // Hidden columns.
-  const setHiddenColumns = (hiddenColumns: string[]) => {
-    updatePreferences({ hiddenColumns });
-  };
+  const appliedFilters = useMemo(
+    () => ({ search: preferences.search, ...preferences.filters }),
+    [preferences.filters, preferences.search],
+  );
+  const dateRange = useMemo(
+    () => getCycleDateRange(cycleData.data ?? [], preferences.filters.cycleIds),
+    [cycleData.data, preferences.filters.cycleIds],
+  );
 
   return {
     ready,
     error,
-
-    view: preferences.view,
+    appliedFilters,
+    dateRange,
+    view,
     setView,
-
     search: {
-      value: searchValue,
       appliedValue: preferences.search,
-      setValue: setSearchValue,
-      apply: applySearch,
-      clear: clearSearch,
+      apply: search => applyPreferences({ search }),
     },
-
     filters: {
-      staffIds: preferences.staffIds,
-      programIds: preferences.programIds,
-      categories: preferences.categories,
-      statuses: preferences.statuses,
+      values: preferences.filters,
       definitions: filterDefinitions,
-      apply: applyFilter,
-      clear: clearFilters,
-    },
-
-    table: {
-      sorting: preferences.sorting,
-      setSorting,
-      columnWidths: preferences.columnWidths,
-      setColumnWidths,
-      hiddenColumns: preferences.hiddenColumns,
-      setHiddenColumns,
+      apply: filters => applyPreferences({ filters }),
     },
   };
 }

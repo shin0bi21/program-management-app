@@ -1,16 +1,13 @@
-export interface HomepageSession {
+import type { Session } from '../../../common/types/session';
+
+type HomepageSession = Pick<Session, 'id' | 'title' | 'date'>;
+
+export interface HomepageProgram {
   id: string;
-  cohortId: string;
-  theme: string;
+  title: string;
   description: string | null;
-  startsAt: string;
-  endsAt: string;
-  cohortName: string;
-  programId: string;
-  programName: string;
-  programDescription: string | null;
-  rosterMode: 'enrolled' | 'open';
+  enrollmentRequired: boolean;
   minAge: number | null;
   maxAge: number | null;
-  addedAt: string;
+  sessions: HomepageSession[];
 }

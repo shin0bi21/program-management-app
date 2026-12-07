@@ -1,37 +1,30 @@
-import Button from '../../../../../common/components/Button/Button';
+import type { ReactElement } from 'react';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SessionRosterMember } from '../../types';
 
 interface SessionAttendanceRosterProps {
-  loading: boolean;
-  isOpenRoster: boolean;
   roster: SessionRosterMember[];
   selections: Record<string, AttendanceStatus | ''>;
   disabled: boolean;
-  onRemove: (youthId: string) => void;
   onStatusChange: (youthId: string, status: AttendanceStatus | '') => void;
 }
 
+/**
+ * Displays enrolled session roster members with per-youth attendance status selectors.
+ * @param props - Roster rows, draft status map, disabled state, and change handler.
+ * @example <SessionAttendanceRoster roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ */
 export default function SessionAttendanceRoster({
-  loading,
-  isOpenRoster,
   roster,
   selections,
   disabled,
-  onRemove,
   onStatusChange,
-}: SessionAttendanceRosterProps) {
-  if (loading) {
-    return <p className="page-empty">Loading roster…</p>;
-  }
-
+}: SessionAttendanceRosterProps): ReactElement {
   if (!roster.length) {
     return (
       <p className="page-empty">
-        {isOpenRoster
-          ? 'No youth have checked in yet.'
-          : 'No youth were enrolled for this session.'}
+        No youth were enrolled for this session.
       </p>
     );
   }
@@ -41,25 +34,14 @@ export default function SessionAttendanceRoster({
       {roster.map(member => (
         <div key={member.youthId} className="attendance-roster__row">
           <span>{member.firstName} {member.lastName}</span>
-          {isOpenRoster ? (
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => onRemove(member.youthId)}
-              disabled={disabled}
-            >
-              Remove
-            </Button>
-          ) : (
-            <AttendanceStatusSelect
-              id={`attendance-${member.youthId}`}
-              ariaLabel={`Attendance for ${member.firstName} ${member.lastName}`}
-              rosterMode="enrolled"
-              value={selections[member.youthId] ?? ''}
-              onChange={value => onStatusChange(member.youthId, value)}
-              disabled={disabled}
-            />
-          )}
+          <AttendanceStatusSelect
+            id={`attendance-${member.youthId}`}
+            ariaLabel={`Attendance for ${member.firstName} ${member.lastName}`}
+            enrollmentRequired={true}
+            value={selections[member.youthId] ?? ''}
+            onChange={value => onStatusChange(member.youthId, value)}
+            disabled={disabled}
+          />
         </div>
       ))}
     </div>

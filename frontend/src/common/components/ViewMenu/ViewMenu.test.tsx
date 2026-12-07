@@ -1,16 +1,17 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import ViewMenu from './ViewMenu';
 
 describe('ViewMenu', () => {
   it('shows the active view and selects another view', () => {
-    const onChange = vi.fn();
+    const onChange = vi.fn<ComponentProps<typeof ViewMenu>['onChange']>();
     render(
       <ViewMenu
         value="calendar"
         options={[
-          { value: 'calendar', label: 'Calendar' },
-          { value: 'list', label: 'List' },
+          { id: 'calendar', label: 'Calendar' },
+          { id: 'list', label: 'List' },
         ]}
         onChange={onChange}
       />,

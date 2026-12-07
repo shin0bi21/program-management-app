@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBullhorn, faBookOpen, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBullhorn, faBookOpen, faClock, faHouse } from '@fortawesome/free-solid-svg-icons';
 import logoUrl from '../../../assets/logo.webp';
 import logo160Url from '../../../assets/logo-160.webp';
 import logo320Url from '../../../assets/logo-320.webp';
@@ -7,6 +7,11 @@ import FloatingMenuPanel from '../../../common/components/FloatingMenu/FloatingM
 import { useAppNavigation } from './useAppNavigation';
 import './AppNavigation.css';
 
+/**
+ * Displays the sidebar and mobile menu with destinations allowed by the user's read permissions.
+ * Requires auth and router providers. The logo opens the public homepage; Login/Logout appear in the footer.
+ * @example A user with read:sessions sees Programming → Sessions on desktop and mobile.
+ */
 export default function AppNavigation() {
   const navigation = useAppNavigation();
   const {
@@ -14,8 +19,8 @@ export default function AppNavigation() {
     permissions, active, go, isActive, toggleMenu,
   } = navigation;
   const {
-    canManageHomepage, canViewYouth, canViewLeads, canViewCohorts,
-    canViewSessions, canViewProgramming, canManageAccounts, canManageProgramming,
+    canManageHomepage, canViewYouth, canViewLeads,
+    canViewProgramming, canViewPrograms, canViewSessions, canManageUsers,
     canViewTasks, canViewHours, canViewStaff,
   } = permissions;
 
@@ -43,7 +48,7 @@ export default function AppNavigation() {
           className="mobile-topbar-toggle"
           aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen(o => !o)}
+          onClick={() => setMobileOpen(open => !open)}
         >
           <FontAwesomeIcon icon={mobileOpen ? faChevronLeft : faBars} />
         </button>
@@ -91,11 +96,8 @@ export default function AppNavigation() {
 
               {canViewYouth && (
                 <button
-                  ref={refs.youth}
-                  onClick={() => toggleMenu('youth')}
-                  aria-haspopup="menu"
-                  aria-expanded={menus.youth.isOpen}
-                  className={`sidebar-link${active.youth || menus.youth.isOpen ? ' active' : ''}`}
+                  onClick={() => go('/youth/profiles')}
+                  className={`sidebar-link${active.youth ? ' active' : ''}`}
                 >
                   <span className="sidebar-link-icon"><FontAwesomeIcon icon={faUsers} /></span>
                   <span>Youth</span>
@@ -128,6 +130,16 @@ export default function AppNavigation() {
                 </button>
               )}
 
+              {canManageHomepage && (
+                <button
+                  onClick={() => go('/homepage/images')}
+                  className={`sidebar-link${active.homepage ? ' active' : ''}`}
+                >
+                  <span className="sidebar-link-icon"><FontAwesomeIcon icon={faHouse} /></span>
+                  <span>Homepage</span>
+                </button>
+              )}
+
               <button
                 ref={refs.settings}
                 onClick={() => toggleMenu('settings')}
@@ -156,14 +168,6 @@ export default function AppNavigation() {
         </div>
       </aside>
 
-      {canViewYouth && menus.youth.position && (
-        <FloatingMenuPanel menuRef={menus.youth.menuRef} position={menus.youth.position} onClose={menus.youth.close} className="settings-flyout">
-          <button role="menuitem" onClick={() => go('/youth/profiles')} className={`settings-flyout-item${isActive('/youth/profiles') ? ' active' : ''}`}>
-            Profiles
-          </button>
-        </FloatingMenuPanel>
-      )}
-
       {canViewLeads && menus.leads.position && (
         <FloatingMenuPanel
           menuRef={menus.leads.menuRef}
@@ -189,9 +193,30 @@ export default function AppNavigation() {
       )}
 
       {canViewStaff && menus.staff.position && (
-        <FloatingMenuPanel menuRef={menus.staff.menuRef} position={menus.staff.position} onClose={menus.staff.close} className="settings-flyout">
-          {canViewHours && <button role="menuitem" onClick={() => go('/staff/hours')} className={`settings-flyout-item${isActive('/staff/hours') ? ' active' : ''}`}>Hours</button>}
-          {canViewTasks && <button role="menuitem" onClick={() => go('/staff/tasks')} className={`settings-flyout-item${isActive('/staff/tasks') ? ' active' : ''}`}>Tasks</button>}
+        <FloatingMenuPanel
+          menuRef={menus.staff.menuRef}
+          position={menus.staff.position}
+          onClose={menus.staff.close}
+          className="settings-flyout"
+        >
+          {canViewHours && (
+            <button
+              role="menuitem"
+              onClick={() => go('/staff/hours')}
+              className={`settings-flyout-item${isActive('/staff/hours') ? ' active' : ''}`}
+            >
+              Hours
+            </button>
+          )}
+          {canViewTasks && (
+            <button
+              role="menuitem"
+              onClick={() => go('/staff/tasks')}
+              className={`settings-flyout-item${isActive('/staff/tasks') ? ' active' : ''}`}
+            >
+              Tasks
+            </button>
+          )}
         </FloatingMenuPanel>
       )}
 
@@ -202,13 +227,13 @@ export default function AppNavigation() {
           onClose={menus.programming.close}
           className="settings-flyout"
         >
-          {canViewCohorts && (
+          {canViewPrograms && (
             <button
               role="menuitem"
-              onClick={() => go('/programming/cohorts')}
-              className={`settings-flyout-item${isActive('/programming/cohorts') ? ' active' : ''}`}
+              onClick={() => go('/programming/programs')}
+              className={`settings-flyout-item${isActive('/programming/programs') ? ' active' : ''}`}
             >
-              Cohorts
+              Programs
             </button>
           )}
           {canViewSessions && (
@@ -238,31 +263,13 @@ export default function AppNavigation() {
           >
             My Account
           </button>
-          {canManageAccounts && (
+          {canManageUsers && (
             <button
               role="menuitem"
               onClick={() => go('/settings/users')}
               className={`settings-flyout-item${isActive('/settings/users') ? ' active' : ''}`}
             >
-              Manage Accounts
-            </button>
-          )}
-          {canManageProgramming && (
-            <button
-              role="menuitem"
-              onClick={() => go('/settings/programming')}
-              className={`settings-flyout-item${isActive('/settings/programming') ? ' active' : ''}`}
-            >
-              Manage Programming
-            </button>
-          )}
-          {canManageHomepage && (
-            <button
-              role="menuitem"
-              onClick={() => go('/homepage/manage')}
-              className={`settings-flyout-item${isActive('/homepage/manage') ? ' active' : ''}`}
-            >
-              Manage Homepage
+              Users
             </button>
           )}
         </FloatingMenuPanel>

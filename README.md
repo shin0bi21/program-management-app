@@ -1,22 +1,15 @@
 # Youth Services Application
 
-A full-stack platform for outreach, youth profiles, programming, attendance, staff tasks, hours, reporting, accounts, and public website content.
+A full-stack program management platform.
 
 ## Documentation
 
-Documentation follows the application structure. Enter the broad owner, read its overview, then follow its routing table to the narrowest guide for the work.
+Choose the category that matches your task. Each overview links to focused guides.
 
-Each directory README owns only its level’s overview and routing. Focused child documents own their component, layer, or workflow patterns and examples.
-
-Start each README with a plain-language description and the guidance readers need most. Put directory layouts and links to related guides at the end so they support the explanation instead of interrupting it.
-
-Write rules as standalone sentences that a person can scan and an agent can execute without
-reconstructing context across list items. Use tables for concise comparisons, concrete examples
-to ground unfamiliar ownership terms, and links instead of repeating details owned elsewhere.
-
-| Area | Start here |
+| Domain | Description |
 |---|---|
-| Frontend application | [Frontend](docs/frontend/README.md) |
-| Backend API and database | [Backend](docs/backend/README.md) |
-| Setup, testing, CI, review, and deployment | [Workflows](docs/workflows/README.md) |
-| Repository-wide agent rules | [AGENTS.md](AGENTS.md) |
+| [Setup Guide](docs/local-development/01-tools.md) | Install tools and set up the local application |
+| [Frontend](docs/frontend/README.md) | Build frontend pages, components, and state |
+| [Backend](docs/backend/README.md) | Change backend APIs, services, permissions, and database behavior |
+| [Workflows](docs/workflows/delivery/README.md) | Debug, refresh local data, test, review, merge, or inspect CI and reports |
+| [Coding Standards](docs/coding-standards/README.md) | Follow naming, typing, and source-comment conventions |

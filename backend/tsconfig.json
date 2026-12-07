@@ -1,6 +1,9 @@
 {
-  "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
     "target": "es2018",
     "module": "Node16",
     "lib": ["esnext"],
@@ -8,8 +11,8 @@
     "moduleResolution": "node16",
     "outDir": "./dist",
     "sourceMap": true,
-    "types": ["node", "jest"]
+    "types": ["node"]
   },
-  "include": ["src/**/*", "db/**/*", "scripts/**/*", "tests/**/*"],
+  "include": ["src/**/*", "db/**/*", "integrations/**/*"],
   "exclude": ["node_modules"]
 }

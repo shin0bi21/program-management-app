@@ -1,94 +1,99 @@
+import type { ReactElement } from 'react';
 import { Controller } from 'react-hook-form';
+import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
+import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { User } from '../../types';
-import { usePrograms } from '../../../../../common/features/programs/hooks/usePrograms';
-import { useAccountModal } from './useAccountModal';
+import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 import './AccountModal.css';
 
-interface AccountModalProps {
-  isOpen: boolean;
+interface AccountModalProps extends UseAccountModalOptions {
   onClose: () => void;
-  onSuccess: (account: User) => void;
-  account?: User;
 }
 
-export default function AccountModal(props: AccountModalProps) {
-  const { account } = props;
-  const { programs, loading: programsLoading } = usePrograms();
-  const { register, control, errors, onSubmit, submitStatus, error, handleClose } = useAccountModal(props);
+/**
+ * Owns staff-account fields and selector choices until close or save completion.
+ * Callers mount this modal only while open (e.g. `{target && <AccountModal key={targetKey} ... />}`).
+ * @param props - Optional saved non-youth account and save/close actions.
+ * @example <AccountModal account={account} onClose={close} onSave={save} />
+ */
+export default function AccountModal({ account, onClose, onSave }: AccountModalProps): ReactElement {
+  const { data: programs = [], isLoading: programsLoading } = useProgramReferences();
+  const workflow = useAccountModal({ account, onSave });
   const isEdit = account !== undefined;
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
 
   return (
     <Modal
-      isOpen={props.isOpen}
-      onClose={handleClose}
+      isOpen
+      onClose={onClose}
       title={isEdit ? 'Edit Account' : 'Invite Staff Account'}
-      status={submitStatus}
-      successDelay={800}
-      statusMessage={
-        submitStatus === 'submitting' ? (isEdit ? 'Updating account...' : 'Sending invitation...') :
-        submitStatus === 'success' ? (isEdit ? 'Account updated!' : 'Invitation sent!') :
-        submitStatus === 'error' ? error : undefined
-      }
-      footer={<ModalFormFooter formId="account-form" submitLabel={isEdit ? 'Update' : 'Send Invite'} submitStatus={submitStatus} onClose={handleClose} />}
+      formId="account-form"
+      status={workflow.submitStatus}
+      statusMessages={workflow.statusMessages}
+      action={isEdit ? 'update' : undefined}
     >
-      <form id="account-form" onSubmit={onSubmit}>
+      <form id="account-form" onSubmit={workflow.submit}>
         <div className="form-row">
-          <FormField id="firstName" label="First Name *" error={errors.firstName?.message}>
-            <input id="firstName" type="text" disabled={submissionComplete} {...register('firstName')} />
+          <FormField id="firstName" label="First Name *" error={workflow.errors.firstName?.message}>
+            <input id="firstName" type="text" disabled={workflow.isFormLocked} {...workflow.register('firstName')} />
           </FormField>
-          <FormField id="lastName" label="Last Name *" error={errors.lastName?.message}>
-            <input id="lastName" type="text" disabled={submissionComplete} {...register('lastName')} />
+          <FormField id="lastName" label="Last Name *" error={workflow.errors.lastName?.message}>
+            <input id="lastName" type="text" disabled={workflow.isFormLocked} {...workflow.register('lastName')} />
           </FormField>
         </div>
         <div className="form-row">
-          <FormField id="email" label="Email *" error={errors.email?.message}>
-            <input id="email" type="email" disabled={submissionComplete} {...register('email')} />
+          <FormField id="email" label="Email *" error={workflow.errors.email?.message}>
+            <input id="email" type="email" disabled={workflow.isFormLocked} {...workflow.register('email')} />
           </FormField>
           <Controller
             name="role"
-            control={control}
+            control={workflow.control}
             render={({ field }) => (
-              <FormField id="role" label="Role" error={errors.role?.message}>
+              <FormField id="role" label="Role" error={workflow.errors.role?.message}>
                 <FloatingSelect
                   id="role"
                   ariaLabel="Role"
-                  value={field.value}
+                  value={field.value ?? ''}
                   options={[
-                    { value: 'staff', label: 'Staff' },
-                    { value: 'admin', label: 'Admin' },
+                    { id: 'staff', label: 'Staff' },
+                    { id: 'project_manager', label: 'Project Manager' },
+                    { id: 'admin', label: 'Admin' },
                   ]}
                   onChange={field.onChange}
-                  disabled={submissionComplete}
+                  disabled={workflow.isFormLocked}
                 />
               </FormField>
             )}
           />
         </div>
-        <fieldset className="account-programs">
-          <legend>Programs</legend>
-          <div className="account-programs__list">
-            {programsLoading ? (
-              <span className="account-programs__empty">Loading programs…</span>
-            ) : programs.length ? programs.map(program => (
-              <label key={program.id} className="account-programs__option">
-                <input
-                  type="checkbox"
-                  value={program.id}
-                  disabled={submissionComplete}
-                  {...register('programIds')}
+        <FormFieldGroup label="Programs">
+          {programsLoading && (
+            <span className="account-programs__empty">Loading programs…</span>
+          )}
+          {!programsLoading && programs.length === 0 && (
+            <span className="account-programs__empty">No assignable programs.</span>
+          )}
+          {!programsLoading && programs.length > 0 && (
+            <Controller
+              name="programIds"
+              control={workflow.control}
+              render={({ field }) => (
+                <Checklist
+                  variant="form"
+                  ariaLabel="Programs"
+                  options={programs.map(({ id, title }) => ({ id, label: title }))}
+                  value={field.value}
+                  onToggle={value => field.onChange(field.value.includes(value)
+                    ? field.value.filter(id => id !== value)
+                    : [...field.value, value])}
+                  disabled={workflow.isFormLocked}
                 />
-                <span>{program.name}</span>
-              </label>
-            )) : (
-              <span className="account-programs__empty">No assignable programs.</span>
-            )}
-          </div>
-        </fieldset>
+              )}
+            />
+          )}
+        </FormFieldGroup>
       </form>
     </Modal>
   );

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ReAuthProvider } from '../auth/reauth/ReAuthProvider';
 import ProtectedRoute from '../common/components/ProtectedRoute/ProtectedRoute';
@@ -8,13 +8,12 @@ import PublicHomepage from '../pages/Homepage/PublicHomepage/PublicHomepage';
 import { HOMEPAGE_ROUTE_PATHS } from '../pages/Homepage/PublicHomepage/utils/homepageSections';
 import AppNavigation from './components/AppNavigation/AppNavigation';
 
-const ManageHomepage = lazy(() => import('../pages/Homepage/ManageHomepage/ManageHomepage'));
+const HomepageImages = lazy(() => import('../pages/Homepage/Images/Images'));
 const Youth = lazy(() => import('../pages/Youth/Youth'));
 const Users = lazy(() => import('../pages/Settings/Users/Users'));
 const Account = lazy(() => import('../pages/Settings/Account/Account'));
-const ProgrammingSettings = lazy(() => import('../pages/Settings/Programming/Programming'));
+const Programs = lazy(() => import('../pages/Programming/Programs/Programs'));
 const Leads = lazy(() => import('../pages/Leads/Leads'));
-const Cohorts = lazy(() => import('../pages/Programming/Cohorts/Cohorts'));
 const Sessions = lazy(() => import('../pages/Programming/Sessions/Sessions'));
 const Hours = lazy(() => import('../pages/Staff/Hours/Hours'));
 const Tasks = lazy(() => import('../pages/Staff/Tasks/Tasks'));
@@ -22,6 +21,12 @@ const Login = lazy(() => import('../pages/Auth/Login/Login'));
 const VerifyPassword = lazy(() => import('../pages/Auth/VerifyPassword/VerifyPassword'));
 const ForgotPassword = lazy(() => import('../pages/Auth/ForgotPassword/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/Auth/ResetPassword/ResetPassword'));
+
+function ProgrammingRedirect({ to }: { to: string }) {
+  const location = useLocation();
+
+  return <Navigate to={{ pathname: to, search: location.search }} replace />;
+}
 
 function AuthenticatedLayout() {
   return (
@@ -44,13 +49,14 @@ function App() {
               ))}
               <Route element={<AuthenticatedLayout />}>
                 <Route
-                  path="/homepage/manage"
+                  path="/homepage/images"
                   element={
                     <ProtectedRoute requiredPermission="read:homepage">
-                      <ManageHomepage />
+                      <HomepageImages />
                     </ProtectedRoute>
                   }
                 />
+                <Route path="/homepage/manage" element={<Navigate to="/homepage/images" replace />} />
               <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
               <Route
                 path="/youth/profiles"
@@ -69,18 +75,10 @@ function App() {
                 }
               />
               <Route
-                path="/settings/programming"
+                path="/programming/programs"
                 element={
-                  <ProtectedRoute requiredPermission="write:programs">
-                    <ProgrammingSettings />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/programming/cohorts"
-                element={
-                  <ProtectedRoute requiredPermission="read:cohorts">
-                    <Cohorts />
+                  <ProtectedRoute requiredPermission="read:programs">
+                    <Programs />
                   </ProtectedRoute>
                 }
               />
@@ -92,6 +90,9 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/settings/programming" element={<ProgrammingRedirect to="/programming/programs" />} />
+              <Route path="/programming/cohorts" element={<ProgrammingRedirect to="/programming/programs" />} />
+              <Route path="/programming/calendar" element={<ProgrammingRedirect to="/programming/sessions" />} />
               <Route
                 path="/staff/tasks"
                 element={

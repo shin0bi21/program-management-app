@@ -1,417 +1,265 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Program } from '../../../common/features/programs/types';
-import type { SessionPreference } from './hooks/useSessionControls';
+import PageContainer from '../../../common/components/PageContainer/PageContainer';
+
+import type { Program } from '../Programs/types';
+import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
+import type { SessionRosterMember } from './types';
 import Sessions from './Sessions';
-import type { SessionListFilters } from './types';
+import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
+import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
+import { makeProgramSession } from '../../../tests/factories/session';
+import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
+import { getSessionReferenceData } from './api/sessions.api';
+import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
+import type SessionTable from './components/SessionTable/SessionTable';
+import type SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
+import type SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
+import type SessionModal from './components/SessionModal/SessionModal';
+import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
-const routerFuture = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
-import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
+// Observe the public preferences while retaining the real container's rendering and readiness behavior.
+vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
+  const original = await importOriginal<typeof import('../../../common/components/PageContainer/PageContainer')>();
+  return { default: vi.fn(original.default) };
+});
 
+const children = vi.hoisted(() => ({
+  calendar: null as ComponentProps<typeof SessionCalendar> | null,
+  table: null as ComponentProps<typeof SessionTable> | null,
+  attendance: null as ComponentProps<typeof SessionAttendanceDashboard> | null,
+  notes: null as ComponentProps<typeof SessionNotesDashboard> | null,
+  editor: null as ComponentProps<typeof SessionModal> | null,
+  attendanceModal: null as ComponentProps<typeof SessionAttendanceModal> | null,
+}));
+
+// Child stubs expose only page inputs and events; their queries and form behavior stay with their owners.
+vi.mock('./components/SessionCalendar/SessionCalendar', () => ({
+  default: (props: ComponentProps<typeof SessionCalendar>) => {
+    children.calendar = props;
+    return <div data-testid="sessions-calendar" />;
+  },
+}));
+vi.mock('./components/SessionTable/SessionTable', () => ({
+  default: (props: ComponentProps<typeof SessionTable>) => {
+    children.table = props;
+    return <div data-testid="sessions-table" />;
+  },
+}));
+vi.mock('./components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard', () => ({
+  default: (props: ComponentProps<typeof SessionAttendanceDashboard>) => {
+    children.attendance = props;
+    return <div data-testid="session-attendance" />;
+  },
+}));
+vi.mock('./components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard', () => ({
+  default: (props: ComponentProps<typeof SessionNotesDashboard>) => {
+    children.notes = props;
+    return null;
+  },
+}));
+vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard', () => ({
+  default: () => null,
+}));
+vi.mock('./components/SessionModal/SessionModal', () => ({
+  default: (props: ComponentProps<typeof SessionModal>) => {
+    children.editor = props;
+    return <div role="dialog" aria-label="Session editor" />;
+  },
+}));
+vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
+  default: (props: ComponentProps<typeof SessionAttendanceModal>) => {
+    children.attendanceModal = props;
+    return props.session ? <div role="dialog" aria-label="Attendance" /> : null;
+  },
+}));
+vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
+const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
+const preferences = vi.hoisted(() => ({
+  value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
+}));
+vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({
+  getPreference: preferences.getPreference, setPreference: preferences.setPreference,
+}));
+
+const program: Program = {
+  id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
+  defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  enrollmentRequired: true, minAge: 12, maxAge: 15,
+};
+const session = makeProgramSession({ programId: program.id, program: program.title });
+const roster: SessionRosterMember[] = [
+  { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
+];
+
+describe('Sessions', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+    Object.assign(children, {
+      calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
+    });
+    auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
+    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'table' }));
+    preferences.value = {
+      search: '',
+      filters: { programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
+    };
+    preferences.getPreference.mockImplementation(async () => preferences.value);
+    preferences.setPreference.mockImplementation(async (_key: string, value: SavedSessionPreferences) => {
+      preferences.value = value;
+      return value;
+    });
+    vi.mocked(getSessionReferenceData).mockResolvedValue({
+      programs: [program], sessionTypes: [{ id: 'Regular', name: 'Regular' }, { id: 'Field Trip', name: 'Field Trip' }],
+    });
+    vi.mocked(getCycleReferences).mockResolvedValue([
+      { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' },
+      { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' },
+    ]);
+  });
+
+  // Entry and readiness.
+  it('keeps session filters and calendar available with session read permission alone and gates write actions', async () => {
+    auth.permissions = ['read:sessions'];
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    renderPage();
+    await screen.findByTestId('sessions-calendar');
+
+    act(() => children.calendar!.selection.selectSession(session));
+
+    expect(children.notes?.session).toBe(session);
+    expect(screen.queryByTestId('session-attendance')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
+    expect(children.calendar?.canWrite).toBe(false);
+    expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
+  });
+
+  it.each([
+    ['table', 'empty'],
+    ['table', 'failed'],
+    ['calendar', 'empty'],
+  ] as const)('does not mount an unbounded %s when cycle metadata is %s', async (view, state) => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+    if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
+    else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
+    renderPage();
+
+    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
+    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+  });
+
+  it.each(['table', 'calendar'] as const)('blocks the %s after cycle refresh fails even with cached dates', async view => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+    const { queryClient } = renderPage();
+    await screen.findByTestId(`sessions-${view}`);
+    vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle refresh unavailable'));
+
+    await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
+
+    expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
+    expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
+    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+  });
+
+  // Controls and views.
+  it('supplies multiple selected cycles to the table and calendar', async () => {
+    renderPage();
+    await screen.findByTestId('sessions-table');
+
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-1', 'cycle-2'] }));
+    await waitFor(() => expect(children.table?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']));
+    act(() => pagePreferences().setView!('calendar'));
+
+    await screen.findByTestId('sessions-calendar');
+    expect(children.calendar?.filters.cycleIds).toEqual(['cycle-1', 'cycle-2']);
+  });
+
+  // Selection and coordination.
+  it('preserves session and program context when filters are applied and cleared', async () => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    renderPage();
+    await screen.findByTestId('sessions-calendar');
+    act(() => children.calendar!.selection.selectSession(session));
+
+    act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-2'] }));
+    await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
+    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
+    expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
+    expect(children.attendance?.session).toBe(session);
+
+    act(() => pagePreferences().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
+
+    await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
+    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
+    expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
+    expect(children.attendance?.session).toBe(session);
+  });
+
+  // Commands and dialogs.
+  it('restores a linked session and opens attendance with its dashboard context', async () => {
+    renderPage(`/programming/sessions?session=${session.id}`);
+    await screen.findByTestId('sessions-table');
+    expect(children.table?.selection.selectedSessionId).toBe(session.id);
+    act(() => children.table!.selection.syncSelectedSession(session));
+
+    act(() => children.attendance!.onManage(session, roster));
+
+    expect(screen.getByRole('dialog', { name: 'Attendance' })).toBeInTheDocument();
+    expect(children.attendanceModal?.session).toBe(session);
+    expect(children.attendanceModal?.roster).toBe(roster);
+  });
+
+  it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    renderPage();
+    await screen.findByTestId('sessions-calendar');
+
+    act(() => children.calendar!.selection.selectProgram(program));
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
+    expect(children.editor?.target).toEqual({ mode: 'add', context: { programId: program.id } });
+
+    act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
+    expect(children.editor?.target).toEqual({
+      mode: 'add',
+      context: { programId: program.id, date: '2026-07-29' },
+    });
+  });
+});
+
+/** Opens Sessions at the scenario URL with real preferences and isolated queries.
+ * @param path - Route including any linked session identity.
+ * @example renderPage('/programming/sessions?session=session-1')
+ */
+function renderPage(path = '/programming/sessions') {
+  return renderWithQueryClient(
+    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Sessions /><LocationProbe />
+    </MemoryRouter>,
+  );
+}
+
+/** Displays the current route so selection-link changes are observable.
+ * Must render inside a router.
+ * @example At /programming/sessions?session=session-1, displays that URL.
+ */
 function LocationProbe() {
   const location = useLocation();
   return <span data-testid="location">{location.pathname}{location.search}</span>;
 }
 
-const getSessions = vi.fn();
-const getSessionRoster = vi.fn();
-const getCohorts = vi.fn();
-const getProgramCycles = vi.fn();
-const getSessionNotes = vi.fn();
-const getSessionAttachments = vi.fn();
-const getSessionTypes = vi.fn();
-const deleteSession = vi.fn();
-const auth = vi.hoisted<{ role: string; permissions: string[] }>(() => ({
-  role: 'admin',
-  permissions: ['read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'],
-}));
-const programState = vi.hoisted<{ programs: Program[] }>(() => ({
-  programs: [{
-    id: 'program-1',
-    name: 'Soft Skills',
-    description: null,
-    rosterMode: 'enrolled',
-    minAge: 12,
-    maxAge: 15,
-  }],
-}));
-const preferenceApi = vi.hoisted(() => ({
-  value: null as SessionPreference | null,
-  getPreference: vi.fn(),
-  setPreference: vi.fn(),
-}));
-
-vi.mock('../Cohorts/cohorts.api', () => ({
-  getCohorts: (...args: unknown[]) => getCohorts(...args),
-  getProgramCycles: (...args: unknown[]) => getProgramCycles(...args),
-}));
-
-vi.mock('./sessions.api', () => ({
-  getSessionTypes: (...args: unknown[]) => getSessionTypes(...args),
-  getSessions: (...args: unknown[]) => getSessions(...args),
-  getSessionRoster: (...args: unknown[]) => getSessionRoster(...args),
-  getSessionNotes: (...args: unknown[]) => getSessionNotes(...args),
-  getSessionAttachments: (...args: unknown[]) => getSessionAttachments(...args),
-  createSessionNote: vi.fn(),
-  generateSessions: vi.fn(),
-  setSessionAttendance: vi.fn(),
-  deleteSession: (...args: unknown[]) => deleteSession(...args),
-}));
-
-vi.mock('../../../common/features/programs/hooks/usePrograms', () => ({
-  usePrograms: () => ({ programs: programState.programs, loading: false }),
-}));
-
-vi.mock('../../../auth/authContext', () => ({
-  useAuth: () => auth,
-}));
-vi.mock('../../../common/features/Preferences/preferences.api', () => ({
-  getPreference: preferenceApi.getPreference,
-  setPreference: preferenceApi.setPreference,
-}));
-
-vi.mock('./components/SessionCalendar/SessionCalendar', () => ({
-  default: ({
-    onSessionSelect,
-    filters,
-  }: {
-    filters: SessionListFilters;
-    onSessionSelect: (session: {
-      id: string;
-      cohortId: string;
-      sessionTypeId: string;
-      sessionTypeName: string;
-      theme: string;
-      cohortName: string;
-      programId: string;
-      programName: string;
-      rosterMode: 'enrolled';
-      startsAt: string;
-      endsAt: string;
-      cancelledAt: null;
-      description: string;
-      attendanceMarkedCount: number;
-      attendedCount: number;
-      attendanceRate: number | null;
-      state: 'upcoming';
-    }) => void;
-  }) => (
-    <div data-testid="sessions-calendar-view" data-cycle-ids={filters.cycleIds?.join(',')}>
-      <button
-        type="button"
-        onClick={() =>
-          onSessionSelect({
-            id: 'session-1',
-            cohortId: 'cohort-1',
-            sessionTypeId: 'type-1',
-            sessionTypeName: 'Regular',
-            theme: 'Communication',
-            cohortName: 'Summer 2026',
-            programId: 'program-1',
-            programName: 'Soft Skills',
-            rosterMode: 'enrolled',
-            startsAt: '2026-07-28T21:00:00.000Z',
-            endsAt: '2026-07-28T23:30:00.000Z',
-            cancelledAt: null,
-            description: 'Planned communication exercise',
-            attendanceMarkedCount: 0,
-            attendedCount: 0,
-            attendanceRate: null,
-            state: 'upcoming',
-          })
-        }
-      >
-        Calendar session
-      </button>
-    </div>
-  ),
-}));
-
-describe('Sessions', () => {
-  beforeEach(() => {
-    preferenceApi.value = { view: 'table', programIds: [], cycleIds: [], sessionTypeIds: [], statuses: [] };
-    preferenceApi.getPreference.mockImplementation(async () => preferenceApi.value);
-    preferenceApi.setPreference.mockImplementation(async (_key: string, value: SessionPreference) => {
-      preferenceApi.value = value;
-      return value;
-    });
-    auth.role = 'admin';
-    auth.permissions = ['read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
-    programState.programs = [{
-      id: 'program-1',
-      name: 'Soft Skills',
-      description: null,
-      rosterMode: 'enrolled',
-      minAge: 12,
-      maxAge: 15,
-    }];
-    getSessionTypes.mockResolvedValue([
-      { id: 'type-regular', name: 'Regular' },
-      { id: 'type-field-trip', name: 'Field Trip' },
-    ]);
-    getProgramCycles.mockResolvedValue([{
-      id: 'cycle-1', name: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
-    }, {
-      id: 'cycle-2', name: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming',
-    }]);
-    getCohorts.mockResolvedValue([
-      {
-        id: 'cohort-1',
-        cycleId: 'cycle-1',
-        programId: 'program-1',
-        programName: 'Soft Skills',
-        rosterMode: 'enrolled',
-        name: 'Summer 2026',
-        startsOn: '2026-07-01',
-        endsOn: '2026-09-01',
-        state: 'active',
-        enrolledCount: 1,
-        nextSessionAt: null,
-        nextSessionId: null,
-        averageAttendance: null,
-        attendanceAttendedCount: 0,
-        attendanceRecordedCount: 0,
-        uniqueAttendeeCount: 0,
-      },
-    ]);
-    getSessions.mockResolvedValue([
-      {
-        id: 'session-1',
-        cohortId: 'cohort-1',
-        sessionTypeId: 'type-regular',
-        sessionTypeName: 'Regular',
-        theme: 'Communication',
-        cohortName: 'Summer 2026',
-        programId: 'program-1',
-        programName: 'Soft Skills',
-        rosterMode: 'enrolled',
-        startsAt: '2026-07-28T21:00:00.000Z',
-        endsAt: '2026-07-28T23:30:00.000Z',
-        cancelledAt: null,
-        description: 'Planned communication exercise',
-        attendanceMarkedCount: 0,
-        attendedCount: 0,
-        attendanceRate: null,
-        state: 'upcoming',
-      },
-    ]);
-    getSessionRoster.mockResolvedValue([
-      {
-        youthId: 'youth-1',
-        firstName: 'Maya',
-        lastName: 'Thompson',
-        status: null,
-        notes: null,
-      },
-    ]);
-    getSessionNotes.mockResolvedValue([]);
-    getSessionAttachments.mockResolvedValue([]);
-    deleteSession.mockReset();
-    deleteSession.mockResolvedValue({ id: 'session-1' });
-  });
-
-  // Page data.
-  it('shows open attendance as a check-in count', async () => {
-    getSessions.mockResolvedValue([
-      {
-        id: 'drop-in-session',
-        cohortId: 'drop-in-cohort',
-        sessionTypeId: 'type-field-trip',
-        sessionTypeName: 'Field Trip',
-        theme: 'Friday Drop In',
-        cohortName: 'Summer 2026',
-        programId: 'drop-in',
-        programName: 'Drop In',
-        rosterMode: 'open',
-        startsAt: '2026-07-31T21:00:00.000Z',
-        endsAt: '2026-07-31T23:00:00.000Z',
-        cancelledAt: null,
-        description: null,
-        attendanceMarkedCount: 3,
-        attendedCount: 3,
-        attendanceRate: 100,
-        state: 'upcoming',
-      },
-    ]);
-
-    render(
-      <MemoryRouter initialEntries={['/programming/sessions']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByRole('button', { name: 'Manage attendance' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Add attachments' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Add notes' })).toBeDisabled();
-    fireEvent.click(await screen.findByText('Friday Drop In'));
-
-    expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Add attachments' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Add notes' })).toBeEnabled();
-    expect(screen.getByText('3 check-ins')).toBeInTheDocument();
-    expect(await screen.findByText('No notes.')).toBeInTheDocument();
-    expect(screen.queryByText('3/3 · 100%')).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: 'Attendance' })).not.toBeInTheDocument();
-    expect(screen.getByText('Field Trip')).toBeInTheDocument();
-    const headers = screen.getAllByRole('columnheader').map(header => header.textContent);
-    expect(headers.indexOf('Type')).toBe(headers.indexOf('Status') - 1);
-  });
-
-  // Saved preferences and the current view.
-  it('keeps persisted controls and content unavailable until restoration completes', async () => {
-    let finishLoading!: (value: SessionPreference | null) => void;
-    preferenceApi.getPreference.mockImplementationOnce(() => new Promise(resolve => { finishLoading = resolve; }));
-    const rendered = render(
-      <MemoryRouter initialEntries={['/programming/sessions']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('status')).toHaveTextContent('Loading saved filters…');
-    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /View:/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: 'Sessions' })).not.toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-calendar-view')).not.toBeInTheDocument();
-
-    finishLoading(preferenceApi.value);
-    rendered.rerender(
-      <MemoryRouter initialEntries={['/programming/sessions']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByRole('button', { name: 'Filters' })).toBeInTheDocument();
-    expect(await screen.findByRole('table', { name: 'Sessions' })).toBeInTheDocument();
-  });
-
-  // Selection and page-spanning actions.
-  it('sends multiple selected cycles to the table and calendar', async () => {
-    const user = userEvent.setup();
-    render(<MemoryRouter future={routerFuture}><Sessions /></MemoryRouter>);
-
-    await user.click(await screen.findByRole('button', { name: 'Filters' }));
-    expect(screen.queryByRole('menuitem', { name: 'Cohort' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Cycle' }));
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Summer 2026' }));
-    await user.click(screen.getByRole('menuitemcheckbox', { name: 'Fall 2026' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Apply' }));
-
-    await waitFor(() => expect(getSessions).toHaveBeenLastCalledWith(
-      expect.objectContaining({ cycleIds: ['cycle-1', 'cycle-2'] }),
-      expect.any(Object), expect.any(Object),
-    ));
-    expect(getSessions.mock.lastCall?.[0]).not.toHaveProperty('cohortId');
-    await waitFor(() => expect(preferenceApi.value?.cycleIds).toEqual(['cycle-1', 'cycle-2']));
-
-    await user.click(screen.getByRole('button', { name: 'View: Table' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Calendar' }));
-    expect(await screen.findByTestId('sessions-calendar-view')).toHaveAttribute('data-cycle-ids', 'cycle-1,cycle-2');
-  });
-
-  it('removes a selected session and clears its dashboard without refetching the table', async () => {
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/programming/sessions?session=session-1']} future={routerFuture}>
-        <Sessions />
-        <LocationProbe />
-      </MemoryRouter>,
-    );
-    await screen.findByText('Communication');
-    expect(screen.getByText('Communication').closest('tr')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('region', { name: 'Sessions and overview' })).toHaveTextContent(
-      'No attendance.',
-    );
-    const initialRequestCount = getSessions.mock.calls.length;
-
-    await user.click(screen.getByRole('button', { name: 'More actions for Communication' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Delete Session' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-
-    await waitFor(() => expect(deleteSession).toHaveBeenCalledWith('session-1'));
-    await waitFor(() => expect(screen.queryByText('Communication')).not.toBeInTheDocument());
-    expect(screen.getAllByText('No session selected.')).toHaveLength(3);
-    expect(screen.getByTestId('location')).toHaveTextContent('/programming/sessions');
-    expect(getSessions).toHaveBeenCalledTimes(initialRequestCount);
-    expect(screen.queryByRole('status', { name: 'Updating rows' })).not.toBeInTheDocument();
-  });
-
-  // Modal and confirmation workflows.
-  it('highlights a linked session and opens attendance from its actions menu', async () => {
-    render(
-      <MemoryRouter initialEntries={['/programming/sessions?session=session-1']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('heading', { name: 'Sessions' })).toBeInTheDocument();
-    expect(await screen.findByText('Communication')).toBeInTheDocument();
-    expect(screen.getByText('Communication').closest('tr')).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('region', { name: 'Sessions and overview' })).toHaveTextContent('No attendance.');
-    expect(await screen.findByText('No attachments.')).toBeInTheDocument();
-    expect(await screen.findByText('No notes.')).toBeInTheDocument();
-    expect(screen.queryByText('Planned communication exercise')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add notes' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByText('Communication'));
-    expect(screen.getAllByRole('heading', { name: 'Attendance' })).toHaveLength(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Communication' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Take Attendance' }));
-
-    expect(await screen.findByText('Maya Thompson')).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Attendance' })).toHaveLength(2);
-    expect(screen.getByText('Jul 28, 2026 · Communication')).toBeInTheDocument();
-  });
-
-  it('opens the add sessions flow from the page header', async () => {
-    render(
-      <MemoryRouter initialEntries={['/programming/sessions']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    const addButton = await screen.findByRole('button', { name: '+ Add' });
-    await waitFor(() => expect(addButton).toBeEnabled());
-    fireEvent.click(addButton);
-
-    expect(screen.getByRole('heading', { name: 'Add Sessions' })).toBeInTheDocument();
-  });
-
-  // Table, calendar, dashboard, and body initialization.
-  it('switches between table and calendar views on the same page', async () => {
-    preferenceApi.value = { view: 'calendar', programIds: [], cycleIds: [], sessionTypeIds: [], statuses: [] };
-    render(
-      <MemoryRouter initialEntries={['/programming/sessions']} future={routerFuture}>
-        <Sessions />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByTestId('sessions-calendar-view')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View: Calendar' })).toBeInTheDocument();
-    const pageHeader = screen.getByRole('heading', { name: 'Sessions' }).closest('header');
-    const viewSelector = screen.getByRole('button', { name: 'View: Calendar' });
-    expect(pageHeader).not.toBeNull();
-    expect(pageHeader!.compareDocumentPosition(viewSelector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    fireEvent.click(viewSelector);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Table' }));
-
-    await waitFor(() => expect(preferenceApi.value).toEqual(expect.objectContaining({ view: 'table' })));
-
-    expect(await screen.findByRole('table', { name: 'Sessions' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View: Table' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Sessions and overview' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeDisabled();
-
-    fireEvent.click(await screen.findByText('Communication'));
-
-    expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'View: Table' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Calendar' }));
-    expect(await screen.findByTestId('sessions-calendar-view')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Calendar session' })).toBeInTheDocument();
-  });
-});
+/** Returns the latest page preferences supplied to the real PageContainer.
+ * Requires the route to have rendered its container.
+ * @example pagePreferences().search?.appliedValue // current domain search text
+ */
+function pagePreferences() {
+  return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
+}

@@ -1,32 +1,35 @@
-import { screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
-import { useLeadTableData } from './hooks/useLeadTableData';
+import useLeadTableData from './hooks/useLeadTableData';
 import LeadTable from './LeadTable';
 
-vi.mock('./hooks/useLeadTableData', () => ({ useLeadTableData: vi.fn() }));
+vi.mock('./hooks/useLeadTableData', () => ({ default: vi.fn() }));
+const tableMessage = vi.hoisted(() => ({ current: undefined as string | undefined }));
+vi.mock('../../../../common/components/Table/Table', () => ({
+  default: ({ emptyMessage }: ComponentProps<typeof import('../../../../common/components/Table/Table').default>) => {
+    tableMessage.current = emptyMessage;
+    return null;
+  },
+}));
 
-it('owns the paginated lead table and filtered empty state', () => {
+it('selects the empty message from the applied lead filters', () => {
   vi.mocked(useLeadTableData).mockReturnValue({
-    leads: [], loading: false, refreshing: false, error: '',
-    hasNextPage: false, loadingNextPage: false, loadNextPage: vi.fn(), retry: vi.fn(),
+    rows: [], loading: false, refreshing: false, error: '',
+    hasNextPage: false, loadingNextPage: false, nextPageError: '', retryNextPage: vi.fn(), loadNextPage: vi.fn(), retry: vi.fn(), refreshNotice: undefined,
   });
-  renderWithQueryClient(<LeadTable
+  render(<LeadTable
     queryKey={['leads', 'table']}
     columns={[]}
-    hiddenColumnKeys={[]}
-    filters={{ statuses: ['new'] }}
-    sorting={{ key: 'created', direction: 'desc' }}
-    columnWidths={{}}
-    selectedLeadId={null}
-    onLeadSelect={vi.fn()}
-    onSortingChange={vi.fn()}
-    onColumnWidthsChange={vi.fn()}
+    filters={{ search: '', origins: ['external'], statuses: ['new'], programIds: [], submitterRoles: [] }}
+    preferences={{
+      hiddenColumns: [],
+      sorting: { key: 'created', direction: 'desc' },
+      columnWidths: {},
+      setSorting: vi.fn(),
+      setColumnWidths: vi.fn(),
+    }}
+    selection={{ selectedLeadId: null, selectLead: vi.fn() }}
   />);
-  expect(screen.getByText('No leads match these filters')).toBeInTheDocument();
-  expect(useLeadTableData).toHaveBeenCalledWith(
-    ['leads', 'table'],
-    { statuses: ['new'] },
-    { key: 'created', direction: 'desc' },
-  );
+  expect(tableMessage.current).toBe('No leads match these filters');
 });

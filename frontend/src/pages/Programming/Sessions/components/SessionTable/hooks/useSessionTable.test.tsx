@@ -1,24 +1,19 @@
+import type { ComponentProps } from 'react';
 import { render, renderHook } from '@testing-library/react';
-import type { CellContext, ColumnDef } from '@tanstack/react-table';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { CohortSession } from '../../../types';
-import { makeCohortSession } from '../../../../../../tests/factories/session';
+import { makeProgramSession } from '../../../../../../tests/factories/session';
+import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useSessionTable from './useSessionTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
 vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ items }: { items: ActionItem[] }) => {
+  default: ({ items }: ComponentProps<typeof import('../../../../../../common/components/ActionsMenu/ActionsMenu').default>) => {
     menu.items = items;
     return <div />;
   },
 }));
-
-function renderCell(column: ColumnDef<CohortSession>, session: CohortSession) {
-  if (typeof column.cell !== 'function') throw new Error(`Column ${column.id} has no cell renderer`);
-  return column.cell({ row: { original: session } } as CellContext<CohortSession, unknown>);
-}
 
 describe('useSessionTable', () => {
   beforeEach(() => {
@@ -26,52 +21,24 @@ describe('useSessionTable', () => {
     vi.clearAllMocks();
   });
 
-  it('provides canonical data columns without actions for read-only users', () => {
+  it('omits management actions for read-only users', () => {
     const { result } = renderHook(() => useSessionTable({
-      canWriteAttendance: false,
-      canWriteSessions: false,
-      onTakeAttendance: vi.fn(),
-      onEdit: vi.fn(),
-      onDelete: vi.fn(),
+      canWrite: false,
+      actions: { edit: vi.fn(), delete: vi.fn() },
     }));
 
-    expect(result.current.map(column => column.id)).toEqual([
-      'program', 'cohort', 'theme', 'date', 'time', 'type', 'status',
-    ]);
+    expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
-  it.each([
-    [true, false, ['attendance']],
-    [false, true, ['edit', 'delete']],
-    [true, true, ['attendance', 'edit', 'delete']],
-  ])('maps attendance=%s and session=%s permissions', (canWriteAttendance, canWriteSessions, ids) => {
-    const { result } = renderHook(() => useSessionTable({
-      canWriteAttendance,
-      canWriteSessions,
-      onTakeAttendance: vi.fn(),
-      onEdit: vi.fn(),
-      onDelete: vi.fn(),
-    }));
-    const actionColumn = result.current.find(column => column.id === 'actions')!;
+  it('provides Edit and Delete actions with the exact session callbacks', () => {
+    const session = makeProgramSession();
+    const actions = { edit: vi.fn(), delete: vi.fn() };
+    const { result } = renderHook(() => useSessionTable({ canWrite: true, actions }));
 
-    render(<>{renderCell(actionColumn, makeCohortSession())}</>);
-    expect(menu.items.map(item => item.id)).toEqual(ids);
-  });
+    render(<>{renderTableCell(result.current.find(column => column.id === 'actions')!, session)}</>);
 
-  it('emits exact attendance, edit, and delete callbacks', () => {
-    const session = makeCohortSession();
-    const callbacks = { onTakeAttendance: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
-    const { result } = renderHook(() => useSessionTable({
-      canWriteAttendance: true,
-      canWriteSessions: true,
-      ...callbacks,
-    }));
-
-    render(<>{renderCell(result.current.find(column => column.id === 'actions')!, session)}</>);
     menu.items.forEach(item => item.onClick());
-    expect(callbacks.onTakeAttendance).toHaveBeenCalledWith(session);
-    expect(callbacks.onEdit).toHaveBeenCalledWith(session);
-    expect(callbacks.onDelete).toHaveBeenCalledWith(session);
-    expect(menu.items.find(item => item.id === 'delete')).toMatchObject({ variant: 'danger' });
+    expect(actions.edit).toHaveBeenCalledWith(session);
+    expect(actions.delete).toHaveBeenCalledWith(session);
   });
 });

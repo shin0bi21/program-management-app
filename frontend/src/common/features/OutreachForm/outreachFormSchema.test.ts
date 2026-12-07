@@ -1,27 +1,25 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment node
+// Scope: intake owns the required past-birthdate rule composed by profile and signup forms.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { outreachFormSchema } from './outreachFormSchema';
 
-const validForm = {
-  youthFirstName: 'Avery',
-  youthLastName: 'Outreach',
-  age: 14,
-  school: 'Test School',
-  programId: '',
-  contactPhoneNumber: '416-555-0142',
-  contactRelationship: 'parent' as const,
-  discoverySource: 'online' as const,
-  notes: '',
-};
-
-describe('outreachFormSchema', () => {
-  it.each([12, 15, 16, 19])('accepts supported age %i', (age) => {
-    expect(outreachFormSchema.safeParse({ ...validForm, age }).success).toBe(true);
+describe('outreach birthdate field', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 9, 28, 12));
   });
 
-  it.each([11, 20])('rejects unsupported age %i', (age) => {
-    const result = outreachFormSchema.safeParse({ ...validForm, age });
+  afterEach(() => vi.useRealTimers());
 
-    expect(result.success).toBe(false);
-    if (!result.success) expect(result.error.issues[0].path).toEqual(['age']);
+  it.each(['1980-01-01', '2026-10-27'])('accepts past birthdate %s without intake age limits', date => {
+    expect(outreachFormSchema.shape.dateOfBirth.safeParse(date).success).toBe(true);
+  });
+
+  it.each([
+    ['', 'Date of birth is required'],
+    ['2026-10-28', 'Date of birth must be before today'],
+    ['2026-10-29', 'Date of birth must be before today'],
+  ])('rejects %s with its field message', (date, message) => {
+    expect(() => outreachFormSchema.shape.dateOfBirth.parse(date)).toThrow(message);
   });
 });

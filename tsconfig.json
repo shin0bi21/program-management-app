@@ -1,6 +1,9 @@
 {
-  "extends": "./tsconfig.base.json",
   "compilerOptions": {
+    "strict": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
     "target": "ES2023",
     "lib": ["ES2024"],
     "module": "Node16",
@@ -8,8 +11,7 @@
     "types": ["node"],
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true
+    "erasableSyntaxOnly": true
   },
   "include": ["scripts/**/*.ts"],
   "exclude": ["node_modules"]

@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { setYouthProfileNote } from '../../../youth.api';
+import { setYouthProfileNote } from '../../../api/youth.api';
 import type { YouthProfileNote } from '../../../types';
 import useProfileNoteModal from './useProfileNoteModal';
 
-vi.mock('../../../youth.api', () => ({
+vi.mock('../../../api/youth.api', () => ({
   setYouthProfileNote: vi.fn(),
 }));
 
@@ -26,7 +26,7 @@ describe('useProfileNoteModal', () => {
   });
 
   it('initializes and submits a normalized edit command', async () => {
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
     const { result } = renderHook(() => useProfileNoteModal({
       youthId: 'youth-1',
       note,
@@ -38,7 +38,7 @@ describe('useProfileNoteModal', () => {
       details: 'Allergy plan: carry medication.',
     });
     act(() => {
-      result.current.updateDetails('  Updated details.  ');
+      result.current.setValue('details', '  Updated details.  ');
     });
     await act(async () => result.current.submit());
 
@@ -55,7 +55,7 @@ describe('useProfileNoteModal', () => {
       onSaved: vi.fn(),
     }));
 
-    act(() => result.current.updateDetails('Check in'));
+    act(() => { result.current.setValue('details', 'Check in'); result.current.selectCategory('general'); });
     await act(async () => result.current.submit());
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', {
@@ -74,35 +74,22 @@ describe('useProfileNoteModal', () => {
 
     expect(setYouthProfileNote).not.toHaveBeenCalled();
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Enter a note.');
-  });
-
-  it('preserves the draft when the same note record is recreated', () => {
-    const options = { youthId: 'youth-1', note, onSaved: vi.fn() };
-    const { result, rerender } = renderHook(
-      (props: typeof options) => useProfileNoteModal(props),
-      { initialProps: options },
-    );
-
-    act(() => result.current.updateDetails('Keep this draft'));
-    rerender({ ...options, note: { ...note, details: 'Refreshed remotely.' } });
-
-    expect(result.current.draft.details).toBe('Keep this draft');
+    expect(result.current.statusMessages.error).toBe('Enter a note.');
   });
 
   it('reports a save failure and allows a retry', async () => {
     vi.mocked(setYouthProfileNote).mockRejectedValueOnce(new Error('Save failed'));
-    const onSaved = vi.fn();
+    const onSaved = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSaved']>();
     const { result } = renderHook(() => useProfileNoteModal({
       youthId: 'youth-1',
       onSaved,
     }));
-    act(() => result.current.updateDetails('Retry this note'));
+    act(() => { result.current.setValue('details', 'Retry this note'); result.current.selectCategory('general'); });
 
     await act(async () => result.current.submit());
 
     expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessage).toBe('Save failed');
+    expect(result.current.statusMessages.error).toBe('Save failed');
     expect(onSaved).not.toHaveBeenCalled();
 
     vi.mocked(setYouthProfileNote).mockResolvedValue(note);

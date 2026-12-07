@@ -1,50 +1,43 @@
 import {
-  useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import Button from '../../Button/Button';
 import { getErrorMessage } from '../../../../http/errors';
+import { SUCCESS_MESSAGES } from '../../Modal/submitStatus';
 import type { ConfirmAction } from '../types';
 
-export interface UseConfirmModalResult {
+interface UseConfirmModalResult {
   status: 'idle' | 'submitting' | 'success' | 'error';
   statusMessage: string | undefined;
   footer: ReactNode;
-  successDelay: number;
 }
 
+/**
+ * Confirms one mounted action and exposes its feedback until dismissal.
+ * @param options - Supplied active action and callback that unmounts the interaction.
+ * @example useConfirmModal({ action: deleteAction, onClose: clearAction })
+ */
 export function useConfirmModal({
   action,
   onClose,
 }: {
-  action: ConfirmAction | null;
+  action: ConfirmAction;
   onClose: () => void;
 }): UseConfirmModalResult {
-  const isOpen = action !== null;
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmSuccess, setConfirmSuccess] = useState(false);
-  const confirmingRef = useRef(false);
+  const successMessage = action.successMessage ?? (action.action && SUCCESS_MESSAGES[action.action]);
 
-  useEffect(() => {
-    confirmingRef.current = false;
-    setConfirming(false);
-    setConfirmError('');
-    setConfirmSuccess(false);
-  }, [isOpen]);
-
+  /** Executes the action and keeps failure available for retry. @example await handleConfirm() */
   const handleConfirm = async () => {
-    if (!action || confirmingRef.current) return;
-
-    confirmingRef.current = true;
     setConfirming(true);
     setConfirmError('');
 
     try {
       await action.onConfirm();
-      if (action.successMessage) {
+      if (successMessage) {
         setConfirmSuccess(true);
       } else {
         onClose();
@@ -52,7 +45,6 @@ export function useConfirmModal({
     } catch (err) {
       setConfirmError(getErrorMessage(err, 'Action failed'));
     } finally {
-      confirmingRef.current = false;
       setConfirming(false);
     }
   };
@@ -62,19 +54,16 @@ export function useConfirmModal({
   else if (confirming) status = 'submitting';
   else if (confirmError) status = 'error';
 
-  const confirmLabel = action?.confirmLabel ?? 'Confirm';
-  const confirmVariant = action?.confirmVariant ?? 'primary';
-  const successMessage = action?.successMessage;
-
+  const confirmVariant = action.confirmVariant ?? (action.action === 'delete' ? 'danger' : 'primary');
   const statusMessage = confirmSuccess
     ? successMessage
     : confirmError || undefined;
 
   const footer = (
     <>
-      <Button variant="secondary" onClick={onClose} disabled={confirming}>Cancel</Button>
+      <Button variant="secondary" onClick={onClose} disabled={confirming || confirmSuccess}>Cancel</Button>
       <Button variant={confirmVariant} onClick={handleConfirm} disabled={confirming || confirmSuccess}>
-        {confirming ? 'Please wait...' : confirmLabel}
+        Confirm
       </Button>
     </>
   );
@@ -83,6 +72,5 @@ export function useConfirmModal({
     status,
     statusMessage,
     footer,
-    successDelay: successMessage ? 1200 : 0,
   };
 }

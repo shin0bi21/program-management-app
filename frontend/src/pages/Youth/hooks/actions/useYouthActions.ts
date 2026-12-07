@@ -1,36 +1,44 @@
+import type { YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { YouthProfile } from '../../types';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
+import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
-const COHORT_QUERY_KEY = ['cohorts'] as const;
-const SESSION_QUERY_KEY = ['sessions'] as const;
-const YOUTH_QUERY_KEY = ['youth'] as const;
 const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
-interface UseYouthActionsOptions {
-  onYouthReconciled: (youth: YouthProfile) => void;
-}
-
-export function useYouthActions({ onYouthReconciled }: UseYouthActionsOptions) {
+/**
+ * Reconciles affected rows and refreshes the youth's loaded attendance selections.
+ * @param onYouthSynced - Updates the selected profile when its saved response arrives.
+ * @example useYouthActions(updateSelectedProfile)
+ */
+export function useYouthActions(onYouthSynced: (profile: YouthProfile) => void) {
   const queryClient = useQueryClient();
 
-  const reconcileCreatedYouth = useCallback((_savedYouth: YouthProfile) => {
-    void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
+  const reconcileCreatedYouth = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: YOUTH_TABLE_QUERY_KEY });
   }, [queryClient]);
 
   const reconcileSavedYouth = useCallback((savedYouth: YouthProfile) => {
     replaceInfiniteListRow(queryClient, YOUTH_TABLE_QUERY_KEY, savedYouth);
-    onYouthReconciled(savedYouth);
-  }, [onYouthReconciled, queryClient]);
+    onYouthSynced(savedYouth);
+  }, [queryClient, onYouthSynced]);
 
-  const refreshAttendance = useCallback(async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: COHORT_QUERY_KEY }),
-    ]);
-  }, [queryClient]);
+  const reconcileAttendance = useCallback((saved: YouthAttendanceResult) => {
+    reconcileSavedYouth(saved.updatedYouth);
+    void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance', saved.updatedYouth.id] });
+    if (saved.updatedSessions?.length) {
+      for (const session of saved.updatedSessions) {
+        replaceInfiniteListRow(queryClient, ['sessions', 'table'], session);
+        void queryClient.invalidateQueries({ queryKey: ['sessions', session.id, 'roster'] });
+      }
+    }
+    if (saved.updatedProgramCycle) {
+      updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
+    }
+    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
+    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
+  }, [queryClient, reconcileSavedYouth]);
 
-  return { reconcileCreatedYouth, reconcileSavedYouth, refreshAttendance };
+  return { reconcileCreatedYouth, reconcileSavedYouth, reconcileAttendance };
 }

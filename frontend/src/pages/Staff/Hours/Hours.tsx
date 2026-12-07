@@ -1,296 +1,181 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, type ReactElement } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import ColumnVisibilityMenu from '../../../common/components/ColumnVisibilityMenu/ColumnVisibilityMenu';
+import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import FilterCard from '../../../common/components/FilterCard/FilterCard';
-import PageBody from '../../../common/components/PageBody/PageBody';
-import PageErrorOverlay, { type PageErrorItem } from '../../../common/components/PageErrorOverlay/PageErrorOverlay';
-import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import SearchInput from '../../../common/components/SearchInput/SearchInput';
-import ViewMenu from '../../../common/components/ViewMenu/ViewMenu';
 import HoursModal from './components/HoursModal/HoursModal';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
-import HoursDashboard from './components/HoursDashboard/HoursDashboard';
+import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
+import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import HoursTable from './components/HoursTable/HoursTable';
 
 import { useAuth } from '../../../auth/authContext';
 import { getUser } from '../../../auth/storage';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import useHoursTable from './components/HoursTable/hooks/useHoursTable';
 import useHoursActions from './hooks/actions/useHoursActions';
-import useHoursData from './hooks/data/useHoursData';
+import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import type { SetHoursInput } from './hours.api';
-import { getTaskDashboardData } from '../Tasks/tasks.api';
-import { HOURS_TABLE_KEYS, type HoursEntryTarget, type HoursFilters } from './types';
-
-import './Hours.css';
-
-type HoursAddTarget = {
-  resourceId?: string;
-  date?: string;
-  source?: 'regular' | 'task' | 'session';
-};
-
-type HoursModalState =
-  | { mode: 'add'; initialValues: HoursAddTarget }
-  | { mode: 'edit'; target: HoursEntryTarget }
-  | null;
+import { HOURS_TABLE_KEYS } from './types';
 
 // Page-owned cache contracts.
-const TASK_QUERY_KEY = ['tasks'] as const;
 const HOURS_QUERY_KEY = ['hours'] as const;
 const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
-const HOURS_REFERENCE_DATA_QUERY_KEY = ['hours-reference-data'] as const;
-const PROGRAM_CYCLES_QUERY_KEY = ['program-cycles'] as const;
 
-export default function Hours() {
-  const [viewError, setViewError] = useState<PageErrorItem | null>(null);
-  const [dashboardError, setDashboardError] = useState<PageErrorItem | null>(null);
-
+/**
+ * Composes page-owned Hours choices with independent body and dashboard queries.
+ * @example <Hours /> // table/calendar rows with staff summaries
+ */
+export default function Hours(): ReactElement {
   // Permissions.
-  const { permissions, role } = useAuth();
+  const { permissions } = useAuth();
   const currentUserId = getUser()?.id;
   const canWrite = permissions.includes('write:hours');
-  const canCompleteTask = permissions.includes('write:tasks');
 
-  // Page data and preferences.
-  const pageData = useHoursData(
-    HOURS_REFERENCE_DATA_QUERY_KEY,
-    PROGRAM_CYCLES_QUERY_KEY,
-    currentUserId,
+  // Reference data and preferences.
+  const { hoursData, staffData, programData, cycleData } = useHoursReferenceData();
+  const staffRows = staffData.data ?? [];
+  const writableStaff = useMemo(
+    () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
+    [staffData.data],
   );
-
-  const preferences = useHoursPreferences({
-    role,
-    resources: pageData.resources,
-    programs: pageData.programs,
-    cycles: pageData.cycles,
-    categories: pageData.categories,
-    types: pageData.types,
-    loadingDependencies: pageData.optionsLoading || pageData.cyclesLoading,
-    optionsError: Boolean(pageData.optionsError),
-    cyclesError: Boolean(pageData.cyclesError),
+  const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData });
+  const tablePreferences = useTablePreferences({
+    key: 'hours-filters',
     tableKeys: HOURS_TABLE_KEYS,
+    defaultSorting: { key: 'date', direction: 'desc' },
   });
-
-  // Filter configuration.
-  const hoursFilters = useMemo<HoursFilters>(() => ({
-    staffIds: preferences.filters.staffIds,
-    categories: preferences.filters.categories,
-    programIds: preferences.filters.programIds,
-    types: preferences.filters.types,
-    cycleId: preferences.filters.cycleId ?? undefined,
-    search: preferences.search.appliedValue,
-  }), [
-    preferences.filters.categories,
-    preferences.filters.cycleId,
-    preferences.filters.programIds,
-    preferences.filters.staffIds,
-    preferences.filters.types,
-    preferences.search.appliedValue,
-  ]);
-
-  const [hoursModalState, setHoursModalState] = useState<HoursModalState>(null);
-
-  // Keep table action cells mounted when preferences or page data refresh.
-  const closeRemovedEntry = useCallback((entryId: string) => {
-    setHoursModalState(current => (
-      current?.mode === 'edit' && current.target.item.id === entryId ? null : current
-    ));
-  }, []);
 
   // Selection and actions.
   const selection = useHoursSelection({
-    resources: pageData.resources,
-    currentUserResource: pageData.currentUserResource,
-    cycleId: preferences.filters.cycleId,
-    onCycleSelect: preferences.filters.selectCycle,
+    staff: staffRows,
+    currentUserId,
   });
 
   const actions = useHoursActions({
     hoursQueryKey: HOURS_QUERY_KEY,
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
-    taskQueryKey: TASK_QUERY_KEY,
-    onEntryRemoved: closeRemovedEntry,
   });
 
-  // Hours modal.
-  const openAddHoursModal = useCallback((initialValues: HoursAddTarget) => {
-    setHoursModalState({ mode: 'add', initialValues });
-  }, []);
-
-  const openEditHoursModal = useCallback((target: HoursEntryTarget) => {
-    setHoursModalState({ mode: 'edit', target });
-  }, []);
-
-  const closeHoursModal = useCallback(() => setHoursModalState(null), []);
-
-  const submitHours = (input: SetHoursInput) => (
-    actions.saveHours(
-      input,
-      hoursModalState?.mode === 'edit' ? hoursModalState.target.item.id : undefined,
-    )
-  );
-
-  // Table configuration.
-  const table = useHoursTable({
+  const columns = useHoursTable({
     canWrite,
-    resourcesById: pageData.resourcesById,
-    isEntryPending: actions.isEntryPending,
-    onEdit: openEditHoursModal,
-    onDelete: actions.requestDelete,
+    staff: staffData.data,
+    actions,
   });
 
-  // View configuration.
-  const selectedCycle = pageData.cycles.find(cycle => cycle.id === preferences.filters.cycleId) ?? null;
-  const overviewCycle = selectedCycle
-    ?? pageData.cycles.find(cycle => cycle.state === 'active')
-    ?? pageData.cycles[0]
-    ?? null;
-  const hoursTable = (
-    <HoursTable
-      queryKey={HOURS_TABLE_QUERY_KEY}
-      columns={table.columns}
-      hiddenColumnKeys={preferences.table.hiddenColumns}
-      filters={hoursFilters}
-      sorting={preferences.table.sorting}
-      columnWidths={preferences.table.columnWidths}
-      selectedRowId={selection.selectedRowId}
-      onRowSelect={selection.selectRow}
-      onSortingChange={preferences.table.setSorting}
-      onColumnWidthsChange={preferences.table.setColumnWidths}
-      onErrorChange={setViewError}
-    />
-  );
+  // Page messages.
+  const hasReferenceDataError = Boolean(hoursData.error || staffData.error || programData.error);
 
-  const hoursCalendar = (
-    <HoursCalendar
-      key={JSON.stringify(hoursFilters)}
-      resources={pageData.resources}
-      filters={hoursFilters}
-      canWrite={canWrite}
-      selectedStaffId={selection.selectedStaff?.id}
-      calendarCacheRef={actions.calendarCacheRef}
-      isEntryPending={actions.isEntryPending}
-      onStaffSelect={selection.selectStaff}
-      onEdit={openEditHoursModal}
-      onDelete={actions.requestDelete}
-      onAdd={openAddHoursModal}
-      onMove={actions.moveHours}
-      onErrorChange={setViewError}
-    />
-  );
+  const pageMessages: PageMessageValue[] = [
+    hasReferenceDataError ? 'Could not load Hours reference data.' : null,
+    cycleData.error ? {
+      message: 'Could not load program cycles.',
+      details: 'Cycle filters and cycle-based totals may be unavailable.',
+    } : null,
+    preferences.error,
+    actions.actionError,
+  ];
 
-  const viewContent = preferences.view === 'table'
-    ? { table: hoursTable }
-    : { calendar: hoursCalendar };
-
-  // Render.
-  return <>
-    <main className="page-container hours-page">
-      <PageHeader
-        title="Hours"
-        actions={canWrite && pageData.writableResources.length ? <ActionsMenu
-          triggerLabel="+ Add"
-          ariaLabel="Add hours"
-          items={[
-            { id: 'session', label: 'Session Hours', onClick: () => openAddHoursModal({ source: 'session' }) },
-            { id: 'task', label: 'Task Hours', onClick: () => openAddHoursModal({ source: 'task' }) },
-            { id: 'regular', label: 'Regular Hours', onClick: () => openAddHoursModal({ source: 'regular' }) },
-          ]}
-        /> : undefined}
-
-        search={preferences.ready ? <SearchInput
-          label="Search hours"
-          value={preferences.search.value}
-          appliedValue={preferences.search.appliedValue}
-          onChange={event => preferences.search.setValue(event.target.value)}
-          onApply={preferences.search.apply}
-          onClear={preferences.search.clear}
-          placeholder="Search hours"
-        /> : undefined}
-
-        view={preferences.ready ? <ViewMenu
-          label="View"
-          value={preferences.view}
-          onChange={preferences.setView}
-          options={[{ value: 'calendar', label: 'Calendar' }, { value: 'table', label: 'Table' }]}
-        /> : undefined}
-
-        columns={preferences.ready && preferences.view === 'table' ? <ColumnVisibilityMenu
-          columns={table.columns}
-          hiddenColumnKeys={preferences.table.hiddenColumns}
-          onHiddenColumnKeysChange={preferences.table.setHiddenColumns}
-        /> : undefined}
-
-        filters={preferences.ready ? <FilterCard
-          categories={preferences.filters.definitions}
-          values={{
-            staff: preferences.filters.staffIds,
-            entryType: preferences.filters.categories,
-            program: preferences.filters.programIds,
-            type: preferences.filters.types,
-            cycle: preferences.filters.cycleId ? [preferences.filters.cycleId] : [],
-          }}
-          onApply={preferences.filters.apply}
-          onClearAll={preferences.filters.clear}
-        /> : undefined}
+  // Dashboard.
+  const dashboardContainer = (
+    <>
+      <HoursPayPeriodDashboard
+        queryKey={HOURS_QUERY_KEY}
+        staff={selection.selectedStaff}
       />
-      <PageErrorOverlay errors={[
-        pageData.optionsError ? {
-          message: 'Could not load hour options.',
-          details: 'Staff, programs, hour categories, and hour types could not be loaded.',
-        } : null,
-        pageData.cyclesError ? {
-          message: 'Could not load program cycles.',
-          details: 'Cycle filters and cycle-based totals may be unavailable.',
-        } : null,
-        preferences.error,
-        actions.moveError,
-        viewError,
-        dashboardError,
-      ]} />
-      {!preferences.ready ? <p role="status">Loading saved filters…</p> : <PageBody
-        ariaLabel="Hours overview and entries"
-        dashboard={<HoursDashboard
-          queryKey={HOURS_QUERY_KEY}
-          staff={selection.selectedStaff}
-          cycle={overviewCycle}
-          onErrorChange={setDashboardError}
-        />}
-        {...viewContent}
-      />}
-    </main>
+      <HoursCycleDashboard
+        queryKey={HOURS_QUERY_KEY}
+        staff={selection.selectedStaff}
+        cycles={cycleData.data ?? []}
+      />
+    </>
+  );
 
+  // Page body.
+  const body = (() => {
+    if (cycleData.error) return { table: null, calendar: null };
+
+    if (!preferences.dateRange) {
+      const emptyCycleView = <p>No cycles available.</p>;
+      return { table: emptyCycleView, calendar: emptyCycleView };
+    }
+
+    const table = (
+      <HoursTable
+        queryKey={HOURS_TABLE_QUERY_KEY}
+        columns={columns}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        preferences={tablePreferences}
+        selection={selection}
+      />
+    );
+    const calendar = (
+      <HoursCalendar
+        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
+        staff={staffRows}
+        filters={preferences.appliedFilters}
+        dateRange={preferences.dateRange}
+        canWrite={canWrite}
+        calendarCacheRef={actions.calendarCacheRef}
+        actions={actions}
+        selection={selection}
+      />
+    );
+    return { table, calendar };
+  })();
+
+  // Actions and dialogs.
+  const hoursModal = actions.modal.target && (
     <HoursModal
-      isOpen={hoursModalState !== null}
-      resources={pageData.writableResources}
-      programs={pageData.programs}
-      categories={pageData.categories}
-      loadTasks={getTaskDashboardData}
-      onClose={closeHoursModal}
-      onAdd={submitHours}
-      initialResourceId={hoursModalState?.mode === 'edit'
-        ? hoursModalState.target.resourceId
-        : hoursModalState?.initialValues.resourceId ?? currentUserId}
-      initialDate={hoursModalState?.mode === 'edit'
-        ? hoursModalState.target.date
-        : hoursModalState?.initialValues.date}
-      initialSource={hoursModalState?.mode === 'add'
-        ? hoursModalState.initialValues.source
-        : undefined}
-      canCompleteTask={canCompleteTask}
-      staffLocked={hoursModalState?.mode === 'edit'
-        || Boolean(hoursModalState?.initialValues.resourceId)}
-      initialItem={hoursModalState?.mode === 'edit' ? hoursModalState.target.item : undefined}
+      key={actions.modal.target.mode === 'edit' ? `entry:${actions.modal.target.item.id}` : 'new'}
+      target={actions.modal.target}
+      staff={writableStaff}
+      programs={programData.data ?? []}
+      categories={hoursData.data?.categories ?? []}
+      onSave={actions.modal.save}
+      onClose={actions.modal.close}
     />
+  );
 
+  const confirmationModal = (
     <ConfirmModal
-      action={actions.confirmAction}
-      onClose={actions.closeConfirmation}
+      action={actions.confirmation.action}
+      onClose={actions.confirmation.close}
     />
+  );
+
+  const addHoursMenu = canWrite ? (
+    <ActionsMenu
+      triggerLabel="+ Add"
+      ariaLabel="Add hours"
+      items={[
+        { id: 'regular', label: 'Log hours', onClick: () => actions.add({ type: 'regular' }) },
+        { id: 'session', label: 'Log session', onClick: () => actions.add({ type: 'session' }) },
+      ]}
+    />
+  ) : undefined;
+
+  return <>
+    <PageContainer
+      className="hours-page"
+      ariaLabel="Hours Page"
+      title="Hours"
+      loadingSpinner
+      messages={pageMessages}
+      preferences={preferences}
+      search={{ label: 'Search hours', placeholder: 'Search hours' }}
+      dashboardContainer={dashboardContainer}
+      columns={columns}
+      tablePreferences={tablePreferences}
+      table={body.table}
+      calendar={body.calendar}
+      actions={addHoursMenu}
+    />
+    {hoursModal}
+    {confirmationModal}
   </>;
 }

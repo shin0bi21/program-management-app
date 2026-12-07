@@ -1,8 +1,15 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { usePrograms } from '../../../../../common/features/programs/hooks/usePrograms';
+import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useAccountData from './useAccountData';
+
+const mockProgramData = {
+  data: [{ id: 'program-1', title: 'Soft Skills' }],
+  isLoading: false,
+  error: null,
+  refetch: vi.fn(),
+};
 
 vi.mock('../../../../../auth/storage', () => ({
   getUser: () => ({ firstName: 'Sofia', lastName: 'Soft Skills', email: 'staff@example.test' }),
@@ -10,34 +17,20 @@ vi.mock('../../../../../auth/storage', () => ({
 vi.mock('../../../../../auth/authContext', () => ({
   useAuth: () => ({ role: 'staff' }),
 }));
-vi.mock('../../../../../common/features/programs/hooks/usePrograms', () => ({
-  usePrograms: vi.fn(),
+vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
+  useProgramReferences: vi.fn(() => mockProgramData),
 }));
 
 describe('useAccountData', () => {
-  it('exposes identity and assigned programs through the page data contract', () => {
-    const retryPrograms = vi.fn();
-    vi.mocked(usePrograms).mockReturnValue({
-      programs: [{
-        id: 'program-1', name: 'Soft Skills', rosterMode: 'enrolled', minAge: 12, maxAge: 15,
-      }],
-      upsertProgram: vi.fn(),
-      loading: false,
-      error: '',
-      retry: retryPrograms,
-    });
-
+  it('exposes formatted identity and passes through assigned program references', () => {
     const { result } = renderHook(() => useAccountData());
 
-    expect(usePrograms).toHaveBeenCalledWith({ assignedOnly: true });
+    expect(useProgramReferences).toHaveBeenCalledWith({ assignedOnly: true });
     expect(result.current).toEqual({
       name: 'Sofia Soft Skills',
       email: 'staff@example.test',
       role: 'staff',
-      programNames: 'Soft Skills',
-      programsLoading: false,
-      programsError: '',
-      retryPrograms,
+      programData: mockProgramData,
     });
   });
 });

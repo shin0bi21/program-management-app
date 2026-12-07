@@ -9,21 +9,47 @@
   border: 1px solid var(--accent-18);
   border-radius: 8px;
   background: var(--color-accent-soft);
-  color: var(--brand-ink);
-  font-size: .775rem;
+  color: var(--color-ink);
+  font-size: 0.775rem;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
+  overflow: hidden;
 }
 
 .calendar-item.selected,
-.calendar-item.menu-open { border-width: 2px; box-shadow: none; }
-.calendar-item:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 1px; }
-.calendar-item .summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.calendar-item .trailing { flex: 0 0 auto; margin-left: auto; }
-.floating-menu-panel.calendar-item-menu { min-width: 150px; }
-.calendar-item-menu .delete { color: var(--color-danger); }
-.calendar-item-menu .delete:hover { background: var(--color-danger-bg); }
+.calendar-item.menu-open {
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.calendar-item:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.calendar-item .summary {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calendar-item .trailing {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.floating-menu-panel.calendar-item-menu {
+  min-width: 150px;
+}
+
+.calendar-item-menu .delete {
+  color: var(--color-danger);
+}
+
+.calendar-item-menu .delete:hover {
+  background: var(--color-danger-bg);
+}
 
 .calendar-item-details {
   position: fixed;
@@ -33,21 +59,137 @@
   border: 1px solid var(--ink-12);
   border-radius: 9px;
   background: var(--color-card-surface);
-  color: var(--brand-ink);
+  color: var(--color-ink);
   box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
   pointer-events: none;
-  font-size: .78rem;
+  font-size: 0.78rem;
 }
 
-.calendar-item-details > strong { display: block; margin-bottom: 8px; font-size: .86rem; }
+.calendar-item-details > strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.86rem;
+}
+
 .calendar-item-details dl,
-.calendar-item-details dd { margin: 0; }
-.calendar-item-details dl { display: grid; gap: 5px; }
-.calendar-item-details dl > div { display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
+.calendar-item-details dd {
+  margin: 0;
+}
+
+.calendar-item-details dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 5px 8px;
+}
+
+.calendar-item-details dl > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
 .calendar-item-details dl > .section-start {
   margin-top: 4px;
   padding-top: 9px;
   border-top: 1px solid var(--ink-12);
 }
-.calendar-item-details dt { color: var(--color-muted); font-weight: 650; }
-.calendar-item-details .multiline dd { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.calendar-item-details dt {
+  color: var(--color-muted);
+  font-weight: 650;
+}
+
+.calendar-item-details .multiline dd {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.timeline-calendar > .body .positioned-item {
+  position: relative;
+  min-width: 0;
+  margin-inline: 8px;
+  align-self: start;
+  overflow: visible;
+  pointer-events: auto;
+}
+
+.timeline-calendar > .body .positioned-item.compact .calendar-item {
+  gap: 4px;
+  min-height: 0;
+  padding: 2px 4px;
+  border-radius: 6px;
+  font-size: 0.65rem;
+  line-height: 1;
+}
+
+.timeline-calendar > .body .positioned-item.dense .calendar-item {
+  gap: 3px;
+  min-height: 0;
+  padding: 1px 3px;
+  border-radius: 5px;
+  font-size: 0.55rem;
+  line-height: 1;
+}
+
+.timeline-calendar > .body .positioned-item.continues-before {
+  margin-left: 0;
+}
+
+.timeline-calendar > .body .positioned-item.continues-after {
+  margin-right: 0;
+}
+
+.timeline-calendar > .body .positioned-item.continues-before .calendar-item {
+  border-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.timeline-calendar > .body .positioned-item.continues-after .calendar-item {
+  border-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.timeline-calendar > .body .positioned-item .resize-handle {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  bottom: 4px;
+  width: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+
+.timeline-calendar > .body .positioned-item.dense .resize-handle {
+  top: 1px;
+  bottom: 1px;
+  width: 7px;
+}
+
+.timeline-calendar > .body .positioned-item .resize-handle.start {
+  left: 0;
+}
+
+.timeline-calendar > .body .positioned-item .resize-handle.end {
+  right: 0;
+}
+
+.timeline-calendar > .body .positioned-item .resize-handle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.timeline-calendar > .body .positioned-item.summaries-hidden .calendar-item .summary {
+  display: none;
+}
+
+.timeline-calendar > .body .item.draggable {
+  cursor: grab;
+}
+
+.timeline-calendar > .body .item.draggable > :not(.resize-handle) {
+  cursor: grab;
+}

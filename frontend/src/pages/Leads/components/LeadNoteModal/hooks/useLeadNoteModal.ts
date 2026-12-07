@@ -1,90 +1,62 @@
-import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 
-import useSubmitLock from '../../../../../common/hooks/useSubmitLock';
-import {
-  getSubmitStatusMessage,
-  useSubmitStatus,
-} from '../../../../../common/hooks/useSubmitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
+import type { LeadNote } from '../../../types';
 
-import { createLeadNote } from '../../../leads.api';
-import type { Lead, LeadNote } from '../../../types';
+type LeadNoteDraft = Pick<LeadNote, 'details'>;
 
 interface UseLeadNoteModalOptions {
-  lead: Pick<Lead, 'id'> | null;
-  onSaved: (note: LeadNote) => void;
+  note?: LeadNote;
+  onSave: (details: LeadNote['details']) => Promise<void>;
 }
 
+/**
+ * Initializes one follow-up note draft and delegates validated saves to its opening owner.
+ * @param options - Optional saved note to edit and the owner save callback.
+ * @example useLeadNoteModal({ note, onSave }) // starts with the saved note's details
+ */
 export default function useLeadNoteModal({
-  lead,
-  onSaved,
+  note,
+  onSave,
 }: UseLeadNoteModalOptions) {
-  const [details, setDetails] = useState('');
-  const submitLock = useSubmitLock();
-  const isOpen = lead !== null;
-  const targetKey = lead?.id ?? 'closed';
+  const { register, setValue, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
+    defaultValues: { details: note?.details ?? '' },
+  });
+  const error = formState.errors.root?.submission?.message;
+  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  const {
-    submitStatus,
-    setSubmitStatus,
-    error,
-    setError,
-    resetStatus,
-  } = useSubmitStatus();
-
-  // A different lead or note target starts a fresh editor lifecycle.
-  useEffect(() => {
-    if (!isOpen) return;
-    setDetails('');
-    resetStatus();
-  }, [isOpen, resetStatus, targetKey]);
-
-  const submit = async () => {
-    if (!lead) return;
-
+  /** Saves validated note values for this editor. @example await saveNote(draft) */
+  async function saveNote({ details }: LeadNoteDraft): Promise<void> {
     const normalizedDetails = details.trim();
     if (!normalizedDetails) {
-      setError('Enter a follow-up note.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Enter a follow-up note.' });
       return;
     }
     if (normalizedDetails.length > 500) {
-      setError('Follow-up note must be 500 characters or fewer.');
-      setSubmitStatus('error');
+      setError('root.submission', { message: 'Follow-up note must be 500 characters or fewer.' });
       return;
     }
-    if (!submitLock.tryLock()) return;
 
-    setError('');
-    setSubmitStatus('submitting');
-
-    let result: LeadNote;
     try {
-      result = await createLeadNote(lead.id, normalizedDetails);
+      await onSave(normalizedDetails);
     } catch (cause) {
-      setError(getErrorMessage(cause, 'Could not save the follow-up note'));
-      setSubmitStatus('error');
-      submitLock.unlock();
-      return;
+      setError('root.submission', { message: getErrorMessage(cause, 'Could not save the follow-up note') });
     }
+  }
 
-    setSubmitStatus('success');
-    submitLock.unlock();
-    onSaved(result);
+  const statusMessages = {
+    submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
+    error,
   };
 
-  const submissionComplete = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessage = getSubmitStatusMessage(submitStatus, error, {
-    submitting: 'Adding follow-up note...',
-    success: 'Follow-up note added.',
-  });
-
+  const action: ModalAction = note ? 'update' : 'add';
   return {
-    details,
-    updateDetails: setDetails,
+    detailsField: register('details'),
+    setValue,
     submitStatus,
-    statusMessage,
-    submissionComplete,
-    submit,
+    action,
+    statusMessages,
+    submit: handleSubmit(saveNote),
   };
 }

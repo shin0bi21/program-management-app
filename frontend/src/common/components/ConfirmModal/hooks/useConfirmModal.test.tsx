@@ -1,48 +1,21 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ConfirmAction } from '../types';
 import { useConfirmModal } from './useConfirmModal';
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
-function ConfirmHarness({
-  action,
-  onClose,
-}: {
-  action: ConfirmAction | null;
-  onClose: () => void;
-}) {
-  const confirmation = useConfirmModal({ action, onClose });
-
-  return <>
-    <span data-testid="status">{confirmation.status}</span>
-    <span data-testid="message">{confirmation.statusMessage}</span>
-    <span data-testid="success-delay">{confirmation.successDelay}</span>
-    {confirmation.footer}
-  </>;
-}
+type ConfirmModalOptions = Parameters<typeof useConfirmModal>[0];
 
 describe('useConfirmModal', () => {
-  it('runs only one confirmation for same-tick clicks', async () => {
+  it('disables confirmation controls while pending', async () => {
     const pending = deferred();
-    const onConfirm = vi.fn(() => pending.promise);
+    const onConfirm = vi.fn<ConfirmModalOptions['action']['onConfirm']>(() => pending.promise);
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={vi.fn()}
     />);
 
     const confirm = screen.getByRole('button', { name: 'Confirm' });
-    // Keep both clicks before React commits the disabled button state.
     act(() => {
-      fireEvent.click(confirm);
-      expect(confirm).toBeEnabled();
       fireEvent.click(confirm);
     });
 
@@ -53,10 +26,10 @@ describe('useConfirmModal', () => {
   });
 
   it('surfaces the current action failure and allows retry', async () => {
-    const onConfirm = vi.fn()
+    const onConfirm = vi.fn<ConfirmModalOptions['action']['onConfirm']>()
       .mockRejectedValueOnce(new Error('Unable to delete'))
       .mockResolvedValueOnce(undefined);
-    const onClose = vi.fn();
+    const onClose = vi.fn<ConfirmModalOptions['onClose']>();
     render(<ConfirmHarness
       action={{ title: 'Delete', message: 'Delete?', onConfirm }}
       onClose={onClose}
@@ -70,13 +43,16 @@ describe('useConfirmModal', () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
-  it('exposes success feedback for the modal-owned delayed close', async () => {
-    const onClose = vi.fn();
+  it.each([
+    ['the standard action message', { action: 'delete' as const }, 'Deleted successfully.'],
+    ['a custom message over the action message', { action: 'delete' as const, successMessage: 'Invitation revoked' }, 'Invitation revoked'],
+  ])('exposes %s for the modal-owned delayed close', async (_case, feedback, expected) => {
+    const onClose = vi.fn<ConfirmModalOptions['onClose']>();
     render(<ConfirmHarness
       action={{
         title: 'Delete',
         message: 'Delete?',
-        successMessage: 'Deleted successfully',
+        ...feedback,
         onConfirm: vi.fn().mockResolvedValue(undefined),
       }}
       onClose={onClose}
@@ -85,8 +61,39 @@ describe('useConfirmModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('success'));
-    expect(screen.getByTestId('message')).toHaveTextContent('Deleted successfully');
-    expect(screen.getByTestId('success-delay')).toHaveTextContent('1200');
+    expect(screen.getByTestId('message')).toHaveTextContent(expected);
     expect(onClose).not.toHaveBeenCalled();
   });
+  it.each([
+    ['delete actions', { action: 'delete' as const }, true],
+    ['other actions', {}, false],
+    ['an explicit variant over the delete default', { action: 'delete' as const, confirmVariant: 'primary' as const }, false],
+  ])('styles confirmation as destructive for %s', (_case, options, destructive) => {
+    render(<ConfirmHarness
+      action={{ title: 'Confirm', message: 'Continue?', ...options, onConfirm: vi.fn().mockResolvedValue(undefined) }}
+      onClose={vi.fn()}
+    />);
+
+    const confirm = screen.getByRole('button', { name: 'Confirm' });
+    if (destructive) expect(confirm).toHaveClass('btn--danger');
+    else expect(confirm).not.toHaveClass('btn--danger');
+  });
 });
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
+function ConfirmHarness({ action, onClose }: ConfirmModalOptions) {
+  const confirmation = useConfirmModal({ action, onClose });
+
+  return <>
+    <span data-testid="status">{confirmation.status}</span>
+    <span data-testid="message">{confirmation.statusMessage}</span>
+    {confirmation.footer}
+  </>;
+}

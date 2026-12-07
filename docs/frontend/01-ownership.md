@@ -1,0 +1,98 @@
+# Ownership
+
+## Choose the Narrowest Owner
+
+Choose by responsibility, dependency direction, and lifecycle; file length does not determine ownership.
+
+| Owner | Responsibility |
+|---|---|
+| `pages/<RouteFamily>/<Page>/` | Route-specific composition, APIs, hooks, types, and behavior |
+| `pages/<RouteFamily>/common/` | Behavior shared by sibling routes in one family |
+| `common/features/<domain>/` | Business-aware capability used by multiple route families |
+| `common/components/` | Domain-agnostic UI and interaction primitives |
+| `common/hooks/` and `common/utils/` | Small generic hooks and pure utilities |
+| `app`, `auth`, `http`, `query` | Root composition and technical infrastructure |
+
+- Keep implementation, tests, and supporting files with their feature or component.
+- Promote a contract only when its ownership becomes shared. A second consumer or similar values alone do not justify promotion.
+
+## Preserve Import Direction
+
+- Follow `pages → common/features → common/components`, with root infrastructure below these layers.
+- Never import a page from common code.
+- Pages may import another page's route-owned code when that page remains the clearest owner.
+- Import contracts from their owner without circular dependencies or runtime dependencies back to parent components.
+
+## Place Hooks
+
+1. Place a component-private hook and its tests in that component's `hooks/` directory.
+2. Lift it to the nearest common owner only when it coordinates children, shares resources, or must survive a child's unmount.
+3. Pass parent-coordinated behavior through props.
+
+The page owns `hooks/data/use<Domain>ReferenceData` for shared reference
+lookups. Table, calendar, and dashboard query hooks stay with their consuming
+components. `components/<Domain>Table/hooks/use<Domain>Table.tsx` also lives
+with the table component even when the route calls it to share column
+definitions with `PageContainer` and `<Domain>Table`. Follow the
+[page data flow contract](02-state-and-data.md#page-data-flow) for the target
+structure and downward data flow.
+
+Do not collect descendant hooks at a parent merely because it renders those descendants.
+
+## Place Types and Utilities
+
+- **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
+- **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
+- **API adapters:** Follow [API Adapters](02-state-and-data.md#api-adapters) for placement and contracts. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and dashboards.
+- **Local types:** Keep component-, hook-, and page-only types beside their owner.
+- **One canonical contract per page hook** (no parallel `*Result` duplicates):
+  - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
+  - `<Domain>References`, `<Domain>Preferences`, and `<Domain>Selection` beside their hooks.
+  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from the live preference contract.
+- **Downstream narrowing:** Pass `preferences`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
+- **Stable hook deps:** Destructure picked callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
+
+See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.
+
+Follow [TypeScript Contracts](../coding-standards/typescript-contracts.md)
+for explicit boundary inputs and returns, named object contracts, and local inference.
+
+## Rendered Components
+
+Keep the component's `.tsx` file and rendering tests at the root of its owner directory.
+
+1. Extract a region when it has a clear name and independent contract.
+2. Keep simple local state and presentation handlers in the component.
+3. Use a focused hook for stateful policy, effects, subscriptions, or async coordination.
+4. Place private helpers below the component in caller order.
+
+Do not create hooks merely to rename state or forward props.
+
+## Place Styles
+
+- Keep a component's stylesheet beside it (`<Component>.css`) and import it from that component. Classes used by one owner belong in that owner's stylesheet.
+- Reserve `common/styles/` for what every route shares: `brand.css` design tokens, `forms.css` form primitives, and `pages.css` application-shell layout. `main.tsx` loads them once; do not import them again.
+- Scope overrides of shared classes under the owner's root class so they do not leak once the owner's chunk loads.
+- Use `brand.css` tokens for colors, radii, spacing, and shadows instead of literal values, and reference only tokens that `brand.css` or a themed ancestor defines.
+- Write one declaration per line with two-space indentation, one selector per line, and a blank line between rule blocks, including inside `@media`. Write fractional numbers with a leading zero (`0.75rem`). `node scripts/patterns/run-pattern-checks.ts` enforces this for `frontend/src` stylesheets.
+
+## Own Interaction Lifecycles
+
+- Keep each interaction's guards, transitions, completion, cancellation, and cleanup together.
+- Separate unrelated lifecycles.
+- Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
+- Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
+- Mount modal and form content only while open (`{target && <Modal ... />}`) and unmount on close so drafts, submission state, and instance resources reset naturally without outer wrapper components or `isOpen` props. Key the mounted modal by target identity at the call site when the target can change within an open interaction (see [TaskModal](../../frontend/src/pages/Staff/Tasks/Tasks.tsx#L120-L128) and [HoursModal](../../frontend/src/pages/Staff/Hours/Hours.tsx#L132-L140)).
+- Keep the open target mounted through success feedback and clear it when the shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx#L79-L87) calls `onClose`.
+- When a child dialog interrupts a form, suspend the parent dialog while keeping its form mounted so its draft stays intact (see the [Youth modal suspension test](../../frontend/src/pages/Youth/components/YouthModal/YouthModal.test.tsx#L146-L157)).
+- Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership and the [modal scaffold](../../scripts/scaffold/frontend/modal.ts) for form implementation.
+
+## Add Sidebar Navigation
+
+The application shell owns sidebar destinations:
+
+1. Connect the protected route in `app/App.tsx`.
+2. Define permission-derived visibility in `useAppNavigation`.
+3. Add the label and URL in `AppNavigation`.
+
+Redirect aliases and public authentication routes do not need sidebar entries.

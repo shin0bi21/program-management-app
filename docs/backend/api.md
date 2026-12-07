@@ -1,118 +1,37 @@
-# Backend API reference
+# Backend API Overview
 
-Paths are relative to `/api`. Protected endpoints require the permissions declared by the route and summarized in the [RBAC model](auth.md#3-rbac-model). Route files under [`backend/src/routes/`](../../backend/src/routes/) are authoritative for exact paths, validation middleware, and required permissions.
+## Find an API Owner
 
-### Authentication — `/auth`
+1. Find the route plugin's URL prefix in [backend/src/app.ts](../../backend/src/app.ts).
+2. Open the feature's `routes/<feature>.routes.ts` under [backend/src/features/](../../backend/src/features/)
+   to find the HTTP method, relative path, hooks, and guards. Combine the prefix
+   and relative path to get the endpoint URL.
+3. Read the route's schema in `<feature>.schemas.ts` for accepted input, then
+   follow the handler to the service for business rules and the response.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/login` | Validate credentials and begin 2FA or trusted-device login |
-| `POST` | `/verify` | Verify 2FA and issue the session |
-| `POST` | `/resend` | Resend a 2FA code |
-| `POST` | `/refresh` | Rotate the refresh token and issue an access token |
-| `POST` | `/logout` | Revoke the session and clear its cookie |
-| `POST` | `/forgot-password` | Send a password-reset email |
-| `POST` | `/reset-password` | Reset a password or activate an invited account |
+For frontend callers, see [API Adapters](../frontend/02-state-and-data.md#api-adapters)
+and [Preferences](../frontend/03-preferences.md).
 
-### Accounts — `/accounts`
+## Shape Full-Record Routes
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | List policy-scoped accounts |
-| `POST` | `/` | Invite or update an account |
-| `PATCH` | `/:id` | Change account status |
-| `DELETE` | `/:id` | Revoke a pending invitation |
-
-### Hours — `/hours`
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/calendar` | Get policy-scoped, searchable logged hours shaped for a calendar date range |
-| `GET` | `/table` | Get cursor-paginated, policy-scoped logged hours shaped for the table |
-| `GET` | `/reference-data` | List task staff, programs, categories, and status choices |
-| `GET` | `/dashboard` | Get cycle-based pay-period and biweekly data shaped for one staff dashboard |
-| `GET` | `/sessions` | List assigned sessions available for time entry |
-| `POST` | `/` | Create a time entry |
-| `PUT` | `/:id` | Update a time entry |
-| `PATCH` | `/:id/placement` | Move a time entry to another work date without replacing unrelated fields |
-| `DELETE` | `/:id` | Delete a time entry |
-
-Staff writes are self-scoped while reads include policy-visible coworker resources; administrators can manage entries for active staff and administrators.
-
-Task-linked create/update responses include `updatedTask` when the actor has `read:tasks`.
-This canonical task projection is read inside the hours transaction, including the new
-hours totals and any completion, so consumers can reconcile the task without a second request.
-
-Time-entry validation, policies, services, and `backend/tests/hours/` are authoritative for entry, cycle, task-integration, and resource-scope behavior.
-
-### Assigned tasks — `/tasks`
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | List open assigned tasks, optionally scoped to one staff member |
-| `GET` | `/calendar` | List filtered tasks intersecting a calendar date range |
-| `GET` | `/list` | List cursor-paginated, policy-scoped tasks |
-| `GET` | `/reference-data` | List readable staff resources, programs, categories, and statuses |
-| `GET` | `/:id` | Read a policy-scoped task in any lifecycle state, including logged-hour totals and daily breakdown; requires `read:tasks` and conceals missing or out-of-scope records with `404` |
-| `POST` | `/` | Create a task with one required policy-scoped `staffId` owner |
-| `PUT` | `/:id` | Update policy-scoped task details, dates, and owner |
-| `PATCH` | `/:id/placement` | Move or resize a task without replacing unrelated task fields |
-| `PATCH` | `/:id/state` | Update an assigned task's lifecycle state |
-| `DELETE` | `/:id` | Delete a policy-scoped task without logged time |
-
-Task validation, policies, services, and `backend/tests/tasks/` are authoritative for lifecycle, assignment, placement, deletion, hours integration, and resource-scope behavior.
-
-### Youth — `/youth`
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/` | List youth or retrieve one profile with `?id=<uuid>` |
-| `POST` | `/` | Create or update a youth profile |
-| `PATCH` | `/:id` | Change youth status |
-| `POST` | `/:id/invite` | Invite a youth account |
-| `GET` | `/:id/cohorts/:cohortId/attendance` | Read youth-centric cohort attendance |
-| `PUT` | `/:id/cohorts/:cohortId/attendance` | Replace youth-centric cohort attendance |
-| `GET/POST` | `/:id/notes` | List or create youth profile notes |
-| `PUT/DELETE` | `/:id/notes/:noteId` | Update or delete a youth profile note |
-
-`GET /youth` accepts comma-separated UUID `cycleIds` alongside program, status,
-search, and cursor filters. Program and cycle selections must match the same
-enrollment or open-roster attendance. Active-only queries require a current
-enrollment in the selected participation. Other status selections retain
-nonwithdrawn past or planned enrollments and open-roster attendance, subject to
-the youth's overall active/inactive status.
-
-### Programming
-
-| Base path | Purpose |
+| Route | Purpose |
 |---|---|
-| `/programs` | Program lookup and creation |
-| `/cohorts` | Cohorts, enrollments, sessions, attendance, reports, notes, and attachments |
-| `/schools` | School lookup and management |
+| `POST /` | Create a record through `set<Domain>` |
+| `PUT /:id` | Replace an existing record through `set<Domain>`; unknown IDs are 404 |
+| `PATCH /:id` | Change only the supplied fields, such as a calendar move |
 
-`GET /cohorts/sessions` accepts comma-separated UUID `cycleIds` to filter sessions across
-the selected cycles' cohorts. It combines with program, cohort, session-type, status,
-search, date-range and pagination filters while preserving program access restrictions.
+Both full-record routes share one `set<Domain>Schema` body and one service
+call. `PUT /:id` combines `<domain>ParamsSchema` with the body schema. Routes
+with nested paths name the parameter after the record, such as `/:programId`.
+Follow the service flow in [Save a Full Record](services.md#save-a-full-record).
 
-### Outreach
+Write each handler as one service call; status codes other than 200 are set on the reply:
 
-| Base path | Purpose |
-|---|---|
-| `/public` | Unauthenticated homepage content and expression-of-interest intake |
-| `/expressions-of-interest` | Internal review, status updates, and lead conversion |
-| `/leads` | Lead intake, status management, follow-up notes, and youth signup |
-
-Lead workflow endpoints:
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET/POST` | `/leads` | List Leads or create an internal Lead |
-| `PUT/DELETE` | `/leads/:id` | Update or delete an unsigned Lead |
-| `PATCH` | `/leads/:id/status` | Directly update an unsigned Lead's status |
-| `GET/POST` | `/leads/:id/notes` | List or add `follow_up` notes independently of Lead status |
-| `PUT/DELETE` | `/leads/:id/notes/:noteId` | Edit or delete a follow-up note |
-| `POST` | `/leads/:id/sign-up` | Create the youth profile and set the system-owned `signed_up` status |
-
-Every Lead note has the `follow_up` category. Note details are editable and notes may be deleted independently of Lead status. Lead status is managed separately; staff may assign `new`, `contacted`, `eligible`, `ineligible`, `deferred`, or `closed`, while `signed_up` remains system-controlled.
-
-For lifecycle, ownership, and implementation, see the [Backend guide](README.md) and the focused documents beside this file. Local commands, testing, and deployment are routed through the root application README.
+```ts
+app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
+  reply.code(201).send(await setTask(request.body, request.user))
+));
+app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  setTask(request.body, request.user, request.params.id)
+));
+```

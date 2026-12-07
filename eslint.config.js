@@ -49,7 +49,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['backend/src/**/*.ts'],
+    files: [
+      'backend/src/**/*.ts',
+      'backend/db/scripts/**/*.ts',
+      'backend/integrations/**/*.ts',
+      'backend/vitest.config.mts',
+    ],
     languageOptions: {
       globals: globals.node,
     },
@@ -57,10 +62,7 @@ export default tseslint.config(
   {
     files: ['backend/tests/**/*.ts'],
     languageOptions: {
-      globals: {
-        ...globals.node,
-        ...globals.jest,
-      },
+      globals: globals.node,
     },
   },
   {
@@ -94,6 +96,9 @@ export default tseslint.config(
     files: ['scripts/**/*.ts'],
     languageOptions: {
       globals: globals.node,
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
   {

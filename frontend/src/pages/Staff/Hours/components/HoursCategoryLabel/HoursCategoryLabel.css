@@ -1,0 +1,4 @@
+.hours-category-label {
+  background: var(--hours-category-bg);
+  color: var(--hours-category-color);
+}

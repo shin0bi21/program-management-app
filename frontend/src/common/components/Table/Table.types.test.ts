@@ -1,3 +1,4 @@
+// @vitest-environment node
 // Scope: verifies the shared table's flat, stable, string-header column contract.
 import type { ColumnDef } from '@tanstack/react-table';
 import { describe, expect, it } from 'vitest';

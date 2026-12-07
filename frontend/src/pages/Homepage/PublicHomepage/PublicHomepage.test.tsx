@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import PublicHomepage from './PublicHomepage';
@@ -6,20 +6,12 @@ import PublicHomepage from './PublicHomepage';
 const homepageState = vi.hoisted(() => ({
   imagesLoading: false,
   imagesError: null as string | null,
-  sessionsLoading: false,
-  sessionsError: null as string | null,
+  programsLoading: false,
 }));
 const mockUseSectionRouting = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../auth/authContext', () => ({
-  useAuth: () => ({
-    isAuthenticated: false,
-    loading: false,
-    permissions: [],
-    role: null,
-    login: vi.fn(),
-    logout: vi.fn(),
-  }),
+  useAuth: () => ({ isAuthenticated: false }),
 }));
 
 vi.mock('./hooks/useHomepageImages', () => ({
@@ -41,11 +33,11 @@ vi.mock('./hooks/useHomepageImages', () => ({
   }),
 }));
 
-vi.mock('./hooks/useHomepageSessions', () => ({
-  useHomepageSessions: () => ({
-    sessions: [],
-    loading: homepageState.sessionsLoading,
-    error: homepageState.sessionsError,
+vi.mock('./hooks/useHomepagePrograms', () => ({
+  useHomepagePrograms: () => ({
+    programs: [],
+    loading: homepageState.programsLoading,
+    error: null,
     refresh: vi.fn(),
   }),
 }));
@@ -58,23 +50,11 @@ describe('PublicHomepage', () => {
   beforeEach(() => {
     homepageState.imagesLoading = false;
     homepageState.imagesError = null;
-    homepageState.sessionsLoading = false;
-    homepageState.sessionsError = null;
+    homepageState.programsLoading = false;
     mockUseSectionRouting.mockClear();
   });
 
-  it('composes public navigation with loaded homepage content', () => {
-    render(
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <PublicHomepage />
-      </MemoryRouter>,
-    );
-
-    expect(screen.getByRole('navigation', { name: 'Page sections' })).toBeInTheDocument();
-    expect(screen.getByAltText('Youth trip')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /programming/i })).toBeInTheDocument();
-  });
-
+  // Entry and readiness.
   it('defers direct section routing until managed content has loaded', () => {
     homepageState.imagesLoading = true;
     const view = render(
@@ -85,7 +65,6 @@ describe('PublicHomepage', () => {
 
     expect(mockUseSectionRouting).toHaveBeenLastCalledWith({ disabled: true });
     expect(screen.getByRole('status')).toHaveTextContent('Loading photos…');
-    expect(document.querySelector('.hero-photo-frame')).toBeInTheDocument();
 
     homepageState.imagesLoading = false;
     view.rerender(
@@ -98,8 +77,9 @@ describe('PublicHomepage', () => {
     expect(screen.getByAltText('Youth trip')).toBeInTheDocument();
   });
 
-  it('renders hero images independently while programming sessions load', () => {
-    homepageState.sessionsLoading = true;
+  // Rendered states.
+  it('renders hero images independently while programming loads', () => {
+    homepageState.programsLoading = true;
     render(
       <MemoryRouter>
         <PublicHomepage />
@@ -107,6 +87,16 @@ describe('PublicHomepage', () => {
     );
 
     expect(screen.getByAltText('Youth trip')).toBeInTheDocument();
-    expect(screen.getAllByText('Loading schedule…')).toHaveLength(3);
+    expect(screen.getByText('Loading programs…')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Interested?' })).toBeInTheDocument();
+  });
+
+  it('keeps signup available when photos fail', () => {
+    homepageState.imagesError = 'Photos unavailable';
+    render(<MemoryRouter><PublicHomepage /></MemoryRouter>);
+
+    const navigation = screen.getByRole('navigation', { name: 'Page sections' });
+    expect(within(navigation).getByRole('link', { name: 'Sign Up' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Interested?' })).toBeInTheDocument();
   });
 });

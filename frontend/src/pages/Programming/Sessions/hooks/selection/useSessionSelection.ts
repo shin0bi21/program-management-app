@@ -1,52 +1,88 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import type { Session } from '../../../../../common/types/session';
+import type { Program } from '../../../Programs/types';
 
-import type { CohortSession } from '../../types';
+interface UseSessionSelectionOptions {
+  programs?: readonly Program[];
+  programsReady?: boolean;
+}
 
-export default function useSessionSelection() {
+export interface SessionSelection {
+  selectedSessionId: string | null;
+  selectedSession: Session | null;
+  selectedProgramId: string | null;
+  selectedProgram: Program | null;
+  selectProgram: (program: Program, source?: 'row' | 'item') => void;
+  selectSession: (session: Session) => void;
+  clearSelectedSession: () => void;
+  removeSelectedSession: (sessionId: string) => void;
+  syncSelectedSession: (session: Session) => void;
+}
+
+/**
+ * Keeps the selected session and calendar program context synchronized with the URL.
+ * @param options.programs - Available programs used to resolve and reconcile program context.
+ * @param options.programsReady - Whether program references are authoritative before clearing stale IDs.
+ * @example useSessionSelection({ programs, programsReady: true }).selectedSession
+ */
+export default function useSessionSelection({
+  programs = [],
+  programsReady = false,
+}: UseSessionSelectionOptions = {}): SessionSelection {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [calendarSessions, setCalendarSessions] = useState<CohortSession[]>([]);
-  const [selectedTableSession, setSelectedTableSession] = useState<CohortSession | null>(null);
-  const selectedSessionId = searchParams.get('session') ?? '';
+  const [selectedRecord, setSelectedRecord] = useState<Session | null>(null);
+  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);
+
+  const selectedSessionId = searchParams.get('session');
+  const selectedSession = selectedRecord && selectedRecord.id === selectedSessionId ? selectedRecord : null;
+
+  useEffect(() => {
+    if (programsReady && selectedProgramId && !programs.some(program => program.id === selectedProgramId)) {
+      setSelectedProgramId(null);
+    }
+  }, [programs, programsReady, selectedProgramId]);
 
   const clearSelectedSession = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete('session');
+    setSelectedRecord(null);
     setSearchParams(next);
-    setSelectedTableSession(null);
   }, [searchParams, setSearchParams]);
 
-  const selectSession = useCallback((session: Pick<CohortSession, 'id'>) => {
+  const selectProgram = useCallback((program: Program, source?: 'row' | 'item') => {
+    if (source !== 'item') clearSelectedSession();
+    setSelectedProgramId(program.id);
+  }, [clearSelectedSession]);
+
+  const selectSession = useCallback((session: Session) => {
     const next = new URLSearchParams(searchParams);
     next.set('session', session.id);
+    setSelectedProgramId(session.programId);
+    setSelectedRecord(session);
     setSearchParams(next);
   }, [searchParams, setSearchParams]);
 
-  const selectCalendarSession = useCallback((session: CohortSession) => {
-    setCalendarSessions(current => current.some(candidate => candidate.id === session.id)
-      ? current
-      : [...current, session]);
-    selectSession(session);
-  }, [selectSession]);
-
   const removeSelectedSession = useCallback((sessionId: string) => {
-    setCalendarSessions(current => current.filter(session => session.id !== sessionId));
     if (selectedSessionId === sessionId) clearSelectedSession();
   }, [clearSelectedSession, selectedSessionId]);
 
-  const getSelectedSession = useCallback((view: 'calendar' | 'table') => view === 'calendar'
-    ? calendarSessions.find(session => session.id === selectedSessionId) ?? null
-    : selectedTableSession?.id === selectedSessionId ? selectedTableSession : null,
-  [calendarSessions, selectedSessionId, selectedTableSession]);
+  const syncSelectedSession = useCallback((session: Session) => {
+    if (selectedSessionId === session.id) setSelectedRecord(session);
+  }, [selectedSessionId]);
+
+  const activeProgramId = selectedSession?.programId ?? selectedProgramId;
+  const selectedProgram = programs.find(program => program.id === activeProgramId) ?? null;
 
   return {
     selectedSessionId,
-    clearSelectedSession,
+    selectedSession,
+    selectedProgramId: selectedProgram?.id ?? null,
+    selectedProgram,
+    selectProgram,
     selectSession,
-    selectCalendarSession,
-    setCalendarSessions,
-    setSelectedTableSession,
+    clearSelectedSession,
     removeSelectedSession,
-    getSelectedSession,
+    syncSelectedSession,
   };
 }

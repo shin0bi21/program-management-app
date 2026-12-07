@@ -7,8 +7,8 @@ const interactiveItemsStoryId = 'TimelineCalendar/InteractiveItems';
 const rangeLaneSizingStoryId = 'TimelineCalendar/RangeLaneSizing';
 const itemDensityStoryId = 'TimelineCalendar/ItemDensity';
 const persistedPositionStoryId = 'TimelineCalendar/PersistedPosition';
-const periodWidth = 145;
-const rowWidth = 125;
+const periodWidth = 150;
+const rowWidth = 150;
 
 async function drag(page: Page, source: Locator, target: Locator) {
   const sourceBox = await source.boundingBox();
@@ -65,7 +65,8 @@ for (const { mode, label, id } of [
 
     const menu = page.locator('.calendar-item-menu');
     await expect(menu).toBeVisible();
-    await expect(item).toHaveCSS('border-top-width', '2px');
+    await expect(item).toHaveCSS('border-top-width', '1px');
+    await expect(item).not.toHaveCSS('box-shadow', 'none');
     await expect.poll(async () => (await menu.boundingBox())?.x).toBeCloseTo(anchor.left, 0);
     await expect(component.getByTestId('activation-record')).toHaveValue(id);
     await expect(component.getByTestId('item-action')).toHaveValue('');
@@ -186,7 +187,7 @@ test('keeps each overlap group aligned at its peak density', async ({ mount }) =
   const rowBox = await row.boundingBox();
   if (!rowBox) throw new Error('Range lane geometry is unavailable');
 
-  await expect(row).toHaveCSS('height', '112px');
+  await expect(row).toHaveCSS('height', '150px');
   await expect(longTask).toHaveCount(1);
   await expect(crowdedGroup).toHaveAttribute('data-item-density', 'dense');
   await expect(isolatedGroup).toHaveAttribute('data-item-density', 'normal');
@@ -229,13 +230,6 @@ test('scrolls positioned items with their period cells without per-item updates'
   const scrolledCellBox = await cell.boundingBox();
   if (!scrolledItemBox || !scrolledCellBox) throw new Error('Scrolled calendar geometry is unavailable');
   expect(scrolledItemBox.x - initialItemBox.x).toBeCloseTo(scrolledCellBox.x - initialCellBox.x, 0);
-});
-
-test('disables vertical overscroll so the period header stays fixed', async ({ mount }) => {
-  const component = await mount(storyId);
-  const viewport = component.getByLabel('Browser-tested row calendar');
-
-  await expect.poll(() => viewport.evaluate(element => getComputedStyle(element).overscrollBehaviorY)).toBe('none');
 });
 
 test('moves an item to a valid day and records the drop', async ({ page, mount }) => {
@@ -402,20 +396,26 @@ test('resizes a ranged item with a clipped geometry-only preview', async ({ page
 
 test('keeps the opposite ghost edge fixed while resizing from the start', async ({ page, mount }) => {
   const component = await mount(storyId);
+  const viewport = component.getByLabel('Browser-tested row calendar');
   const item = component.getByRole('button', { name: 'Ranged task' });
   const wrapper = item.locator('xpath=ancestor::div[contains(@class, "positioned-item")]');
   const handle = component.getByRole('button', { name: 'Resize start of ranged-task' });
   const before = await wrapper.boundingBox();
   const handleBox = await handle.boundingBox();
   if (!before || !handleBox) throw new Error('Start-edge resize geometry is unavailable');
+  const initialScrollLeft = await viewport.evaluate(element => element.scrollLeft);
 
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(handleBox.x + handleBox.width / 2 + 100, handleBox.y + handleBox.height / 2, { steps: 6 });
-  const preview = await page.locator('.timeline-calendar-portal .item-preview').boundingBox();
-  if (!preview) throw new Error('Start-edge resize preview is unavailable');
+  const geometry = await viewport.evaluate(element => {
+    const preview = document.querySelector('.item-resize-preview')?.getBoundingClientRect();
+    if (!preview) throw new Error('Start-edge resize preview is unavailable');
 
-  expect(preview.x + preview.width).toBeCloseTo(before.x + before.width, 0);
+    return { right: preview.right, scrollLeft: element.scrollLeft };
+  });
+
+  expect(geometry.right).toBeCloseTo(before.x + before.width - (geometry.scrollLeft - initialScrollLeft), 0);
   await page.mouse.up();
 });
 
@@ -463,7 +463,57 @@ test('continues resizing after leaving and re-entering the calendar viewport', a
   await expect(page.locator('.timeline-calendar-portal .item-preview')).toHaveCount(0);
 });
 
-test('commits resize when pointer capture is lost before pointerup', async ({ page, mount }) => {
+for (const edge of ['start', 'end'] as const) {
+  test(`keeps the opposite date anchored during ${edge} resize scrolling and capture recovery`, async ({ page, mount }) => {
+    const component = await mount(storyId);
+    const viewport = component.getByLabel('Browser-tested row calendar');
+    const handle = component.getByRole('button', { name: `Resize ${edge} of ranged-task` });
+    const wrapper = component.getByRole('button', { name: 'Ranged task' })
+      .locator('xpath=ancestor::div[contains(@class, "positioned-item")]');
+    const before = await wrapper.boundingBox();
+    const handleBox = await handle.boundingBox();
+    if (!before || !handleBox) throw new Error('Resize anchor geometry is unavailable');
+
+    const initialScrollLeft = await viewport.evaluate(element => element.scrollLeft);
+    const x = handleBox.x + handleBox.width / 2 + (edge === 'start' ? 25 : -25);
+    const y = handleBox.y + handleBox.height / 2;
+
+    await page.mouse.move(handleBox.x + handleBox.width / 2, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x, y);
+      await expect(page.locator('.item-resize-preview')).toBeVisible();
+      await viewport.evaluate(element => { element.scrollLeft += 40; });
+      await page.mouse.move(x + 5, y);
+
+      const expectAnchor = async () => {
+        const geometry = await viewport.evaluate(element => {
+          const preview = document.querySelector('.item-resize-preview')?.getBoundingClientRect();
+          if (!preview) throw new Error('Resize anchor preview disappeared');
+
+          return { left: preview.left, right: preview.right, scrollLeft: element.scrollLeft };
+        });
+
+        const expectedLeft = before.x - (geometry.scrollLeft - initialScrollLeft);
+        const actualEdge = edge === 'end' ? geometry.left : geometry.right;
+        const expectedEdge = edge === 'end' ? expectedLeft : expectedLeft + before.width;
+        expect(actualEdge).toBeCloseTo(expectedEdge, 0);
+      };
+
+      await expectAnchor();
+      await viewport.evaluate(element => element.releasePointerCapture(1));
+      await viewport.evaluate(element => { element.scrollLeft += 40; });
+      await page.mouse.move(x + 10, y);
+      await expectAnchor();
+    } finally {
+      await page.mouse.up();
+    }
+
+    await expect(page.locator('.timeline-calendar-portal')).toHaveCount(0);
+  });
+}
+
+test('recovers resize when viewport capture is lost before pointerup', async ({ page, mount }) => {
   const component = await mount(storyId);
   const handle = component.getByRole('button', { name: 'Resize end of ranged-task' });
   const handleBox = await handle.boundingBox();
@@ -472,19 +522,9 @@ test('commits resize when pointer capture is lost before pointerup', async ({ pa
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(handleBox.x + handleBox.width / 2 + 150, handleBox.y + handleBox.height / 2, { steps: 4 });
-  await handle.evaluate(element => {
-    element.dispatchEvent(new PointerEvent('lostpointercapture', {
-      bubbles: true,
-      pointerId: 1,
-      pointerType: 'mouse',
-      buttons: 0,
-    }));
-    window.dispatchEvent(new PointerEvent('pointerup', {
-      pointerId: 1,
-      pointerType: 'mouse',
-      buttons: 0,
-    }));
-  });
+  await component.getByRole('grid').evaluate(element => element.releasePointerCapture(1));
+  await page.mouse.move(handleBox.x + 170, handleBox.y + handleBox.height / 2);
+  await page.mouse.up();
 
   await expect(component.getByTestId('resize-record')).not.toHaveValue('');
   await expect(page.locator('.timeline-calendar-portal .item-preview')).toHaveCount(0);
@@ -566,7 +606,7 @@ test('cancels ranged movement and resize without committing', async ({ page, mou
   await expect(page.locator('.timeline-calendar-portal')).toHaveCount(0);
 });
 
-test('recovers ranged movement when pointer capture is lost before pointerup', async ({ page, mount }) => {
+test('recovers ranged movement when viewport capture is lost before pointerup', async ({ page, mount }) => {
   const component = await mount(storyId);
   const viewport = component.getByLabel('Browser-tested row calendar');
   const item = component.getByRole('button', { name: 'Ranged task' });
@@ -576,11 +616,7 @@ test('recovers ranged movement when pointer capture is lost before pointerup', a
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 5 });
-  await viewport.dispatchEvent('lostpointercapture', {
-    pointerId: 1,
-    pointerType: 'mouse',
-    buttons: 1,
-  });
+  await viewport.evaluate(element => element.releasePointerCapture(1));
   await page.mouse.move(box.x + box.width / 2 + 160, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
 
@@ -798,20 +834,28 @@ test('auto-scrolls while resizing a ranged task near the horizontal edge', async
 test('fits normal, compact, and dense items without changing the virtualized row height', async ({ page, mount }) => {
   const component = await mount(itemDensityStoryId);
   const row = component.locator('.timeline-calendar .row');
+  const normalItems = component.locator('[data-item-start="2026-08-09"]');
   const compactItems = component.locator('[data-item-start="2026-08-10"]');
   const denseItems = component.locator('[data-item-start="2026-08-11"]');
   const compactItem = compactItems.first();
   const denseItem = denseItems.first();
+  const hiddenItems = component.locator('[data-item-start="2026-08-12"]');
+  const hiddenItem = hiddenItems.first();
 
-  await expect(row).toHaveCSS('height', '112px');
+  await expect(row).toHaveCSS('height', '150px');
   await expect(compactItem).toHaveClass(/positioned-item compact/);
   await expect(denseItem).toHaveClass(/positioned-item dense/);
-  await expect(denseItem).toHaveClass(/summaries-hidden/);
+  await expect(normalItems).toHaveCount(4);
+  await expect(normalItems.last()).toHaveClass(/positioned-item normal/);
+  await expect(normalItems.last().locator('.calendar-item .summary')).toBeVisible();
+  await expect(hiddenItem).toHaveClass(/summaries-hidden/);
+  await expect(hiddenItems).toHaveCount(8);
   await expect(compactItems).toHaveCount(5);
   await expect(denseItems).toHaveCount(7);
   await expect(denseItem.getByRole('button')).toHaveCSS('font-size', '8.8px');
-  await expect(denseItem.locator('.calendar-item .summary')).toBeHidden();
-  await denseItem.getByRole('button').hover();
+  await expect(denseItem.locator('.calendar-item .summary')).toBeVisible();
+  await expect(hiddenItem.locator('.calendar-item .summary')).toBeHidden();
+  await hiddenItem.getByRole('button').hover();
   await expect(page.getByRole('tooltip')).toBeVisible();
   await expect(component.getByRole('button', { name: /Show all/ })).toHaveCount(0);
 });

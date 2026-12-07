@@ -1,82 +1,94 @@
-// Domain values and records.
-export type HoursCategory =
-  | 'program_delivery'
-  | 'planning_prep'
-  | 'meeting'
-  | 'administration'
-  | 'outreach'
-  | 'maintenance'
-  | 'other';
+import type { MutableRefObject } from 'react';
+import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 
-export interface StaffResource {
-  id: string;
-  firstName: string;
-  lastName: string;
-  name: string;
-  role: string;
-  writable: boolean;
-}
+export const HOURS_CATEGORIES = [
+  'session',
+  'planning_prep',
+  'meeting',
+  'accounting',
+  'marketing',
+  'outreach',
+  'maintenance',
+  'other',
+] as const;
 
-export interface HoursProgram { id: string; name: string }
-export interface HoursCycle { id: string; name: string; state?: 'active' | 'upcoming' | 'completed' }
-export interface HoursEntry {
+export type HoursCategory = typeof HOURS_CATEGORIES[number];
+
+export const HOURS_TYPES = ['session', 'regular'] as const;
+type HoursType = typeof HOURS_TYPES[number];
+
+export interface Hours {
   id: string;
   staffId: string;
-  programId: string | null;
-  programName: string | null;
-  cycleId: string;
-  cycleName: string;
-  cycleStartsOn: string;
-  cycleEndsOn: string;
+  programId: string;
   category: HoursCategory;
-  categoryLabel: string;
-  taskId: string | null;
-  taskTitle: string | null;
-  sessionId: string | null;
-  sessionLabel: string | null;
-  workDate: string;
+  date: string;
   hours: number;
   note: string;
-}
+  sessionId: string | null;
 
-export type HoursItem = Omit<
-  HoursEntry,
-  'staffId' | 'workDate' | 'cycleStartsOn' | 'cycleEndsOn'
->;
+  firstName: string;
+  lastName: string;
 
-export interface HoursTableRow {
-  id: string;
-  resourceId: string;
-  date: string;
-  item: HoursItem;
-  staffFirstName: string;
-  staffLastName: string;
-  staffName: string;
+  program: string;
+
+  cycleId: string;
+  cycle: string;
+  cycleStartsOn: string;
+  cycleEndsOn: string;
+
+  sessionTitle: string | null;
+
+  categoryLabel: string;
+  type: HoursType;
 }
 
 // Table and filter values.
-export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note', 'type'] as const;
+export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note'] as const;
 export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
-export type HoursEntryType = 'task' | 'session' | 'other';
+
+export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
+
+export type HoursFormTarget =
+  | { mode: 'add'; context: Partial<AddHoursFormContext> }
+  | { mode: 'edit'; item: Hours };
+
+export type SaveHoursHandler = (input: Partial<Hours>) => Promise<void>;
+
+export interface HoursActions {
+  add: (context: Partial<AddHoursFormContext>) => void;
+  edit: (item: Hours) => void;
+  move: (item: Hours, date: Hours['date']) => Promise<void>;
+  delete: (item: Hours) => void;
+  modal: {
+    target: HoursFormTarget | null;
+    save: SaveHoursHandler;
+    close: () => void;
+  };
+  confirmation: {
+    action: ConfirmAction | null;
+    close: () => void;
+  };
+  actionError: string | null;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
+}
 
 export interface HoursFilters {
-  staffIds: string[];
+  staffIds: Hours['staffId'][];
   categories: HoursCategory[];
-  programIds: string[];
-  types: HoursEntryType[];
-  cycleId?: string;
+  programIds: Hours['programId'][];
+  types: Hours['type'][];
+  cycleIds: Hours['cycleId'][];
   search: string;
 }
 
-export type HoursEntryTarget = { resourceId: string; date: string; item: HoursItem };
-
-export type HoursEntryMove = {
-  item: HoursItem;
-  source: { resourceId: string; date: string };
-  destination: { resourceId: string; date: string };
-};
-
 export interface HoursCalendarCache {
-  upsert: (resourceId: string, date: string, item: HoursItem) => void;
-  remove: (itemId: string) => void;
+  upsert: (item: Hours) => void;
+  remove: (itemId: Hours['id']) => void;
+}
+
+export interface HoursBreakdownItem {
+  category: Hours['category'];
+  label: string;
+  hours: number;
 }

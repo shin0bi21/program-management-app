@@ -1,130 +1,176 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import type { DateRange } from '../../../../../common/utils/dateRange';
+import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import usePageErrorReporter, { type PageErrorChangeHandler } from '../../../../../common/components/PageErrorOverlay/usePageErrorReporter';
-import { useDataBuffer } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type {
   BuildItemContext,
   CalendarCellContext,
+  ItemCapabilityContext,
   ItemMoveContext,
-  RowItemData,
+  RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
-import { getHoursCalendarData } from '../../hours.api';
-import type { StaffResource, HoursFilters, HoursItem as HoursEntry } from '../../types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
+import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
 import type {
+  HoursActions,
+  HoursFilters,
   HoursCalendarCache,
-  HoursEntryMove,
-  HoursEntryTarget,
+  Hours,
 } from '../../types';
-import HoursItem from './HoursItem/HoursItem';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import HoursCalendarItem from './HoursItem/HoursItem';
+import useHoursCalendarData from './hooks/useHoursCalendarData';
 
-const initialDate = new Date();
+import './HoursCalendar.css';
+
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
-const getStaffResourceId = (resource: StaffResource) => resource.id;
-export interface HoursCalendarItem { date: string; item: HoursEntry }
-const getHoursEntryId = (item: HoursEntry) => item.id;
-const getHoursCalendarItemId = (item: HoursCalendarItem) => item.item.id;
-const canMoveWithinStaff = ({ row, destinationRow }: ItemMoveContext<StaffResource, HoursCalendarItem>) => row.writable
-  && destinationRow.writable
-  && row.id === destinationRow.id;
+
 interface HoursCalendarProps {
-  resources: StaffResource[];
+  staff: StaffReference[];
   filters: HoursFilters;
+  dateRange: DateRange;
   canWrite: boolean;
-  selectedStaffId?: string;
-  calendarCacheRef: React.MutableRefObject<HoursCalendarCache>;
-  isEntryPending: (entryId: string) => boolean;
-  onStaffSelect: (staffId: string) => void;
-  onEdit: (target: HoursEntryTarget) => void;
-  onDelete: (target: HoursEntryTarget) => void;
-  onAdd: (target: { resourceId: string; date: string; source: 'regular' | 'task' | 'session' }) => void;
-  onMove: (move: HoursEntryMove) => Promise<void>;
-  onErrorChange?: PageErrorChangeHandler;
+  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
+  actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
+  selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
 }
 
+/**
+ * Displays Hours rows from the calendar range buffer.
+ * @example <HoursCalendar filters={filters} {...viewProps} />
+ */
 export default function HoursCalendar({
-  resources, filters, canWrite, selectedStaffId,
-  calendarCacheRef, isEntryPending, onStaffSelect, onEdit, onDelete, onAdd, onMove, onErrorChange,
-}: HoursCalendarProps) {
-  const loadRange = useCallback(async ({ start, end }: PeriodRange) => (
-    getHoursCalendarData(filters, { start: start.key, end: end.key })
-  ), [filters]);
-  const calendar = useDataBuffer({
-    load: loadRange,
-    getItemId: getHoursEntryId,
-    errorMessage: 'Unable to load hours data',
-  });
-  const retryAction = useMemo(() => ({ label: 'Retry', onClick: calendar.retry }), [calendar.retry]);
-  usePageErrorReporter(onErrorChange, calendar.error, retryAction);
-  useEffect(() => {
-    calendarCacheRef.current = { upsert: calendar.upsertItem, remove: calendar.removeItem };
-    return () => { calendarCacheRef.current = { upsert: () => undefined, remove: () => undefined }; };
-  }, [calendar.removeItem, calendar.upsertItem, calendarCacheRef]);
-  const visibleResources = useMemo(() => filters.staffIds.length
-    ? resources.filter(resource => filters.staffIds.includes(resource.id))
-    : resources, [filters.staffIds, resources]);
-  const visibleItems = useMemo<RowItemData<HoursCalendarItem>>(() => Object.fromEntries(
-    Object.entries(calendar.data).map(([resourceId, periods]) => [
-      resourceId,
-      Object.entries(periods).flatMap(([date, items]) => items.map(item => ({ date, item }))),
-    ]),
-  ), [calendar.data]);
+  staff,
+  filters,
+  dateRange,
+  canWrite,
+  calendarCacheRef,
+  actions,
+  selection,
+}: HoursCalendarProps): ReactElement {
+  const { add, edit, move, delete: deleteHours } = actions;
+  const { staffIds } = filters;
+  const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);
 
-  const moveHours = ({ item, row, destinationRow, originalRange, nextRange }: ItemMoveContext<StaffResource, HoursCalendarItem>) => onMove({
-    item: item.item,
-    source: { resourceId: row.id, date: originalRange.start },
-    destination: { resourceId: destinationRow.id, date: nextRange.start },
-  });
-  const renderHoursItem = useCallback((resource: StaffResource, date: string, item: HoursEntry) => (
-    <HoursItem
-      item={item}
-      onEdit={canWrite && resource.writable && !isEntryPending(item.id) ? () => onEdit({ resourceId: resource.id, date, item }) : undefined}
-      onDelete={canWrite && resource.writable && !isEntryPending(item.id) ? () => onDelete({ resourceId: resource.id, date, item }) : undefined}
-    />
-  ), [canWrite, isEntryPending, onDelete, onEdit]);
-  const buildItem = useCallback(({ row, range, data }: BuildItemContext<StaffResource, HoursCalendarItem>) => (
-    renderHoursItem(row, range.start, data.item)
-  ), [renderHoursItem]);
-  const openCellEntry = useCallback((
-    { row, period }: CalendarCellContext<StaffResource, HoursCalendarItem>,
-    source: 'regular' | 'task' | 'session',
-  ) => onAdd({ resourceId: row.id, date: period.key, source }), [onAdd]);
+  const visibleStaff = useMemo(() => {
+    if (!staffIds.length) return staff;
 
-  if (calendar.error) return <UnavailableState title="Hours calendar unavailable" onRetry={calendar.retry} />;
+    return staff.filter(staffMember => staffIds.includes(staffMember.id));
+  }, [staffIds, staff]);
 
-  return <>
-    <TimelineCalendar<StaffResource, HoursCalendarItem>
-      rows={visibleResources}
-      items={visibleItems}
-      getItemRange={data => ({ start: data.date, end: data.date })}
-      initialDate={initialDate}
-      positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
+  const buildItem = useCallback(({
+    row,
+    data,
+    calendar: itemCalendar,
+  }: BuildItemContext<StaffReference, Hours>) => {
+    const entry = data;
+    const canModifyEntry = canWrite && row.writable;
+
+    return (
+      <HoursCalendarItem
+        calendar={itemCalendar}
+        item={entry}
+        onEdit={canModifyEntry ? () => edit(entry) : undefined}
+        onDelete={canModifyEntry ? () => deleteHours(entry) : undefined}
+      />
+    );
+  }, [canWrite, deleteHours, edit]);
+
+  /**
+   * Allows dragging only writable entries without session-owned placement.
+   * @example getItemCapabilities(context) // { draggable: false } for a session entry
+   */
+  function getItemCapabilities({ row, data }: ItemCapabilityContext<StaffReference, Hours>) {
+    const entry = data;
+    const draggable = canWrite && row.writable && !entry.sessionId;
+
+    return { draggable };
+  }
+
+  /**
+   * Sends the destination day to page-owned placement actions.
+   * @example moveHours(context) // saves context.nextRange.start
+   */
+  function moveHours({ item, nextRange }: ItemMoveContext<StaffReference, Hours>) {
+    return move(item, nextRange.start);
+  }
+
+  /**
+   * Offers source-specific entry creation for a writable staff member and day.
+   * @example getCellActions(context) // [] for a read-only staff member
+   */
+  function getCellActions({ row, period }: CalendarCellContext<StaffReference, Hours>) {
+    if (!row.writable) return [];
+
+    const target = { staffId: row.id, date: period.key };
+
+    return [
+      { id: 'regular', label: 'Log hours', onSelect: () => add({ ...target, type: 'regular' }) },
+      { id: 'session', label: 'Log session', onSelect: () => add({ ...target, type: 'session' }) },
+    ];
+  }
+
+  return (
+    <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
-      rowHeader="Name"
+      dateRange={dateRange}
+      positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Hours calendar unavailable"
+      onRetry={calendar.retry}
+
+      rows={visibleStaff}
+      rowHeader="Name"
+      getRowId={getStaffId}
+      renderRow={renderStaffRow}
+      selectedRowId={selection.selectedStaff?.id}
+      onRowSelect={row => selection.selectStaff(row.id)}
+
+      items={calendar.items}
+      getItemId={getHoursItemId}
+      getItemRange={getHoursItemRange}
+      buildItem={buildItem}
+
+      getItemCapabilities={getItemCapabilities}
       onItemMove={canWrite ? moveHours : undefined}
       canItemMove={canMoveWithinStaff}
-      getItemCapabilities={({ row, data }) => ({
-        draggable: canWrite && row.writable && !data.item.sessionId && !isEntryPending(data.item.id),
-      })}
-      rowHeight={112}
-      getCellActions={canWrite ? context => context.row.writable ? [
-        { id: 'session', label: 'Session Hours', onSelect: () => openCellEntry(context, 'session') },
-        { id: 'task', label: 'Task Hours', onSelect: () => openCellEntry(context, 'task') },
-        { id: 'regular', label: 'Regular Hours', onSelect: () => openCellEntry(context, 'regular') },
-      ] : [] : undefined}
-      getRowId={getStaffResourceId}
-      getItemId={getHoursCalendarItemId}
-      renderRow={({ row }) => <div className="hours-resource">
-        <span aria-label={row.name}>{formatCompactPersonName(row.firstName, row.lastName)}</span>
-      </div>}
-      selectedRowId={selectedStaffId}
-      onRowSelect={row => onStaffSelect(row.id)}
-      buildItem={buildItem}
+
+      getCellActions={canWrite ? getCellActions : undefined}
     />
-  </>;
+  );
+}
+
+/** Identifies a staff calendar row. @example getStaffId(staff) // staff.id */
+function getStaffId(staffMember: StaffReference) {
+  return staffMember.id;
+}
+/**
+ * Displays the staff member for a calendar row.
+ * @example renderStaffRow(context) // compact staff name
+ */
+function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
+  return (
+    <span className="hours-calendar-staff-name" aria-label={row.name}>
+      {formatCompactPersonName(row.firstName, row.lastName)}
+    </span>
+  );
+}
+
+/** Identifies a saved entry in a calendar membership index. @example getHoursItemId(entry) // entry.id */
+function getHoursItemId(item: Hours) {
+  return item.id;
+}
+/** Places an entry on its logged day. @example getHoursItemRange(entry) // { start: entry.date, end: entry.date } */
+function getHoursItemRange(data: Hours) {
+  return { start: data.date, end: data.date };
+}
+
+/**
+ * Allows a move only within the same writable staff row.
+ * @example canMoveWithinStaff(context) // false when destination staff differs
+ */
+function canMoveWithinStaff({ row, destinationRow }: ItemMoveContext<StaffReference, Hours>) {
+  return row.writable && row.id === destinationRow.id;
 }

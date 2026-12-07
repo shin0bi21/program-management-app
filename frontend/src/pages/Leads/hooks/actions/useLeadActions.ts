@@ -1,96 +1,125 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../query/infiniteListCache';
-import { deleteLead, updateLeadStatus } from '../../leads.api';
-import type { EditableLeadStatus, Lead } from '../../types';
+import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import { getErrorMessage } from '../../../../http/errors';
+import {
+  deleteLead,
+  setLead,
+  signUpLead,
+  updateLeadStatus,
+  type LeadEnrollmentTarget,
+  type SaveLeadInput,
+} from '../../api/leads.api';
+import type { EditableLeadStatus, Lead, LeadActions, LeadModalState } from '../../types';
+import {
+  PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
+  updateProgramCycleAssignments,
+} from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
-const COHORT_QUERY_KEY = ['cohorts'] as const;
-const YOUTH_QUERY_KEY = ['youth'] as const;
+const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
 interface UseLeadActionsOptions {
   tableQueryKey: readonly unknown[];
+  onLeadRemoved?: (leadId: Lead['id']) => void;
   onLeadSynced?: (lead: Lead) => void;
-  onLeadRemoved?: (leadId: string) => void;
 }
 
+/**
+ * Coordinates lead modal/confirmation workflows, lifecycle mutations, and cache reconciliation.
+ * @param options - Lead table scope and selected-row update callbacks.
+ * @example actions.setStatus(lead, 'contacted') // updates the loaded lead row
+ */
 export default function useLeadActions({
   tableQueryKey,
-  onLeadSynced,
   onLeadRemoved,
-}: UseLeadActionsOptions) {
+  onLeadSynced,
+}: UseLeadActionsOptions): LeadActions {
   const queryClient = useQueryClient();
+  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalState>(null);
+  const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
-  const [actionError, setActionError] = useState('');
-  const actionGenerations = useRef(new Map<string, number>());
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const nextActionGeneration = useCallback((leadId: string) => {
-    const generation = (actionGenerations.current.get(leadId) ?? 0) + 1;
-    actionGenerations.current.set(leadId, generation);
-    return generation;
-  }, []);
-
-  const isCurrentAction = useCallback(
-    (leadId: string, generation: number) => actionGenerations.current.get(leadId) === generation,
-    [],
-  );
-
-  const refreshLeads = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: tableQueryKey });
-  }, [tableQueryKey, queryClient]);
-
-  const applyLead = useCallback((lead: Lead) => {
-    replaceInfiniteListRow(queryClient, tableQueryKey, lead);
+  const syncLead = useCallback((lead: Lead, operation: 'create' | 'update' = 'update') => {
+    setActionError(null);
     onLeadSynced?.(lead);
+    if (operation === 'create') {
+      void queryClient.invalidateQueries({ queryKey: tableQueryKey });
+    } else {
+      replaceInfiniteListRow(queryClient, tableQueryKey, lead);
+    }
   }, [onLeadSynced, queryClient, tableQueryKey]);
 
-  const syncLead = useCallback((lead: Lead) => {
-    setActionError('');
-    nextActionGeneration(lead.id);
-    applyLead(lead);
-  }, [applyLead, nextActionGeneration]);
+  const addLead = useCallback(() => setLeadModalTarget({ mode: 'add' }), []);
+  const editLead = useCallback((lead: Lead) => setLeadModalTarget({ mode: 'edit', lead }), []);
+  const closeLeadModal = useCallback(() => setLeadModalTarget(null), []);
+  const saveLead = useCallback(async (input: SaveLeadInput): Promise<void> => {
+    const leadId = leadModalTarget?.mode === 'edit' ? leadModalTarget.lead.id : undefined;
+    const saved = await setLead(input, leadId);
+    syncLead(saved, leadId ? 'update' : 'create');
+  }, [leadModalTarget, syncLead]);
+
+  const openSignUp = useCallback((lead: Lead) => setSignUpTarget(lead), []);
+  const closeSignUp = useCallback(() => setSignUpTarget(null), []);
+  const saveSignUp = useCallback(async (enrollment: LeadEnrollmentTarget | null): Promise<void> => {
+    if (!signUpTarget) return;
+
+    const saved = await signUpLead(signUpTarget.id, enrollment);
+    syncLead(saved.lead);
+    if (saved.updatedProgramCycle) {
+      updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
+    }
+    await Promise.allSettled([
+      queryClient.invalidateQueries({ queryKey: YOUTH_TABLE_QUERY_KEY }),
+      queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY }),
+    ]);
+  }, [queryClient, signUpTarget, syncLead]);
 
   const setStatus = useCallback(async (lead: Lead, status: EditableLeadStatus) => {
-    setActionError('');
-    const generation = nextActionGeneration(lead.id);
+    setActionError(null);
+
     try {
       const savedLead = await updateLeadStatus(lead.id, status);
-      if (isCurrentAction(lead.id, generation)) applyLead(savedLead);
-    } catch {
-      if (isCurrentAction(lead.id, generation)) setActionError('Unable to update lead status.');
+      syncLead(savedLead);
+    } catch (cause) {
+      setActionError(getErrorMessage(cause, 'Unable to update lead status.'));
     }
-  }, [applyLead, isCurrentAction, nextActionGeneration]);
+  }, [syncLead]);
 
   const requestDelete = useCallback((lead: Lead) => setConfirmAction({
     title: 'Delete Lead',
     message: `Delete ${lead.youthFirstName} ${lead.youthLastName} and all follow-up notes? This cannot be undone.`,
-    confirmLabel: 'Delete',
-    confirmVariant: 'danger',
-    successMessage: 'Lead deleted',
+    action: 'delete',
     onConfirm: async () => {
       await deleteLead(lead.id);
-      nextActionGeneration(lead.id);
       removeInfiniteListRow(queryClient, tableQueryKey, lead.id);
       onLeadRemoved?.(lead.id);
     },
-  }), [nextActionGeneration, onLeadRemoved, queryClient, tableQueryKey]);
+  }), [onLeadRemoved, queryClient, tableQueryKey]);
 
-  const reconcileSignUp = useCallback(async (lead: Lead) => {
-    syncLead(lead);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY }),
-      queryClient.invalidateQueries({ queryKey: COHORT_QUERY_KEY }),
-    ]);
-  }, [queryClient, syncLead]);
+  const closeConfirmation = useCallback(() => setConfirmAction(null), []);
 
   return {
-    confirmAction,
-    actionError,
-    closeConfirmation: () => setConfirmAction(null),
-    requestDelete,
+    add: addLead,
+    edit: editLead,
+    delete: requestDelete,
+    signUp: openSignUp,
     setStatus,
-    syncLead,
-    refreshLeads,
-    reconcileSignUp,
+    leadModal: {
+      target: leadModalTarget,
+      save: saveLead,
+      close: closeLeadModal,
+    },
+    signUpModal: {
+      target: signUpTarget,
+      save: saveSignUp,
+      close: closeSignUp,
+    },
+    confirmation: {
+      action: confirmAction,
+      close: closeConfirmation,
+    },
+    actionError,
   };
 }

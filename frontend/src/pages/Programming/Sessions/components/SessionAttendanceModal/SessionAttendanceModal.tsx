@@ -1,6 +1,8 @@
+import type { ReactElement } from 'react';
+import type { SessionAttendanceRecord } from '../../api/sessions.api';
 import Modal from '../../../../../common/components/Modal/Modal';
-import ModalFormFooter from '../../../../../common/components/Modal/components/ModalFormFooter';
-import type { CohortSession } from '../../types';
+import type { Session } from '../../../../../common/types/session';
+import type { SessionRosterMember } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 
 import SessionAttendanceRoster from './SessionAttendanceRoster';
@@ -8,88 +10,68 @@ import OpenAttendancePicker from './OpenAttendancePicker';
 import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
 
 interface SessionAttendanceModalProps {
-  session: CohortSession | null;
+  session: Session;
+  roster: SessionRosterMember[];
+  onSave: (records: SessionAttendanceRecord[]) => Promise<void>;
   onClose: () => void;
-  onSaved: () => void | Promise<void>;
 }
 
+/**
+ * Owns one session's attendance choices until its dialog closes or finishes saving.
+ * Callers mount this modal only while open (e.g. `{target && <SessionAttendanceModal key={target.session.id} ... />}`).
+ * @param props - Saved session, loaded attendance, and save/close callbacks.
+ * @example <SessionAttendanceModal session={session} roster={roster} onSave={save} onClose={close} />
+ */
 export default function SessionAttendanceModal({
   session,
+  roster,
+  onSave,
   onClose,
-  onSaved,
-}: SessionAttendanceModalProps) {
-  const workflow = useSessionAttendanceModal({ session, onSaved });
-
-  const footer = (
-    <ModalFormFooter
-      formId="attendance-form"
-      submitLabel="Save Attendance"
-      submitStatus={workflow.submitStatus}
-      submitDisabled={workflow.rosterLoading || workflow.rosterUnavailable || (
-        !workflow.isOpenRoster && !workflow.roster.length
-      )}
-      onClose={onClose}
-    />
-  );
+}: SessionAttendanceModalProps): ReactElement {
+  const workflow = useSessionAttendanceModal({ session, roster, onSave });
 
   return (
     <Modal
-      isOpen={session !== null}
+      isOpen
       onClose={onClose}
       title="Attendance"
       maxWidth="720px"
+      formId="attendance-form"
+      submitDisabled={workflow.submitDisabled}
       status={workflow.submitStatus}
-      statusMessage={workflow.statusMessage}
-      successDelay={1400}
-      footer={footer}
+      statusMessages={workflow.statusMessages}
     >
       <form
         id="attendance-form"
         aria-busy={workflow.submitStatus === 'submitting'}
-        onSubmit={(event) => {
-          event.preventDefault();
-          void workflow.submit();
-        }}
+        onSubmit={workflow.submit}
       >
-        {session && (
-          <p className="attendance-modal__context">
-            {formatShortDate(session.startsAt)}
-            {session.theme ? ` · ${session.theme}` : ''}
-          </p>
+        <p className="attendance-modal__context">
+          {formatShortDate(session.date)}
+          {session.title ? ` · ${session.title}` : ''}
+        </p>
+
+        {workflow.youthError && (
+          <p className="form-error" role="alert">{workflow.youthError}</p>
         )}
 
-        {workflow.rosterError && (
-          <p className="form-error" role="alert">{workflow.rosterError}</p>
-        )}
-        {workflow.searchError && (
-          <p className="form-error" role="alert">{workflow.searchError}</p>
-        )}
-
-        {workflow.isOpenRoster && (
+        {workflow.isOpenRoster ? (
           <OpenAttendancePicker
-            search={workflow.search}
-            appliedSearch={workflow.appliedSearch}
-            searchResults={workflow.searchResults}
-            searching={workflow.searching}
-            disabled={workflow.submissionComplete
-              || workflow.rosterLoading
-              || workflow.rosterUnavailable}
-            onSearchChange={workflow.setSearch}
-            onSearchApply={workflow.applySearch}
-            onSearchClear={workflow.clearSearch}
-            onCheckIn={workflow.addOpenAttendee}
+            youth={workflow.youth}
+            selectedYouthIds={workflow.selectedYouthIds}
+            loading={workflow.attendanceLoading}
+            unavailable={workflow.attendanceUnavailable}
+            disabled={workflow.controlsDisabled}
+            onToggle={workflow.toggleOpenAttendee}
+          />
+        ) : (
+          <SessionAttendanceRoster
+            roster={workflow.roster}
+            selections={workflow.selections}
+            disabled={workflow.controlsDisabled}
+            onStatusChange={workflow.updateAttendanceStatus}
           />
         )}
-
-        <SessionAttendanceRoster
-          loading={workflow.rosterLoading}
-          isOpenRoster={workflow.isOpenRoster}
-          roster={workflow.roster}
-          selections={workflow.selections}
-          disabled={workflow.submissionComplete || workflow.rosterUnavailable}
-          onRemove={workflow.removeOpenAttendee}
-          onStatusChange={workflow.updateAttendanceStatus}
-        />
       </form>
     </Modal>
   );

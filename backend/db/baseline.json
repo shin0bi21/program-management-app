@@ -1,0 +1,44 @@
+{
+  "replaces": [
+    {
+      "version": "data/init.sql",
+      "checksum": "0f0abffa6a3ab256e7d11e9162d26f7f56ef9e059bd0df44f4937038890eb349"
+    },
+    {
+      "version": "data/migrations/2026-12-05_2_seed_operations_program.sql",
+      "checksum": "94a7f3b42ce43c96e0d69c856f9b2a085824319be1361f4bf62e62fa687ec00e"
+    },
+    {
+      "version": "data/migrations/2026-12-05_4_seed_operations_program_without_timezone.sql",
+      "checksum": "e0895916594b4ec7b968beb86c8456f467684d245fdf6d722858c2f6026a643d"
+    },
+    {
+      "version": "schema/init.sql",
+      "checksum": "3c06a788efa008a527da2c9345471a74e7f581574d012ebf8378e61db9171358"
+    },
+    {
+      "version": "schema/migrations/2026-12-05_1_rename_program_kind_to_type.sql",
+      "checksum": "42facfb0e80a32728d6977b0fcfb7bac13d2e3606067f27c07549381cb4788d2"
+    },
+    {
+      "version": "schema/migrations/2026-12-05_3_remove_program_timezone.sql",
+      "checksum": "820e4fd5b7148211596f3722878d1a84c80fabeba7f05ad5276af660579ddfc4"
+    },
+    {
+      "version": "schema/migrations/2026-12-06_1_reorder_table_columns.sql",
+      "checksum": "2d31548d44e0b036e3cfa917721b2e5d1f44a1a4640bbe1b4214e1df4c00b6df"
+    },
+    {
+      "version": "schema/migrations/2026-12-06_2_complete_audit_columns.sql",
+      "checksum": "58592b119de513f906d81918c73917664ab811bdd15e5cff8b2a58dd644278f1"
+    },
+    {
+      "version": "schema/migrations/2026-12-06_3_order_audit_columns.sql",
+      "checksum": "48422d497f47954f4e07e680180fcc4589d46582db8a8622af773cc72a7a150a"
+    },
+    {
+      "version": "schema/migrations/2026-12-06_4_program_cycle_assignments_id.sql",
+      "checksum": "9b54253d8aa496119a6464cceb873932f19588ba5fed761899ddd3b68ea38672"
+    }
+  ]
+}

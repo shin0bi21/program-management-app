@@ -1,69 +1,40 @@
+import type { MutableRefObject } from 'react';
+import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
+import type { DateRange } from '../../../common/utils/dateRange';
+import type { HoursCategory } from '../Hours/types';
+import type { SetTaskInput } from './api/tasks.api';
+
 // Domain values and types.
-export type TaskState = 'open' | 'completed' | 'cancelled';
-export type TaskTiming = 'upcoming' | 'active' | 'overdue';
-export type TaskStatus = TaskTiming | Exclude<TaskState, 'open'>;
-export type TaskCategory =
-  | 'program_delivery'
-  | 'planning_prep'
-  | 'meeting'
-  | 'administration'
-  | 'outreach'
-  | 'maintenance'
-  | 'other';
+export const TASK_STATUSES = ['open', 'closed'] as const;
+export type TaskStatus = typeof TASK_STATUSES[number];
 
 export interface Task {
   id: string;
   title: string;
   details: string | null;
-  category: TaskCategory;
+  category: HoursCategory;
   categoryLabel: string;
-  programId: string | null;
-  programName: string | null;
-  state: TaskState;
+  programId: string;
+  program: string;
+  state: TaskStatus;
   status: TaskStatus;
+  schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
   statusLabel: string;
   startDate: string;
   dueDate: string;
-  hoursLogged: number;
-  loggedHoursByDate: Array<{ date: string; hours: number }>;
-  completedAt: string | null;
-  assignee: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    name: string;
-  };
-  writable: boolean;
-}
-
-// Shared task data contracts.
-export interface TaskResource {
-  id: string;
+  staffId: string;
   firstName: string;
   lastName: string;
-  name: string;
-  role: string;
   writable: boolean;
 }
 
-export interface TaskProgram {
-  id: string;
-  name: string;
-}
-
-export interface TaskReferenceData {
-  resources: TaskResource[];
-  programs: TaskProgram[];
-  categories: Array<{ value: TaskCategory; label: string }>;
-  statuses: Array<{ value: TaskStatus; label: string }>;
-}
-
-// Shared table and calendar filters.
-export interface TasksFilters {
+// Applied controls shared by task collection views.
+export interface TaskFilters {
+  cycleIds: string[];
   search: string;
-  staffIds: string[];
-  programIds: string[];
-  categories: TaskCategory[];
+  staffIds: Task['staffId'][];
+  programIds: Task['programId'][];
+  categories: Task['category'][];
   statuses: TaskStatus[];
 }
 
@@ -81,18 +52,38 @@ export const TASK_TABLE_KEYS = [
 export type TaskSortKey = typeof TASK_TABLE_KEYS[number];
 
 // Page state and actions.
+export interface TaskActions {
+  add: (context: AddTaskFormContext) => void;
+  edit: (task: Task) => void;
+  delete: (task: Task) => void;
+  setState: (task: Task, state: Task['state']) => Promise<void>;
+  setTaskRange: (
+    task: Task,
+    nextRange: DateRange,
+    action: 'move' | 'resize',
+    staffId?: Task['staffId'],
+  ) => Promise<Task | null>;
+  taskModal: {
+    target: TaskModalState;
+    save: (input: SetTaskInput) => Promise<void>;
+    close: () => void;
+  };
+  confirmation: {
+    action: ConfirmAction | null;
+    close: () => void;
+  };
+  actionError: string | null;
+  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
+}
+
 export interface TaskCalendarCache {
   upsert: (task: Task) => void;
-  remove: (taskId: string) => void;
+  remove: (taskId: Task['id']) => void;
 }
 
-export interface AddTaskModalInitialValues {
-  startDate: string;
-  dueDate: string;
-  staffId?: string;
-}
+export type AddTaskFormContext = Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>;
 
 export type TaskModalState =
-  | { mode: 'add'; initialValues: AddTaskModalInitialValues }
+  | { mode: 'add'; context: AddTaskFormContext }
   | { mode: 'edit'; task: Task }
   | null;

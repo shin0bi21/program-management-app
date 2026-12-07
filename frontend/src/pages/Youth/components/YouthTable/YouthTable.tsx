@@ -1,63 +1,59 @@
-import { useEffect } from 'react';
+import tableRefreshMessage from '../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../common/components/Table/Table';
-import usePageErrorReporter, { type PageErrorChangeHandler } from '../../../../common/components/PageErrorOverlay/usePageErrorReporter';
+import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { ListSort } from '../../../../common/components/Table/Table.types';
+import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthSortKey } from '../../types';
 import type { YouthProfile } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
 
 interface YouthTableProps {
   columns: TableColumnDef<YouthProfile>[];
-  filters: YouthFilters | null;
-  hiddenColumnKeys: string[];
-  sorting: ListSort<YouthSortKey>;
-  columnWidths: Record<string, number>;
+  filters: YouthFilters;
   selectedProfileId: string | null;
-  onSelectedProfileResolved: (profile: YouthProfile | null) => void;
   onRowSelect: (profile: YouthProfile) => void;
-  onSortingChange: (sorting: ListSort<YouthSortKey>) => void;
-  onColumnWidthsChange: (widths: Record<string, number>) => void;
-  onErrorChange?: PageErrorChangeHandler;
+  preferences: Pick<TablePreferences<YouthSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  onMessageChange: PageMessageChangeHandler;
 }
 
+/**
+ * Displays loaded Youth profiles and emits selection without owning the selected record.
+ * @param props - Applied filters, layout preferences, selected ID, and page callbacks.
+ * @example <YouthTable {...tableProps} selectedProfileId={selectedId} />
+ */
 export default function YouthTable({
-  columns, filters,
-  hiddenColumnKeys, sorting, columnWidths, selectedProfileId,
-  onSelectedProfileResolved, onRowSelect, onSortingChange, onColumnWidthsChange, onErrorChange,
+  columns, filters, preferences, selectedProfileId, onRowSelect, onMessageChange,
 }: YouthTableProps) {
-  const tableData = useYouthTableData(filters, sorting);
-  const selectedProfile = tableData.rows.find(profile => profile.id === selectedProfileId) ?? null;
+  const tableData = useYouthTableData(filters, preferences.sorting);
   const hasFilters = Boolean(
-    filters?.search || filters?.statuses?.length || filters?.programIds?.length || filters?.cycleIds?.length,
+    filters.search || filters.programIds?.length || filters.cycleIds?.length,
   );
-  usePageErrorReporter(onErrorChange, tableData.error, { label: 'Retry', onClick: tableData.retry });
-
-  useEffect(() => {
-    if (!tableData.loading) onSelectedProfileResolved(selectedProfile);
-  }, [onSelectedProfileResolved, selectedProfile, tableData.loading]);
+  usePageMessageReporter(onMessageChange, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
 
   return <Table
+    enableColumnResizing
     ariaLabel="Youth profiles"
     columns={columns}
-    hiddenColumnKeys={hiddenColumnKeys}
+    hiddenColumnKeys={preferences.hiddenColumns}
     data={tableData.rows}
     loading={tableData.loading}
     refreshing={tableData.refreshing}
-    unavailable={tableData.error ? { title: 'Youth profiles unavailable', onRetry: tableData.retry } : undefined}
+    unavailable={tableData.error && !tableData.rows.length ? { title: 'Youth profiles unavailable', onRetry: tableData.retry } : undefined}
     emptyMessage={hasFilters
       ? 'No youth profiles match these filters'
       : 'No youth profiles found'}
     keyExtractor={profile => profile.id}
     selectedKey={selectedProfileId}
     onRowSelect={onRowSelect}
-    sorting={sorting}
+    sorting={preferences.sorting}
     sortableColumns={YOUTH_TABLE_KEYS}
-    onSortingChange={next => onSortingChange(next as ListSort<YouthSortKey>)}
-    columnWidths={columnWidths}
-    onColumnWidthsChange={onColumnWidthsChange}
+    onSortingChange={next => preferences.setSorting(next as ListSort<YouthSortKey>)}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
     hasNextPage={tableData.hasNextPage}
     loadingNextPage={tableData.loadingNextPage}
+    nextPageUnavailable={tableData.nextPageError ? { onRetry: tableData.retryNextPage } : undefined}
     onLoadNextPage={tableData.loadNextPage}
   />;
 }

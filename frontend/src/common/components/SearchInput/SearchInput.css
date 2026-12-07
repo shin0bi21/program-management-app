@@ -42,31 +42,33 @@
 
 .search-input .btn {
   flex: 0 0 auto;
-  height: 1.625rem;
+  height: 100%;
   min-height: 1.625rem;
-  border-radius: 5px;
+  border-radius: inherit;
 }
 
 .search-input .search-input__apply,
 .search-input .search-input__clear {
   min-width: 1.625rem;
   padding-inline: 0;
-  border-color: transparent;
   line-height: 1;
 }
 
-.search-input .search-input__clear {
-  border-color: transparent;
+.search-input .btn,
+.search-input .btn:hover,
+.search-input .btn:disabled {
+  border: 0;
   background: transparent;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.15s, background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
-.search-input .search-input__clear:hover {
-  border-color: transparent;
-  background: transparent;
-  color: var(--brand-accent);
+.search-input .btn:hover:not(:disabled) {
+  color: var(--color-accent);
+}
+
+.search-input .search-input__clear {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s, color 0.2s, box-shadow 0.2s;
 }
 
 .search-input:hover .search-input__clear,

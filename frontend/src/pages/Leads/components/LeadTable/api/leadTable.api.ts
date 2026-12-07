@@ -1,0 +1,33 @@
+import { apiClient, type RequestOptions } from '../../../../../http/client';
+import type { CursorPage, CursorRequest } from '../../../../../query/types';
+import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
+
+/**
+ * Loads one filtered lead page in the requested table order.
+ * @param filters - Applied lead search and filter selections.
+ * @param opts - Request cancellation options.
+ * @param pagination - Required sort, direction, and optional continuation cursor.
+ * @example getLeadsTableData({}, { signal }, { key: 'created', direction: 'desc' })
+ */
+export function getLeadsTableData(
+  filters: Partial<LeadFilters>,
+  opts: RequestOptions | undefined,
+  pagination: CursorRequest<LeadSortKey>,
+): Promise<CursorPage<Lead>> {
+  const params = new URLSearchParams();
+  if (filters.search?.trim()) params.set('search', filters.search.trim());
+  if (filters.statuses?.length) params.set('statuses', filters.statuses.join(','));
+  if (filters.programIds?.length) params.set('programIds', filters.programIds.join(','));
+  if (filters.origins?.length) params.set('origins', filters.origins.join(','));
+  if (filters.submitterRoles?.length) params.set('submitterRoles', filters.submitterRoles.join(','));
+
+  params.set('sort', pagination.key);
+  params.set('direction', pagination.direction);
+  params.set('paginate', 'true');
+  if (pagination.cursor) params.set('cursor', pagination.cursor);
+
+  const path = `/leads?${params.toString()}`;
+  return opts
+    ? apiClient.get<CursorPage<Lead>>(path, opts)
+    : apiClient.get<CursorPage<Lead>>(path);
+}

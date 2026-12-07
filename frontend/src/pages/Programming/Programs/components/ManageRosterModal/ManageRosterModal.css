@@ -1,0 +1,94 @@
+.manage-roster-controls {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.manage-roster-search {
+  width: 100%;
+  max-width: none;
+  margin-right: 0;
+}
+
+.manage-roster-age-filter {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.manage-roster-age-filter legend {
+  font-weight: 600;
+}
+
+.manage-roster-age-filter__fields {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.manage-roster-age-filter__fields label {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.manage-roster-age-filter input {
+  box-sizing: border-box;
+  width: 128px;
+  height: 2rem;
+  padding: 0 10px;
+  border: 1px solid var(--ink-20);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.manage-roster-age-filter input:disabled {
+  background: var(--ink-04);
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.manage-roster-age-filter__help {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.manage-roster-list {
+  display: grid;
+  margin-top: var(--space-4);
+  max-height: 420px;
+  overflow-y: auto;
+  border: var(--border-line-soft);
+  border-radius: var(--radius-md);
+}
+
+.manage-roster-list__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.manage-roster-list__item + .manage-roster-list__item {
+  border-top: var(--border-line-soft);
+}
+
+.manage-roster-list__item:hover {
+  background: var(--ink-04);
+}
+
+.manage-roster-list__item input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-accent);
+}
+
+.manage-roster-list__item span {
+  display: grid;
+}
+
+.manage-roster-list__item small {
+  color: var(--color-muted);
+}

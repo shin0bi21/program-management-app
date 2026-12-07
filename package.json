@@ -1,13 +1,13 @@
 {
-  "name": "my-webapp-quality",
+  "name": "program-management-app",
   "private": true,
   "type": "module",
   "scripts": {
-    "report:ci": "node scripts/reports/ci-report.ts",
-    "report:loc": "bash scripts/reports/loc-report.sh",
-    "scaffold:frontend": "node scripts/agents/scaffold/frontend/index.ts",
-    "snapshot:changes": "node scripts/agents/snapshot-changes.ts",
-    "lint": "eslint frontend/src frontend/vite.config.ts frontend/playwright.config.ts frontend/playwright backend/src backend/tests scripts/agents scripts/ci scripts/patterns scripts/reports scripts/tests",
+    "report:ci-history": "node scripts/reports/ci-history-report.ts",
+    "report:loc": "node scripts/reports/loc-report.ts",
+    "scaffold:frontend": "node scripts/scaffold/frontend/index.ts",
+    "report:changes": "node scripts/reports/file-changes-report.ts",
+    "lint": "eslint frontend/src frontend/vite.config.ts frontend/playwright.config.ts frontend/playwright backend/src backend/db/scripts backend/integrations backend/vitest.config.mts scripts",
     "lint:fix": "npm run lint -- --fix",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
