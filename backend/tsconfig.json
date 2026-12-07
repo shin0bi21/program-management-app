@@ -4,7 +4,7 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "target": "es2018",
+    "target": "ES2023",
     "module": "Node16",
     "lib": ["esnext"],
     "esModuleInterop": true,

@@ -36,3 +36,6 @@ logs/
 
 # Private operator runbooks kept only in local checkouts
 /docs/production/
+
+# Claude Code local files (committed settings.json stays tracked)
+.claude/

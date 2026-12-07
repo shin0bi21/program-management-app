@@ -5,6 +5,8 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "composite": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./node_modules/.tmp/tsconfig.node",
     "target": "ES2020",
     "module": "ESNext",
     "moduleResolution": "bundler",

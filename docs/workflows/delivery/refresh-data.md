@@ -65,8 +65,8 @@ This stops the backend and preserves the current database under a separate name:
 ```bash
 snapshot_backup='local_snapshot_backup_REPLACE_WITH_PRINTED_NAME'
 
-if docker compose -f docker-compose.yml stop backend &&
-  docker compose -f docker-compose.yml exec -T db sh -c '
+if docker compose -f docker-compose.dev.yml stop backend &&
+  docker compose -f docker-compose.dev.yml exec -T db sh -c '
   exec psql -X --set=ON_ERROR_STOP=1 --username="$POSTGRES_USER" --dbname=postgres \
     --set=target="$POSTGRES_DB" --set=backup="$1" --set=displaced="${1}_replaced"
 ' sh "$snapshot_backup" <<'SQL'
@@ -83,7 +83,7 @@ SELECT format('ALTER DATABASE %I RENAME TO %I', :'backup', :'target') \gexec
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS true', :'target') \gexec
 SQL
 then
-  docker compose -f docker-compose.yml up -d --no-deps --force-recreate backend
+  docker compose -f docker-compose.dev.yml up -d --no-deps --force-recreate backend
 else
   printf 'Rollback failed; keep the backend stopped and inspect database names.\n' >&2
 fi

@@ -128,7 +128,7 @@ USAGE
 # Example: acquire_refresh_lock
 acquire_refresh_lock() {
   refresh_repo="$(cd "$script_directory/../.." && pwd -P)"
-  compose=(docker compose --project-directory "$refresh_repo" -f "$refresh_repo/docker-compose.yml")
+  compose=(docker compose --project-directory "$refresh_repo" -f "$refresh_repo/docker-compose.dev.yml")
 
   refresh_lock="${TMPDIR:-/tmp}/my-webapp-refresh-$(printf '%s' "$refresh_repo" | cksum | cut -d ' ' -f 1).lock"
   mkdir "$refresh_lock" 2>/dev/null \

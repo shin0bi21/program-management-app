@@ -8,7 +8,7 @@ RUN apk add --no-cache postgresql18-client curl
 WORKDIR /app
 
 # ── Development stage ─────────────────────────────────────────────────────────
-# Code and CMD are overridden by docker-compose.yml volume mounts + command.
+# Code and CMD are overridden by docker-compose.dev.yml volume mounts + command.
 FROM base AS dev
 EXPOSE 5001
 CMD ["tail", "-f", "/dev/null"]

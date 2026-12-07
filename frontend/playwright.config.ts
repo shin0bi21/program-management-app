@@ -13,17 +13,14 @@ export default defineConfig({
     [process.env.CI ? 'line' : 'list'],
     ['./playwright/reporters/summaryReporter.ts'],
   ],
-  projects: [{
-    name: 'components',
-    use: {
-      ...devices['Desktop Chrome'],
-      baseURL: galleryUrl,
-      serviceWorkers: 'block',
-      reuseContext: true,
-      trace: 'retain-on-failure',
-      screenshot: 'only-on-failure',
-    },
-  }],
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: galleryUrl,
+    serviceWorkers: 'block',
+    reuseContext: true,
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
   webServer: {
     command: 'npm run dev -- --host 127.0.0.1 --port 4174',
     url: galleryUrl,
