@@ -168,7 +168,7 @@ jobs:
         run: npm run db:status
 
       - name: Verify generated database types are committed
-        run: git diff --exit-code -- backend/src/types/database.ts
+        run: git diff --exit-code -- backend/src/common/types/database.ts
 
       - name: Run tests
         working-directory: backend

@@ -19,9 +19,9 @@
 ## Colocate Tests with Their Owners
 
 - Put `<owner>.test.ts` beside its service, policy, schema, or validator. Call the owner directly; use the real database for persistence behavior.
-- Test route guards directly in `<feature>.policies.test.ts`, then prove each guard is attached with an HTTP case in the route suite.
-- Keep hooks, request validation, and HTTP wiring in `<feature>.routes.test.ts`, using `app.inject()` on `buildApp()` from `src/app.ts`. Tests for `db/` scripts and `integrations/` sit beside those files.
-- Keep reusable fixtures in `backend/src/test/`; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
+- Test route guards directly in `policies/<feature>.policies.test.ts`, then prove each guard is attached with an HTTP case in the route suite.
+- Keep hooks, request validation, and HTTP wiring in `routes/<feature>.routes.test.ts`, using `app.inject()` on `buildApp()` from `src/app.ts`. Tests for `db/` scripts and `integrations/` sit beside those files.
+- Keep reusable fixtures in `backend/src/common/test/` and route-test helpers in the feature's `routes/` folder; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
 - Exclude tests from production builds and source coverage. Verify focused normal/shuffled runs (`--sequence.shuffle`) and `npm run test:related` selection.
 
 ## Cover Public and Persistence Behavior
