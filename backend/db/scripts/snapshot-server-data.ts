@@ -11,7 +11,7 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, linkSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { requireEnv } from '../../src/utils/env';
+import { requireEnv } from '../../src/common/utils/env';
 import { databaseEnvironment } from './helpers/database-environment';
 
 type SnapshotArguments = { help: true } | { help: false; outputFile: string };

@@ -16,15 +16,16 @@ Do not infer one decision from another. In particular, shared program membership
 
 ## Put Authority in One Place
 
-- Keep route capability checks permission-based.
-- Put resource discovery, read scope, mutation scope, and assignment assertions in named modules under `backend/src/policies/`. Reuse resource predicates across domains only when the relationship is identical; keep domain transitions and assignment rules in their domain policy.
-- Services compose those policies at authoritative boundaries. Do not scatter equivalent role, ownership, program, cohort, or assignment checks through services.
+- Keep route capability checks permission-based: `requirePermission(...)` in `preValidation`.
+- Check the requested target in a route guard: an async `preHandler` that reads the validated params, query, or body and throws. Put guards owned by one page in its `<feature>.policies.ts`; shared guards, such as `sessionGuard` and `programCycleGuard`, live in `backend/src/common/policies/`.
+- Scope row queries with the shared SQL helpers in `backend/src/common/policies/`: `programAccessScope`, `staffReadScope`, `staffWriteScope`, and `accountRoleScope`. Add a helper only for a relationship that differs; do not add per-domain aliases.
+- Services own domain state, transactions, locking, and audits. They apply SQL scope inside their queries and do not call route guards. A check on a stored owner that must hold the row lock, such as an hours entry's staff member, stays in the locked lookup and selects its scope with the SQL helper.
 
 ## Enforce Reads and Writes
 
 - Apply read predicates in both resource discovery and record queries. Direct filters must not reveal resources excluded from discovery.
 - Keep resource-wide visibility distinct from record metadata. A relationship exposing the whole resource must not accidentally re-filter its records by that relationship's metadata.
-- Apply write predicates in the locked authoritative lookup, or assert policy against data read inside the same transaction.
+- Apply write scope in the locked authoritative lookup, or check it against data read inside the same transaction.
 - Return `404` rather than `403` when the established contract conceals whether an out-of-scope record exists.
 - Derive explicit capability fields such as `writable` from the same policy used by mutations when consumers need resource- or record-specific behavior.
 - Reuse the same capability for add targets, cell actions, item mechanics, row menus, modal choices, dashboard actions, and cross-resource moves.
@@ -71,7 +72,7 @@ issued and refreshed. `requirePermission(...)` requires all named capabilities;
 
 1. Add the permission to the backend [Permission union](../../backend/src/types/auth.ts).
 2. Add a forward-only migration inserting it into `user_permissions` and assigning roles through `user_role_has_permissions`.
-3. Add the permission check to each affected route in the standard [middleware order](middleware.md#request-ordering).
+3. Add the permission check to each affected route in the standard [hook order](middleware.md#request-ordering).
 4. Update the frontend [Permission union](../../frontend/src/auth/authContext.ts).
 5. Test missing capabilities and the affected roles' record scope.
 

@@ -17,7 +17,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { requireEnv } from '../../src/utils/env';
+import { requireEnv } from '../../src/common/utils/env';
 import { databaseEnvironment } from './helpers/database-environment';
 import {
   INIT_FILES,

@@ -22,7 +22,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import postgres from 'postgres';
-import { requireEnv } from '../../src/utils/env';
+import { requireEnv } from '../../src/common/utils/env';
 import {
   INIT_FILE_PATHS,
   calculateChecksum,
@@ -433,7 +433,7 @@ function executeMigration(ctx: MigrationContext, databaseUrl: string): boolean {
 }
 
 /**
- * Regenerates src/types/database.ts from the live schema via kysely-codegen; generator failures throw with retry instructions.
+ * Regenerates src/common/types/database.ts from the live schema via kysely-codegen; generator failures throw with retry instructions.
  * @param databaseUrl - Migrated database supplied to the generator environment.
  * @example regenerateDatabaseTypes(databaseUrl) // replaces generated database types after a successful apply
  */
@@ -445,7 +445,7 @@ function regenerateDatabaseTypes(databaseUrl: string): void {
       'kysely-codegen',
       '--dialect', 'postgres',
       '--date-parser', 'string',
-      '--out-file', 'src/types/database.ts',
+      '--out-file', 'src/common/types/database.ts',
     ], {
       stdio: 'inherit',
       env: { ...process.env, DATABASE_URL: databaseUrl },

@@ -1,14 +1,14 @@
 # Backend Services
 
-Services own database access and business behavior. Group them by product area and
-capability, such as `services/staff/hours/`. Keep controllers thin.
+Services own database access and business behavior. Each feature keeps them in its
+`services/` folder, broken down by page component, such as
+`features/staff/hours/services/calendar/`. Route handlers stay one service call.
 
 ## Choose the File
 
 | File | Owns |
 |---|---|
-| `<domain>RowQuery.ts` | Shared row type, columns, joins, and mapping |
-| `<domain>RowFilters.ts` | Domain filters shared by collection queries |
+| `<domain>RowQuery.ts` | Shared row type, columns, joins, domain filters, and mapping |
 | `<domain>ListService.ts` | Row query → filters → sorting and pagination |
 | `<domain>DashboardService.ts` | Authorized dashboard summaries and aggregates |
 | `<domain>Service.ts` | Record reads, saves, focused commands, and deletion |
@@ -20,8 +20,7 @@ and calendar items.” Shared columns may also support writes and locked reads.
 
 Extract existing row queries and domain filters into their owners. Reuse them for
 tables, calendars, direct reads, and mutation responses where their contracts match.
-Keep endpoint-specific totals and relationships with their endpoint. A collection
-with no domain filters needs no empty filter file.
+Keep endpoint-specific totals and relationships with their endpoint.
 
 Name builders `build<Domain>Filters`. Use `filterValues` for incoming selections,
 `filters` for the SQL filter array, and `appliedFilters` for the combined SQL.
@@ -37,7 +36,7 @@ defines the record, the filter owner restricts the collection, and the list
 service coordinates the read. Apply access scope before returning records.
 
 Delegate pagination to the shared
-[pagination owner](../../backend/src/services/shared/cursorPagination.ts).
+[pagination owner](../../backend/src/common/services/cursorPagination.ts).
 Request schemas own accepted inputs; source contracts own limits, cursor behavior,
 and response shapes. Keep those details with their implementation.
 
@@ -98,7 +97,7 @@ Write the operation in this form. Name the locked row `previous`, the write
 result `written`, and the canonical row `saved`. Create the `transactionId`
 inside the transaction with `crypto.randomUUID()` from `import crypto from 'crypto'`.
 List only the editable business fields in `values` and write them with
-[`upsertRecord`](../../backend/src/services/shared/auditRow.ts). It owns the
+[`upsertRecord`](../../backend/src/common/services/auditRow.ts). It owns the
 `id` conflict target and writes the audit columns through the
 [audit column helpers](#write-audit-columns); pass fields set only at creation, such as an initial state, as
 `createOnly`. The database generates new IDs.
@@ -144,7 +143,7 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
 
 Run network calls after the transaction commits. Avoid separate insert and
 update helpers that duplicate the same field mapping and result handling. The
-controller returns 201 for a create and 200 for an update; the route shape is in
+route returns 201 for a create and 200 for an update; the route shape is in
 [Shape Full-Record Routes](api.md#shape-full-record-routes).
 
 Document each operation's creation and missing-ID behavior in its source contract.
@@ -171,7 +170,7 @@ where the service can give it domain meaning.
 ### Write Audit Columns
 
 Every user-made write records who made it through
-[`auditRow`](../../backend/src/services/shared/auditRow.ts); never name
+[`auditRow`](../../backend/src/common/services/auditRow.ts); never name
 `created_by`, `updated_by`, or `updated_at` in service SQL.
 
 - Spread `createRowAudit(userId)` into each inserted row object. It sets
@@ -192,6 +191,6 @@ await trx`UPDATE schools SET name = ${name}, ${updateRowAudit(trx, user.userId)}
 - Keep network calls and file rendering outside database transactions. Define
   recovery when an external operation can fail after a database change.
 
-Report services load authorized data. Renderers under `src/reports/` format that
-data, and controllers connect the two. Document domain-specific contracts,
+Report services load authorized data. Renderers in the owning feature's `services/`
+folder format that data, and the route connects the two. Document domain-specific contracts,
 including cycle dates, assignments, and enrollment, alongside their owners.

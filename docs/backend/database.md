@@ -144,7 +144,7 @@ Run the migration against a fresh test database, regenerate `backend/src/types/d
 
 ## Record Audited Changes
 
-Auditing is explicit: adding a write service does not automatically record its changes. Call [auditService.ts](../../backend/src/services/shared/auditService.ts) inside the mutation's transaction so data and audit rows commit or roll back together.
+Auditing is explicit: adding a write service does not automatically record its changes. Call [auditService.ts](../../backend/src/common/services/auditService.ts) inside the mutation's transaction so data and audit rows commit or roll back together.
 
 ```ts
 await audit(trx, userId, transactionId, 'youth_profiles', profileId, 'UPDATE', oldRow, newRow);

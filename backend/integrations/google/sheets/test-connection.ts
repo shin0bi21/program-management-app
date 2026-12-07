@@ -11,7 +11,7 @@
  */
 
 import 'dotenv/config';
-import { errorForLog } from '../../../src/errors';
+import { errorForLog } from '../../../src/common/errors';
 import { getSheetsClient } from './client';
 
 /**
