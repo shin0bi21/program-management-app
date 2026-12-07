@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHomepageImage, updateHomepageImage } from '../../api/manageHomepage.api';
-import type { ManagedHomepageImage } from '../../types';
+import type { HomepageImage } from '../../../common/homepageImage';
 import HomepageImageModal from './HomepageImageModal';
 
 vi.mock('../../api/manageHomepage.api', () => ({
@@ -11,7 +11,7 @@ vi.mock('../../api/manageHomepage.api', () => ({
   updateHomepageImage: vi.fn(),
 }));
 
-const image: ManagedHomepageImage = {
+const image: HomepageImage = {
   id: 'image-1',
   imageUrl: '/image.webp',
   mobileUrl: '/image-mobile.webp',

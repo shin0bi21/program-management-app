@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
-import type { ManagedHomepageImage } from '../../../types';
+import type { HomepageImage } from '../../../../common/homepageImage';
 import useHomepageImageModal from './useHomepageImageModal';
 
 vi.mock('../../../api/manageHomepage.api', () => ({
@@ -10,7 +10,7 @@ vi.mock('../../../api/manageHomepage.api', () => ({
   updateHomepageImage: vi.fn(),
 }));
 
-const image: ManagedHomepageImage = {
+const image: HomepageImage = {
   id: 'image-1',
   imageUrl: '/image.webp',
   mobileUrl: '/image-mobile.webp',

@@ -6,6 +6,7 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
+  type HomepageImagesResponse,
 } from '../api/manageHomepage.api';
 import { useManagedHomepage } from './useManagedHomepage';
 
@@ -48,7 +49,7 @@ describe('useManagedHomepage', () => {
     vi.clearAllMocks();
     vi.mocked(getManagedHomepage).mockResolvedValue({ images });
     vi.mocked(deleteHomepageImage).mockResolvedValue(undefined);
-    vi.mocked(reorderHomepageImages).mockResolvedValue({ imageIds: [] });
+    vi.mocked(reorderHomepageImages).mockResolvedValue(undefined);
   });
 
   it('exposes the managed image query lifecycle and refresh action', async () => {
@@ -86,7 +87,7 @@ describe('useManagedHomepage', () => {
   });
 
   it('loads the complete collection when an image saves before the initial read finishes', async () => {
-    let finishInitialRead!: (value: { images: typeof images }) => void;
+    let finishInitialRead!: (value: HomepageImagesResponse) => void;
     vi.mocked(getManagedHomepage).mockImplementationOnce(() => new Promise(resolve => {
       finishInitialRead = resolve;
     }));
@@ -111,7 +112,7 @@ describe('useManagedHomepage', () => {
   it('cancels an older collection read before reconciling a saved image', async () => {
     const { result } = renderHook(useManagedHomepage, { wrapper: createQueryClientWrapper(queryClient) });
     await waitFor(() => expect(result.current.images).toEqual(images));
-    let finishRead!: (value: { images: typeof images }) => void;
+    let finishRead!: (value: HomepageImagesResponse) => void;
     let readSignal: AbortSignal | undefined;
     vi.mocked(getManagedHomepage).mockImplementationOnce(options => {
       readSignal = options?.signal;
@@ -154,12 +155,12 @@ describe('useManagedHomepage', () => {
   });
 
   it('locks overlapping reorders, cancels stale reads, and reconciles the server order', async () => {
-    let finishReorder!: (value: { imageIds: string[] }) => void;
+    let finishReorder!: () => void;
     vi.mocked(reorderHomepageImages).mockImplementation(() => new Promise((resolve) => { finishReorder = resolve; }));
     const { result } = renderHook(useManagedHomepage, { wrapper: createQueryClientWrapper(queryClient) });
     await waitFor(() => expect(result.current.images).toEqual(images));
 
-    let finishRead!: (value: { images: typeof images }) => void;
+    let finishRead!: (value: HomepageImagesResponse) => void;
     vi.mocked(getManagedHomepage).mockImplementationOnce(() => new Promise((resolve) => { finishRead = resolve; }));
     const staleRead = queryClient.fetchQuery({
       queryKey: ['homepage', 'managed', 'images'],
@@ -176,7 +177,7 @@ describe('useManagedHomepage', () => {
     expect(result.current.images.map((image) => image.id)).toEqual(['image-2', 'image-1']);
 
     finishRead({ images });
-    finishReorder({ imageIds: ['image-1', 'image-2'] });
+    finishReorder();
     await act(async () => { await Promise.all([staleRead, reorderPromise]); });
 
     expect(result.current.images.map((image) => image.id)).toEqual(['image-1', 'image-2']);

@@ -4,11 +4,11 @@ import { useForm } from 'react-hook-form';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
-import type { ManagedHomepageImage } from '../../../types';
+import type { HomepageImage } from '../../../../common/homepageImage';
 
 interface UseHomepageImageModalOptions {
-  image: ManagedHomepageImage | null;
-  onSaved: (image: ManagedHomepageImage) => Promise<void>;
+  image: HomepageImage | null;
+  onSaved: (image: HomepageImage) => Promise<void>;
 }
 
 /**
@@ -34,7 +34,7 @@ export default function useHomepageImageModal({
   const submit = handleSubmit(async draft => {
     const caption = draft.caption.trim();
     const selectedFile = draft.image?.[0];
-    let savedImage: ManagedHomepageImage;
+    let savedImage: HomepageImage;
     try {
       if (image) {
         savedImage = await updateHomepageImage(image.id, { caption });

@@ -1,10 +1,9 @@
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
-import { normalizeHomepageImage } from '../../common/homepageImage';
-import type { ManagedHomepageImage } from '../types';
+import { normalizeHomepageImage, type HomepageImage } from '../../common/homepageImage';
 
-interface ManagedHomepageResponse {
-  images: ManagedHomepageImage[];
+export interface HomepageImagesResponse {
+  images: HomepageImage[];
 }
 
 /**
@@ -12,8 +11,8 @@ interface ManagedHomepageResponse {
  * @param opts - Request cancellation and HTTP options supplied by the query owner.
  * @example await getManagedHomepage({ signal }) // complete images with resolved asset URLs
  */
-export async function getManagedHomepage(opts?: RequestOptions) {
-  const content = await apiClient.get<ManagedHomepageResponse>('/homepage', opts);
+export async function getManagedHomepage(opts?: RequestOptions): Promise<HomepageImagesResponse> {
+  const content = await apiClient.get<HomepageImagesResponse>('/homepage', opts);
   return { images: content.images.map(normalizeHomepageImage) };
 }
 
@@ -22,11 +21,11 @@ export async function getManagedHomepage(opts?: RequestOptions) {
  * @param data - Selected upload file and its validated caption.
  * @example await createHomepageImage({ image: file, caption: 'Community event.' }) // saved image
  */
-export async function createHomepageImage(data: { image: File; caption: string }) {
+export async function createHomepageImage(data: Pick<HomepageImage, 'caption'> & { image: File }): Promise<HomepageImage> {
   const body = new FormData();
   body.set('file', data.image);
   body.set('caption', data.caption);
-  const saved = await apiClient.post<ManagedHomepageImage>('/homepage/images', body);
+  const saved = await apiClient.post<HomepageImage>('/homepage/images', body);
   return normalizeHomepageImage(saved);
 }
 
@@ -36,8 +35,8 @@ export async function createHomepageImage(data: { image: File; caption: string }
  * @param data - Replacement caption from the validated form.
  * @example await updateHomepageImage('image-1', { caption: 'Updated event.' }) // saved image
  */
-export async function updateHomepageImage(imageId: string, data: Pick<ManagedHomepageImage, 'caption'>) {
-  const saved = await apiClient.put<ManagedHomepageImage>(`/homepage/images/${imageId}`, data);
+export async function updateHomepageImage(imageId: string, data: Pick<HomepageImage, 'caption'>): Promise<HomepageImage> {
+  const saved = await apiClient.put<HomepageImage>(`/homepage/images/${imageId}`, data);
   return normalizeHomepageImage(saved);
 }
 
@@ -46,8 +45,8 @@ export async function updateHomepageImage(imageId: string, data: Pick<ManagedHom
  * @param imageIds - All image IDs in the desired display order.
  * @example await reorderHomepageImages(['image-2', 'image-1']) // image-2 displays first
  */
-export function reorderHomepageImages(imageIds: string[]) {
-  return apiClient.put<{ imageIds: string[] }>('/homepage/images/order', { imageIds });
+export function reorderHomepageImages(imageIds: string[]): Promise<void> {
+  return apiClient.put('/homepage/images/order', { imageIds });
 }
 
 /**
@@ -55,6 +54,6 @@ export function reorderHomepageImages(imageIds: string[]) {
  * @param imageId - Saved image confirmed for deletion.
  * @example await deleteHomepageImage('image-1') // removes that image
  */
-export function deleteHomepageImage(imageId: string) {
+export function deleteHomepageImage(imageId: string): Promise<void> {
   return apiClient.delete(`/homepage/images/${imageId}`);
 }
