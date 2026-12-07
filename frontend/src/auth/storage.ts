@@ -59,12 +59,20 @@ export function getUser(): AuthUser | null {
 
 export function rememberAuthPath(userId: string, path: string): void {
   if (!userId || !isSafeAuthPath(path)) return;
-  localStorage.setItem(lastAuthPathKey(userId), path);
+  try {
+    localStorage.setItem(lastAuthPathKey(userId), path);
+  } catch {
+    // Blocked browser storage must not interrupt navigation.
+  }
 }
 
 export function getLastAuthPath(userId: string | undefined): string {
   if (!userId) return DEFAULT_AUTH_PATH;
 
-  const path = localStorage.getItem(lastAuthPathKey(userId));
-  return path && isSafeAuthPath(path) ? path : DEFAULT_AUTH_PATH;
+  try {
+    const path = localStorage.getItem(lastAuthPathKey(userId));
+    return path && isSafeAuthPath(path) ? path : DEFAULT_AUTH_PATH;
+  } catch {
+    return DEFAULT_AUTH_PATH;
+  }
 }
