@@ -1,14 +1,14 @@
 import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../common/db/client';
-import { InternalServerError, NotFoundError } from '../../../common/errors';
-import type { Users, YouthProfiles } from '../../../common/types/database';
-import type { DbRow } from '../../../common/types/db';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow';
-import { audit } from '../../../common/services/auditService';
-import { setAddresses } from './youthAddressService';
-import { setContacts } from './youthContactService';
-import type { SetYouthContactsInput } from '../youth.schemas';
-import { getYouthRows, type YouthRow } from './youthRowQuery';
+import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import { InternalServerError, NotFoundError } from '../../../common/errors.ts';
+import type { Users, YouthProfiles } from '../../../common/types/database.ts';
+import type { DbRow } from '../../../common/types/db.ts';
+import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
+import { audit } from '../../../common/services/auditService.ts';
+import { setAddresses } from './youthAddressService.ts';
+import { setContacts } from './youthContactService.ts';
+import type { SetYouthContactsInput } from '../youth.schemas.ts';
+import { getYouthRows, type YouthRow } from './youthRowQuery.ts';
 
 /**
  * Loads one youth profile, including participation, addresses, and contacts.

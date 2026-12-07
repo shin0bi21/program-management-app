@@ -1,5 +1,5 @@
-import { BadRequestError } from '../errors';
-import { sql } from '../db/client';
+import { BadRequestError } from '../errors.ts';
+import { sql } from '../db/client.ts';
 import type { PendingQuery, Row } from 'postgres';
 
 export const BATCH_SIZE = 50;

@@ -1,5 +1,5 @@
-import { sql } from '../../../common/db/client';
-import { cycleRowColumns, type CycleRow } from '../../programming/programs/services/cycles/cycleRowQuery';
+import { sql } from '../../../common/db/client.ts';
+import { cycleRowColumns, type CycleRow } from '../../programming/programs/services/cycles/cycleRowQuery.ts';
 
 /**
  * Lists cycle choices, newest first.

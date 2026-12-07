@@ -1,7 +1,7 @@
 // Test setup - runs before all tests, after src/test/env.ts has loaded the test environment.
 import { afterAll, beforeAll, vi } from 'vitest';
-import { sql } from '../db/client';
-import { deleteTestDefaults, seedTestDefaults } from './fixtures/defaultFixtures';
+import { sql } from '../db/client.ts';
+import { deleteTestDefaults, seedTestDefaults } from './fixtures/defaultFixtures.ts';
 
 let testDefaults: Awaited<ReturnType<typeof seedTestDefaults>> | undefined;
 

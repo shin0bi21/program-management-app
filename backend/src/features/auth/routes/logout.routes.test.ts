@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import * as revocation from '../services/tokenRevocationService';
-import { buildApp } from '../../../app';
-import { deleteTestUser, seedTestUser } from '../../../common/test/db';
-import { generateAccessToken } from './authTestHelpers';
+import * as revocation from '../services/tokenRevocationService.ts';
+import { buildApp } from '../../../app.ts';
+import { deleteTestUser, seedTestUser } from '../../../common/test/db.ts';
+import { generateAccessToken } from './authTestHelpers.ts';
 
 const app = buildApp();
 

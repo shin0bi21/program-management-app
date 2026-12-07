@@ -1,7 +1,7 @@
 import { mkdir, rename, unlink } from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
-import { errorForLog } from '../errors';
+import { errorForLog } from '../errors.ts';
 
 /** A single uploaded file held in memory, independent of the HTTP framework. */
 export interface UploadedFile {

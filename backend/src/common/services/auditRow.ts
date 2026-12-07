@@ -1,4 +1,4 @@
-import type { sql } from '../db/client';
+import type { sql } from '../db/client.ts';
 
 interface UpsertRecordOptions {
   /** Existing record to replace; omit to let the database generate a new ID. */

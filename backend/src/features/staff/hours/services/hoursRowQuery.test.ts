@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from '../../../../common/db/client';
-import { createHoursFixture, clearHoursRecords, deleteHoursFixture, type HoursFixture } from '../../../../common/test/fixtures/hoursFixtures';
-import { getHoursRows } from './hoursRowQuery';
+import { sql } from '../../../../common/db/client.ts';
+import { createHoursFixture, clearHoursRecords, deleteHoursFixture, type HoursFixture } from '../../../../common/test/fixtures/hoursFixtures.ts';
+import { getHoursRows } from './hoursRowQuery.ts';
 
 describe('Canonical Hours rows', () => {
   let fixture: HoursFixture;

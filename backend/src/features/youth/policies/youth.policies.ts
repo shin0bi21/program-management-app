@@ -1,5 +1,5 @@
-import { assertProgramAccess, assertProgramCycleAccess } from '../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../common/types/auth';
+import { assertProgramAccess, assertProgramCycleAccess } from '../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 
 /**
  * Route guard: authorizes an explicitly requested program or program cycle before attendance is searched.

@@ -1,8 +1,8 @@
-import { sql } from '../../../../../common/db/client';
-import { InternalServerError, NotFoundError } from '../../../../../common/errors';
-import type { HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../../hours.schemas';
-import { getHoursCategoryLabel } from '../hoursReferenceData';
-import type { HoursRow } from '../hoursRowQuery';
+import { sql } from '../../../../../common/db/client.ts';
+import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
+import type { HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../../hours.schemas.ts';
+import { getHoursCategoryLabel } from '../hoursReferenceData.ts';
+import type { HoursRow } from '../hoursRowQuery.ts';
 
 type HoursCategoryTotal = Pick<HoursRow, 'category' | 'hours'>;
 

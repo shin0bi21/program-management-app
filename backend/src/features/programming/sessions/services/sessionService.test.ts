@@ -1,15 +1,15 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
-import { ConflictError, NotFoundError } from '../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
+import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import {
   deleteTestProgramCycle,
   deleteTestUser,
   seedTestProgramCycle,
   seedTestUser,
   sql,
-} from '../../../../common/test/db';
-import { setSession } from './sessionService';
+} from '../../../../common/test/db.ts';
+import { setSession } from './sessionService.ts';
 
 interface ScheduleDates {
   past: string;

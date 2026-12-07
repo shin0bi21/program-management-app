@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
-import type { ProgramCycleKey, ProgramCycleRow } from '../services/programCycles/programCycleRowQuery';
-import { buildApp } from '../../../../app';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
-import { asTransactionSql } from '../../../../common/db/client';
+import type { ProgramCycleKey, ProgramCycleRow } from '../services/programCycles/programCycleRowQuery.ts';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { asTransactionSql } from '../../../../common/db/client.ts';
 
 const app = buildApp();
 

@@ -7,7 +7,7 @@ import {
   UNEXPECTED_ERROR_MESSAGE,
   errorDiagnostic,
   type ErrorResponse,
-} from '../errors';
+} from '../errors.ts';
 
 const REQUEST_PARTS: Record<string, string> = { body: 'body', querystring: 'query', params: 'params' };
 

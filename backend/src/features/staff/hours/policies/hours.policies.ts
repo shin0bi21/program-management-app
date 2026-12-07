@@ -1,7 +1,7 @@
-import { assertSelfOrAdmin } from '../../../../common/policies/staff.policies';
-import { NotFoundError } from '../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { getStaffReferenceData } from '../../../referenceData/services/staffReferenceData';
+import { assertSelfOrAdmin } from '../../../../common/policies/staff.policies.ts';
+import { NotFoundError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { getStaffReferenceData } from '../../../referenceData/services/staffReferenceData.ts';
 
 export const OWN_HOURS_MESSAGE = 'Staff can only manage their own logged hours';
 

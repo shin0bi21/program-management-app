@@ -1,6 +1,6 @@
 import 'dotenv/config';
-import { buildApp } from './app';
-import { errorForLog } from './common/errors';
+import { buildApp } from './app.ts';
+import { errorForLog } from './common/errors.ts';
 
 const PORT = Number(process.env.PORT) || 5001;
 

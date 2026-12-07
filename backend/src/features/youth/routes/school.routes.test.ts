@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../app';
-import { seedTestUser, deleteTestUser } from '../../../common/test/db';
-import { generateToken, deleteTestSchool } from './schoolTestHelpers';
+import { buildApp } from '../../../app.ts';
+import { seedTestUser, deleteTestUser } from '../../../common/test/db.ts';
+import { generateToken, deleteTestSchool } from './schoolTestHelpers.ts';
 
 const app = buildApp();
 

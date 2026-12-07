@@ -2,23 +2,23 @@ import crypto from 'crypto';
 import { access, mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
-import { asTransactionSql, sql } from '../../../common/db/client';
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors';
-import type { AccessTokenPayload } from '../../../common/types/auth';
+import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
   CreateHomepageImageInput,
   ReorderHomepageImagesInput,
   UpdateHomepageImageInput,
-} from '../homepage.schemas';
-import { getHomepageImageRows, homepageImageRowColumns, type HomepageImageRow } from './homepageImageRowQuery';
-import { createExternalLead } from '../../outreach/leads/services/leadService';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow';
+} from '../homepage.schemas.ts';
+import { getHomepageImageRows, homepageImageRowColumns, type HomepageImageRow } from './homepageImageRowQuery.ts';
+import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
+import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
   restoreQuarantinedUpload,
   type UploadedFile,
-} from '../../../common/services/uploadFileService';
+} from '../../../common/services/uploadFileService.ts';
 
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
 const homepageUploadRoot = path.join(uploadRoot, 'homepage');

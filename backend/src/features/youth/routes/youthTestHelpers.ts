@@ -1,9 +1,9 @@
 /**
  * Youth suite helpers.
  */
-import { sql } from '../../../common/test/db';
+import { sql } from '../../../common/test/db.ts';
 
-export { generateToken, generateExpiredToken } from '../../../common/test/fixtures/authFixtures';
+export { generateToken, generateExpiredToken } from '../../../common/test/fixtures/authFixtures.ts';
 
 /**
  * Delete a youth user and their associated addresses/contacts.

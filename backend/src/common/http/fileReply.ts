@@ -1,7 +1,7 @@
 import type { FastifyReply } from 'fastify';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { NotFoundError } from '../errors';
+import { NotFoundError } from '../errors.ts';
 
 const IMAGE_TYPES: Record<string, string> = {
   '.gif': 'image/gif',

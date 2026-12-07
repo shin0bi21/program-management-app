@@ -9,6 +9,7 @@
     "lib": ["esnext"],
     "esModuleInterop": true,
     "moduleResolution": "node16",
+    "rewriteRelativeImportExtensions": true,
     "outDir": "./dist",
     "sourceMap": true,
     "types": ["node"]

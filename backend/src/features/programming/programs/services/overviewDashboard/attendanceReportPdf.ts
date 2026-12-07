@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { AttendanceReportInput } from '../../programCycle.schemas';
-import { SESSION_TYPES } from '../../../../../common/types/programming';
+import type { AttendanceReportInput } from '../../programCycle.schemas.ts';
+import { SESSION_TYPES } from '../../../../../common/types/programming.ts';
 
 type ReportYouth = AttendanceReportInput['youth'][number];
 type Sessions = ReportYouth['sessions'];

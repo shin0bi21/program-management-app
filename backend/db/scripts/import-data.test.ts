@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import postgres from 'postgres';
-import { localImportConfiguration, prepareLocalImport } from './import-data';
-import { sql } from '../../src/common/test/db';
+import { localImportConfiguration, prepareLocalImport } from './import-data.ts';
+import { sql } from '../../src/common/test/db.ts';
 
 const valid = {
   NODE_ENV: 'development', DISABLE_OUTBOUND: 'true',

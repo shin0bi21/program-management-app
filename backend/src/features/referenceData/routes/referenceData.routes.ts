@@ -1,10 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requireAnyPermission } from '../../../common/http/authHooks';
-import { getCycleReferenceData } from '../services/cycleReferenceData';
-import { getProgramReferenceData } from '../services/programReferenceData';
-import { getSchoolReferenceData } from '../services/schoolReferenceData';
-import { getStaffReferenceData } from '../services/staffReferenceData';
-import { programReferenceDataSchema, staffReferenceDataSchema } from '../referenceData.schemas';
+import { authenticate, requireAnyPermission } from '../../../common/http/authHooks.ts';
+import { getCycleReferenceData } from '../services/cycleReferenceData.ts';
+import { getProgramReferenceData } from '../services/programReferenceData.ts';
+import { getSchoolReferenceData } from '../services/schoolReferenceData.ts';
+import { getStaffReferenceData } from '../services/staffReferenceData.ts';
+import { programReferenceDataSchema, staffReferenceDataSchema } from '../referenceData.schemas.ts';
 
 /**
  * Shared filter and selector lookups under `/api/reference-data`.

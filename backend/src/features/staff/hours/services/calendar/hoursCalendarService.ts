@@ -1,7 +1,7 @@
-import { sql } from '../../../../../common/db/client';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import type { HoursCalendarQuery } from '../../hours.schemas';
-import { buildHoursFilters, getHoursRows, type HoursRow } from '../hoursRowQuery';
+import { sql } from '../../../../../common/db/client.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { HoursCalendarQuery } from '../../hours.schemas.ts';
+import { buildHoursFilters, getHoursRows, type HoursRow } from '../hoursRowQuery.ts';
 
 /**
  * Lists hours matching the calendar filters.

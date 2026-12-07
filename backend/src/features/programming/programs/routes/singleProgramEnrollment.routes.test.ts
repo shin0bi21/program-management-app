@@ -1,11 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { ProgramCycleKey } from '../services/programCycles/programCycleRowQuery';
-import type { ProgramCycleRosterYouthRow } from '../services/rosterModal/programRosterService';
+import type { ProgramCycleKey } from '../services/programCycles/programCycleRowQuery.ts';
+import type { ProgramCycleRosterYouthRow } from '../services/rosterModal/programRosterService.ts';
 import crypto from 'crypto';
-import { buildApp } from '../../../../app';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
-import { asTransactionSql } from '../../../../common/db/client';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { asTransactionSql } from '../../../../common/db/client.ts';
 
 const app = buildApp();
 

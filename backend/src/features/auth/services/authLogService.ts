@@ -1,7 +1,7 @@
 import crypto from 'crypto';
-import { errorForLog } from '../../../common/errors';
-import { sql } from '../../../common/db/client';
-import { requireEnv } from '../../../common/utils/env';
+import { errorForLog } from '../../../common/errors.ts';
+import { sql } from '../../../common/db/client.ts';
+import { requireEnv } from '../../../common/utils/env.ts';
 
 // HMAC key: reuse the app's JWT secret so no additional env var is needed.
 // Deliberate tradeoff — if JWT_SECRET is ever compromised, an attacker can

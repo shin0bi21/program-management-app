@@ -13,12 +13,13 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { randomBytes } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { requireEnv } from '../../src/common/utils/env';
-import { databaseEnvironment } from './helpers/database-environment';
+import { requireEnv } from '../../src/common/utils/env.ts';
+import { databaseEnvironment } from './helpers/database-environment.ts';
 import {
   INIT_FILES,
   INIT_FILE_PATHS,
@@ -26,7 +27,7 @@ import {
   listMigrationFiles,
   migrationFilePath,
   type AppliedMigration,
-} from './helpers/read-migrations';
+} from './helpers/read-migrations.ts';
 
 const SEED_TABLES = [
   'public.user_roles',
@@ -57,7 +58,7 @@ function main(): void {
   }
 
   const databaseUrl = requireEnv('DATABASE_URL');
-  const dbRoot = process.env.MIGRATION_FILES_ROOT || path.join(__dirname, '..');
+  const dbRoot = process.env.MIGRATION_FILES_ROOT || path.join(import.meta.dirname, '..');
 
   // 2. Collect the current catalog, retired checksums, and preserved fresh-install seed SQL.
   const allFiles = listMigrationFiles(dbRoot);
@@ -250,7 +251,7 @@ function seedFingerprint(databaseUrl: string, databaseName: string): string {
   return runPsqlCommand(databaseUrl, databaseName, queries.join(' UNION ALL ') + ';');
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     main();
   } catch (error) {

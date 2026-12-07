@@ -1,8 +1,8 @@
-import { getSheetsClient } from './client';
-import type { ReadSheetOptions, WriteSheetOptions, AppendSheetOptions, SheetRow } from './types';
+import { getSheetsClient } from './client.ts';
+import type { ReadSheetOptions, WriteSheetOptions, AppendSheetOptions, SheetRow } from './types.ts';
 
-export { getSheetsClient, resetSheetsClient } from './client';
-export type { SheetRow, ReadSheetOptions, WriteSheetOptions, AppendSheetOptions } from './types';
+export { getSheetsClient, resetSheetsClient } from './client.ts';
+export type { SheetRow, ReadSheetOptions, WriteSheetOptions, AppendSheetOptions } from './types.ts';
 
 /**
  * Reads a range from a sheet and returns rows of cell values.

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { ForbiddenError } from '../../../../common/errors';
-import type { AccessTokenPayload, Permission } from '../../../../common/types/auth';
-import { taskAssigneeGuard } from './task.policies';
+import { ForbiddenError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload, Permission } from '../../../../common/types/auth.ts';
+import { taskAssigneeGuard } from './task.policies.ts';
 
 const staffId = '00000000-0000-4000-8000-000000000001';
 const otherStaffId = '00000000-0000-4000-8000-000000000002';

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../app';
+import { buildApp } from '../../../app.ts';
 import {
   seedTestUser,
   deleteTestUser,
@@ -16,8 +16,8 @@ import {
   insertUsedResetToken,
   extractCookie,
   sql,
-} from './authTestHelpers';
-import type { SeededUser } from '../../../common/test/db';
+} from './authTestHelpers.ts';
+import type { SeededUser } from '../../../common/test/db.ts';
 
 const app = buildApp();
 

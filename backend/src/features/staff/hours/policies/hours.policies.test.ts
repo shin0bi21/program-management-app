@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors';
-import { createHoursFixture, deleteHoursFixture, type HoursFixture } from '../../../../common/test/fixtures/hoursFixtures';
-import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from './hours.policies';
+import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import { createHoursFixture, deleteHoursFixture, type HoursFixture } from '../../../../common/test/fixtures/hoursFixtures.ts';
+import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from './hours.policies.ts';
 
 describe('Hours policies', () => {
   let fixture: HoursFixture;

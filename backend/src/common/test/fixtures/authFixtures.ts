@@ -3,7 +3,7 @@
  */
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { requireEnv } from '../../utils/env';
+import { requireEnv } from '../../utils/env.ts';
 
 const JWT_SECRET = requireEnv('JWT_SECRET');
 

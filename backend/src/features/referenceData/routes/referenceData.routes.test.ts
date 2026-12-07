@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../app';
-import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db';
-import { generateToken } from '../../../common/test/fixtures/authFixtures';
-import { getStaffReferenceData } from '../services/staffReferenceData';
-import type { AccessTokenPayload } from '../../../common/types/auth';
+import { buildApp } from '../../../app.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db.ts';
+import { generateToken } from '../../../common/test/fixtures/authFixtures.ts';
+import { getStaffReferenceData } from '../services/staffReferenceData.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 
 const app = buildApp();
 

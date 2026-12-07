@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams';
-import { dateOfBirthSchema } from '../../common/validation/dateOfBirth';
-import { attendanceQuerySchema, attendanceYouthIdsSchema } from '../programming/programs/programCycle.schemas';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
+import { attendanceQuerySchema, attendanceYouthIdsSchema } from '../programming/programs/programCycle.schemas.ts';
 
 const youthContactSchema = z.object({
   id: z.string().uuid('Invalid contact ID').optional(),

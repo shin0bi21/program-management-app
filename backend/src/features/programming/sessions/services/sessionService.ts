@@ -1,16 +1,16 @@
 import crypto from 'crypto';
-import { SESSION_TYPES } from '../../../../common/types/programming';
-import { asTransactionSql, sql } from '../../../../common/db/client';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors';
-import { audit } from '../../../../common/services/auditService';
-import { upsertRecord } from '../../../../common/services/auditRow';
-import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService';
-import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService';
-import { getSessionRows, type SessionRow } from './sessionRowQuery';
-import { buildSessionFilters } from './sessionRowQuery';
-import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { SetSessionInput } from '../session.schemas';
+import { SESSION_TYPES } from '../../../../common/types/programming.ts';
+import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { upsertRecord } from '../../../../common/services/auditRow.ts';
+import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
+import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
+import { getSessionRows, type SessionRow } from './sessionRowQuery.ts';
+import { buildSessionFilters } from './sessionRowQuery.ts';
+import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SetSessionInput } from '../session.schemas.ts';
 
 interface ProgramSchedule {
   defaultStartTime: string | null;

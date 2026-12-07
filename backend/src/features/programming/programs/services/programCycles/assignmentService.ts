@@ -1,12 +1,12 @@
 import crypto from 'crypto';
-import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery';
-import { asTransactionSql, sql } from '../../../../../common/db/client';
-import { ConflictError, NotFoundError } from '../../../../../common/errors';
-import { programAccessScope } from '../../../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import { createRowAudit } from '../../../../../common/services/auditRow';
-import { audit } from '../../../../../common/services/auditService';
-import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery';
+import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery.ts';
+import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import { createRowAudit } from '../../../../../common/services/auditRow.ts';
+import { audit } from '../../../../../common/services/auditService.ts';
+import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
 /**
  * Replaces a program's cycle assignments, audits each added or removed pair, and returns affected rows.

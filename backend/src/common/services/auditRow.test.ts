@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { deleteTestUser, seedTestUser, sql } from '../test/db';
-import { asTransactionSql } from '../db/client';
-import { upsertRecord } from './auditRow';
+import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
+import { asTransactionSql } from '../db/client.ts';
+import { upsertRecord } from './auditRow.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'updated_by', 'created_at', 'updated_at'];
 

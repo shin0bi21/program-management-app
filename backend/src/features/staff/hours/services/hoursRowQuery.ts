@@ -1,9 +1,10 @@
-import { sql } from '../../../../common/db/client';
-import { staffReadScope } from '../../../../common/policies/staff.policies';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { HoursTableQuery } from '../hours.schemas';
-import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData';
+import { sql } from '../../../../common/db/client.ts';
+import { staffReadScope } from '../../../../common/policies/staff.policies.ts';
+import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { HoursTableQuery } from '../hours.schemas.ts';
+import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export interface HoursRow {
   id: string;
@@ -110,7 +111,7 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
   if (filterValues.search) {
     const matchingCategories = getMatchingReferenceIds(HOURS_CATEGORY_OPTIONS, filterValues.search);
     filters.push(sql`(
-      ${hoursSearchValue} ILIKE ${`%${filterValues.search}%`}
+      ${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'
       OR entry.category = ANY(${sql.array(matchingCategories)}::text[])
     )`);
   }

@@ -1,6 +1,7 @@
-import { sql } from '../../../../common/db/client';
-import type { ContactType, DiscoverySource, LeadOrigin, LeadStatus, LeadSubmitterRole } from '../../../../common/types/database';
-import type { LeadQuery } from '../lead.schemas';
+import { sql } from '../../../../common/db/client.ts';
+import type { ContactType, DiscoverySource, LeadOrigin, LeadStatus, LeadSubmitterRole } from '../../../../common/types/database.ts';
+import type { LeadQuery } from '../lead.schemas.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export interface LeadRow {
   id: string;
@@ -100,7 +101,7 @@ export function buildLeadFilters(filterValues: LeadFilters) {
     filters.push(sql`lead.submitted_by_role = ANY(${sql.array(filterValues.submitterRoles)}::lead_submitter_role[])`);
   }
   if (filterValues.search) {
-    const search = `%${escapeLikePattern(filterValues.search)}%`;
+    const search = normalizeSearch(filterValues.search);
     filters.push(sql`CONCAT_WS(' ', lead.youth_first_name, lead.youth_last_name, lead.school) ILIKE ${search} ESCAPE '\\'`);
   }
 
@@ -110,13 +111,4 @@ export function buildLeadFilters(filterValues: LeadFilters) {
     appliedFilters = sql`${appliedFilters} AND ${filter}`;
   }
   return appliedFilters;
-}
-
-/**
- * Escapes special LIKE characters for literal search.
- * @param value - Search text before surrounding wildcards are added.
- * @example escapeLikePattern('name') // 'name'
- */
-function escapeLikePattern(value: string) {
-  return value.replace(/[\\%_]/g, character => `\\${character}`);
 }

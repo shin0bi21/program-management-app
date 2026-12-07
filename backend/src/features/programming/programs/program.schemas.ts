@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams';
+import { cursorListFields } from '../../../common/validation/queryParams.ts';
 
 export const programListQuerySchema = {
   querystring: z.object({

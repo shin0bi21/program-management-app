@@ -1,5 +1,5 @@
-import { assertSelfOrAdmin } from '../../../../common/policies/staff.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
+import { assertSelfOrAdmin } from '../../../../common/policies/staff.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 
 /**
  * Route guard: staff assign tasks only to themselves; administrators assign anyone. An omitted assignee keeps the stored one.

@@ -1,7 +1,7 @@
-import { sql } from '../../../../../common/db/client';
-import type { SessionRow } from '../../../../programming/sessions/services/sessionRowQuery';
-import type { HoursSessionQuery } from '../../hours.schemas';
-import { assertStaffActive } from '../../../staffChecks';
+import { sql } from '../../../../../common/db/client.ts';
+import type { SessionRow } from '../../../../programming/sessions/services/sessionRowQuery.ts';
+import type { HoursSessionQuery } from '../../hours.schemas.ts';
+import { assertStaffActive } from '../../../staffChecks.ts';
 
 /**
  * Lists assigned sessions available for logging hours.

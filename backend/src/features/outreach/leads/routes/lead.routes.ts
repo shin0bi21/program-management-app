@@ -1,10 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/leadService';
-import { getLeadTableData } from '../services/table/leadTableService';
-import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from '../services/notes/leadNoteService';
-import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../lead.schemas';
-import { createLeadNoteSchema, deleteLeadNoteSchema, leadNotesSchema, updateLeadNoteSchema } from '../leadNote.schemas';
+import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
+import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/leadService.ts';
+import { getLeadTableData } from '../services/table/leadTableService.ts';
+import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from '../services/notes/leadNoteService.ts';
+import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../lead.schemas.ts';
+import { createLeadNoteSchema, deleteLeadNoteSchema, leadNotesSchema, updateLeadNoteSchema } from '../leadNote.schemas.ts';
 
 /**
  * Internal lead intake, follow-up status, notes, sign-up conversion, and deletion under `/api/leads`.

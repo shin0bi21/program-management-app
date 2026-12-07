@@ -8,7 +8,7 @@ import { resolve } from 'path';
 // env. In CI, workflow-provided values point at the hosted test service and
 // must win over Docker-only hostnames such as `db_test`.
 config({
-  path: resolve(__dirname, '../../../.env.test'),
+  path: resolve(import.meta.dirname, '../../../.env.test'),
   override: process.env.CI !== 'true',
 });
 

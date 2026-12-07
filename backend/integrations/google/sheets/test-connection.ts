@@ -11,8 +11,9 @@
  */
 
 import 'dotenv/config';
-import { errorForLog } from '../../../src/common/errors';
-import { getSheetsClient } from './client';
+import { pathToFileURL } from 'node:url';
+import { errorForLog } from '../../../src/common/errors.ts';
+import { getSheetsClient } from './client.ts';
 
 /**
  * Validates the target, reads spreadsheet metadata, and prints the connection result.
@@ -60,7 +61,7 @@ Reads spreadsheet metadata and prints its title and tabs; does not change cells.
   -h, --help  Show help without contacting Google Sheets.`;
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((error: Error) => {
     console.error('[GoogleSheets] Error checking connection', errorForLog(error));
     process.exitCode = 1;

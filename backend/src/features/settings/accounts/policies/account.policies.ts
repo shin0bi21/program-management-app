@@ -1,6 +1,6 @@
-import { sql } from '../../../../common/db/client';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors';
-import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth';
+import { sql } from '../../../../common/db/client.ts';
+import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 
 /**
  * Rejects employee-account creation outside administrator authority.

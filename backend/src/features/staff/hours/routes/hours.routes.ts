@@ -1,10 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks';
-import { deleteHours, getHoursReferenceData, setHours } from '../services/hoursService';
-import { getHoursCalendarData } from '../services/calendar/hoursCalendarService';
-import { getHoursSessions } from '../services/modal/hoursModalService';
-import { getHoursCycleSummaryData, getHoursPayPeriodData } from '../services/dashboard/hoursDashboardService';
-import { getHoursTableData } from '../services/table/hoursTableService';
+import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
+import { deleteHours, getHoursReferenceData, setHours } from '../services/hoursService.ts';
+import { getHoursCalendarData } from '../services/calendar/hoursCalendarService.ts';
+import { getHoursSessions } from '../services/modal/hoursModalService.ts';
+import { getHoursCycleSummaryData, getHoursPayPeriodData } from '../services/dashboard/hoursDashboardService.ts';
+import { getHoursTableData } from '../services/table/hoursTableService.ts';
 import {
   createHoursSchema,
   editHoursSchema,
@@ -14,8 +14,8 @@ import {
   hoursPayPeriodQuerySchema,
   hoursSessionQuerySchema,
   hoursTableQuerySchema,
-} from '../hours.schemas';
-import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from '../policies/hours.policies';
+} from '../hours.schemas.ts';
+import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from '../policies/hours.policies.ts';
 
 /**
  * Hours calendar, table, dashboards, session lookup, and entry writes under `/api/hours`.

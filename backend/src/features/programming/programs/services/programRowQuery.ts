@@ -1,9 +1,9 @@
-import { sql } from '../../../../common/db/client';
-import { programAccessScope } from '../../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { Programs } from '../../../../common/types/database';
-import type { DbRow } from '../../../../common/types/db';
-import type { ProgramListQuery } from '../program.schemas';
+import { sql } from '../../../../common/db/client.ts';
+import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { Programs } from '../../../../common/types/database.ts';
+import type { DbRow } from '../../../../common/types/db.ts';
+import type { ProgramListQuery } from '../program.schemas.ts';
 
 export type ProgramRow = DbRow<Pick<Programs,
   'id' | 'title' | 'min_age' | 'max_age' | 'enrollment_required' | 'description'

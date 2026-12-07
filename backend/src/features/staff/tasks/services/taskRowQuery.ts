@@ -1,13 +1,14 @@
-import { sql } from '../../../../common/db/client';
-import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange';
-import type { SetTaskInput, TaskListQuery, TaskState } from '../task.schemas';
+import { sql } from '../../../../common/db/client.ts';
+import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies.ts';
+import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange.ts';
+import type { SetTaskInput, TaskListQuery, TaskState } from '../task.schemas.ts';
 import {
   TASK_CATEGORY_OPTIONS,
   TASK_STATUS_OPTIONS,
-} from './taskReferenceData';
+} from './taskReferenceData.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export interface TaskRow {
   id: string;
@@ -112,10 +113,10 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.state = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
-    const search = `%${filterValues.search}%`;
+    const search = normalizeSearch(filterValues.search);
     const matchingCategories = getMatchingReferenceIds(TASK_CATEGORY_OPTIONS, filterValues.search);
     filters.push(sql`(
-      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search}
+      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search} ESCAPE '\\'
       OR task.category::text = ANY(${sql.array(matchingCategories)}::text[])
     )`);
   }

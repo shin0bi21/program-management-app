@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client';
+import { sql } from '../../../../../common/db/client.ts';
 
 export interface CycleRow {
   id: string;

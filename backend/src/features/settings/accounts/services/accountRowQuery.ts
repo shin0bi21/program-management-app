@@ -1,9 +1,10 @@
-import { sql } from '../../../../common/db/client';
-import { accountRoleScope } from '../policies/account.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { Users, UserCredentials } from '../../../../common/types/database';
-import type { DbRow } from '../../../../common/types/db';
-import type { AccountQuery } from '../account.schemas';
+import { sql } from '../../../../common/db/client.ts';
+import { accountRoleScope } from '../policies/account.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { Users, UserCredentials } from '../../../../common/types/database.ts';
+import type { DbRow } from '../../../../common/types/db.ts';
+import type { AccountQuery } from '../account.schemas.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export type AccountRow =
   DbRow<Pick<Users, 'id' | 'first_name' | 'last_name' | 'created_at'>> &
@@ -67,7 +68,7 @@ export function buildAccountFilters(user: AccessTokenPayload, filterValues: Acco
     filters.push(sql`uc.status = ANY(${sql.array(filterValues.statuses)}::account_status[])`);
   }
   if (filterValues.search) {
-    const search = `%${escapeLikePattern(filterValues.search)}%`;
+    const search = normalizeSearch(filterValues.search);
     filters.push(sql`CONCAT_WS(' ', u.first_name, u.last_name, uc.email) ILIKE ${search} ESCAPE '\\'`);
   }
 
@@ -77,13 +78,4 @@ export function buildAccountFilters(user: AccessTokenPayload, filterValues: Acco
     appliedFilters = sql`${appliedFilters} AND ${filter}`;
   }
   return appliedFilters;
-}
-
-/**
- * Escapes special LIKE characters for literal search.
- * @param value - Search text before surrounding wildcards are added.
- * @example escapeLikePattern('name') // 'name'
- */
-function escapeLikePattern(value: string) {
-  return value.replace(/[\\%_]/g, character => `\\${character}`);
 }

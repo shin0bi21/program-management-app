@@ -1,8 +1,8 @@
-import { sql } from '../../../../../common/db/client';
-import type { LeadQuery } from '../../lead.schemas';
-import { paginateQuery } from '../../../../../common/services/cursorPagination';
-import { getLeadRows, type LeadRow } from '../leadRowQuery';
-import { buildLeadFilters } from '../leadRowQuery';
+import { sql } from '../../../../../common/db/client.ts';
+import type { LeadQuery } from '../../lead.schemas.ts';
+import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
+import { getLeadRows, type LeadRow } from '../leadRowQuery.ts';
+import { buildLeadFilters } from '../leadRowQuery.ts';
 
 /**
  * Lists matching leads.

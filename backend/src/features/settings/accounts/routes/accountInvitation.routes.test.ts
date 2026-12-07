@@ -2,12 +2,12 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import type { LightMyRequestResponse } from 'fastify';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import * as emailService from '../../../../common/utils/emailService';
-import { asTransactionSql } from '../../../../common/db/client';
-import { buildApp } from '../../../../app';
-import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
-import { insertResetToken } from '../../../auth/routes/authTestHelpers';
+import * as emailService from '../../../../common/utils/emailService.ts';
+import { asTransactionSql } from '../../../../common/db/client.ts';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { insertResetToken } from '../../../auth/routes/authTestHelpers.ts';
 
 const app = buildApp();
 const password = 'ReplacementPassword123!';

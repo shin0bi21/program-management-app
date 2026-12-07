@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate } from '../../../../common/http/authHooks';
-import { getPreference, setPreference } from '../services/preferenceService';
-import { getPreferenceSchema, setPreferenceSchema } from '../preference.schemas';
+import { authenticate } from '../../../../common/http/authHooks.ts';
+import { getPreference, setPreference } from '../services/preferenceService.ts';
+import { getPreferenceSchema, setPreferenceSchema } from '../preference.schemas.ts';
 
 /**
  * The signed-in user's own saved preferences under `/api/preferences`; no capability is required.

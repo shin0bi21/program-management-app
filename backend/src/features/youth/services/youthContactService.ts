@@ -1,8 +1,8 @@
-import { asTransactionSql, sql } from '../../../common/db/client';
-import type { Contacts } from '../../../common/types/database';
-import type { DbRow } from '../../../common/types/db';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow';
-import { audit } from '../../../common/services/auditService';
+import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import type { Contacts } from '../../../common/types/database.ts';
+import type { DbRow } from '../../../common/types/db.ts';
+import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
+import { audit } from '../../../common/services/auditService.ts';
 
 type SqlExecutor = typeof sql;
 

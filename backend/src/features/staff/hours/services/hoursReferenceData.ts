@@ -1,4 +1,4 @@
-import type { HoursCategory } from '../hours.schemas';
+import type { HoursCategory } from '../hours.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },
