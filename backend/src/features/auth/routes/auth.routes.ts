@@ -1,6 +1,6 @@
 import type { FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { UnauthorizedError } from '../../../common/errors';
+import { UnauthorizedError } from '../../../common/errors.ts';
 import {
   loginUser,
   logoutUser,
@@ -10,8 +10,8 @@ import {
   resetUserPassword,
   rotateRefreshToken,
   verify2FACode,
-} from '../services/authService';
-import { forgotPasswordSchema, loginSchema, resend2FASchema, resetPasswordSchema, verify2FASchema } from '../auth.schemas';
+} from '../services/authService.ts';
+import { forgotPasswordSchema, loginSchema, resend2FASchema, resetPasswordSchema, verify2FASchema } from '../auth.schemas.ts';
 
 const REFRESH_COOKIE = 'refreshToken';
 

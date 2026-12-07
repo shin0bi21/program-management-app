@@ -1,6 +1,6 @@
-import { sql } from '../../../common/db/client';
-import type { HomepageImages } from '../../../common/types/database';
-import type { DbRow } from '../../../common/types/db';
+import { sql } from '../../../common/db/client.ts';
+import type { HomepageImages } from '../../../common/types/database.ts';
+import type { DbRow } from '../../../common/types/db.ts';
 
 export type HomepageImageRow = DbRow<Pick<HomepageImages,
   'id' | 'alt_text' | 'caption' | 'display_order' | 'created_at' | 'updated_at'

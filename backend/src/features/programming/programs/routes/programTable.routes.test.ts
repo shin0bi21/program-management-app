@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ProgramRow } from '../services/programRowQuery';
+import type { ProgramRow } from '../services/programRowQuery.ts';
 import crypto from 'crypto';
-import { buildApp } from '../../../../app';
-import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 

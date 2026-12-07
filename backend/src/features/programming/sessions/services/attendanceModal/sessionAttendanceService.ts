@@ -1,15 +1,15 @@
 import crypto from 'crypto';
-import { getYouthRows } from '../../../../youth/services/youthRowQuery';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow';
-import { audit } from '../../../../../common/services/auditService';
-import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery';
-import { asTransactionSql, sql } from '../../../../../common/db/client';
-import { ConflictError, NotFoundError, InternalServerError } from '../../../../../common/errors';
-import { programAccessScope } from '../../../../../common/policies/program.policies';
-import { getSessionRows } from '../sessionRowQuery';
-import { buildSessionFilters } from '../sessionRowQuery';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import type { SetAttendanceInput } from '../../session.schemas';
+import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
+import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
+import { audit } from '../../../../../common/services/auditService.ts';
+import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery.ts';
+import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { ConflictError, NotFoundError, InternalServerError } from '../../../../../common/errors.ts';
+import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
+import { getSessionRows } from '../sessionRowQuery.ts';
+import { buildSessionFilters } from '../sessionRowQuery.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SetAttendanceInput } from '../../session.schemas.ts';
 
 /** Attendance fields recorded in audit snapshots. */
 interface AttendanceAuditRow {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BadRequestError } from '../errors';
-import { sql } from '../test/db';
-import { cursorPage, decodeCursor, encodeCursor, paginateQuery } from './cursorPagination';
+import { BadRequestError } from '../errors.ts';
+import { sql } from '../test/db.ts';
+import { cursorPage, decodeCursor, encodeCursor, paginateQuery } from './cursorPagination.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000001';
 const secondId = '00000000-0000-4000-8000-000000000002';

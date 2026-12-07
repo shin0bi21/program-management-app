@@ -1,22 +1,22 @@
 import crypto from 'crypto';
-import { sql, asTransactionSql } from '../../../../common/db/client';
-import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow';
-import { audit } from '../../../../common/services/auditService';
-import { ConflictError, ForbiddenError, InternalServerError, NotFoundError, createValidationError } from '../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { hoursRecordSchema } from '../hours.schemas';
-import { staffWriteScope } from '../../../../common/policies/staff.policies';
-import { OWN_HOURS_MESSAGE } from '../policies/hours.policies';
-import type { SessionRow } from '../../../programming/sessions/services/sessionRowQuery';
+import { sql, asTransactionSql } from '../../../../common/db/client.ts';
+import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { ConflictError, ForbiddenError, InternalServerError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { hoursRecordSchema } from '../hours.schemas.ts';
+import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
+import { OWN_HOURS_MESSAGE } from '../policies/hours.policies.ts';
+import type { SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import {
   getHoursRows,
   type HoursRow,
-} from './hoursRowQuery';
+} from './hoursRowQuery.ts';
 import {
   HOURS_CATEGORY_OPTIONS,
   HOURS_ITEM_TYPE_OPTIONS,
-} from './hoursReferenceData';
-import { assertProgramExists, assertStaffActive } from '../../staffChecks';
+} from './hoursReferenceData.ts';
+import { assertProgramExists, assertStaffActive } from '../../staffChecks.ts';
 
 /**
  * Lists the supported hours categories and sources.

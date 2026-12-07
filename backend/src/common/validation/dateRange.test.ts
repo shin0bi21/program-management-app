@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { hoursCalendarQuerySchema, hoursTableQuerySchema } from '../../features/staff/hours/hours.schemas';
-import { taskCalendarQuerySchema, taskListQuerySchema } from '../../features/staff/tasks/task.schemas';
-import { sessionListQuerySchema } from '../../features/programming/sessions/session.schemas';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRange';
+import { hoursCalendarQuerySchema, hoursTableQuerySchema } from '../../features/staff/hours/hours.schemas.ts';
+import { taskCalendarQuerySchema, taskListQuerySchema } from '../../features/staff/tasks/task.schemas.ts';
+import { sessionListQuerySchema } from '../../features/programming/sessions/session.schemas.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRange.ts';
 
 const rangeSchema = z.object({
   start: calendarDateSchema().optional(),

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { setTaskSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema } from './task.schemas';
+import { setTaskSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema } from './task.schemas.ts';
 
 const taskFields = {
   title: 'Workshop supplies',

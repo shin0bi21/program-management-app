@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { asTransactionSql } from '../../../../../common/db/client';
-import { resolveCycleDateRange } from './cycleDateRange';
-import { sql } from '../../../../../common/test/db';
+import { asTransactionSql } from '../../../../../common/db/client.ts';
+import { resolveCycleDateRange } from './cycleDateRange.ts';
+import { sql } from '../../../../../common/test/db.ts';
 
 const firstId = '11111111-1111-4111-8111-111111111111';
 const secondId = '22222222-2222-4222-8222-222222222222';

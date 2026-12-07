@@ -1,5 +1,5 @@
-import { errorForLog } from '../../../common/errors';
-import { sql } from '../../../common/db/client';
+import { errorForLog } from '../../../common/errors.ts';
+import { sql } from '../../../common/db/client.ts';
 
 // ============================================================================
 // IN-MEMORY BLACKLIST CACHE

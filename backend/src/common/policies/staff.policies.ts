@@ -1,6 +1,6 @@
-import { sql } from '../db/client';
-import { ForbiddenError } from '../errors';
-import type { AccessTokenPayload, Permission } from '../types/auth';
+import { sql } from '../db/client.ts';
+import { ForbiddenError } from '../errors.ts';
+import type { AccessTokenPayload, Permission } from '../types/auth.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
 

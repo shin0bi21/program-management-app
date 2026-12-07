@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMatchingReferenceIds } from './referenceOptions';
+import { getMatchingReferenceIds } from './referenceOptions.ts';
 
 describe('reference options', () => {
   it('matches only display names case-insensitively and returns IDs', () => {

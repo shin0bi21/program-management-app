@@ -1,24 +1,24 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { programCycleGuard } from '../../../../common/policies/program.policies';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks';
-import { contentDisposition } from '../../../../common/http/fileReply';
-import { getAttendance } from '../../../youth/services/attendanceModal/youthAttendanceService';
-import { setProgram } from '../services/programService';
-import { getProgramTableData } from '../services/table/programTableService';
-import { setProgramCycles } from '../services/programCycles/assignmentService';
-import { renderAttendanceReportPdf } from '../services/overviewDashboard/attendanceReportPdf';
-import { listProgramCycles } from '../services/programCycles/programCycleListService';
-import { setProgramRoster } from '../services/rosterModal/programRosterMutationService';
-import { getProgramRosterYouth } from '../services/rosterModal/programRosterService';
-import { programListQuerySchema, programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../program.schemas';
+import { programCycleGuard } from '../../../../common/policies/program.policies.ts';
+import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
+import { contentDisposition } from '../../../../common/http/fileReply.ts';
+import { getAttendance } from '../../../youth/services/attendanceModal/youthAttendanceService.ts';
+import { setProgram } from '../services/programService.ts';
+import { getProgramTableData } from '../services/table/programTableService.ts';
+import { setProgramCycles } from '../services/programCycles/assignmentService.ts';
+import { renderAttendanceReportPdf } from '../services/overviewDashboard/attendanceReportPdf.ts';
+import { listProgramCycles } from '../services/programCycles/programCycleListService.ts';
+import { setProgramRoster } from '../services/rosterModal/programRosterMutationService.ts';
+import { getProgramRosterYouth } from '../services/rosterModal/programRosterService.ts';
+import { programListQuerySchema, programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../program.schemas.ts';
 import {
   attendanceReportSchema,
   programCycleAttendanceSchema,
   programCycleQuerySchema,
   programRosterSchema,
   setProgramRosterSchema,
-} from '../programCycle.schemas';
-import { reportTargetGuard } from '../policies/program.policies';
+} from '../programCycle.schemas.ts';
+import { reportTargetGuard } from '../policies/program.policies.ts';
 
 /** Full cycle attendance submitted for a report is larger than ordinary command payloads. */
 const REPORT_BODY_LIMIT = 5 * 1024 * 1024;

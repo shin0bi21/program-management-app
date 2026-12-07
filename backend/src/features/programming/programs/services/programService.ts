@@ -1,15 +1,15 @@
 import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../common/db/client';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors';
-import { programAccessScope } from '../../../../common/policies/program.policies';
-import { rethrowEnrollmentConflict } from './rosterModal/enrollmentConflict';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { SetProgramInput } from '../program.schemas';
-import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery';
-import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery';
-import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programRowQuery';
-import { audit } from '../../../../common/services/auditService';
-import { upsertRecord } from '../../../../common/services/auditRow';
+import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import { rethrowEnrollmentConflict } from './rosterModal/enrollmentConflict.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SetProgramInput } from '../program.schemas.ts';
+import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery.ts';
+import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
+import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programRowQuery.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { upsertRecord } from '../../../../common/services/auditRow.ts';
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.

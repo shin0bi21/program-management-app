@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../../app';
-import { seedTestUser, deleteTestUser, generateToken, generateExpiredToken } from './accountTestHelpers';
-import { sql } from '../../../../common/test/db';
-import type { SeededUser } from '../../../../common/test/db';
+import { buildApp } from '../../../../app.ts';
+import { seedTestUser, deleteTestUser, generateToken, generateExpiredToken } from './accountTestHelpers.ts';
+import { sql } from '../../../../common/test/db.ts';
+import type { SeededUser } from '../../../../common/test/db.ts';
 
 const app = buildApp();
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams';
-import { dateOfBirthSchema } from '../../../common/validation/dateOfBirth';
+import { cursorListFields } from '../../../common/validation/queryParams.ts';
+import { dateOfBirthSchema } from '../../../common/validation/dateOfBirth.ts';
 
 export const leadStatusSchema = z.enum([
   'new',

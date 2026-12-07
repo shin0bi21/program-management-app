@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../../common/db/client';
-import { NotFoundError } from '../../../../../common/errors';
-import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../../leadNote.schemas';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow';
-import { audit } from '../../../../../common/services/auditService';
+import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { NotFoundError } from '../../../../../common/errors.ts';
+import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../../leadNote.schemas.ts';
+import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
+import { audit } from '../../../../../common/services/auditService.ts';
 
 export async function getLeadNotes(leadId: string) {
   await assertLeadExists(leadId);

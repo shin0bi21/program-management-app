@@ -1,10 +1,10 @@
 import type { FastifyRequest } from 'fastify';
 import jwt from 'jsonwebtoken';
-import type { AccessTokenPayload, Permission } from '../types/auth';
-import { requireEnv } from '../utils/env';
-import { isBlacklisted } from '../../features/auth/services/tokenRevocationService';
-import { isAccountActive } from '../../features/auth/services/accountStatusService';
-import { UnauthorizedError, ForbiddenError } from '../errors';
+import type { AccessTokenPayload, Permission } from '../types/auth.ts';
+import { requireEnv } from '../utils/env.ts';
+import { isBlacklisted } from '../../features/auth/services/tokenRevocationService.ts';
+import { isAccountActive } from '../../features/auth/services/accountStatusService.ts';
+import { UnauthorizedError, ForbiddenError } from '../errors.ts';
 
 declare module 'fastify' {
   interface FastifyRequest {

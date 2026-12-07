@@ -11,8 +11,9 @@ import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { closeSync, existsSync, linkSync, mkdirSync, openSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { requireEnv } from '../../src/common/utils/env';
-import { databaseEnvironment } from './helpers/database-environment';
+import { pathToFileURL } from 'node:url';
+import { requireEnv } from '../../src/common/utils/env.ts';
+import { databaseEnvironment } from './helpers/database-environment.ts';
 
 type SnapshotArguments = { help: true } | { help: false; outputFile: string };
 
@@ -153,7 +154,7 @@ function privateDiagnostic(directory: string, detail: string): void {
   }
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     main();
   } catch (error) {

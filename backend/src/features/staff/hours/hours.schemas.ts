@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import type { HoursRow } from './services/hoursRowQuery';
-import { cursorListFields } from '../../../common/validation/queryParams';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange';
+import type { HoursRow } from './services/hoursRowQuery.ts';
+import { cursorListFields } from '../../../common/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
 
 export const hoursCategorySchema = z.enum([
   'session',

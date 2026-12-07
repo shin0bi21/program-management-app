@@ -1,15 +1,15 @@
-import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService';
-import { getYouthRows } from '../youthRowQuery';
-import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery';
-import { buildSessionFilters } from '../../../programming/sessions/services/sessionRowQuery';
-import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery';
-import { asTransactionSql, sql } from '../../../../common/db/client';
-import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow';
-import { ConflictError, NotFoundError } from '../../../../common/errors';
-import { programAccessScope } from '../../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { AttendanceReportInput } from '../../../programming/programs/programCycle.schemas';
-import type { SetAttendanceInput } from '../../youth.schemas';
+import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
+import { getYouthRows } from '../youthRowQuery.ts';
+import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { buildSessionFilters } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
+import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
+import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { AttendanceReportInput } from '../../../programming/programs/programCycle.schemas.ts';
+import type { SetAttendanceInput } from '../../youth.schemas.ts';
 
 type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
 type YouthRow = { id: string; firstName: string; lastName: string };

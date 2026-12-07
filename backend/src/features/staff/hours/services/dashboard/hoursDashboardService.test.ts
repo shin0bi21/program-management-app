@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from '../../../../../common/db/client';
-import { NotFoundError } from '../../../../../common/errors';
+import { sql } from '../../../../../common/db/client.ts';
+import { NotFoundError } from '../../../../../common/errors.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, type HoursFixture,
-} from '../../../../../common/test/fixtures/hoursFixtures';
-import { getHoursCycleSummaryData, getHoursPayPeriodData } from './hoursDashboardService';
+} from '../../../../../common/test/fixtures/hoursFixtures.ts';
+import { getHoursCycleSummaryData, getHoursPayPeriodData } from './hoursDashboardService.ts';
 
 describe('Hours dashboard service', () => {
   let fixture: HoursFixture;

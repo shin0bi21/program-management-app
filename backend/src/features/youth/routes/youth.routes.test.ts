@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { ProgramCycleKey } from '../../programming/programs/services/programCycles/programCycleRowQuery';
+import type { ProgramCycleKey } from '../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { randomUUID } from 'crypto';
-import { buildApp } from '../../../app';
-import { deleteTestProgramCycle, seedTestProgramCycle, seedTestUser, deleteTestUser, sql } from '../../../common/test/db';
-import { generateToken, generateExpiredToken, deleteTestYouth } from './youthTestHelpers';
+import { buildApp } from '../../../app.ts';
+import { deleteTestProgramCycle, seedTestProgramCycle, seedTestUser, deleteTestUser, sql } from '../../../common/test/db.ts';
+import { generateToken, generateExpiredToken, deleteTestYouth } from './youthTestHelpers.ts';
 
 const app = buildApp();
 

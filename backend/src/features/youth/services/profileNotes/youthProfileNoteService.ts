@@ -1,7 +1,7 @@
-import { sql } from '../../../../common/db/client';
-import { InternalServerError, NotFoundError } from '../../../../common/errors';
-import type { SetYouthProfileNoteInput } from '../../youthProfileNote.schemas';
-import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow';
+import { sql } from '../../../../common/db/client.ts';
+import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
+import type { SetYouthProfileNoteInput } from '../../youthProfileNote.schemas.ts';
+import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
 
 export async function getYouthProfileNotes(youthId: string) {
   await assertYouthExists(youthId);

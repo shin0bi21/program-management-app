@@ -1,14 +1,14 @@
 import { randomUUID } from 'crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db';
-import { asTransactionSql } from '../../../../common/db/client';
-import { ConflictError, NotFoundError } from '../../../../common/errors';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { SetLeadInput } from '../lead.schemas';
-import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery';
-import * as auditService from '../../../../common/services/auditService';
-import { createLeadNote } from './notes/leadNoteService';
-import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { asTransactionSql } from '../../../../common/db/client.ts';
+import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SetLeadInput } from '../lead.schemas.ts';
+import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import * as auditService from '../../../../common/services/auditService.ts';
+import { createLeadNote } from './notes/leadNoteService.ts';
+import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
 
 describe('leadService', () => {
   let staffUser: AccessTokenPayload;

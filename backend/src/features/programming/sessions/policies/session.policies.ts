@@ -1,7 +1,7 @@
-import { sql } from '../../../../common/db/client';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors';
-import { assertProgramAccess, hasGlobalProgramAccess, programAccessScope } from '../../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
+import { sql } from '../../../../common/db/client.ts';
+import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import { assertProgramAccess, hasGlobalProgramAccess, programAccessScope } from '../../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 
 /**
  * Route guard: new sessions require access to their program; denied scope is 403 and a missing program is 404.

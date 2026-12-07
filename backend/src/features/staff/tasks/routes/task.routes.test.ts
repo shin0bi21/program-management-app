@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import crypto from 'crypto';
-import { buildApp } from '../../../../app';
-import { deleteTestUser, seedTestUser } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestUser, seedTestUser } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 

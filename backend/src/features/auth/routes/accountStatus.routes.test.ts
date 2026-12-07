@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildApp } from '../../../app';
-import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db';
-import { generateAccessToken } from './authTestHelpers';
+import { buildApp } from '../../../app.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db.ts';
+import { generateAccessToken } from './authTestHelpers.ts';
 
 const app = buildApp();
 

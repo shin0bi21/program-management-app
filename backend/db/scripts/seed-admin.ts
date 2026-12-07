@@ -7,8 +7,9 @@
 
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import postgres, { type Sql } from 'postgres';
-import { requireEnv } from '../../src/common/utils/env';
+import { requireEnv } from '../../src/common/utils/env.ts';
 
 export interface AdminConfiguration {
   email: string;
@@ -150,6 +151,6 @@ export async function seedAdmin(
   return { created: true, userId };
 }
 
-if (require.main === module) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   void main();
 }

@@ -1,6 +1,6 @@
-import { sql } from '../db/client';
-import { ForbiddenError, NotFoundError } from '../errors';
-import type { AccessTokenPayload } from '../types/auth';
+import { sql } from '../db/client.ts';
+import { ForbiddenError, NotFoundError } from '../errors.ts';
+import type { AccessTokenPayload } from '../types/auth.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
 type GuardedRequest<Parts> = { user: AccessTokenPayload } & Parts;

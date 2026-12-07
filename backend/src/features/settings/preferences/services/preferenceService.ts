@@ -1,7 +1,7 @@
-import { sql } from '../../../../common/db/client';
-import { InternalServerError } from '../../../../common/errors';
-import type { PreferenceKey, PreferenceValue } from '../preference.schemas';
-import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow';
+import { sql } from '../../../../common/db/client.ts';
+import { InternalServerError } from '../../../../common/errors.ts';
+import type { PreferenceKey, PreferenceValue } from '../preference.schemas.ts';
+import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
 
 export async function getPreference(userId: string, preferenceKey: PreferenceKey): Promise<PreferenceValue | null> {
   const rows = await sql<{ value: PreferenceValue }[]>`

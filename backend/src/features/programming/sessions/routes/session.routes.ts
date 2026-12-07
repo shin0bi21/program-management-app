@@ -1,19 +1,19 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks';
-import { sendStoredFile } from '../../../../common/http/fileReply';
-import { readUpload } from '../../../../common/http/fileUpload';
-import { deleteSession, setSession } from '../services/sessionService';
-import { getSessionReferenceData } from '../services/sessionReferenceDataService';
-import { listSessions } from '../services/sessionListService';
-import { getSessionRoster, setSessionAttendance } from '../services/attendanceModal/sessionAttendanceService';
-import { createSessionNote, deleteSessionNote, getSessionNotes, unlinkYouthFromSessionNote, updateSessionNote } from '../services/notes/sessionNoteService';
+import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
+import { sendStoredFile } from '../../../../common/http/fileReply.ts';
+import { readUpload } from '../../../../common/http/fileUpload.ts';
+import { deleteSession, setSession } from '../services/sessionService.ts';
+import { getSessionReferenceData } from '../services/sessionReferenceDataService.ts';
+import { listSessions } from '../services/sessionListService.ts';
+import { getSessionRoster, setSessionAttendance } from '../services/attendanceModal/sessionAttendanceService.ts';
+import { createSessionNote, deleteSessionNote, getSessionNotes, unlinkYouthFromSessionNote, updateSessionNote } from '../services/notes/sessionNoteService.ts';
 import {
   createSessionAttachment,
   deleteSessionAttachment,
   getSessionAttachmentFile,
   getSessionAttachments,
   updateSessionAttachment,
-} from '../services/attachments/sessionAttachmentService';
+} from '../services/attachments/sessionAttachmentService.ts';
 import {
   createSessionAttachmentSchema,
   createSessionNoteSchema,
@@ -30,9 +30,9 @@ import {
   unlinkSessionNoteYouthSchema,
   updateSessionAttachmentSchema,
   updateSessionNoteSchema,
-} from '../session.schemas';
-import { sessionGuard } from '../policies/session.policies';
-import { sessionProgramGuard } from '../policies/session.policies';
+} from '../session.schemas.ts';
+import { sessionGuard } from '../policies/session.policies.ts';
+import { sessionProgramGuard } from '../policies/session.policies.ts';
 
 /**
  * Sessions with their attendance, notes, and attachments under `/api/sessions`.

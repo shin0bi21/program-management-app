@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'crypto';
-import { buildApp } from '../../../../app';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures';
+import { buildApp } from '../../../../app.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
+import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 const missingId = '00000000-0000-4000-8000-000000000000';

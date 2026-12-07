@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures';
-import { sql } from '../../../../common/db/client';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import { buildTaskFilters, getTaskRows, resolveTaskDateRange } from './taskRowQuery';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures.ts';
+import { sql } from '../../../../common/db/client.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { buildTaskFilters, getTaskRows, resolveTaskDateRange } from './taskRowQuery.ts';
 
 describe('Task row query', () => {
   let fixture: TaskFixture;

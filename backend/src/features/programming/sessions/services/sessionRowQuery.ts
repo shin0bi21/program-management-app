@@ -1,10 +1,10 @@
 import type { PendingQuery } from 'postgres';
-import type { SessionType } from '../../../../common/types/programming';
-import { sql } from '../../../../common/db/client';
-import { programAccessScope } from '../../../../common/policies/program.policies';
-import type { AccessTokenPayload } from '../../../../common/types/auth';
-import type { SessionListQuery } from '../session.schemas';
-import { normalizeSearch } from '../../../../common/utils/normalizeSearch';
+import type { SessionType } from '../../../../common/types/programming.ts';
+import { sql } from '../../../../common/db/client.ts';
+import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionListQuery } from '../session.schemas.ts';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 /** Session details shared by table, calendar, and mutation responses. */
 export interface SessionRow {

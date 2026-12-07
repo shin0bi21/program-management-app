@@ -1,19 +1,19 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../common/http/authHooks';
-import { inviteYouthAccount } from '../../settings/accounts/services/accountService';
-import { getAttendance, setAttendance } from '../services/attendanceModal/youthAttendanceService';
-import { getYouthTableData } from '../services/table/youthTableService';
-import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/profileNotes/youthProfileNoteService';
-import { getYouthProfile, setYouthContacts, setYouthProfile } from '../services/youthService';
-import { setAttendanceSchema, setYouthContactsSchema, setYouthSchema, youthAttendanceSchema, youthQuerySchema } from '../youth.schemas';
+import { authenticate, requirePermission } from '../../../common/http/authHooks.ts';
+import { inviteYouthAccount } from '../../settings/accounts/services/accountService.ts';
+import { getAttendance, setAttendance } from '../services/attendanceModal/youthAttendanceService.ts';
+import { getYouthTableData } from '../services/table/youthTableService.ts';
+import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/profileNotes/youthProfileNoteService.ts';
+import { getYouthProfile, setYouthContacts, setYouthProfile } from '../services/youthService.ts';
+import { setAttendanceSchema, setYouthContactsSchema, setYouthSchema, youthAttendanceSchema, youthQuerySchema } from '../youth.schemas.ts';
 import {
   createYouthProfileNoteSchema,
   deleteYouthProfileNoteSchema,
   updateYouthProfileNoteSchema,
   youthProfileNotesSchema,
-} from '../youthProfileNote.schemas';
-import { programCycleGuard } from '../../../common/policies/program.policies';
-import { attendanceTargetGuard } from '../policies/youth.policies';
+} from '../youthProfileNote.schemas.ts';
+import { programCycleGuard } from '../../../common/policies/program.policies.ts';
+import { attendanceTargetGuard } from '../policies/youth.policies.ts';
 
 /**
  * Youth profiles, contacts, attendance, and profile notes under `/api/youth`.

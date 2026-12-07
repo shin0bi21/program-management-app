@@ -4,10 +4,10 @@
  */
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
-import { hashDeviceFingerprint } from '../services/deviceUtils';
-import { requireEnv } from '../../../common/utils/env';
-import { sql, seedTestUser, deleteTestUser } from '../../../common/test/db';
-import type { SeededUser } from '../../../common/test/db';
+import { hashDeviceFingerprint } from '../services/deviceUtils.ts';
+import { requireEnv } from '../../../common/utils/env.ts';
+import { sql, seedTestUser, deleteTestUser } from '../../../common/test/db.ts';
+import type { SeededUser } from '../../../common/test/db.ts';
 
 const JWT_SECRET = requireEnv('JWT_SECRET');
 const REFRESH_SECRET = requireEnv('REFRESH_SECRET');

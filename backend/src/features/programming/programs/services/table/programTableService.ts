@@ -1,9 +1,9 @@
-import { sql } from '../../../../../common/db/client';
-import type { AccessTokenPayload } from '../../../../../common/types/auth';
-import type { ProgramListQuery } from '../../program.schemas';
-import { paginateQuery } from '../../../../../common/services/cursorPagination';
-import { getProgramRows } from '../programRowQuery';
-import { buildProgramFilters } from '../programRowQuery';
+import { sql } from '../../../../../common/db/client.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { ProgramListQuery } from '../../program.schemas.ts';
+import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
+import { getProgramRows } from '../programRowQuery.ts';
+import { buildProgramFilters } from '../programRowQuery.ts';
 
 /**
  * Lists programs matching the selected scope.

@@ -1,16 +1,16 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow';
-import { audit } from '../../../../common/services/auditService';
-import { sql, asTransactionSql } from '../../../../common/db/client';
-import type { Users, UserCredentials } from '../../../../common/types/database';
-import type { DbRow } from '../../../../common/types/db';
-import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth';
-import type { SetAccountInput } from '../account.schemas';
-import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors';
-import { getAccountRows, type AccountRow } from './accountRowQuery';
-import { requireEnv } from '../../../../common/utils/env';
+import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
+import { audit } from '../../../../common/services/auditService.ts';
+import { sql, asTransactionSql } from '../../../../common/db/client.ts';
+import type { Users, UserCredentials } from '../../../../common/types/database.ts';
+import type { DbRow } from '../../../../common/types/db.ts';
+import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
+import type { SetAccountInput } from '../account.schemas.ts';
+import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
+import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
+import { requireEnv } from '../../../../common/utils/env.ts';
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days

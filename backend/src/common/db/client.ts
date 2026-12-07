@@ -1,6 +1,6 @@
 import postgres from 'postgres';
-import { errorForLog } from '../errors';
-import { requireEnv } from '../utils/env';
+import { errorForLog } from '../errors.ts';
+import { requireEnv } from '../utils/env.ts';
 
 /**
  * PostgreSQL connection using postgres.js

@@ -1,5 +1,5 @@
-import { sql } from '../../../../../common/db/client';
-import { ConflictError, NotFoundError } from '../../../../../common/errors';
+import { sql } from '../../../../../common/db/client.ts';
+import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 
 export interface ProgramCycleRosterYouthRow {
   id: string;
