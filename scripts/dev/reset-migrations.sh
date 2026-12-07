@@ -35,5 +35,5 @@ done
 
 require_local_docker
 repo="$(cd "$script_directory/../.." && pwd -P)"
-docker compose --project-directory "$repo" -f "$repo/docker-compose.yml" \
+docker compose --project-directory "$repo" -f "$repo/docker-compose.dev.yml" \
   exec -T backend npm run db:reset-migrations -- "$@"
