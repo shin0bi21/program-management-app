@@ -6,6 +6,7 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
 import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { STAFF_ROLES, USER_ROLE_LABELS } from '../../types';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 import './AccountModal.css';
 
@@ -56,11 +57,7 @@ export default function AccountModal({ account, onClose, onSave }: AccountModalP
                   id="role"
                   ariaLabel="Role"
                   value={field.value ?? ''}
-                  options={[
-                    { id: 'staff', label: 'Staff' },
-                    { id: 'project_manager', label: 'Project Manager' },
-                    { id: 'admin', label: 'Admin' },
-                  ]}
+                  options={STAFF_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
                   onChange={field.onChange}
                   disabled={workflow.isFormLocked}
                 />
