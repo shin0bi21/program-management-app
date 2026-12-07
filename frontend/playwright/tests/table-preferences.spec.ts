@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const storageKey = 'table-layout:v1:browser-layout-user:task-preferences';
+const storageKey = 'table-preferences:v1:browser-layout-user:task-preferences';
 
 async function mountLayout(page: Page) {
   await page.waitForFunction(() => typeof window.mount === 'function');
-  await page.evaluate(() => window.mount({ story: 'useTableLayout/DeviceLocalLayout' }));
-  await expect(page.getByRole('table', { name: 'Device layout table' })).toBeVisible();
+  await page.evaluate(() => window.mount({ story: 'useTablePreferences/DeviceLocalLayout' }));
+  await expect(page.getByRole('table', { name: 'Device table preferences' })).toBeVisible();
 }
 
 async function savedLayout(page: Page) {
