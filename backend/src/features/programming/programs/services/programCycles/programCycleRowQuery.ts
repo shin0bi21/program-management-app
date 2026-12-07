@@ -2,6 +2,7 @@ import { sql } from '../../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { ProgramCycleQuery } from '../../programCycle.schemas.ts';
+import { cycleState } from '../cycles/cycleRowQuery.ts';
 
 export interface ProgramCycleRow {
   programId: string;
@@ -17,14 +18,6 @@ export interface ProgramCycleRow {
   uniqueAttendeeCount: number;
   state: 'upcoming' | 'active' | 'completed';
 }
-
-export const programCycleState = sql`
-  CASE
-    WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'
-    WHEN CURRENT_DATE > cycle.ends_on THEN 'completed'
-    ELSE 'active'
-  END
-`;
 
 export const programCycleRowColumns = sql`
   pc.program_id,
@@ -51,7 +44,7 @@ export const programCycleRowColumns = sql`
     INNER JOIN attendance_records ar ON ar.session_id = cs.id
     WHERE cs.program_id = pc.program_id AND cs.cycle_id = pc.cycle_id AND ar.status IN ('present', 'late')
   ) AS unique_attendee_count,
-  ${programCycleState} AS state
+  ${cycleState} AS state
 `;
 
 export const programCycleRowFrom = sql`
