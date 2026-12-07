@@ -1,10 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ManagedHomepageImage } from '../types';
+import type { HomepageImage } from '../../common/homepageImage';
 import { useHomepageModals } from './useHomepageModals';
 
-const image: ManagedHomepageImage = {
+const image: HomepageImage = {
   id: 'image-1',
   imageUrl: '/image.webp',
   mobileUrl: '/image-mobile.webp',

@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 
-import type { ManagedHomepageImage } from '../types';
+import type { HomepageImage } from '../../common/homepageImage';
 
 interface UseHomepageModalsOptions {
   deleteImage: (imageId: string) => Promise<void>;
@@ -14,14 +14,14 @@ interface UseHomepageModalsOptions {
  * @example useHomepageModals({ deleteImage }).image.openNew() // opens an empty upload form
  */
 export function useHomepageModals({ deleteImage }: UseHomepageModalsOptions) {
-  const [imageTarget, setImageTarget] = useState<ManagedHomepageImage | 'new' | null>(null);
+  const [imageTarget, setImageTarget] = useState<HomepageImage | 'new' | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
   const openNewImage = () => setImageTarget('new');
-  const openImage = (image: ManagedHomepageImage) => setImageTarget(image);
+  const openImage = (image: HomepageImage) => setImageTarget(image);
   const closeImage = () => setImageTarget(null);
 
-  const confirmDeleteImage = (image: ManagedHomepageImage) => setConfirmAction({
+  const confirmDeleteImage = (image: HomepageImage) => setConfirmAction({
     title: 'Delete Homepage Image',
     message: `Delete “${image.caption}”? This cannot be undone.`,
     action: 'delete',

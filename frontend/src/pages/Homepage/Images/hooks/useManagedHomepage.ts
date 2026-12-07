@@ -2,12 +2,13 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage } from '../../../../http/errors';
-import type { ManagedHomepageImage } from '../types';
+import type { HomepageImage } from '../../common/homepageImage';
 
 import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
+  type HomepageImagesResponse,
 } from '../api/manageHomepage.api';
 
 const queryKey = ['homepage', 'managed', 'images'] as const;
@@ -45,16 +46,16 @@ export function useManagedHomepage() {
    * @param savedImage - Authoritative normalized image returned by create or update.
    * @example await saveImage(savedImage) // replaces its loaded row without fetching the collection
    */
-  const saveImage = async (savedImage: ManagedHomepageImage) => {
+  const saveImage = async (savedImage: HomepageImage) => {
     await queryClient.cancelQueries({ queryKey, exact: true });
-    const cached = queryClient.getQueryData<{ images: ManagedHomepageImage[] }>(queryKey);
+    const cached = queryClient.getQueryData<HomepageImagesResponse>(queryKey);
     if (!cached) {
       // A saved row cannot establish membership for a collection that has never loaded.
       await queryClient.invalidateQueries({ queryKey, exact: true });
       return;
     }
 
-    queryClient.setQueryData<{ images: ManagedHomepageImage[] }>(queryKey, current => {
+    queryClient.setQueryData<HomepageImagesResponse>(queryKey, current => {
       const currentImages = current ? current.images : cached.images;
       const exists = currentImages.some(image => image.id === savedImage.id);
       return {
@@ -89,13 +90,13 @@ export function useManagedHomepage() {
 
     reorderInFlight.current = true;
     setReordering(true);
-    const previousImages = queryClient.getQueryData<{ images: typeof images }>(queryKey)?.images ?? images;
+    const previousImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
 
     try {
       // Stop a read started before the optimistic update from restoring its older order.
       await queryClient.cancelQueries({ queryKey, exact: true });
 
-      const currentImages = queryClient.getQueryData<{ images: typeof images }>(queryKey)?.images ?? images;
+      const currentImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
       const reordered = [...currentImages];
       const fromIndex = reordered.findIndex((image) => image.id === sourceImageId);
       const targetIndex = reordered.findIndex((image) => image.id === targetImageId);
