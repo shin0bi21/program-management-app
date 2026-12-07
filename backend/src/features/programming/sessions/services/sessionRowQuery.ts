@@ -4,6 +4,7 @@ import { sql } from '../../../../common/db/client';
 import { programAccessScope } from '../../../../common/policies/program.policies';
 import type { AccessTokenPayload } from '../../../../common/types/auth';
 import type { SessionListQuery } from '../session.schemas';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch';
 
 /** Session details shared by table, calendar, and mutation responses. */
 export interface SessionRow {
@@ -115,13 +116,13 @@ export function buildSessionFilters(
     }
   }
   if (filterValues.search) {
-    const search = `%${filterValues.search}%`;
+    const search = normalizeSearch(filterValues.search);
     filters.push(query`(
-      COALESCE(session.title, '') ILIKE ${search}
-      OR COALESCE(session.description, '') ILIKE ${search}
-      OR session.cycle ILIKE ${search}
-      OR session.program ILIKE ${search}
-      OR session.session_type::text ILIKE ${search}
+      COALESCE(session.title, '') ILIKE ${search} ESCAPE '\\'
+      OR COALESCE(session.description, '') ILIKE ${search} ESCAPE '\\'
+      OR session.cycle ILIKE ${search} ESCAPE '\\'
+      OR session.program ILIKE ${search} ESCAPE '\\'
+      OR session.session_type::text ILIKE ${search} ESCAPE '\\'
     )`);
   }
 

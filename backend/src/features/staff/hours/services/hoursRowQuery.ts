@@ -4,6 +4,7 @@ import { getMatchingReferenceIds } from '../../../../common/services/referenceOp
 import type { AccessTokenPayload } from '../../../../common/types/auth';
 import type { HoursTableQuery } from '../hours.schemas';
 import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch';
 
 export interface HoursRow {
   id: string;
@@ -110,7 +111,7 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
   if (filterValues.search) {
     const matchingCategories = getMatchingReferenceIds(HOURS_CATEGORY_OPTIONS, filterValues.search);
     filters.push(sql`(
-      ${hoursSearchValue} ILIKE ${`%${filterValues.search}%`}
+      ${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'
       OR entry.category = ANY(${sql.array(matchingCategories)}::text[])
     )`);
   }
