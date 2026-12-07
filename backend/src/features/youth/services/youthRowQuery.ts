@@ -2,6 +2,7 @@ import { sql } from '../../../common/db/client';
 import type { Contacts, Users, YouthProfiles } from '../../../common/types/database';
 import type { DbRow } from '../../../common/types/db';
 import type { YouthQuery } from '../youth.schemas';
+import { normalizeSearch } from '../../../common/utils/normalizeSearch';
 
 export type YouthRow =
   DbRow<Pick<Users, 'id' | 'first_name' | 'last_name' | 'created_at'>> &
@@ -139,7 +140,7 @@ export function buildYouthFilters(filterValues: YouthQuery) {
   }
 
   if (filterValues.search) {
-    const search = `%${escapeLikePattern(filterValues.search)}%`;
+    const search = normalizeSearch(filterValues.search);
     filters.push(sql`(
         CONCAT_WS(' ', youth.first_name, youth.last_name, school.name) ILIKE ${search} ESCAPE '\\'
         OR EXISTS (
@@ -170,13 +171,4 @@ export function buildYouthFilters(filterValues: YouthQuery) {
     appliedFilters = sql`${appliedFilters} AND ${filter}`;
   }
   return appliedFilters;
-}
-
-/**
- * Escapes LIKE metacharacters so youth search matches the entered text literally.
- * @param value - Text to match literally, before adding search wildcards.
- * @example escapeLikePattern('100%') // '100\\%'
- */
-function escapeLikePattern(value: string) {
-  return value.replace(/[\\%_]/g, character => `\\${character}`);
 }

@@ -8,6 +8,7 @@ import {
   TASK_CATEGORY_OPTIONS,
   TASK_STATUS_OPTIONS,
 } from './taskReferenceData';
+import { normalizeSearch } from '../../../../common/utils/normalizeSearch';
 
 export interface TaskRow {
   id: string;
@@ -112,10 +113,10 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.state = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
-    const search = `%${filterValues.search}%`;
+    const search = normalizeSearch(filterValues.search);
     const matchingCategories = getMatchingReferenceIds(TASK_CATEGORY_OPTIONS, filterValues.search);
     filters.push(sql`(
-      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search}
+      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search} ESCAPE '\\'
       OR task.category::text = ANY(${sql.array(matchingCategories)}::text[])
     )`);
   }
