@@ -1,19 +1,22 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import HeroSection from './HeroSection';
-import type { HeroPhoto, HeroSectionProps } from './heroSectionSchema';
+import HeroSection, { type HeroSectionProps } from './HeroSection';
+import type { HeroImage } from './types';
 
-const photos: HeroPhoto[] = [
+const photos: HeroImage[] = [
   {
-    src: '/programming/photo-1.png',
-    mobileSrc: '/programming/photo-1-mobile.webp',
-    alt: 'First hero photo',
+    id: 'image-1',
+    imageUrl: '/programming/photo-1.png',
+    mobileUrl: '/programming/photo-1-mobile.webp',
+    altText: 'First hero photo',
     caption: 'First caption.',
   },
   {
-    src: '/programming/photo-2.png',
-    alt: 'Second hero photo',
+    id: 'image-2',
+    imageUrl: '/programming/photo-2.png',
+    mobileUrl: '/programming/photo-2-mobile.webp',
+    altText: 'Second hero photo',
     caption: 'Second caption.',
   },
 ];

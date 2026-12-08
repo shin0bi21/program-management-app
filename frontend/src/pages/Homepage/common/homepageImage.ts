@@ -12,6 +12,10 @@ export interface HomepageImage {
   updatedAt: string;
 }
 
+export interface HomepageImagesResponse {
+  images: HomepageImage[];
+}
+
 /**
  * Resolves API-hosted image paths for rendering while retaining the saved record fields.
  * @param image - Complete image returned by a managed or public homepage endpoint.

@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import FooterSection from './components/FooterSection/FooterSection';
 import HeroSection from './components/HeroSection/HeroSection';
@@ -24,22 +24,11 @@ export default function PublicHomepage(): ReactElement {
   const programQuery = useHomepagePrograms();
   useSectionRouting({ disabled: imageQuery.loading || programQuery.loading });
 
-  const managedPhotos = useMemo(
-    () =>
-      imageQuery.images.map((image) => ({
-        src: image.imageUrl,
-        mobileSrc: image.mobileUrl,
-        alt: image.altText,
-        caption: image.caption,
-      })),
-    [imageQuery.images],
-  );
-
   // Page body.
   const body = (
     <>
       <HeroSection
-        photos={managedPhotos}
+        photos={imageQuery.images}
         loading={imageQuery.loading}
         error={imageQuery.error}
         onRetry={() => void imageQuery.refresh()}

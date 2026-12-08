@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Controller } from 'react-hook-form';
 import Button from '../../../../../common/components/Button/Button';
 import OutreachFormFields from '../../../../../common/features/OutreachForm/OutreachFormFields';
@@ -11,7 +11,7 @@ import { useSignupSection } from './hooks/useSignupSection';
  * Starting another entry mounts a fresh form after that feedback ends.
  * @example <SignupSection />
  */
-export default function SignupSection() {
+export default function SignupSection(): ReactElement {
   const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
@@ -43,12 +43,16 @@ export default function SignupSection() {
   );
 }
 
+interface SignupFormProps {
+  onSuccess: () => void;
+}
+
 /**
  * Owns one blank intake draft until the server accepts it or the section unmounts.
  * @param props.onSuccess - Ends this form instance and shows the section's feedback.
  * @example <SignupForm onSuccess={showFeedback} />
  */
-function SignupForm({ onSuccess }: { onSuccess: () => void }) {
+function SignupForm({ onSuccess }: SignupFormProps): ReactElement {
   const { register, control, errors, handleSubmit, onValid, error, isFormLocked } = useSignupSection(onSuccess);
 
   return (

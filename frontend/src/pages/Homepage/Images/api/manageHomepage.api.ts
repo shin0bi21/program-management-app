@@ -1,10 +1,10 @@
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
-import { normalizeHomepageImage, type HomepageImage } from '../../common/homepageImage';
-
-export interface HomepageImagesResponse {
-  images: HomepageImage[];
-}
+import {
+  normalizeHomepageImage,
+  type HomepageImage,
+  type HomepageImagesResponse,
+} from '../../common/homepageImage';
 
 /**
  * Loads the managed image collection with renderable image URLs.
