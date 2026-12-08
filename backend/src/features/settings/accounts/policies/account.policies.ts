@@ -3,15 +3,28 @@ import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 
 /**
- * Rejects employee-account creation outside administrator authority.
+ * Rejects saving an employee account with a role outside administrator authority.
  * @param user - Signed-in user.
  * @param role - Requested account role.
  * @example assertAccountCreationAccess(admin, 'staff')
  */
-function assertAccountCreationAccess(user: AccessTokenPayload, role: UserRole) {
+export function assertAccountCreationAccess(user: AccessTokenPayload, role: UserRole) {
   if (user.role !== 'admin' || !['admin', 'project_manager', 'staff'].includes(role)) {
     throw new ForbiddenError('Insufficient permissions for this account');
   }
+}
+
+/**
+ * Rejects management of an account whose stored role is outside the user's hierarchy:
+ * administrators manage every role; others manage youth.
+ * @param user - Signed-in user.
+ * @param accountRole - Stored role of the account being changed.
+ * @example assertAccountRoleAccess(staffUser, 'youth')
+ */
+export function assertAccountRoleAccess(user: AccessTokenPayload, accountRole: string) {
+  if (user.role === 'admin') return;
+  if (['staff', 'project_manager'].includes(user.role) && accountRole === 'youth') return;
+  throw new ForbiddenError('Insufficient permissions for this account');
 }
 
 /**
@@ -30,18 +43,7 @@ async function assertAccountManagementAccess(user: AccessTokenPayload, accountId
     LIMIT 1
   `;
   if (!account) throw new NotFoundError('Account not found');
-  if (user.role === 'admin') return;
-  if (['staff', 'project_manager'].includes(user.role) && account.role === 'youth') return;
-  throw new ForbiddenError('Insufficient permissions for this account');
-}
-
-/**
- * Route guard for saves: updates require authority over the stored account, then the requested role must be creatable.
- * @example app.post('/', { preHandler: accountSaveGuard, ... }, handler)
- */
-export async function accountSaveGuard(request: { user: AccessTokenPayload; body: { id?: string; role?: UserRole } }) {
-  if (request.body.id) await assertAccountManagementAccess(request.user, request.body.id);
-  assertAccountCreationAccess(request.user, request.body.role ?? 'staff');
+  assertAccountRoleAccess(user, account.role);
 }
 
 /**

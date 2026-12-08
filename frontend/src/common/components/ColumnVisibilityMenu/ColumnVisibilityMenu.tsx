@@ -16,7 +16,6 @@ interface ColumnVisibilityMenuProps<T> {
   columns: TableColumnDef<T, unknown>[];
   hiddenColumnKeys: string[];
   onHiddenColumnKeysChange: (keys: string[]) => void;
-  label?: string;
 }
 
 /**
@@ -25,14 +24,12 @@ interface ColumnVisibilityMenuProps<T> {
  * @param props.columns - Flat columns with stable IDs and string titles; enableHiding=false excludes a column.
  * @param props.hiddenColumnKeys - IDs of columns currently hidden, such as ['notes'].
  * @param props.onHiddenColumnKeysChange - Receives the requested list of hidden column IDs.
- * @param props.label - Trigger text, accessible name, and menu heading; defaults to 'Columns'.
  * @example Unchecking Notes adds 'notes' to the hidden columns while leaving other columns visible.
  */
 export default function ColumnVisibilityMenu<T>({
   columns,
   hiddenColumnKeys,
   onHiddenColumnKeysChange,
-  label = 'Columns',
 }: ColumnVisibilityMenuProps<T>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hideableColumns = useMemo(
@@ -70,13 +67,13 @@ export default function ColumnVisibilityMenu<T>({
 
   return (
     <>
-      <Button ref={triggerRef} variant="secondary" className="column-visibility-menu-trigger" aria-label={label} aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle}>
+      <Button ref={triggerRef} variant="secondary" className="column-visibility-menu-trigger" aria-label="Columns" aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle}>
         <FontAwesomeIcon icon={faColumns} aria-hidden="true" />
-        <span className="column-visibility-menu-trigger__label">{label}</span>
+        <span className="column-visibility-menu-trigger__label">Columns</span>
       </Button>
       {position && (
         <FloatingMenuPanel menuRef={menuRef} position={position} onClose={close} className="column-visibility-menu" width={220}>
-          <div className="column-visibility-menu__title">{label}</div>
+          <div className="column-visibility-menu__title">Columns</div>
           {hideableColumns.map(column => {
             const key = getTableColumnId(column);
             const visible = !hiddenColumnKeys.includes(key);

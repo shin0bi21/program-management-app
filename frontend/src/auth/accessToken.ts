@@ -10,7 +10,7 @@ let lastRefreshedToken: string | null = null;
 let lastRefreshAt = 0;
 let pendingRefresh: Promise<string> | null = null;
 
-export class SessionError extends Error {
+class SessionError extends Error {
   constructor(message = 'Authentication required. Please log in.') {
     super(message);
     this.name = 'SessionError';

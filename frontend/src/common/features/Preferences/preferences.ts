@@ -98,12 +98,11 @@ export function availableIds(items: readonly { id: string }[] | undefined, unava
 /**
  * Builds a rule that keeps stored ids, dropping ids that are no longer available once choices are known.
  * @param available - Ids currently offered, or undefined while they cannot be verified.
- * @param fallback - Ids used when nothing was stored.
  * @example preferenceIds(['program-1'])(['program-1', 'removed']) // ['program-1']
  */
-export function preferenceIds(available: readonly string[] | undefined, fallback: readonly string[] = []) {
+export function preferenceIds(available: readonly string[] | undefined) {
   return (value: unknown): string[] => {
-    const selected = readPreferenceStrings(value, fallback);
+    const selected = readPreferenceStrings(value, []);
     if (available === undefined) return selected;
 
     return selected.filter(id => available.includes(id));
@@ -111,13 +110,12 @@ export function preferenceIds(available: readonly string[] | undefined, fallback
 }
 
 /**
- * Builds a rule that keeps trimmed stored text or restores the fallback.
- * @param fallback - Text used when the stored value is not a string.
+ * Builds a rule that keeps trimmed stored text, or an empty string when the stored value is not text.
  * @example preferenceText()('  workshop  ') // 'workshop'
  */
-export function preferenceText(fallback = '') {
+export function preferenceText() {
   return (value: unknown): string => {
-    if (typeof value !== 'string') return fallback;
+    if (typeof value !== 'string') return '';
 
     return value.trim();
   };

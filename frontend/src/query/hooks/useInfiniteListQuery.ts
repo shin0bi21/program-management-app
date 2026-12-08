@@ -24,7 +24,6 @@ interface InfiniteListQueryOptions<T> {
   queryKey: QueryKey;
   queryFn: (context: QueryFunctionContext<QueryKey, string | null>) => Promise<CursorPage<T>>;
   errorMessage: string;
-  enabled?: boolean;
   ordering?: ListOrdering<T>;
 }
 
@@ -54,7 +53,6 @@ interface InfiniteListQueryResult<T> {
  * e.g. ['tasks', 'table', filters, sorting].
  * @param options.queryFn - Fetches one page using its cursor and cancellation signal;
  * returns { rows, nextCursor }. Forward the signal to the API adapter.
- * @param options.enabled - Whether loading may start, e.g. after saved filters are ready.
  * @param options.errorMessage - Fallback text when a page cannot load.
  * @param options.ordering - How to read and compare each row's sort value after an edit.
  * @returns Loaded rows, loading/error states, and load/retry actions. refreshNotice offers
@@ -65,7 +63,6 @@ export default function useInfiniteListQuery<T extends { id: string }>({
   queryKey,
   queryFn,
   errorMessage,
-  enabled = true,
   ordering,
 }: InfiniteListQueryOptions<T>): InfiniteListQueryResult<T> {
   const queryClient = useQueryClient();
@@ -79,10 +76,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
     registerInfiniteListQuery(queryClient, queryKey, { ordering });
   }, [ordering, queryClient, queryKey]);
 
-  const query = useInfiniteQuery({
-    ...createInfiniteListQueryOptions(queryClient, queryKey, queryFn),
-    enabled,
-  });
+  const query = useInfiniteQuery(createInfiniteListQueryOptions(queryClient, queryKey, queryFn));
 
   /**
    * Calls the listener when edits change this list's order warning or refresh state.
@@ -132,22 +126,22 @@ export default function useInfiniteListQuery<T extends { id: string }>({
     : '';
 
   /**
-   * Fetches the next page when loading is enabled and no request or failure blocks it.
+   * Fetches the next page when no request or failure blocks it.
    * @example A sentinel event while isFetching is true skips loading another page.
    */
   const loadNextPage = useCallback(() => {
-    if (!enabled || !query.hasNextPage || query.isFetching || query.isError) return;
+    if (!query.hasNextPage || query.isFetching || query.isError) return;
     void fetchNextPage();
-  }, [enabled, fetchNextPage, query.hasNextPage, query.isFetching, query.isError]);
+  }, [fetchNextPage, query.hasNextPage, query.isFetching, query.isError]);
 
   /**
    * Retries a failed next page while keeping already loaded rows visible.
    * @example Retry after a failed second page keeps the already loaded first page visible.
    */
   const retryNextPage = useCallback(() => {
-    if (!enabled || !query.hasNextPage || query.isFetching) return;
+    if (!query.hasNextPage || query.isFetching) return;
     void fetchNextPage();
-  }, [enabled, fetchNextPage, query.hasNextPage, query.isFetching]);
+  }, [fetchNextPage, query.hasNextPage, query.isFetching]);
 
   /**
    * Reloads the collection and exposes its result through the returned data/error state.
@@ -163,7 +157,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
     loading: query.isLoading,
     refreshing: query.isFetching && !query.isFetchingNextPage && !query.isLoading,
     loadingNextPage: query.isFetchingNextPage,
-    hasNextPage: enabled && Boolean(query.hasNextPage) && !query.isError,
+    hasNextPage: Boolean(query.hasNextPage) && !query.isError,
     loadNextPage,
     retryNextPage,
     nextPageError,

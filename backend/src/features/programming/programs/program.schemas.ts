@@ -68,5 +68,3 @@ export const setProgramCyclesSchema = {
     ),
   }).strict(),
 };
-
-export type SetProgramCyclesInput = z.infer<typeof setProgramCyclesSchema.body>;

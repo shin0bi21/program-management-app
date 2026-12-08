@@ -1,222 +1,113 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
+import { createRowAudit, updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
 import { audit } from '../../../../common/services/auditService.ts';
 import { sql, asTransactionSql } from '../../../../common/db/client.ts';
-import type { Users, UserCredentials } from '../../../../common/types/database.ts';
+import type { Users } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 import type { SetAccountInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
 import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
+import { assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../common/utils/env.ts';
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+const EMPLOYEE_ROLES = ['staff', 'project_manager', 'admin'];
 
 /**
- * Creates an invited employee account or updates one after checking user authority.
- * Required emails are awaited after commit, so delivery failures do not roll back the account.
- * @param data - Validated employee fields; omitted role defaults to staff. Omitted programIds preserves
- * existing assignments on update; an empty list clears them.
- * @param user - User whose role permissions are checked and whose ID is audited.
- * @returns The complete account row, including its role, status, and ordered program IDs.
+ * Creates an invited employee account or replaces an existing one, auditing the canonical change.
+ * Access is checked against the locked account's stored role. Invitation and email-change mail is
+ * awaited after commit, so delivery failures reject after the account has been saved.
+ * @param data - Validated employee fields; an omitted role saves staff. Omitted programIds keeps the
+ * saved assignments on update; an empty list clears them.
+ * @param user - Signed-in user whose authority is checked and who is recorded on the save.
+ * @param id - Existing employee account to replace; omit to create. Unknown IDs are 404.
+ * @returns The canonical saved account, including its role, status, and ordered program IDs.
  * @example setAccount({ firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org' }, admin) // invited staff account
  */
-export async function setAccount(data: SetAccountInput, user: AccessTokenPayload) {
-  const { id, firstName, lastName, email, role = 'staff', programIds } = data;
-  const transactionId = crypto.randomUUID();
-  const currentUserId = user.userId;
+export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<AccountRow> {
+  const { firstName, lastName, email, role = 'staff', programIds } = data;
 
-  // 1. Resolve the requested role.
-  const roles = await sql<{ id: string }[]>`
-    SELECT id
-    FROM user_roles
-    WHERE name = ${role}
-  `;
-  if (!roles.length) throw new InternalServerError(`Required role '${role}' is not configured`);
-  const roleId = roles[0].id;
+  const { previous, saved, inviteToken } = await sql.begin(async tx => {
+    const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
-  let userId!: string;
-
-  if (id) {
-    let oldEmail!: string;
-    let userStatus!: string;
-    let newInviteToken: string | undefined;
-
-    await sql.begin(async (tx) => {
-      const trx = asTransactionSql(tx);
-
-      // 2. Lock the existing user while updating the account.
-      await lockAccountUser(trx, id);
-
-      // 3. Load the employee's current details, email, and status.
-      const existingUsers = await trx<(DbRow<Pick<Users, 'id' | 'first_name' | 'last_name'>> & { email: string; status: 'invited' | 'active' | 'inactive' })[]>`
-        SELECT
-          account_user.id,
-          account_user.first_name,
-          account_user.last_name,
-
-          credentials.email,
-          credentials.status
-        FROM users account_user
-        INNER JOIN user_roles role ON role.id = account_user.role_id
-        INNER JOIN user_credentials credentials ON credentials.user_id = account_user.id
-        WHERE account_user.id = ${id} AND role.name IN ('staff', 'project_manager', 'admin')
-        LIMIT 1
+    // 1. Lock the existing account and authorize from its stored role.
+    let previous: AccountRow | undefined;
+    if (id) {
+      [previous] = await trx<AccountRow[]>`
+        ${getAccountRows(trx`u.id = ${id}`, trx)}
+        FOR UPDATE OF u, uc
       `;
-      if (!existingUsers.length) throw new NotFoundError('Staff user not found');
-      oldEmail = existingUsers[0].email;
-      userStatus = existingUsers[0].status;
+      if (!previous) throw new NotFoundError('Account not found');
+      assertAccountRoleAccess(user, previous.role);
+    }
+    assertAccountCreationAccess(user, role);
+    if (previous && !EMPLOYEE_ROLES.includes(previous.role)) throw new NotFoundError('Staff user not found');
 
-      // 4. Reject an email belonging to another account.
-      const emailConflict = await trx<{ id: string }[]>`
-        SELECT user_id AS id
-        FROM user_credentials
-        WHERE email = ${email} AND user_id != ${id}
-        LIMIT 1
-      `;
-      if (emailConflict.length) throw new ConflictError('A user with this email already exists');
+    // 2. Resolve the requested role.
+    const [savedRole] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = ${role}`;
+    if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
 
-      // 5. Update the employee's name and role.
-      const updatedUsers = await trx<DbRow<Users>[]>`
-        UPDATE users
-        SET first_name = ${firstName},
-            last_name = ${lastName},
-            role_id = ${roleId},
-            ${updateRowAudit(trx, currentUserId)}
-        WHERE id = ${id}
-        RETURNING *
-      `;
+    // 3. Save the employee, then their login email; new accounts start invited without a usable password.
+    const [written] = await upsertRecord(trx, 'users', { firstName, lastName, roleId: savedRole.id }, {
+      id, userId: user.userId,
+    });
+    if (!written) throw new InternalServerError('Account save returned no record');
 
-      if (!updatedUsers[0]) throw new NotFoundError('Staff user not found');
-      userId = updatedUsers[0].id;
-
-      // 6. Audit the employee update.
-      await audit(
-        trx,
-        currentUserId,
-        transactionId,
-        'users',
-        userId,
-        'UPDATE',
-        { id: existingUsers[0].id, firstName: existingUsers[0].firstName, lastName: existingUsers[0].lastName },
-        { id: updatedUsers[0].id, firstName: updatedUsers[0].firstName, lastName: updatedUsers[0].lastName }
-      );
-
-      // 7. Save the account email.
+    if (previous) {
       await trx`
         UPDATE user_credentials
-        SET email = ${email},
-            ${updateRowAudit(trx, currentUserId)}
-        WHERE user_id = ${id}
+        SET email = ${email}, ${updateRowAudit(trx, user.userId)}
+        WHERE user_id = ${written.id}
       `;
-
-      if (email !== oldEmail && userStatus === 'invited') {
-        const rawToken = crypto.randomBytes(32).toString('hex');
-        const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-        const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
-
-        // 8. Invalidate unused links when the invitation address changes.
-        await trx`
-          DELETE
-          FROM user_password_reset_tokens
-          WHERE user_id = ${id} AND used_at IS NULL
-        `;
-
-        // 9. Save the replacement invitation token.
-        await trx`
-          INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
-          VALUES (${id}, ${tokenHash}, ${expiresAt})
-        `;
-        newInviteToken = rawToken;
-      }
-
-      // 10. Replace program assignments when supplied.
-      if (programIds !== undefined) {
-        await replaceUserProgramAssignments(trx, userId, programIds, currentUserId);
-      }
-    }).catch(rethrowAccountEmailConflict);
-
-    // 11. Send invitation or email-change notifications after commit.
-    if (email !== oldEmail) {
-      if (userStatus === 'invited' && newInviteToken) {
-        const inviteUrl = `${FRONTEND_URL}/reset-password?token=${newInviteToken}`;
-        await sendInviteEmailChanged(email, firstName, inviteUrl);
-      } else {
-        // Active/inactive: notify both old and new address
-        await sendEmailChangedOldAddress(oldEmail, firstName, email);
-        await sendEmailChangedNewAddress(email, firstName);
-      }
-    }
-  } else {
-    // 12. Reject an email already used by another account.
-    const existing = await sql<{ id: string }[]>`
-      SELECT user_id AS id
-      FROM user_credentials
-      WHERE email = ${email}
-      LIMIT 1
-    `;
-    if (existing.length) throw new ConflictError('A user with this email already exists');
-
-    // 13. Prepare the initial password and invitation token.
-    const unusableHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
-
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-    const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
-
-    await sql.begin(async (tx) => {
-      const trx = asTransactionSql(tx);
-
-      // 14. Create the employee with the requested role.
-      const newUsers = await trx<DbRow<Users>[]>`
-        INSERT INTO users ${trx({
-          firstName,
-          lastName,
-          roleId,
-          ...createRowAudit(currentUserId),
-        })}
-        RETURNING *
-      `;
-      if (!newUsers[0]) throw new InternalServerError('Account creation returned no user');
-      userId = newUsers[0].id;
-
-      // 15. Audit the employee creation.
-      await audit(trx, currentUserId, transactionId, 'users', userId, 'INSERT', null, { id: newUsers[0].id, firstName: newUsers[0].firstName, lastName: newUsers[0].lastName, role });
-
-      // 16. Create credentials with invited status.
-      await trx<DbRow<UserCredentials>[]>`
-        INSERT INTO user_credentials ${trx({
-          userId,
-          email,
-          passwordHash: unusableHash,
-          status: 'invited',
-          ...createRowAudit(currentUserId),
-        })}
-      `;
-
-      // 17. Save the invitation token.
+    } else {
       await trx`
-        INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
-        VALUES (${userId}, ${tokenHash}, ${expiresAt})
+        INSERT INTO user_credentials ${trx({
+          userId: written.id,
+          email,
+          passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
+          status: 'invited',
+          ...createRowAudit(user.userId),
+        })}
       `;
+    }
 
-      // 18. Save the initial program assignments.
-      await replaceUserProgramAssignments(trx, userId, programIds ?? [], currentUserId);
-    }).catch(rethrowAccountEmailConflict);
+    // 4. Issue an invitation on create, or a replacement when an invited account's email changes.
+    const needsInvite = !previous || (previous.status === 'invited' && previous.email !== email);
+    const inviteToken = needsInvite ? await replaceInviteToken(trx, written.id) : undefined;
 
-    // 19. Send the employee invitation after commit.
-    const inviteUrl = `${FRONTEND_URL}/reset-password?token=${rawToken}`;
-    await sendStaffInvite(email, firstName, inviteUrl);
+    // 5. Replace program assignments; a new account starts with the submitted list.
+    if (!previous || programIds !== undefined) {
+      await setAccountProgramAssignments(trx, written.id, {
+        saved: previous?.programIds ?? [],
+        submitted: programIds ?? [],
+      }, user.userId, transactionId);
+    }
+
+    // 6. Read and audit the canonical saved account.
+    const [saved] = await getAccountRows(trx`u.id = ${written.id}`, trx);
+    if (!saved) throw new InternalServerError('Saved account record is unavailable');
+    await audit(trx, user.userId, transactionId, 'users', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
+
+    return { previous, saved, inviteToken };
+  }).catch(rethrowAccountEmailConflict);
+
+  // 7. Send invitation or email-change mail after commit.
+  if (inviteToken) {
+    const inviteUrl = `${FRONTEND_URL}/reset-password?token=${inviteToken}`;
+    if (previous) await sendInviteEmailChanged(email, firstName, inviteUrl);
+    else await sendStaffInvite(email, firstName, inviteUrl);
+  } else if (previous && previous.email !== email) {
+    await sendEmailChangedOldAddress(previous.email, firstName, email);
+    await sendEmailChangedNewAddress(email, firstName);
   }
 
-  // 20. Return the complete saved account.
-  const staff = await getAccountRows(sql`u.id = ${userId}`);
-
-  if (!staff[0]) throw new NotFoundError('Account not found');
-  return staff[0];
+  return saved;
 }
 
 /**
@@ -456,45 +347,85 @@ export async function lockAccountUser(trx: typeof sql, userId: string): Promise<
 }
 
 /**
- * Replaces account program assignments inside the caller transaction; unavailable selections are 409.
- * @param trx - Existing transaction that rolls back deletion if validation or insertion fails.
- * @param staffId - Account receiving the replacement assignments.
- * @param programIds - Distinct validated program IDs; an empty list clears assignments.
- * @param currentUserId - User recorded as assignment creator.
- * @example replaceUserProgramAssignments(trx, staffId, [], currentUserId) // clears all program assignments
+ * Replaces an invited account's unused invitation links with one new seven-day token.
+ * @param trx - Transaction that owns the account save.
+ * @param userId - Account receiving the invitation.
+ * @returns The raw token for the invitation URL; only its hash is stored.
+ * @example const token = await replaceInviteToken(trx, staffId) // 64-character hex token
  */
-async function replaceUserProgramAssignments(
-  trx: typeof sql,
-  staffId: string,
-  programIds: string[],
-  currentUserId: string,
-) {
-  // 1. Clear the previous program assignments.
+async function replaceInviteToken(trx: typeof sql, userId: string): Promise<string> {
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
+
   await trx`
     DELETE
-    FROM user_program_assignments
-    WHERE user_id = ${staffId}
+    FROM user_password_reset_tokens
+    WHERE user_id = ${userId} AND used_at IS NULL
   `;
-  if (!programIds.length) return;
+  await trx`
+    INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
+    VALUES (${userId}, ${tokenHash}, ${expiresAt})
+  `;
+  return rawToken;
+}
 
-  // 2. Require every selected program to exist.
-  const assignablePrograms = await trx<{ id: string }[]>`
-    SELECT id
-    FROM programs
-    WHERE id = ANY(${trx.array(programIds)}::uuid[])
-  `;
-  if (assignablePrograms.length !== programIds.length) {
-    throw new ConflictError('One or more selected programs cannot be assigned');
+/**
+ * Replaces account program assignments inside the caller transaction, auditing each added or removed
+ * assignment; unavailable selections are 409.
+ * @param trx - Transaction that rolls back the replacement if validation fails.
+ * @param userId - Account whose assignments change.
+ * @param programIds - Saved and submitted distinct program IDs; an empty submission clears assignments.
+ * @param currentUserId - User recorded on the assignment rows and audits.
+ * @param transactionId - Audit group shared with the account save.
+ * @example await setAccountProgramAssignments(trx, staffId, { saved: [a], submitted: [b] }, adminId, transactionId)
+ */
+async function setAccountProgramAssignments(
+  trx: typeof sql,
+  userId: string,
+  programIds: { saved: string[]; submitted: string[] },
+  currentUserId: string,
+  transactionId: string,
+) {
+  // 1. Require every selected program to exist.
+  if (programIds.submitted.length) {
+    const assignablePrograms = await trx<{ id: string }[]>`
+      SELECT id
+      FROM programs
+      WHERE id = ANY(${trx.array(programIds.submitted)}::uuid[])
+    `;
+    if (assignablePrograms.length !== programIds.submitted.length) {
+      throw new ConflictError('One or more selected programs cannot be assigned');
+    }
   }
 
-  // 3. Save the replacement program assignments.
-  await trx`
-    INSERT INTO user_program_assignments ${trx(programIds.map(programId => ({
-      userId: staffId,
-      programId,
-      ...createRowAudit(currentUserId),
-    })))}
-  `;
+  // 2. Remove deselected assignments and add new ones.
+  const removed = programIds.saved.filter(programId => !programIds.submitted.includes(programId));
+  const added = programIds.submitted.filter(programId => !programIds.saved.includes(programId));
+  if (removed.length) {
+    await trx`
+      DELETE
+      FROM user_program_assignments
+      WHERE user_id = ${userId} AND program_id = ANY(${trx.array(removed)}::uuid[])
+    `;
+  }
+  if (added.length) {
+    await trx`
+      INSERT INTO user_program_assignments ${trx(added.map(programId => ({
+        userId,
+        programId,
+        ...createRowAudit(currentUserId),
+      })))}
+    `;
+  }
+
+  // 3. Audit each assignment change under the account's ID.
+  for (const programId of removed) {
+    await audit(trx, currentUserId, transactionId, 'user_program_assignments', userId, 'DELETE', { userId, programId }, null);
+  }
+  for (const programId of added) {
+    await audit(trx, currentUserId, transactionId, 'user_program_assignments', userId, 'INSERT', null, { userId, programId });
+  }
 }
 
 /**

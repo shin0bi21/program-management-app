@@ -6,8 +6,8 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
-  type HomepageImagesResponse,
 } from '../api/manageHomepage.api';
+import type { HomepageImagesResponse } from '../../common/homepageImage';
 import { useManagedHomepage } from './useManagedHomepage';
 
 vi.mock('../api/manageHomepage.api', () => ({

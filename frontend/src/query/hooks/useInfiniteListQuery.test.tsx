@@ -124,20 +124,6 @@ describe('useInfiniteListQuery', () => {
     expect(queryFn).toHaveBeenCalledTimes(2);
   });
 
-  it('does not paginate a disabled cached collection', async () => {
-    const queryFn = vi.fn<ListQueryOptions['queryFn']>().mockResolvedValue({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' });
-    const client = createTestQueryClient();
-    const { result, rerender } = renderHook(({ enabled }) => useInfiniteListQuery<Row>({
-      queryKey: ['disabled-pagination'], queryFn, errorMessage: 'Could not load rows', enabled,
-    }), { initialProps: { enabled: true }, wrapper: createQueryClientWrapper(client) });
-
-    await waitFor(() => expect(result.current.rows).toHaveLength(1));
-    rerender({ enabled: false });
-    expect(result.current.hasNextPage).toBe(false);
-    act(() => { result.current.loadNextPage(); result.current.retryNextPage(); });
-    expect(queryFn).toHaveBeenCalledOnce();
-  });
-
   it('retains stable rows and pauses automatic pagination after repeated failures until explicit recovery', async () => {
     const queryFn = vi.fn<ListQueryOptions['queryFn']>()
       .mockResolvedValueOnce({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' })

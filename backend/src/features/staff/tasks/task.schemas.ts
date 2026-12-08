@@ -3,7 +3,7 @@ import { hoursCategorySchema } from '../hours/hours.schemas.ts';
 import { cursorListFields } from '../../../common/validation/queryParams.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
 
-export const taskStateSchema = z.enum(['open', 'closed']);
+const taskStateSchema = z.enum(['open', 'closed']);
 
 export const taskParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid task ID') }),

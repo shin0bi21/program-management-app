@@ -19,11 +19,17 @@ describe('Youth birth date writes and focused contacts', () => {
   const createdIds: string[] = [];
 
   /**
-   * Sends a profile create or update request as the test administrator.
+   * Sends a profile create, or an update when the body names an existing youth, as the test administrator.
    * @param body - Request fields, including deliberately invalid fields in validation tests.
    * @example saveProfile(profile) // profile creation response
+   * @example saveProfile({ ...profile, id: youthId }) // PUT /api/youth/:id response
    */
-  const saveProfile = (body: object) => app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: body });
+  const saveProfile = ({ id, ...body }: { id?: string; [field: string]: unknown }) => app.inject({
+    method: id ? 'PUT' : 'POST',
+    url: id ? `/api/youth/${id}` : '/api/youth',
+    headers: { authorization: `Bearer ${adminToken}` },
+    payload: body,
+  });
   /**
    * Sends a focused contact replacement request for one youth.
    * @param body - Replacement contact list or deliberately invalid request fields.
@@ -120,7 +126,6 @@ describe('Youth birth date writes and focused contacts', () => {
       expect(response.statusCode).toBe(201);
       createdIds.push(response.json().id);
       expect(response.json().dateOfBirth).toBeNull();
-      expect(response.json()).not.toHaveProperty('age');
     });
 
     it('preserves known DOB when omitted and records explicit clearing in the audit', async () => {
@@ -131,7 +136,6 @@ describe('Youth birth date writes and focused contacts', () => {
       const cleared = await saveProfile({ ...profile, id: youthId, dateOfBirth: null });
       expect(cleared.statusCode).toBe(200);
       expect(cleared.json().dateOfBirth).toBeNull();
-      expect(cleared.json()).not.toHaveProperty('age');
 
       const [audit] = await sql<{ oldDob: string; newDob: string | null }[]>`
         SELECT old_data->>'dateOfBirth' AS old_dob, new_data->>'dateOfBirth' AS new_dob

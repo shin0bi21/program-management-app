@@ -24,18 +24,20 @@ describe('HTTP transport', () => {
     expect(apiUrl('/health')).toBe('/api/health');
   });
 
-  it('aborts a stalled request at its timeout boundary', async () => {
+  it('aborts a stalled request after 15 seconds', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_resolve, reject) => {
       init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
     })));
     const { request } = await import('./transport');
 
-    const pendingRequest = request('/api/stalled', {}, res => res.text(), 25);
+    const pendingRequest = request('/api/stalled', {}, res => res.text());
     const rejection = pendingRequest.catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(25);
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(vi.getTimerCount()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
 
-    await expect(rejection).resolves.toMatchObject({ name: 'RequestTimeoutError' });
+    await expect(rejection).resolves.toMatchObject({ name: 'RequestTimeoutError', message: expect.stringContaining('15s') });
   });
 
   it('does not send a request when the caller signal is already aborted', async () => {
@@ -47,10 +49,11 @@ describe('HTTP transport', () => {
     controller.abort(new DOMException('Cancelled', 'AbortError'));
     const { request } = await import('./transport');
 
-    await expect(request('/api/cancelled', {}, res => res.text(), 1000, controller.signal)).rejects.toMatchObject({
+    await expect(request('/api/cancelled', {}, res => res.text(), controller.signal)).rejects.toMatchObject({
       name: 'AbortError',
     });
   });
+
   it.each(['cancel', 'timeout'] as const)('keeps %s active while reading the response body', async mode => {
     vi.useFakeTimers();
     let bodyStarted!: () => void;
@@ -67,17 +70,16 @@ describe('HTTP transport', () => {
     const pending = request('/api/download', {}, res => {
       bodyStarted();
       return res.text();
-    }, 25, controller.signal);
+    }, controller.signal);
     const rejection = pending.catch((error: unknown) => error);
     await reading;
 
     if (mode === 'cancel') controller.abort();
-    else await vi.advanceTimersByTimeAsync(25);
+    else await vi.advanceTimersByTimeAsync(15_000);
 
     await expect(rejection).resolves.toMatchObject({
       name: mode === 'cancel' ? 'AbortError' : 'RequestTimeoutError',
     });
     expect(vi.getTimerCount()).toBe(0);
   });
-
 });

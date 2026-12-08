@@ -29,7 +29,6 @@ describe('useYouthTable', () => {
     expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
-
   it('emits the profile for editing and the youth ID for adding a note', () => {
     const profile = makeYouthProfile();
     const onEdit = vi.fn<Parameters<typeof useYouthTable>[0]['onEdit']>();

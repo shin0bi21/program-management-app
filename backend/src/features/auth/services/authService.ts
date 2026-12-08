@@ -47,23 +47,23 @@ type LoginCredentialsRow =
   DbRow<Pick<Users, 'first_name' | 'last_name'>> &
   { role: UserRole; permissions: Permission[] };
 
-export interface UserInfo {
+interface UserInfo {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
 }
 
-export interface TokenPair {
+interface TokenPair {
   accessToken: string;
   refreshToken: string;
 }
 
-export type LoginResult =
+type LoginResult =
   | { type: 'requiresVerification'; userId: string }
   | { type: 'success'; tokens: TokenPair; user: UserInfo };
 
-export interface VerifyResult {
+interface VerifyResult {
   tokens: TokenPair;
   user: UserInfo;
 }

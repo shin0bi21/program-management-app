@@ -40,7 +40,7 @@ export function decodeToken(token: string): JwtPayload | null {
  * @returns Expiry time in milliseconds, or null when the token is unreadable or has no numeric `exp`.
  * @example getTokenExpiry(tokenWithExp1700000000) // 1700000000000
  */
-export function getTokenExpiry(token: string): number | null {
+function getTokenExpiry(token: string): number | null {
   const payload = decodeToken(token);
   if (!payload || typeof payload.exp !== 'number') return null;
   return payload.exp * 1000;
@@ -49,23 +49,21 @@ export function getTokenExpiry(token: string): number | null {
 /**
  * Checks whether a token has expired, treating unreadable tokens and tokens without `exp` as expired.
  * @param token - Encoded JWT.
- * @param now - Current time in epoch milliseconds.
- * @example isTokenExpired(token, expiry) // true at the exact expiry instant
+ * @example isTokenExpired(token) // true from the exact expiry instant
  */
-export function isTokenExpired(token: string, now = Date.now()): boolean {
+export function isTokenExpired(token: string): boolean {
   const expiry = getTokenExpiry(token);
-  return expiry === null || expiry <= now;
+  return expiry === null || expiry <= Date.now();
 }
 
 /**
  * Calculates how long remains before a token expires.
  * @param token - Encoded JWT.
- * @param now - Current time in epoch milliseconds.
  * @returns Remaining milliseconds, zero once expired, or null when the expiry is unknown.
- * @example getTimeUntilExpiry(token, expiry - 5000) // 5000
+ * @example getTimeUntilExpiry(token) // 5000 five seconds before expiry
  */
-export function getTimeUntilExpiry(token: string, now = Date.now()): number | null {
+export function getTimeUntilExpiry(token: string): number | null {
   const expiry = getTokenExpiry(token);
   if (expiry === null) return null;
-  return Math.max(0, expiry - now);
+  return Math.max(0, expiry - Date.now());
 }

@@ -1,13 +1,6 @@
 import type { Session } from '../../../common/types/session';
+import type { Program } from '../../Programming/Programs/types';
 
-type HomepageSession = Pick<Session, 'id' | 'title' | 'date'>;
-
-export interface HomepageProgram {
-  id: string;
-  title: string;
-  description: string | null;
-  enrollmentRequired: boolean;
-  minAge: number | null;
-  maxAge: number | null;
-  sessions: HomepageSession[];
+export interface HomepageProgram extends Pick<Program, 'id' | 'title' | 'description' | 'enrollmentRequired' | 'minAge' | 'maxAge'> {
+  sessions: Pick<Session, 'id' | 'title' | 'date'>[];
 }

@@ -40,13 +40,12 @@ describe('youth API', () => {
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 
-  it('creates and updates profiles through the youth set endpoint', () => {
+  it('creates profiles with POST and replaces saved profiles with PUT', () => {
     const input = { firstName: 'Maya', lastName: 'Lee', dateOfBirth: '2012-08-19', addresses: [], contacts: [] };
     setYouth(input);
     setYouth(input, 'youth-1');
 
-    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/youth', input);
-    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/youth', { id: 'youth-1', ...input });
-    expect(apiClient.put).not.toHaveBeenCalled();
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/youth', input);
+    expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/youth/youth-1', input);
   });
 });

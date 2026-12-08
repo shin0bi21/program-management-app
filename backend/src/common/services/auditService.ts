@@ -1,6 +1,6 @@
 import { sql } from '../db/client.ts';
 
-export type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
+type AuditAction = 'INSERT' | 'UPDATE' | 'DELETE';
 
 /**
  * Writes one audit entry to audit_log.

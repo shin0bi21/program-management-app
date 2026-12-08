@@ -56,15 +56,13 @@ describe('useDataBuffer', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('preserves flattened item references when buffered data is unchanged', () => {
-    const item = { id: 'task-1' };
-    const initialData = { staff: { '2026-08-09': [item] } };
+  it('preserves flattened item references when buffered data is unchanged', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'task-1' }] } });
     const getItemId = (value: Item) => value.id;
-    const { result, rerender } = renderHook(() => useDataBuffer<Item>({
-      initialData,
-      load: vi.fn().mockResolvedValue({}),
-      getItemId,
-    }));
+    const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load, getItemId }));
+
+    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
     const items = result.current.items;
 
     rerender();

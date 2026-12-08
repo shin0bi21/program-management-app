@@ -5,6 +5,7 @@ import type { LeadQuery, SetLeadInput } from '../../lead.schemas.ts';
 import { getLeadTableData } from './leadTableService.ts';
 import type { LeadRow } from '../leadRowQuery.ts';
 import { setLead } from '../leadService.ts';
+import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
 const baseQuery: LeadQuery = {
   search: '',
@@ -16,7 +17,7 @@ const baseQuery: LeadQuery = {
   direction: 'desc',
 };
 
-describe('leadListService', () => {
+describe('getLeadTableData', () => {
   let staffUser: AccessTokenPayload;
   let eligibleProgramId: string;
 
@@ -112,10 +113,3 @@ describe('leadListService', () => {
     ]));
   });
 });
-
-function birthDateForAge(age: number): string {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  return `${Number(today.slice(0, 4)) - age}-01-01`;
-}

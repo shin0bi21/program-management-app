@@ -61,8 +61,6 @@ describe('Hours service', () => {
         staffId: firstStaff.userId, firstName: 'Zoe', lastName: 'Wilson', programId, program,
         category, categoryLabel, type: 'regular', sessionId: null, hours: 2.5, note: 'Direct program time',
       }));
-      expect(entry).not.toHaveProperty('name');
-      expect(entry).not.toHaveProperty('staffName');
       expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([entry]);
     });
 

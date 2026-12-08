@@ -1,18 +1,18 @@
 import { useState, type ReactElement } from 'react';
-import type { HeroPhoto as HeroPhotoData } from './heroSectionSchema';
+import type { HeroImage } from './types';
 
-type HeroPhotoProps = {
-  photo: HeroPhotoData;
-};
+interface HeroPhotoProps {
+  photo: HeroImage;
+}
 
 /**
  * Renders a hero photo inside a fixed-aspect frame with a blurred decorative backdrop
  * and mobile-to-desktop source fallback.
- * @param props.photo - Active carousel photo with desktop source, optional mobile variant, and alt text.
+ * @param props.photo - Active carousel image; a blank mobile URL renders the desktop image at every width.
  * @example <HeroPhoto photo={activePhoto} />
  */
 export default function HeroPhoto({ photo }: HeroPhotoProps): ReactElement {
-  const [useMobileSource, setUseMobileSource] = useState(Boolean(photo.mobileSrc));
+  const [useMobileSource, setUseMobileSource] = useState(Boolean(photo.mobileUrl));
   const [unavailable, setUnavailable] = useState(false);
 
   if (unavailable) {
@@ -23,8 +23,8 @@ export default function HeroPhoto({ photo }: HeroPhotoProps): ReactElement {
     );
   }
 
-  const mobileSource = useMobileSource && photo.mobileSrc
-    ? <source media="(max-width: 820px)" srcSet={photo.mobileSrc} />
+  const mobileSource = useMobileSource && photo.mobileUrl
+    ? <source media="(max-width: 820px)" srcSet={photo.mobileUrl} />
     : null;
 
   return (
@@ -32,7 +32,7 @@ export default function HeroPhoto({ photo }: HeroPhotoProps): ReactElement {
       <picture className="hero-photo-backdrop-picture" aria-hidden="true">
         {mobileSource}
         <img
-          src={photo.src}
+          src={photo.imageUrl}
           alt=""
           className="hero-photo-backdrop"
         />
@@ -40,8 +40,8 @@ export default function HeroPhoto({ photo }: HeroPhotoProps): ReactElement {
       <picture className="hero-photo-picture">
         {mobileSource}
         <img
-          src={photo.src}
-          alt={photo.alt}
+          src={photo.imageUrl}
+          alt={photo.altText}
           className="hero-photo-image"
           loading="eager"
           onError={() => {

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearAuthData,
-  DEFAULT_AUTH_PATH,
   getLastAuthPath,
   getToken,
   getUser,
@@ -53,13 +52,13 @@ describe('auth storage', () => {
   });
 
   it('falls back when a saved destination is missing or unsafe', () => {
-    expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
+    expect(getLastAuthPath('user-1')).toBe('/settings/account');
 
     localStorage.setItem('lastAuthPath:user-1', 'https://example.com/steal');
-    expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
+    expect(getLastAuthPath('user-1')).toBe('/settings/account');
 
     localStorage.setItem('lastAuthPath:user-1', '/login');
-    expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
+    expect(getLastAuthPath('user-1')).toBe('/settings/account');
   });
 
   it('falls back without throwing when browser storage is blocked', () => {
@@ -67,6 +66,6 @@ describe('auth storage', () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked'); });
 
     expect(() => rememberAuthPath('user-1', '/staff/tasks')).not.toThrow();
-    expect(getLastAuthPath('user-1')).toBe(DEFAULT_AUTH_PATH);
+    expect(getLastAuthPath('user-1')).toBe('/settings/account');
   });
 });

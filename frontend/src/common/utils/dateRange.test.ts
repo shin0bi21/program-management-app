@@ -5,6 +5,7 @@ import { intersectDateRanges, isDateRange } from './dateRange';
 describe('date ranges', () => {
   it('accepts real inclusive ranges and rejects invalid dates', () => {
     expect(isDateRange({ start: '2028-02-29', end: '2028-02-29' })).toBe(true);
+    expect(isDateRange({ start: '2028-01-01', end: '2030-12-31' })).toBe(true);
     for (const value of [null, { start: '2026-02-29', end: '2026-03-01' }, { start: '2026-12-31', end: '2026-01-01' }]) {
       expect(isDateRange(value)).toBe(false);
     }
@@ -15,8 +16,5 @@ describe('date ranges', () => {
     expect(intersectDateRanges({ start: '2026-02-01', end: '2026-04-01' }, bounds)).toEqual(bounds);
     expect(intersectDateRanges({ start: '2026-03-31', end: '2026-04-01' }, bounds)).toEqual({ start: '2026-03-31', end: '2026-03-31' });
     expect(intersectDateRanges({ start: '2026-04-01', end: '2026-04-30' }, bounds)).toBeNull();
-  });
-  it('accepts the full span across multiple years', () => {
-    expect(isDateRange({ start: '2028-01-01', end: '2030-12-31' })).toBe(true);
   });
 });

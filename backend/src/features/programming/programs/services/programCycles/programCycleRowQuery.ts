@@ -19,7 +19,7 @@ export interface ProgramCycleRow {
   state: 'upcoming' | 'active' | 'completed';
 }
 
-export const programCycleRowColumns = sql`
+const programCycleRowColumns = sql`
   pc.program_id,
 
   p.title AS program,
@@ -47,7 +47,7 @@ export const programCycleRowColumns = sql`
   ${cycleState} AS state
 `;
 
-export const programCycleRowFrom = sql`
+const programCycleRowFrom = sql`
   FROM program_cycle_assignments pc
   INNER JOIN programs p ON p.id = pc.program_id
   INNER JOIN program_cycles cycle ON cycle.id = pc.cycle_id
@@ -104,7 +104,7 @@ export function buildProgramCycleFilters(user: AccessTokenPayload, filterValues:
  * @param keys - Program and cycle IDs to match.
  * @example programCycleKeysPredicate([]) // matches no rows
  */
-export function programCycleKeysPredicate(keys: readonly ProgramCycleKey[]) {
+function programCycleKeysPredicate(keys: readonly ProgramCycleKey[]) {
   if (!keys.length) return sql`FALSE`;
 
   return sql`(pc.program_id, pc.cycle_id) IN (

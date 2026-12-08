@@ -1,11 +1,17 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../common/http/authHooks.ts';
-import { inviteYouthAccount } from '../../settings/accounts/services/accountService.ts';
 import { getAttendance, setAttendance } from '../services/attendanceModal/youthAttendanceService.ts';
 import { getYouthTableData } from '../services/table/youthTableService.ts';
 import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/profileNotes/youthProfileNoteService.ts';
-import { getYouthProfile, setYouthContacts, setYouthProfile } from '../services/youthService.ts';
-import { setAttendanceSchema, setYouthContactsSchema, setYouthSchema, youthAttendanceSchema, youthQuerySchema } from '../youth.schemas.ts';
+import { getYouthProfile, setYouth, setYouthContacts } from '../services/youthService.ts';
+import {
+  setAttendanceSchema,
+  setYouthContactsSchema,
+  setYouthSchema,
+  youthAttendanceSchema,
+  youthParamsSchema,
+  youthQuerySchema,
+} from '../youth.schemas.ts';
 import {
   createYouthProfileNoteSchema,
   deleteYouthProfileNoteSchema,
@@ -28,15 +34,12 @@ const youthRoutes: FastifyPluginAsyncZod = async app => {
     request.query.id ? getYouthProfile(request.query.id) : getYouthTableData(request.query)
   ));
 
-  // Saves the profile, then invites the supplied email when the youth has no account yet.
-  app.post('/', { preValidation: write, schema: setYouthSchema }, async (request, reply) => {
-    const { userId } = request.user;
-    let saved = await setYouthProfile(request.body, userId);
-    if (request.body.email && !saved.account) {
-      saved = { ...saved, account: await inviteYouthAccount(saved.id, request.body.email, userId) };
-    }
-    return reply.code(request.body.id ? 200 : 201).send(saved);
-  });
+  app.post('/', { preValidation: write, schema: setYouthSchema }, async (request, reply) => (
+    reply.code(201).send(await setYouth(request.body, request.user))
+  ));
+  app.put('/:id', { preValidation: write, schema: { ...youthParamsSchema, ...setYouthSchema } }, request => (
+    setYouth(request.body, request.user, request.params.id)
+  ));
 
   app.put('/:id/contacts', { preValidation: write, schema: setYouthContactsSchema }, request => (
     setYouthContacts(request.params.id, request.body, request.user.userId)

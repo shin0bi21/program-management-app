@@ -9,8 +9,12 @@ const youthContactSchema = z.object({
   type: z.enum(['parent', 'sibling', 'guardian']).default('parent'),
 });
 
-export const setYouthContactsSchema = {
+export const youthParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid youth ID') }),
+};
+
+export const setYouthContactsSchema = {
+  ...youthParamsSchema,
   body: z.object({
     contacts: z.array(youthContactSchema).refine(contacts => {
       const ids = contacts.flatMap(contact => contact.id ? [contact.id.toLowerCase()] : []);
@@ -72,7 +76,6 @@ export type YouthQuery = z.infer<typeof youthQuerySchema.querystring>;
 
 export const setYouthSchema = {
   body: z.object({
-    id: z.string().uuid('Invalid youth ID').optional(),
     firstName: z.string().trim().min(1, 'First name is required').max(120, 'First name is too long'),
     lastName: z.string().trim().min(1, 'Last name is required').max(120, 'Last name is too long'),
     email: z.string().trim().email('Invalid email format').optional(),
@@ -87,5 +90,7 @@ export const setYouthSchema = {
       )
       .optional(),
     contacts: z.array(youthContactSchema).optional(),
-  }),
+  }).strict(),
 };
+
+export type SetYouthInput = z.infer<typeof setYouthSchema.body>;

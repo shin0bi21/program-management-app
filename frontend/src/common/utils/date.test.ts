@@ -29,13 +29,16 @@ describe('formatShortDate', () => {
 
   it('preserves business-date years below 100', () => {
     expect(formatShortDate('0001-01-01')).toBe('Jan 1, 1');
-    expect(formatShortDateRange('0099-12-30', '0100-01-02')).toBe('Dec 30, 99 – Jan 2, 100');
   });
 });
 
 describe('formatShortDateRange', () => {
   it('collapses repeated month and year information', () => {
     expect(formatShortDateRange('2026-07-29', '2026-08-11')).toBe('Jul 29 – Aug 11, 2026');
+  });
+
+  it('preserves business-date years below 100', () => {
+    expect(formatShortDateRange('0099-12-30', '0100-01-02')).toBe('Dec 30, 99 – Jan 2, 100');
   });
 });
 

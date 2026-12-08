@@ -139,10 +139,10 @@ describe('useAccountActions', () => {
 
 /**
  * Mounts account actions with an isolated query cache for the test.
- * @param queryClient - Cache to use; creates a fresh cache when omitted.
  * @example renderActions() // hook result and the cache it updates
  */
-function renderActions(queryClient = createTestQueryClient()) {
+function renderActions() {
+  const queryClient = createTestQueryClient();
   return {
     queryClient,
     ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey }), {

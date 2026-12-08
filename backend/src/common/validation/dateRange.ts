@@ -7,7 +7,7 @@ const isoDateSchema = z.iso.date();
  * @param value - Calendar date to validate without timezone interpretation.
  * @example isCalendarDate('2026-02-30') // false
  */
-export function isCalendarDate(value: string) {
+function isCalendarDate(value: string) {
   if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
   return isoDateSchema.safeParse(value).success;

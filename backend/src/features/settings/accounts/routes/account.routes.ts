@@ -3,10 +3,10 @@ import { authenticate, requirePermission } from '../../../../common/http/authHoo
 import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../services/accountService.ts';
 import { getAccountTableData } from '../services/table/accountTableService.ts';
 import { accountParamsSchema, accountQuerySchema, setAccountSchema } from '../account.schemas.ts';
-import { accountGuard, accountSaveGuard } from '../policies/account.policies.ts';
+import { accountGuard } from '../policies/account.policies.ts';
 
 /**
- * Account listing, saves, active-status toggles, and invitation revocation under `/api/accounts`.
+ * Account listing, creates and full saves, active-status toggles, and invitation revocation under `/api/accounts`.
  * @example await app.register(accountRoutes, { prefix: '/api/accounts' });
  */
 const accountRoutes: FastifyPluginAsyncZod = async app => {
@@ -14,8 +14,11 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
   const write = [authenticate, requirePermission('write:accounts'), app.limits.general];
 
   app.get('/', { preValidation: read, schema: accountQuerySchema }, request => getAccountTableData(request.user, request.query));
-  app.post('/', { preValidation: write, preHandler: accountSaveGuard, schema: setAccountSchema }, async (request, reply) => (
+  app.post('/', { preValidation: write, schema: setAccountSchema }, async (request, reply) => (
     reply.code(201).send(await setAccount(request.body, request.user))
+  ));
+  app.put('/:id', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountSchema } }, request => (
+    setAccount(request.body, request.user, request.params.id)
   ));
   app.patch('/:id', { preValidation: write, preHandler: accountGuard, schema: accountParamsSchema }, request => (
     toggleAccountStatus(request.params.id, request.user)

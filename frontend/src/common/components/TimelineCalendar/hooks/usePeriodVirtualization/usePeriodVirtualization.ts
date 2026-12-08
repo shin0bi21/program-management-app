@@ -207,7 +207,7 @@ export function usePeriodVirtualization({
 }
 
 /** Produces integral counts with at least one period and nonnegative overscan; e.g. (3.8, -2) becomes (3, 0). */
-export function normalizePeriodVirtualizationOptions(periodCount: number, overscan: number) {
+function normalizePeriodVirtualizationOptions(periodCount: number, overscan: number) {
   return {
     periodCount: Math.max(1, Math.floor(periodCount) || 1),
     overscan: Math.max(0, Math.floor(overscan) || 0),

@@ -23,7 +23,6 @@ export const accountQuerySchema = {
 
 export const setAccountSchema = {
   body: z.object({
-    id: z.string().uuid('Invalid account ID').optional(),
     firstName: z
       .string()
       .min(1, 'First name is required')
@@ -35,7 +34,7 @@ export const setAccountSchema = {
     email: z.string().email('Invalid email format'),
     role: z.enum(['staff', 'project_manager', 'admin']).optional(),
     programIds: z.array(z.string().uuid('Invalid program ID')).max(100).optional(),
-  }).refine(body => !body.programIds || new Set(body.programIds).size === body.programIds.length, {
+  }).strict().refine(body => !body.programIds || new Set(body.programIds).size === body.programIds.length, {
     message: 'Program assignments must be unique',
     path: ['programIds'],
   }),
@@ -45,5 +44,5 @@ export type SetAccountInput = z.infer<typeof setAccountSchema.body>;
 export type AccountQuery = z.infer<typeof accountQuerySchema.querystring>;
 
 export const accountParamsSchema = {
-  params: z.object({ id: z.string() }),
+  params: z.object({ id: z.string().uuid('Invalid account ID') }),
 };

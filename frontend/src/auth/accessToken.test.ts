@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NetworkError } from '../http/errors';
 import { reAuthCoordinator } from './reauth/reAuthCoordinator';
-import { getValidAccessToken, SessionError } from './accessToken';
+import { getValidAccessToken } from './accessToken';
 import { STORAGE_KEYS } from './storage';
 
 describe('access token lifecycle', () => {
@@ -24,7 +24,6 @@ describe('access token lifecycle', () => {
       name: 'SessionError',
       message: 'Authentication required. Please log in.',
     });
-    await expect(getValidAccessToken()).rejects.toBeInstanceOf(SessionError);
   });
 
   it('returns a token that is not near expiry without refreshing it', async () => {

@@ -6,7 +6,7 @@ export const BATCH_SIZE = 50;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export interface ListCursor {
+interface ListCursor {
   value: string | number | null;
   id: string;
 }
@@ -32,32 +32,30 @@ interface QueryPage<T> {
  * precision must remain strings.
  * @param rowsQuery - Unexecuted canonical rows with domain access and filters already applied.
  * @param pagination - Trusted sort expression, direction, optional cursor.
- * @param query - Defaults to the shared client; pass trx to join an existing transaction.
  * @returns A bounded cursor page without internal cursor values.
  * @example paginateQuery(rows, { sortValue: sql`LOWER("row".name)`, direction: 'asc' })
  */
 export async function paginateQuery<T extends { id: string }>(
   rowsQuery: PendingQuery<T[]>,
   pagination: QueryPagination,
-  query = sql,
 ): Promise<QueryPage<T>> {
   // 1. Match the cursor boundary to the selected sort and UUID tie-breaker.
   const cursor = decodeCursor(pagination.cursor);
   const { sortValue, direction } = pagination;
-  const sortDirection = direction === 'asc' ? query`ASC` : query`DESC`;
-  const comparison = direction === 'asc' ? query`>` : query`<`;
-  let cursorFilter = query`TRUE`;
+  const sortDirection = direction === 'asc' ? sql`ASC` : sql`DESC`;
+  const comparison = direction === 'asc' ? sql`>` : sql`<`;
+  let cursorFilter = sql`TRUE`;
   if (cursor) {
     if (cursor.value === null) {
-      cursorFilter = query`${sortValue} IS NULL AND "row".id ${comparison} ${cursor.id}::uuid`;
+      cursorFilter = sql`${sortValue} IS NULL AND "row".id ${comparison} ${cursor.id}::uuid`;
     } else {
-      cursorFilter = query`(${sortValue} IS NULL
+      cursorFilter = sql`(${sortValue} IS NULL
         OR (${sortValue}, "row".id) ${comparison} (${cursor.value}, ${cursor.id}::uuid))`;
     }
   }
 
   // 2. Fetch one extra row to determine whether another page exists.
-  const rows = await query<Array<T & { cursorValue: ListCursor['value'] }>>`
+  const rows = await sql<Array<T & { cursorValue: ListCursor['value'] }>>`
     SELECT "row".*, ${sortValue} AS cursor_value
     FROM (${rowsQuery}) "row"
     WHERE ${cursorFilter}
@@ -74,7 +72,7 @@ export async function paginateQuery<T extends { id: string }>(
  * @param cursor - Last visible row's text, finite numeric, or null sort value and UUID.
  * @example encodeCursor({ value: 'alpha', id }) // base64url JSON cursor
  */
-export function encodeCursor(cursor: ListCursor) {
+function encodeCursor(cursor: ListCursor) {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
@@ -83,7 +81,7 @@ export function encodeCursor(cursor: ListCursor) {
  * @param cursor - Optional base64url cursor from a previous page.
  * @example decodeCursor(undefined) // null
  */
-export function decodeCursor(cursor?: string): ListCursor | null {
+function decodeCursor(cursor?: string): ListCursor | null {
   if (!cursor) return null;
 
   try {
@@ -121,7 +119,7 @@ export function decodeCursor(cursor?: string): ListCursor | null {
  * @param limit - Validated positive page size.
  * @example cursorPage([], 50) // { rows: [], nextCursor: null }
  */
-export function cursorPage<T extends { id: string; cursorValue: ListCursor['value'] }>(rows: T[], limit: number) {
+function cursorPage<T extends { id: string; cursorValue: ListCursor['value'] }>(rows: T[], limit: number) {
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
   const pageRows = visible.map(({ cursorValue: _cursorValue, ...row }) => row);

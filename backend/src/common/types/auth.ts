@@ -21,7 +21,7 @@ export type Permission =
   | TaskPermission
   | YouthPermission;
 
-export interface BaseTokenPayload {
+interface BaseTokenPayload {
   userId: string;
   email: string;
   jti: string;

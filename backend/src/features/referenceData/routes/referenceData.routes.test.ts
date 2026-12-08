@@ -197,8 +197,6 @@ describe('Page-authorized reference data', () => {
     const hours = await get('/hours/reference-data', ['read:hours']);
     expect(hours.statusCode).toBe(200);
     expect(Object.keys(hours.json()).sort()).toEqual(['categories', 'types']);
-    expect(hours.json().categories.length).toBeGreaterThan(0);
-    expect(hours.json().types.length).toBeGreaterThan(0);
     expect(hours.json().categories).toContainEqual({ id: 'session', name: 'Session' });
     expect(hours.json().types).toContainEqual({ id: 'regular', name: 'Regular' });
     expect((await get('/tasks/reference-data', ['read:hours'])).statusCode).toBe(403);
