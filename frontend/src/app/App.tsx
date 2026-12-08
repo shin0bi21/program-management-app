@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from '../auth/AuthProvider';
 import { ReAuthProvider } from '../auth/reauth/ReAuthProvider';
 import ProtectedRoute from '../common/components/ProtectedRoute/ProtectedRoute';
@@ -21,12 +21,6 @@ const Login = lazy(() => import('../pages/Auth/Login/Login'));
 const VerifyPassword = lazy(() => import('../pages/Auth/VerifyPassword/VerifyPassword'));
 const ForgotPassword = lazy(() => import('../pages/Auth/ForgotPassword/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/Auth/ResetPassword/ResetPassword'));
-
-function ProgrammingRedirect({ to }: { to: string }) {
-  const location = useLocation();
-
-  return <Navigate to={{ pathname: to, search: location.search }} replace />;
-}
 
 function AuthenticatedLayout() {
   return (
@@ -56,7 +50,6 @@ function App() {
                     </ProtectedRoute>
                   }
                 />
-                <Route path="/homepage/manage" element={<Navigate to="/homepage/images" replace />} />
               <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
               <Route
                 path="/youth/profiles"
@@ -90,9 +83,6 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/settings/programming" element={<ProgrammingRedirect to="/programming/programs" />} />
-              <Route path="/programming/cohorts" element={<ProgrammingRedirect to="/programming/programs" />} />
-              <Route path="/programming/calendar" element={<ProgrammingRedirect to="/programming/sessions" />} />
               <Route
                 path="/staff/tasks"
                 element={
@@ -109,13 +99,6 @@ function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="/outreach" element={<Navigate to="/leads/external" replace />} />
-              <Route path="/outreach/expressions-of-interest" element={<Navigate to="/leads/external" replace />} />
-              <Route path="/outreach/leads" element={<Navigate to="/leads/external" replace />} />
-              <Route path="/outreach/leads/external" element={<Navigate to="/leads/external" replace />} />
-              <Route path="/outreach/leads/internal" element={<Navigate to="/leads/internal" replace />} />
-              <Route path="/outreach/external" element={<Navigate to="/leads/external" replace />} />
-              <Route path="/outreach/internal" element={<Navigate to="/leads/internal" replace />} />
               <Route path="/leads" element={<Navigate to="/leads/external" replace />} />
               <Route
                 path="/leads/external"
