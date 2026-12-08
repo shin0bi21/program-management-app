@@ -1,0 +1,61 @@
+/* Zero-height anchor between sections; the swoosh straddles the boundary above both neighbours. */
+.homepage-wave {
+  position: relative;
+  z-index: 2;
+  height: 0;
+  pointer-events: none;
+}
+
+.homepage-wave svg {
+  position: absolute;
+  top: 0;
+  width: clamp(150px, 19vw, 300px);
+  height: auto;
+  overflow: visible;
+  transform: translateY(-50%);
+}
+
+.homepage-wave--right svg {
+  right: 0;
+}
+
+.homepage-wave--left svg {
+  left: 0;
+  transform: translateY(-50%) scaleX(-1);
+}
+
+.homepage-wave path {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: homepage-wave-sway 7s ease-in-out infinite alternate;
+}
+
+.homepage-wave__cream {
+  fill: var(--home-cream);
+}
+
+.homepage-wave__orange {
+  fill: var(--color-accent);
+  animation-delay: -2.3s;
+}
+
+.homepage-wave__navy {
+  fill: var(--home-navy);
+  animation-delay: -4.6s;
+}
+
+@keyframes homepage-wave-sway {
+  from {
+    transform: translateY(-4px) scaleX(0.94);
+  }
+
+  to {
+    transform: translateY(5px) scaleX(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .homepage-wave path {
+    animation: none;
+  }
+}

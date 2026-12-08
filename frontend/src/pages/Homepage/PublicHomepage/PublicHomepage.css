@@ -36,7 +36,6 @@
 }
 
 .homepage-container {
-  position: relative;
   min-height: 100vh;
   color: var(--color-ink);
   background: var(--color-white);
@@ -66,28 +65,6 @@
 .timeline-year,
 .resource-badge {
   line-height: 1;
-}
-
-/* A vertical brochure wave runs down the right gutter, across sections, and tucks under the footer. */
-.homepage-edge-wave {
-  position: absolute;
-  inset: 0 0 0 auto;
-  z-index: 1;
-  width: 40px;
-  height: 100%;
-  pointer-events: none;
-}
-
-.homepage-edge-wave__cream {
-  fill: var(--home-cream);
-}
-
-.homepage-edge-wave__orange {
-  fill: var(--color-accent);
-}
-
-.homepage-edge-wave__navy {
-  fill: var(--home-navy);
 }
 
 .homepage-container > section {
@@ -945,10 +922,6 @@
    ============================================================ */
 
 @media (max-width: 820px) {
-  .homepage-edge-wave {
-    width: 14px;
-  }
-
   .section-heading--split {
     grid-template-columns: 1fr;
     gap: 14px;
