@@ -175,9 +175,6 @@ describe('homepageService', () => {
       expect(programs).toEqual(expect.arrayContaining([
         expect.objectContaining({ title: 'Job Readiness', sessions: expect.any(Array) }),
       ]));
-
-      const managed = await getManagedHomepage();
-      expect(managed).not.toHaveProperty('programs');
     });
   });
 

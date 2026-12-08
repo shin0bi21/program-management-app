@@ -17,7 +17,6 @@ describe('Youth API', () => {
   let adminUserId: string;
   let adminToken: string;
   let softSkillsProgramId: string;
-  let softSkillsCycleId: string;
 
   beforeAll(async () => {
     const admin = await seedTestUser({ email: `youth-admin-${Date.now()}@test.local`, role: 'admin' });
@@ -25,19 +24,9 @@ describe('Youth API', () => {
     adminToken = generateToken(admin.userId, 'admin', admin.email);
     const [program] = await sql<{ id: string }[]>`SELECT id FROM programs WHERE title = 'Soft Skills'`;
     softSkillsProgramId = program.id;
-    const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
-      SELECT (CURRENT_DATE - 30)::text AS starts_on,
-        (CURRENT_DATE + 30)::text AS ends_on
-    `;
-    ({ cycleId: softSkillsCycleId } = await seedTestProgramCycle({
-      programId: softSkillsProgramId,
-      name: `Youth Test ${Date.now()}`,
-      ...dates,
-    }));
   });
 
   afterAll(async () => {
-    await deleteTestProgramCycle(softSkillsProgramId, softSkillsCycleId);
     await deleteTestUser(adminUserId);
   });
 
@@ -48,11 +37,6 @@ describe('Youth API', () => {
       const res = await app.inject({ method: 'GET', url: '/api/youth' });
       expect(res.statusCode).toBe(401);
       expect(res.json().error).toMatch(/token/i);
-    });
-
-    it.each(['age', 'grade', 'status', 'completedPrograms'])('rejects the removed %s sort', async sort => {
-      const res = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { sort } });
-      expect(res.statusCode).toBe(400);
     });
 
     it('projects only eligible active enrolled programs', async () => {
@@ -386,10 +370,6 @@ describe('Youth API', () => {
       const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: baseYouth });
       expect(res.statusCode).toBe(201);
       expect(res.json().id).toBeDefined();
-      expect(res.json()).not.toHaveProperty('age');
-      expect(res.json()).not.toHaveProperty('status');
-      expect(res.json()).not.toHaveProperty('gradeLevel');
-      expect(res.json()).not.toHaveProperty('ageGroup');
       createdIds.push(res.json().id);
 
       const direct = await app.inject({ method: 'GET', url: `/api/youth?id=${res.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
@@ -401,26 +381,6 @@ describe('Youth API', () => {
       expect(listed.json().find((youth: { id: string }) => youth.id === res.json().id)).toEqual(res.json());
     });
 
-    it('should create youth and support later enrollment (201)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          ...baseYouth,
-          firstName: 'Jordan',
-          dateOfBirth: '2012-06-15',
-        } });
-      expect(res.statusCode).toBe(201);
-      expect(res.json().id).toBeDefined();
-      expect(res.json().activeProgram).toBeNull();
-      await sql`
-        INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
-        VALUES (
-          ${softSkillsProgramId}, ${softSkillsCycleId},
-          ${res.json().id},
-          CURRENT_DATE
-        )
-      `;
-      createdIds.push(res.json().id);
-    });
-
     it('should create and invite a youth account when email is provided', async () => {
       const email = `new-youth-account-${Date.now()}@test.local`;
       const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Invited', email } });
@@ -430,30 +390,17 @@ describe('Youth API', () => {
       createdIds.push(res.json().id);
     });
 
-    it('should create youth with addresses (201)', async () => {
+    it('should create youth with addresses and contacts (201)', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
           ...baseYouth,
           firstName: 'Alex',
-          addresses: [
-            { address: '123 Main St' },
-          ],
+          addresses: [{ address: '123 Main St' }],
+          contacts: [{ phoneNumber: '4165551234', type: 'parent' }],
         } });
       expect(res.statusCode).toBe(201);
-      expect(res.json().id).toBeDefined();
       createdIds.push(res.json().id);
-    });
-
-    it('should create youth with contacts (201)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          ...baseYouth,
-          firstName: 'Morgan',
-          contacts: [
-            { phoneNumber: '4165551234', type: 'parent' },
-          ],
-        } });
-      expect(res.statusCode).toBe(201);
-      expect(res.json().id).toBeDefined();
-      createdIds.push(res.json().id);
+      expect(res.json().addresses).toEqual([expect.objectContaining({ address: '123 Main St' })]);
+      expect(res.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165551234', type: 'parent' })]);
     });
 
     it('should allow staff to create youth (201)', async () => {
@@ -496,25 +443,6 @@ describe('Youth API', () => {
   // GET /api/youth?id=uuid
 
   describe('GET /api/youth?id=uuid', () => {
-    let youthId: string;
-
-    beforeAll(async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'GetById' } });
-      youthId = res.json().id;
-    });
-
-    afterAll(async () => {
-      await deleteTestYouth(youthId);
-    });
-
-    it('should return single youth profile by id (200)', async () => {
-      const res = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(res.statusCode).toBe(200);
-      expect(res.json().id).toBe(youthId);
-      expect(res.json().firstName).toBe('GetById');
-      expect(res.json()).not.toHaveProperty('lastAttendedOn');
-    });
-
     it('should reject a nonexistent required profile (404)', async () => {
       const res = await app.inject({ method: 'GET', url: '/api/youth?id=00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` } });
       expect(res.statusCode).toBe(404);

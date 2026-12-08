@@ -16,7 +16,7 @@ const baseQuery: LeadQuery = {
   direction: 'desc',
 };
 
-describe('leadListService', () => {
+describe('getLeadTableData', () => {
   let staffUser: AccessTokenPayload;
   let eligibleProgramId: string;
 
