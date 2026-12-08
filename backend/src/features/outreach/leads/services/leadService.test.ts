@@ -9,6 +9,7 @@ import { getProgramCycleRows } from '../../../programming/programs/services/prog
 import * as auditService from '../../../../common/services/auditService.ts';
 import { createLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
+import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
   let staffUser: AccessTokenPayload;
@@ -385,10 +386,3 @@ describe('leadService', () => {
     expect(auditsAfter).toBe(auditsBefore);
   });
 });
-
-function birthDateForAge(age: number): string {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  return `${Number(today.slice(0, 4)) - age}-01-01`;
-}

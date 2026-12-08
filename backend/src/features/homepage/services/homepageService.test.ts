@@ -5,6 +5,7 @@ import { NotFoundError } from '../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type { UploadedFile } from '../../../common/services/uploadFileService.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db.ts';
+import { birthDateForAge } from '../../../common/test/fixtures/dateFixtures.ts';
 import {
   createHomepageImage,
   deleteHomepageImage,
@@ -247,12 +248,4 @@ describe('homepageService', () => {
 
 function fakePngUpload(buffer: Buffer): UploadedFile {
   return { filename: 'workshop.png', mimetype: 'image/png', size: buffer.length, buffer };
-}
-
-function birthDateForAge(age: number): string {
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date());
-  // January 1 stays valid in leap years and gives the requested age throughout the year.
-  return `${Number(today.slice(0, 4)) - age}-01-01`;
 }
