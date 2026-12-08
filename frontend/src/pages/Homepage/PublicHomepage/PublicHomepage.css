@@ -642,7 +642,7 @@
   margin-left: -38px;
   padding: 10px 24px 10px 52px;
   border-radius: 0 var(--radius-full) var(--radius-full) 0;
-  background: var(--color-white);
+  background: rgba(255, 255, 255, 0.5);
 }
 
 .next-session-topic {
@@ -660,7 +660,7 @@
 .program-empty {
   padding: 16px 24px;
   border-radius: var(--radius-full);
-  background: var(--color-white);
+  background: rgba(255, 255, 255, 0.5);
   color: var(--color-body);
   font-size: var(--text-sm);
   text-align: center;
