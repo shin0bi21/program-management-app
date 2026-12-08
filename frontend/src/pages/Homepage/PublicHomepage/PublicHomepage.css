@@ -132,13 +132,10 @@
 .homepage-hero,
 .offerings-section,
 .cohort-section,
+.timeline-section,
 .resources-section {
   background: var(--color-white);
   color: var(--color-ink);
-}
-
-.timeline-section {
-  background: var(--home-surface-alt);
 }
 
 /* ============================================================
