@@ -110,13 +110,28 @@
   min-width: 0;
 }
 
+/* Brochure heading: a navy pill with a yellow bar beneath. */
 .section-title {
+  position: relative;
   display: inline-block;
-  padding-bottom: 12px;
-  border-bottom: 4px solid var(--color-accent);
-  color: var(--color-ink);
+  margin-bottom: 18px;
+  padding: 12px 30px 14px;
+  border-radius: var(--radius-full);
+  background: var(--home-navy);
+  color: var(--color-white);
   font-size: var(--text-2xl);
   font-weight: 800;
+}
+
+.section-title::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 4px;
+  right: -16px;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
 }
 
 .homepage-hero,
@@ -468,10 +483,76 @@
 }
 
 .program-card-head {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 14px;
+  padding-right: 92px;
+}
+
+.program-illustration {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  width: 92px;
+  height: 92px;
+  overflow: visible;
+}
+
+.program-illustration__fill {
+  fill: var(--color-accent);
+}
+
+.program-illustration__line,
+.program-illustration__outline,
+.program-illustration__road,
+.program-illustration__road-line {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.program-illustration__line {
+  stroke: var(--color-accent);
+  stroke-width: 5;
+}
+
+.program-illustration__line--thin {
+  stroke-width: 3;
+}
+
+.program-illustration__outline {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+}
+
+.program-illustration__road {
+  stroke: var(--color-accent);
+  stroke-width: 12;
+}
+
+.program-illustration__road-line {
+  stroke: var(--color-white);
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+
+/* The brochure sun turns slowly. */
+.program-illustration--sun {
+  animation: program-sun-turn 40s linear infinite;
+}
+
+@keyframes program-sun-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .program-illustration--sun {
+    animation: none;
+  }
 }
 
 .program-title {
@@ -692,17 +773,12 @@
   min-width: 0;
   min-height: 190px;
   padding: 28px 32px;
-  border: 1px solid var(--home-line);
-  border-radius: var(--home-radius-lg);
-  background: rgba(255, 255, 255, 0.88);
-  box-shadow: 0 8px 22px rgba(18, 22, 31, 0.035);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+  border-radius: 28px;
+  background: var(--home-cream);
 }
 
-.resource-card:hover {
-  border-color: var(--home-line-strong);
-  background: var(--color-white);
-  box-shadow: 0 14px 30px rgba(18, 22, 31, 0.065);
+.resource-card:nth-child(even) {
+  background: var(--home-blue);
 }
 
 .resource-header {
@@ -721,15 +797,16 @@
 .resource-photo {
   display: block;
   width: 116px;
-  height: 132px;
-  border-radius: var(--home-radius);
+  height: 116px;
+  border: 5px solid var(--color-white);
+  border-radius: var(--radius-full);
+  box-shadow: 0 2px 10px rgba(18, 22, 31, 0.12);
   object-fit: cover;
 }
 
 .resource-photo-placeholder {
   display: grid;
   place-items: center;
-  border: 1px solid var(--accent-35);
   background: radial-gradient(circle at 30% 25%, var(--accent-35), transparent 42%), var(--home-navy);
   color: var(--color-white);
   font-size: 2.75rem;
@@ -909,7 +986,7 @@
 
   .resource-photo {
     width: 96px;
-    height: 112px;
+    height: 96px;
   }
 
   .resource-content {
@@ -984,7 +1061,7 @@
 
   .resource-photo {
     width: 84px;
-    height: 98px;
+    height: 84px;
   }
 
   .resource-name {

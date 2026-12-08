@@ -2,19 +2,21 @@ import type { ReactElement } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
 import type { HomepageProgram } from '../../../types';
+import ProgramIllustration from './ProgramIllustration';
 
 interface ProgramCardProps {
   program: HomepageProgram;
 }
 
 /**
- * Displays one public program in the brochure layout: title, age pill, ruled description, and upcoming Session dates.
+ * Displays one public program in the brochure layout: illustration, title, age pill, ruled description, and upcoming Session dates.
  * @example <ProgramCard program={program} /> // program description and upcoming days
  */
 export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
   return (
     <article className="program-card">
       <header className="program-card-head">
+        <ProgramIllustration title={program.title} />
         <h3 className="program-title">{program.title}</h3>
         <p className="program-age">{formatAgeRange(program.minAge, program.maxAge)}</p>
       </header>
