@@ -988,6 +988,10 @@
    ============================================================ */
 
 @media (max-width: 820px) {
+  .homepage-theme {
+    --home-pad-x: 22px;
+  }
+
   .section-heading--split {
     grid-template-columns: 1fr;
     gap: 14px;
