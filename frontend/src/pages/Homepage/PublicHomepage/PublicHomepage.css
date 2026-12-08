@@ -110,28 +110,13 @@
   min-width: 0;
 }
 
-/* Brochure heading: a navy pill with a yellow bar beneath. */
 .section-title {
-  position: relative;
   display: inline-block;
-  margin-bottom: 18px;
-  padding: 12px 30px 14px;
-  border-radius: var(--radius-full);
-  background: var(--home-navy);
-  color: var(--color-white);
+  padding-bottom: 12px;
+  border-bottom: 4px solid var(--color-accent);
+  color: var(--color-ink);
   font-size: var(--text-2xl);
   font-weight: 800;
-}
-
-.section-title::after {
-  content: '';
-  position: absolute;
-  top: calc(100% + 14px);
-  left: 4px;
-  right: -16px;
-  height: 4px;
-  border-radius: var(--radius-full);
-  background: var(--color-accent);
 }
 
 .homepage-hero,
