@@ -502,10 +502,6 @@
   stroke-width: 5;
 }
 
-.program-illustration__line--thin {
-  stroke-width: 3;
-}
-
 .program-illustration__outline {
   stroke: var(--color-accent);
   stroke-width: 4;
@@ -514,13 +510,6 @@
 .program-illustration__road {
   stroke: var(--color-accent);
   stroke-width: 9;
-}
-
-.program-illustration__mountain {
-  fill: var(--accent-35);
-  stroke: var(--color-accent);
-  stroke-width: 4;
-  stroke-linejoin: round;
 }
 
 .program-illustration__pin {

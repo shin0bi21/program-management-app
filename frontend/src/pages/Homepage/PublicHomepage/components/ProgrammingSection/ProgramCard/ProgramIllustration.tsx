@@ -27,7 +27,7 @@ export default function ProgramIllustration({ title }: ProgramIllustrationProps)
   return (
     <svg className={`program-illustration program-illustration--${kind}`} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
       {kind === 'sun' && <Sun />}
-      {kind === 'path' && <WindingPath />}
+      {kind === 'path' && <PathToGoal />}
       {kind === 'conversation' && <Conversation />}
     </svg>
   );
@@ -50,15 +50,14 @@ function Sun(): ReactElement {
   );
 }
 
-/** Draws a road winding from a map pin up to a flagged mountain summit. @example <WindingPath /> */
-function WindingPath(): ReactElement {
+/** Draws a road winding from a starting pin to a goal flag. @example <PathToGoal /> */
+function PathToGoal(): ReactElement {
   return (
     <g>
-      <path d="M50 64 82 20l32 44Z" className="program-illustration__mountain" />
-      <path d="M82 20V4" className="program-illustration__line program-illustration__line--thin" />
-      <path d="M82 4h16l-5 6 5 6H82Z" className="program-illustration__fill" />
-      <path d="M18 104c22 0 34-8 26-18s4-16 22-16 16-4 16-8" className="program-illustration__road" />
-      <g transform="translate(18 104)">
+      <path d="M22 100c28 0 40-10 30-24s0-24 26-24 28-14 22-26" className="program-illustration__road" />
+      <path d="M100 26V4" className="program-illustration__outline" />
+      <path d="M100 4h16l-5 7 5 7h-16Z" className="program-illustration__fill" />
+      <g transform="translate(22 104)">
         <path d="M0 0c-6-8-10-13-10-18a10 10 0 0 1 20 0c0 5-4 10-10 18Z" className="program-illustration__pin" />
         <circle cx="0" cy="-18" r="4" fill="var(--color-white)" />
       </g>
