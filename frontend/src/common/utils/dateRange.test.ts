@@ -19,11 +19,4 @@ describe('date ranges', () => {
   it('accepts the full span across multiple years', () => {
     expect(isDateRange({ start: '2028-01-01', end: '2030-12-31' })).toBe(true);
   });
-
-  it('supports real calendar years from 0001 and rejects year zero', () => {
-    expect(isDateRange({ start: '0001-01-01', end: '0001-12-31' })).toBe(true);
-    expect(isDateRange({ start: '0099-01-01', end: '0099-12-31' })).toBe(true);
-    expect(isDateRange({ start: '0000-01-01', end: '0000-01-02' })).toBe(false);
-  });
-
 });

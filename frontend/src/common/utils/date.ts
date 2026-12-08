@@ -47,3 +47,15 @@ export function formatShortDateRange(start: string, end: string): string {
 export function getDate(dayOffset = 0): string {
   return Temporal.Now.plainDateISO().add({ days: dayOffset }).toString();
 }
+
+/** Checks for a real YYYY-MM-DD date in years 0001–9999. @example isDateKey('2026-02-30') // false */
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (value.startsWith('0000-')) return false;
+  try {
+    Temporal.PlainDate.from(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
