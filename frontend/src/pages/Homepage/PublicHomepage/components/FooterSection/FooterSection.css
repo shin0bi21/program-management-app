@@ -1,6 +1,6 @@
 .footer-section {
   width: 100%;
-  background: var(--color-dark);
+  background: var(--home-navy);
   color: var(--color-dark-text);
   padding-block: 32px;
   padding-inline: var(--home-pad-x, 32px);
