@@ -3,16 +3,6 @@ import ResourceCard from '../ResourceCard/ResourceCard';
 
 const teamResources = [
   {
-    name: 'Quinton Macnevin',
-    role: 'Program Facilitator',
-    badge: 'Co-founder',
-    education: 'Child and Youth Care',
-    school: 'Mohawk College',
-    imageSrc: '/team/quinton-display.webp',
-    imageMobileSrc: '/team/quinton-mobile.webp',
-    bio: 'Quinton is the Co-Founder of Be Original Youth Group, where he is committed to creating a safe, welcoming space for youth to be themselves while developing important life skills. A graduate of Mohawk College’s Child and Youth Care program, Quinton has worked with youth and adults since 2017 through organizations including the Boys & Girls Club of Hamilton, the Downtown Mission, and the Salvation Army. Drawing from both his professional experience and his lived experience as a former Crown ward, he is passionate about helping young people build confidence, strengthen their life skills, and discover their potential.',
-  },
-  {
     name: 'Amanat',
     role: 'Program Facilitator',
     badge: 'Co-founder',
@@ -51,6 +41,16 @@ const teamResources = [
     imageSrc: '/team/elijah-display.webp',
     imageMobileSrc: '/team/elijah-mobile.webp',
     bio: "I serve my community willingly with the utmost humility. Within that community, I have taken on many roles—a student, a teacher, and a role model—all of which I don't take for granted. Being apart of BeOriginal has allowed me to embody all three of these wonderful roles and use them to embrace and empower the next generation. I will use whatever gifts I have received to serve gracefully in all of their various forms.",
+  },
+  {
+    name: 'Quinton Macnevin',
+    role: 'Program Facilitator',
+    badge: 'Co-founder',
+    education: 'Child and Youth Care',
+    school: 'Mohawk College',
+    imageSrc: '/team/quinton-display.webp',
+    imageMobileSrc: '/team/quinton-mobile.webp',
+    bio: 'Quinton is the Co-Founder of Be Original Youth Group, where he is committed to creating a safe, welcoming space for youth to be themselves while developing important life skills. A graduate of Mohawk College’s Child and Youth Care program, Quinton has worked with youth and adults since 2017 through organizations including the Boys & Girls Club of Hamilton, the Downtown Mission, and the Salvation Army. Drawing from both his professional experience and his lived experience as a former Crown ward, he is passionate about helping young people build confidence, strengthen their life skills, and discover their potential.',
   },
 ];
 
