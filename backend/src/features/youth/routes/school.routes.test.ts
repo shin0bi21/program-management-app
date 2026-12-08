@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../app.ts';
 import { seedTestUser, deleteTestUser } from '../../../common/test/db.ts';
-import { generateToken, deleteTestSchool } from './schoolTestHelpers.ts';
+import { generateToken, deleteTestSchool, sql } from './schoolTestHelpers.ts';
 
 const app = buildApp();
 
@@ -107,6 +107,22 @@ describe('Schools API', () => {
       expect(res.json().name).toBe('Updated Name');
     });
 
+    it('audits the created and renamed school', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: schoolId, name: `Renamed ${Date.now()}` } });
+      expect(res.statusCode).toBe(200);
+
+      const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
+        SELECT action, old_data, new_data
+        FROM audit_log
+        WHERE table_name = 'schools' AND record_id = ${schoolId}
+        ORDER BY created_at
+      `;
+      expect(audits).toEqual([
+        { action: 'INSERT', oldData: null, newData: expect.objectContaining({ id: schoolId }) },
+        { action: 'UPDATE', oldData: expect.objectContaining({ id: schoolId }), newData: res.json() },
+      ]);
+    });
+
     it('should reject update with nonexistent id (404)', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: '00000000-0000-0000-0000-000000000000', name: 'Ghost School' } });
       expect(res.statusCode).toBe(404);
@@ -132,6 +148,22 @@ describe('Schools API', () => {
       expect(res.json().success).toBe(true);
     });
 
+    it('audits the deleted school', async () => {
+      const name = `Audited Delete ${Date.now()}`;
+      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
+      const schoolId = created.json().id;
+
+      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      expect(res.statusCode).toBe(200);
+
+      const audits = await sql<{ action: string; userId: string; oldData: unknown; newData: unknown }[]>`
+        SELECT action, user_id, old_data, new_data
+        FROM audit_log
+        WHERE table_name = 'schools' AND record_id = ${schoolId} AND action = 'DELETE'
+      `;
+      expect(audits).toEqual([{ action: 'DELETE', userId: adminUserId, oldData: { id: schoolId, name }, newData: null }]);
+    });
+
     it('should allow staff with write:schools to delete (200)', async () => {
       const staff = await seedTestUser({ email: `schools-staff-del-${Date.now()}@test.local`, role: 'staff' });
       const staffToken = generateToken(staff.userId, 'staff', staff.email);
@@ -142,6 +174,21 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(200);
 
       await deleteTestUser(staff.userId);
+    });
+
+    it('keeps a school linked to youth (409)', async () => {
+      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `Linked ${Date.now()}` } });
+      const schoolId = created.json().id;
+      const youth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Linked', lastName: 'Youth', schoolId } });
+      expect(youth.statusCode).toBe(201);
+
+      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      expect(res.statusCode).toBe(409);
+      const [school] = await sql`SELECT id FROM schools WHERE id = ${schoolId}`;
+      expect(school).toEqual({ id: schoolId });
+
+      await deleteTestUser(youth.json().id);
+      await deleteTestSchool(schoolId);
     });
 
     it('should return 404 for nonexistent id', async () => {

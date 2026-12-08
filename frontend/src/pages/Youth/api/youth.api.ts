@@ -69,7 +69,7 @@ function applyYouthFilters(params: URLSearchParams, filters: YouthFilters): void
  * @example setYouth(input, 'youth-1') // updates an existing profile
  */
 export function setYouth(input: SetYouthInput, id?: YouthProfile['id']): Promise<YouthProfile> {
-  return apiClient.post<YouthProfile>('/youth', id ? { id, ...input } : input);
+  return id ? apiClient.put<YouthProfile>(`/youth/${id}`, input) : apiClient.post<YouthProfile>('/youth', input);
 }
 
 /**

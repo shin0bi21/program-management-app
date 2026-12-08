@@ -1,13 +1,13 @@
 import crypto from 'crypto';
 import { asTransactionSql, sql } from '../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../common/errors.ts';
-import type { Users, YouthProfiles } from '../../../common/types/database.ts';
-import type { DbRow } from '../../../common/types/db.ts';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
+import type { AccessTokenPayload } from '../../../common/types/auth.ts';
+import { createRowAudit, updateRowAudit, upsertRecord } from '../../../common/services/auditRow.ts';
 import { audit } from '../../../common/services/auditService.ts';
+import { inviteYouthAccount } from '../../settings/accounts/services/accountService.ts';
 import { setAddresses } from './youthAddressService.ts';
 import { setContacts } from './youthContactService.ts';
-import type { SetYouthContactsInput } from '../youth.schemas.ts';
+import type { SetYouthContactsInput, SetYouthInput } from '../youth.schemas.ts';
 import { getYouthRows, type YouthRow } from './youthRowQuery.ts';
 
 /**
@@ -36,141 +36,64 @@ export async function getYouthRoleId(trx: typeof sql) {
   return role.id;
 }
 
-export interface SetYouthInput {
-  id?: string;
-  firstName: string;
-  lastName: string;
-  email?: string;
-  dateOfBirth?: string | null;
-  schoolId?: string;
-  addresses?: Array<{ id?: string; address: string }>;
-  contacts?: Array<{ id?: string; phoneNumber: string; type: string }>;
-}
-
 /**
- * Creates or updates a youth profile and saves its addresses, contacts, and audit history.
- * An ID selects a required, locked youth target; it never creates a replacement.
- * @param data - Validated profile fields. Omit id to create a youth; include it to update one.
- * @param currentUserId - ID of the signed-in user to record in the audit history.
- * @returns The saved profile with its current participation, addresses, and contacts.
- * @example setYouthProfile({ id: youthId, firstName: 'Sam', lastName: 'Lee' }, currentUserId)
+ * Creates or replaces a youth profile with its addresses and contacts, auditing the canonical change.
+ * After commit, a supplied email invites a youth who has no account yet; invitation failures reject
+ * after the profile has been saved.
+ * @param data - Validated profile fields. An omitted DOB keeps the saved value; explicit null records an unknown DOB.
+ * Omitted addresses and contacts are removed.
+ * @param user - Staff user recorded on the save.
+ * @param id - Existing youth to replace; omit to create. Unknown or non-youth IDs are 404.
+ * @returns The canonical saved profile with its participation, addresses, and contacts.
+ * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // canonical saved youth
  */
-export async function setYouthProfile(data: SetYouthInput, currentUserId: string) {
-  // 1. Prepare the profile change.
-  const { id, firstName, lastName, dateOfBirth, schoolId, addresses, contacts } = data;
-  const transactionId = crypto.randomUUID();
-
-  const userId = await sql.begin(async (tx) => {
+export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id?: string): Promise<YouthRow> {
+  const youth = await sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
-    let persistedUserId: string;
-
-    // 2. Update the locked profile or create a new one.
+    // 1. Lock the existing profile as the audit's previous value.
+    let previous: YouthRow | undefined;
     if (id) {
-      const existingUsers = await trx<DbRow<Pick<Users, 'id' | 'first_name' | 'last_name'>>[]>`
-        SELECT youth.id, youth.first_name, youth.last_name
-        FROM users youth
-        INNER JOIN user_roles role ON role.id = youth.role_id
-        WHERE youth.id = ${id} AND role.name = 'youth'
-        LIMIT 1
-        FOR UPDATE OF youth
+      [previous] = await trx<YouthRow[]>`
+        ${getYouthRows(trx`youth.id = ${id}`, trx)}
+        FOR UPDATE OF youth, profile
       `;
-      const existingProfiles = await trx<DbRow<Pick<YouthProfiles, 'user_id' | 'date_of_birth' | 'school_id'>>[]>`
-        SELECT user_id, date_of_birth, school_id
-        FROM youth_profiles
-        WHERE user_id = ${id}
-        LIMIT 1
-        FOR UPDATE
-      `;
-
-      if (!existingUsers.length || !existingProfiles.length) {
-        throw new NotFoundError('Youth profile not found');
-      }
-
-      // An omitted DOB preserves the saved value; explicit null represents an unknown DOB.
-      const nextDateOfBirth = dateOfBirth === undefined
-        ? existingProfiles[0].dateOfBirth
-        : dateOfBirth;
-
-      const users = await trx<DbRow<Users>[]>`
-        UPDATE users
-        SET first_name = ${firstName}, last_name = ${lastName}, ${updateRowAudit(trx, currentUserId)}
-        WHERE id = ${id}
-        RETURNING *
-      `;
-
-      if (!users[0]) throw new InternalServerError('Youth update returned no user');
-      persistedUserId = users[0].id;
-      await audit(
-        trx,
-        currentUserId,
-        transactionId,
-        'users',
-        persistedUserId,
-        'UPDATE',
-        { id: existingUsers[0].id, firstName: existingUsers[0].firstName, lastName: existingUsers[0].lastName },
-        { id: users[0].id, firstName: users[0].firstName, lastName: users[0].lastName },
-      );
-
-      await trx`
-        UPDATE youth_profiles
-        SET date_of_birth = ${nextDateOfBirth}, school_id = ${schoolId || null}, ${updateRowAudit(trx, currentUserId)}
-        WHERE user_id = ${persistedUserId}
-      `;
-      await audit(
-        trx,
-        currentUserId,
-        transactionId,
-        'youth_profiles',
-        persistedUserId,
-        'UPDATE',
-        {
-          userId: existingProfiles[0].userId,
-          dateOfBirth: existingProfiles[0].dateOfBirth,
-          schoolId: existingProfiles[0].schoolId,
-        },
-        { userId: persistedUserId, dateOfBirth: nextDateOfBirth, schoolId: schoolId || null },
-      );
-    } else {
-      const newUsers = await trx<DbRow<Users>[]>`
-        INSERT INTO users ${trx({
-          firstName,
-          lastName,
-          roleId: await getYouthRoleId(trx),
-          ...createRowAudit(currentUserId),
-        })}
-        RETURNING *
-      `;
-
-      if (!newUsers[0]) throw new InternalServerError('Youth creation returned no user');
-      persistedUserId = newUsers[0].id;
-      await audit(trx, currentUserId, transactionId, 'users', persistedUserId, 'INSERT', null, { id: newUsers[0].id, firstName: newUsers[0].firstName, lastName: newUsers[0].lastName });
-
-      await trx`
-        INSERT INTO youth_profiles ${trx({
-          userId: persistedUserId,
-          dateOfBirth: dateOfBirth ?? null,
-          schoolId: schoolId || null,
-          ...createRowAudit(currentUserId),
-        })}
-      `;
-      await audit(trx, currentUserId, transactionId, 'youth_profiles', persistedUserId, 'INSERT', null, { userId: persistedUserId, dateOfBirth: dateOfBirth ?? null, schoolId: schoolId || null });
+      if (!previous) throw new NotFoundError('Youth profile not found');
     }
 
-    // 3. Save the supplied addresses and contacts.
-    if (id) {
-      await setAddresses(persistedUserId, addresses || [], currentUserId, transactionId, trx);
-      await setContacts(persistedUserId, contacts || [], currentUserId, transactionId, trx);
-    } else {
-      if (addresses && addresses.length > 0) await setAddresses(persistedUserId, addresses, currentUserId, transactionId, trx);
-      if (contacts && contacts.length > 0) await setContacts(persistedUserId, contacts, currentUserId, transactionId, trx);
-    }
+    // 2. Save the youth's name, then the profile keyed by that youth.
+    const [written] = await upsertRecord(trx, 'users', { firstName: data.firstName, lastName: data.lastName }, {
+      id, userId: user.userId, createOnly: { roleId: await getYouthRoleId(trx) },
+    });
+    if (!written) throw new InternalServerError('Youth save returned no record');
 
-    return persistedUserId;
+    const profile = {
+      dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,
+      schoolId: data.schoolId ?? null,
+    };
+    await trx`
+      INSERT INTO youth_profiles ${trx({ userId: written.id, ...profile, ...createRowAudit(user.userId) })}
+      ON CONFLICT (user_id) DO UPDATE
+      SET ${trx(profile)}, ${updateRowAudit(trx, user.userId)}
+    `;
+
+    // 3. Replace the saved addresses and contacts with the submitted lists.
+    await setAddresses(written.id, data.addresses ?? [], user.userId, transactionId, trx);
+    await setContacts(written.id, data.contacts ?? [], user.userId, transactionId, trx);
+
+    // 4. Read and audit the canonical saved profile.
+    const [saved] = await getYouthRows(trx`youth.id = ${written.id}`, trx);
+    if (!saved) throw new InternalServerError('Saved youth profile is unavailable');
+    await audit(trx, user.userId, transactionId, 'youth_profiles', saved.id, previous ? 'UPDATE' : 'INSERT',
+      previous ? { ...previous } : null, { ...saved });
+
+    return saved;
   });
 
-  // 4. Return the saved profile.
-  return getYouthProfile(userId);
+  // 5. Invite the supplied email after commit when the youth has no account yet.
+  if (!data.email || youth.account) return youth;
+  return { ...youth, account: await inviteYouthAccount(youth.id, data.email, user.userId) };
 }
 
 /**
