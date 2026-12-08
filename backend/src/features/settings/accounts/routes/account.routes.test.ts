@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../../../app.ts';
 import { seedTestUser, deleteTestUser, generateToken, generateExpiredToken } from './accountTestHelpers.ts';
 import { sql } from '../../../../common/test/db.ts';
 import type { SeededUser } from '../../../../common/test/db.ts';
+import * as emailService from '../../../../common/utils/emailService.ts';
 
 const app = buildApp();
 
@@ -45,8 +46,8 @@ describe('Accounts API', () => {
         expect(listed.statusCode).toBe(200);
         expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, role: 'project_manager' })]);
 
-        const updated = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: created.json().id, firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
-        expect(updated.statusCode).toBe(201);
+        const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
+        expect(updated.statusCode).toBe(200);
         expect(updated.json()).toMatchObject({ firstName: 'Updated', role: 'project_manager' });
       } finally {
         await deleteTestUser(created.json().id);
@@ -79,7 +80,7 @@ describe('Accounts API', () => {
           expect(denied.statusCode).toBe(403);
         }
 
-        const deniedEdit = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` }, payload: { id: manager.userId, firstName: 'Denied', lastName: 'Employee', email: manager.email, role: 'admin' } });
+        const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${manager.userId}`, headers: { authorization: `Bearer ${managerToken}` }, payload: { firstName: 'Denied', lastName: 'Employee', email: manager.email, role: 'admin' } });
         expect(deniedEdit.statusCode).toBe(403);
       } finally {
         await deleteTestUser(youth.userId);
@@ -231,7 +232,7 @@ describe('Accounts API', () => {
     });
 
     it('should require authentication', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', payload: { firstName: 'A', lastName: 'B', email: 'a@b.com', password: 'password123' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', payload: { firstName: 'A', lastName: 'B', email: 'a@b.com' } });
       expect(res.statusCode).toBe(401);
     });
 
@@ -244,10 +245,8 @@ describe('Accounts API', () => {
           firstName: 'Created',
           lastName: 'User',
           email: uniqueEmail,
-          password: 'password123',
           role: 'staff',
           programIds: [program.id],
-          active: true,
         } });
 
       expect(res.statusCode).toBe(201);
@@ -258,17 +257,17 @@ describe('Accounts API', () => {
     });
 
     it('should reject missing firstName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { lastName: 'User', email: 'x@x.com', password: 'password123' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { lastName: 'User', email: 'x@x.com' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject missing lastName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', email: 'x@x.com', password: 'password123' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', email: 'x@x.com' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject invalid email', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email', password: 'password123' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email' } });
       expect(res.statusCode).toBe(400);
     });
 
@@ -285,8 +284,6 @@ describe('Accounts API', () => {
           firstName: 'Blocked',
           lastName: 'User',
           email: `blocked-${Date.now()}@test.local`,
-          password: 'password123',
-          active: true,
         } });
       expect(res.statusCode).toBe(403);
       expect(res.json().error).toMatch(/permission/i);
@@ -302,8 +299,6 @@ describe('Accounts API', () => {
           firstName: 'Blocked',
           lastName: 'User',
           email: `blocked-${Date.now()}@test.local`,
-          password: 'password123',
-          active: true,
         } });
       expect(res.statusCode).toBe(403);
 
@@ -312,10 +307,10 @@ describe('Accounts API', () => {
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // POST /api/accounts (UPDATE)
+  // PUT /api/accounts/:id
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  describe('POST /api/accounts (UPDATE)', () => {
+  describe('PUT /api/accounts/:id', () => {
     let testStaffId: string;
 
     beforeAll(async () => {
@@ -338,8 +333,7 @@ describe('Accounts API', () => {
       const [program] = await sql<{ id: string }[]>`
         SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 1
       `;
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: testStaffId,
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Updated',
           lastName: 'Name',
           email: `updated-${Date.now()}@test.local`,
@@ -347,7 +341,7 @@ describe('Accounts API', () => {
           programIds: [program.id],
         } });
 
-      expect(res.statusCode).toBe(201);
+      expect(res.statusCode).toBe(200);
       expect(res.json().id).toBe(testStaffId);
       expect(res.json().firstName).toBe('Updated');
       expect(res.json().role).toBe('admin');
@@ -358,58 +352,19 @@ describe('Accounts API', () => {
       const before = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` } });
       const account = before.json().find((candidate: { id: string }) => candidate.id === testStaffId);
 
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: testStaffId,
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Updated Again',
           lastName: 'Name',
           email: account.email,
           role: 'admin',
         } });
 
-      expect(res.statusCode).toBe(201);
+      expect(res.statusCode).toBe(200);
       expect(res.json().programIds).toEqual(account.programIds);
     });
 
-    it('should let admins replace a staff member program assignments', async () => {
-      const email = `assigned-staff-${Date.now()}@test.local`;
-      const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          firstName: 'Assigned',
-          lastName: 'Staff',
-          email,
-          role: 'staff',
-        } });
-      try {
-        const programs = await sql<{ id: string }[]>`
-          SELECT id
-          FROM programs
-          WHERE enrollment_required = TRUE
-          ORDER BY title
-          LIMIT 2
-        `;
-        expect(programs).toHaveLength(2);
-
-        const updated = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-            id: created.json().id,
-            firstName: 'Assigned',
-            lastName: 'Staff',
-            email,
-            role: 'staff',
-            programIds: programs.map(program => program.id),
-          } });
-
-        expect(updated.statusCode).toBe(201);
-        expect(updated.json().programIds).toEqual(
-          expect.arrayContaining(programs.map(program => program.id)),
-        );
-        expect(updated.json().programIds).toHaveLength(programs.length);
-      } finally {
-        await deleteTestUser(created.json().id);
-      }
-    });
-
-    it('should reject update with invalid staff id', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: '00000000-0000-0000-0000-000000000000',
+    it('should return 404 for an unknown account id', async () => {
+      const res = await app.inject({ method: 'PUT', url: '/api/accounts/00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Test',
           lastName: 'User',
           email: 'test@test.local',
@@ -423,8 +378,7 @@ describe('Accounts API', () => {
       const staffUser = await seedTestUser({ email: `staff-update-${Date.now()}@test.local`, role: 'staff' });
       const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
 
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, payload: {
-          id: testStaffId,
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${staffToken}` }, payload: {
           firstName: 'Updated',
           lastName: 'Name',
           email: `update-${Date.now()}@test.local`,
@@ -435,6 +389,82 @@ describe('Accounts API', () => {
       expect(res.statusCode).toBe(403);
 
       await deleteTestUser(staffUser.userId);
+    });
+    describe('audits and mail', () => {
+      afterEach(() => vi.restoreAllMocks());
+
+      it('records one canonical account audit per save and each assignment change', async () => {
+        const [first, second] = await sql<{ id: string }[]>`
+          SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 2
+        `;
+        const payload = { firstName: 'Audited', lastName: 'Staff', email: `audited-${Date.now()}@test.local`, role: 'staff' };
+        const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [first.id] } });
+        const accountId = created.json().id;
+        try {
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [second.id] } });
+          expect(updated.statusCode).toBe(200);
+          expect(updated.json().programIds).toEqual([second.id]);
+
+          const audits = await sql<{ tableName: string; action: string; oldData: unknown; newData: unknown }[]>`
+            SELECT table_name, action, old_data, new_data
+            FROM audit_log
+            WHERE record_id = ${accountId}
+            ORDER BY created_at, table_name DESC, action
+          `;
+          expect(audits).toEqual([
+            { tableName: 'users', action: 'INSERT', oldData: null, newData: created.json() },
+            { tableName: 'user_program_assignments', action: 'INSERT', oldData: null, newData: { userId: accountId, programId: first.id } },
+            { tableName: 'users', action: 'UPDATE', oldData: created.json(), newData: updated.json() },
+            { tableName: 'user_program_assignments', action: 'DELETE', oldData: { userId: accountId, programId: first.id }, newData: null },
+            { tableName: 'user_program_assignments', action: 'INSERT', oldData: null, newData: { userId: accountId, programId: second.id } },
+          ]);
+        } finally {
+          await deleteTestUser(accountId);
+        }
+      });
+
+      it('replaces the invitation when an invited account changes email', async () => {
+        const inviteChanged = vi.spyOn(emailService, 'sendInviteEmailChanged').mockResolvedValue(undefined);
+        const payload = { firstName: 'Invited', lastName: 'Staff', role: 'staff' };
+        const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, email: `invited-${Date.now()}@test.local` } });
+        const accountId = created.json().id;
+        try {
+          const email = `invited-moved-${Date.now()}@test.local`;
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, email } });
+          expect(updated.statusCode).toBe(200);
+          expect(updated.json()).toMatchObject({ email, status: 'invited' });
+
+          const tokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${accountId} AND used_at IS NULL`;
+          expect(tokens).toHaveLength(1);
+          expect(inviteChanged).toHaveBeenCalledExactlyOnceWith(email, 'Invited', expect.stringContaining('/reset-password?token='));
+        } finally {
+          await deleteTestUser(accountId);
+        }
+      });
+
+      it('notifies both addresses when an active account changes email', async () => {
+        const oldAddress = vi.spyOn(emailService, 'sendEmailChangedOldAddress').mockResolvedValue(undefined);
+        const newAddress = vi.spyOn(emailService, 'sendEmailChangedNewAddress').mockResolvedValue(undefined);
+        const account = await seedTestUser({ email: `active-${Date.now()}@test.local`, role: 'staff' });
+        try {
+          const email = `active-moved-${Date.now()}@test.local`;
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${account.userId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Active', lastName: 'Staff', email, role: 'staff' } });
+          expect(updated.statusCode).toBe(200);
+          expect(oldAddress).toHaveBeenCalledExactlyOnceWith(account.email, 'Active', email);
+          expect(newAddress).toHaveBeenCalledExactlyOnceWith(email, 'Active');
+
+          const tokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${account.userId}`;
+          expect(tokens).toHaveLength(0);
+        } finally {
+          await deleteTestUser(account.userId);
+        }
+      });
+    });
+
+    it('rejects a create request that names an existing account', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: testStaffId, firstName: 'Stale', lastName: 'Client', email: `stale-${Date.now()}@test.local`, role: 'staff' } });
+
+      expect(res.statusCode).toBe(400);
     });
   });
 

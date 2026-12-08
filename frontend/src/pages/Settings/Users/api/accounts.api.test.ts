@@ -5,13 +5,13 @@ import { revokeAccountInvite, setAccount, toggleAccountStatus } from './accounts
 import { apiClient } from '../../../../http/client';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  apiClient: { post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
 }));
 
 describe('accounts API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('posts invite and update payloads to /accounts', () => {
+  it('creates accounts with POST and replaces saved accounts with PUT', () => {
     const input = {
       firstName: 'Sam',
       lastName: 'Staff',
@@ -21,10 +21,10 @@ describe('accounts API', () => {
     };
 
     setAccount(input);
-    expect(apiClient.post).toHaveBeenLastCalledWith('/accounts', input);
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/accounts', input);
 
     setAccount(input, 'account-1');
-    expect(apiClient.post).toHaveBeenLastCalledWith('/accounts', { id: 'account-1', ...input });
+    expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/accounts/account-1', input);
   });
 
   it('targets the account endpoint for status toggle and invite revocation', () => {

@@ -1,9 +1,9 @@
 import { apiClient } from '../../../../http/client';
 import type { User } from '../types';
 
-/** Invites a new staff account or updates an existing one and returns the saved record. @example setAccount(data, 'account-1') */
+/** Invites a new staff account, or replaces the saved one when given its ID, and returns the saved record. @example setAccount(data, 'account-1') */
 export function setAccount(data: Partial<User>, id?: User['id']): Promise<User> {
-  return apiClient.post<User>('/accounts', id ? { id, ...data } : data);
+  return id ? apiClient.put<User>(`/accounts/${id}`, data) : apiClient.post<User>('/accounts', data);
 }
 
 /** Toggles an account's active/inactive login access and returns the updated record. @example toggleAccountStatus('account-1') */
