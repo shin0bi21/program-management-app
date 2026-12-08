@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { contactRelationships } from '../../types/contact';
 import { getDate } from '../../utils/date';
-import { isDateKey } from '../../utils/dateRange';
+import { isDateKey } from '../../utils/date';
 
 export const outreachFormSchema = z.object({
   youthFirstName: z.string().trim().min(1, 'First name is required').max(120, 'First name is too long'),

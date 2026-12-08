@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatHours, formatShortDate, formatShortDateRange, getDate } from './date';
+import { formatHours, formatShortDate, formatShortDateRange, getDate, isDateKey } from './date';
 
 describe('formatHours', () => {
   it('formats and pluralizes hour durations', () => {
@@ -51,5 +51,19 @@ describe('getDate', () => {
 
     expect(getDate()).toBe(today);
     expect(getDate(-1)).toBe(yesterday);
+  });
+});
+
+describe('isDateKey', () => {
+  it('accepts real YYYY-MM-DD dates in years 0001 through 9999', () => {
+    for (const value of ['0001-01-01', '0099-12-31', '2028-02-29', '9999-12-31']) {
+      expect(isDateKey(value)).toBe(true);
+    }
+  });
+
+  it('rejects year zero, impossible dates, and other formats', () => {
+    for (const value of ['0000-01-01', '2026-02-29', '2026-13-01', '2026-1-01', '2026-01-01T00:00', 20260101, null]) {
+      expect(isDateKey(value)).toBe(false);
+    }
   });
 });
