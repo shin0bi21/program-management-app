@@ -40,6 +40,22 @@ describe('ProgramCard', () => {
     expect(within(screen.getByRole('list', { name: 'Upcoming sessions' })).getByText('Communication')).toBeInTheDocument();
   });
 
+  it.each([
+    ['Future Ready', 'sun'],
+    ['  job readiness ', 'path'],
+    ['Drop In', 'conversation'],
+  ])('shows the brochure illustration for %s', (title, kind) => {
+    const { container } = render(<ProgramCard program={{ ...program, title }} />);
+
+    expect(container.querySelector(`.program-illustration--${kind}`)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows no illustration for a program without brochure artwork', () => {
+    const { container } = render(<ProgramCard program={{ ...program, title: 'Art Club' }} />);
+
+    expect(container.querySelector('.program-illustration')).toBeNull();
+  });
+
   it('uses the standard empty state for open-attendance programs', () => {
     render(<ProgramCard program={{ ...program, enrollmentRequired: false, sessions: [] }} />);
 

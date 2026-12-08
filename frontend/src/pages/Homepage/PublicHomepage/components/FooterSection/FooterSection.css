@@ -1,10 +1,57 @@
 .footer-section {
+  position: relative;
   width: 100%;
-  background: var(--color-dark);
+  margin-top: var(--footer-wave-height);
+  background: var(--home-navy);
   color: var(--color-dark-text);
   padding-block: 32px;
   padding-inline: var(--home-pad-x, 32px);
-  border-top: 2px solid var(--accent-35);
+
+  --footer-wave-height: clamp(64px, 8vw, 120px);
+}
+
+/* The brochure wave rises out of the footer; its navy band continues as the footer background. */
+.footer-wave {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 100%;
+  height: var(--footer-wave-height);
+  overflow: hidden;
+}
+
+.footer-wave path {
+  animation: footer-wave-drift 9s ease-in-out infinite alternate;
+}
+
+.footer-wave__cream {
+  fill: var(--home-cream);
+}
+
+.footer-wave__orange {
+  fill: var(--color-accent);
+  animation-direction: alternate-reverse;
+}
+
+.footer-wave__navy {
+  fill: var(--home-navy);
+  animation-duration: 12s;
+}
+
+@keyframes footer-wave-drift {
+  from {
+    transform: translateX(-60px);
+  }
+
+  to {
+    transform: translateX(60px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-wave path {
+    animation: none;
+  }
 }
 
 .footer-section-grid {
