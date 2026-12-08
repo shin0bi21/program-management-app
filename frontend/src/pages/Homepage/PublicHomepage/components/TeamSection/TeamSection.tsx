@@ -3,6 +3,26 @@ import ResourceCard from '../ResourceCard/ResourceCard';
 
 const teamResources = [
   {
+    name: 'Elijah',
+    role: 'Program Facilitator',
+    badge: undefined,
+    education: undefined,
+    school: undefined,
+    imageSrc: '/team/elijah-display.webp',
+    imageMobileSrc: '/team/elijah-mobile.webp',
+    bio: "I serve my community willingly with the utmost humility. Within that community, I have taken on many roles—a student, a teacher, and a role model—all of which I don't take for granted. Being apart of BeOriginal has allowed me to embody all three of these wonderful roles and use them to embrace and empower the next generation. I will use whatever gifts I have received to serve gracefully in all of their various forms.",
+  },
+  {
+    name: 'Jomariel',
+    role: 'Program Facilitator',
+    badge: undefined,
+    education: 'Pre-Health',
+    school: 'St. Clair College',
+    imageSrc: '/team/jomariel-display.webp',
+    imageMobileSrc: '/team/jomariel-mobile.webp',
+    bio: 'Hello everyone! My name is Jomariel, and I am one of the coordinators and facilitators for this youth group! I’m so grateful to be a part of this community and to help create a safe, welcoming space where you can grow, feel supported, and truly be yourselves. I immigrated from the Philippines and moved to Windsor when I was about four years old, and that journey has shaped my love for connection, resilience, and understanding others. My goal is to share meaningful life lessons that aren’t always taught in school such as kindness, empathy, confidence, and real-world skills, while being someone you can trust as both a mentor and friend. I will be working with youth ages 12-15 years old. Outside of the group, I love expressing myself through singing and playing the guitar and piano, staying active with tennis, running, and long walks, and spending quality time with my family and friends. I also enjoy cooking, baking, writing, and reading. I am so excited to meet each of you, learn together, and build something really special as a group!',
+  },
+  {
     name: 'Amanat',
     role: 'Program Facilitator',
     badge: 'Co-founder',
@@ -21,26 +41,6 @@ const teamResources = [
     imageSrc: '/team/bilal-display.webp',
     imageMobileSrc: '/team/bilal-mobile.webp',
     bio: "Hi, I'm Bilal! I've been a part of Be Original since 2022. Over the years, I've worked directly with the youth. I originally ran our healthy activity/ eating days, and I now run the Job Readiness program with Elijah. On the backend, I also do our accounting and build out website, including the page you see now, and our backend management system! I hope to connect with all the youth that walk through our doors and serve as a positive force in their life as they grow up.",
-  },
-  {
-    name: 'Jomariel',
-    role: 'Program Facilitator',
-    badge: undefined,
-    education: 'Pre-Health',
-    school: 'St. Clair College',
-    imageSrc: '/team/jomariel-display.webp',
-    imageMobileSrc: '/team/jomariel-mobile.webp',
-    bio: 'Hello everyone! My name is Jomariel, and I am one of the coordinators and facilitators for this youth group! I’m so grateful to be a part of this community and to help create a safe, welcoming space where you can grow, feel supported, and truly be yourselves. I immigrated from the Philippines and moved to Windsor when I was about four years old, and that journey has shaped my love for connection, resilience, and understanding others. My goal is to share meaningful life lessons that aren’t always taught in school such as kindness, empathy, confidence, and real-world skills, while being someone you can trust as both a mentor and friend. I will be working with youth ages 12-15 years old. Outside of the group, I love expressing myself through singing and playing the guitar and piano, staying active with tennis, running, and long walks, and spending quality time with my family and friends. I also enjoy cooking, baking, writing, and reading. I am so excited to meet each of you, learn together, and build something really special as a group!',
-  },
-  {
-    name: 'Elijah',
-    role: 'Program Facilitator',
-    badge: undefined,
-    education: undefined,
-    school: undefined,
-    imageSrc: '/team/elijah-display.webp',
-    imageMobileSrc: '/team/elijah-mobile.webp',
-    bio: "I serve my community willingly with the utmost humility. Within that community, I have taken on many roles—a student, a teacher, and a role model—all of which I don't take for granted. Being apart of BeOriginal has allowed me to embody all three of these wonderful roles and use them to embrace and empower the next generation. I will use whatever gifts I have received to serve gracefully in all of their various forms.",
   },
   {
     name: 'Quinton',
