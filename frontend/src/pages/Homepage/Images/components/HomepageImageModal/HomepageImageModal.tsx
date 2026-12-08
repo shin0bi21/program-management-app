@@ -1,13 +1,15 @@
+import type { ReactElement } from 'react';
+
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { ManagedHomepageImage } from '../../types';
+import type { HomepageImage } from '../../../common/homepageImage';
 import useHomepageImageModal from './hooks/useHomepageImageModal';
 
 interface HomepageImageModalProps {
-  image: ManagedHomepageImage | null;
+  image: HomepageImage | null;
   isOpen: boolean;
   onClose: () => void;
-  onSaved: (image: ManagedHomepageImage) => Promise<void>;
+  onSaved: (image: HomepageImage) => Promise<void>;
 }
 
 /**
@@ -15,7 +17,7 @@ interface HomepageImageModalProps {
  * @param props - Saved edit snapshot, dialog visibility, and close/reconciliation callbacks.
  * @example <HomepageImageModal image={image} isOpen onClose={close} onSaved={saveImage} />
  */
-export default function HomepageImageModal({ isOpen, ...props }: HomepageImageModalProps) {
+export default function HomepageImageModal({ isOpen, ...props }: HomepageImageModalProps): ReactElement | null {
   return isOpen ? <ImageForm key={props.image?.id ?? 'new'} {...props} /> : null;
 }
 

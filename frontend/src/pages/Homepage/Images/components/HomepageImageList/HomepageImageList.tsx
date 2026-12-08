@@ -1,26 +1,32 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 
-import type { ManagedHomepageImage } from '../../types';
+import type { HomepageImage } from '../../../common/homepageImage';
 
 import './HomepageImageList.css';
 
 interface HomepageImageListProps {
-  images: ManagedHomepageImage[];
+  images: HomepageImage[];
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  onEdit: (image: ManagedHomepageImage) => void;
-  onDelete: (image: ManagedHomepageImage) => void;
+  onEdit: (image: HomepageImage) => void;
+  onDelete: (image: HomepageImage) => void;
   onReorder: (sourceImageId: string, targetImageId: string) => void | Promise<void>;
   canWrite: boolean;
   mutationsPending: boolean;
 }
 
+/**
+ * Lists saved homepage images in display order; writers can drag rows to reorder and open edit or delete actions.
+ * @param props.onReorder - Moves the dragged image into the drop target's position.
+ * @param props.mutationsPending - Disables dragging and row actions while an order save is in flight.
+ * @example <HomepageImageList images={images} loading={false} error={null} canWrite onReorder={reorderImages} … />
+ */
 export default function HomepageImageList({
   images,
   loading,
@@ -31,7 +37,7 @@ export default function HomepageImageList({
   onReorder,
   canWrite,
   mutationsPending,
-}: HomepageImageListProps) {
+}: HomepageImageListProps): ReactElement {
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
   const [dragOverImageId, setDragOverImageId] = useState<string | null>(null);
 

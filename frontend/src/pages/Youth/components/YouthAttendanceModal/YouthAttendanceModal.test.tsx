@@ -6,9 +6,6 @@ import { renderWithQueryClient as render } from '../../../../tests/queryClientTe
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 import YouthAttendanceModal from './YouthAttendanceModal';
 
-const api = vi.hoisted(() => ({
-  setAttendance: vi.fn(),
-}));
 const sessionNoteApi = vi.hoisted(() => ({
   createSessionNote: vi.fn(),
   getSessionRoster: vi.fn(),
@@ -16,7 +13,6 @@ const sessionNoteApi = vi.hoisted(() => ({
   updateSessionNote: vi.fn(),
 }));
 
-vi.mock('./api/youthAttendance.api', () => api);
 vi.mock('../../../Programming/Sessions/api/sessions.api', () => sessionNoteApi);
 
 const attendance = {
@@ -52,9 +48,6 @@ const attendance = {
 describe('YouthAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.setAttendance.mockResolvedValue({
-      attendance: { groups: [attendance] }, updatedYouth: makeYouthProfile(),
-    });
     sessionNoteApi.createSessionNote.mockResolvedValue({});
   });
 
@@ -66,7 +59,7 @@ describe('YouthAttendanceModal', () => {
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
         onClose={vi.fn()}
-        onSaved={vi.fn()}
+        onSave={vi.fn()}
       />,
     );
 
@@ -85,7 +78,7 @@ describe('YouthAttendanceModal', () => {
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
         onClose={vi.fn()}
-        onSaved={vi.fn()}
+        onSave={vi.fn()}
       />,
     );
 
@@ -113,7 +106,7 @@ describe('YouthAttendanceModal', () => {
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
         onClose={vi.fn()}
-        onSaved={vi.fn()}
+        onSave={vi.fn()}
       />,
     );
 
@@ -123,14 +116,14 @@ describe('YouthAttendanceModal', () => {
   });
 
   it('uses supplied cycle sessions and saves statuses for only the selected youth', async () => {
-    const onSaved = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSaved']>();
+    const onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined);
     render(
       <YouthAttendanceModal
         youth={makeYouthProfile({ id: 'youth-1' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
         onClose={vi.fn()}
-        onSaved={onSaved}
+        onSave={onSave}
       />,
     );
 
@@ -141,7 +134,7 @@ describe('YouthAttendanceModal', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Late' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(api.setAttendance).toHaveBeenCalledWith(
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
       'youth-1',
       { programId: 'program-1', cycleId: 'cycle-1' },
       [
@@ -149,6 +142,6 @@ describe('YouthAttendanceModal', () => {
         { sessionId: 'session-1', status: 'present', notes: 'Participated fully' },
       ],
     ));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+    expect(await screen.findByText('Youth attendance saved.')).toBeInTheDocument();
   });
 });

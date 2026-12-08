@@ -23,7 +23,7 @@ const attendance: AttendanceGroup = {
 };
 const loaded = { attendance: { groups: [attendance] }, loading: false, error: null, retry: vi.fn() };
 
-const baseProps = { youth: makeYouthProfile(), canManage: false, canViewReport: false, onSaved: vi.fn() };
+const baseProps = { queryKey: ['youth'], youth: makeYouthProfile(), canManage: false, canViewReport: false, onSave: vi.fn() };
 
 describe('YouthAttendanceDashboard', () => {
   beforeEach(() => {

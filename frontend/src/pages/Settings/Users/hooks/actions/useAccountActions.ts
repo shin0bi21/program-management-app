@@ -5,6 +5,7 @@ import type { ConfirmAction } from '../../../../../common/components/ConfirmModa
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import { setYouth, type SetYouthInput } from '../../../../Youth/api/youth.api';
 import type { AccountModalTarget, User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
@@ -52,7 +53,8 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
   }, [accountTableQueryKey, accountTarget, queryClient]);
 
   // Youth invitations affect both the account list and youth-profile data.
-  const syncYouthInvitation = useCallback(() => {
+  const saveYouthInvitation = useCallback(async (input: SetYouthInput): Promise<void> => {
+    await setYouth(input);
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
     void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
@@ -91,7 +93,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     revoke,
     toggleStatus,
     accountModal: { target: accountTarget, close: closeAccountModal, save: saveAccount },
-    youthInviteModal: { open: youthInviteOpen, close: closeYouthInvite, sync: syncYouthInvitation },
+    youthInviteModal: { open: youthInviteOpen, close: closeYouthInvite, save: saveYouthInvitation },
     confirmation: { action: confirmation, close: closeConfirmation },
   };
 }

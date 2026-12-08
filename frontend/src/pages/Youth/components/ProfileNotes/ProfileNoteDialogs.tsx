@@ -2,17 +2,20 @@ import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import type { ReactElement } from 'react';
+import type { SetYouthProfileNoteInput } from '../../api/youth.api';
 import type { YouthProfileNote } from '../../types';
 import ProfileNoteDetails from './ProfileNoteDetails';
 import ProfileNoteModal from './ProfileNoteModal';
+import type { ProfileNoteEditorTarget } from './useProfileNotes';
 
 interface ProfileNoteDialogsProps {
-  editorTarget: { youthId: string; note: YouthProfileNote | 'new' } | null;
+  editorTarget: ProfileNoteEditorTarget | null;
   selectedNote: YouthProfileNote | null;
   canManage: boolean;
   confirmAction: ConfirmAction | null;
   onCloseEditor: () => void;
-  onSaved: (note: YouthProfileNote) => void;
+  onSave: (input: SetYouthProfileNoteInput) => Promise<void>;
   onCloseDetails: () => void;
   onEdit: (note: YouthProfileNote) => void;
   onRequestDelete: (note: YouthProfileNote) => void;
@@ -30,21 +33,20 @@ export default function ProfileNoteDialogs({
   canManage,
   confirmAction,
   onCloseEditor,
-  onSaved,
+  onSave,
   onCloseDetails,
   onEdit,
   onRequestDelete,
   onCloseConfirmation,
-}: ProfileNoteDialogsProps) {
+}: ProfileNoteDialogsProps): ReactElement {
   let editor = null;
   if (editorTarget) {
     editor = (
       <ProfileNoteModal
         key={`${editorTarget.youthId}:${editorTarget.note === 'new' ? 'new' : editorTarget.note.id}`}
-        youthId={editorTarget.youthId}
         note={editorTarget.note === 'new' ? undefined : editorTarget.note}
         onClose={onCloseEditor}
-        onSaved={onSaved}
+        onSave={onSave}
       />
     );
   }

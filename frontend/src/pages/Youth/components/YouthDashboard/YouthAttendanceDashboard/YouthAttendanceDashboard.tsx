@@ -5,23 +5,25 @@ import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import YouthAttendanceModal from '../../YouthAttendanceModal/YouthAttendanceModal';
-import type { YouthAttendanceResult } from '../../YouthAttendanceModal/api/youthAttendance.api';
+import type { UseYouthAttendanceOptions } from '../../YouthAttendanceModal/hooks/useYouthAttendance';
 import type { YouthProfile } from '../../../types';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
 import './YouthAttendanceDashboard.css';
 
 interface YouthAttendanceDashboardProps {
+  queryKey: readonly unknown[];
   youthId: string | null;
   youth: YouthProfile | null;
   canManage: boolean;
   canViewReport: boolean;
-  onSaved: (result: YouthAttendanceResult) => void | Promise<void>;
+  onSave: UseYouthAttendanceOptions['onSave'];
 }
 
 /**
  * Displays attendance grouped by program/cycle and opens the selected group's editor or report.
- * @param props - Selected youth, action permissions and saved-attendance callback.
- * @example <YouthAttendanceDashboard youthId={selectedProfileId} youth={selectedProfile} onSaved={reconcileAttendance} />
+ * @param props - Youth query prefix shared with the page's attendance reconciliation, selected youth,
+ *   action permissions and attendance save action.
+ * @example <YouthAttendanceDashboard queryKey={YOUTH_QUERY_KEY} youthId={selectedProfileId} youth={selectedProfile} onSave={actions.saveAttendance} />
  */
 export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAttendanceDashboardProps): ReactElement {
   return <AttendanceDashboardContent key={youthId} youthId={youthId} {...props} />;
@@ -32,8 +34,8 @@ export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAtt
  * @param props - Selected youth and available attendance actions.
  * @example <AttendanceDashboardContent youthId={youth.id} youth={youth} />
  */
-function AttendanceDashboardContent({ youthId, youth, canManage, canViewReport, onSaved }: YouthAttendanceDashboardProps): ReactElement {
-  const { attendance, loading, error, retry } = useYouthAttendanceData(youthId);
+function AttendanceDashboardContent({ queryKey, youthId, youth, canManage, canViewReport, onSave }: YouthAttendanceDashboardProps): ReactElement {
+  const { attendance, loading, error, retry } = useYouthAttendanceData(queryKey, youthId);
   const [target, setTarget] = useState<{ type: 'edit' | 'report'; programId: string; cycleId: string } | null>(null);
   const selectedGroup = attendance?.groups.find(group => group.programCycle.programId === target?.programId
     && group.programCycle.cycleId === target?.cycleId);
@@ -82,7 +84,7 @@ function AttendanceDashboardContent({ youthId, youth, canManage, canViewReport, 
       {content}
     </Dashboard>
     {target?.type === 'edit' && selectedGroup && youth && <YouthAttendanceModal
-      youth={youth} attendance={selectedGroup} refresh={retry} onClose={close} onSaved={onSaved} />}
+      youth={youth} attendance={selectedGroup} refresh={retry} onClose={close} onSave={onSave} />}
     {target?.type === 'report' && selectedGroup && <ViewAttendanceModal data={selectedGroup} onClose={close} />}
   </>;
 }

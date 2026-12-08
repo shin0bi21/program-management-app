@@ -90,7 +90,7 @@ export default function Users(): ReactElement {
       suspended={schoolModal.action !== null}
       onManageSchool={schoolModal.open}
       onClose={closeYouthInvite}
-      onSuccess={actions.youthInviteModal.sync}
+      onSave={actions.youthInviteModal.save}
     />
   );
 

@@ -1,43 +1,69 @@
 import { act, renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 import { makeProgramSession } from '../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import { setYouth, setYouthContacts } from '../../api/youth.api';
+import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
 import { useYouthActions } from './useYouthActions';
 
+vi.mock('../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
+vi.mock('../../components/YouthAttendanceModal/api/youthAttendance.api', () => ({ setAttendance: vi.fn() }));
+
+const input = { firstName: 'Maya', lastName: 'Lee', dateOfBirth: null, addresses: [], contacts: [] };
+
 describe('useYouthActions', () => {
-  it('updates selected context after a save', () => {
-    const rendered = renderActions();
-    const saved = makeYouthProfile({ firstName: 'Updated' });
-    const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
+  beforeEach(() => vi.clearAllMocks());
 
-    act(() => rendered.result.current.reconcileSavedYouth(saved));
-
-    expect(rendered.onYouthSynced).toHaveBeenCalledWith(saved);
-    expect(invalidate).not.toHaveBeenCalled();
-  });
-
-  it('refreshes table queries after creation', () => {
+  it('creates a profile and refreshes the table without changing the selection', async () => {
+    vi.mocked(setYouth).mockResolvedValue(makeYouthProfile());
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
-    act(() => rendered.result.current.reconcileCreatedYouth());
+    act(() => rendered.result.current.youthModal.openAdd());
+    await act(() => rendered.result.current.youthModal.save(input));
 
+    expect(rendered.result.current.youthModal.target).toEqual({ mode: 'add' });
+    expect(setYouth).toHaveBeenCalledWith(input, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(rendered.onYouthSynced).not.toHaveBeenCalled();
   });
 
-  it('refreshes affected session rosters and summaries after attendance changes', () => {
-    const rendered = renderActions();
+  it('saves the edited profile and its contacts and updates the selected context', async () => {
     const youth = makeYouthProfile();
-    const session = makeProgramSession();
+    const saved = makeYouthProfile({ firstName: 'Updated' });
+    vi.mocked(setYouth).mockResolvedValue(saved);
+    vi.mocked(setYouthContacts).mockResolvedValue(saved);
+    const contacts = [{ phoneNumber: '4165550100', type: 'parent' as const }];
+    const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
-    const attendance = { groups: [] };
-    act(() => rendered.result.current.reconcileAttendance({
-      attendance, updatedYouth: youth, updatedSessions: [session],
-    }));
+    act(() => rendered.result.current.youthModal.openEdit(youth));
+    await act(() => rendered.result.current.youthModal.save(input));
+    act(() => rendered.result.current.youthModal.openContact(youth));
+    await act(() => rendered.result.current.youthModal.saveContacts(contacts));
+    act(() => rendered.result.current.youthModal.close());
 
+    expect(setYouth).toHaveBeenCalledWith(input, youth.id);
+    expect(setYouthContacts).toHaveBeenCalledWith(youth.id, contacts);
+    expect(rendered.onYouthSynced).toHaveBeenCalledTimes(2);
+    expect(rendered.onYouthSynced).toHaveBeenCalledWith(saved);
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(rendered.result.current.youthModal.target).toBeNull();
+  });
+
+  it('saves attendance and refreshes affected session rosters and summaries', async () => {
+    const youth = makeYouthProfile();
+    const session = makeProgramSession();
+    vi.mocked(setAttendance).mockResolvedValue({ attendance: { groups: [] }, updatedYouth: youth, updatedSessions: [session] });
+    const programCycle = { programId: 'program-1', cycleId: 'cycle-1' };
+    const records = [{ sessionId: session.id, status: 'present' as const, notes: null }];
+    const rendered = renderActions();
+    const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
+
+    await act(() => rendered.result.current.saveAttendance(youth.id, programCycle, records));
+
+    expect(setAttendance).toHaveBeenCalledWith(youth.id, programCycle, records);
     expect(rendered.onYouthSynced).toHaveBeenCalledWith(youth);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
@@ -53,8 +79,12 @@ describe('useYouthActions', () => {
  */
 function renderActions() {
   const queryClient = createTestQueryClient();
-  const onYouthSynced = vi.fn<Parameters<typeof useYouthActions>[0]>();
-  const rendered = renderHook(() => useYouthActions(onYouthSynced), {
+  const onYouthSynced = vi.fn();
+  const rendered = renderHook(() => useYouthActions({
+    youthQueryKey: ['youth'],
+    youthTableQueryKey: ['youth', 'table'],
+    onYouthSynced,
+  }), {
     wrapper: createQueryClientWrapper(queryClient),
   });
   return { ...rendered, queryClient, onYouthSynced };

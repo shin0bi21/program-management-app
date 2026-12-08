@@ -4,7 +4,7 @@ import Label, { type LabelTone } from '../../../../../../common/components/Label
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { User, UserStatus } from '../../../types';
+import { USER_ROLE_LABELS, type User, type UserStatus } from '../../../types';
 
 interface UseUserTableOptions {
   canWrite: boolean;
@@ -38,7 +38,7 @@ export default function useUserTable({
         id: 'role',
         header: 'Role',
         size: 110,
-        accessorFn: account => account.role === 'project_manager' ? 'Project Manager' : titleCase(account.role),
+        accessorFn: account => USER_ROLE_LABELS[account.role],
       },
       {
         id: 'status',

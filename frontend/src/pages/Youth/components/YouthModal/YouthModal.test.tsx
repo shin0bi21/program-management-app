@@ -3,13 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../tests/factories/youth';
-import { setYouth, setYouthContacts } from '../../api/youth.api';
 import YouthModal from './YouthModal';
-
-vi.mock('../../api/youth.api', () => ({
-  setYouth: vi.fn(),
-  setYouthContacts: vi.fn(),
-}));
 
 const schoolState = vi.hoisted(() => ({
   schools: [] as Array<{ id: string; name: string }>,
@@ -31,13 +25,12 @@ vi.mock('../../../../auth/authContext', () => ({
   useAuth: () => authState,
 }));
 
-const mockSetYouth = vi.mocked(setYouth);
+const onSave = vi.fn();
 
 describe('YouthModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockSetYouth.mockResolvedValue(makeYouthProfile());
-    vi.mocked(setYouthContacts).mockResolvedValue(makeYouthProfile());
+    onSave.mockResolvedValue(undefined);
     schoolState.schools = [];
     authState.permissions = ['write:schools'];
   });
@@ -104,12 +97,12 @@ describe('YouthModal', () => {
       act(() => onManageSchool.mock.calls[0][1].onChange('school-new'));
       submitForm();
 
-      await waitFor(() => expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-new' })));
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-new' })));
     });
 
     it('preserves an edited profile draft while its dialog is suspended', () => {
       const youthData = makeYouthProfile();
-      const props = { youthData, onClose: vi.fn(), onSuccess: vi.fn() };
+      const props = { youthData, onClose: vi.fn(), onSave };
       const { rerender } = renderModal(props);
       fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Unsaved name' } });
 
@@ -137,7 +130,7 @@ describe('YouthModal', () => {
       fireEvent.change(input, { target: { value: '' } });
       submitForm();
 
-      await waitFor(() => expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({ dateOfBirth: null })));
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ dateOfBirth: null })));
     });
 
     it('shows validation error when submitting without first name', async () => {
@@ -158,13 +151,13 @@ describe('YouthModal', () => {
     });
   });
 
-  describe('api calls', () => {
-    it('calls setYouth with the profile fields when creating', async () => {
+  describe('submissions', () => {
+    it('submits the profile fields when creating', async () => {
       renderModal();
       fillRequiredFields();
       submitForm();
       await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({
+        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
           firstName: 'Jamie',
           lastName: 'Test',
           dateOfBirth: '2012-08-19',
@@ -182,7 +175,7 @@ describe('YouthModal', () => {
       submitForm();
 
       await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({
+        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
           addresses: [{ address: '123 Main Street' }],
         }));
       });
@@ -200,12 +193,12 @@ describe('YouthModal', () => {
       submitForm();
 
       expect(await screen.findByText('Street address is required')).toBeInTheDocument();
-      expect(mockSetYouth).not.toHaveBeenCalled();
+      expect(onSave).not.toHaveBeenCalled();
 
       fireEvent.change(addressFields[0], { target: { value: ' 789 King Street ' } });
       submitForm();
 
-      await waitFor(() => expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
         addresses: [
           { id: 'address-1', address: '789 King Street' },
           { id: 'address-2', address: '456 Queen Street' },
@@ -219,7 +212,7 @@ describe('YouthModal', () => {
       fireEvent.change(screen.getByLabelText('Login Email'), { target: { value: 'new-youth@example.com' } });
       submitForm();
       await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }));
+        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }));
       });
     });
 
@@ -232,11 +225,11 @@ describe('YouthModal', () => {
       submitForm();
 
       await waitFor(() => {
-        expect(mockSetYouth).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-1' }));
+        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-1' }));
       });
     });
 
-    it('uses the shared relationship selector in contact mode without calling setYouth', async () => {
+    it('uses the shared relationship selector in contact mode and submits only contacts', async () => {
       const profile = makeYouthProfile({
         id: 'youth-99',
         firstName: 'Jordan',
@@ -249,10 +242,9 @@ describe('YouthModal', () => {
       fireEvent.click(screen.getByRole('menuitemradio', { name: 'Guardian' }));
       submitForm();
 
-      await waitFor(() => expect(setYouthContacts).toHaveBeenCalledWith('youth-99', [
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith([
         { phoneNumber: '519-555-0101', type: 'guardian' },
       ]));
-      expect(mockSetYouth).not.toHaveBeenCalled();
     });
   });
 });
@@ -263,15 +255,14 @@ describe('YouthModal', () => {
  * @example renderModal({ youthData: profile }) // edits the supplied profile
  */
 function renderModal(props: Partial<ComponentProps<typeof YouthModal>> = {}) {
-  return render(
-    <YouthModal
-      isOpen
-      onClose={vi.fn()}
-      onSuccess={vi.fn()}
-      onManageSchool={vi.fn()}
-      {...props}
-    />,
-  );
+  const modalProps = {
+    isOpen: true,
+    onClose: vi.fn(),
+    onSave,
+    onManageSchool: vi.fn(),
+    ...props,
+  } as ComponentProps<typeof YouthModal>;
+  return render(<YouthModal {...modalProps} />);
 }
 
 /**

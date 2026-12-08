@@ -13,12 +13,12 @@ describe('youth API', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('serializes filters and cursor pagination into the backend contract', () => {
-    getYouth(undefined, {
+    getYouth({
       search: '  Alex + Lee  ',
       programIds: ['program-1'],
       cycleIds: ['cycle-1', 'cycle-2'],
       schoolIds: ['school-1', 'school-2'],
-    }, undefined, {
+    }, {
       key: 'firstName',
       direction: 'asc',
       cursor: 'cursor-1',
@@ -28,16 +28,6 @@ describe('youth API', () => {
       '/youth?search=Alex+%2B+Lee&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&schoolIds=school-1%2Cschool-2&sort=firstName&direction=asc&paginate=true&cursor=cursor-1',
       undefined,
     );
-  });
-
-  it('returns the required profile when an id is supplied', async () => {
-    const profile = { id: 'youth-1' } as YouthProfile;
-    vi.mocked(apiClient.get).mockResolvedValue(profile);
-
-    const result = await getYouth('youth-1');
-
-    expect(result).toBe(profile);
-    expect(apiClient.get).toHaveBeenCalledWith('/youth?id=youth-1', undefined);
   });
 
   it('updates only contacts and returns the authoritative profile', async () => {
@@ -51,20 +41,12 @@ describe('youth API', () => {
   });
 
   it('creates and updates profiles through the youth set endpoint', () => {
-    setYouth({ firstName: 'Maya', lastName: 'Thompson', dateOfBirth: '2012-08-19' });
-    setYouth({ id: 'youth-1', firstName: 'Maya', lastName: 'Lee', dateOfBirth: '2012-08-19' });
+    const input = { firstName: 'Maya', lastName: 'Lee', dateOfBirth: '2012-08-19', addresses: [], contacts: [] };
+    setYouth(input);
+    setYouth(input, 'youth-1');
 
-    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/youth', {
-      firstName: 'Maya',
-      lastName: 'Thompson',
-      dateOfBirth: '2012-08-19',
-    });
-    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/youth', {
-      id: 'youth-1',
-      firstName: 'Maya',
-      lastName: 'Lee',
-      dateOfBirth: '2012-08-19',
-    });
+    expect(apiClient.post).toHaveBeenNthCalledWith(1, '/youth', input);
+    expect(apiClient.post).toHaveBeenNthCalledWith(2, '/youth', { id: 'youth-1', ...input });
     expect(apiClient.put).not.toHaveBeenCalled();
   });
 });

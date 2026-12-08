@@ -50,8 +50,8 @@ describe('manageHomepage API', () => {
     vi.mocked(apiClient.put).mockResolvedValue(savedImage);
     const created = await createHomepageImage({ image, caption: 'Community event.' });
     const updated = await updateHomepageImage('image-1', { caption: 'Updated.' });
-    reorderHomepageImages(['image-2', 'image-1']);
-    deleteHomepageImage('image-1');
+    await reorderHomepageImages(['image-2', 'image-1']);
+    await deleteHomepageImage('image-1');
 
     const normalizedImage = {
       ...savedImage,

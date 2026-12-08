@@ -1,4 +1,4 @@
-import { isDateKey } from '../../../utils/dateRange';
+import { isDateKey } from '../../../utils/date';
 
 interface CalendarPosition {
   date: string;
