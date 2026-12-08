@@ -16,7 +16,6 @@ interface FilterCardProps {
   values: FilterCardValues;
   onApply: (categoryId: string, values: string[]) => void;
   onClearAll?: () => void;
-  label?: string;
 }
 
 /**
@@ -27,7 +26,7 @@ interface FilterCardProps {
  * @param props.onClearAll - When provided, shows Clear all; the caller clears values for every group when invoked.
  * @example With values={{ status: ['active'] }}, uncheck Active and choose Apply to call onApply('status', []).
  */
-export default function FilterCard({ categories, values, onApply, onClearAll, label = 'Filters' }: FilterCardProps): ReactElement {
+export default function FilterCard({ categories, values, onApply, onClearAll }: FilterCardProps): ReactElement {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { isOpen, open, close, position, menuRef } = useFloatingMenu(
     triggerRef,
@@ -67,13 +66,13 @@ export default function FilterCard({ categories, values, onApply, onClearAll, la
       ref={triggerRef}
       variant="secondary"
       onClick={toggle}
-      aria-label={label}
+      aria-label="Filters"
       aria-haspopup="menu"
       aria-expanded={isOpen}
       className="filter-card-trigger"
     >
       <FontAwesomeIcon icon={faFilter} />
-      <span className="filter-card-trigger__label">{label}</span>
+      <span className="filter-card-trigger__label">Filters</span>
       {appliedCount > 0 && (
         <span className="filter-card-count" aria-label={`${appliedCount} active filters`}>
           {appliedCount}
@@ -92,7 +91,7 @@ export default function FilterCard({ categories, values, onApply, onClearAll, la
             onApply={selected => onApply(activeCategory.id, selected)}
           />
         ) : <>
-          <div className="filter-card-title">{label}</div>
+          <div className="filter-card-title">Filters</div>
           {categories.map(category => {
             const count = values[category.id]?.length ?? 0;
 

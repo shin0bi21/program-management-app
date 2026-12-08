@@ -73,7 +73,6 @@ export interface TableProps<T> {
   /** Supply only when no rows loaded; report refresh failures at the page with the same retry. */
   unavailable?: {
     title: string;
-    message?: string;
     onRetry?: () => void;
   };
   emptyMessage?: string;

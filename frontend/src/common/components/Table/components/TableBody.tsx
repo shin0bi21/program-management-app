@@ -13,7 +13,6 @@ interface TableBodyProps<T> {
   refreshing: boolean;
   unavailable?: {
     title: string;
-    message?: string;
     onRetry?: () => void;
   };
   emptyMessage: string;

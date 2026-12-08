@@ -12,7 +12,6 @@ interface ChecklistProps {
   disabled?: boolean;
   inMenu?: boolean;
   variant?: 'compact' | 'form';
-  className?: string;
   dynamicItems?: boolean;
   search?: boolean;
 }
@@ -36,7 +35,6 @@ export default function Checklist({
   disabled = false,
   inMenu = false,
   variant = 'compact',
-  className = '',
   dynamicItems = false,
   search: searchEnabled = false,
 }: ChecklistProps) {
@@ -48,7 +46,7 @@ export default function Checklist({
 
   return (
     <div
-      className={`checklist checklist--${variant}${dynamicItems ? ' checklist--dynamic' : ''}${className ? ` ${className}` : ''}`}
+      className={`checklist checklist--${variant}${dynamicItems ? ' checklist--dynamic' : ''}`}
       role="group"
       aria-label={ariaLabel}
     >

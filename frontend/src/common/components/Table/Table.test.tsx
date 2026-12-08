@@ -180,13 +180,12 @@ describe('Table', () => {
       ariaLabel="Accounts"
       columns={columns}
       data={[]}
-      unavailable={{ title: 'Accounts unavailable', message: 'Unable to load accounts', onRetry }}
+      unavailable={{ title: 'Accounts unavailable', onRetry }}
       keyExtractor={row => row.id}
     />);
 
     expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
     expect(screen.getByText('Accounts unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Unable to load accounts')).toBeInTheDocument();
     expect(screen.queryByText('No rows found')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));

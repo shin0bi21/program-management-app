@@ -15,7 +15,6 @@ interface ViewMenuProps<TView extends string> {
   options: ViewMenuOption<TView>[];
   value: TView;
   onChange: (value: TView) => void;
-  label?: string;
 }
 
 /**
@@ -28,7 +27,6 @@ export default function ViewMenu<TView extends string>({
   options,
   value,
   onChange,
-  label = 'View',
 }: ViewMenuProps<TView>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { isOpen, toggle, close, position, menuRef } = useFloatingMenu(
@@ -44,13 +42,13 @@ export default function ViewMenu<TView extends string>({
         ref={triggerRef}
         variant="secondary"
         className="view-menu-trigger"
-        aria-label={`${label}: ${selected?.label ?? value}`}
+        aria-label={`View: ${selected?.label ?? value}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={toggle}
       >
         <FontAwesomeIcon icon={faEye} />
-        <span className="view-menu-trigger__label">{label}</span>
+        <span className="view-menu-trigger__label">View</span>
         <FontAwesomeIcon icon={faChevronDown} className="view-menu-trigger__chevron" />
       </Button>
       {position && (
