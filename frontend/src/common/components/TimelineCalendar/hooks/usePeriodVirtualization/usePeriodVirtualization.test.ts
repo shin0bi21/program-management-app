@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { dayPeriodDefinition } from '../../utils/periods';
-import { normalizePeriodVirtualizationOptions, usePeriodVirtualization } from './usePeriodVirtualization';
+import { usePeriodVirtualization } from './usePeriodVirtualization';
 
 type PeriodVirtualizationOptions = Parameters<typeof usePeriodVirtualization>[0];
 
@@ -18,9 +18,21 @@ describe('usePeriodVirtualization', () => {
     mockWindow([1, 2, 3]);
   });
 
-  it('normalizes invalid period and overscan inputs', () => {
-    expect(normalizePeriodVirtualizationOptions(0, -4)).toEqual({ periodCount: 1, overscan: 0 });
-    expect(normalizePeriodVirtualizationOptions(7.9, 2.8)).toEqual({ periodCount: 7, overscan: 2 });
+  it.each([
+    { requested: { periodCount: 0, overscan: -4 }, expected: { count: 1, overscan: 0 } },
+    { requested: { periodCount: 7.9, overscan: 2.8 }, expected: { count: 7, overscan: 2 } },
+  ])('normalizes period count $requested.periodCount and overscan $requested.overscan', ({ requested, expected }) => {
+    mockWindow([0]);
+    renderHook(() => usePeriodVirtualization({
+      periodDefinition: dayPeriodDefinition,
+      initialDate: '2026-08-10',
+      initialOffset: 0,
+      periodWidth: 100,
+      coveredLeftWidth: 0,
+      ...requested,
+    }));
+
+    expect(vi.mocked(useVirtualizer)).toHaveBeenLastCalledWith(expect.objectContaining(expected));
   });
 
   it('announces the initial virtual range and newly built edges', () => {

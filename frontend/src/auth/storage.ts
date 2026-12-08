@@ -10,7 +10,7 @@ export const STORAGE_KEYS = {
   USER: 'user',
 } as const;
 
-export const DEFAULT_AUTH_PATH = '/settings/account';
+const DEFAULT_AUTH_PATH = '/settings/account';
 
 const LAST_AUTH_PATH_PREFIX = 'lastAuthPath:';
 

@@ -6,7 +6,7 @@ export const BATCH_SIZE = 50;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export interface ListCursor {
+interface ListCursor {
   value: string | number | null;
   id: string;
 }
@@ -74,7 +74,7 @@ export async function paginateQuery<T extends { id: string }>(
  * @param cursor - Last visible row's text, finite numeric, or null sort value and UUID.
  * @example encodeCursor({ value: 'alpha', id }) // base64url JSON cursor
  */
-export function encodeCursor(cursor: ListCursor) {
+function encodeCursor(cursor: ListCursor) {
   return Buffer.from(JSON.stringify(cursor), 'utf8').toString('base64url');
 }
 
@@ -83,7 +83,7 @@ export function encodeCursor(cursor: ListCursor) {
  * @param cursor - Optional base64url cursor from a previous page.
  * @example decodeCursor(undefined) // null
  */
-export function decodeCursor(cursor?: string): ListCursor | null {
+function decodeCursor(cursor?: string): ListCursor | null {
   if (!cursor) return null;
 
   try {
@@ -121,7 +121,7 @@ export function decodeCursor(cursor?: string): ListCursor | null {
  * @param limit - Validated positive page size.
  * @example cursorPage([], 50) // { rows: [], nextCursor: null }
  */
-export function cursorPage<T extends { id: string; cursorValue: ListCursor['value'] }>(rows: T[], limit: number) {
+function cursorPage<T extends { id: string; cursorValue: ListCursor['value'] }>(rows: T[], limit: number) {
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
   const pageRows = visible.map(({ cursorValue: _cursorValue, ...row }) => row);

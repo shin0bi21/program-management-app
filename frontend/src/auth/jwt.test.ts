@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { decodeToken, getTimeUntilExpiry, getTokenExpiry, isTokenExpired } from './jwt';
+import { decodeToken, getTimeUntilExpiry, isTokenExpired } from './jwt';
 
 describe('JWT helpers', () => {
   it('decodes base64url and UTF-8 payloads without trusting the signature', () => {
@@ -24,11 +24,10 @@ describe('JWT helpers', () => {
     expect(isTokenExpired(token({ exp: now / 1000 + 1 }), now)).toBe(false);
   });
 
-  it('returns expiration timestamps and clamps remaining time to zero', () => {
+  it('returns remaining time until expiration and clamps it to zero', () => {
     const exp = 1_800_000_001;
     const encodedToken = token({ exp });
 
-    expect(getTokenExpiry(encodedToken)).toBe(exp * 1000);
     expect(getTimeUntilExpiry(encodedToken, exp * 1000 - 250)).toBe(250);
     expect(getTimeUntilExpiry(encodedToken, exp * 1000 + 250)).toBe(0);
     expect(getTimeUntilExpiry(token({}))).toBeNull();

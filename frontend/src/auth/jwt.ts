@@ -40,7 +40,7 @@ export function decodeToken(token: string): JwtPayload | null {
  * @returns Expiry time in milliseconds, or null when the token is unreadable or has no numeric `exp`.
  * @example getTokenExpiry(tokenWithExp1700000000) // 1700000000000
  */
-export function getTokenExpiry(token: string): number | null {
+function getTokenExpiry(token: string): number | null {
   const payload = decodeToken(token);
   if (!payload || typeof payload.exp !== 'number') return null;
   return payload.exp * 1000;

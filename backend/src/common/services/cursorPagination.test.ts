@@ -1,46 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { BadRequestError } from '../errors.ts';
 import { sql } from '../test/db.ts';
-import { cursorPage, decodeCursor, encodeCursor, paginateQuery } from './cursorPagination.ts';
+import { paginateQuery } from './cursorPagination.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000001';
-const secondId = '00000000-0000-4000-8000-000000000002';
 
 describe('shared cursor pagination', () => {
-  it('encodes and decodes text, numeric, and null cursors', () => {
-    for (const value of ['alpha', 2.5, null]) {
-      const cursor = { value, id: firstId };
-
-      expect(decodeCursor(encodeCursor(cursor))).toEqual(cursor);
-    }
-    expect(decodeCursor()).toBeNull();
-  });
-
   it.each([
     'not-json',
     Buffer.from(`{"value":1e400,"id":"${firstId}"}`).toString('base64url'),
     Buffer.from(JSON.stringify({ value: 'alpha', id: 'invalid' })).toString('base64url'),
     Buffer.from(JSON.stringify({ id: firstId })).toString('base64url'),
     Buffer.from(JSON.stringify({ value: false, id: firstId })).toString('base64url'),
-  ])('rejects an invalid cursor', cursor => {
-    expect(() => decodeCursor(cursor)).toThrow(BadRequestError);
-  });
-
-  it('strips cursor values and emits a cursor only when another row exists', () => {
-    const rows = [
-      { id: firstId, name: 'first', cursorValue: 'alpha' },
-      { id: secondId, name: 'second', cursorValue: 'beta' },
-    ];
-
-    const firstPage = cursorPage(rows, 1);
-    expect(firstPage.rows).toEqual([{ id: firstId, name: 'first' }]);
-    expect(decodeCursor(firstPage.nextCursor!)).toEqual({ value: 'alpha', id: firstId });
-
-    expect(cursorPage(rows.slice(1), 1)).toEqual({
-      rows: [{ id: secondId, name: 'second' }],
-      nextCursor: null,
-    });
-    expect(cursorPage([], 1)).toEqual({ rows: [], nextCursor: null });
+  ])('rejects an invalid cursor', async cursor => {
+    await expect(paginateQuery(paginationRows(), { sortValue: sql`"row".name`, direction: 'asc', cursor }))
+      .rejects.toThrow(BadRequestError);
   });
 
   it.each(['asc', 'desc'] as const)('pages numeric SQL rows in %s order without losing tied values', async direction => {
@@ -102,7 +76,6 @@ describe('shared cursor pagination', () => {
         visibleIds.push(...page.rows.map(row => row.id));
         cursor = page.nextCursor ?? undefined;
         expect(Boolean(cursor)).toBe(visibleIds.length < expected.length);
-        if (cursor) expect(decodeCursor(cursor)?.value).toBe(offset === 0 ? value : null);
       }
 
       expect(visibleIds).toEqual(expected.map(row => row.id));
@@ -118,9 +91,11 @@ describe('shared cursor pagination', () => {
       id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
       name: 'alpha',
     })));
-    expect(decodeCursor(page.nextCursor!)).toEqual({
-      value: 'alpha', id: '00000000-0000-4000-8000-000000000050',
+    const next = await paginateQuery(paginationRows(), {
+      sortValue: sql`"row".name`, direction: 'asc', cursor: page.nextCursor!,
     });
+    expect(next.rows.map(row => row.name)).toEqual(['beta']);
+    expect(next.nextCursor).toBeNull();
   });
 
   it('returns an empty terminal page when the filtered query has no rows', async () => {
