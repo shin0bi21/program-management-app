@@ -32,7 +32,7 @@ export interface ErrorResponse {
 }
 
 /** Standard HTTP errors may carry field-level validation details. */
-export interface ApplicationError extends createError.HttpError {
+interface ApplicationError extends createError.HttpError {
   details?: ValidationDetail[];
 }
 

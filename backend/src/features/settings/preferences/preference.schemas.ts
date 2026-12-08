@@ -16,7 +16,7 @@ export const preferenceKeySchema = z.enum(preferenceKeys);
 
 const preferenceFiltersSchema = z.record(z.string().min(1), z.array(z.string()));
 
-export const preferenceValueSchema = z.strictObject({
+const preferenceValueSchema = z.strictObject({
   search: z.string(),
   filters: preferenceFiltersSchema,
 });

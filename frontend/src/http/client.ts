@@ -1,19 +1,15 @@
 import { getValidAccessToken, reauthenticateAccessToken } from '../auth/accessToken';
 import { ApiError } from './errors';
-import { apiUrl, DEFAULT_TIMEOUT, request } from './transport';
+import { apiUrl, request } from './transport';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface RequestOptions {
   /** Whether to attach a Bearer token. Default: true */
   auth?: boolean;
-  /** Abort after this many ms. Default: 15 000 */
-  timeout?: number;
   /** Pass your own AbortSignal (e.g. from useEffect cleanup) */
   signal?: AbortSignal;
 }
-
-// ─── Token management ────────────────────────────────────────────────────────
 
 // ─── Core execute ─────────────────────────────────────────────────────────────
 
@@ -23,7 +19,7 @@ export interface RequestOptions {
  * @param path - API-relative endpoint path.
  * @param consume - Reads the successful response body before cancellation/timeout cleanup.
  * @param body - JSON or FormData request payload, when required.
- * @param opts - Authentication, timeout in milliseconds and caller cancellation.
+ * @param opts - Authentication and caller cancellation; requests time out after the shared default.
  * @example sendRequest("GET", "/youth", response => response.json())
  */
 async function sendRequest<T>(
@@ -33,7 +29,7 @@ async function sendRequest<T>(
   body?: unknown,
   opts: RequestOptions = {},
 ): Promise<T> {
-  const { auth = true, timeout = DEFAULT_TIMEOUT, signal } = opts;
+  const { auth = true, signal } = opts;
 
   const headers: Record<string, string> = {};
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -67,7 +63,7 @@ async function sendRequest<T>(
       );
     }
     return consume(res);
-  }, timeout, signal);
+  }, signal);
 
   try {
     return await execute();
@@ -84,7 +80,7 @@ async function sendRequest<T>(
 /**
  * Sends a request and parses its JSON result, accepting successful empty responses.
  * @param body - Endpoint command payload; omitted for bodyless reads.
- * @param opts - Authentication, timeout and cancellation supplied by the caller.
+ * @param opts - Authentication and cancellation supplied by the caller.
  * @example jsonRequest("GET", "/youth")
  */
 async function jsonRequest<T>(
@@ -103,7 +99,7 @@ async function jsonRequest<T>(
 /**
  * Downloads a binary response through the shared authenticated request pipeline.
  * @param path - API-relative download endpoint.
- * @param opts - Caller cancellation, timeout and authentication options.
+ * @param opts - Caller cancellation and authentication options.
  * @example blobRequest("/files/report", { signal })
  */
 async function blobRequest(path: string, opts?: RequestOptions): Promise<Blob> {

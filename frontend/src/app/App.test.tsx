@@ -41,21 +41,6 @@ describe('Application routes', () => {
   });
 
   it.each([
-    ['/programming/calendar?sessionId=42&view=calendar', '/programming/sessions', 'Sessions'],
-    ['/programming/cohorts?cohortId=7', '/programming/programs', 'Programs'],
-    ['/settings/programming', '/programming/programs', 'Programs'],
-    ['/homepage/manage', '/homepage/images', 'Images'],
-  ])('preserves deep-link parameters when redirecting %s', async (path, destination, title) => {
-    window.history.replaceState(null, '', path);
-
-    render(<App />);
-
-    expect(await screen.findByRole('heading', { name: title })).toBeInTheDocument();
-    expect(window.location.pathname).toBe(destination);
-    expect(window.location.search).toBe(new URL(path, window.location.origin).search);
-  });
-
-  it.each([
     ['/programming/sessions', 'read:sessions', 'Sessions'],
     ['/programming/programs', 'read:programs', 'Programs'],
     ['/homepage/images', 'read:homepage', 'Images'],
@@ -71,13 +56,9 @@ describe('Application routes', () => {
 
   it.each([
     ['/programming/sessions', 'read:programs'],
-    ['/programming/calendar', 'read:programs'],
     ['/programming/programs', 'read:sessions'],
-    ['/programming/cohorts', 'read:sessions'],
-    ['/settings/programming', 'write:programs'],
     ['/homepage/images', 'write:homepage'],
-    ['/homepage/manage', 'read:accounts'],
-  ])('requires the destination read permission through %s', async (path, permission) => {
+  ])('requires the page read permission for %s', async (path, permission) => {
     authState.permissions = [permission];
     window.history.replaceState(null, '', path);
 

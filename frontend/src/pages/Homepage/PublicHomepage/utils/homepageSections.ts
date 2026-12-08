@@ -7,7 +7,7 @@ export const HOMEPAGE_SECTIONS = [
   { id: 'partners', path: '/partners', label: 'Partners', showInNav: true },
 ] as const;
 
-export type HomepageSection = typeof HOMEPAGE_SECTIONS[number];
+type HomepageSection = typeof HOMEPAGE_SECTIONS[number];
 
 export const HOMEPAGE_ROUTE_PATHS = HOMEPAGE_SECTIONS.map((section) => section.path);
 export const HOMEPAGE_NAV_SECTIONS = HOMEPAGE_SECTIONS.filter((section) => section.showInNav);

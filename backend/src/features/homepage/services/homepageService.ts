@@ -43,7 +43,7 @@ interface HomepageProgramRow {
   sessionDate: string | null;
 }
 
-export type PublicLeadInput = {
+type PublicLeadInput = {
   youthFirstName: string;
   youthLastName: string;
   dateOfBirth: string;

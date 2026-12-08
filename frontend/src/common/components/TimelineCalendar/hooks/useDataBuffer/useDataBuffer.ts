@@ -1,27 +1,17 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
-import {
-  DataBuffer,
-  type PeriodBufferAdapter,
-  type PeriodRange,
-} from './DataBuffer';
+import { DataBuffer, type PeriodRange } from './DataBuffer';
 import type { CalendarPeriod, RowItemData, RowPeriodData } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 
 interface UseDataBufferOptions<TItem> {
-  // Seed data is read once for this mounted buffer.
-  initialData?: RowPeriodData<TItem>;
   load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItem>>;
   errorMessage?: string;
 
   // Item identity and ranges
   getItemId: (item: TItem) => string;
   getItemRange?: (item: TItem) => { start: string; end: string };
-
-  // Buffer configuration is read once; remount to change it.
-  adapter?: PeriodBufferAdapter;
-  maxRetainedPeriods?: number;
 }
 
 /**
@@ -36,31 +26,22 @@ interface UseDataBufferOptions<TItem> {
  * @param options.getItemId - Stable, globally unique identity across loads and edits, e.g. task.id.
  * @param options.getItemRange - Ordered first and last period keys occupied by an item,
  * both included. Keep its presence and range semantics unchanged while mounted.
- * @param options.initialData - Seed snapshot read once for this mount; loading still runs.
- * @param options.adapter - How periods are counted and shifted; defaults to calendar days.
- * @param options.maxRetainedPeriods - Limit on periods kept in memory (250 by default).
- * Must fit the initial rendered range plus its 84 extra periods.
+ * The buffer keeps at most 250 days, so the rendered range plus its 84 extra days must fit.
  * @returns Immutable buffered data by row/period, ID-deduplicated items by row,
  * the first outstanding failure message (or null), and loading/retry/update/delete callbacks.
  * @example A 10-day rendered range initially requests 94 days of data.
  */
 export function useDataBuffer<TItem>({
-  initialData = {},
   load,
   errorMessage = 'Unable to load calendar data',
-
   getItemId,
   getItemRange,
-
-  adapter,
-  maxRetainedPeriods = 250,
 }: UseDataBufferOptions<TItem>) {
-  const [data, setData] = useState<RowPeriodData<TItem>>(initialData);
+  const [data, setData] = useState<RowPeriodData<TItem>>({});
   const [error, setError] = useState<string | null>(null);
 
   const bufferRef = useRef<DataBuffer<TItem>>();
   const activeRef = useRef(true);
-  const initialOptionsRef = useRef({ initialData, maxRetainedPeriods, adapter });
   const initialPeriodsRef = useRef<readonly CalendarPeriod[]>([]);
   const errorMessageRef = useRef(errorMessage);
   const windowRevisionRef = useRef(0);
@@ -87,14 +68,13 @@ export function useDataBuffer<TItem>({
 
   /**
    * Creates the calendar's data cache on first use, then reuses it until lifecycle cleanup.
-   * @returns The live buffer using mount-time configuration and committed callbacks.
+   * @returns The live buffer using committed callbacks.
    * @example The first initialize call creates a buffer; later edge loads reuse it.
    */
   const getBuffer = useCallback(() => {
     // Create the buffer on first use.
     if (!bufferRef.current) {
       bufferRef.current = new DataBuffer({
-        ...initialOptionsRef.current,
         load: (range, signal) => loadRef.current(range, signal),
         onData: setData,
         getItemId: item => getItemIdRef.current(item),

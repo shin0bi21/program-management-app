@@ -72,17 +72,18 @@ describe('useAppNavigation', () => {
     expect(result.current.permissions.canViewProgramming).toBe(visible);
   });
 
-  it('keeps Programming active for legacy and canonical family paths', async () => {
+  it('keeps Programming active across its pages and marks only the current page', async () => {
     const { result } = renderHook(() => useAppNavigation(), { wrapper });
 
     act(() => navigateFromRouter('/programming/sessions?sessionId=42'));
 
     await waitFor(() => expect(result.current.active.programming).toBe(true));
-    expect(result.current.isActive('/programming/calendar')).toBe(false);
+    expect(result.current.isActive('/programming/sessions')).toBe(true);
+    expect(result.current.isActive('/programming/programs')).toBe(false);
 
-    act(() => navigateFromRouter('/programming/calendar'));
+    act(() => navigateFromRouter('/programming/programs'));
 
-    await waitFor(() => expect(result.current.isActive('/programming/calendar')).toBe(true));
+    await waitFor(() => expect(result.current.isActive('/programming/programs')).toBe(true));
     expect(result.current.active.programming).toBe(true);
   });
 

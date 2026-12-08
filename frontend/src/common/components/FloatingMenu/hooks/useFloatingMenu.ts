@@ -11,11 +11,6 @@ import { getMenuItems } from '../utils/floatingMenuUtils';
 import useViewportDismissal from './useViewportDismissal';
 
 interface UseFloatingMenuOptions extends PlacementOptions {
-  /**
-   * Selector for the control that receives focus when the trigger ref points to a wrapper.
-   * @example 'button' returns focus to the wrapper's button when the popup closes.
-   */
-  returnFocusSelector?: string;
   /** Close on external scrolling or window resizing by default; false disables both. */
   dismissOnViewportChange?: boolean;
 }
@@ -34,7 +29,7 @@ interface UseFloatingMenuReturn {
 /**
  * Opens and positions a floating popup, closes it on outside clicks, and returns focus to its trigger.
  * Render the panel with menuRef while open to measure its size and focus its first enabled menu item.
- * @param triggerRef - Button (or wrapper) that opens the popup and receives focus when it closes.
+ * @param triggerRef - Control that opens the popup and receives focus when it closes.
  * @param placement - Which side of the trigger and which alignment to use.
  * @param options - Estimated popup size, focus target, and whether scrolling/resizing dismisses it.
  * @returns Open/close controls, popup coordinates, and the ref passed to FloatingMenuPanel.
@@ -216,14 +211,7 @@ export function useFloatingMenu(
     const trigger = triggerRef.current;
     getMenuItems(menuRef.current)[0]?.focus();
 
-    return () => {
-      if (!trigger) return;
-      const { returnFocusSelector } = optionsRef.current;
-      const returnTarget = returnFocusSelector
-        ? trigger.querySelector<HTMLElement>(returnFocusSelector)
-        : trigger;
-      returnTarget?.focus();
-    };
+    return () => trigger?.focus();
   }, [isOpen, triggerRef]);
 
   return { isOpen, open, openAtRect, openAtPoint, close, toggle, position, menuRef };

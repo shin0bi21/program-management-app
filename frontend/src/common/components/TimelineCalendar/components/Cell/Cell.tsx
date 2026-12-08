@@ -3,7 +3,6 @@ import useCellActions, { CELL_MENU_WIDTH } from './hooks/useCellActions/useCellA
 import type { CalendarCellAction, CalendarCellContext } from '../../types';
 
 interface CellProps<TRow, TItemData> {
-  className?: string;
   context: CalendarCellContext<TRow, TItemData>;
   rowId: string;
 
@@ -18,7 +17,6 @@ interface CellProps<TRow, TItemData> {
  * @example With Add task and Log hours actions, Enter opens a menu offering both choices.
  */
 export default function Cell<TRow, TItemData>({
-  className,
   context,
   rowId,
   onCellClick,
@@ -36,7 +34,7 @@ export default function Cell<TRow, TItemData>({
   return (
     <div
       ref={cellRef}
-      className={`cell${className ? ` ${className}` : ''}${interactive ? ' interactive' : ''}`}
+      className={`cell${interactive ? ' interactive' : ''}`}
       data-period={context.period.key}
       data-row-id={rowId}
       role="gridcell"

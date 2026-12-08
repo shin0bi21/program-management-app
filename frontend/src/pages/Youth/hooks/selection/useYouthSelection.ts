@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { YouthProfile } from '../../types';
 
-export interface YouthSelection {
+interface YouthSelection {
   selectedProfile: YouthProfile | null;
   selectedProfileId: YouthProfile['id'] | null;
   selectProfile: (profile: YouthProfile | null) => void;

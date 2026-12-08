@@ -65,6 +65,11 @@ describe('HeroSection', () => {
   });
 });
 
+/**
+ * Renders the hero inside a router with a probe that shows the current path.
+ * @param props - Photos and loading or error state for the scenario.
+ * @example renderHeroSection({ photos }) // hero with both photos at '/'
+ */
 function renderHeroSection(props: HeroSectionProps) {
   return render(
     <MemoryRouter initialEntries={['/']}>
@@ -74,6 +79,10 @@ function renderHeroSection(props: HeroSectionProps) {
   );
 }
 
+/**
+ * Shows the router's current path so tests can observe client-side navigation.
+ * @example <LocationProbe /> // <span data-testid="router-path">/</span>
+ */
 function LocationProbe() {
   const { pathname } = useLocation();
   return <span data-testid="router-path">{pathname}</span>;

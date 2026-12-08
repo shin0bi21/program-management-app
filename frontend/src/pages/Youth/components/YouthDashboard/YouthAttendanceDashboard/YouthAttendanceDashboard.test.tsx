@@ -23,7 +23,7 @@ const attendance: AttendanceGroup = {
 };
 const loaded = { attendance: { groups: [attendance] }, loading: false, error: null, retry: vi.fn() };
 
-const baseProps = { queryKey: ['youth'], youth: makeYouthProfile(), canManage: false, canViewReport: false, onSave: vi.fn() };
+const baseProps = { queryKey: ['youth'], youth: makeYouthProfile(), canManageAttendance: false, canManageSessionNotes: false, canViewReport: false, onSave: vi.fn() };
 
 describe('YouthAttendanceDashboard', () => {
   beforeEach(() => {
@@ -39,7 +39,7 @@ describe('YouthAttendanceDashboard', () => {
   it('opens the selected program/cycle group and clears its interaction when youth changes', () => {
     const otherGroup = { ...attendance, programCycle: { ...attendance.programCycle, programId: 'program-2', program: 'Art' } };
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [attendance, otherGroup] } });
-    const view = render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManage canViewReport />);
+    const view = render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance canViewReport />);
 
     expect(screen.getAllByText(/Present 1.*Late 0.*Absent 0/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
@@ -56,6 +56,18 @@ describe('YouthAttendanceDashboard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Soft Skills · Summer 2026' }));
     view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-2" />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [true, 'shows'],
+    [false, 'hides'],
+  ])('passes session-note write access to the attendance editor (%s %s Add Note)', (canManageSessionNotes) => {
+    vi.mocked(useYouthAttendanceData).mockReturnValue(loaded);
+    render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance canManageSessionNotes={canManageSessionNotes} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
+
+    expect(screen.queryAllByRole('button', { name: '+ Add Note' })).toHaveLength(canManageSessionNotes ? 1 : 0);
   });
 
   it('shows loading and provides retry for a failed attendance request', () => {

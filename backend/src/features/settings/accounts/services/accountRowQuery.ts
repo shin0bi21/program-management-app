@@ -13,7 +13,7 @@ export type AccountRow =
     programIds: string[];
   };
 
-export const accountRowColumns = sql`
+const accountRowColumns = sql`
   u.id,
   u.first_name,
   u.last_name,
@@ -32,7 +32,7 @@ export const accountRowColumns = sql`
   ) AS program_ids
 `;
 
-export const accountRowFrom = sql`
+const accountRowFrom = sql`
   FROM users u
   INNER JOIN user_credentials uc ON uc.user_id = u.id
   INNER JOIN user_roles ur ON ur.id = u.role_id

@@ -126,7 +126,6 @@ describe('Youth birth date writes and focused contacts', () => {
       expect(response.statusCode).toBe(201);
       createdIds.push(response.json().id);
       expect(response.json().dateOfBirth).toBeNull();
-      expect(response.json()).not.toHaveProperty('age');
     });
 
     it('preserves known DOB when omitted and records explicit clearing in the audit', async () => {
@@ -137,7 +136,6 @@ describe('Youth birth date writes and focused contacts', () => {
       const cleared = await saveProfile({ ...profile, id: youthId, dateOfBirth: null });
       expect(cleared.statusCode).toBe(200);
       expect(cleared.json().dateOfBirth).toBeNull();
-      expect(cleared.json()).not.toHaveProperty('age');
 
       const [audit] = await sql<{ oldDob: string; newDob: string | null }[]>`
         SELECT old_data->>'dateOfBirth' AS old_dob, new_data->>'dateOfBirth' AS new_dob

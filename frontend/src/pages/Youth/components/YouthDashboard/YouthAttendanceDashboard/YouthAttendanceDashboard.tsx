@@ -14,7 +14,8 @@ interface YouthAttendanceDashboardProps {
   queryKey: readonly unknown[];
   youthId: string | null;
   youth: YouthProfile | null;
-  canManage: boolean;
+  canManageAttendance: boolean;
+  canManageSessionNotes: boolean;
   canViewReport: boolean;
   onSave: UseYouthAttendanceOptions['onSave'];
 }
@@ -34,7 +35,7 @@ export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAtt
  * @param props - Selected youth and available attendance actions.
  * @example <AttendanceDashboardContent youthId={youth.id} youth={youth} />
  */
-function AttendanceDashboardContent({ queryKey, youthId, youth, canManage, canViewReport, onSave }: YouthAttendanceDashboardProps): ReactElement {
+function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps): ReactElement {
   const { attendance, loading, error, retry } = useYouthAttendanceData(queryKey, youthId);
   const [target, setTarget] = useState<{ type: 'edit' | 'report'; programId: string; cycleId: string } | null>(null);
   const selectedGroup = attendance?.groups.find(group => group.programCycle.programId === target?.programId
@@ -62,7 +63,7 @@ function AttendanceDashboardContent({ queryKey, youthId, youth, canManage, canVi
               disabled={!youth} onClick={() => setTarget({ type: 'report', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
               <FontAwesomeIcon icon={faEye} />
             </Button>}
-            {canManage && <Button size="sm" variant="ghost" className="attendance-dashboard__manage"
+            {canManageAttendance && <Button size="sm" variant="ghost" className="attendance-dashboard__manage"
               aria-label={`Manage attendance for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => setTarget({ type: 'edit', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
               <FontAwesomeIcon icon={faPen} />
@@ -84,7 +85,7 @@ function AttendanceDashboardContent({ queryKey, youthId, youth, canManage, canVi
       {content}
     </Dashboard>
     {target?.type === 'edit' && selectedGroup && youth && <YouthAttendanceModal
-      youth={youth} attendance={selectedGroup} refresh={retry} onClose={close} onSave={onSave} />}
+      youth={youth} attendance={selectedGroup} refresh={retry} canManageSessionNotes={canManageSessionNotes} onClose={close} onSave={onSave} />}
     {target?.type === 'report' && selectedGroup && <ViewAttendanceModal data={selectedGroup} onClose={close} />}
   </>;
 }

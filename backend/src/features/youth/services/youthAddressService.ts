@@ -6,7 +6,7 @@ import { audit } from '../../../common/services/auditService.ts';
 
 type SqlExecutor = typeof sql;
 
-export type AddressInput = {
+type AddressInput = {
   id?: string;
   address: string;
 };

@@ -8,7 +8,7 @@ const DEFAULT_PRELOAD_PERIODS = 42;
 const DEFAULT_REFILL_THRESHOLD_PERIODS = 21;
 const DEFAULT_REFILL_PERIODS = 21;
 
-export interface PeriodBufferAdapter {
+interface PeriodBufferAdapter {
   shift: (period: CalendarPeriod, amount: number) => CalendarPeriod;
   distance: (start: CalendarPeriod, end: CalendarPeriod) => number;
   includes: (start: CalendarPeriod, end: CalendarPeriod, periodKey: string) => boolean;

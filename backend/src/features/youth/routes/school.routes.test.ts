@@ -40,10 +40,10 @@ describe('Schools API', () => {
     });
 
     it('should create school with name only (200)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `Name-Only School ${Date.now()}` } });
+      const name = `Name-Only School ${Date.now()}`;
+      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
       expect(res.statusCode).toBe(200);
-      expect(res.json().id).toBeDefined();
-      expect(res.json().name).toBeDefined();
+      expect(res.json()).toEqual({ id: expect.any(String), name });
       createdIds.push(res.json().id);
     });
 
@@ -101,15 +101,11 @@ describe('Schools API', () => {
       await deleteTestSchool(schoolId);
     });
 
-    it('should update school name (200)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: schoolId, name: 'Updated Name' } });
+    it('renames the school and audits its creation and rename', async () => {
+      const name = `Renamed ${Date.now()}`;
+      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: schoolId, name } });
       expect(res.statusCode).toBe(200);
-      expect(res.json().name).toBe('Updated Name');
-    });
-
-    it('audits the created and renamed school', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: schoolId, name: `Renamed ${Date.now()}` } });
-      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ id: schoolId, name });
 
       const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
         SELECT action, old_data, new_data
@@ -139,16 +135,7 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(401);
     });
 
-    it('should delete a school (200)', async () => {
-      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `To Delete ${Date.now()}` } });
-      const schoolId = created.json().id;
-
-      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(res.statusCode).toBe(200);
-      expect(res.json().success).toBe(true);
-    });
-
-    it('audits the deleted school', async () => {
+    it('deletes an unlinked school and audits it', async () => {
       const name = `Audited Delete ${Date.now()}`;
       const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
       const schoolId = created.json().id;

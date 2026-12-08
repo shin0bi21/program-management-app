@@ -15,7 +15,7 @@ const ATTACHMENT_EXTENSIONS: Record<string, string> = {
  * @param attachment - Attachment metadata supplying display title and MIME type.
  * @example getSessionAttachmentDownloadName({ title: 'Workshop / Photos.', mimeType: 'image/png' }) // 'Workshop - Photos.png'
  */
-export function getSessionAttachmentDownloadName(
+function getSessionAttachmentDownloadName(
   attachment: Pick<SessionAttachment, 'title' | 'mimeType'>,
 ): string {
   const safeBase = attachment.title

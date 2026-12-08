@@ -35,7 +35,6 @@ interface ItemProps<TRow, TItemData> {
   // Summary content
   leading?: ReactNode;
   summary: ReactNode;
-  trailing?: ReactNode;
 
   // Details content
   detailTitle: ReactNode;
@@ -67,7 +66,6 @@ export default function Item<TRow, TItemData>({
   // Summary content
   leading,
   summary,
-  trailing,
 
   // Details content
   detailTitle,
@@ -127,7 +125,6 @@ export default function Item<TRow, TItemData>({
       >
         {leading !== undefined && leading !== null && <strong>{leading}</strong>}
         <span className="summary">{summary}</span>
-        {trailing !== undefined && trailing !== null && <span className="trailing">{trailing}</span>}
       </button>
       {itemDetails.position && createPortal(
         <div

@@ -12,7 +12,6 @@ describe('NoteRow', () => {
     render(
       <NoteRow
         ariaLabel="profile note"
-        title="Check-in"
         categoryLabel={<span>General</span>}
         date="2026-08-07T12:00:00.000Z"
         onView={onView}
@@ -33,7 +32,6 @@ describe('NoteRow', () => {
     render(
       <NoteRow
         ariaLabel="profile note"
-        title="Read only"
         categoryLabel={<span>General</span>}
         date="2026-08-07T12:00:00.000Z"
         onView={() => undefined}

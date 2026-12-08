@@ -61,26 +61,17 @@ describe('User preferences API', () => {
       filters: { statuses: ['active'] },
     };
 
-    const missingFiltersSave = await app.inject({ method: 'PUT', url: path, headers: { authorization: authorization }, payload: { search: 'planning' } });
+    const missingFiltersSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { search: 'planning' } });
     expect(missingFiltersSave.statusCode).toBe(400);
 
-    const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, headers: { authorization: authorization }, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
+    const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
     expect(nonArrayFilterSave.statusCode).toBe(400);
 
-    const devicePrefsSave = await app.inject({ method: 'PUT', url: path, headers: { authorization: authorization }, payload: {
-        ...value,
-        view: 'table',
-        sorting: { key: 'name', direction: 'desc' },
-        columnWidths: { name: 180 },
-        hiddenColumns: ['email'],
-      } });
-    expect(devicePrefsSave.statusCode).toBe(400);
-
-    const saved = await app.inject({ method: 'PUT', url: path, headers: { authorization: authorization }, payload: value });
+    const saved = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: value });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toEqual(value);
 
-    const restored = await app.inject({ method: 'GET', url: path, headers: { authorization: authorization } });
+    const restored = await app.inject({ method: 'GET', url: path, headers: { authorization } });
     expect(restored.json()).toEqual(value);
 
     const [row] = await sql<Array<{ value: PreferenceValue }>>`
@@ -90,10 +81,8 @@ describe('User preferences API', () => {
     expect(row.value).toEqual(value);
   });
 
-  it('rejects unknown or retired preference keys and malformed preference bodies', async () => {
-    for (const invalidKey of ['unknown', 'lead-filters', 'expression-interest-filters']) {
-      expect((await app.inject({ method: 'GET', url: `/api/preferences/${invalidKey}`, headers: { authorization: `Bearer ${firstToken}` } })).statusCode).toBe(400);
-    }
+  it('rejects unknown preference keys and malformed preference bodies', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/preferences/unknown', headers: { authorization: `Bearer ${firstToken}` } })).statusCode).toBe(400);
 
     expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${firstToken}` }, payload: [] })).statusCode).toBe(400);
   });

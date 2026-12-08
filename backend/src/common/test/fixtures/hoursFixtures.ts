@@ -4,7 +4,7 @@ import type { AccessTokenPayload } from '../../types/auth.ts';
 import type { HoursCalendarQuery } from '../../../features/staff/hours/hours.schemas.ts';
 import type { HoursRow } from '../../../features/staff/hours/services/hoursRowQuery.ts';
 
-export interface HoursTestUser extends SeededUser {
+interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;
 }
 

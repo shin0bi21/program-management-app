@@ -64,6 +64,7 @@ vi.mock('../../common/components/ActionsMenu/ActionsMenu', () => ({
     {items.slice(1).map(item => <button key={item.id} onClick={item.onClick}>{item.label}</button>)}
   </>,
 }));
+
 describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();

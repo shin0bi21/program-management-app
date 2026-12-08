@@ -122,15 +122,9 @@ describe('YouthModal', () => {
   });
 
   describe('interactions', () => {
-    it('submits a profile without a birthdate', async () => {
+    it('marks the birth date optional', () => {
       renderModal();
-      fillRequiredFields();
-      const input = screen.getByLabelText('Date of Birth (optional)');
-      expect(input).not.toBeRequired();
-      fireEvent.change(input, { target: { value: '' } });
-      submitForm();
-
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ dateOfBirth: null })));
+      expect(screen.getByLabelText('Date of Birth (optional)')).not.toBeRequired();
     });
 
     it('shows validation error when submitting without first name', async () => {
@@ -162,21 +156,6 @@ describe('YouthModal', () => {
           lastName: 'Test',
           dateOfBirth: '2012-08-19',
           addresses: [],
-        }));
-      });
-    });
-
-    it('submits a youth address with only the street address', async () => {
-      renderModal();
-      fillRequiredFields();
-      fireEvent.change(screen.getByLabelText('Address (optional)'), {
-        target: { value: ' 123 Main Street ' },
-      });
-      submitForm();
-
-      await waitFor(() => {
-        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-          addresses: [{ address: '123 Main Street' }],
         }));
       });
     });

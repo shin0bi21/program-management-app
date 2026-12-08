@@ -11,7 +11,7 @@ import type {
 } from '../types';
 
 /** Saved address to keep (with its ID) or new address to add. */
-export type SetYouthAddressInput = Pick<YouthAddress, 'address'> & Partial<Pick<YouthAddress, 'id'>>;
+type SetYouthAddressInput = Pick<YouthAddress, 'address'> & Partial<Pick<YouthAddress, 'id'>>;
 
 /** Saved contact to keep (with its ID) or new contact to add; saved contacts require a phone number. */
 export type SetYouthContactInput = Pick<YouthContact, 'type'> & Partial<Pick<YouthContact, 'id'>> & {
