@@ -93,9 +93,17 @@
   margin: 0 auto;
 }
 
+/* The title stays pinned below the top bar until its section scrolls past. */
 .section-heading {
-  max-width: 760px;
-  margin-bottom: 32px;
+  position: sticky;
+  top: 52px;
+  z-index: 2;
+  max-width: none;
+  margin-block: -14px 16px;
+  padding-block: 14px 16px;
+  background: var(--color-white);
+  box-shadow: 0 0 0 100vmax var(--color-white);
+  clip-path: inset(0 -100vmax);
 }
 
 .section-heading--split {
@@ -103,7 +111,6 @@
   grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
   align-items: start;
   gap: 28px;
-  max-width: none;
 }
 
 .section-heading-main {
@@ -133,7 +140,8 @@
 .offerings-section,
 .cohort-section,
 .timeline-section,
-.resources-section {
+.resources-section,
+.partners-section {
   background: var(--color-white);
   color: var(--color-ink);
 }
