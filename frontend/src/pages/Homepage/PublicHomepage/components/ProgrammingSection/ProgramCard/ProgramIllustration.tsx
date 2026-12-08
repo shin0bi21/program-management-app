@@ -50,32 +50,18 @@ function Sun(): ReactElement {
   );
 }
 
-/** Draws a road winding past map pins up to a flagged summit. @example <WindingPath /> */
+/** Draws a road winding from a map pin up to a flagged mountain summit. @example <WindingPath /> */
 function WindingPath(): ReactElement {
   return (
     <g>
-      <path d="M58 40 78 14l20 26" className="program-illustration__line program-illustration__line--thin" />
-      <path d="M78 14V4l9 4-9 4" className="program-illustration__line program-illustration__line--thin" />
-      <path d="M18 112c20-6 34-16 24-28s-8-22 14-26 24-10 22-18" className="program-illustration__road" />
-      <path d="M18 112c20-6 34-16 24-28s-8-22 14-26 24-10 22-18" className="program-illustration__road-line" />
-      <Pin x={40} y={78} />
-      <Pin x={70} y={50} />
-      <Pin x={22} y={100} />
-    </g>
-  );
-}
-
-/**
- * Draws one map pin whose point rests on the given location.
- * @param props.x - Horizontal position of the pin point.
- * @param props.y - Vertical position of the pin point.
- * @example <Pin x={40} y={78} />
- */
-function Pin({ x, y }: { x: number; y: number }): ReactElement {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M0 0c-5-7-8-11-8-15a8 8 0 0 1 16 0c0 4-3 8-8 15Z" className="program-illustration__fill" />
-      <circle cx="0" cy="-15" r="3" fill="var(--color-white)" />
+      <path d="M50 64 82 20l32 44Z" className="program-illustration__mountain" />
+      <path d="M82 20V4" className="program-illustration__line program-illustration__line--thin" />
+      <path d="M82 4h16l-5 6 5 6H82Z" className="program-illustration__fill" />
+      <path d="M18 104c22 0 34-8 26-18s4-16 22-16 16-4 16-8" className="program-illustration__road" />
+      <g transform="translate(18 104)">
+        <path d="M0 0c-6-8-10-13-10-18a10 10 0 0 1 20 0c0 5-4 10-10 18Z" className="program-illustration__pin" />
+        <circle cx="0" cy="-18" r="4" fill="var(--color-white)" />
+      </g>
     </g>
   );
 }

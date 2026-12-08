@@ -491,8 +491,7 @@
 
 .program-illustration__line,
 .program-illustration__outline,
-.program-illustration__road,
-.program-illustration__road-line {
+.program-illustration__road {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -514,13 +513,18 @@
 
 .program-illustration__road {
   stroke: var(--color-accent);
-  stroke-width: 12;
+  stroke-width: 9;
 }
 
-.program-illustration__road-line {
-  stroke: var(--color-white);
-  stroke-width: 2;
-  stroke-dasharray: 4 5;
+.program-illustration__mountain {
+  fill: var(--accent-35);
+  stroke: var(--color-accent);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.program-illustration__pin {
+  fill: var(--home-navy);
 }
 
 /* The brochure sun turns slowly. */
