@@ -46,11 +46,6 @@ export default function ProgrammingSection({
           {renderProgramGrid({ programs, loading, error })}
         </div>
       </div>
-      <svg className="programming-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path className="programming-wave__cream" d="M0 52C240 18 480 14 720 34s480 46 720 6v80H0Z" />
-        <path className="programming-wave__orange" d="M0 74C260 40 500 40 740 62s460 40 700 2v56H0Z" />
-        <path className="programming-wave__navy" d="M0 94C250 66 500 68 750 86s450 26 690-4v38H0Z" />
-      </svg>
     </section>
   );
 }
