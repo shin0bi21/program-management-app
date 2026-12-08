@@ -55,8 +55,8 @@ function PathToGoal(): ReactElement {
   return (
     <g>
       <path d="M22 100c28 0 40-10 30-24s0-24 26-24 28-14 22-26" className="program-illustration__road" />
-      <path d="M100 26V4" className="program-illustration__outline" />
-      <path d="M100 4h16l-5 7 5 7h-16Z" className="program-illustration__fill" />
+      <path d="M100 26V4" className="program-illustration__pole" />
+      <path d="M100 4h16l-5 7 5 7h-16Z" className="program-illustration__pin" />
       <g transform="translate(22 104)">
         <path d="M0 0c-6-8-10-13-10-18a10 10 0 0 1 20 0c0 5-4 10-10 18Z" className="program-illustration__pin" />
         <circle cx="0" cy="-18" r="4" fill="var(--color-white)" />

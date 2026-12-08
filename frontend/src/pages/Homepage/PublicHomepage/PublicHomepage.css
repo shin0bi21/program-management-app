@@ -516,6 +516,12 @@
   fill: var(--home-navy);
 }
 
+.program-illustration__pole {
+  stroke: var(--home-navy);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
 /* The brochure sun turns slowly. */
 .program-illustration--sun {
   animation: program-sun-turn 40s linear infinite;
