@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import ResourceCard from '../ResourceCard/ResourceCard';
 
 const teamResources = [
@@ -53,7 +54,11 @@ const teamResources = [
   },
 ];
 
-export default function TeamSection() {
+/**
+ * Displays the staff profile cards.
+ * @example <TeamSection />
+ */
+export default function TeamSection(): ReactElement {
   return (
     <section id="team" className="resources-section" aria-labelledby="resources-section-title">
       <div className="section-inner">

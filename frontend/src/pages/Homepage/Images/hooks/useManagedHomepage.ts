@@ -2,13 +2,12 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage } from '../../../../http/errors';
-import type { HomepageImage } from '../../common/homepageImage';
+import type { HomepageImage, HomepageImagesResponse } from '../../common/homepageImage';
 
 import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
-  type HomepageImagesResponse,
 } from '../api/manageHomepage.api';
 
 const queryKey = ['homepage', 'managed', 'images'] as const;

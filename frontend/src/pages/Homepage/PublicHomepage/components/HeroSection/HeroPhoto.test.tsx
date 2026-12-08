@@ -5,9 +5,10 @@ import HeroPhoto from './HeroPhoto';
 describe('HeroPhoto', () => {
   it('falls back from the mobile source before reporting an unavailable image', () => {
     render(<HeroPhoto photo={{
-      src: '/desktop.webp',
-      mobileSrc: '/mobile.webp',
-      alt: 'Youth event',
+      id: 'image-1',
+      imageUrl: '/desktop.webp',
+      mobileUrl: '/mobile.webp',
+      altText: 'Youth event',
       caption: 'Youth event.',
     }} />);
 

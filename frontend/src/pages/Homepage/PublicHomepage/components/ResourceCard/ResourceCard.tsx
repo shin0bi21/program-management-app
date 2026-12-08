@@ -1,15 +1,23 @@
-type ResourceCardProps = {
-  name: string
-  role: string
-  bio: string
-  badge?: string
-  education?: string
-  school?: string
-  imageSrc?: string
-  imageMobileSrc?: string
-  imageAlt?: string
+import type { ReactElement } from 'react';
+
+interface ResourceCardProps {
+  name: string;
+  role: string;
+  bio: string;
+  badge?: string;
+  education?: string;
+  school?: string;
+  imageSrc?: string;
+  imageMobileSrc?: string;
+  imageAlt?: string;
 }
 
+/**
+ * Displays one staff profile card with an optional photo, falling back to the name's first letter.
+ * @param props.imageMobileSrc - Narrow-screen photo used at 820px and below when provided.
+ * @param props.education - Credential shown before the school, separated by a comma when both exist.
+ * @example <ResourceCard name="Quinton" role="Co-Founder" bio="…" imageSrc="/team/quinton.webp" />
+ */
 export default function ResourceCard({
   name,
   role,
@@ -20,7 +28,7 @@ export default function ResourceCard({
   imageSrc,
   imageMobileSrc,
   imageAlt,
-}: ResourceCardProps) {
+}: ResourceCardProps): ReactElement {
   const initial = name.charAt(0).toUpperCase();
 
   return (
@@ -63,5 +71,5 @@ export default function ResourceCard({
         <p className="resource-bio">{bio}</p>
       </div>
     </article>
-  )
+  );
 }

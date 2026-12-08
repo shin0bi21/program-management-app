@@ -4,11 +4,18 @@ import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
 import HeroPhoto from './HeroPhoto';
-import type { HeroPhoto as HeroPhotoData, HeroSectionProps } from './heroSectionSchema';
+import type { HeroImage } from './types';
+
+export interface HeroSectionProps {
+  photos: HeroImage[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}
 
 /**
  * Renders the public homepage hero copy, section CTAs, and photo carousel.
- * @param props.photos - Managed hero photos in display order.
+ * @param props.photos - Saved homepage images in display order.
  * @param props.loading - Shows the loading placeholder while managed photos load.
  * @param props.error - Displays an inline retry state when the photo request fails.
  * @param props.onRetry - Retries the managed photo request when provided.
@@ -64,15 +71,15 @@ export default function HeroSection({
   );
 }
 
-type HeroPhotoStageProps = {
+interface HeroPhotoStageProps {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
-  activePhoto: HeroPhotoData | null;
+  activePhoto: HeroImage | null;
   hasMultiplePhotos: boolean;
   goToPreviousPhoto: () => void;
   goToNextPhoto: () => void;
-};
+}
 
 /**
  * Selects the hero frame content for loading, error, empty, or active photo states.
@@ -115,7 +122,7 @@ function renderHeroPhotoStage({
 
   return (
     <>
-      <HeroPhoto key={`${activePhoto.src}:${activePhoto.mobileSrc ?? ''}`} photo={activePhoto} />
+      <HeroPhoto key={activePhoto.id} photo={activePhoto} />
       {hasMultiplePhotos && (
         <div className="hero-photo-nav" aria-label="Photo navigation controls">
           <button
