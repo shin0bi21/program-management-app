@@ -1,8 +1,12 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decodeToken, getTimeUntilExpiry, isTokenExpired } from './jwt';
 
 describe('JWT helpers', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('decodes base64url and UTF-8 payloads without trusting the signature', () => {
     expect(decodeToken(token({ role: 'admin', label: 'Montréal' }))).toEqual({
       role: 'admin',
@@ -17,19 +21,24 @@ describe('JWT helpers', () => {
 
   it('reports missing, current, and past expirations as expired', () => {
     const now = 1_800_000_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
 
-    expect(isTokenExpired(token({}), now)).toBe(true);
-    expect(isTokenExpired(token({ exp: now / 1000 }), now)).toBe(true);
-    expect(isTokenExpired(token({ exp: now / 1000 - 1 }), now)).toBe(true);
-    expect(isTokenExpired(token({ exp: now / 1000 + 1 }), now)).toBe(false);
+    expect(isTokenExpired(token({}))).toBe(true);
+    expect(isTokenExpired(token({ exp: now / 1000 }))).toBe(true);
+    expect(isTokenExpired(token({ exp: now / 1000 - 1 }))).toBe(true);
+    expect(isTokenExpired(token({ exp: now / 1000 + 1 }))).toBe(false);
   });
 
   it('returns remaining time until expiration and clamps it to zero', () => {
     const exp = 1_800_000_001;
     const encodedToken = token({ exp });
+    vi.useFakeTimers();
 
-    expect(getTimeUntilExpiry(encodedToken, exp * 1000 - 250)).toBe(250);
-    expect(getTimeUntilExpiry(encodedToken, exp * 1000 + 250)).toBe(0);
+    vi.setSystemTime(exp * 1000 - 250);
+    expect(getTimeUntilExpiry(encodedToken)).toBe(250);
+    vi.setSystemTime(exp * 1000 + 250);
+    expect(getTimeUntilExpiry(encodedToken)).toBe(0);
     expect(getTimeUntilExpiry(token({}))).toBeNull();
   });
 });

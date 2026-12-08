@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { formatTime, getAge } from './time';
 
 describe('formatTime', () => {
@@ -10,14 +10,21 @@ describe('formatTime', () => {
 });
 
 describe('age utilities', () => {
-  const today = '2026-07-26';
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 26, 12));
+  });
 
-  it('calculates age from date-only values without timezone shifts', () => {
-    expect(getAge('2012-07-26', today)).toBe(14);
-    expect(getAge('2012-07-27', today)).toBe(13);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('calculates age from date-only values as of local today without timezone shifts', () => {
+    expect(getAge('2012-07-26')).toBe(14);
+    expect(getAge('2012-07-27')).toBe(13);
   });
 
   it('returns null when a birth date is unavailable', () => {
-    expect(getAge(null, today)).toBeNull();
+    expect(getAge(null)).toBeNull();
   });
 });

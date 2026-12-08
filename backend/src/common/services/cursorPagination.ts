@@ -32,32 +32,30 @@ interface QueryPage<T> {
  * precision must remain strings.
  * @param rowsQuery - Unexecuted canonical rows with domain access and filters already applied.
  * @param pagination - Trusted sort expression, direction, optional cursor.
- * @param query - Defaults to the shared client; pass trx to join an existing transaction.
  * @returns A bounded cursor page without internal cursor values.
  * @example paginateQuery(rows, { sortValue: sql`LOWER("row".name)`, direction: 'asc' })
  */
 export async function paginateQuery<T extends { id: string }>(
   rowsQuery: PendingQuery<T[]>,
   pagination: QueryPagination,
-  query = sql,
 ): Promise<QueryPage<T>> {
   // 1. Match the cursor boundary to the selected sort and UUID tie-breaker.
   const cursor = decodeCursor(pagination.cursor);
   const { sortValue, direction } = pagination;
-  const sortDirection = direction === 'asc' ? query`ASC` : query`DESC`;
-  const comparison = direction === 'asc' ? query`>` : query`<`;
-  let cursorFilter = query`TRUE`;
+  const sortDirection = direction === 'asc' ? sql`ASC` : sql`DESC`;
+  const comparison = direction === 'asc' ? sql`>` : sql`<`;
+  let cursorFilter = sql`TRUE`;
   if (cursor) {
     if (cursor.value === null) {
-      cursorFilter = query`${sortValue} IS NULL AND "row".id ${comparison} ${cursor.id}::uuid`;
+      cursorFilter = sql`${sortValue} IS NULL AND "row".id ${comparison} ${cursor.id}::uuid`;
     } else {
-      cursorFilter = query`(${sortValue} IS NULL
+      cursorFilter = sql`(${sortValue} IS NULL
         OR (${sortValue}, "row".id) ${comparison} (${cursor.value}, ${cursor.id}::uuid))`;
     }
   }
 
   // 2. Fetch one extra row to determine whether another page exists.
-  const rows = await query<Array<T & { cursorValue: ListCursor['value'] }>>`
+  const rows = await sql<Array<T & { cursorValue: ListCursor['value'] }>>`
     SELECT "row".*, ${sortValue} AS cursor_value
     FROM (${rowsQuery}) "row"
     WHERE ${cursorFilter}

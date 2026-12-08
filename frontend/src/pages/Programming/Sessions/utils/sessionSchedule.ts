@@ -6,11 +6,12 @@ const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'satur
 /**
  * Chooses the next default weekday whose start time has not passed, when configured.
  * @param program - Saved weekday and clock defaults.
- * @param now - Local calendar date/time, overridable for deterministic scheduling.
- * @example With Tuesday defaults at 17:30, Tuesday at 18:00 returns the following Tuesday.
+ * @example With Tuesday defaults at 17:30, Tuesday at 18:00 local time returns the following Tuesday.
  */
-export function nextSessionDate(program: Program, now = Temporal.Now.plainDateTimeISO()): string | null {
+export function nextSessionDate(program: Program): string | null {
   if (!program.defaultDayOfWeek || !program.defaultStartTime) return null;
+
+  const now = Temporal.Now.plainDateTimeISO();
 
   const weekday = weekdays.indexOf(program.defaultDayOfWeek) + 1;
   let days = (weekday - now.dayOfWeek + 7) % 7;
