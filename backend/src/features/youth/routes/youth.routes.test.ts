@@ -522,9 +522,9 @@ describe('Youth API', () => {
     });
   });
 
-  // POST /api/youth (Update / Upsert)
+  // PUT /api/youth/:id
 
-  describe('POST /api/youth — update (upsert)', () => {
+  describe('PUT /api/youth/:id', () => {
     let youthId: string;
 
     beforeEach(async () => {
@@ -537,7 +537,7 @@ describe('Youth API', () => {
     });
 
     it('should update an existing youth profile (200)', async () => {
-      const updateRes = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, id: youthId, firstName: 'Updated', lastName: 'Name' } });
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Updated', lastName: 'Name' } });
       expect(updateRes.statusCode).toBe(200);
       expect(updateRes.json().id).toBe(youthId);
 
@@ -547,8 +547,7 @@ describe('Youth API', () => {
     });
 
     it('should add addresses on update (200)', async () => {
-      const updateRes = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: youthId,
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           ...baseYouth,
           addresses: [
             { address: '456 Oak Ave' },
@@ -564,8 +563,7 @@ describe('Youth API', () => {
     });
 
     it('should add contacts on update (200)', async () => {
-      const updateRes = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: youthId,
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           ...baseYouth,
           contacts: [
             { phoneNumber: '4165559999', type: 'guardian' },
@@ -583,18 +581,40 @@ describe('Youth API', () => {
 
     it('should remove addresses when synced with empty array (200)', async () => {
       // First add an address
-      await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
-          id: youthId,
+      await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           ...baseYouth,
           addresses: [{ address: '789 Elm St' }],
         } });
 
       // Then sync with empty — should clear addresses
-      const updateRes = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: youthId, ...baseYouth, addresses: [] } });
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, addresses: [] } });
       expect(updateRes.statusCode).toBe(200);
 
       const getRes = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(getRes.json().addresses).toBeNull();
+    });
+
+    it('records one canonical audit row per save', async () => {
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Audited' } });
+      expect(updateRes.statusCode).toBe(200);
+
+      const audits = await sql<{ tableName: string; action: string; oldFirstName: string; newData: Record<string, unknown> }[]>`
+        SELECT table_name, action, old_data->>'firstName' AS old_first_name, new_data
+        FROM audit_log
+        WHERE record_id = ${youthId} AND table_name IN ('users', 'youth_profiles')
+        ORDER BY created_at DESC
+      `;
+      expect(audits.map(({ tableName, action }) => ({ tableName, action }))).toEqual([
+        { tableName: 'youth_profiles', action: 'UPDATE' },
+        { tableName: 'youth_profiles', action: 'INSERT' },
+      ]);
+      expect(audits[0].oldFirstName).toBe('Original');
+      expect(audits[0].newData).toEqual(updateRes.json());
+    });
+
+    it('rejects a create request that names an existing youth', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, id: youthId } });
+      expect(res.statusCode).toBe(400);
     });
   });
 

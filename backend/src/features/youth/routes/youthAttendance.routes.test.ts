@@ -357,6 +357,38 @@ describe('Grouped attendance', () => {
       expect(otherAttendance).toEqual([{ status: 'present' }]);
     });
 
+    it('audits removed and added attendance and skips unchanged records', async () => {
+      const path = `/api/youth/${youthId}/programs/${programIds[0]}/cycles/${cycleId}/attendance`;
+      const [removedRecord] = await sql<{ id: string }[]>`
+        SELECT id FROM attendance_records WHERE session_id = ${firstSessionId} AND youth_id = ${youthId}
+      `;
+      const save = (records: object[]) => app.inject({ method: 'PUT', url: path, headers: { authorization: `Bearer ${adminToken}` }, payload: { records } });
+      const [{ startedAt }] = await sql<{ startedAt: string }[]>`SELECT clock_timestamp() AS started_at`;
+
+      const saved = await save([
+        { sessionId: firstSessionId, status: null },
+        { sessionId: secondSessionId, status: 'present' },
+      ]);
+      expect(saved.statusCode).toBe(200);
+      expect((await save([
+        { sessionId: firstSessionId, status: null },
+        { sessionId: secondSessionId, status: 'present' },
+      ])).statusCode).toBe(200);
+
+      const audits = await sql<{ recordId: string; action: string; sessionId: string }[]>`
+        SELECT record_id, action, COALESCE(new_data, old_data)->>'sessionId' AS session_id
+        FROM audit_log
+        WHERE table_name = 'attendance_records'
+          AND COALESCE(new_data, old_data)->>'youthId' = ${youthId}
+          AND created_at >= ${startedAt}
+        ORDER BY created_at, action
+      `;
+      expect(audits).toEqual([
+        { recordId: removedRecord.id, action: 'DELETE', sessionId: firstSessionId },
+        { recordId: expect.any(String), action: 'INSERT', sessionId: secondSessionId },
+      ]);
+    });
+
     it('rejects stale partial program attendance replacements without deleting saved attendance', async () => {
       await sql`
         INSERT INTO attendance_records (session_id, youth_id, status, created_by)

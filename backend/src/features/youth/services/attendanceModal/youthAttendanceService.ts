@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
 import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
@@ -5,6 +6,7 @@ import { buildSessionFilters } from '../../../programming/sessions/services/sess
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { asTransactionSql, sql } from '../../../../common/db/client.ts';
 import { createRowAudit, updateRowAudit } from '../../../../common/services/auditRow.ts';
+import { audit } from '../../../../common/services/auditService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
@@ -25,6 +27,14 @@ interface AttendanceSessionRow {
   youthId: string;
 
   status: AttendanceStatus | null;
+  notes: string | null;
+}
+/** Attendance fields recorded in audit snapshots. */
+interface AttendanceAuditRow {
+  id: string;
+  sessionId: string;
+  youthId: string;
+  status: AttendanceStatus;
   notes: string | null;
 }
 interface SessionNoteRow {
@@ -157,7 +167,7 @@ export async function getAttendance(
 }
 
 /**
- * Saves one youth's attendance across a program cycle.
+ * Saves one youth's attendance across a program cycle, auditing each added, changed, or removed record.
  * @param youthId - Youth whose attendance changes.
  * @param programId - Program to update.
  * @param cycleId - Cycle to update.
@@ -174,6 +184,7 @@ export async function setAttendance(
 ) {
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);
+    const transactionId = crypto.randomUUID();
 
     // 1. Lock the program assignment.
     await lockAssignmentProgram(trx, programId, user);
@@ -224,12 +235,18 @@ export async function setAttendance(
     }
 
     // 3. Clear unmarked records and save the remaining marks in one bulk upsert.
+    const previousAttendance = await trx<AttendanceAuditRow[]>`
+      SELECT id, session_id, youth_id, status, notes
+      FROM attendance_records
+      WHERE youth_id = ${youthId} AND session_id = ANY(${trx.array([...sessionIds])}::uuid[])
+    `;
     const records = trx.json(data.records);
-    await trx`
+    const removed = await trx<AttendanceAuditRow[]>`
       DELETE FROM attendance_records attendance
       USING jsonb_to_recordset(${records}::jsonb) AS record("sessionId" uuid, status text)
       WHERE attendance.youth_id = ${youthId} AND attendance.session_id = record."sessionId"
         AND record.status IS NULL
+      RETURNING attendance.id, attendance.session_id, attendance.youth_id, attendance.status, attendance.notes
     `;
     const marked = data.records.flatMap(({ sessionId, status, notes }) => status === null ? [] : [{
       sessionId,
@@ -238,17 +255,30 @@ export async function setAttendance(
       notes: notes ?? null,
       ...createRowAudit(user.userId),
     }]);
-    if (marked.length) {
-      await trx`
-        INSERT INTO attendance_records ${trx(marked)}
-        ON CONFLICT (session_id, youth_id) DO UPDATE SET
-          status = EXCLUDED.status,
-          notes = EXCLUDED.notes,
-          ${updateRowAudit(trx, user.userId)}
-      `;
+    const written = marked.length
+      ? await trx<AttendanceAuditRow[]>`
+          INSERT INTO attendance_records ${trx(marked)}
+          ON CONFLICT (session_id, youth_id) DO UPDATE SET
+            status = EXCLUDED.status,
+            notes = EXCLUDED.notes,
+            ${updateRowAudit(trx, user.userId)}
+          RETURNING id, session_id, youth_id, status, notes
+        `
+      : [];
+
+    // 4. Audit each removed, added, or changed attendance record.
+    for (const record of removed) {
+      await audit(trx, user.userId, transactionId, 'attendance_records', record.id, 'DELETE', { ...record }, null);
+    }
+    const previousBySession = new Map(previousAttendance.map(record => [record.sessionId, record]));
+    for (const saved of written) {
+      const previous = previousBySession.get(saved.sessionId);
+      if (previous && previous.status === saved.status && previous.notes === saved.notes) continue;
+      await audit(trx, user.userId, transactionId, 'attendance_records', saved.id, previous ? 'UPDATE' : 'INSERT',
+        previous ? { ...previous } : null, { ...saved });
     }
 
-    // 4. Return the affected rows.
+    // 5. Return the affected rows.
     const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
     if (!youth) throw new NotFoundError('Youth profile not found');
     const updatedSessions = user.permissions.includes('read:sessions')
