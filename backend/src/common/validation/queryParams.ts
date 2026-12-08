@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const sortDirectionSchema = z.enum(['asc', 'desc']);
+const sortDirectionSchema = z.enum(['asc', 'desc']);
 
 /**
  * Defines list sorting, cursors, and an optional paginated-response request.

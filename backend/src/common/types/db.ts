@@ -1,6 +1,6 @@
 import type { Selectable } from "kysely";
 
-export type CamelCase<S extends string> =
+type CamelCase<S extends string> =
   S extends `${infer Head}_${infer Tail}`
     ? `${Head}${Capitalize<CamelCase<Tail>>}`
     : S;

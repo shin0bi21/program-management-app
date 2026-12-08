@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { cursorListFields } from '../../../common/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../../common/validation/dateOfBirth.ts';
 
-export const leadStatusSchema = z.enum([
+const leadStatusSchema = z.enum([
   'new',
   'contacted',
   'eligible',
@@ -11,8 +11,8 @@ export const leadStatusSchema = z.enum([
   'closed',
   'signed_up',
 ]);
-export const leadOriginSchema = z.enum(['external', 'internal']);
-export const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian', 'staff']);
+const leadOriginSchema = z.enum(['external', 'internal']);
+const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian', 'staff']);
 
 const commaSeparatedStatuses = z.preprocess(value => {
   if (value === undefined) return [];

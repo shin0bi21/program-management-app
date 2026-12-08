@@ -1,4 +1,4 @@
-export interface FilterCardOption {
+interface FilterCardOption {
   /** Stable choice key, unique within its category and containing no null characters. */
   id: string;
   label: string;

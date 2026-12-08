@@ -3,7 +3,7 @@ import rateLimit from '@fastify/rate-limit';
 import { TooManyRequestsError } from '../errors.ts';
 
 /** Per-IP request limiters shared by the routes that use them; each keeps its own counters. */
-export interface RateLimits {
+interface RateLimits {
   /** 300 requests per 15 minutes for ordinary API traffic. */
   general: preValidationAsyncHookHandler;
   /** 10 requests per 15 minutes for sign-in and session endpoints. */

@@ -12,7 +12,7 @@ export interface UploadedFile {
 }
 
 /** A file moved aside until its owning database mutation commits or rolls back. */
-export interface QuarantinedUpload {
+interface QuarantinedUpload {
   originalPath: string;
   quarantinePath: string;
 }

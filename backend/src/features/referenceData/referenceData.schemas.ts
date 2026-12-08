@@ -12,4 +12,3 @@ export const staffReferenceDataSchema = {
 };
 
 export type StaffReferenceFeature = z.infer<typeof staffReferenceDataSchema.querystring>['feature'];
-export type ProgramReferenceDataQuery = z.infer<typeof programReferenceDataSchema.querystring>;

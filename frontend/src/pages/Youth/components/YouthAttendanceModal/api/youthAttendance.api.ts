@@ -4,9 +4,9 @@ import type { ProgramCycleAssignment } from '../../../../Programming/Programs/ty
 import { apiClient } from '../../../../../http/client';
 import type { AttendanceData, SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 
-export type YouthAttendanceTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
+type YouthAttendanceTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 
-export type SetYouthAttendanceRecord = Pick<SessionAttendance, 'status' | 'notes'> & {
+type SetYouthAttendanceRecord = Pick<SessionAttendance, 'status' | 'notes'> & {
   sessionId: SessionAttendance['id'];
 };
 

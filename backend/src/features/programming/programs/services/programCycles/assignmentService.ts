@@ -129,7 +129,7 @@ export async function lockAssignmentCycle(trx: typeof sql, cycleId: string) {
  * @param cycleId - Assigned cycle.
  * @example assertAssignmentUnused(trx, programId, cycleId) // throws 409 when used
  */
-export async function assertAssignmentUnused(trx: typeof sql, programId: string, cycleId: string) {
+async function assertAssignmentUnused(trx: typeof sql, programId: string, cycleId: string) {
   // The caller locks the pair, preventing child FK inserts until removal commits.
   const [dependencies] = await trx<{ inUse: boolean }[]>`
     SELECT EXISTS (SELECT 1
