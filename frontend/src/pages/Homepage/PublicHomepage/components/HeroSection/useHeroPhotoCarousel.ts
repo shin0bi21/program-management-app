@@ -34,15 +34,16 @@ export function useHeroPhotoCarousel({ photos }: UseHeroPhotoCarouselOptions) {
     })
   }, [hasMultiplePhotos, photoIndex, photos])
 
+  // Restart the countdown whenever the photo changes, including manual navigation.
   useEffect(() => {
     if (!hasMultiplePhotos) return
 
-    const intervalId = window.setInterval(() => {
+    const timeoutId = window.setTimeout(() => {
       setPhotoIndex((current) => (current + 1) % photos.length)
     }, HERO_PHOTO_INTERVAL_MS)
 
-    return () => window.clearInterval(intervalId)
-  }, [hasMultiplePhotos, photos.length])
+    return () => window.clearTimeout(timeoutId)
+  }, [hasMultiplePhotos, photoIndex, photos.length])
 
   const goToPreviousPhoto = () => {
     if (!photos.length) return
