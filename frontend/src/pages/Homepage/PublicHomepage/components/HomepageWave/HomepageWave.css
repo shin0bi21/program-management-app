@@ -1,4 +1,4 @@
-/* Zero-height anchor between sections; the swoosh straddles the boundary above both neighbours. */
+/* Zero-height anchor between sections; the wave straddles the boundary above both neighbours. */
 .homepage-wave {
   position: relative;
   z-index: 2;
@@ -9,9 +9,9 @@
 .homepage-wave svg {
   position: absolute;
   top: 0;
-  width: clamp(150px, 19vw, 300px);
-  height: auto;
-  overflow: visible;
+  /* Stay inside the page gutter so the wave never covers content. */
+  width: clamp(20px, calc(max(var(--home-pad-x), (100vw - var(--home-max)) / 2) - 6px), 140px);
+  height: clamp(260px, 30vw, 440px);
   transform: translateY(-50%);
 }
 
@@ -24,10 +24,11 @@
   transform: translateY(-50%) scaleX(-1);
 }
 
+/* Each band breathes out from the edge, out of step with the others. */
 .homepage-wave path {
   transform-box: fill-box;
   transform-origin: right center;
-  animation: homepage-wave-sway 7s ease-in-out infinite alternate;
+  animation: homepage-wave-breathe 6s ease-in-out infinite alternate;
 }
 
 .homepage-wave__cream {
@@ -36,21 +37,21 @@
 
 .homepage-wave__orange {
   fill: var(--color-accent);
-  animation-delay: -2.3s;
+  animation-delay: -2s;
 }
 
 .homepage-wave__navy {
   fill: var(--home-navy);
-  animation-delay: -4.6s;
+  animation-delay: -4s;
 }
 
-@keyframes homepage-wave-sway {
+@keyframes homepage-wave-breathe {
   from {
-    transform: translateY(-4px) scaleX(0.94);
+    transform: scaleX(0.88);
   }
 
   to {
-    transform: translateY(5px) scaleX(1.04);
+    transform: scaleX(1);
   }
 }
 
