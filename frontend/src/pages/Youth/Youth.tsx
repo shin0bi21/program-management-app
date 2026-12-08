@@ -37,6 +37,7 @@ export default function Youth(): ReactElement {
   const canWrite = permissions.includes('write:youth_profiles');
   const canReadAttendance = permissions.includes('read:attendance') && permissions.includes('read:sessions');
   const canManageAttendance = canReadAttendance && permissions.includes('write:attendance');
+  const canManageSessionNotes = permissions.includes('write:sessions');
   const canViewAttendanceReport = permissions.includes('read:programs')
     && permissions.includes('read:attendance')
     && permissions.includes('read:sessions');
@@ -111,7 +112,8 @@ export default function Youth(): ReactElement {
       {canReadAttendance && <YouthAttendanceDashboard
         queryKey={YOUTH_QUERY_KEY}
         youthId={selectedProfileId}
-        canManage={canManageAttendance}
+        canManageAttendance={canManageAttendance}
+        canManageSessionNotes={canManageSessionNotes}
         youth={selectedProfile}
         onSave={actions.saveAttendance}
         canViewReport={canViewAttendanceReport}
