@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 import FooterSection from './components/FooterSection/FooterSection';
 import HeroSection from './components/HeroSection/HeroSection';
 import HistorySection from './components/HistorySection/HistorySection';
-import HomepageWave from './components/HomepageWave/HomepageWave';
 import PartnersSection from './components/PartnersSection/PartnersSection';
 import ProgrammingSection from './components/ProgrammingSection/ProgrammingSection';
 import PublicTopBar from './components/PublicTopBar/PublicTopBar';
@@ -40,12 +39,9 @@ export default function PublicHomepage(): ReactElement {
         error={programQuery.error}
         onRetry={() => void programQuery.refresh()}
       />
-      <HomepageWave side="right" />
       <SignupSection />
-      <HomepageWave side="left" />
       <HistorySection />
       <TeamSection />
-      <HomepageWave side="right" />
       <PartnersSection />
       <FooterSection />
     </>
