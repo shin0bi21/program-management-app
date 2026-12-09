@@ -9,7 +9,7 @@ interface ProgramCardProps {
 }
 
 /**
- * Displays one public program in the brochure layout: illustration, title, age pill, ruled description, and upcoming Session dates.
+ * Displays one public program in the brochure layout: illustration, title, age pill, description, and a dated list of upcoming Sessions.
  * @example <ProgramCard program={program} /> // program description and upcoming days
  */
 export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
