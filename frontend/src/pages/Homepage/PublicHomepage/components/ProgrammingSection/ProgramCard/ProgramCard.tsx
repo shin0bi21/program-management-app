@@ -9,7 +9,7 @@ interface ProgramCardProps {
 }
 
 /**
- * Displays one public program in the brochure layout: illustration, title, age pill, ruled description, and upcoming Session dates.
+ * Displays one public program in the brochure layout: illustration, title, age pill, description, and a dated list of upcoming Sessions.
  * @example <ProgramCard program={program} /> // program description and upcoming days
  */
 export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
@@ -66,7 +66,7 @@ function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>): Reac
               <span className="next-session-month">{date.toLocaleString('en-CA', { month: 'short' })}</span>
             </time>
             <div className="next-session-body">
-              <p className="next-session-topic">{session.title}</p>
+              <p className="next-session-topic" title={session.title}>{session.title}</p>
               <span className="next-session-tag">
                 {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
               </span>
