@@ -1,4 +1,5 @@
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
+import { useBioClamp } from './hooks/useBioClamp';
 
 interface ResourceCardProps {
   name: string;
@@ -14,6 +15,7 @@ interface ResourceCardProps {
 
 /**
  * Displays one staff profile card with an optional photo, falling back to the name's first letter.
+ * Long bios are clamped to a few lines with a Read more toggle.
  * @param props.imageMobileSrc - Narrow-screen photo used at 820px and below when provided.
  * @param props.education - Credential shown before the school, separated by a comma when both exist.
  * @example <ResourceCard name="Quinton" role="Co-Founder" bio="…" imageSrc="/team/quinton.webp" />
@@ -30,6 +32,8 @@ export default function ResourceCard({
   imageAlt,
 }: ResourceCardProps): ReactElement {
   const initial = name.charAt(0).toUpperCase();
+  const bioId = useId();
+  const { bioRef, expanded, overflowing, toggle } = useBioClamp();
 
   return (
     <article className="resource-card" role="listitem">
@@ -68,7 +72,24 @@ export default function ResourceCard({
             {education}{education && school && ', '}{school}
           </p>
         )}
-        <p className="resource-bio">{bio}</p>
+        <p
+          ref={bioRef}
+          id={bioId}
+          className={`resource-bio${expanded ? '' : ' resource-bio--clamped'}`}
+        >
+          {bio}
+        </p>
+        {(overflowing || expanded) && (
+          <button
+            type="button"
+            className="resource-bio-toggle"
+            aria-expanded={expanded}
+            aria-controls={bioId}
+            onClick={toggle}
+          >
+            {expanded ? 'Show less' : 'Read more'}
+          </button>
+        )}
       </div>
     </article>
   );
