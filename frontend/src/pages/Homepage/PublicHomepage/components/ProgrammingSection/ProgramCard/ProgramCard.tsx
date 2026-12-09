@@ -66,7 +66,7 @@ function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>): Reac
               <span className="next-session-month">{date.toLocaleString('en-CA', { month: 'short' })}</span>
             </time>
             <div className="next-session-body">
-              <p className="next-session-topic">{session.title}</p>
+              <p className="next-session-topic" title={session.title}>{session.title}</p>
               <span className="next-session-tag">
                 {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
               </span>
