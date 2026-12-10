@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
+
 import Checklist from './Checklist';
 
 const options = [{ id: 'fall', label: 'Fall 2026' }, { id: 'spring', label: 'Spring 2026' }];
@@ -53,7 +54,7 @@ it('filters labels without changing selected values', async () => {
   const user = userEvent.setup();
   const onToggle = vi.fn<ComponentProps<typeof Checklist>['onToggle']>();
   render(<Checklist options={options} value={['fall']} onToggle={onToggle} ariaLabel="Cycles" search />);
-  const search = screen.getByRole('searchbox', { name: 'Search Cycles' });
+  const search = screen.getByRole('textbox', { name: 'Search Cycles' });
 
   await user.type(search, 'SPRING');
   expect(screen.queryByRole('checkbox', { name: 'Fall 2026' })).not.toBeInTheDocument();
@@ -72,7 +73,7 @@ it('allows selection of a search result beyond the initial batch', async () => {
   render(<Checklist options={rows} value={[]} onToggle={onToggle} ariaLabel="People" dynamicItems search />);
   expect(screen.getAllByRole('checkbox')).toHaveLength(25);
 
-  await user.type(screen.getByRole('searchbox'), 'Person 60');
+  await user.type(screen.getByRole('textbox', { name: 'Search People' }), 'Person 60');
   await user.click(screen.getByRole('checkbox', { name: 'Person 60' }));
   expect(onToggle).toHaveBeenCalledWith('59');
 });

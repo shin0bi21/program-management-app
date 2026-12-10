@@ -66,7 +66,7 @@ for (const variant of ['compact', 'form']) {
 
     expect((await checklist.boundingBox())!.height).toBeLessThanOrEqual(220);
     expect(await items.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
-    await expect(checklist.getByRole('searchbox')).toBeVisible();
+    await expect(checklist.getByRole('textbox', { name: 'Search People' })).toBeVisible();
     await items.evaluate(element => { element.scrollTop = element.scrollHeight; });
     await expect(checklist.getByRole('checkbox')).toHaveCount(50);
   });
@@ -75,7 +75,7 @@ for (const variant of ['compact', 'form']) {
     await page.setViewportSize({ width: 390, height: 800 });
     const component = await mount('Checklist/SearchableDynamic', { variant });
     const items = component.locator('.checklist-items');
-    const search = component.getByRole('searchbox', { name: 'Search People' });
+    const search = component.getByRole('textbox', { name: 'Search People' });
     await expect(component.getByRole('checkbox')).toHaveCount(25);
     const searchTop = (await search.boundingBox())!.y;
 
@@ -88,7 +88,8 @@ for (const variant of ['compact', 'form']) {
     await search.fill('PERSON 63');
     await expect(component.getByRole('checkbox')).toHaveCount(1);
     await component.getByRole('checkbox', { name: 'Person 63' }).check();
-    await search.fill('');
+    await search.focus();
+    await component.getByRole('button', { name: 'Clear search' }).click();
     await expect(component.getByRole('checkbox')).toHaveCount(25);
     expect(await items.evaluate(element => element.scrollTop)).toBe(0);
 

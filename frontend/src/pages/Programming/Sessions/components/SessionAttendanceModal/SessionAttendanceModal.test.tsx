@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react';
 import { act, screen } from '@testing-library/react';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
 import { makeProgramSession } from '../../../../../tests/factories/session';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import SessionAttendanceModal from './SessionAttendanceModal';
 
 const api = vi.hoisted(() => ({
@@ -52,7 +53,7 @@ describe('SessionAttendanceModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith([{ youthId: 'youth-2', status: 'present', notes: null }]);
-    expect(screen.getByRole('searchbox', { name: 'Search Youth attendance' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Search Youth attendance' })).toBeDisabled();
     expect(screen.getByRole('checkbox', { name: 'Jordan Drop In' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();

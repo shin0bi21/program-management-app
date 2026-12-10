@@ -5,7 +5,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
     const component = await mount('SessionAttendanceModal/OpenAttendance');
     const dialog = component.getByRole('dialog', { name: 'Attendance' });
-    const search = dialog.getByRole('searchbox', { name: 'Search Youth attendance' });
+    const search = dialog.getByRole('textbox', { name: 'Search Youth attendance' });
     await expect(dialog.getByRole('checkbox', { name: 'Person 01' })).toBeChecked();
 
     await search.fill('Person 60');
