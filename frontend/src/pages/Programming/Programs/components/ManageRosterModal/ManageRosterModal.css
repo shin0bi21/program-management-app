@@ -1,57 +1,7 @@
-.manage-roster-controls {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .manage-roster-search {
   width: 100%;
   max-width: none;
   margin-right: 0;
-}
-
-.manage-roster-age-filter {
-  display: grid;
-  gap: var(--space-2);
-  padding: 0;
-  border: 0;
-}
-
-.manage-roster-age-filter legend {
-  font-weight: 600;
-}
-
-.manage-roster-age-filter__fields {
-  display: flex;
-  gap: var(--space-3);
-}
-
-.manage-roster-age-filter__fields label {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--color-muted);
-  font-size: 0.8rem;
-}
-
-.manage-roster-age-filter input {
-  box-sizing: border-box;
-  width: 128px;
-  height: 2rem;
-  padding: 0 10px;
-  border: 1px solid var(--ink-20);
-  border-radius: 8px;
-  font: inherit;
-}
-
-.manage-roster-age-filter input:disabled {
-  background: var(--ink-04);
-  color: var(--color-muted);
-  opacity: 1;
-}
-
-.manage-roster-age-filter__help {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.8rem;
 }
 
 .manage-roster-list {
