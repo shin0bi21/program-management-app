@@ -1,7 +1,9 @@
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import type { ReactElement } from 'react';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
-import { useChecklistItems } from './hooks/useChecklistItems';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+
 import SearchInput from '../SearchInput/SearchInput';
+import { useChecklistItems } from './hooks/useChecklistItems';
 import './Checklist.css';
 
 interface ChecklistProps {
@@ -37,7 +39,7 @@ export default function Checklist({
   variant = 'compact',
   dynamicItems = false,
   search: searchEnabled = false,
-}: ChecklistProps) {
+}: ChecklistProps): ReactElement {
   const { itemsRef, setSearch, items, loadMoreItems, handleScroll } = useChecklistItems({
     options,
     dynamicItems,
@@ -53,7 +55,6 @@ export default function Checklist({
       {searchEnabled && (
         <SearchInput
           className="checklist-search"
-          type="search"
           label={`Search ${ariaLabel}`}
           placeholder="Search…"
           disabled={disabled}
