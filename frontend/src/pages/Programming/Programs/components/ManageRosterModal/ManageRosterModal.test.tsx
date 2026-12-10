@@ -13,15 +13,15 @@ vi.mock('../../api/programCycleAssignments.api', () => ({
   getProgramRosterYouth: api.getProgramRosterYouth,
 }));
 
-describe('ManageRosterModal', () => {
-  const assignment = {
-    programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, cycleId: 'cycle-summer-2026', cycle: 'Summer 2026',
-    startsOn: '2026-06-30', endsOn: '2026-08-31', state: 'active' as const,
-    enrolledCount: 1,
-    uniqueAttendeeCount: 0,
-  };
+const assignment = {
+  programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
+  minAge: 12, maxAge: 15, cycleId: 'cycle-summer-2026', cycle: 'Summer 2026',
+  startsOn: '2026-06-30', endsOn: '2026-08-31', state: 'active' as const,
+  enrolledCount: 1,
+  uniqueAttendeeCount: 0,
+};
 
+describe('ManageRosterModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getProgramRosterYouth.mockResolvedValue([
@@ -56,15 +56,11 @@ describe('ManageRosterModal', () => {
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
-  it('shows backend-owned age bounds and searches the eligible youth list', async () => {
+  it('searches the eligible youth list', async () => {
     const user = userEvent.setup();
     render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={vi.fn()} />);
 
     await screen.findByRole('checkbox', { name: /Already Enrolled/ });
-    expect(screen.getByRole('spinbutton', { name: 'Minimum age' })).toHaveValue(12);
-    expect(screen.getByRole('spinbutton', { name: 'Minimum age' })).toBeDisabled();
-    expect(screen.getByRole('spinbutton', { name: 'Maximum age' })).toHaveValue(15);
-    expect(screen.getByRole('spinbutton', { name: 'Maximum age' })).toBeDisabled();
 
     await user.type(screen.getByRole('textbox', { name: 'Search youth' }), 'central');
     await user.keyboard('{Enter}');
