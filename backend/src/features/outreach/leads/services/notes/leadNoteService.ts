@@ -1,14 +1,17 @@
-import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
-import { NotFoundError } from '../../../../../common/errors.ts';
+import { sql } from '../../../../../common/db/client.ts';
+import { InternalServerError, NotFoundError, isForeignKeyViolation } from '../../../../../common/errors.ts';
 import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../../leadNote.schemas.ts';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
-import { audit } from '../../../../../common/services/auditService.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 
-export async function getLeadNotes(leadId: string) {
-  await assertLeadExists(leadId);
-  return sql`
-    SELECT note.id, note.lead_id, note.category, note.details, note.created_at, note.updated_at,
+/**
+ * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
+ * @param leadId - Lead whose notes are listed.
+ * @param query - Shared client or the caller's existing transaction.
+ * @example await getLeadNotes(leadId) // [{ id, leadId, category, details, createdByName, ... }]
+ */
+export function getLeadNotes(leadId: string, query = sql) {
+  return query`
+    SELECT note.id, note.lead_id, note.category, note.details, note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name
     FROM lead_notes note
     LEFT JOIN users author ON author.id = note.created_by
@@ -17,86 +20,72 @@ export async function getLeadNotes(leadId: string) {
   `;
 }
 
+/**
+ * Adds a follow-up note to a lead; the lead foreign key rejects an unknown lead as 404.
+ * @param leadId - Lead receiving the note.
+ * @param data - Validated note details.
+ * @param userId - Staff user recorded on the note.
+ * @example await createLeadNote(leadId, { details: 'Called family.' }, userId) // saved note with author name
+ */
 export async function createLeadNote(leadId: string, data: SetLeadNoteInput, userId: string) {
-  const transactionId = crypto.randomUUID();
-  const noteId = await sql.begin(async rawTx => {
-    const tx = asTransactionSql(rawTx);
-    const leads = await tx`SELECT 1 FROM leads WHERE id = ${leadId} FOR UPDATE`;
-    if (!leads.length) throw new NotFoundError('Lead not found');
-
-    const notes = await tx<{ id: string }[]>`
-      INSERT INTO lead_notes ${tx({
-        leadId,
-        category: 'follow_up',
-        details: data.details,
-        ...createRowAudit(userId),
-      })}
+  return transaction(userId, 'createLeadNote', async trx => {
+    const [created] = await trx<{ id: string }[]>`
+      INSERT INTO lead_notes ${trx({ leadId, category: 'follow_up', details: data.details })}
       RETURNING id
     `;
-    await audit(tx, userId, transactionId, 'lead_notes', notes[0].id, 'INSERT', null, {
-      leadId,
-      category: 'follow_up',
-      details: data.details,
-    });
-    return notes[0].id;
+    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === created.id);
+    if (!note) throw new InternalServerError('Saved lead note is unavailable');
+    return note;
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'lead_notes_lead_id_fkey')) throw new NotFoundError('Lead not found');
+    throw error;
   });
-
-  const notes = await getLeadNotes(leadId);
-  const note = notes.find(candidate => candidate.id === noteId);
-  if (!note) throw new NotFoundError('Lead note not found after creation');
-  return note;
 }
 
+/**
+ * Replaces a lead note's details.
+ * @param leadId - Lead that owns the note.
+ * @param noteId - Note to edit; a note outside the lead is 404.
+ * @param data - Validated replacement details.
+ * @param userId - Staff user recorded on the edit.
+ * @example await updateLeadNoteDetails(leadId, noteId, { details: 'Corrected.' }, userId) // saved note
+ */
 export async function updateLeadNoteDetails(
   leadId: string,
   noteId: string,
   data: UpdateLeadNoteInput,
   userId: string,
 ) {
-  const transactionId = crypto.randomUUID();
-
-  await sql.begin(async rawTx => {
-    const tx = asTransactionSql(rawTx);
-    const notes = await tx<{ details: string }[]>`
-      SELECT details FROM lead_notes
-      WHERE id = ${noteId} AND lead_id = ${leadId}
-      FOR UPDATE
-    `;
-    if (!notes.length) throw new NotFoundError('Lead note not found');
-
-    await tx`
+  return transaction(userId, 'updateLeadNoteDetails', async trx => {
+    const updated = await trx`
       UPDATE lead_notes
-      SET details = ${data.details}, ${updateRowAudit(tx, userId)}
+      SET details = ${data.details}
       WHERE id = ${noteId} AND lead_id = ${leadId}
+      RETURNING id
     `;
-    await audit(tx, userId, transactionId, 'lead_notes', noteId, 'UPDATE',
-      { details: notes[0].details }, { details: data.details });
-  });
+    if (!updated.length) throw new NotFoundError('Lead note not found');
 
-  const notes = await getLeadNotes(leadId);
-  const note = notes.find(candidate => candidate.id === noteId);
-  if (!note) throw new NotFoundError('Lead note not found after update');
-  return note;
+    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === noteId);
+    if (!note) throw new InternalServerError('Saved lead note is unavailable');
+    return note;
+  });
 }
 
+/**
+ * Deletes a lead note.
+ * @param leadId - Lead that owns the note.
+ * @param noteId - Note to delete; a note outside the lead is 404.
+ * @param userId - Staff user recorded on the deletion.
+ * @example await deleteLeadNote(leadId, noteId, userId) // { id: noteId }
+ */
 export async function deleteLeadNote(leadId: string, noteId: string, userId: string) {
-  const transactionId = crypto.randomUUID();
-
-  return sql.begin(async rawTx => {
-    const tx = asTransactionSql(rawTx);
-    const notes = await tx<Record<string, unknown>[]>`
+  return transaction(userId, 'deleteLeadNote', async trx => {
+    const deleted = await trx`
       DELETE FROM lead_notes
       WHERE id = ${noteId} AND lead_id = ${leadId}
-      RETURNING id, lead_id, category, details, created_by, updated_by, created_at, updated_at
+      RETURNING id
     `;
-    if (!notes.length) throw new NotFoundError('Lead note not found');
-
-    await audit(tx, userId, transactionId, 'lead_notes', noteId, 'DELETE', notes[0], null);
+    if (!deleted.length) throw new NotFoundError('Lead note not found');
     return { id: noteId };
   });
-}
-
-async function assertLeadExists(leadId: string) {
-  const rows = await sql`SELECT 1 FROM leads WHERE id = ${leadId} LIMIT 1`;
-  if (!rows.length) throw new NotFoundError('Lead not found');
 }

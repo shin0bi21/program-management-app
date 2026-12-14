@@ -167,28 +167,6 @@ describe('Program cycle assignments', () => {
     expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0].description).toBe('Unrelated edit');
     expect((await setCycles([])).statusCode).toBe(200);
     expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
-
-    const audits = await sql<{
-      recordId: string;
-      action: string;
-      oldData: { id: string; programId: string; cycleId: string } | null;
-      newData: { id: string; programId: string; cycleId: string } | null;
-    }[]>`
-      SELECT record_id, action, old_data, new_data
-      FROM audit_log
-      WHERE table_name = 'program_cycle_assignments'
-        AND COALESCE(new_data->>'programId', old_data->>'programId') = ${programId}
-    `;
-    const pairs = cycleIds.map(cycleId => ({ id: expect.any(String), programId, cycleId }));
-    expect(audits).toHaveLength(4);
-    expect(audits).toEqual(expect.arrayContaining([
-      ...pairs.map(pair => ({ recordId: expect.any(String), action: 'INSERT', oldData: null, newData: pair })),
-      ...pairs.map(pair => ({ recordId: expect.any(String), action: 'DELETE', oldData: pair, newData: null })),
-    ]));
-    for (const entry of audits) {
-      expect(entry.recordId).not.toBe(programId);
-      expect(entry.recordId).toBe(entry.action === 'INSERT' ? entry.newData?.id : entry.oldData?.id);
-    }
   });
 
   it('validates all IDs before changing the set', async () => {

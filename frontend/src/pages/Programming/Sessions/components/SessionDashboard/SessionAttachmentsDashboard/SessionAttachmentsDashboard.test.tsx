@@ -46,7 +46,6 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
-  updatedAt: '2026-07-28T23:30:00.000Z',
   createdByName: 'Programming Demo',
   youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
 };

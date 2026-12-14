@@ -30,17 +30,16 @@ describe('leadNoteService', () => {
     await deleteTestUser(staffUser.userId);
   });
 
-  it('returns an empty note list for an existing lead and throws 404 for unknown leads', async () => {
+  it('lists no notes for a lead without them and rejects a note for an unknown lead', async () => {
     const lead = await seedLead(staffUser);
     expect(await getLeadNotes(lead.id)).toEqual([]);
 
     const missingId = '00000000-0000-4000-8000-000000000000';
-    await expect(getLeadNotes(missingId)).rejects.toThrow(NotFoundError);
     await expect(createLeadNote(missingId, { details: 'No matching lead.' }, staffUser.userId))
       .rejects.toThrow(NotFoundError);
   });
 
-  it('creates, edits, lists, and deletes follow-up notes with audit snapshots without changing lead status', async () => {
+  it('creates, edits, lists, and deletes follow-up notes without changing lead status', async () => {
     const lead = await seedLead(staffUser);
 
     const created = await createLeadNote(lead.id, { details: 'Called and left a message.' }, staffUser.userId);
@@ -68,23 +67,6 @@ describe('leadNoteService', () => {
 
     expect(await deleteLeadNote(lead.id, created.id, staffUser.userId)).toEqual({ id: created.id });
     expect(await getLeadNotes(lead.id)).toEqual([]);
-
-    const [deleteAudit] = await sql<{
-      action: string;
-      oldLeadId: string | null;
-      oldDetails: string | null;
-      newData: unknown;
-    }[]>`
-      SELECT action, old_data->>'leadId' AS old_lead_id, old_data->>'details' AS old_details, new_data
-      FROM audit_log
-      WHERE table_name = 'lead_notes' AND record_id = ${created.id} AND action = 'DELETE'
-    `;
-    expect(deleteAudit).toEqual({
-      action: 'DELETE',
-      oldLeadId: lead.id,
-      oldDetails: 'Corrected call details.',
-      newData: null,
-    });
 
     await expect(deleteLeadNote(lead.id, '00000000-0000-4000-8000-000000000000', staffUser.userId))
       .rejects.toBeInstanceOf(NotFoundError);

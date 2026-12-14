@@ -4,7 +4,7 @@
 
 - Apply the shared [test ownership contract](../workflows/delivery/testing.md#test-ownership) to domain filters, permissions, and canonical row projections.
 - Give each non-trivial backend domain a focused runner and package command. Discover its colocated owner tests and route integration tests together; related-test selection follows Vitest's import graph without a separate owner registry.
-- Keep domain behavior owned by that suite. Cross-domain suites should retain only integration assertions at their boundary, not duplicate another domain's CRUD, policy, validation, and audit matrix.
+- Keep domain behavior owned by that suite. Cross-domain suites should retain only integration assertions at their boundary, not duplicate another domain's CRUD, policy, and validation matrix.
 - Use the shared test application and database helpers so route composition, authentication, errors, and cleanup follow repository conventions.
 - Keep fixtures deterministic and clean up created records without weakening foreign-key or history assertions.
 - Shared program and homepage examples are seeded explicitly by `src/common/test/fixtures/defaultFixtures.ts` for each suite and its created rows are removed after domain cleanup; tests must not depend on existing business records or retired migrations inserting examples. Required application seeds remain in the database data init.
@@ -26,7 +26,7 @@
 
 ## Scaffold a Backend Test
 
-Run `npm run --silent scaffold:backend -- test service` from the repository root. Choose `service` for commands and persistence, `query` for filtering and read scope, `policy` for access decisions, or `route` for HTTP wiring. Each preset prints example Vitest cases. Substitute the feature’s actual imports, fixtures, and cleanup, and keep the cases its owner needs. For audited writes, add the [event assertion](#verify-business-audits) to the service suite.
+Run `npm run --silent scaffold:backend -- test service` from the repository root. Choose `service` for commands and persistence, `query` for filtering and read scope, `policy` for access decisions, or `route` for HTTP wiring. Each preset prints example Vitest cases. Substitute the feature’s actual imports, fixtures, and cleanup, and keep the cases its owner needs.
 
 ## Cover Public and Persistence Behavior
 
@@ -34,15 +34,17 @@ Run `npm run --silent scaffold:backend -- test service` from the repository root
 - Exercise route permissions with tokens that explicitly lack the required capability; role-default tokens do not prove the hook contract.
 - For scoped resources, test administrator, own, shared-readable, and unrelated users. Include a record whose metadata does not match the relationship granting resource visibility.
 - Keep each behavior matrix at its owning layer; cross-layer tests cover only their added integration behavior.
-- Verify transactions roll back all durable writes and audit records on failure. Cover external-side-effect compensation or retry behavior when present.
+- Verify transactions roll back all durable writes on failure. Cover external-side-effect compensation or retry behavior when present.
 - Test status transitions, assignment changes, and relationship changes independently from broad full-update happy paths.
 - Verify database constraints and linked historical records after delete, archive, or deactivation behavior.
 - Add malformed path-parameter tests, boundary dates, duplicate identifiers, concurrent or stale mutations, and failure injection when the changed contract makes them relevant.
 - When testing focused mutations, first change an unrelated field through its authoritative workflow, then issue the focused command and assert that unrelated data survives. Keep the preservation assertion with the focused command's existing coverage.
 
-## Verify Business Audits
+## Leave Audits to the Data Service
 
-Read events by table and record ID. Assert count, actor, action, and both snapshots (including embedded relationship IDs) against fixture values. When one workflow updates multiple domain aggregates, query the shared `transaction_id` across those aggregates. Force an audit failure to check rollback, as in the [lead service suite](../../backend/src/features/outreach/leads/services/leadService.test.ts). Start with the [audit test preset](../../scripts/scaffold/backend/audit/README.md).
+Feature suites assert a mutation's response and stored data, not its `audit_log` rows or audit columns. The audit triggers behave the same on every data table, so the [data service suite](../../backend/src/common/services/dataService.test.ts) tests them once.
+
+Seed and clean up with the `sql` client from the [test database helpers](../../backend/src/common/test/db.ts). Its session carries the `test.fixture` operation, so direct fixture writes pass the audit triggers. Services keep the app client, which rejects writes made outside `transaction()`. The shared test setup removes each suite's audit rows when the suite finishes.
 
 ## Run the Owned Runners
 

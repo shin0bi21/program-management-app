@@ -41,7 +41,6 @@ const existingNote = {
   category: 'follow_up' as const,
   details: 'Called and left a message.',
   createdAt: '2026-08-07T13:00:00.000Z',
-  updatedAt: '2026-08-07T13:00:00.000Z',
   createdByName: 'Quinton Macnevin',
 };
 

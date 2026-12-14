@@ -48,8 +48,6 @@ export interface Addresses {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface AttendanceRecords {
@@ -59,21 +57,16 @@ export interface AttendanceRecords {
   notes: string | null;
   session_id: string;
   status: AttendanceStatus;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   youth_id: string;
 }
 
 export interface AuditLog {
-  action: string;
+  changes: Json;
   created_at: Generated<Timestamp>;
+  created_by: string | null;
   id: Generated<string>;
-  new_data: Json | null;
-  old_data: Json | null;
-  record_id: string;
-  table_name: string;
+  operation: string;
   transaction_id: string;
-  user_id: string | null;
 }
 
 export interface AuthLog {
@@ -90,8 +83,6 @@ export interface AuthLog {
 export interface BaseTable {
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface Contacts {
@@ -100,8 +91,6 @@ export interface Contacts {
   id: Generated<string>;
   phone_number: string | null;
   type: Generated<ContactType>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface HomepageImages {
@@ -113,8 +102,6 @@ export interface HomepageImages {
   id: Generated<string>;
   public_path: string | null;
   storage_key: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface LeadNotes {
@@ -124,8 +111,6 @@ export interface LeadNotes {
   details: string;
   id: Generated<string>;
   lead_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface Leads {
@@ -143,8 +128,6 @@ export interface Leads {
   status: Generated<LeadStatus>;
   status_updated_at: Generated<Timestamp>;
   submitted_by_role: Generated<LeadSubmitterRole>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   youth_first_name: string;
   youth_last_name: string;
 }
@@ -155,8 +138,6 @@ export interface ProgramCycleAssignments {
   cycle_id: string;
   id: Generated<string>;
   program_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface ProgramCycles {
@@ -166,8 +147,6 @@ export interface ProgramCycles {
   id: Generated<string>;
   starts_on: string;
   title: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface ProgramEnrollments {
@@ -181,8 +160,6 @@ export interface ProgramEnrollments {
   enrolled_on: Generated<string>;
   id: Generated<string>;
   program_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   withdrawn_on: string | null;
   youth_id: string;
 }
@@ -200,8 +177,6 @@ export interface Programs {
   min_age: number | null;
   title: string;
   type: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface ProgramSessions {
@@ -217,8 +192,6 @@ export interface ProgramSessions {
   session_type: Generated<SessionType>;
   start_time: string;
   title: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface SchemaMigrations {
@@ -234,16 +207,12 @@ export interface Schools {
   created_by: string | null;
   id: Generated<string>;
   name: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface SessionAttachmentHasYouth {
   attachment_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   youth_id: string;
 }
 
@@ -258,16 +227,12 @@ export interface SessionAttachments {
   session_id: string;
   storage_key: string;
   title: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface SessionNoteHasYouth {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   note_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   youth_id: string;
 }
 
@@ -278,8 +243,6 @@ export interface SessionNotes {
   details: string;
   id: Generated<string>;
   session_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface SystemRevokedTokens {
@@ -305,8 +268,6 @@ export interface Tasks {
   start_date: string;
   state: Generated<string>;
   title: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface TimeEntries {
@@ -322,8 +283,6 @@ export interface TimeEntries {
   session_id: string | null;
   staff_id: string;
   task_id: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface UserAuthCodes {
@@ -346,8 +305,6 @@ export interface UserCredentials {
   locked_until: Timestamp | null;
   password_hash: string;
   status: Generated<AccountStatus>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
 }
 
@@ -357,8 +314,6 @@ export interface UserHasAddresses {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
 }
 
@@ -368,8 +323,6 @@ export interface UserHasContacts {
   contact_id: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
 }
 
@@ -387,16 +340,11 @@ export interface UserPermissions {
   created_by: string | null;
   id: Generated<string>;
   name: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface UserPreferences {
   created_at: Generated<Timestamp>;
-  created_by: string | null;
   preference_key: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
   value: Json;
 }
@@ -405,8 +353,6 @@ export interface UserProgramAssignments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   program_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
 }
 
@@ -427,8 +373,6 @@ export interface UserRoleHasPermissions {
   created_by: string | null;
   permission_id: string;
   role_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface UserRoles {
@@ -436,8 +380,6 @@ export interface UserRoles {
   created_by: string | null;
   id: Generated<string>;
   name: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface Users {
@@ -447,8 +389,6 @@ export interface Users {
   id: Generated<string>;
   last_name: string;
   role_id: string;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
 }
 
 export interface UserTrustedDevices {
@@ -466,8 +406,6 @@ export interface YouthProfileNotes {
   created_by: string | null;
   details: string;
   id: Generated<string>;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   youth_id: string;
 }
 
@@ -477,8 +415,6 @@ export interface YouthProfiles {
   date_of_birth: string | null;
   id: Generated<string>;
   school_id: string | null;
-  updated_at: Generated<Timestamp>;
-  updated_by: string | null;
   user_id: string;
 }
 

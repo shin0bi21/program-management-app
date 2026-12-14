@@ -190,7 +190,7 @@ describe('Youth', () => {
   it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
       id: 'profile-note-new', youthId: 'youth-1', category: 'general',
-      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z', updatedAt: '2026-08-10T12:00:00.000Z',
+      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
       createdByName: 'Bilal Khan',
     });
     render(<Youth />);

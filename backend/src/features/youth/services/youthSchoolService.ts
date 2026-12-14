@@ -1,9 +1,7 @@
-import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../common/db/client.ts';
-import { NotFoundError, ConflictError, InternalServerError, isUniqueViolation } from '../../../common/errors.ts';
+import { sql } from '../../../common/db/client.ts';
+import { ConflictError, isUniqueViolation } from '../../../common/errors.ts';
 import type { SetSchoolInput } from '../school.schemas.ts';
-import { upsertRecord } from '../../../common/services/auditRow.ts';
-import { audit } from '../../../common/services/auditService.ts';
+import { deleteRecord, saveRecord, upsertRecord } from '../../../common/services/dataService.ts';
 
 interface SchoolRow {
   id: string;
@@ -14,36 +12,20 @@ interface SchoolRow {
  * Creates a school or renames the required target, auditing the change.
  * Missing targets are 404; duplicate names are 409, including concurrent writes.
  * @param data - Validated school name.
- * @param userId - Existing user recorded as the creator or latest editor.
+ * @param userId - Existing user recorded as the creator and on the audit row.
  * @param id - Existing school to rename; omit to create.
  * @returns The saved school's ID and name after the write commits.
  * @example await setSchool({ name: 'Central School' }, userId) // { id: newId, name: 'Central School' }
  */
 export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
-  const { name } = data;
-
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
-    // 1. Lock the existing school as the audit's previous value.
-    let previous: SchoolRow | undefined;
-    if (id) {
-      [previous] = await trx<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id} FOR UPDATE`;
-      if (!previous) throw new NotFoundError('School not found');
-    }
-
-    // 2. Save the school.
-    const [written] = await upsertRecord(trx, 'schools', { name }, { id, userId });
-    if (!written) throw new InternalServerError('School save returned no record');
-
-    // 3. Read and audit the saved school.
-    const [saved] = await trx<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${written.id}`;
-    if (!saved) throw new InternalServerError('Saved school record is unavailable');
-    await audit(trx, userId, transactionId, 'schools', saved.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...saved });
-
-    return saved;
+  return saveRecord({
+    operation: 'setSchool',
+    table: 'schools',
+    userId,
+    id,
+    notFound: 'School not found',
+    read: getSchoolRows,
+    write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
   }).catch(rethrowSchoolNameConflict);
 }
 
@@ -55,22 +37,27 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
  * @returns Resolves after the deletion and its audit row commit.
  * @example await deleteSchool('00000000-0000-0000-0000-000000000000', userId) // 404 for a missing school
  */
-export async function deleteSchool(id: string, userId: string) {
-  await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-
-    // 1. Lock the school so no youth can link to it before the delete.
-    const [school] = await trx<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id} FOR UPDATE`;
-    if (!school) throw new NotFoundError('School not found');
-
-    // 2. Keep schools that youth profiles still reference.
-    const [linked] = await trx`SELECT 1 FROM youth_profiles WHERE school_id = ${id} LIMIT 1`;
-    if (linked) throw new ConflictError('This school is linked to youth and cannot be deleted');
-
-    // 3. Delete and audit the school.
-    await trx`DELETE FROM schools WHERE id = ${id}`;
-    await audit(trx, userId, crypto.randomUUID(), 'schools', school.id, 'DELETE', { ...school }, null);
+export async function deleteSchool(id: string, userId: string): Promise<void> {
+  await deleteRecord({
+    operation: 'deleteSchool',
+    table: 'schools',
+    userId,
+    id,
+    notFound: 'School not found',
+    read: getSchoolRows,
+    assertRemovable: async trx => {
+      const [linked] = await trx`SELECT 1 FROM youth_profiles WHERE school_id = ${id} LIMIT 1`;
+      if (linked) throw new ConflictError('This school is linked to youth and cannot be deleted');
+    },
   });
+}
+
+/**
+ * Reads one school's canonical fields.
+ * @example const [school] = await getSchoolRows(trx, id)
+ */
+function getSchoolRows(query: typeof sql, id: string) {
+  return query<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id}`;
 }
 
 /**

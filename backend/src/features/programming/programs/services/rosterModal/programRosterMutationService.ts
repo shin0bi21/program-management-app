@@ -1,21 +1,12 @@
-import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetProgramRosterInput } from '../../programCycle.schemas.ts';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
-import { audit } from '../../../../../common/services/auditService.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
 import { lockAssignmentCycle, lockAssignmentProgram } from '../programCycles/assignmentService.ts';
 import { rethrowEnrollmentConflict } from './enrollmentConflict.ts';
 import { getProgramCycleRowsByKeys } from '../programCycles/programCycleRowQuery.ts';
 import { getProgramRosterYouth } from './programRosterService.ts';
-
-interface EnrollmentRow extends Record<string, unknown> {
-  id: string;
-  youthId: string;
-  withdrawnOn: string | null;
-}
 
 /**
  * Replaces the active roster in one transaction, retaining unchanged enrollments and attendance history.
@@ -27,8 +18,7 @@ interface EnrollmentRow extends Record<string, unknown> {
  */
 export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: AccessTokenPayload) {
   // 1. Keep program rules and cycle dates stable.
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  return transaction(user.userId, 'setProgramRoster', async trx => {
     await lockAssignmentProgram(trx, programId, user);
     await lockAssignmentCycle(trx, cycleId);
     const assignments = await trx`
@@ -53,8 +43,8 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
     if (data.youthIds.some(id => !availableIds.has(id))) {
       throw new ConflictError('One or more selected youth are no longer eligible for this roster');
     }
-    const previous = await trx<EnrollmentRow[]>`
-      SELECT *
+    const previous = await trx<{ youthId: string; withdrawnOn: string | null }[]>`
+      SELECT youth_id, withdrawn_on
       FROM program_enrollments
       WHERE program_id = ${programId} AND cycle_id = ${cycleId}
       ORDER BY youth_id
@@ -70,32 +60,24 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       .map(enrollment => enrollment.youthId);
 
     // 3. Apply only membership differences, keeping retained dates and attendance untouched.
-    const withdrawn = await trx<EnrollmentRow[]>`
+    await trx`
       UPDATE program_enrollments
-      SET withdrawn_on = CURRENT_DATE,
-          ${updateRowAudit(trx, user.userId)}
+      SET withdrawn_on = CURRENT_DATE
       WHERE program_id = ${programId} AND cycle_id = ${cycleId}
         AND youth_id = ANY(${trx.array(removedIds)}::uuid[])
-      RETURNING *
     `;
     // Sorted IDs keep row locks in a stable order across concurrent saves.
-    const enrolled = addedIds.length ? await trx<EnrollmentRow[]>`
-      INSERT INTO program_enrollments ${trx(addedIds.map(youthId => ({
-        programId,
-        cycleId,
-        youthId,
-        ...createRowAudit(user.userId),
-      })))}
-      ON CONFLICT (program_id, cycle_id, youth_id) DO UPDATE SET
-        withdrawn_on = NULL,
-        enrolled_on = EXCLUDED.enrolled_on,
-        ${updateRowAudit(trx, user.userId)}
-      RETURNING *
-    ` : [];
-    const transactionId = crypto.randomUUID();
-    for (const enrollment of [...withdrawn, ...enrolled]) {
-      const old = previousByYouth.get(enrollment.youthId);
-      await audit(trx, user.userId, transactionId, 'program_enrollments', enrollment.id, old ? 'UPDATE' : 'INSERT', old ?? null, enrollment);
+    if (addedIds.length) {
+      await trx`
+        INSERT INTO program_enrollments ${trx(addedIds.map(youthId => ({
+          programId,
+          cycleId,
+          youthId,
+        })))}
+        ON CONFLICT (program_id, cycle_id, youth_id) DO UPDATE SET
+          withdrawn_on = NULL,
+          enrolled_on = EXCLUDED.enrolled_on
+      `;
     }
 
     // 4. Return the canonical assignment and only affected youth the user may read.

@@ -25,7 +25,6 @@ vi.mock('./hooks/useHomepageImages', () => ({
       caption: 'Youth trip.',
       displayOrder: 0,
       createdAt: '2026-07-27T12:00:00.000Z',
-      updatedAt: '2026-07-27T12:00:00.000Z',
     }],
     loading: homepageState.imagesLoading,
     error: homepageState.imagesError,

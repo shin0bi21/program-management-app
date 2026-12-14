@@ -1,6 +1,6 @@
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionNoteInput,
@@ -20,7 +20,6 @@ export async function getSessionNotes(sessionId: string) {
       sn.category,
       sn.details,
       sn.created_at,
-      sn.updated_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
       COALESCE(
         JSON_AGG(
@@ -55,8 +54,7 @@ export async function createSessionNote(
   data: CreateSessionNoteInput,
   user: AccessTokenPayload,
 ) {
-  const noteId = await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  const noteId = await transaction(user.userId, 'createSessionNote', async trx => {
     const sessions = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT cs.id, p.enrollment_required
       FROM program_sessions cs
@@ -78,7 +76,6 @@ export async function createSessionNote(
         sessionId,
         category: data.category,
         details: data.details,
-        ...createRowAudit(user.userId),
       })}
       RETURNING id
     `;
@@ -88,7 +85,6 @@ export async function createSessionNote(
         INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
           noteId: notes[0].id,
           youthId,
-          ...createRowAudit(user.userId),
         })))}
       `;
     }
@@ -115,8 +111,7 @@ export async function updateSessionNote(
   data: UpdateSessionNoteInput,
   user: AccessTokenPayload,
 ) {
-  await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  await transaction(user.userId, 'updateSessionNote', async trx => {
     const notes = await trx<{ id: string; enrollmentRequired: boolean }[]>`
       SELECT sn.id, p.enrollment_required
       FROM session_notes sn
@@ -138,8 +133,7 @@ export async function updateSessionNote(
     await trx`
       UPDATE session_notes
       SET category = ${data.category},
-          details = ${data.details},
-          ${updateRowAudit(trx, user.userId)}
+          details = ${data.details}
       WHERE id = ${noteId}
     `;
     await trx`DELETE FROM session_note_has_youth WHERE note_id = ${noteId}`;
@@ -148,7 +142,6 @@ export async function updateSessionNote(
         INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
           noteId,
           youthId,
-          ...createRowAudit(user.userId),
         })))}
       `;
     }
@@ -164,18 +157,20 @@ export async function updateSessionNote(
  * Deletes a note belonging to an accessible session.
  * @param sessionId - Session whose access is checked.
  * @param noteId - Note to remove; missing targets are not-found errors.
- * @example deleteSessionNote(sessionId, noteId) // removes the note
+ * @param userId - User recorded on the deletion.
+ * @example deleteSessionNote(sessionId, noteId, userId) // removes the note
  */
 export async function deleteSessionNote(
   sessionId: string,
   noteId: string,
+  userId: string,
 ) {
-  const deleted = await sql`
+  const deleted = await transaction(userId, 'deleteSessionNote', trx => trx`
     DELETE FROM session_notes
     WHERE id = ${noteId}
       AND session_id = ${sessionId}
     RETURNING id
-  `;
+  `);
   if (!deleted.length) throw new NotFoundError('Session note not found');
 }
 
@@ -184,14 +179,16 @@ export async function deleteSessionNote(
  * @param sessionId - Accessible session owning the note.
  * @param noteId - Note whose link changes.
  * @param youthId - Linked youth; missing links are not-found errors.
- * @example unlinkYouthFromSessionNote(sessionId, noteId, youthId) // preserves other links
+ * @param userId - User recorded on the change.
+ * @example unlinkYouthFromSessionNote(sessionId, noteId, youthId, userId) // preserves other links
  */
 export async function unlinkYouthFromSessionNote(
   sessionId: string,
   noteId: string,
   youthId: string,
+  userId: string,
 ) {
-  const unlinked = await sql`
+  const unlinked = await transaction(userId, 'unlinkYouthFromSessionNote', trx => trx`
     DELETE FROM session_note_has_youth sny
     USING session_notes sn
     WHERE sny.note_id = sn.id
@@ -199,7 +196,7 @@ export async function unlinkYouthFromSessionNote(
       AND sn.session_id = ${sessionId}
       AND sny.youth_id = ${youthId}
     RETURNING sny.note_id
-  `;
+  `);
   if (!unlinked.length) throw new NotFoundError('Session note youth link not found');
 }
 
@@ -212,7 +209,7 @@ export async function unlinkYouthFromSessionNote(
  * @example assertYouthEligibility(trx, sessionId, true, []) // accepts a note without youth links
  */
 async function assertYouthEligibility(
-  trx: ReturnType<typeof asTransactionSql>,
+  trx: typeof sql,
   sessionId: string,
   enrollmentRequired: boolean,
   youthIds: string[],

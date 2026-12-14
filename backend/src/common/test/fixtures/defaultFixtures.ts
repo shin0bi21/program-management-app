@@ -1,4 +1,4 @@
-import { sql } from '../../db/client.ts';
+import { sql } from '../db.ts';
 
 interface TestDefaults {
   programIds: string[];

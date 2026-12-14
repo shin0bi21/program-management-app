@@ -1,7 +1,5 @@
-import crypto from 'crypto';
-import { sql, asTransactionSql } from '../../../../common/db/client.ts';
-import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
-import { audit } from '../../../../common/services/auditService.ts';
+import { sql } from '../../../../common/db/client.ts';
+import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError, InternalServerError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
@@ -36,27 +34,20 @@ export function getTaskReferenceData() {
 }
 
 /**
- * Creates or replaces a task and audits the canonical change.
+ * Creates or replaces a task.
  * @param input - Validated task details.
  * @param user - User whose write access is checked.
  * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask(input, user, taskId) // canonical saved task
  */
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
-    // 1. Lock the existing task as the audit's previous value.
-    let previous: TaskRow | undefined;
+  return transaction(user.userId, 'setTask', async trx => {
+    // 1. Require an existing task the user may write.
     if (id) {
-      [previous] = await trx<TaskRow[]>`
-        ${getTaskRows(user, trx`
-          task.id = ${id}
-          AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-        `, trx)}
-        FOR UPDATE OF task
-      `;
+      const [previous] = await getTaskRows(user, trx`
+        task.id = ${id}
+        AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+      `, trx);
       if (!previous) throw new NotFoundError('Task not found');
     }
 
@@ -74,15 +65,12 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
       dueDate: input.dueDate,
       details: input.details,
     };
-    const [written] = await upsertRecord(trx, 'tasks', values, { id, userId: user.userId, createOnly: { state: 'open' } });
+    const [written] = await upsertRecord(trx, 'tasks', values, { id, createOnly: { state: 'open' } });
     if (!written) throw new InternalServerError('Task save returned no record');
 
-    // 4. Read and audit the canonical saved task.
+    // 4. Read the canonical saved task.
     const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved task record is unavailable');
-    await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...saved });
-
     return saved;
   });
 }
@@ -99,10 +87,7 @@ export async function updateTaskPlacement(
   input: TaskPlacementInput,
   user: AccessTokenPayload,
 ) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
+  return transaction(user.userId, 'updateTaskPlacement', async trx => {
     // 1. Lock the accessible task.
     const existingRows = await trx<TaskRow[]>`
       ${getTaskRows(user, trx`
@@ -121,19 +106,13 @@ export async function updateTaskPlacement(
     // 3. Save the placement.
     const rows = await trx<{ id: string }[]>`
       UPDATE tasks
-      SET staff_id = ${nextStaffId}, start_date = ${input.startDate}, due_date = ${input.dueDate},
-        ${updateRowAudit(trx, user.userId)}
+      SET staff_id = ${nextStaffId}, start_date = ${input.startDate}, due_date = ${input.dueDate}
       WHERE id = ${id}
       RETURNING id
     `;
     if (!rows[0]) throw new InternalServerError('Task update returned no record');
     const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
     if (!updated) throw new InternalServerError('Saved task record is unavailable');
-
-    // 4. Record the change.
-    await audit(trx, user.userId, transactionId, 'tasks', id, 'UPDATE', { ...existing }, { ...updated });
-
-    // 5. Return the complete saved task before commit.
     return updated;
   });
 }
@@ -146,10 +125,7 @@ export async function updateTaskPlacement(
  * @example updateTaskState(taskId, 'closed', user)
  */
 export async function updateTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
+  return transaction(user.userId, 'updateTaskState', async trx => {
     // 1. Lock the accessible task.
     const [existing] = await trx<TaskRow[]>`
       ${getTaskRows(user, trx`
@@ -168,20 +144,13 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
     // 3. Save the task state.
     const rows = await trx<{ id: string }[]>`
       UPDATE tasks
-      SET state = ${state},
-        ${updateRowAudit(trx, user.userId)}
+      SET state = ${state}
       WHERE id = ${id}
       RETURNING id
     `;
     if (!rows[0]) throw new InternalServerError('Task update returned no record');
     const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
     if (!updated) throw new InternalServerError('Saved task record is unavailable');
-
-    // 4. Record the change.
-    await audit(trx, user.userId, transactionId, 'tasks', id, 'UPDATE',
-      { ...existing }, { ...updated });
-
-    // 5. Return the complete saved task before commit.
     return updated;
   });
 }
@@ -193,10 +162,7 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
  * @example deleteTask(taskId, user) // throws 409 when hours exist
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
+  return transaction(user.userId, 'deleteTask', async trx => {
     // 1. Lock the accessible task.
     const existingRows = await trx<TaskRow[]>`
       ${getTaskRows(user, trx`
@@ -215,7 +181,5 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
       RETURNING id
     `;
     if (!deleted.length) throw new ConflictError('This task has historical Hours. Close it instead.');
-    await audit(trx, user.userId, transactionId, 'tasks', id, 'DELETE',
-      { ...existingRows[0] }, null);
   });
 }

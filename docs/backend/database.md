@@ -41,7 +41,7 @@ in the catalog so maintenance commands cannot accept a different history.
 
 ## Create a Data Table
 
-Every new data table, including link tables, uses `LIKE base_table INCLUDING ALL` for audit columns and their defaults. Define `id` explicitly first; it is not part of `base_table`. Place `LIKE base_table` after the business columns so the audit columns come last. Do not redefine `created_by`, `updated_by`, `created_at`, or `updated_at`. Only system and log tables, such as tokens, auth codes, `audit_log`, and `auth_log`, omit them.
+Every new data table, including link tables, uses `LIKE base_table INCLUDING ALL` for creation audit columns (`created_by`, `created_at`) and their defaults. Define `id` explicitly first when the table uses a UUID primary key; it is not part of `base_table`. Place `LIKE base_table` after the business columns so `created_by` and `created_at` come last. Do not redefine `created_by` or `created_at`, and do not add `updated_by` or `updated_at` (all edits live in `audit_log`). In the same migration, attach the [audit triggers](#record-audited-changes) with `SELECT enable_audit('public.posts');`. Only system, log, and UI-preference tables, such as tokens, auth codes, `user_preferences`, `audit_log`, and `auth_log`, omit the triggers (`audit_log` carries `created_by` and `created_at`; `user_preferences` keeps only `created_at`); the [data service test](../../backend/src/common/services/dataService.test.ts) lists them and fails for any other table without the triggers.
 
 ```sql
 CREATE TABLE posts (
@@ -49,8 +49,7 @@ CREATE TABLE posts (
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
   LIKE base_table INCLUDING ALL,
-  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL,
-  FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
 );
 
 CREATE INDEX idx_posts_user_id ON posts(user_id);
@@ -60,10 +59,10 @@ CREATE INDEX idx_posts_user_id ON posts(user_id);
 
 Store a data table's columns in its record order:
 
-1. `id`.
+1. `id` (or natural composite key columns on link tables).
 2. Business columns in the order its frontend table displays them, then the remaining form fields in form order.
 3. Lifecycle and relationship columns the record does not display.
-4. Audit columns last: `created_by`, `updated_by`, `created_at`, `updated_at`.
+4. Creation audit columns last: `created_by`, `created_at`.
 
 PostgreSQL appends `ADD COLUMN` after the audit columns. When a migration adds a
 business column to an existing table, rebuild the table in the same migration so
@@ -77,7 +76,7 @@ Row types and `SELECT`/`RETURNING` projections follow stored order
 ([SQL projections](services.md#organize-sql-projections)). The generated
 `backend/src/common/types/database.ts` stays alphabetical; do not reorder it by hand.
 
-Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. There is no automatic update trigger: services write audit columns through the [audit column helpers](services.md#write-audit-columns). Audit timestamps are always `NOT NULL`.
+Choose deletion behavior for the actual domain; cascading is appropriate only when dependent history may be removed. Audit timestamps are always `NOT NULL`.
 
 ## Persistence Design Contract
 
@@ -144,16 +143,22 @@ Run the migration against a fresh test database, regenerate `backend/src/common/
 
 ## Record Audited Changes
 
-Call [audit](../../backend/src/common/services/auditService.ts) once per owning mutation inside its transaction so data and history commit together. Persistence subroutines write row metadata through [row audit helpers](services.md#write-audit-columns) without emitting separate subroutine or join-table events; share a `transactionId` only when one workflow updates distinct domain aggregates (such as rescheduling linked hours). Authentication uses the [auth log](auth.md#record-auth-events).
+Database triggers record every row change on data tables, so data and history commit together and no service writes its own audit. Each transaction opened by the [data service](services.md#write-audit-columns) gets one `audit_log` row: its own `id`, the `operation` name, the `transaction_id`, a `changes` array with one `{ table, old, new }` entry per changed row in write order, and `created_by` and `created_at` for who ran it and when. Data tables keep only their immutable creation columns (`created_by`, `created_at`), while every subsequent edit or deletion is captured in `audit_log`. Authentication events use the [auth log](auth.md#record-auth-events).
 
-| Action | Old snapshot | New snapshot |
+| Change | `old` | `new` |
 |---|---|---|
-| `INSERT` | null | Saved row |
-| `UPDATE`, including soft removal | Locked previous state | Saved state |
-| `DELETE` | Previous state with removed relationship IDs | null |
+| Insert | null | Inserted row |
+| Update, including soft removal | Previous row | Saved row |
+| Delete | Previous row | null |
 
-Pass plain objects with matching fields on both sides, embedding child relationship IDs in the owning record's snapshot and excluding credential secrets. In collection commands, preserve unchanged rows and audit only changed records.
+- `old` and `new` hold the table's own business and key column values under their snake_case names, without `created_by` or `created_at`. Link tables keep their composite keys inside `old` and `new` without needing a surrogate `id` column. Updates that change no business value are not recorded.
+- Rows changed by foreign-key actions, such as a cascaded delete, are recorded in the transaction that caused them.
+- The triggers stamp `created_by` and `created_at` on insert and keep them unchanged on update. They reject a write to a data table made outside the data service's `transaction()`.
+- Keep secrets and high-churn bookkeeping out of the audit by naming those columns when attaching the triggers, as `user_credentials` does for its password hash and login counters: `SELECT enable_audit('public.user_credentials', ARRAY['password_hash', 'last_login', 'failed_login_attempts', 'locked_until']);`.
+- The migration runner tags its sessions with the operation `migration`, so data migrations pass the triggers. Scripts that write outside the app set their own operation with `set_config('app.audit_operation', ...)`, as the [admin seed](../../backend/db/scripts/seed-admin.ts) does.
+- `idx_audit_log_changes` (`GIN` `jsonb_path_ops`) indexes every nested key-value path inside `changes`. Find a record's history by containment (`changes @> '[{"table": "schools", "new": {"id": "<id>"}}]' OR changes @> '[{"table": "schools", "old": {"id": "<id>"}}]'`) or JSONPath (`changes @? '$[*] ? (@.table == "schools" && (@.old.id == $id || @.new.id == $id))'`).
+- Rows with the operation `legacy` hold history converted from the earlier per-row audit. Their entries keep that format's camelCase field names and the table names of the time.
 
 ### Scaffold an Audited Mutation
 
-Use the [audit scaffold](../../scripts/scaffold/backend/audit/README.md) for a mutation or event assertion. See the [full-save flow](services.md#save-a-full-record) for service ownership.
+Use the [audit scaffold](../../scripts/scaffold/backend/audit/README.md) for a mutation. See the [full-save flow](services.md#save-a-full-record) for service ownership.

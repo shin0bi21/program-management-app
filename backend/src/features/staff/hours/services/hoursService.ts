@@ -1,7 +1,5 @@
-import crypto from 'crypto';
-import { sql, asTransactionSql } from '../../../../common/db/client.ts';
-import { updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
-import { audit } from '../../../../common/services/auditService.ts';
+import { sql } from '../../../../common/db/client.ts';
+import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, ForbiddenError, InternalServerError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { hoursRecordSchema } from '../hours.schemas.ts';
@@ -34,9 +32,7 @@ export function getHoursReferenceData() {
  * @example await setHours({ id, date: '2030-03-10' }, user) // moves an existing entry
  */
 export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayload): Promise<HoursRow> {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
+  return transaction(user.userId, 'setHours', async trx => {
     const { id } = input;
 
     // 1. Lock the requested source before the entry.
@@ -77,65 +73,32 @@ export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayloa
       hours: record.hours,
       note: record.note,
     };
-    const [written] = await upsertRecord(trx, 'time_entries', values, { id, userId: user.userId });
+    const [written] = await upsertRecord(trx, 'time_entries', values, { id });
     if (!written) throw new InternalServerError('Hours save returned no record');
 
     const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved hours record is unavailable');
-
-    await audit(
-      trx,
-      user.userId,
-      transactionId,
-      'time_entries',
-      saved.id,
-      previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null,
-      { ...saved },
-    );
-
     return saved;
   });
 }
 
 /**
- * Moves linked hours to the saved session date and audits each changed entry.
+ * Moves linked hours to the saved session date inside the session save.
  * @param trx - Transaction holding the lock on the rescheduled session.
  * @param sessionId - Session whose logged hours follow the new date.
  * @param date - Saved session date within its assigned cycle.
- * @param userId - User who rescheduled the session.
- * @param transactionId - Audit group shared with the session save.
- * @example await syncSessionHoursDate(trx, sessionId, '2030-03-10', userId, transactionId)
+ * @example await syncSessionHoursDate(trx, sessionId, '2030-03-10')
  */
 export async function syncSessionHoursDate(
   trx: typeof sql,
   sessionId: SessionRow['id'],
   date: SessionRow['date'],
-  userId: string,
-  transactionId: string,
 ): Promise<void> {
-  // 1. Move entries whose work date differs from the saved session date.
-  const entries = await trx<Array<Pick<HoursRow, 'id'> & { previousDate: HoursRow['date'] }>>`
-    WITH previous AS (
-      SELECT id, date
-      FROM time_entries
-      WHERE session_id = ${sessionId} AND date <> ${date}::date
-      ORDER BY id
-      FOR UPDATE
-    )
-    UPDATE time_entries entry
-    SET date = ${date},
-      ${updateRowAudit(trx, userId)}
-    FROM previous
-    WHERE entry.id = previous.id
-    RETURNING entry.id, previous.date AS previous_date
+  await trx`
+    UPDATE time_entries
+    SET date = ${date}
+    WHERE session_id = ${sessionId} AND date <> ${date}::date
   `;
-
-  // 2. Record each date change in the session's audit group.
-  for (const { id, previousDate } of entries) {
-    await audit(trx, userId, transactionId, 'time_entries', id, 'UPDATE',
-      { sessionId, date: previousDate }, { sessionId, date });
-  }
 }
 
 /**
@@ -145,20 +108,16 @@ export async function syncSessionHoursDate(
  * @example deleteHours(id, user) // deletion result
  */
 export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-  await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  await transaction(user.userId, 'deleteHours', async trx => {
+    // 1. Lock the entry and check access.
+    await readOwnedHoursEntry(trx, id, user, true);
 
-    // 1. Load the entry and check access.
-    const existing = await getOwnedEntry(trx, id, user);
-
-    // 2. Delete the entry and record the change.
+    // 2. Delete the entry.
     await trx`
       DELETE
       FROM time_entries
       WHERE id = ${id}
     `;
-    await audit(trx, user.userId, transactionId, 'time_entries', id, 'DELETE', { ...existing }, null);
   });
   return { message: 'Logged hours deleted' };
 }

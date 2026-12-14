@@ -1,10 +1,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { createRowAudit, updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
-import { audit } from '../../../../common/services/auditService.ts';
-import { sql, asTransactionSql } from '../../../../common/db/client.ts';
-import type { Users } from '../../../../common/types/database.ts';
-import type { DbRow } from '../../../../common/types/db.ts';
+import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
+import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 import type { SetAccountInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
@@ -18,7 +15,7 @@ const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const EMPLOYEE_ROLES = ['staff', 'project_manager', 'admin'];
 
 /**
- * Creates an invited employee account or replaces an existing one, auditing the canonical change.
+ * Creates an invited employee account or replaces an existing one.
  * Access is checked against the locked account's stored role. Invitation and email-change mail is
  * awaited after commit, so delivery failures reject after the account has been saved.
  * @param data - Validated employee fields; an omitted role saves staff. Omitted programIds keeps the
@@ -31,10 +28,7 @@ const EMPLOYEE_ROLES = ['staff', 'project_manager', 'admin'];
 export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<AccountRow> {
   const { firstName, lastName, email, role = 'staff', programIds } = data;
 
-  const { previous, saved, inviteToken } = await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
+  const { previous, saved, inviteToken } = await transaction(user.userId, 'setAccount', async trx => {
     // 1. Lock the existing account and authorize from its stored role.
     let previous: AccountRow | undefined;
     if (id) {
@@ -53,15 +47,13 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
     if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
 
     // 3. Save the employee, then their login email; new accounts start invited without a usable password.
-    const [written] = await upsertRecord(trx, 'users', { firstName, lastName, roleId: savedRole.id }, {
-      id, userId: user.userId,
-    });
+    const [written] = await upsertRecord(trx, 'users', { firstName, lastName, roleId: savedRole.id }, { id });
     if (!written) throw new InternalServerError('Account save returned no record');
 
     if (previous) {
       await trx`
         UPDATE user_credentials
-        SET email = ${email}, ${updateRowAudit(trx, user.userId)}
+        SET email = ${email}
         WHERE user_id = ${written.id}
       `;
     } else {
@@ -71,7 +63,6 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
           email,
           passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
           status: 'invited',
-          ...createRowAudit(user.userId),
         })}
       `;
     }
@@ -85,14 +76,12 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
       await setAccountProgramAssignments(trx, written.id, {
         saved: previous?.programIds ?? [],
         submitted: programIds ?? [],
-      }, user.userId, transactionId);
+      });
     }
 
-    // 6. Read and audit the canonical saved account.
+    // 6. Read the canonical saved account.
     const [saved] = await getAccountRows(trx`u.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved account record is unavailable');
-    await audit(trx, user.userId, transactionId, 'users', saved.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...saved });
 
     return { previous, saved, inviteToken };
   }).catch(rethrowAccountEmailConflict);
@@ -115,22 +104,19 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
  * Callers authorize the invitation; email failures reject after the account has been saved.
  * @param userId - Existing youth profile receiving login credentials; missing profiles are 404.
  * @param email - Validated invitation address; duplicate accounts or addresses are 409.
- * @param currentUserId - User recorded in the account audit.
+ * @param currentUserId - User recorded on the new credentials.
  * @returns The invited email and status for the youth profile response.
  * @example inviteYouthAccount(youthId, 'alex@example.org', currentUserId) // { email: 'alex@example.org', status: 'invited' }
  */
 export async function inviteYouthAccount(userId: string, email: string, currentUserId: string) {
   // 1. Prepare an invitation token and a password that cannot be used to sign in.
-  const transactionId = crypto.randomUUID();
   const unusableHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
   let firstName!: string;
 
-  await sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
-
+  await transaction(currentUserId, 'inviteYouthAccount', async trx => {
     // 2. Lock the user until commit so competing account writes wait.
     await lockAccountUser(trx, userId);
 
@@ -161,7 +147,6 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
         email,
         passwordHash: unusableHash,
         status: 'invited',
-        ...createRowAudit(currentUserId),
       })}
     `;
 
@@ -170,13 +155,6 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
       INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
       VALUES (${userId}, ${tokenHash}, ${expiresAt})
     `;
-
-    // 7. Audit the credential creation.
-    await audit(trx, currentUserId, transactionId, 'user_credentials', userId, 'INSERT', null, {
-      userId,
-      email,
-      status: 'invited',
-    });
   }).catch(error => {
     if (isUniqueViolation(error, 'user_credentials_email_key')
       || isUniqueViolation(error, 'user_credentials_user_id_key')) {
@@ -185,45 +163,28 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
     throw error;
   });
 
-  // 8. Send the invitation after commit.
+  // 7. Send the invitation after commit.
   await sendYouthInvite(email, firstName, `${FRONTEND_URL}/reset-password?token=${rawToken}`);
   return { email, status: 'invited' as const };
 }
 
 /**
- * Toggles an authorized account between active and inactive and audits the change.
+ * Toggles an authorized account between active and inactive.
  * Pending invitations are rejected with 409.
  * @param userId - Required account whose status changes.
- * @param user - User whose authority is checked and whose ID is audited.
+ * @param user - User recorded on the change; the route's account guard checks their authority.
  * @returns The complete account row with its committed status.
  * @example toggleAccountStatus(activeYouthId, staffUser) // account row with status: 'inactive'
  */
 export async function toggleAccountStatus(userId: string, user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-  const currentUserId = user.userId;
-
-  let result!: AccountRow;
-
-  await sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
-
+  return transaction(user.userId, 'toggleAccountStatus', async trx => {
     // 1. Load the current account status.
-    const existingUsers = await trx<(DbRow<Pick<Users, 'id' | 'first_name' | 'last_name'>> & { status: 'invited' | 'active' | 'inactive' })[]>`
-      SELECT
-        account_user.id,
-        account_user.first_name,
-        account_user.last_name,
-
-        credentials.status
-      FROM users account_user
-      INNER JOIN user_roles role ON role.id = account_user.role_id
-      INNER JOIN user_credentials credentials ON credentials.user_id = account_user.id
-      WHERE account_user.id = ${userId}
-      LIMIT 1
+    const [existing] = await trx<{ status: 'invited' | 'active' | 'inactive' }[]>`
+      SELECT status
+      FROM user_credentials
+      WHERE user_id = ${userId}
     `;
-    if (!existingUsers.length) throw new NotFoundError('Staff user not found');
-
-    const existing = existingUsers[0];
+    if (!existing) throw new NotFoundError('Staff user not found');
 
     // 2. Reject pending invitations; they must be revoked instead.
     if (existing.status === 'invited') {
@@ -235,82 +196,52 @@ export async function toggleAccountStatus(userId: string, user: AccessTokenPaylo
     // 3. Switch between active and inactive.
     await trx`
       UPDATE user_credentials
-      SET status = ${newStatus}, ${updateRowAudit(trx, currentUserId)}
+      SET status = ${newStatus}
       WHERE user_id = ${userId}
     `;
 
-    // 4. Audit the status change.
-    await audit(
-      trx, currentUserId, transactionId, 'user_credentials', userId, 'UPDATE',
-      { userId, status: existing.status },
-      { userId, status: newStatus }
-    );
-
-    // 5. Load the complete updated account.
-    const rows = await getAccountRows(trx`u.id = ${userId}`, trx);
-    if (!rows[0]) throw new InternalServerError('Updated account record is unavailable');
-    result = rows[0];
+    // 4. Load the complete updated account.
+    const [updated] = await getAccountRows(trx`u.id = ${userId}`, trx);
+    if (!updated) throw new InternalServerError('Updated account record is unavailable');
+    return updated;
   });
-
-  return result;
 }
 
 /**
- * Revokes an authorized pending invitation, invalidates its reset links, and audits the deletion.
+ * Revokes an authorized pending invitation and invalidates its reset links.
  * Youth profiles survive credential deletion; employee users are deleted with their dependent records.
  * @param userId - Required invited account; activated accounts are 409.
- * @param user - User whose authority is checked and whose ID is audited.
+ * @param user - User recorded on the deletion; the route's account guard checks their authority.
  * @example revokeAccountInvite(invitedYouthId, staffUser) // removes credentials and preserves the youth profile
  */
 export async function revokeAccountInvite(userId: string, user: AccessTokenPayload) {
-  const transactionId = crypto.randomUUID();
-  const currentUserId = user.userId;
-
-  await sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
-
+  await transaction(user.userId, 'revokeAccountInvite', async trx => {
     // 1. Lock the user so activation and revocation cannot overlap.
     await lockAccountUser(trx, userId);
 
-    // 2. Load the account's current invitation status.
-    const existingUsers = await trx<(DbRow<Pick<Users, 'id' | 'first_name' | 'last_name'>> & { role: UserRole; status: 'invited' | 'active' | 'inactive' })[]>`
-      SELECT
-        account_user.id,
-        account_user.first_name,
-        account_user.last_name,
-
-        role.name AS role,
-        credentials.status
+    // 2. Load the account's role and invitation status.
+    const [existing] = await trx<{ role: UserRole; status: 'invited' | 'active' | 'inactive' }[]>`
+      SELECT role.name AS role, credentials.status
       FROM users account_user
       INNER JOIN user_roles role ON role.id = account_user.role_id
       INNER JOIN user_credentials credentials ON credentials.user_id = account_user.id
       WHERE account_user.id = ${userId}
-      LIMIT 1
     `;
-    if (!existingUsers.length) throw new NotFoundError('Staff user not found');
+    if (!existing) throw new NotFoundError('Staff user not found');
 
     // 3. Reject accounts that have already activated.
-    if (existingUsers[0].status !== 'invited') {
+    if (existing.status !== 'invited') {
       throw new ConflictError('This user has already activated their account — use deactivate instead');
     }
 
-    const existing = existingUsers[0];
-
-    // 4. Audit the invitation removal.
-    await audit(
-      trx, currentUserId, transactionId, 'users', userId, 'DELETE',
-      { id: existing.id, firstName: existing.firstName, lastName: existing.lastName, status: existing.status },
-      null
-    );
-
-    // 5. Invalidate every invitation and password-reset link.
+    // 4. Invalidate every invitation and password-reset link.
     await trx`
       DELETE
       FROM user_password_reset_tokens
       WHERE user_id = ${userId}
     `;
 
-    // 6. Remove youth credentials or the employee user created for the invitation.
+    // 5. Remove youth credentials or the employee user created for the invitation.
     if (existing.role === 'youth') {
       await trx`
         DELETE
@@ -371,21 +302,16 @@ async function replaceInviteToken(trx: typeof sql, userId: string): Promise<stri
 }
 
 /**
- * Replaces account program assignments inside the caller transaction, auditing each added or removed
- * assignment; unavailable selections are 409.
+ * Replaces account program assignments inside the caller transaction; unavailable selections are 409.
  * @param trx - Transaction that rolls back the replacement if validation fails.
  * @param userId - Account whose assignments change.
  * @param programIds - Saved and submitted distinct program IDs; an empty submission clears assignments.
- * @param currentUserId - User recorded on the assignment rows and audits.
- * @param transactionId - Audit group shared with the account save.
- * @example await setAccountProgramAssignments(trx, staffId, { saved: [a], submitted: [b] }, adminId, transactionId)
+ * @example await setAccountProgramAssignments(trx, staffId, { saved: [a], submitted: [b] })
  */
 async function setAccountProgramAssignments(
   trx: typeof sql,
   userId: string,
   programIds: { saved: string[]; submitted: string[] },
-  currentUserId: string,
-  transactionId: string,
 ) {
   // 1. Require every selected program to exist.
   if (programIds.submitted.length) {
@@ -414,17 +340,8 @@ async function setAccountProgramAssignments(
       INSERT INTO user_program_assignments ${trx(added.map(programId => ({
         userId,
         programId,
-        ...createRowAudit(currentUserId),
       })))}
     `;
-  }
-
-  // 3. Audit each assignment change under the account's ID.
-  for (const programId of removed) {
-    await audit(trx, currentUserId, transactionId, 'user_program_assignments', userId, 'DELETE', { userId, programId }, null);
-  }
-  for (const programId of added) {
-    await audit(trx, currentUserId, transactionId, 'user_program_assignments', userId, 'INSERT', null, { userId, programId });
   }
 }
 

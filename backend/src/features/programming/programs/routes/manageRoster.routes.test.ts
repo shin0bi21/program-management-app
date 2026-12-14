@@ -44,7 +44,6 @@ describe('Manage roster submission', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM audit_log WHERE user_id = ANY(${sql.array([adminId, staffId])}::uuid[])`;
     await sql`DELETE FROM program_enrollments WHERE program_id = ${programId}`;
     await sql`DELETE FROM user_program_assignments WHERE program_id = ${programId}`;
     await deleteTestProgramCycle(programId, cycleId);
@@ -64,7 +63,7 @@ describe('Manage roster submission', () => {
    */
   const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: selected } });
 
-  it('diffs current membership, preserves retained dates, and groups changes in one audited transaction', async () => {
+  it('diffs current membership and preserves retained dates', async () => {
     const [retainedBefore] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${youthIds[0]}`;
     const response = await save([youthIds[0], youthIds[2]]);
     expect(response.statusCode).toBe(200);
@@ -75,10 +74,6 @@ describe('Manage roster submission', () => {
     expect(retainedAfter).toEqual(retainedBefore);
     const [withdrawn] = await sql`SELECT withdrawn_on = CURRENT_DATE AS withdrawn FROM program_enrollments WHERE youth_id = ${youthIds[1]}`;
     expect(withdrawn.withdrawn).toBe(true);
-    const audits = await sql`SELECT transaction_id, action FROM audit_log WHERE user_id = ${adminId}`;
-    expect(audits).toHaveLength(2);
-    expect(new Set(audits.map(row => row.transactionId)).size).toBe(1);
-    expect(audits.map(row => row.action).sort()).toEqual(['INSERT', 'UPDATE']);
   });
 
   it('withdraws an empty selection and can re-enroll a previously withdrawn member', async () => {
@@ -88,12 +83,11 @@ describe('Manage roster submission', () => {
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
   });
 
-  it('rejects an ineligible addition without withdrawing unchecked members or auditing changes', async () => {
+  it('rejects an ineligible addition without withdrawing unchecked members', async () => {
     await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
     const response = await save([youthIds[0], youthIds[2]]);
     expect(response.statusCode).toBe(409);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(2);
-    expect(await sql`SELECT id FROM audit_log WHERE user_id = ${adminId}`).toHaveLength(0);
     // Retained members are allowed even after aging out; saving them does not rewrite their dates.
     expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
   });

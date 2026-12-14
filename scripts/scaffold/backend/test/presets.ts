@@ -12,7 +12,7 @@ function renderServiceTests(): string {
 
 it('persists the requested change and preserves unrelated fields', async () => {
   const { actor, record, input } = await seedEditableRecord();
-  const saved = await updateRecord(record.id, input, actor);
+  const saved = await updateRecordState(record.id, input, actor);
   const stored = await readStoredRecord(record.id);
 
   expect(saved).toMatchObject({ id: record.id, title: input.title });
@@ -23,7 +23,7 @@ it('preserves stored state when the command is rejected', async () => {
   const { actor, record, invalidTransition } = await seedConflictingRecord();
   const before = await readStoredRecord(record.id);
 
-  await expect(updateRecord(record.id, invalidTransition, actor)).rejects.toThrow(ConflictError);
+  await expect(updateRecordState(record.id, invalidTransition, actor)).rejects.toThrow(ConflictError);
   expect(await readStoredRecord(record.id)).toEqual(before);
 });
 `;

@@ -3,7 +3,7 @@ import type { HomepageImages } from '../../../common/types/database.ts';
 import type { DbRow } from '../../../common/types/db.ts';
 
 export type HomepageImageRow = DbRow<Pick<HomepageImages,
-  'id' | 'alt_text' | 'caption' | 'display_order' | 'created_at' | 'updated_at'
+  'id' | 'alt_text' | 'caption' | 'display_order' | 'created_at'
 >> & {
   imageUrl: string;
   mobileUrl: string;
@@ -16,7 +16,6 @@ export const homepageImageRowColumns = sql`
   image.caption,
   image.display_order,
   image.created_at,
-  image.updated_at,
 
   ${imageVariantUrlSql('display')} AS image_url,
   ${imageVariantUrlSql('mobile')} AS mobile_url,

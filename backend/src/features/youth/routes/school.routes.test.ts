@@ -106,22 +106,11 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(401);
     });
 
-    it('renames the school and audits its creation and rename', async () => {
+    it('renames the school', async () => {
       const name = `Renamed ${Date.now()}`;
       const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({ id: schoolId, name });
-
-      const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
-        SELECT action, old_data, new_data
-        FROM audit_log
-        WHERE table_name = 'schools' AND record_id = ${schoolId}
-        ORDER BY created_at
-      `;
-      expect(audits).toEqual([
-        { action: 'INSERT', oldData: null, newData: expect.objectContaining({ id: schoolId }) },
-        { action: 'UPDATE', oldData: expect.objectContaining({ id: schoolId }), newData: res.json() },
-      ]);
     });
 
     it('should reject invalid school ID parameter (400)', async () => {
@@ -155,20 +144,13 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(401);
     });
 
-    it('deletes an unlinked school and audits it', async () => {
-      const name = `Audited Delete ${Date.now()}`;
-      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
+    it('deletes an unlinked school', async () => {
+      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `Unlinked Delete ${Date.now()}` } });
       const schoolId = created.json().id;
 
       const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(res.statusCode).toBe(200);
-
-      const audits = await sql<{ action: string; userId: string; oldData: unknown; newData: unknown }[]>`
-        SELECT action, user_id, old_data, new_data
-        FROM audit_log
-        WHERE table_name = 'schools' AND record_id = ${schoolId} AND action = 'DELETE'
-      `;
-      expect(audits).toEqual([{ action: 'DELETE', userId: adminUserId, oldData: { id: schoolId, name }, newData: null }]);
+      expect(await sql`SELECT id FROM schools WHERE id = ${schoolId}`).toHaveLength(0);
     });
 
     it('should allow staff with write:schools to delete (200)', async () => {

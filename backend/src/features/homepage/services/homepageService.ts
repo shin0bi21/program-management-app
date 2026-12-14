@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { access, mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
-import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import { sql } from '../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
@@ -12,7 +12,7 @@ import type {
 } from '../homepage.schemas.ts';
 import { getHomepageImageRows, homepageImageRowColumns, type HomepageImageRow } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
+import { transaction } from '../../../common/services/dataService.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
@@ -120,19 +120,16 @@ export async function getHomepageImageFile(
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
 export async function submitPublicLead(data: PublicLeadInput) {
-  return sql.begin(async rawTx => {
-    const trx = asTransactionSql(rawTx);
-    return createExternalLead({
-      youthFirstName: data.youthFirstName.trim(),
-      youthLastName: data.youthLastName.trim(),
-      dateOfBirth: data.dateOfBirth,
-      school: data.school.trim(),
-      discoverySource: data.discoverySource,
-      contactPhoneNumber: data.contactPhoneNumber.trim(),
-      contactRelationship: data.contactRelationship,
-      notes: data.notes?.trim() || null,
-    }, data.submittedByRole, trx);
-  });
+  return transaction(null, 'submitPublicLead', trx => createExternalLead({
+    youthFirstName: data.youthFirstName.trim(),
+    youthLastName: data.youthLastName.trim(),
+    dateOfBirth: data.dateOfBirth,
+    school: data.school.trim(),
+    discoverySource: data.discoverySource,
+    contactPhoneNumber: data.contactPhoneNumber.trim(),
+    contactRelationship: data.contactRelationship,
+    notes: data.notes?.trim() || null,
+  }, data.submittedByRole, trx));
 }
 
 /**
@@ -188,8 +185,7 @@ export async function createHomepageImage(
     await writeFile(thumbnailPath, thumbnail, { flag: 'wx' });
     await writeFile(mobilePath, mobile, { flag: 'wx' });
     await writeFile(displayPath, display, { flag: 'wx' });
-    const saved = await sql.begin(async tx => {
-      const trx = asTransactionSql(tx);
+    const saved = await transaction(user.userId, 'createHomepageImage', async trx => {
       // The reorder lock keeps concurrent uploads from taking the same position.
       await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
       const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
@@ -202,7 +198,6 @@ export async function createHomepageImage(
           altText: data.caption,
           caption: data.caption,
           displayOrder,
-          ...createRowAudit(user.userId),
         })}
         RETURNING id
       `;
@@ -226,17 +221,18 @@ export async function createHomepageImage(
  * @example await updateHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
 export async function updateHomepageImage(imageId: string, data: UpdateHomepageImageInput, user: AccessTokenPayload) {
-  const rows = await sql<HomepageImageRow[]>`
-    UPDATE homepage_images AS image
-    SET
-      alt_text = ${data.caption},
-      caption = ${data.caption},
-      ${updateRowAudit(sql, user.userId)}
-    WHERE image.id = ${imageId}
-    RETURNING ${homepageImageRowColumns}
-  `;
-  if (!rows.length) throw new NotFoundError('Homepage image not found');
-  return rows[0];
+  return transaction(user.userId, 'updateHomepageImage', async trx => {
+    const rows = await trx<HomepageImageRow[]>`
+      UPDATE homepage_images AS image
+      SET
+        alt_text = ${data.caption},
+        caption = ${data.caption}
+      WHERE image.id = ${imageId}
+      RETURNING ${homepageImageRowColumns}
+    `;
+    if (!rows.length) throw new NotFoundError('Homepage image not found');
+    return rows[0];
+  });
 }
 
 /**
@@ -246,9 +242,7 @@ export async function updateHomepageImage(imageId: string, data: UpdateHomepageI
  * @example await reorderHomepageImages({ imageIds }, user) // saved image IDs in the requested order
  */
 export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesInput, user: AccessTokenPayload) {
-  return sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
-
+  return transaction(user.userId, 'reorderHomepageImages', async trx => {
     // 1. Lock the image set and require its complete ordering.
     await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
     const [{ count }] = await trx<{ count: number }[]>`
@@ -263,8 +257,7 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
     const rows = await trx`
       UPDATE homepage_images image
       SET
-        display_order = ordered.display_order,
-        ${updateRowAudit(trx, user.userId)}
+        display_order = ordered.display_order
       FROM (
         SELECT image_id, (ordinality - 1)::int AS display_order
         FROM unnest(${trx.array(imageIds)}::uuid[]) WITH ORDINALITY AS item(image_id, ordinality)
@@ -282,9 +275,10 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
 /**
  * Deletes an image and its files, restoring quarantined files when the database deletion fails.
  * @param imageId - Existing image to remove with its uploaded files.
- * @example await deleteHomepageImage(imageId) // removes the original and generated variants
+ * @param userId - Authorized user recorded on the deletion.
+ * @example await deleteHomepageImage(imageId, userId) // removes the original and generated variants
  */
-export async function deleteHomepageImage(imageId: string) {
+export async function deleteHomepageImage(imageId: string, userId: string) {
   // 1. Find the image and its uploaded storage key.
   const existing = await sql<{ storageKey: string | null }[]>`
     SELECT storage_key
@@ -310,12 +304,12 @@ export async function deleteHomepageImage(imageId: string) {
 
   // 3. Delete the database row before finalizing removal of quarantined files.
   try {
-    const rows = await sql`
+    const rows = await transaction(userId, 'deleteHomepageImage', trx => trx`
       DELETE
       FROM homepage_images
       WHERE id = ${imageId}
       RETURNING id
-    `;
+    `);
     if (!rows.length) throw new NotFoundError('Homepage image not found');
   } catch (error) {
     await Promise.all(quarantined.map(restoreQuarantinedUpload));
