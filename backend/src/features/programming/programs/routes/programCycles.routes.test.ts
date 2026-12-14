@@ -76,7 +76,7 @@ describe('Program cycle assignments', () => {
     expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([cycleIds[1], cycleIds[0]]);
   });
 
-  it('preserves session cascading when an assignment is deleted directly in the database', async () => {
+  it('blocks deleting an assignment directly in the database while a session references it', async () => {
     await setCycles([cycleIds[0]]);
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time)
@@ -84,10 +84,13 @@ describe('Program cycle assignments', () => {
       RETURNING id
     `;
 
-    await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}`;
+    await expect(sql`
+      DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}
+    `).rejects.toMatchObject({ constraint_name: 'fk_program_sessions_assignment' });
+    expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
 
-    const sessions = await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`;
-    expect(sessions).toHaveLength(0);
+    await sql`DELETE FROM program_sessions WHERE id = ${session.id}`;
+    await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}`;
   });
 
   it('requires write:programs for assignment management while staff retain enrollment and session capabilities', async () => {

@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import { ConflictError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetProgramRosterInput } from '../../programCycle.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
@@ -21,23 +21,16 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
   return transaction(user.userId, 'setProgramRoster', async trx => {
     await lockAssignmentProgram(trx, programId, user);
     await lockAssignmentCycle(trx, cycleId);
-    const assignments = await trx`
-      SELECT program_id
-      FROM program_cycle_assignments
-      WHERE program_id = ${programId} AND cycle_id = ${cycleId}
-      FOR UPDATE
-    `;
-    if (!assignments.length) throw new NotFoundError('Program cycle not found');
 
-    // 2. Validate against current eligibility, including retained members who have aged out.
-    const profiles = await trx`
+    // 2. Validate against current eligibility, including retained members who have aged out. Locking the selected
+    // profiles keeps their birthdates stable; an unknown youth is never eligible.
+    await trx`
       SELECT user_id
       FROM youth_profiles
       WHERE user_id = ANY(${trx.array(data.youthIds)}::uuid[])
       ORDER BY user_id
       FOR SHARE
     `;
-    if (profiles.length !== data.youthIds.length) throw new NotFoundError('One or more youth profiles were not found');
     const available = await getProgramRosterYouth(programId, cycleId, trx);
     const availableIds = new Set(available.map(profile => profile.id));
     if (data.youthIds.some(id => !availableIds.has(id))) {

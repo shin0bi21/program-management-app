@@ -144,17 +144,19 @@ export function isUniqueViolation(error: unknown, constraintName: string): boole
 }
 
 /**
- * Recognizes a specific PostgreSQL foreign-key constraint, such as a write that names a missing parent record.
+ * Recognizes a rejection by a specific PostgreSQL foreign key: a write that names a missing parent record, or a
+ * delete of a record other rows still reference, including under `ON DELETE RESTRICT` (SQLSTATE 23001).
  * @param error - Caught failure to check; HTTP errors and values other than Error instances never match.
  * @param constraintName - Exact PostgreSQL constraint identifier expected by the operation.
- * @returns Whether the raw error has both the foreign-key-violation code and the named constraint.
+ * @returns Whether the raw error has a foreign-key or restrict-violation code and the named constraint.
  * @example isForeignKeyViolation(Object.assign(new Error('missing'), { code: '23503', constraint_name: 'lead_notes_lead_id_fkey' }), 'lead_notes_lead_id_fkey') // true
  */
 export function isForeignKeyViolation(error: unknown, constraintName: string): boolean {
   if (!(error instanceof Error) || createError.isHttpError(error)) return false;
 
   const databaseError = error as Error & { code?: unknown; constraint_name?: unknown };
-  return databaseError.code === '23503' && databaseError.constraint_name === constraintName;
+  return (databaseError.code === '23503' || databaseError.code === '23001')
+    && databaseError.constraint_name === constraintName;
 }
 
 /**

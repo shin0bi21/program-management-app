@@ -109,8 +109,10 @@ contract; it does not convert strings, null, or arbitrary objects into errors.
 Throw typed errors where the operation knows what failed. Catch a database error
 only when a recognized constraint needs a useful contextual response, or cleanup
 is required; otherwise let it propagate. Use `isUniqueViolation(error, constraintName)`
-to match the unique-violation code and the specific constraint, then throw a
-standard 409 error with a safe message and the original cause. Do not match database
+or `isForeignKeyViolation(error, constraintName)` to match the violation code and the
+specific constraint, then throw a standard error with a safe message that names the
+record and the original cause: 409 for a duplicate or for a record other rows still
+use, 404 for a write that names a missing record. Do not match database
 message text or classify every constraint in every service.
 
 `classifyError` is not a registry of every domain failure. Keep its generic unique-conflict

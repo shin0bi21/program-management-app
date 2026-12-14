@@ -6,7 +6,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
-import { setLeadNote } from './notes/leadNoteService.ts';
+import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
@@ -76,11 +76,13 @@ describe('leadService', () => {
     while (createdYouthIds.length) {
       const youthId = createdYouthIds.pop()!;
       await sql`DELETE FROM program_enrollments WHERE youth_id = ${youthId}`;
+      await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${youthId}`;
       await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
     while (createdLeadIds.length) {
       await sql`DELETE FROM leads WHERE id = ${createdLeadIds.pop()!}`;
     }
+    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUser.userId})`;
     await sql`DELETE FROM leads WHERE created_by = ${staffUser.userId}`;
     await sql`UPDATE programs SET enrollment_required = TRUE WHERE id = ${otherProgramId}`;
   });
@@ -155,17 +157,16 @@ describe('leadService', () => {
     },
   );
 
-  it('deletes an unsigned lead along with its follow-up notes', async () => {
+  it('keeps an unsigned lead while it has notes and deletes it once they are removed', async () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'Delete' }, staffUser);
-    const note = await setLeadNote(created.id, { details: 'Delete with parent.' }, staffUser.userId);
+    const note = await setLeadNote(created.id, { details: 'Keeps the lead.' }, staffUser.userId);
 
-    const removed = await deleteLead(created.id, staffUser.userId);
-    expect(removed).toEqual({ id: created.id });
+    await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
+    expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(1);
 
-    const [{ count }] = await sql<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count FROM lead_notes WHERE id = ${note.id}
-    `;
-    expect(count).toBe(0);
+    await deleteLeadNote(created.id, note.id, staffUser.userId);
+    expect(await deleteLead(created.id, staffUser.userId)).toEqual({ id: created.id });
+    expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(0);
   });
 
   it('signs up a lead, locks post-signup status/delete/repeat signup, and keeps later intake edits separate from the Youth profile', async () => {

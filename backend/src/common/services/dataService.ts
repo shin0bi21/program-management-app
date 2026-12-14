@@ -79,9 +79,9 @@ export function updateRecord<Row extends { id: string }>(options: {
 }
 
 /**
- * Deletes one record after its removal check and returns its last saved row.
+ * Deletes one record and returns its last saved row. Foreign keys reject removal while other records reference
+ * it; translate that violation to a conflict in the caller.
  * @param options - The `saveRecord` target options with a required `id`.
- * @param options.assertRemovable - Rejects removal, for example while other records reference it.
  * @example await deleteRecord({ operation: 'deleteSchool', table: 'schools', userId, id, notFound: 'School not found', read: getSchoolRows })
  */
 export function deleteRecord<Row extends { id: string }>(options: {
@@ -91,15 +91,13 @@ export function deleteRecord<Row extends { id: string }>(options: {
   id: string;
   notFound: string;
   read: (trx: typeof sql, id: string) => PromiseLike<Row[]>;
-  assertRemovable?: (trx: typeof sql, previous: Row) => Promise<void>;
 }): Promise<Row> {
-  const { operation, table, userId, id, notFound, read, assertRemovable } = options;
+  const { operation, table, userId, id, notFound, read } = options;
 
   return transaction(userId, operation, async trx => {
-    // 1. Read the record and check that it can be removed.
+    // 1. Read the record, rejecting an unknown or unwritable target.
     const [previous] = await read(trx, id);
     if (!previous) throw new NotFoundError(notFound);
-    await assertRemovable?.(trx, previous);
 
     // 2. Delete the record.
     await trx`DELETE FROM ${trx(table)} WHERE id = ${previous.id}`;

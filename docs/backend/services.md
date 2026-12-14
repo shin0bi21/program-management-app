@@ -97,15 +97,14 @@ The service supplies only what is specific to its domain:
 - `operation`: the service function's name, recorded on the audit row.
 - `read`: the canonical row for an ID, scoped to what the user may write. It is
   also the return value.
-- `write`: validation of referenced records and lifecycle rules, then one write.
+- `write`: lifecycle rules, then one write.
   For a full save, list only the editable business fields and write them with
   [`upsertRecord`](../../backend/src/common/services/dataService.ts), which owns the
   `id` conflict target. Pass fields set only at creation, such as an initial
   state, as `createOnly`. The database generates new IDs.
 
 Use `updateRecord` for existing-only commands such as status changes and soft
-removal, and `deleteRecord` with an `assertRemovable` check for physical
-deletion. This example is `setSchool`:
+removal, and `deleteRecord` for physical deletion. This example is `setSchool`:
 
 ```ts
 export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
@@ -133,8 +132,7 @@ and deletion continue to require their target. Multi-record workflows run in
 only where one of those contracts requires different behavior, and explain why.
 
 Use the shared [error handler](errors.md#connect-the-error-path) for both insert
-and conflict-update failures. Translate a known database constraint only once,
-where the service can give it domain meaning.
+and conflict-update failures.
 
 ## Keep Writes Safe
 
@@ -147,6 +145,11 @@ where the service can give it domain meaning.
   Multi-record workflows call [`transaction()`](#write-audit-columns) themselves;
   nested helpers take its `trx`. Never call `sql.begin` directly.
 - Keep focused commands limited to their named fields. Preserve unrelated data.
+- Leave references, uniqueness, and dependents to database constraints. Do not
+  query for a parent, a duplicate, or a dependent row before writing; scope the
+  write itself, such as `DELETE ... WHERE id = ${id} AND lead_id = ${leadId}`,
+  and treat no returned row as not found. Report a violation with
+  [service context](errors.md#add-service-context-selectively), as `deleteSession` does.
 - Keep persistence and audit rules with the [database owner](database.md).
 - Keep network calls and file rendering outside database transactions. Define
   recovery when an external operation can fail after a database change.

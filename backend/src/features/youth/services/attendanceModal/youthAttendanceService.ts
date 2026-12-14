@@ -5,7 +5,7 @@ import { buildSessionFilters } from '../../../programming/sessions/services/sess
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
-import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, isForeignKeyViolation } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AttendanceReportInput } from '../../../programming/programs/programCycle.schemas.ts';
@@ -187,9 +187,7 @@ export async function setAttendance(
     `;
     if (!programCycle) throw new NotFoundError('Program cycle not found');
 
-    // 2. Check the submitted sessions and attendance.
-    const profiles = await trx`SELECT 1 FROM youth_profiles WHERE user_id = ${youthId}`;
-    if (!profiles.length) throw new NotFoundError('Youth profile not found');
+    // 2. Check the submitted sessions and attendance; the youth foreign key rejects an unknown youth.
     const sessions = await trx<{ id: string; date: string; attendanceId: string | null }[]>`
       SELECT session.id, session.date, attendance.id AS attendance_id
       FROM program_sessions session
@@ -258,5 +256,10 @@ export async function setAttendance(
       : undefined;
     const attendance = await getAttendance(user, { youthIds: [youthId], programId, cycleId }, trx);
     return { attendance, updatedYouth: youth, updatedSessions, updatedProgramCycle };
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'attendance_records_youth_id_fkey')) {
+      throw Object.assign(new NotFoundError('Youth profile not found'), { cause: error });
+    }
+    throw error;
   });
 }

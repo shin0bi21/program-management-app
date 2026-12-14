@@ -25,7 +25,7 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
 }
 
 /**
- * Creates or replaces a youth program; duplicate titles are 409.
+ * Creates or replaces a youth program; duplicate titles, in any letter case, are 409.
  * The caller must authorize the write.
  * @param data - Validated program settings; the title is trimmed before storage.
  * @param user - User recorded on the save; their read permissions gate the related rows.
@@ -42,17 +42,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       if (!previous) throw new NotFoundError('Program not found');
     }
 
-    // 2. Check the program title case-insensitively.
-    const title = data.title.trim();
-    const duplicates = await trx<{ id: string }[]>`
-      SELECT id
-      FROM programs
-      WHERE LOWER(title) = LOWER(${title}) ${id ? trx`AND id != ${id}` : trx``}
-      LIMIT 1
-    `;
-    if (duplicates.length) throw new ConflictError('A program with this title already exists');
-
-    // 3. Lock affected cycles in a shared order before changing enrollment mode.
+    // 2. Lock affected cycles in a shared order before changing enrollment mode.
     if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
       await trx`
         SELECT cycle.id
@@ -67,9 +57,9 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       `;
     }
 
-    // 4. Save the program, preserving its creation metadata.
+    // 3. Save the program, preserving its creation metadata; the title index rejects a duplicate in any case.
     const values = {
-      title,
+      title: data.title.trim(),
       minAge: data.minAge ?? null,
       maxAge: data.maxAge ?? null,
       enrollmentRequired: data.enrollmentRequired,
@@ -81,11 +71,11 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     const [written] = await upsertRecord(trx, 'programs', values, { id });
     if (!written) throw new InternalServerError('Program save returned no record');
 
-    // 5. Read the canonical saved program.
+    // 4. Read the canonical saved program.
     const [saved] = await getProgramRows(trx`p.id = ${written.id}`, trx) as YouthProgramRow[];
     if (!saved) throw new InternalServerError('Saved program record is unavailable');
 
-    // 6. Return the program with its affected rows.
+    // 5. Return the program with its affected rows.
     const keys = await trx<ProgramCycleKey[]>`
       SELECT program_id, cycle_id
       FROM program_cycle_assignments

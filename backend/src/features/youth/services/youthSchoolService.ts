@@ -1,5 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import { ConflictError, isUniqueViolation } from '../../../common/errors.ts';
+import { ConflictError, isForeignKeyViolation, isUniqueViolation } from '../../../common/errors.ts';
 import type { SetSchoolInput } from '../school.schemas.ts';
 import { deleteRecord, saveRecord, upsertRecord } from '../../../common/services/dataService.ts';
 
@@ -31,7 +31,7 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
 
 /**
  * Deletes a required school no youth profile uses, auditing its last saved values.
- * Rejects with 404 when the school does not exist and 409 while any youth is linked to it.
+ * Rejects with 404 when the school does not exist and 409 while the youth school foreign key keeps it.
  * @param id - School to remove.
  * @param userId - Existing user recorded on the audit row.
  * @returns Resolves after the deletion and its audit row commit.
@@ -45,10 +45,11 @@ export async function deleteSchool(id: string, userId: string): Promise<void> {
     id,
     notFound: 'School not found',
     read: getSchoolRows,
-    assertRemovable: async trx => {
-      const [linked] = await trx`SELECT 1 FROM youth_profiles WHERE school_id = ${id} LIMIT 1`;
-      if (linked) throw new ConflictError('This school is linked to youth and cannot be deleted');
-    },
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'fk_youth_profiles_school')) {
+      throw Object.assign(new ConflictError('This school is linked to youth and cannot be deleted'), { cause: error });
+    }
+    throw error;
   });
 }
 

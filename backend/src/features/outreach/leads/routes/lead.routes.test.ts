@@ -37,8 +37,11 @@ describe('Lead routes HTTP boundary', () => {
 
   afterEach(async () => {
     while (createdYouthIds.length) {
-      await sql`DELETE FROM users WHERE id = ${createdYouthIds.pop()!}`;
+      const youthId = createdYouthIds.pop()!;
+      await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${youthId}`;
+      await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
+    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUserId})`;
     await sql`DELETE FROM leads WHERE created_by = ${staffUserId}`;
   });
 

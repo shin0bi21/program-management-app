@@ -14,7 +14,7 @@ import {
   HOURS_CATEGORY_OPTIONS,
   HOURS_ITEM_TYPE_OPTIONS,
 } from './hoursReferenceData.ts';
-import { assertProgramExists, assertStaffActive } from '../../staffChecks.ts';
+import { assertStaffActive } from '../../staffChecks.ts';
 
 /**
  * Lists the supported hours categories and sources.
@@ -58,7 +58,6 @@ export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayloa
       throw new ConflictError('Session time must stay on the session date');
     }
 
-    await assertProgramExists(programId, trx);
     const cycleId = await resolveCycleForDate(date, programId, trx);
 
     // 4. Save editable fields without replacing creation metadata.
