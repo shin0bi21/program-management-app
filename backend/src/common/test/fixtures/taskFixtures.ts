@@ -61,14 +61,13 @@ export async function createTaskFixture(): Promise<TaskFixture> {
 }
 
 /**
- * Removes each case's tasks, linked hours, and audits, including audits for deleted tasks.
+ * Removes each case's tasks and linked hours.
  * @example await clearTaskRecords(fixture) // the next case starts without earlier writes
  */
 export async function clearTaskRecords(fixture: TaskFixture): Promise<void> {
   const userIds = getTaskFixtureUsers(fixture).map(user => user.userId);
   await sql`DELETE FROM time_entries WHERE staff_id IN ${sql(userIds)}`;
   await sql`DELETE FROM tasks WHERE staff_id IN ${sql(userIds)}`;
-  await sql`DELETE FROM audit_log WHERE user_id IN ${sql(userIds)}`;
 }
 
 /**
@@ -105,9 +104,9 @@ export async function seedTask(
   const { title, details, category, programId, staffId, startDate, dueDate } = taskInput(fixture, overrides);
   const state = overrides.state ?? 'open';
   const [task] = await sql<Array<{ id: string }>>`
-    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, state, completed_at, created_by, updated_by)
+    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, state, completed_at, created_by)
     VALUES (${title}, ${details}, ${category}, ${programId}, ${staffId}, ${startDate}, ${dueDate}, ${state},
-      CASE WHEN ${state} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId}, ${fixture.admin.userId})
+      CASE WHEN ${state} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId})
     RETURNING id
   `;
 

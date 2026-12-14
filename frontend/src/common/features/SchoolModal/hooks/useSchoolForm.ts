@@ -59,7 +59,7 @@ export default function useSchoolForm({ action, selection, onClose }: UseSchoolF
         if (selection.schoolId === schoolId) selection.onChange('');
       } else {
         const schoolId = action.type === 'edit' ? action.school.id : undefined;
-        const savedSchool = await setSchool({ id: schoolId, name: trimmedName });
+        const savedSchool = await setSchool({ name: trimmedName }, schoolId);
         queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => {
           const schools = current ?? [];
           return schools.some(school => school.id === savedSchool.id)

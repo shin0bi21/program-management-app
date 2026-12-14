@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db.ts';
+import { generateExpiredToken } from '../../../common/test/fixtures/authFixtures.ts';
 import { generateAccessToken } from './authTestHelpers.ts';
 
 const app = buildApp();
 
-describe('Protected request account status', () => {
+describe('Protected request credentials', () => {
   it.each([
     ['active', 200],
     ['inactive', 403],
@@ -29,6 +30,21 @@ describe('Protected request account status', () => {
       if (expectedStatus === 403) {
         expect(response.json().error).toBe('Account is inactive');
       }
+    } finally {
+      await deleteTestUser(user.userId);
+    }
+  });
+
+  it('rejects an expired access token', async () => {
+    const user = await seedTestUser({ role: 'staff' });
+
+    try {
+      const token = generateExpiredToken(user.userId, 'staff');
+
+      const response = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${token}` } });
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json().error).toMatch(/expired/i);
     } finally {
       await deleteTestUser(user.userId);
     }

@@ -7,7 +7,7 @@
  */
 import { join } from 'node:path';
 
-import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
+import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
  * Plans a page calendar range adapter and test outline without writing files.

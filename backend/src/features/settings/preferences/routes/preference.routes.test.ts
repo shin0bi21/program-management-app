@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { preferenceKeySchema, type PreferenceValue } from '../preference.schemas.ts';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
@@ -19,6 +19,10 @@ describe('User preferences API', () => {
     secondUserId = second.userId;
     firstToken = generateToken(first.userId, first.role, first.email);
     secondToken = generateToken(second.userId, second.role, second.email);
+  });
+
+  beforeEach(async () => {
+    await sql`DELETE FROM user_preferences WHERE user_id IN (${firstUserId}, ${secondUserId})`;
   });
 
   afterAll(async () => {

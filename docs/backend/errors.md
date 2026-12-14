@@ -18,7 +18,7 @@ messages across 4xx and 5xx responses. We retain this application's JSON respons
 shape rather than adopting Google's full error schema.
 
 Return the appropriate non-2xx status when an operation fails. After authorization,
-a missing requested record or required parent returns `404`; an existing collection with no matching
+a missing requested record returns `404`; an existing collection with no matching
 items returns `200` with an empty collection. Apply the existing permission and
 record-concealment policies before exposing resource existence; see
 [Authorization](authorization.md).
@@ -86,8 +86,9 @@ The same module owns `classifyError` for parser/database normalization and
 `createValidationError` for standard 400 errors carrying field details. Middleware
 calls these owners rather than constructing fallback or validation errors itself.
 
-Raw PostgreSQL unique violations (`23505`) become standard 409 errors; connection
-failures become standard 503 errors. Unknown failures become standard 500 errors.
+Raw PostgreSQL unique violations (`23505`) become standard 409 errors. Deadlocks
+(`40P01`) and serialization failures (`40001`) become 409 errors that ask the user
+to try again. Connection failures become standard 503 errors. Unknown failures become standard 500 errors.
 Classification preserves the original cause; logging selects safe diagnostic fields.
 Existing HTTP errors recognized by `http-errors.isHttpError` pass through unchanged
 after parser normalization.
@@ -106,15 +107,30 @@ contract; it does not convert strings, null, or arbitrary objects into errors.
 
 ### Add Service Context Selectively
 
-Throw typed errors where the operation knows what failed. Catch a database error
-only when a recognized constraint needs a useful contextual response, or cleanup
-is required; otherwise let it propagate. Use `isUniqueViolation(error, constraintName)`
-to match the unique-violation code and the specific constraint, then throw a
-standard 409 error with a safe message and the original cause. Do not match database
-message text or classify every constraint in every service.
+Declare one `<DOMAIN>_CONSTRAINTS` map at the top of each service that translates
+database constraints. Key it by the PostgreSQL constraint name. Each entry
+is the safe 409 message for that service's operation.
 
-`classifyError` is not a registry of every domain failure. Keep its generic unique-conflict
-and database-connection fallbacks for failures a service has not translated.
+```ts
+const SCHOOL_CONSTRAINTS: ConstraintErrors = {
+  schools_name_key: 'A school with this name already exists',
+};
+```
+
+Leave missing foreign-key references to PostgreSQL. For duplicate, overlapping, or
+still-in-use records, pass the map to `saveData` or `deleteData` as `constraints`.
+They translate named unique, foreign-key, restrict, and exclusion violations, keep the
+database error as `cause`, and rethrow other failures unchanged. Multi-record workflows
+that call `transaction()` directly catch it with
+`.catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS))`.
+
+| Rejection | Status | Message |
+|---|---|---|
+| Record still in use | 409 | `{Record} cannot be {deleted\|removed} because {reason}` |
+| Duplicate | 409 | `A {record} with this {field} already exists` |
+
+`classifyError` is not a registry of every domain failure. Keep its generic unique-conflict,
+retry-conflict, and database-connection fallbacks for failures a service has not translated.
 Classification uses structured codes and parser metadata, never message-text
 matching. If an adapter loses that structure, fix the adapter rather than adding
 message guesses to middleware. Wrappers retain the original cause for diagnostics;

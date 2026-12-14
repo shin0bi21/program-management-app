@@ -1,28 +1,18 @@
-import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import type { sql } from '../../../common/db/client.ts';
 import type { Addresses } from '../../../common/types/database.ts';
 import type { DbRow } from '../../../common/types/db.ts';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
-import { audit } from '../../../common/services/auditService.ts';
-
-type SqlExecutor = typeof sql;
 
 type AddressInput = {
   id?: string;
   address: string;
 };
 
-export async function setAddresses(userId: string, addressesData: AddressInput[], auditUserId: string, transactionId: string, trx?: SqlExecutor) {
-  if (trx) {
-    await syncAddresses(trx, userId, addressesData, auditUserId, transactionId);
-    return;
-  }
-
-  await sql.begin(async (tx) => {
-    await syncAddresses(asTransactionSql(tx), userId, addressesData, auditUserId, transactionId);
-  });
-}
-
-async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: AddressInput[], auditUserId: string, transactionId: string) {
+/**
+ * Synchronizes a youth's active address records and their links inside the caller's transaction.
+ * Omitted addresses are deactivated, changed ones updated, and new ones created and linked.
+ * @example await setAddresses(trx, youthId, [{ address: '123 Main St' }])
+ */
+export async function setAddresses(trx: typeof sql, userId: string, addressesData: AddressInput[]): Promise<void> {
   const existingLinks = await trx<{ addressId: string; address: string }[]>`
     SELECT uha.address_id as "addressId", a.address
     FROM user_has_addresses uha
@@ -60,13 +50,9 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
   if (toDelete.length > 0) {
     await trx`
       UPDATE user_has_addresses
-      SET active = false, ${updateRowAudit(trx, auditUserId)}
+      SET active = false
       WHERE user_id = ${userId} AND address_id IN ${trx(toDelete)}
     `;
-    for (const addressId of toDelete) {
-      const old = existingAddressMap.get(addressId)!;
-      await audit(trx, auditUserId, transactionId, 'user_has_addresses', addressId, 'DELETE', { userId, address: old.address }, null);
-    }
   }
 
   if (toUpdate.length > 0) {
@@ -76,8 +62,7 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
     await trx`
       UPDATE addresses AS a
       SET
-        address = updates.address,
-        ${updateRowAudit(trx, auditUserId)}
+        address = updates.address
       FROM (
         SELECT * FROM UNNEST(
           ${trx.array(ids)}::uuid[],
@@ -86,17 +71,12 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
       ) AS updates
       WHERE a.id = updates.id
     `;
-    for (const item of toUpdate) {
-      const old = existingAddressMap.get(item.id!)!;
-      await audit(trx, auditUserId, transactionId, 'addresses', item.id!, 'UPDATE', { userId, address: old.address }, { userId, address: item.address });
-    }
   }
 
   for (const addressData of toInsert) {
     const newAddresses = await trx<DbRow<Addresses>[]>`
       INSERT INTO addresses ${trx({
         address: addressData.address,
-        ...createRowAudit(auditUserId),
       })}
       RETURNING *
     `;
@@ -106,10 +86,8 @@ async function syncAddresses(trx: SqlExecutor, userId: string, addressesData: Ad
         userId,
         addressId: newAddresses[0].id,
         active: true,
-        ...createRowAudit(auditUserId),
       })}
-      ON CONFLICT (user_id, address_id) DO UPDATE SET active = true, ${updateRowAudit(trx, auditUserId)}
+      ON CONFLICT (user_id, address_id) DO UPDATE SET active = true
     `;
-    await audit(trx, auditUserId, transactionId, 'addresses', newAddresses[0].id, 'INSERT', null, { userId, address: newAddresses[0].address });
   }
 }

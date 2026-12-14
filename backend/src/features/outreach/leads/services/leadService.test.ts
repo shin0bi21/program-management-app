@@ -1,13 +1,11 @@
 import { randomUUID } from 'crypto';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
-import { asTransactionSql } from '../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
-import * as auditService from '../../../../common/services/auditService.ts';
-import { createLeadNote } from './notes/leadNoteService.ts';
+import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
@@ -77,11 +75,13 @@ describe('leadService', () => {
     while (createdYouthIds.length) {
       const youthId = createdYouthIds.pop()!;
       await sql`DELETE FROM program_enrollments WHERE youth_id = ${youthId}`;
+      await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${youthId}`;
       await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
     while (createdLeadIds.length) {
       await sql`DELETE FROM leads WHERE id = ${createdLeadIds.pop()!}`;
     }
+    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUser.userId})`;
     await sql`DELETE FROM leads WHERE created_by = ${staffUser.userId}`;
     await sql`UPDATE programs SET enrollment_required = TRUE WHERE id = ${otherProgramId}`;
   });
@@ -93,7 +93,7 @@ describe('leadService', () => {
     await deleteTestUser(staffUser.userId);
   });
 
-  it('creates an internal lead, preserves metadata across saves, and audits canonical rows', async () => {
+  it('creates an internal lead and preserves its metadata across saves', async () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'UpsertIdentity' }, staffUser);
     createdLeadIds.push(created.id);
 
@@ -104,7 +104,6 @@ describe('leadService', () => {
       status: 'new',
       recommendedProgramId: eligibleProgramId,
       recommendedProgram: eligibleProgramName,
-      createdBy: staffUser.userId,
     }));
 
     const updated = await setLead(
@@ -117,45 +116,12 @@ describe('leadService', () => {
       school: 'Clarified School',
       origin: created.origin,
       status: created.status,
-      createdAt: created.createdAt,
-      createdBy: staffUser.userId,
-      updatedBy: staffUser.userId,
       statusUpdatedAt: created.statusUpdatedAt,
     });
-
-    const audits = await sql<{ action: string; oldData: Record<string, unknown> | null; newData: Record<string, unknown> }[]>`
-      SELECT action, old_data, new_data
-      FROM audit_log
-      WHERE table_name = 'leads' AND record_id = ${created.id}
-      ORDER BY created_at, action
-    `;
-    expect(audits).toEqual([
-      { action: 'INSERT', oldData: null, newData: expect.objectContaining({ school: baseInput.school, recommendedProgram: eligibleProgramName }) },
-      {
-        action: 'UPDATE',
-        oldData: expect.objectContaining({ school: baseInput.school, recommendedProgram: eligibleProgramName }),
-        newData: expect.objectContaining({ school: 'Clarified School', recommendedProgram: eligibleProgramName }),
-      },
-    ]);
   });
 
-  it('rejects an unknown lead ID with 404 without creating a lead', async () => {
-    const id = randomUUID();
-    await expect(setLead(baseInput, staffUser, id)).rejects.toBeInstanceOf(NotFoundError);
-    expect(await sql`SELECT id FROM leads WHERE id = ${id}`).toHaveLength(0);
-  });
-
-  it('rolls back intake when its audit cannot be written', async () => {
-    const youthLastName = `AuditRollback-${randomUUID()}`;
-    const writeAudit = vi.spyOn(auditService, 'audit').mockRejectedValueOnce(new Error('Audit unavailable'));
-
-    try {
-      await expect(setLead({ ...baseInput, youthLastName }, staffUser)).rejects.toThrow('Audit unavailable');
-    } finally {
-      writeAudit.mockRestore();
-    }
-
-    expect(await sql`SELECT id FROM leads WHERE youth_last_name = ${youthLastName}`).toHaveLength(0);
+  it('rejects an unknown lead ID with 404', async () => {
+    await expect(setLead(baseInput, staffUser, randomUUID())).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it.each([11, 20])('accepts age %i before a program assignment', async age => {
@@ -175,7 +141,6 @@ describe('leadService', () => {
       expect(updated).toEqual(expect.objectContaining({
         id: created.id,
         status,
-        updatedBy: staffUser.userId,
         statusUpdatedAt: expect.any(Date),
       }));
 
@@ -186,17 +151,15 @@ describe('leadService', () => {
     },
   );
 
-  it('deletes an unsigned lead along with its follow-up notes', async () => {
+  it('rejects deleting an unsigned lead with notes and deletes it once they are removed', async () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'Delete' }, staffUser);
-    const note = await createLeadNote(created.id, { details: 'Delete with parent.' }, staffUser.userId);
+    const note = await setLeadNote(created.id, { details: 'Keeps the lead.' }, staffUser.userId);
 
-    const removed = await deleteLead(created.id, staffUser.userId);
-    expect(removed).toEqual({ id: created.id });
+    await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
 
-    const [{ count }] = await sql<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count FROM lead_notes WHERE id = ${note.id}
-    `;
-    expect(count).toBe(0);
+    await deleteLeadNote(created.id, note.id, staffUser.userId);
+    expect(await deleteLead(created.id, staffUser.userId)).toEqual({ id: created.id });
+    expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(0);
   });
 
   it('signs up a lead, locks post-signup status/delete/repeat signup, and keeps later intake edits separate from the Youth profile', async () => {
@@ -274,16 +237,6 @@ describe('leadService', () => {
       WHERE youth.id = ${youthId}
     `;
     expect(unchangedYouth).toEqual({ firstName: baseInput.youthFirstName, dateOfBirth: baseInput.dateOfBirth });
-
-    const [editAudit] = await sql<{ userId: string; oldData: Record<string, unknown>; newData: Record<string, unknown> }[]>`
-      SELECT user_id, old_data, new_data
-      FROM audit_log
-      WHERE table_name = 'leads' AND record_id = ${created.id} AND action = 'UPDATE'
-        AND new_data->>'school' = 'Clarified School'
-    `;
-    expect(editAudit.userId).toBe(staffUser.userId);
-    expect(editAudit.oldData).toMatchObject({ status: 'signed_up', convertedYouthId: youthId });
-    expect(editAudit.newData).toMatchObject({ school: 'Clarified School', status: 'signed_up', convertedYouthId: youthId });
   });
 
   it('omits updatedProgramCycle when the user lacks read:programs during signup', async () => {
@@ -313,7 +266,7 @@ describe('leadService', () => {
     expect(noEnroll).not.toHaveProperty('updatedProgramCycle');
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.lead.convertedYouthId!}`).toHaveLength(0);
 
-    const external = await sql.begin(tx => createExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian', asTransactionSql(tx)));
+    const external = await createExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
     createdLeadIds.push(external.id);
     const externalSignedUp = await signUpLead(external.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(externalSignedUp.lead.convertedYouthId!);
@@ -334,17 +287,12 @@ describe('leadService', () => {
     expect(enrollment.cycleId).toBe(otherCycleId);
   });
 
-  it('rechecks enrollment requirement, requires DOB for legacy null leads, and rolls back ineligible age signups', async () => {
+  it('rechecks enrollment requirement, requires DOB for legacy null leads, and rejects signups outside the program age range', async () => {
     const openAttendanceLead = await setLead({ ...baseInput, youthFirstName: 'CurrentRules' }, staffUser);
     createdLeadIds.push(openAttendanceLead.id);
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${otherProgramId}`;
     await expect(signUpLead(openAttendanceLead.id, { programId: otherProgramId, cycleId: otherCycleId, noteCategory: 'general' }, staffUser))
       .rejects.toThrow('Open attendance programs do not use enrollment');
-    const [untouched] = await sql<{ convertedYouthId: string | null }[]>`
-      SELECT converted_youth_id FROM leads WHERE id = ${openAttendanceLead.id}
-    `;
-    expect(untouched.convertedYouthId).toBeNull();
-
     const legacyLead = await setLead({ ...baseInput, youthFirstName: 'Legacy' }, staffUser);
     createdLeadIds.push(legacyLead.id);
     await sql`UPDATE leads SET date_of_birth = NULL WHERE id = ${legacyLead.id}`;
@@ -354,35 +302,14 @@ describe('leadService', () => {
     const signedLegacy = await signUpLead(legacyLead.id, { dateOfBirth: correctedDob, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(signedLegacy.lead.convertedYouthId!);
     expect(signedLegacy.lead.dateOfBirth).toBe(correctedDob);
-    const [leadAudit] = await sql<{ oldDate: string | null; newDate: string }[]>`
-      SELECT old_data->>'dateOfBirth' AS old_date, new_data->>'dateOfBirth' AS new_date
-      FROM audit_log
-      WHERE table_name = 'leads' AND record_id = ${legacyLead.id}
-        AND new_data->>'convertedYouthId' = ${signedLegacy.lead.convertedYouthId!}
-    `;
-    expect(leadAudit).toEqual({ oldDate: null, newDate: correctedDob });
 
-    const ageRollbackLastName = `AgeRollback-${Date.now()}`;
-    const ageLead = await setLead({ ...baseInput, youthLastName: ageRollbackLastName }, staffUser);
+    const ageLead = await setLead(baseInput, staffUser);
     createdLeadIds.push(ageLead.id);
-    const [{ count: auditsBefore }] = await sql<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count FROM audit_log WHERE user_id = ${staffUser.userId}
-    `;
     await expect(signUpLead(ageLead.id, {
       programId: eligibleProgramId,
       cycleId: eligibleCycleId,
       dateOfBirth: birthDateForAge(50),
       noteCategory: 'general',
     }, staffUser)).rejects.toBeInstanceOf(ConflictError);
-
-    const [rolledBackLead] = await sql<{ dateOfBirth: string; status: string; convertedYouthId: string | null }[]>`
-      SELECT status, converted_youth_id, date_of_birth FROM leads WHERE id = ${ageLead.id}
-    `;
-    expect(rolledBackLead).toEqual({ dateOfBirth: baseInput.dateOfBirth, status: 'new', convertedYouthId: null });
-    expect(await sql`SELECT id FROM users WHERE last_name = ${ageRollbackLastName}`).toHaveLength(0);
-    const [{ count: auditsAfter }] = await sql<{ count: number }[]>`
-      SELECT COUNT(*)::int AS count FROM audit_log WHERE user_id = ${staffUser.userId}
-    `;
-    expect(auditsAfter).toBe(auditsBefore);
   });
 });

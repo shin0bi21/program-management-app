@@ -21,7 +21,7 @@ describe('YouthNotesDashboard', () => {
   it('keeps note details out of the dashboard and opens the selected note through its callback', async () => {
     const note: YouthProfileNote = {
       id: 'profile-note-1', youthId: 'youth-1', category: 'general',
-      details: 'Youth profile note', createdAt: '2026-07-21T23:00:00.000Z', updatedAt: '2026-07-21T23:00:00.000Z',
+      details: 'Youth profile note', createdAt: '2026-07-21T23:00:00.000Z',
       createdByName: 'Bilal Khan',
     };
     vi.mocked(getYouthProfileNotes).mockResolvedValue([note]);

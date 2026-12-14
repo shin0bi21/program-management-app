@@ -66,7 +66,7 @@ const youthRoutes: FastifyPluginAsyncZod = async app => {
     setYouthProfileNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
   app.delete('/:id/notes/:noteId', { preValidation: write, schema: deleteYouthProfileNoteSchema }, async request => {
-    await deleteYouthProfileNote(request.params.id, request.params.noteId);
+    await deleteYouthProfileNote(request.params.id, request.params.noteId, request.user.userId);
     return { success: true };
   });
 };

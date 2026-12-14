@@ -2,13 +2,13 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import escapeHtml from 'escape-html';
-import { sql, asTransactionSql } from '../../../common/db/client.ts';
+import { sql } from '../../../common/db/client.ts';
 import { sendEmail, send2FACode } from '../../../common/utils/emailService.ts';
 import { hashDeviceFingerprint } from './deviceUtils.ts';
 import { revokeAccessToken } from './tokenRevocationService.ts';
 import { authLog as logAuthEvent } from './authLogService.ts';
 import { lockAccountUser } from '../../settings/accounts/services/accountService.ts';
-import { updateRowAudit } from '../../../common/services/auditRow.ts';
+import { transaction } from '../../../common/services/dataService.ts';
 import type {
   UserCredentials,
   Users,
@@ -125,11 +125,11 @@ export async function loginUser(
 
     // 3. Clear an expired lockout.
     if (credential.lockedUntil && new Date(credential.lockedUntil) <= new Date()) {
-      await sql`
+      await transaction(credential.userId, trx => trx`
         UPDATE user_credentials
         SET failed_login_attempts = 0, locked_until = NULL
         WHERE user_id = ${credential.userId}
-      `;
+      `);
     }
   }
 
@@ -146,19 +146,19 @@ export async function loginUser(
       if (newFailedAttempts >= 5) {
         const lockUntil = new Date(Date.now() + 15 * 60 * 1000);
 
-        await sql`
+        await transaction(credential.userId, trx => trx`
           UPDATE user_credentials
           SET failed_login_attempts = ${newFailedAttempts}, locked_until = ${lockUntil}
           WHERE user_id = ${credential.userId}
-        `;
+        `);
         await logAuthEvent({ event: 'account_locked', userId: credential.userId, email: credential.email, ipAddress, metadata: { lockedUntil: lockUntil.toISOString() } });
         throw new LockedError('Account locked due to too many failed attempts. Try again in 15 minutes.');
       } else {
-        await sql`
+        await transaction(credential.userId, trx => trx`
           UPDATE user_credentials
           SET failed_login_attempts = ${newFailedAttempts}
           WHERE user_id = ${credential.userId}
-        `;
+        `);
         await logAuthEvent({ event: 'login_failure', userId: credential.userId, email: credential.email, ipAddress, metadata: { failedAttempts: newFailedAttempts } });
       }
     } else {
@@ -170,11 +170,11 @@ export async function loginUser(
   const credential = credentials[0];
 
   // 6. Clear failed attempts after a valid password.
-  await sql`
+  await transaction(credential.userId, trx => trx`
     UPDATE user_credentials
     SET failed_login_attempts = 0, locked_until = NULL
     WHERE user_id = ${credential.userId}
-  `;
+  `);
 
   // 7. Require an active account.
   if (credential.status !== 'active') {
@@ -336,11 +336,11 @@ export async function verify2FACode(
   }
 
   // 6. Record the successful login time.
-  await sql`
+  await transaction(credential.userId, trx => trx`
     UPDATE user_credentials
     SET last_login = NOW()
     WHERE user_id = ${credential.userId}
-  `;
+  `);
 
   // 7. Issue a token pair in a new session family.
   const tokens = await generateAndStoreTokenPair(
@@ -534,9 +534,7 @@ export async function rotateRefreshToken(
   const newRefreshExpiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
   const newTokenHash = crypto.createHash('sha256').update(newRefreshToken).digest('hex');
 
-  await sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
-
+  await transaction(decoded.userId, async trx => {
     // 7. Store the replacement refresh token in the same family.
     const newTokenRows = await trx<{ id: string }[]>`
       INSERT INTO user_refresh_tokens (user_id, jti, token_hash, token_family, expires_at)
@@ -576,9 +574,7 @@ export async function requestPasswordReset(email: string, ipAddress?: string): P
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   const expiresAt = new Date(Date.now() + PASSWORD_RESET_EXPIRY_MS);
 
-  const credential = await sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-
+  const credential = await transaction(account.userId, async trx => {
     // 3. Lock the user while checking credentials and issuing the token.
     const accountExists = await lockAccountUser(trx, account.userId);
     if (!accountExists) return undefined;
@@ -635,19 +631,17 @@ export async function resetUserPassword(rawToken: string, newPassword: string, i
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
 
-  const resetUserId = await sql.begin(async (tx) => {
-    const trx = asTransactionSql(tx);
+  // 2. Find an unexpired, unused reset token; its account is recorded on the reset.
+  const [candidate] = await sql<DbRow<Pick<UserPasswordResetTokens, 'id' | 'user_id'>>[]>`
+    SELECT id, user_id
+    FROM user_password_reset_tokens
+    WHERE token_hash = ${tokenHash} AND expires_at > NOW() AND used_at IS NULL
+    ORDER BY created_at DESC
+    LIMIT 1
+  `;
+  if (!candidate) throw new BadRequestError('Invalid or expired reset token');
 
-    // 2. Find an unexpired, unused reset token.
-    const [candidate] = await trx<DbRow<Pick<UserPasswordResetTokens, 'id' | 'user_id'>>[]>`
-      SELECT id, user_id
-      FROM user_password_reset_tokens
-      WHERE token_hash = ${tokenHash} AND expires_at > NOW() AND used_at IS NULL
-      ORDER BY created_at DESC
-      LIMIT 1
-    `;
-    if (!candidate) throw new BadRequestError('Invalid or expired reset token');
-
+  const resetUserId = await transaction(candidate.userId, async trx => {
     // 3. Lock the user so revocation and password reset run in sequence.
     const accountExists = await lockAccountUser(trx, candidate.userId);
     if (!accountExists) {
@@ -674,8 +668,7 @@ export async function resetUserPassword(rawToken: string, newPassword: string, i
           status = CASE
             WHEN status = 'invited' THEN 'active'
             ELSE status
-          END,
-          ${updateRowAudit(trx, candidate.userId)}
+          END
       WHERE user_id = ${candidate.userId}
       RETURNING user_id
     `;
@@ -750,11 +743,11 @@ async function completeLogin(
   deviceFingerprintHash?: string,
 ): Promise<LoginResult> {
   // 1. Record the successful login time.
-  await sql`
+  await transaction(credential.userId, trx => trx`
     UPDATE user_credentials
     SET last_login = NOW()
     WHERE user_id = ${credential.userId}
-  `;
+  `);
 
   // 2. Issue a token pair in a new session family.
   const tokens = await generateAndStoreTokenPair(
