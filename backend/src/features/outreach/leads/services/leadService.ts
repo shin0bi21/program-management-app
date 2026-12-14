@@ -1,70 +1,43 @@
-import crypto from 'crypto';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
-import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import type { sql } from '../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas.ts';
-import { createRowAudit, updateRowAudit, upsertRecord } from '../../../../common/services/auditRow.ts';
-import { audit } from '../../../../common/services/auditService.ts';
+import { saveRecord, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
 import { getYouthRoleId } from '../../../youth/services/youthService.ts';
 import { getLeadRows, type LeadRow } from './leadRowQuery.ts';
 
 /**
- * Creates or replaces a lead's intake details and audits the canonical change.
+ * Creates or replaces a lead's intake details.
  * @param data - Validated intake fields; omitted notes are stored as null.
  * @param user - Staff user recorded on the save.
  * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; signed-up intake remains editable.
  * @example setLead(data, user, id) // canonical saved lead
  */
 export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?: string) {
-  return sql.begin(async rawTx => {
-    const trx = asTransactionSql(rawTx);
-    const transactionId = crypto.randomUUID();
+  // Save intake while retaining an existing lead's origin and workflow metadata.
+  const values = {
+    youthFirstName: data.youthFirstName,
+    youthLastName: data.youthLastName,
+    school: data.school,
+    dateOfBirth: data.dateOfBirth,
+    contactPhoneNumber: data.contactPhoneNumber,
+    contactRelationship: data.contactRelationship,
+    discoverySource: data.discoverySource,
+    notes: data.notes ?? null,
+  };
 
-    // 1. Lock the existing intake as the audit's previous value.
-    let previous: LeadRow | undefined;
-    if (id) {
-      [previous] = await trx<LeadRow[]>`
-        ${getLeadRows(trx`lead.id = ${id}`, trx)}
-        FOR UPDATE OF lead
-      `;
-      if (!previous) throw new NotFoundError('Lead not found');
-    }
-
-    // 2. Save intake while retaining an existing lead's origin and workflow metadata.
-    const values = {
-      youthFirstName: data.youthFirstName,
-      youthLastName: data.youthLastName,
-      school: data.school,
-      dateOfBirth: data.dateOfBirth,
-      contactPhoneNumber: data.contactPhoneNumber,
-      contactRelationship: data.contactRelationship,
-      discoverySource: data.discoverySource,
-      notes: data.notes ?? null,
-    };
-    const [written] = await upsertRecord(trx, 'leads', values, {
-      id, userId: user.userId, createOnly: { submittedByRole: 'staff', origin: 'internal' },
-    });
-    if (!written) throw new InternalServerError('Lead save returned no record');
-
-    // 3. Read the canonical saved lead.
-    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
-    if (!saved) throw new InternalServerError('Saved lead record is unavailable');
-
-    // 4. Record the canonical change before committing.
-    await audit(
-      trx,
-      user.userId,
-      transactionId,
-      'leads',
-      saved.id,
-      previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null,
-      { ...saved },
-    );
-
-    return saved;
+  return saveRecord({
+    operation: 'setLead',
+    table: 'leads',
+    userId: user.userId,
+    id,
+    notFound: 'Lead not found',
+    read: (trx, leadId) => getLeadRows(trx`lead.id = ${leadId}`, trx),
+    write: trx => upsertRecord(trx, 'leads', values, {
+      id, createOnly: { submittedByRole: 'staff', origin: 'internal' },
+    }),
   });
 }
 
@@ -117,20 +90,15 @@ export async function createExternalLead(
 }
 
 /**
- * Updates an unconverted lead's status and audits the change in one transaction.
+ * Updates an unconverted lead's status.
  * @param id - Lead ID; missing records are 404 and converted records are 409.
  * @param data - Validated destination status.
- * @param userId - Staff user recorded on the update and audit.
+ * @param userId - Staff user recorded on the update.
  * @example await updateLeadStatus(id, data, userId) // canonical saved lead
  */
 export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, userId: string) {
-  // 1. Assign one audit transaction to the status change.
-  const transactionId = crypto.randomUUID();
-
-  return sql.begin(async rawTx => {
-    const trx = asTransactionSql(rawTx);
-
-    // 2. Lock the intake row before checking its conversion state.
+  return transaction(userId, 'updateLeadStatus', async trx => {
+    // 1. Lock the intake row so a concurrent signup cannot convert it mid-change.
     const leads = await trx<LeadRow[]>`
       ${getLeadRows(trx`lead.id = ${id}`, trx)}
       FOR UPDATE OF lead
@@ -139,27 +107,23 @@ export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, 
 
     const lead = leads[0];
 
-    // 3. Reject status changes after conversion.
+    // 2. Reject status changes after conversion.
     if (lead.status === 'signed_up' || lead.convertedYouthId) {
       throw new ConflictError('Signed-up lead status cannot be changed');
     }
 
-    // 4. Save the requested status and retain its timestamp when unchanged.
+    // 3. Save the requested status and retain its timestamp when unchanged.
     await trx`
       UPDATE leads
       SET status = ${data.status},
         status_updated_at = CASE
           WHEN status = ${data.status} THEN status_updated_at
           ELSE NOW()
-        END,
-        ${updateRowAudit(trx, userId)}
+        END
       WHERE id = ${id}
     `;
     const [updated] = await getLeadRows(trx`lead.id = ${id}`, trx);
     if (!updated) throw new InternalServerError('Updated lead record is unavailable');
-
-    // 5. Audit the status transition in the same transaction.
-    await audit(trx, userId, transactionId, 'leads', id, 'UPDATE', { ...lead }, { ...updated });
     return updated;
   });
 }
@@ -168,19 +132,13 @@ export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, 
  * Converts an unconverted intake into a youth profile and optional program enrollment atomically.
  * @param id - Lead ID, locked until conversion completes; missing leads are 404 and invalid states are 409.
  * @param data - Validated birthdate override, optional program/cycle, and note category.
- * @param user - Staff user for audit ownership and permission-gated assignment response data.
+ * @param user - Staff user recorded on the writes and used for permission-gated assignment response data.
  * @returns The converted lead and, when readable, its updated program-cycle row.
  * @example await signUpLead(id, data, user) // { lead, updatedProgramCycle? }
  */
 export async function signUpLead(id: string, data: SignUpLeadInput, user: AccessTokenPayload) {
-  // 1. Start the lead signup.
-  const userId = user.userId;
-  const transactionId = crypto.randomUUID();
-
-  return sql.begin(async rawTx => {
-    const trx = asTransactionSql(rawTx);
-
-    // 2. Find and lock the lead.
+  return transaction(user.userId, 'signUpLead', async trx => {
+    // 1. Find and lock the lead.
     const leads = await trx<LeadRow[]>`
       ${getLeadRows(trx`lead.id = ${id}`, trx)}
       FOR UPDATE OF lead
@@ -189,7 +147,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 
     const lead = leads[0];
 
-    // 3. Require an unconverted lead and an available birthdate.
+    // 2. Require an unconverted lead and an available birthdate.
     if (lead.status === 'signed_up' || lead.convertedYouthId) {
       throw new ConflictError('Lead has already been signed up');
     }
@@ -198,7 +156,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
       throw new ConflictError('Date of birth is required before signing up this lead');
     }
 
-    // 4. Lock and validate the optional destination enrollment.
+    // 3. Lock and validate the optional destination enrollment.
     if (data.programId && data.cycleId) {
       // Lead conversion may enroll in an eligible program outside the user’s assigned programs.
       await trx`
@@ -239,27 +197,19 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
       }
     }
 
-    // 5. Create the youth identity.
+    // 4. Create the youth identity.
     const users = await trx<{ id: string }[]>`
       INSERT INTO users ${trx({
         firstName: lead.youthFirstName,
         lastName: lead.youthLastName,
         roleId: await getYouthRoleId(trx),
-        ...createRowAudit(userId),
       })}
       RETURNING id
     `;
     if (!users.length) throw new InternalServerError('Youth creation returned no record');
     const youthId = users[0].id;
 
-    // 6. Record the new youth account.
-    await audit(trx, userId, transactionId, 'users', youthId, 'INSERT', null, {
-      id: youthId,
-      firstName: lead.youthFirstName,
-      lastName: lead.youthLastName,
-    });
-
-    // 7. Resolve a matching school without creating a new lookup.
+    // 5. Resolve a matching school without creating a new lookup.
     const schools = await trx<{ id: string }[]>`
       SELECT id
       FROM schools
@@ -268,77 +218,54 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
     `;
     const schoolId = schools[0]?.id ?? null;
 
-    // 8. Create and audit the youth profile.
+    // 6. Create the youth profile.
     await trx`
       INSERT INTO youth_profiles ${trx({
         userId: youthId,
         dateOfBirth,
         schoolId,
-        ...createRowAudit(userId),
       })}
     `;
-    await audit(trx, userId, transactionId, 'youth_profiles', youthId, 'INSERT', null, {
-      userId: youthId,
-      dateOfBirth,
-      schoolId,
-    });
 
-    // 9. Preserve intake notes on the youth profile.
+    // 7. Preserve intake notes on the youth profile.
     if (lead.notes?.trim()) {
       await trx`
         INSERT INTO youth_profile_notes ${trx({
           youthId,
           category: data.noteCategory,
           details: lead.notes.trim(),
-          ...createRowAudit(userId),
         })}
       `;
     }
 
-    // 10. Create and audit the optional program enrollment.
+    // 8. Create the optional program enrollment.
     if (data.programId && data.cycleId) {
-      const enrollments = await trx<{ id: string; enrolledOn: string }[]>`
+      await trx`
         INSERT INTO program_enrollments ${trx({
           programId: data.programId,
           cycleId: data.cycleId,
           youthId,
-          ...createRowAudit(userId),
         })}
-        RETURNING
-          id,
-          enrolled_on
       `;
-      if (!enrollments.length) throw new InternalServerError('Enrollment creation returned no record');
-      await audit(trx, userId, transactionId, 'program_enrollments', enrollments[0].id, 'INSERT', null, {
-        id: enrollments[0].id,
-        programId: data.programId,
-        cycleId: data.cycleId,
-        youthId,
-        enrolledOn: enrollments[0].enrolledOn,
-      });
     }
 
-    // 11. Save the lead contact.
-    await setContacts(youthId, [{
+    // 9. Save the lead contact.
+    await setContacts(trx, youthId, [{
       phoneNumber: lead.contactPhoneNumber,
       type: lead.contactRelationship,
-    }], userId, transactionId, trx);
+    }]);
 
-    // 12. Mark the intake converted and audit its new youth link.
+    // 10. Mark the intake converted and link its new youth.
     await trx`
       UPDATE leads
       SET status = 'signed_up',
         date_of_birth = ${dateOfBirth},
         converted_youth_id = ${youthId},
-        status_updated_at = NOW(),
-        ${updateRowAudit(trx, userId)}
+        status_updated_at = NOW()
       WHERE id = ${id}
     `;
-    await audit(trx, userId, transactionId, 'leads', id, 'UPDATE',
-      { status: lead.status, convertedYouthId: null, dateOfBirth: lead.dateOfBirth },
-      { dateOfBirth, status: 'signed_up', convertedYouthId: youthId });
 
-    // 13. Return the lead and affected rows.
+    // 11. Return the lead and affected rows.
     const [leadRecord] = await getLeadRows(trx`lead.id = ${id}`, trx);
     if (!leadRecord) throw new InternalServerError('Converted lead record is unavailable');
     const [updatedProgramCycle] = data.programId && data.cycleId && user.permissions.includes('read:programs')
@@ -349,19 +276,14 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 }
 
 /**
- * Deletes an unconverted lead and audits its previous row in one transaction.
+ * Deletes an unconverted lead.
  * @param id - Lead ID; missing records are 404 and converted records are 409.
- * @param userId - Staff user recorded as the audit user.
+ * @param userId - Staff user recorded on the deletion.
  * @example await deleteLead(id, userId) // { id }
  */
 export async function deleteLead(id: string, userId: string) {
-  // 1. Assign one audit transaction to the deletion.
-  const transactionId = crypto.randomUUID();
-
-  return sql.begin(async rawTx => {
-    const trx = asTransactionSql(rawTx);
-
-    // 2. Lock the intake before checking deletion eligibility.
+  return transaction(userId, 'deleteLead', async trx => {
+    // 1. Lock the intake so a concurrent signup cannot convert it mid-delete.
     const rows = await trx<LeadRow[]>`
       ${getLeadRows(trx`lead.id = ${id}`, trx)}
       FOR UPDATE OF lead
@@ -369,18 +291,17 @@ export async function deleteLead(id: string, userId: string) {
     if (!rows.length) throw new NotFoundError('Lead not found');
     const lead = rows[0];
 
-    // 3. Preserve converted intake history.
+    // 2. Preserve converted intake history.
     if (lead.status === 'signed_up' || lead.convertedYouthId) {
       throw new ConflictError('Signed-up leads cannot be deleted');
     }
 
-    // 4. Delete and audit the unconverted intake atomically.
+    // 3. Delete the unconverted intake.
     await trx`
       DELETE
       FROM leads
       WHERE id = ${id}
     `;
-    await audit(trx, userId, transactionId, 'leads', id, 'DELETE', { ...lead }, null);
     return { id };
   });
 }

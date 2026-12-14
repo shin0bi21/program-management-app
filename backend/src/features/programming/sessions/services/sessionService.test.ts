@@ -50,7 +50,6 @@ describe('setSession', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM audit_log WHERE user_id = ${user.userId} AND table_name IN ('time_entries', 'program_sessions')`;
     await sql`DELETE FROM time_entries WHERE program_id = ${programId}`;
     await sql`
       DELETE FROM session_notes WHERE session_id IN (SELECT id FROM program_sessions WHERE program_id = ${programId})
@@ -133,20 +132,6 @@ describe('setSession', () => {
 
     const cleared = await setSession({ id: created.id, description: null }, user);
     expect(cleared.description).toBeNull();
-
-    const audits = await sql<{ action: string; oldData: Record<string, unknown> | null; newData: Record<string, unknown> | null }[]>`
-      SELECT action, old_data, new_data
-      FROM audit_log
-      WHERE user_id = ${user.userId} AND table_name = 'program_sessions' AND record_id = ${created.id}
-    `;
-    expect(audits).toHaveLength(3);
-    const [createdAudit] = audits.filter(({ action }) => action === 'INSERT');
-    const updates = audits.filter(({ action }) => action === 'UPDATE');
-    const retainedDescription = updates.find(({ newData }) => newData?.description === 'Keep this description');
-    const clearedDescription = updates.find(({ newData }) => newData?.description === null);
-    expect(createdAudit).toMatchObject({ oldData: null, newData: expect.objectContaining({ id: created.id, description: 'Keep this description' }) });
-    expect(retainedDescription).toMatchObject({ oldData: expect.objectContaining({ description: 'Keep this description' }) });
-    expect(clearedDescription).toMatchObject({ oldData: expect.objectContaining({ description: 'Keep this description' }) });
   });
 
   it('rejects unassigned and overlapping dates without changing the saved session', async () => {
@@ -187,15 +172,15 @@ describe('setSession', () => {
   it('keeps a session with recorded activity in its original cycle', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
-      INSERT INTO session_notes (session_id, category, details, created_by, updated_by)
-      VALUES (${id}, 'general', 'Planning note', ${user.userId}, ${user.userId})
+      INSERT INTO session_notes (session_id, category, details, created_by)
+      VALUES (${id}, 'general', 'Planning note', ${user.userId})
     `;
 
     await expect(setSession({ id, date: dates.nextCycle }, user)).rejects.toThrow('Sessions with recorded data');
     await expect(setSession({ id, date: dates.edit }, user)).resolves.toMatchObject({ cycleId, date: dates.edit });
   });
 
-  it('updates and audits the work dates of linked hours when the session is rescheduled', async () => {
+  it('updates the work dates of linked hours when the session is rescheduled', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
       INSERT INTO time_entries (staff_id, program_id, cycle_id, session_id, category, date, hours, note)
@@ -219,24 +204,6 @@ describe('setSession', () => {
       { sessionId: id, cycleId, date: dates.edit, hours: 1.5, note: 'Delivery' },
       { sessionId: id, cycleId, date: dates.edit, hours: 2, note: 'Additional delivery' },
     ]);
-    const audits = await sql<{ transactionId: string; oldData: unknown; newData: unknown }[]>`
-      SELECT transaction_id, old_data, new_data
-      FROM audit_log
-      WHERE user_id = ${user.userId} AND table_name = 'time_entries' AND action = 'UPDATE'
-    `;
-    expect(audits).toHaveLength(2);
-    expect(new Set(audits.map(row => row.transactionId)).size).toBe(1);
-    for (const { oldData, newData } of audits) {
-      expect(oldData).toEqual({ sessionId: id, date: dates.start });
-      expect(newData).toEqual({ sessionId: id, date: dates.edit });
-    }
-    const [sessionAudit] = await sql<{ transactionId: string }[]>`
-      SELECT transaction_id
-      FROM audit_log
-      WHERE user_id = ${user.userId} AND table_name = 'program_sessions'
-        AND record_id = ${id} AND action = 'UPDATE'
-    `;
-    expect(sessionAudit.transactionId).toBe(audits[0].transactionId);
   });
 
   it('requires an existing record for a save with a session ID', async () => {

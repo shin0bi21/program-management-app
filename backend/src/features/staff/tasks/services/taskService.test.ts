@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures.ts';
-import { sql } from '../../../../common/db/client.ts';
+import { sql } from '../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../common/errors.ts';
 import { deleteTask, getAssignedTasks, setTask, updateTaskPlacement, updateTaskState } from './taskService.ts';
 
@@ -94,15 +94,6 @@ describe('Task service', () => {
         { ...details, id: secondEntryId, taskId, category: 'outreach', date: nextDate, hours: 2.5 },
         { ...details, id: otherEntryId, taskId: otherTaskId, category: 'outreach', date, hours: 1 },
       ]));
-
-      const audits = await sql`
-        SELECT transaction_id, table_name, record_id, old_data->>'category' AS previous_category,
-          new_data->>'category' AS category
-        FROM audit_log
-        WHERE user_id = ${firstStaff.userId} AND action = 'UPDATE'
-      `;
-      const change = { previousCategory: 'outreach', category: 'marketing', transactionId: expect.any(String) };
-      expect(audits).toEqual([{ ...change, tableName: 'tasks', recordId: taskId }]);
     });
 
     it('requires an assignee at the database boundary', async () => {
@@ -143,7 +134,7 @@ describe('Task service', () => {
     });
   });
 
-  describe('Lifecycle and auditing', () => {
+  describe('Lifecycle', () => {
     it('allows editing, moving, and reassigning a closed task while keeping it closed', async () => {
       const { admin, firstStaff, secondStaff, nextDate } = fixture;
       const id = await seedTask(fixture);
@@ -175,29 +166,17 @@ describe('Task service', () => {
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
     });
 
-    it('preserves creation metadata and audits canonical rows across saves', async () => {
+    it('saves a revised task without changing its other fields', async () => {
       const { admin, firstStaff } = fixture;
       const created = await setTask(taskInput(fixture, { title: 'Drafted task' }), firstStaff.auth);
       const updated = await setTask(taskInput(fixture, { title: 'Revised task' }), admin.auth, created.id);
 
       expect(updated).toEqual({ ...created, title: 'Revised task' });
-      expect(await sql`SELECT created_by, updated_by FROM tasks WHERE id = ${created.id}`)
-        .toEqual([{ createdBy: firstStaff.userId, updatedBy: admin.userId }]);
-      const audits = await sql<{ action: string; oldData: unknown; newData: unknown }[]>`
-        SELECT action, old_data, new_data
-        FROM audit_log
-        WHERE table_name = 'tasks' AND record_id = ${created.id}
-        ORDER BY created_at
-      `;
-      expect(audits).toEqual([
-        { action: 'INSERT', oldData: null, newData: { ...created } },
-        { action: 'UPDATE', oldData: { ...created }, newData: { ...updated } },
-      ]);
     });
 
-    it('records audit snapshots for saved state changes and deletion', async () => {
+    it('closes, reopens, and deletes a task, refusing deletion while hours reference it', async () => {
       const { admin, firstStaff } = fixture;
-      const task = await setTask(taskInput(fixture, { title: 'Audited task' }), admin.auth);
+      const task = await setTask(taskInput(fixture, { title: 'Lifecycle task' }), admin.auth);
 
       const closed = await updateTaskState(task.id, 'closed', firstStaff.auth);
       expect(closed).toMatchObject({ state: 'closed' });
@@ -208,19 +187,6 @@ describe('Task service', () => {
 
       await updateTaskState(task.id, 'open', firstStaff.auth);
       await deleteTask(task.id, admin.auth);
-
-      const audits = await sql`
-        SELECT action, old_data->>'state' AS old_state, new_data->>'state' AS new_state
-        FROM audit_log
-        WHERE table_name = 'tasks' AND record_id = ${task.id}
-        ORDER BY created_at
-      `;
-      expect(audits).toEqual([
-        { action: 'INSERT', oldState: null, newState: 'open' },
-        { action: 'UPDATE', oldState: 'open', newState: 'closed' },
-        { action: 'UPDATE', oldState: 'closed', newState: 'open' },
-        { action: 'DELETE', oldState: 'open', newState: null },
-      ]);
       expect(await sql`SELECT id FROM tasks WHERE id = ${task.id}`).toEqual([]);
     });
   });

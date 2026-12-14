@@ -69,7 +69,7 @@ Optional ADMIN_FIRST_NAME and ADMIN_LAST_NAME set the local administrator name.
  * Validates development isolation, a local staging URL, and administrator credentials from the supplied environment; invalid settings throw.
  * @example localImportConfiguration(env).adminFirstName // 'Local' when ADMIN_FIRST_NAME is omitted
  */
-export function localImportConfiguration(env: NodeJS.ProcessEnv): LocalImportConfiguration {
+function localImportConfiguration(env: NodeJS.ProcessEnv): LocalImportConfiguration {
   // 1. Require development mode and outbound isolation before accepting a target.
   if (env.NODE_ENV !== 'development') {
     throw new Error('Import preparation requires NODE_ENV=development');
@@ -111,7 +111,7 @@ export function localImportConfiguration(env: NodeJS.ProcessEnv): LocalImportCon
  * Replaces copied authentication and resets the local administrator in one transaction on a validated staging configuration; always closes its connection.
  * @example await prepareLocalImport(configuration) // copied logins disabled, configured local admin enabled
  */
-export async function prepareLocalImport(configuration: LocalImportConfiguration): Promise<void> {
+async function prepareLocalImport(configuration: LocalImportConfiguration): Promise<void> {
   // 1. Open a single owned connection for the validated staging database.
   const sql = postgres(configuration.databaseUrl, { max: 1 });
 
@@ -120,12 +120,14 @@ export async function prepareLocalImport(configuration: LocalImportConfiguration
     await sql.begin(async tx => {
       // Match the application transaction adapter for the postgres.js callable-typing issue.
       const trx = tx as unknown as typeof sql;
+      // Tag the transaction so the audit triggers record these writes instead of rejecting them.
+      await trx`SELECT set_config('app.audit_operation', 'import.prepare', true)`;
 
       // 2.1. Discard copied tokens and passwords while preserving business records and account state.
       await trx`TRUNCATE user_refresh_tokens, user_auth_codes, user_password_reset_tokens,
         user_trusted_devices, system_revoked_tokens`;
       await trx`UPDATE user_credentials SET password_hash = '!local-snapshot-disabled',
-        failed_login_attempts = 0, locked_until = NULL, last_login = NULL, updated_at = NOW()`;
+        failed_login_attempts = 0, locked_until = NULL, last_login = NULL`;
 
       // 2.2. Create or reset the configured local administrator in the same transaction.
       await seedAdmin(trx, {

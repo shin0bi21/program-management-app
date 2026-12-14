@@ -1,9 +1,7 @@
-import crypto from 'crypto';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
-import { audit } from '../../../../../common/services/auditService.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery.ts';
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, InternalServerError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { getSessionRows } from '../sessionRowQuery.ts';
@@ -11,16 +9,8 @@ import { buildSessionFilters } from '../sessionRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetAttendanceInput } from '../../session.schemas.ts';
 
-/** Attendance fields recorded in audit snapshots. */
-interface AttendanceAuditRow {
-  id: string;
-  youthId: string;
-  status: string;
-  notes: string | null;
-}
-
 /**
- * Saves a session roster, audits each added, changed, or removed attendance record, and returns affected records.
+ * Saves a session roster and returns affected records.
  * @param sessionId - Session to lock and update.
  * @param data - Validated replacement attendance.
  * @param user - User whose session access is checked.
@@ -31,10 +21,7 @@ export async function setSessionAttendance(
   data: SetAttendanceInput,
   user: AccessTokenPayload,
 ) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
+  return transaction(user.userId, 'setSessionAttendance', async trx => {
     // 1. Lock the session.
     const sessions = await trx<{ id: string; programId: string; cycleId: string; enrollmentRequired: boolean }[]>`
       SELECT
@@ -53,12 +40,11 @@ export async function setSessionAttendance(
 
     // 2. Check the submitted roster and remove omitted attendance.
     const submittedIds = data.records.map(record => record.youthId);
-    const previousAttendance = await trx<AttendanceAuditRow[]>`
-      SELECT id, youth_id, status, notes
+    const previousAttendance = await trx<{ youthId: string }[]>`
+      SELECT youth_id
       FROM attendance_records
       WHERE session_id = ${sessionId}
     `;
-    let removed: AttendanceAuditRow[];
     const affectedYouthIds = [...new Set([...submittedIds, ...previousAttendance.map(record => record.youthId)])];
 
     if (!sessions[0].enrollmentRequired) {
@@ -77,12 +63,11 @@ export async function setSessionAttendance(
         throw new NotFoundError('One or more youth profiles were not found');
       }
 
-      removed = await trx<AttendanceAuditRow[]>`
+      await trx`
         DELETE
         FROM attendance_records
         WHERE session_id = ${sessionId}
           AND NOT (youth_id = ANY(${sql.array(submittedIds)}::uuid[]))
-        RETURNING id, youth_id, status, notes
       `;
     } else {
       // Use the same eligible-or-recorded membership shown by the roster editor.
@@ -95,40 +80,28 @@ export async function setSessionAttendance(
         }
       }
 
-      removed = await trx<AttendanceAuditRow[]>`
+      await trx`
         DELETE
         FROM attendance_records
         WHERE session_id = ${sessionId}
           AND youth_id = ANY(${sql.array([...eligibleIds])}::uuid[])
           AND NOT (youth_id = ANY(${sql.array(submittedIds)}::uuid[]))
-        RETURNING id, youth_id, status, notes
       `;
     }
-    for (const record of removed) {
-      await audit(trx, user.userId, transactionId, 'attendance_records', record.id, 'DELETE', { ...record }, null);
-    }
 
-    // 3. Save and audit the submitted attendance that changed.
-    const previousByYouth = new Map(previousAttendance.map(record => [record.youthId, record]));
-    for (const record of data.records) {
-      const [saved] = await trx<AttendanceAuditRow[]>`
-        INSERT INTO attendance_records ${trx({
+    // 3. Save the submitted attendance.
+    if (data.records.length) {
+      await trx`
+        INSERT INTO attendance_records ${trx(data.records.map(record => ({
           sessionId,
           youthId: record.youthId,
           status: record.status,
           notes: record.notes ?? null,
-          ...createRowAudit(user.userId),
-        })}
+        })))}
         ON CONFLICT (session_id, youth_id) DO UPDATE SET
           status = EXCLUDED.status,
-          notes = EXCLUDED.notes,
-          ${updateRowAudit(trx, user.userId)}
-        RETURNING id, youth_id, status, notes
+          notes = EXCLUDED.notes
       `;
-      const previous = previousByYouth.get(record.youthId);
-      if (previous && previous.status === saved.status && previous.notes === saved.notes) continue;
-      await audit(trx, user.userId, transactionId, 'attendance_records', saved.id, previous ? 'UPDATE' : 'INSERT',
-        previous ? { ...previous } : null, { ...saved });
     }
 
     // 4. Return the saved roster and affected rows.

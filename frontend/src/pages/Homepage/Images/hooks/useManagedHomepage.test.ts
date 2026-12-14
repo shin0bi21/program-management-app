@@ -26,7 +26,6 @@ const images = [
     caption: 'First image.',
     displayOrder: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'image-2',
@@ -37,7 +36,6 @@ const images = [
     caption: 'Second image.',
     displayOrder: 1,
     createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-01T00:00:00.000Z',
   },
 ];
 
@@ -71,7 +69,6 @@ describe('useManagedHomepage', () => {
       ...images[0],
       caption: 'Authoritative caption.',
       altText: 'Server alt text',
-      updatedAt: '2026-02-01T00:00:00.000Z',
     };
 
     await act(() => result.current.saveImage(savedImage));

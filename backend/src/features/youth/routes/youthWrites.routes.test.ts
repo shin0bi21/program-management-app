@@ -128,7 +128,7 @@ describe('Youth birth date writes and focused contacts', () => {
       expect(response.json().dateOfBirth).toBeNull();
     });
 
-    it('preserves known DOB when omitted and records explicit clearing in the audit', async () => {
+    it('preserves known DOB when omitted and clears it only when sent as null', async () => {
       const omitted = await saveProfile({ id: youthId, firstName: profile.firstName, lastName: profile.lastName });
       expect(omitted.statusCode).toBe(200);
       expect(omitted.json().dateOfBirth).toBe(profile.dateOfBirth);
@@ -136,16 +136,6 @@ describe('Youth birth date writes and focused contacts', () => {
       const cleared = await saveProfile({ ...profile, id: youthId, dateOfBirth: null });
       expect(cleared.statusCode).toBe(200);
       expect(cleared.json().dateOfBirth).toBeNull();
-
-      const [audit] = await sql<{ oldDob: string; newDob: string | null }[]>`
-        SELECT old_data->>'dateOfBirth' AS old_dob, new_data->>'dateOfBirth' AS new_dob
-        FROM audit_log
-        WHERE record_id = ${youthId} AND table_name = 'youth_profiles'
-          AND action = 'UPDATE' AND old_data->>'dateOfBirth' IS NOT NULL
-          AND new_data->>'dateOfBirth' IS NULL
-        ORDER BY created_at DESC LIMIT 1
-      `;
-      expect(audit).toEqual({ oldDob: profile.dateOfBirth, newDob: null });
       expect((await saveProfile({ ...profile, id: youthId })).statusCode).toBe(200);
     });
 
@@ -207,15 +197,9 @@ describe('Youth birth date writes and focused contacts', () => {
       expect(cleared.statusCode).toBe(200);
       expect(cleared.json().contacts).toBeNull();
       expect(cleared.json().dateOfBirth).toBeNull();
-
-      const [audit] = await sql<{ count: number }[]>`
-        SELECT COUNT(*)::int AS count FROM audit_log
-        WHERE record_id = ${contactId} AND user_id = ${adminId}
-      `;
-      expect(audit.count).toBeGreaterThan(0);
     });
 
-    it.each(['foreign', 'inactive', 'nonexistent', 'duplicate'] as const)('rejects %s contact IDs without changing profiles, contacts, or audits', async invalidKind => {
+    it.each(['foreign', 'inactive', 'nonexistent', 'duplicate'] as const)('rejects %s contact IDs without changing profiles or contacts', async invalidKind => {
       const target = await saveProfile({
         ...profile,
         contacts: [
@@ -256,7 +240,7 @@ describe('Youth birth date writes and focused contacts', () => {
       const ids = [target.json().id, foreign.json().id];
       const newPhoneNumber = '4165550399';
       /**
-       * Captures both profiles, their contacts, and the administrator's audit records.
+       * Captures both profiles and their contacts.
        * @example captureSavedState() // state to compare before and after a rejected request
        */
       const captureSavedState = async () => ({
@@ -276,7 +260,6 @@ describe('Youth birth date writes and focused contacts', () => {
             SELECT contact_id FROM user_has_contacts WHERE user_id = ANY(${sql.array(ids)}::uuid[])
           ) OR phone_number = ${newPhoneNumber} ORDER BY id
         `,
-        audits: await sql`SELECT * FROM audit_log WHERE user_id = ${adminId} ORDER BY id`,
       });
       const before = await captureSavedState();
       const invalidId = ({

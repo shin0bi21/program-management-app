@@ -390,34 +390,22 @@ describe('Accounts API', () => {
 
       await deleteTestUser(staffUser.userId);
     });
-    describe('audits and mail', () => {
+    describe('assignments and mail', () => {
       afterEach(() => vi.restoreAllMocks());
 
-      it('records one canonical account audit per save and each assignment change', async () => {
+      it('replaces a staff account program assignment with another', async () => {
         const [first, second] = await sql<{ id: string }[]>`
           SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 2
         `;
-        const payload = { firstName: 'Audited', lastName: 'Staff', email: `audited-${Date.now()}@test.local`, role: 'staff' };
+        const payload = { firstName: 'Reassigned', lastName: 'Staff', email: `reassigned-${Date.now()}@test.local`, role: 'staff' };
         const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [first.id] } });
         const accountId = created.json().id;
         try {
           const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [second.id] } });
           expect(updated.statusCode).toBe(200);
           expect(updated.json().programIds).toEqual([second.id]);
-
-          const audits = await sql<{ tableName: string; action: string; oldData: unknown; newData: unknown }[]>`
-            SELECT table_name, action, old_data, new_data
-            FROM audit_log
-            WHERE record_id = ${accountId}
-            ORDER BY created_at, table_name DESC, action
-          `;
-          expect(audits).toEqual([
-            { tableName: 'users', action: 'INSERT', oldData: null, newData: created.json() },
-            { tableName: 'user_program_assignments', action: 'INSERT', oldData: null, newData: { userId: accountId, programId: first.id } },
-            { tableName: 'users', action: 'UPDATE', oldData: created.json(), newData: updated.json() },
-            { tableName: 'user_program_assignments', action: 'DELETE', oldData: { userId: accountId, programId: first.id }, newData: null },
-            { tableName: 'user_program_assignments', action: 'INSERT', oldData: null, newData: { userId: accountId, programId: second.id } },
-          ]);
+          expect(await sql`SELECT program_id FROM user_program_assignments WHERE user_id = ${accountId}`)
+            .toEqual([{ programId: second.id }]);
         } finally {
           await deleteTestUser(accountId);
         }

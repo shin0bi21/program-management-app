@@ -122,6 +122,8 @@ export async function seedAdmin(
   // Normalize the lock key and lookup together so case variants cannot race.
   const email = configuration.email.trim();
   await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${email.toLowerCase()}, 0))`;
+  // Tag the caller's transaction so the audit triggers record these writes instead of rejecting them.
+  await transaction`SELECT set_config('app.audit_operation', COALESCE(NULLIF(current_setting('app.audit_operation', true), ''), 'admin.seed'), true)`;
 
   const [existing] = await transaction<{ user_id: string }[]>`
     SELECT user_id FROM user_credentials WHERE lower(email) = lower(${email}) FOR UPDATE
@@ -135,9 +137,9 @@ export async function seedAdmin(
   const passwordHash = await bcrypt.hash(configuration.password, 10);
   // 4. Reset the selected account only when the caller enabled that mode.
   if (existing) {
-    await transaction`UPDATE users SET role_id = ${role.id}, updated_at = NOW() WHERE id = ${existing.user_id}`;
+    await transaction`UPDATE users SET role_id = ${role.id} WHERE id = ${existing.user_id}`;
     await transaction`UPDATE user_credentials SET password_hash = ${passwordHash}, status = 'active',
-      email_verified = TRUE, updated_at = NOW() WHERE user_id = ${existing.user_id}`;
+      email_verified = TRUE WHERE user_id = ${existing.user_id}`;
     return { created: false, userId: existing.user_id };
   }
 

@@ -1,15 +1,13 @@
-import crypto from 'crypto';
 import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery.ts';
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
+import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { createRowAudit } from '../../../../../common/services/auditRow.ts';
-import { audit } from '../../../../../common/services/auditService.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
 /**
- * Replaces a program's cycle assignments, audits each added or removed pair, and returns affected rows.
+ * Replaces a program's cycle assignments and returns affected rows.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.
@@ -17,9 +15,7 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCyc
  */
 export async function setProgramCycles(programId: string, cycleIds: string[], user: AccessTokenPayload) {
   // 1. Check access and lock the program.
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
+  return transaction(user.userId, 'setProgramCycles', async trx => {
     await lockAssignmentProgram(trx, programId, user);
 
     // 2. Check the selected cycles.
@@ -55,17 +51,10 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
       INSERT INTO program_cycle_assignments ${trx(cycleIds.map(cycleId => ({
         programId,
         cycleId,
-        ...createRowAudit(user.userId),
       })))}
       ON CONFLICT (program_id, cycle_id) DO NOTHING
       RETURNING id, program_id, cycle_id
     ` : [];
-    for (const row of removed) {
-      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', row.id, 'DELETE', { ...row }, null);
-    }
-    for (const row of created) {
-      await audit(trx, user.userId, transactionId, 'program_cycle_assignments', row.id, 'INSERT', null, { ...row });
-    }
     const retained = current.filter(row => cycleIds.includes(row.cycleId));
     const keys = [...retained, ...created];
 

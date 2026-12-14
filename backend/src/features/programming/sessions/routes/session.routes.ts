@@ -77,11 +77,11 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   ));
   app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionGuard, schema: unlinkSessionNoteYouthSchema }, async request => {
     const { sessionId, noteId, youthId } = request.params;
-    await unlinkYouthFromSessionNote(sessionId, noteId, youthId);
+    await unlinkYouthFromSessionNote(sessionId, noteId, youthId, request.user.userId);
     return { noteId, youthId };
   });
   app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionNoteSchema }, async request => {
-    await deleteSessionNote(request.params.sessionId, request.params.noteId);
+    await deleteSessionNote(request.params.sessionId, request.params.noteId, request.user.userId);
     return { id: request.params.noteId };
   });
 

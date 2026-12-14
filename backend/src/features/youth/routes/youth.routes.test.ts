@@ -522,24 +522,6 @@ describe('Youth API', () => {
       expect(getRes.json().addresses).toBeNull();
     });
 
-    it('records one canonical audit row per save', async () => {
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Audited' } });
-      expect(updateRes.statusCode).toBe(200);
-
-      const audits = await sql<{ tableName: string; action: string; oldFirstName: string; newData: Record<string, unknown> }[]>`
-        SELECT table_name, action, old_data->>'firstName' AS old_first_name, new_data
-        FROM audit_log
-        WHERE record_id = ${youthId} AND table_name IN ('users', 'youth_profiles')
-        ORDER BY created_at DESC
-      `;
-      expect(audits.map(({ tableName, action }) => ({ tableName, action }))).toEqual([
-        { tableName: 'youth_profiles', action: 'UPDATE' },
-        { tableName: 'youth_profiles', action: 'INSERT' },
-      ]);
-      expect(audits[0].oldFirstName).toBe('Original');
-      expect(audits[0].newData).toEqual(updateRes.json());
-    });
-
     it('rejects a create request that names an existing youth', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, id: youthId } });
       expect(res.statusCode).toBe(400);

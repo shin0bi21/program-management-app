@@ -19,14 +19,13 @@ const image: HomepageImage = {
   caption: 'Original caption.',
   displayOrder: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
 describe('useHomepageImageModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('updates an image before reconciling the page owner', async () => {
-    const savedImage = { ...image, caption: 'Server caption.', updatedAt: '2026-02-01T00:00:00.000Z' };
+    const savedImage = { ...image, caption: 'Server caption.', altText: 'Server caption.' };
     vi.mocked(updateHomepageImage).mockResolvedValue(savedImage);
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));

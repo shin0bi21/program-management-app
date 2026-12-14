@@ -1,5 +1,4 @@
-import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { sql } from '../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import { rethrowEnrollmentConflict } from './rosterModal/enrollmentConflict.ts';
@@ -8,8 +7,7 @@ import type { SetProgramInput } from '../program.schemas.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery.ts';
 import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
 import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programRowQuery.ts';
-import { audit } from '../../../../common/services/auditService.ts';
-import { upsertRecord } from '../../../../common/services/auditRow.ts';
+import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
@@ -27,7 +25,7 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
 }
 
 /**
- * Creates or replaces a youth program and audits the canonical change; duplicate titles are 409.
+ * Creates or replaces a youth program; duplicate titles are 409.
  * The caller must authorize the write.
  * @param data - Validated program settings; the title is trimmed before storage.
  * @param user - User recorded on the save; their read permissions gate the related rows.
@@ -36,17 +34,11 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
 export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
-    // 1. Lock the existing program as the audit's previous value.
+  return transaction(user.userId, 'setProgram', async trx => {
+    // 1. Read the existing program; unknown IDs are 404.
     let previous: ProgramRow | undefined;
     if (id) {
-      [previous] = await trx<ProgramRow[]>`
-        ${getProgramRows(trx`p.id = ${id} AND p.type = 'youth'`, trx)}
-        FOR UPDATE OF p
-      `;
+      [previous] = await getProgramRows(trx`p.id = ${id} AND p.type = 'youth'`, trx);
       if (!previous) throw new NotFoundError('Program not found');
     }
 
@@ -86,14 +78,12 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       defaultStartTime: data.defaultStartTime,
       defaultEndTime: data.defaultEndTime,
     };
-    const [written] = await upsertRecord(trx, 'programs', values, { id, userId: user.userId });
+    const [written] = await upsertRecord(trx, 'programs', values, { id });
     if (!written) throw new InternalServerError('Program save returned no record');
 
-    // 5. Read and audit the canonical saved program.
+    // 5. Read the canonical saved program.
     const [saved] = await getProgramRows(trx`p.id = ${written.id}`, trx) as YouthProgramRow[];
     if (!saved) throw new InternalServerError('Saved program record is unavailable');
-    await audit(trx, user.userId, transactionId, 'programs', saved.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...saved });
 
     // 6. Return the program with its affected rows.
     const keys = await trx<ProgramCycleKey[]>`

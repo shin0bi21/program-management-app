@@ -68,7 +68,7 @@ const homepageRoutes: FastifyPluginAsyncZod = async app => {
     updateHomepageImage(request.params.imageId, request.body, request.user)
   ));
   app.delete('/images/:imageId', { preValidation: write, schema: homepageImageParamsSchema }, async request => {
-    await deleteHomepageImage(request.params.imageId);
+    await deleteHomepageImage(request.params.imageId, request.user.userId);
     return { id: request.params.imageId };
   });
 };

@@ -19,9 +19,7 @@ export interface LeadRow {
   origin: LeadOrigin;
   convertedYouthId: string | null;
   createdAt: Date;
-  updatedAt: Date;
   createdBy: string | null;
-  updatedBy: string | null;
 
   age: number | null;
   recommendedProgramId: string | null;
@@ -55,9 +53,7 @@ export function getLeadRows(appliedFilters = sql`TRUE`, query = sql) {
       lead.origin,
       lead.converted_youth_id,
       lead.created_at,
-      lead.updated_at,
       lead.created_by,
-      lead.updated_by,
 
       ${leadAge} AS age,
       recommended_program.id AS recommended_program_id,

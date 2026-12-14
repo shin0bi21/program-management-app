@@ -1,10 +1,21 @@
-import type { ProgramCycleKey } from '../../features/programming/programs/services/programCycles/programCycleRowQuery.ts';
 /**
  * Shared database helpers for all test suites.
- * Provides: seedTestUser, deleteTestUser, and raw sql access.
+ * Provides: seedTestUser, deleteTestUser, and the fixture sql client.
  */
+import type { ProgramCycleKey } from '../../features/programming/programs/services/programCycles/programCycleRowQuery.ts';
 import bcrypt from 'bcryptjs';
-import { sql } from '../db/client.ts';
+import postgres from 'postgres';
+import { clientOptions } from '../db/client.ts';
+import { requireEnv } from '../utils/env.ts';
+
+/**
+ * Test setup and cleanup client. Its session carries the `test.fixture` audit operation, so direct
+ * fixture writes pass the audit triggers while app code keeps the strict client that requires `transaction()`.
+ */
+export const sql = postgres(requireEnv('DATABASE_URL'), {
+  ...clientOptions,
+  connection: { application_name: 'myapp_backend_test_fixtures', 'app.audit_operation': 'test.fixture' },
+});
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -108,5 +119,3 @@ export async function deleteTestProgramCycle(programId: string, cycleId: string)
   await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleId}`;
   await sql`DELETE FROM program_cycles WHERE id = ${cycleId}`;
 }
-
-export { sql };

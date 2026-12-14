@@ -17,7 +17,8 @@ import { requireEnv } from '../utils/env.ts';
 
 const DATABASE_URL = requireEnv('DATABASE_URL');
 
-export const sql = postgres(DATABASE_URL, {
+/** Connection settings shared by the app client and the test fixture client. */
+export const clientOptions = {
   max: 10,                // Maximum number of concurrent DB connections
   idle_timeout: 20,       // Close connections if idle for 20 seconds
   connect_timeout: 10,    // Fail if a connection can't be established within 10s
@@ -39,7 +40,9 @@ export const sql = postgres(DATABASE_URL, {
   connection: {
     application_name: 'myapp_backend'
   }
-});
+};
+
+export const sql = postgres(DATABASE_URL, clientOptions);
 
 // Temporary compatibility helper: postgres.js TransactionSql loses callable
 // signature in current typings, so cast through this utility in transaction code.

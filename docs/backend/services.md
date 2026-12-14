@@ -80,64 +80,44 @@ small example. Follow [Code Documentation](../coding-standards/documentation.md)
 A `set<Domain>(data, user, id?)` operation creates a record when `id` is
 omitted and replaces it when `id` is supplied. Domains whose edits accept only
 changed fields (Hours, Sessions) carry the `id` in their edit input instead,
-because the create and edit inputs differ. Run these steps in one transaction:
+because the create and edit inputs differ.
 
-1. Authorize the save. With an `id`, lock the previous canonical row
-   (`${get<Domain>Rows(...)} FOR UPDATE OF <alias>`); an unknown or inaccessible
-   `id` is a `NotFoundError`, never a new record.
-2. Validate referenced records and lifecycle rules.
-3. Write once with `INSERT ... ON CONFLICT (id) DO UPDATE`. Map only validated
-   editable fields; on conflict, preserve creation metadata and unrelated
-   lifecycle fields, and record the editor (see [audit columns](#write-audit-columns)).
-4. Read the canonical saved row with `get<Domain>Rows` through `trx`.
-5. Write one audit row from the canonical previous row to the saved row
-   (`INSERT` or `UPDATE`), then return the saved row.
+Run the save through [`saveRecord`](../../backend/src/common/services/dataService.ts).
+It owns the steps every save shares, so they do not drift between features:
 
-Write the operation in this form. Name the locked row `previous`, the write
-result `written`, and the canonical row `saved`. Create the `transactionId`
-inside the transaction with `crypto.randomUUID()` from `import crypto from 'crypto'`.
-List only the editable business fields in `values` and write them with
-[`upsertRecord`](../../backend/src/common/services/auditRow.ts). It owns the
-`id` conflict target and writes the audit columns through the
-[audit column helpers](#write-audit-columns); pass fields set only at creation, such as an initial state, as
-`createOnly`. The database generates new IDs.
-This example is trimmed from `setTask`, which also checks its program:
+1. Open a [transaction](#write-audit-columns) tagged with the acting user and
+   the `operation` name.
+2. With an `id`, read the canonical row as `previous`. An unknown `id`, or one
+   `read` returns no row for, is a `NotFoundError`, never a new record.
+3. Call the service's `write`, which validates and saves the record.
+4. Read the canonical saved row and return it.
+
+The service supplies only what is specific to its domain:
+
+- `operation`: the service function's name, recorded on the audit row.
+- `read`: the canonical row for an ID, scoped to what the user may write. It is
+  also the return value.
+- `write`: validation of referenced records and lifecycle rules, then one write.
+  For a full save, list only the editable business fields and write them with
+  [`upsertRecord`](../../backend/src/common/services/dataService.ts), which owns the
+  `id` conflict target. Pass fields set only at creation, such as an initial
+  state, as `createOnly`. The database generates new IDs.
+
+Use `updateRecord` for existing-only commands such as status changes and soft
+removal, and `deleteRecord` with an `assertRemovable` check for physical
+deletion. This example is `setSchool`:
 
 ```ts
-export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  // 1. Check the assignee.
-  assertTaskWriteAccess(user, input.staffId);
-
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
-
-    // 2. Lock the existing task as the audit's previous value.
-    let previous: TaskRow | undefined;
-    if (id) {
-      [previous] = await trx<TaskRow[]>`
-        ${getTaskRows(user, trx`task.id = ${id}`, trx)}
-        FOR UPDATE OF task
-      `;
-      if (!previous) throw new NotFoundError('Task not found');
-    }
-
-    // 3. Check the selected staff member and program.
-    await assertStaffActive(input.staffId, trx);
-
-    // 4. Save the task, preserving its lifecycle and creation metadata.
-    const values = { staffId: input.staffId, title: input.title };
-    const [written] = await upsertRecord(trx, 'tasks', values, { id, userId: user.userId, createOnly: { state: 'open' } });
-    if (!written) throw new InternalServerError('Task save returned no record');
-
-    // 5. Read and audit the canonical saved task.
-    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
-    if (!saved) throw new InternalServerError('Saved task record is unavailable');
-    await audit(trx, user.userId, transactionId, 'tasks', saved.id, previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null, { ...saved });
-
-    return saved;
-  });
+export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
+  return saveRecord({
+    operation: 'setSchool',
+    table: 'schools',
+    userId,
+    id,
+    notFound: 'School not found',
+    read: getSchoolRows,
+    write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
+  }).catch(rethrowSchoolNameConflict);
 }
 ```
 
@@ -148,8 +128,8 @@ route returns 201 for a create and 200 for an update; the route shape is in
 
 Document each operation's creation and missing-ID behavior in its source contract.
 Existing-only commands such as moves, status changes,
-and deletion continue to require their target. Multi-record workflows retain
-their relationship, audit, and external-operation rules. Keep a separate path
+and deletion continue to require their target. Multi-record workflows run in
+`transaction()` and retain their relationship and external-operation rules. Keep a separate path
 only where one of those contracts requires different behavior, and explain why.
 
 Use the shared [error handler](errors.md#connect-the-error-path) for both insert
@@ -162,34 +142,36 @@ where the service can give it domain meaning.
 - Use `sql` for the shared client and `trx` for a transaction. Reusable reads accept
   `query = sql` and use `query` for SQL tags and array helpers. Pass `trx` into
   nested operations; do not open nested transactions or add executor aliases.
-- The mutation service owns permission checks, validation, transaction boundaries,
-  locking, and audits. Nested helpers participate in that operation.
+- The mutation service owns permission checks and validation. Single-record
+  writes take their transaction from the [record operations](#save-a-full-record).
+  Multi-record workflows call [`transaction()`](#write-audit-columns) themselves;
+  nested helpers take its `trx`. Never call `sql.begin` directly.
 - Keep focused commands limited to their named fields. Preserve unrelated data.
 - Keep persistence and audit rules with the [database owner](database.md).
+- Keep network calls and file rendering outside database transactions. Define
+  recovery when an external operation can fail after a database change.
 
 ### Write Audit Columns
 
-Every user-made write records who made it through
-[`auditRow`](../../backend/src/common/services/auditRow.ts); never name
-`created_by`, `updated_by`, or `updated_at` in service SQL.
+Every write to a data table runs in
+[`transaction(userId, operation, work)`](../../backend/src/common/services/dataService.ts),
+including one-statement writes. It tags the transaction with the acting user
+and operation name that the [audit triggers](database.md#record-audited-changes)
+record. Never name `created_by` or `created_at` in service SQL.
 
-- Spread `createRowAudit(userId)` into each inserted row object. It sets
-  `created_by` and `updated_by`; the column defaults set both timestamps.
-- Add `updateRowAudit(trx, userId)` to every `UPDATE ... SET` and
-  `ON CONFLICT ... DO UPDATE SET`. It sets `updated_at = NOW()` and `updated_by`.
+- Name the operation after the service function, such as `setSchool` or `signUpLead`.
 - Pass the acting user: the signed-in user, or the account owner for
-  self-service writes such as a password reset.
-- Writes with no acting user, such as public intake, leave the creator columns null.
-- System and log tables (tokens, auth codes, `audit_log`, `auth_log`) have no audit columns.
+  self-service writes such as login bookkeeping and a password reset.
+- Pass `null` for writes with no acting user, such as public intake.
 
 ```ts
-await trx`INSERT INTO schools ${trx({ name, ...createRowAudit(user.userId) })}`;
-await trx`UPDATE schools SET name = ${name}, ${updateRowAudit(trx, user.userId)} WHERE id = ${id}`;
+return transaction(user.userId, 'updateTaskState', async trx => {
+  await trx`UPDATE tasks SET state = ${state} WHERE id = ${id}`;
+});
 ```
 
-`node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand.
-- Keep network calls and file rendering outside database transactions. Define
-  recovery when an external operation can fail after a database change.
+`node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand
+and `sql.begin` outside the data service.
 
 Report services load authorized data. Renderers in the owning feature's `services/`
 folder format that data, and the route connects the two. Document domain-specific contracts,

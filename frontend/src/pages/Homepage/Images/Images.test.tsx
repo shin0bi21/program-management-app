@@ -34,7 +34,6 @@ const homepage = vi.hoisted(() => ({
     caption: 'Adventure Bay trip.',
     displayOrder: 0,
     createdAt: '2026-07-27T12:00:00.000Z',
-    updatedAt: '2026-07-27T12:00:00.000Z',
   }],
   loading: false,
   error: null as string | null,

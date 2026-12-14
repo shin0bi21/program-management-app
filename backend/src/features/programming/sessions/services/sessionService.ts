@@ -1,9 +1,7 @@
-import crypto from 'crypto';
 import { SESSION_TYPES } from '../../../../common/types/programming.ts';
-import { asTransactionSql, sql } from '../../../../common/db/client.ts';
+import { sql } from '../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
-import { audit } from '../../../../common/services/auditService.ts';
-import { upsertRecord } from '../../../../common/services/auditRow.ts';
+import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
 import { getSessionRows, type SessionRow } from './sessionRowQuery.ts';
@@ -42,12 +40,9 @@ interface SavedSessionFields extends SessionFields {
  * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // updates the date and resolves the cycle
  */
 export async function setSession(input: SetSessionInput, user: AccessTokenPayload): Promise<SessionRow> {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-    const transactionId = crypto.randomUUID();
+  return transaction(user.userId, 'setSession', async trx => {
     let programId: string;
     let current: SavedSessionFields | undefined;
-    let previous: SessionRow | undefined;
     let fields: SessionFields;
     let requiredCycleId: string | undefined;
 
@@ -74,8 +69,6 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
         FOR UPDATE
       `;
       if (!current) throw new NotFoundError('Session not found');
-      [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [input.id] }, trx);
-      if (!previous) throw new InternalServerError('Saved session record is unavailable');
 
       const isDateOnlyUpdate = 'date' in input
         && Object.keys(input).every(field => field === 'id' || field === 'date');
@@ -138,29 +131,18 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
       description: fields.description,
     };
     const [written] = await upsertRecord(trx, 'program_sessions', values, {
-      id, userId: user.userId, createOnly: { programId },
+      id, createOnly: { programId },
     });
     if (!written) throw new InternalServerError('Session save returned no record');
 
     // 4. Move linked hours to the saved session date before committing.
     if (current && fields.date !== current.date) {
-      await syncSessionHoursDate(trx, written.id, fields.date, user.userId, transactionId);
+      await syncSessionHoursDate(trx, written.id, fields.date);
     }
 
-    // 5. Read and audit the canonical saved session.
+    // 5. Read the canonical saved session.
     const [saved] = await buildSessionFilters(getSessionRows(user, trx), { ids: [written.id] }, trx);
     if (!saved) throw new InternalServerError('Saved session record is unavailable');
-    await audit(
-      trx,
-      user.userId,
-      transactionId,
-      'program_sessions',
-      saved.id,
-      previous ? 'UPDATE' : 'INSERT',
-      previous ? { ...previous } : null,
-      { ...saved },
-    );
-
     return saved;
   }).catch(rethrowSessionConflict);
 }
@@ -172,9 +154,7 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
  * @example await deleteSession(sessionId, user) // removes an unrecorded session and returns { id: sessionId, updatedProgramCycles }
  */
 export async function deleteSession(id: string, user: AccessTokenPayload) {
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
-
+  return transaction(user.userId, 'deleteSession', async trx => {
     // 1. Find the session assignment.
     const [lookup] = await trx<ProgramCycleKey[]>`
       SELECT program_id, cycle_id
