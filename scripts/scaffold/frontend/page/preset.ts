@@ -8,27 +8,30 @@
  */
 import { join } from 'node:path';
 
-import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
+import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
  * Plans a collection page, reference data owner, and their test outlines without writing files.
  * Rejects paths deeper than one route family or segments that are not PascalCase.
  * @param context - Validated frontend destinations and in-memory source formatter.
  * @param pagePath - A page name, optionally prefixed by a route family, such as Staff/Schedules.
+ * @param domainName - Optional singular PascalCase domain prefix when the route name is plural (e.g. Schedule).
  * @returns Formatted source files keyed by their destination paths under pages/.
- * @example pagePlan(context, 'Staff/Schedules') // Plans Schedules.tsx, useSchedulesReferenceData.ts, and their tests.
+ * @example pagePlan(context, 'Staff/Schedules', 'Schedule') // Plans Schedules.tsx, useScheduleReferenceData.ts, and their tests.
  */
-export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPlan {
+export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?: string): ScaffoldPlan {
   // 1. Validate the requested owner and derive destination names.
   const parts = pagePath.split('/');
   if (parts.length < 1 || parts.length > 2) {
     throw new Error('Page path must contain a page name with at most one route family.');
   }
   parts.forEach(part => context.assertPascalCase(part, 'Each page path segment'));
+  if (domainName !== undefined) context.assertPascalCase(domainName, 'Domain name');
 
   const name = parts[parts.length - 1];
+  const domain = domainName ?? name;
   const directory = join(context.frontendRoot, 'pages', ...parts);
-  const hookName = `use${name}ReferenceData`;
+  const hookName = `use${domain}ReferenceData`;
 
   const pageContainerImport = context.relativeImport(
     directory,
@@ -80,18 +83,17 @@ export function pagePlan(context: ScaffoldContext, pagePath: string): ScaffoldPl
     join(directory, `hooks/data/${hookName}.ts`),
     `
     // TODO: Add shared reference lookups using ReferenceDataQuery<T> from common/features/referenceData.
-    // Rename plural generated hook/type names to the singular domain prefix (e.g. TaskReferences) when the page name is plural.
     // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    export interface ${name}References {
+    export interface ${domain}References {
       // Example: programs: ReferenceDataQuery<ProgramOption[]>;
     }
 
     /**
-     * Supplies shared ${name} reference lookups used by page preferences and children.
+     * Supplies shared ${domain} reference lookups used by page preferences and children.
      * Descendants receive reference context; each view owns its query results.
      * @example const references = ${hookName}()
      */
-    export default function ${hookName}(): ${name}References {
+    export default function ${hookName}(): ${domain}References {
       // TODO: Compose the shared reference lookups this page needs.
       return {};
     }

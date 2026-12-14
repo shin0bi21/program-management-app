@@ -24,6 +24,10 @@
 - Keep reusable fixtures in `backend/src/common/test/` and route-test helpers in the feature's `routes/` folder; service fixtures must not import the HTTP app. Each case owns or resets its mutable data.
 - Exclude tests from production builds and source coverage. Verify focused normal/shuffled runs (`--sequence.shuffle`) and `npm run test:related` selection.
 
+## Scaffold a Backend Test
+
+Run `npm run --silent scaffold:backend -- test service` from the repository root. Choose `service` for commands and persistence, `query` for filtering and read scope, `policy` for access decisions, or `route` for HTTP wiring. Each preset prints example Vitest cases. Substitute the feature’s actual imports, fixtures, and cleanup, and keep the cases its owner needs. For audited writes, add the [event assertion](#verify-business-audits) to the service suite.
+
 ## Cover Public and Persistence Behavior
 
 - Cover authentication, route permission, validation, success, not-found concealment, conflict, destructive behavior, and stable error responses as applicable.
@@ -35,6 +39,10 @@
 - Verify database constraints and linked historical records after delete, archive, or deactivation behavior.
 - Add malformed path-parameter tests, boundary dates, duplicate identifiers, concurrent or stale mutations, and failure injection when the changed contract makes them relevant.
 - When testing focused mutations, first change an unrelated field through its authoritative workflow, then issue the focused command and assert that unrelated data survives. Keep the preservation assertion with the focused command's existing coverage.
+
+## Verify Business Audits
+
+Read events by table and record ID. Assert count, actor, action, and both snapshots (including embedded relationship IDs) against fixture values. When one workflow updates multiple domain aggregates, query the shared `transaction_id` across those aggregates. Force an audit failure to check rollback, as in the [lead service suite](../../backend/src/features/outreach/leads/services/leadService.test.ts). Start with the [audit test preset](../../scripts/scaffold/backend/audit/README.md).
 
 ## Run the Owned Runners
 

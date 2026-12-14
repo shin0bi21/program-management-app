@@ -12,29 +12,19 @@ import { getDate } from '../../../../common/utils/date';
 import './YouthModal.css';
 
 type YouthModalProps = UseYouthModalOptions & {
-  isOpen: boolean;
   onClose: () => void;
   suspended?: boolean;
   onManageSchool?: (action: SchoolAction, selection: SchoolSelection) => void;
 };
 
 /**
- * Mounts one Youth profile or contact editor while its target is open.
+ * Owns one mounted Youth profile or contact editor until close or save completion.
+ * Callers mount this modal only while open (e.g. `{target && <YouthModal key={targetKey} ... />}`).
  * Suspension hides the dialog while keeping the mounted draft for school management.
- * @param props - Visibility, supplied profile, save actions, and optional school workflow.
- * @example <YouthModal isOpen youthData={profile} onClose={close} onSave={save} />
+ * @param props - Initial values, editor mode, suspension, save actions, and optional school workflow.
+ * @example <YouthModal youthData={profile} onClose={close} onSave={save} />
  */
-export default function YouthModal(props: YouthModalProps): ReactElement | null {
-  const targetKey = `${props.mode ?? 'full'}:${props.youthData?.id ?? 'new'}`;
-  return props.isOpen ? <YouthForm key={targetKey} {...props} /> : null;
-}
-
-/**
- * Owns supplied profile values and contact fields until close or save completion.
- * @param props - Initial values, editor mode, suspension, and completion actions.
- * @example <YouthForm isOpen youthData={profile} onClose={close} onSave={save} />
- */
-function YouthForm(props: YouthModalProps): ReactElement {
+export default function YouthModal(props: YouthModalProps): ReactElement {
   const { onClose, youthData, suspended = false, onManageSchool } = props;
   const contactOnly = props.mode === 'contact';
   const inviteYouth = props.mode !== 'contact' && props.inviteYouth === true;

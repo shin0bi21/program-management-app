@@ -13,13 +13,14 @@ interface SchoolRow {
 /**
  * Creates a school or renames the required target, auditing the change.
  * Missing targets are 404; duplicate names are 409, including concurrent writes.
- * @param data - Validated school name and optional ID; omit the ID to create a school.
+ * @param data - Validated school name.
  * @param userId - Existing user recorded as the creator or latest editor.
+ * @param id - Existing school to rename; omit to create.
  * @returns The saved school's ID and name after the write commits.
  * @example await setSchool({ name: 'Central School' }, userId) // { id: newId, name: 'Central School' }
  */
-export async function setSchool(data: SetSchoolInput, userId: string): Promise<SchoolRow> {
-  const { id, name } = data;
+export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
+  const { name } = data;
 
   return sql.begin(async tx => {
     const trx = asTransactionSql(tx);

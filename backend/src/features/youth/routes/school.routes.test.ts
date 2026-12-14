@@ -39,20 +39,20 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(401);
     });
 
-    it('should create school with name only (200)', async () => {
+    it('should create school with name only (201)', async () => {
       const name = `Name-Only School ${Date.now()}`;
       const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
-      expect(res.statusCode).toBe(200);
+      expect(res.statusCode).toBe(201);
       expect(res.json()).toEqual({ id: expect.any(String), name });
       createdIds.push(res.json().id);
     });
 
-    it('should allow staff with write:schools to create (200)', async () => {
+    it('should allow staff with write:schools to create (201)', async () => {
       const staff = await seedTestUser({ email: `schools-staff-create-${Date.now()}@test.local`, role: 'staff' });
       const staffToken = generateToken(staff.userId, 'staff', staff.email);
 
       const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${staffToken}` }, payload: { name: `Staff Created School ${Date.now()}` } });
-      expect(res.statusCode).toBe(200);
+      expect(res.statusCode).toBe(201);
       expect(res.json().id).toBeDefined();
       createdIds.push(res.json().id);
 
@@ -86,10 +86,10 @@ describe('Schools API', () => {
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // POST /api/schools — update (upsert with id)
+  // PUT /api/schools/:id — update
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  describe('POST /api/schools — update', () => {
+  describe('PUT /api/schools/:id — update', () => {
     let schoolId: string;
 
     beforeEach(async () => {
@@ -101,9 +101,14 @@ describe('Schools API', () => {
       await deleteTestSchool(schoolId);
     });
 
+    it('should require authentication', async () => {
+      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, payload: baseSchool });
+      expect(res.statusCode).toBe(401);
+    });
+
     it('renames the school and audits its creation and rename', async () => {
       const name = `Renamed ${Date.now()}`;
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: schoolId, name } });
+      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { name } });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({ id: schoolId, name });
 
@@ -119,9 +124,24 @@ describe('Schools API', () => {
       ]);
     });
 
+    it('should reject invalid school ID parameter (400)', async () => {
+      const res = await app.inject({ method: 'PUT', url: '/api/schools/not-a-uuid', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: 'Bad ID' } });
+      expect(res.statusCode).toBe(400);
+    });
+
     it('should reject update with nonexistent id (404)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: '00000000-0000-0000-0000-000000000000', name: 'Ghost School' } });
+      const res = await app.inject({ method: 'PUT', url: '/api/schools/00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: 'Ghost School' } });
       expect(res.statusCode).toBe(404);
+    });
+
+    it('should reject youth user (403)', async () => {
+      const youth = await seedTestUser({ email: `schools-youth-update-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = generateToken(youth.userId, 'youth', youth.email);
+
+      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${youthToken}` }, payload: baseSchool });
+      expect(res.statusCode).toBe(403);
+
+      await deleteTestUser(youth.userId);
     });
   });
 
