@@ -144,12 +144,16 @@ Run the migration against a fresh test database, regenerate `backend/src/common/
 
 ## Record Audited Changes
 
-Auditing is explicit: adding a write service does not automatically record its changes. Call [auditService.ts](../../backend/src/common/services/auditService.ts) inside the mutation's transaction so data and audit rows commit or roll back together.
+Call [audit](../../backend/src/common/services/auditService.ts) once per owning mutation inside its transaction so data and history commit together. Persistence subroutines write row metadata through [row audit helpers](services.md#write-audit-columns) without emitting separate subroutine or join-table events; share a `transactionId` only when one workflow updates distinct domain aggregates (such as rescheduling linked hours). Authentication uses the [auth log](auth.md#record-auth-events).
 
-```ts
-await audit(trx, userId, transactionId, 'youth_profiles', profileId, 'UPDATE', oldRow, newRow);
-```
+| Action | Old snapshot | New snapshot |
+|---|---|---|
+| `INSERT` | null | Saved row |
+| `UPDATE`, including soft removal | Locked previous state | Saved state |
+| `DELETE` | Previous state with removed relationship IDs | null |
 
-Generate one `transactionId` per save operation and pass it through nested writes to group their audit rows. Store before/after snapshots and relationship IDs needed to understand or undo the change. Inserts have no old snapshot; deletes have no new snapshot.
+Pass plain objects with matching fields on both sides, embedding child relationship IDs in the owning record's snapshot and excluding credential secrets. In collection commands, preserve unchanged rows and audit only changed records.
 
-Follow [service transaction ownership](services.md#keep-writes-safe) when composing writes. Security events use the separate [auth log](auth.md#record-auth-events), whose failures do not roll back authentication.
+### Scaffold an Audited Mutation
+
+Use the [audit scaffold](../../scripts/scaffold/backend/audit/README.md) for a mutation or event assertion. See the [full-save flow](services.md#save-a-full-record) for service ownership.
