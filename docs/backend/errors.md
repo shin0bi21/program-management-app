@@ -86,8 +86,9 @@ The same module owns `classifyError` for parser/database normalization and
 `createValidationError` for standard 400 errors carrying field details. Middleware
 calls these owners rather than constructing fallback or validation errors itself.
 
-Raw PostgreSQL unique violations (`23505`) become standard 409 errors; connection
-failures become standard 503 errors. Unknown failures become standard 500 errors.
+Raw PostgreSQL unique violations (`23505`) become standard 409 errors. Deadlocks
+(`40P01`) and serialization failures (`40001`) become 409 errors that ask the user
+to try again. Connection failures become standard 503 errors. Unknown failures become standard 500 errors.
 Classification preserves the original cause; logging selects safe diagnostic fields.
 Existing HTTP errors recognized by `http-errors.isHttpError` pass through unchanged
 after parser normalization.
@@ -108,30 +109,28 @@ contract; it does not convert strings, null, or arbitrary objects into errors.
 
 Declare one `<DOMAIN>_CONSTRAINTS` map at the top of each service that translates
 database constraints. Key it by the PostgreSQL constraint name. Each entry
-supplies the status and safe message for that service's operation.
+is the safe 409 message for that service's operation.
 
 ```ts
 const SCHOOL_CONSTRAINTS: ConstraintErrors = {
-  schools_name_key: {
-    status: 409,
-    message: 'A school with this name already exists',
-  },
+  schools_name_key: 'A school with this name already exists',
 };
 ```
 
-Leave missing foreign-key references to PostgreSQL. For duplicate or still-in-use records,
-catch the write with `.catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS))`.
-The helper translates named unique, foreign-key, and restrict violations, keeps the
-database error as `cause`, and rethrows other failures unchanged. Enrollment uses
-`rethrowEnrollmentConflict` for exclusion violations and retryable concurrency failures.
+Leave missing foreign-key references to PostgreSQL. For duplicate, overlapping, or
+still-in-use records, pass the map to `saveData` or `deleteData` as `constraints`.
+They translate named unique, foreign-key, restrict, and exclusion violations, keep the
+database error as `cause`, and rethrow other failures unchanged. Multi-record workflows
+that call `transaction()` directly catch it with
+`.catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS))`.
 
 | Rejection | Status | Message |
 |---|---|---|
 | Record still in use | 409 | `{Record} cannot be {deleted\|removed} because {reason}` |
 | Duplicate | 409 | `A {record} with this {field} already exists` |
 
-`classifyError` is not a registry of every domain failure. Keep its generic unique-conflict
-and database-connection fallbacks for failures a service has not translated.
+`classifyError` is not a registry of every domain failure. Keep its generic unique-conflict,
+retry-conflict, and database-connection fallbacks for failures a service has not translated.
 Classification uses structured codes and parser metadata, never message-text
 matching. If an adapter loses that structure, fix the adapter rather than adding
 message guesses to middleware. Wrappers retain the original cause for diagnostics;

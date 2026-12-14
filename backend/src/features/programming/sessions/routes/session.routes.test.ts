@@ -35,6 +35,7 @@ describe('Session saves', () => {
 
   afterEach(async () => {
     await sql`DELETE FROM attendance_records WHERE youth_id = ${youthId}`;
+    await sql`DELETE FROM session_notes WHERE session_id IN (SELECT id FROM program_sessions WHERE program_id = ${programId})`;
     await sql`DELETE FROM session_attachments WHERE session_id IN (SELECT id FROM program_sessions WHERE program_id = ${programId})`;
     await sql`DELETE FROM program_sessions WHERE program_id = ${programId}`;
   });
@@ -98,5 +99,33 @@ describe('Session saves', () => {
     expect(removed.statusCode).toBeLessThan(300);
     expect(await sql`SELECT id FROM session_attachments WHERE id = ${created.json().id}`).toEqual([]);
     expect(await sql`SELECT youth_id FROM session_attachment_has_youth WHERE attachment_id = ${created.json().id}`).toEqual([]);
+  });
+
+  it('creates a note, updates its content and youth links, unlinks a youth, and deletes it', async () => {
+    await createSession();
+    const rejected = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'general', details: 'Before attendance', youthIds: [youthId] } });
+    expect(rejected.statusCode).toBe(409);
+
+    await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ youthId, status: 'present' }] } });
+    const created = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'general', details: 'Initial note', youthIds: [] } });
+    expect(created.statusCode).toBe(201);
+
+    const updated = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'achievement', details: 'Updated note', youthIds: [youthId] } });
+    expect(updated.statusCode).toBe(200);
+    expect(updated.json()).toEqual(expect.objectContaining({
+      id: created.json().id,
+      category: 'achievement',
+      details: 'Updated note',
+      youth: [expect.objectContaining({ youthId })],
+    }));
+
+    const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(unlinked.statusCode).toBe(200);
+    const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, youth: [] })]);
+
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(removed.statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } })).json()).toEqual([]);
   });
 });

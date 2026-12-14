@@ -121,7 +121,7 @@ async function prepareLocalImport(configuration: LocalImportConfiguration): Prom
       // Match the application transaction adapter for the postgres.js callable-typing issue.
       const trx = tx as unknown as typeof sql;
       // Tag the transaction so the audit triggers record these writes instead of rejecting them.
-      await trx`SELECT set_config('app.audit_operation', 'import.prepare', true)`;
+      await trx`SELECT set_config('app.audit_writes', 'on', true)`;
 
       // 2.1. Discard copied tokens and passwords while preserving business records and account state.
       await trx`TRUNCATE user_refresh_tokens, user_auth_codes, user_password_reset_tokens,

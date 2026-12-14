@@ -1,10 +1,9 @@
 import { sql } from '../../../../common/db/client.ts';
-import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
-import { ConflictError, ForbiddenError, InternalServerError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
+import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { ConflictError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { hoursRecordSchema } from '../hours.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
-import { OWN_HOURS_MESSAGE } from '../policies/hours.policies.ts';
 import type { SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import {
   getHoursRows,
@@ -28,56 +27,47 @@ export function getHoursReferenceData() {
 /**
  * Saves an hours entry and returns the complete row.
  * @param input - Creation fields, or an existing ID and changes. Omitted edit fields retain stored values.
- * @param user - User whose access to the current and requested staff members is enforced.
+ * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
  * @example await setHours({ id, date: '2030-03-10' }, user) // moves an existing entry
  */
 export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayload): Promise<HoursRow> {
-  return transaction(user.userId, 'setHours', async trx => {
-    const { id } = input;
+  return saveData({
+    table: 'time_entries',
+    userId: user.userId,
+    id: input.id,
+    notFound: 'Logged hours not found',
+    read: (trx, id) => getHoursRows(user, trx`
+      entry.id = ${id} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
+    `, trx),
+    write: async (trx, previous) => {
+      // 1. Merge an edit into the locked entry, so a concurrent edit cannot erase omitted fields.
+      const record = previous ? mergeHoursEdit(input, previous) : validateHoursRecord(input);
+      await assertStaffActive(record.staffId, trx);
+      const scope = await resolveHoursScope(record, trx);
 
-    // 1. Lock the requested source before the entry.
-    const draft = id
-      ? mergeHoursEdit(input, await readOwnedHoursEntry(trx, id, user))
-      : validateHoursRecord(input);
-    await assertStaffActive(draft.staffId, trx);
-    const scope = await resolveHoursScope(draft, trx);
+      // 2. Resolve the final program, category, work date and cycle.
+      const programId = record.type === 'regular' ? record.programId : scope.programId;
+      const category = record.type === 'regular' ? record.category : scope.category;
+      const date = record.type === 'session' ? scope.date : record.date;
+      if (previous && record.type === 'session' && input.date !== undefined && input.date !== date) {
+        throw new ConflictError('Session time must stay on the session date');
+      }
 
-    // 2. Merge against the locked entry so a concurrent edit cannot erase omitted fields.
-    const previous = id ? await getOwnedEntry(trx, id, user) : null;
-    const record = previous ? mergeHoursEdit(input, previous) : draft;
-    const sourceChanged = draft.type !== record.type
-      || draft.staffId !== record.staffId
-      || (draft.type === 'session' && record.type === 'session' && draft.sessionId !== record.sessionId);
-    if (sourceChanged) throw new ConflictError('The hours source changed. Reload and try again.');
+      const cycleId = await resolveCycleForDate(date, programId, trx);
 
-    // 3. Resolve the final program, category, work date and cycle.
-    const programId = record.type === 'regular' ? record.programId : scope.programId;
-    const category = record.type === 'regular' ? record.category : scope.category;
-    const date = record.type === 'session' ? scope.date : record.date;
-    if (id && record.type === 'session' && input.date !== undefined && input.date !== date) {
-      throw new ConflictError('Session time must stay on the session date');
-    }
-
-    const cycleId = await resolveCycleForDate(date, programId, trx);
-
-    // 4. Save editable fields without replacing creation metadata.
-    const values = {
-      staffId: record.staffId,
-      programId,
-      cycleId,
-      category,
-      sessionId: scope.sessionId,
-      ...(record.type === 'session' ? { taskId: null } : {}),
-      date,
-      hours: record.hours,
-      note: record.note,
-    };
-    const [written] = await upsertRecord(trx, 'time_entries', values, { id });
-    if (!written) throw new InternalServerError('Hours save returned no record');
-
-    const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
-    if (!saved) throw new InternalServerError('Saved hours record is unavailable');
-    return saved;
+      // 3. Save the entry.
+      return upsertRecord(trx, 'time_entries', {
+        staffId: record.staffId,
+        programId,
+        cycleId,
+        category,
+        sessionId: scope.sessionId,
+        ...(record.type === 'session' ? { taskId: null } : {}),
+        date,
+        hours: record.hours,
+        note: record.note,
+      }, { id: input.id });
+    },
   });
 }
 
@@ -103,20 +93,18 @@ export async function syncSessionHoursDate(
 /**
  * Deletes an accessible hours entry.
  * @param id - Entry to delete.
- * @param user - User whose write access is enforced.
+ * @param user - User whose write access is enforced; another staff member's entry is 404.
  * @example deleteHours(id, user) // deletion result
  */
 export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) {
-  await transaction(user.userId, 'deleteHours', async trx => {
-    // 1. Lock the entry and check access.
-    await readOwnedHoursEntry(trx, id, user, true);
-
-    // 2. Delete the entry.
-    await trx`
-      DELETE
-      FROM time_entries
-      WHERE id = ${id}
-    `;
+  await deleteData({
+    table: 'time_entries',
+    userId: user.userId,
+    id,
+    notFound: 'Logged hours not found',
+    read: (trx, entryId) => getHoursRows(user, trx`
+      entry.id = ${entryId} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
+    `, trx),
   });
   return { message: 'Logged hours deleted' };
 }
@@ -127,10 +115,7 @@ export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) 
  * @param existing - Saved entry fields used when the edit omits them.
  * @example mergeHoursEdit({ id, note: 'Updated' }, existing) // keeps the saved source and work date
  */
-function mergeHoursEdit(
-  { id: _id, date, ...changes }: Partial<HoursRow>,
-  existing: Awaited<ReturnType<typeof readOwnedHoursEntry>>,
-) {
+function mergeHoursEdit({ id: _id, date, ...changes }: Partial<HoursRow>, existing: HoursRow) {
   const existingSource = existing.sessionId ? 'session' : 'regular';
 
   const source = changes.type ?? existingSource;
@@ -242,44 +227,4 @@ async function resolveCycleForDate(date: HoursRow['date'], programId: HoursRow['
   if (!rows.length) throw new ConflictError('No cycle covers the selected work date');
   if (rows.length > 1) throw new ConflictError('Multiple cycles cover the selected work date');
   return rows[0].id;
-}
-
-/**
- * Loads and locks an hours entry the user can change.
- * @param trx - Owning transaction.
- * @param id - Entry to lock.
- * @param user - User whose write access is enforced.
- * @example getOwnedEntry(trx, id, user) // locked entry
- */
-async function getOwnedEntry(trx: typeof sql, id: HoursRow['id'], user: AccessTokenPayload) {
-  // 1. Lock the entry and authorize its current owner.
-  await readOwnedHoursEntry(trx, id, user, true);
-
-  const [row] = await getHoursRows(user, trx`entry.id = ${id}`, trx);
-  if (!row) throw new InternalServerError('Locked hours record is unavailable');
-  return row;
-}
-
-/**
- * Reads writable entry fields and optionally holds the row lock until commit.
- * @param trx - Hours transaction.
- * @param id - Required saved entry ID.
- * @param user - User whose write access is enforced.
- * @param lock - Whether to lock the entry for the write.
- * @example await readOwnedHoursEntry(trx, id, user) // reads the link before its source is locked
- */
-async function readOwnedHoursEntry(trx: typeof sql, id: HoursRow['id'], user: AccessTokenPayload, lock = false) {
-  const [entry] = await trx<(Pick<HoursRow,
-    'staffId' | 'date' | 'programId' | 'category' | 'hours' | 'note' | 'sessionId'
-  > & { writable: boolean })[]>`
-    SELECT staff_id, date, program_id, category, hours::double precision, note, session_id,
-      ${staffWriteScope(user, 'write:hours', trx`staff_id`)} AS writable
-    FROM time_entries
-    WHERE id = ${id}
-    ${lock ? trx`FOR UPDATE` : trx``}
-  `;
-  if (!entry) throw new NotFoundError('Logged hours not found');
-  if (!entry.writable) throw new ForbiddenError(OWN_HOURS_MESSAGE);
-  const { writable: _writable, ...fields } = entry;
-  return fields;
 }

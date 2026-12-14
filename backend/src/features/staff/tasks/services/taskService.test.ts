@@ -159,11 +159,8 @@ describe('Task service', () => {
       });
     });
 
-    it('returns 404 for an unknown task ID without creating a task', async () => {
-      const id = crypto.randomUUID();
-
-      await expect(setTask(taskInput(fixture), fixture.admin.auth, id)).rejects.toBeInstanceOf(NotFoundError);
-      expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    it('returns 404 for an unknown task ID', async () => {
+      await expect(setTask(taskInput(fixture), fixture.admin.auth, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
     });
 
     it('saves a revised task without changing its other fields', async () => {

@@ -143,7 +143,7 @@ Run the migration against a fresh test database, regenerate `backend/src/common/
 
 ## Record Audited Changes
 
-Database triggers record every row change on data tables, so data and history commit together and no service writes its own audit. Each transaction opened by the [data service](services.md#write-audit-columns) gets one `audit_log` row: its own `id`, the `operation` name, the `transaction_id`, a `changes` array with one `{ table, old, new }` entry per changed row in write order, and `created_by` and `created_at` for who ran it and when. Data tables keep only their immutable creation columns (`created_by`, `created_at`), while every subsequent edit or deletion is captured in `audit_log`. Authentication events use the [auth log](auth.md#record-auth-events).
+Database triggers record every row change on data tables, so data and history commit together and no service writes its own audit. Each transaction opened by the [data service](services.md#write-audit-columns) gets one `audit_log` row: its own `id`, the `transaction_id`, a `changes` array with one `{ table, old, new }` entry per changed row in write order, and `created_by` and `created_at` for who ran it and when. Data tables keep only their immutable creation columns (`created_by`, `created_at`), while every subsequent edit or deletion is captured in `audit_log`. Authentication events use the [auth log](auth.md#record-auth-events).
 
 | Change | `old` | `new` |
 |---|---|---|
@@ -155,9 +155,9 @@ Database triggers record every row change on data tables, so data and history co
 - Rows changed by foreign-key actions, such as a cascaded delete, are recorded in the transaction that caused them.
 - The triggers stamp `created_by` and `created_at` on insert and keep them unchanged on update. They reject a write to a data table made outside the data service's `transaction()`.
 - Keep secrets and high-churn bookkeeping out of the audit by naming those columns when attaching the triggers, as `user_credentials` does for its password hash and login counters: `SELECT enable_audit('public.user_credentials', ARRAY['password_hash', 'last_login', 'failed_login_attempts', 'locked_until']);`.
-- The migration runner tags its sessions with the operation `migration`, so data migrations pass the triggers. Scripts that write outside the app set their own operation with `set_config('app.audit_operation', ...)`, as the [admin seed](../../backend/db/scripts/seed-admin.ts) does.
+- The migration runner sets `app.audit_writes` on its sessions, so data migrations pass the triggers. Scripts that write outside the app set it with `set_config('app.audit_writes', 'on', true)`, as the [admin seed](../../backend/db/scripts/seed-admin.ts) does.
 - `idx_audit_log_changes` (`GIN` `jsonb_path_ops`) indexes every nested key-value path inside `changes`. Find a record's history by containment (`changes @> '[{"table": "schools", "new": {"id": "<id>"}}]' OR changes @> '[{"table": "schools", "old": {"id": "<id>"}}]'`) or JSONPath (`changes @? '$[*] ? (@.table == "schools" && (@.old.id == $id || @.new.id == $id))'`).
-- Rows with the operation `legacy` hold history converted from the earlier per-row audit. Their entries keep that format's camelCase field names and the table names of the time.
+- History converted from the earlier per-row audit keeps that format's camelCase field names and the table names of the time.
 
 ### Scaffold an Audited Mutation
 

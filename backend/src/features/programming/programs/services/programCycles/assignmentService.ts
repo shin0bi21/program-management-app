@@ -7,18 +7,9 @@ import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
 const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
-  fk_program_sessions_assignment: {
-    status: 409,
-    message: 'Cycle assignment cannot be removed because it has sessions',
-  },
-  fk_program_enrollments_assignment: {
-    status: 409,
-    message: 'Cycle assignment cannot be removed because it has enrollments',
-  },
-  fk_time_entries_program_cycle: {
-    status: 409,
-    message: 'Cycle assignment cannot be removed because it has logged hours',
-  },
+  fk_program_sessions_assignment: 'Cycle assignment cannot be removed because it has sessions',
+  fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
+  fk_time_entries_program_cycle: 'Cycle assignment cannot be removed because it has logged hours',
 };
 
 /**
@@ -31,7 +22,7 @@ const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
  */
 export async function setProgramCycles(programId: string, cycleIds: string[], user: AccessTokenPayload) {
   // 1. Check access and lock the program.
-  return transaction(user.userId, 'setProgramCycles', async trx => {
+  return transaction(user.userId, async trx => {
     await lockAssignmentProgram(trx, programId, user);
 
     // 2. Find the assignments being removed.
@@ -99,19 +90,4 @@ export async function lockAssignmentProgram(trx: typeof sql, programId: string, 
     FOR UPDATE
   `;
   if (!programs.length) throw new NotFoundError('Program not found');
-}
-
-/**
- * Keeps cycle dates stable while changing an enrollment on its program assignment.
- * @param trx - Transaction already holding the program lock, before locking the assignment.
- * @param cycleId - Assigned cycle to lock until the transaction completes.
- * @example await lockAssignmentCycle(trx, cycleId) // program → cycle → assignment
- */
-export async function lockAssignmentCycle(trx: typeof sql, cycleId: string) {
-  await trx`
-    SELECT id
-    FROM program_cycles
-    WHERE id = ${cycleId}
-    FOR NO KEY UPDATE
-  `;
 }

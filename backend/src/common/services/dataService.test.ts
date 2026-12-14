@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConflictError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql } from '../db/client.ts';
-import { deleteRecord, saveRecord, transaction, updateRecord, upsertRecord } from './dataService.ts';
+import { deleteData, saveData, transaction, upsertRecord } from './dataService.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'created_at'];
 
@@ -21,7 +21,6 @@ const SYSTEM_TABLES = [
 
 interface AuditRow {
   createdBy: string | null;
-  operation: string;
   changes: { table: string; old: Record<string, unknown> | null; new: Record<string, unknown> | null }[];
 }
 
@@ -32,8 +31,7 @@ describe('dataService', () => {
 
   const readSchool = (query: typeof sql, id: string) =>
     query<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id}`;
-  const saveSchool = (name: string, id?: string, actorId = userId, read = readSchool) => saveRecord({
-    operation: 'setSchool',
+  const saveSchool = (name: string, id?: string, actorId = userId, read = readSchool) => saveData({
     table: 'schools',
     userId: actorId,
     id,
@@ -42,7 +40,7 @@ describe('dataService', () => {
     write: trx => upsertRecord(trx, 'schools', { name }, { id }),
   });
   const auditRows = (recordId: string) => sql<AuditRow[]>`
-    SELECT created_by, operation, changes
+    SELECT created_by, changes
     FROM audit_log
     WHERE changes @> ${sql.json([{ new: { id: recordId } }])}
       OR changes @> ${sql.json([{ old: { id: recordId } }])}
@@ -65,15 +63,15 @@ describe('dataService', () => {
     await deleteTestUser(userId);
   });
 
-  it('audits a create and an edit as separate operations while preserving creation stamps on the row', async () => {
+  it('audits a create and an edit as separate transactions while preserving creation stamps on the row', async () => {
     const created = await saveSchool(`Audited School ${Date.now()}`);
     createdIds.push(created.id);
     const createdStamps = await stamps(created.id);
     const renamed = await saveSchool(`Renamed School ${Date.now()}`, created.id, editorId);
 
     expect(await auditRows(created.id)).toEqual([
-      { createdBy: userId, operation: 'setSchool', changes: [{ table: 'schools', old: null, new: { ...created } }] },
-      { createdBy: editorId, operation: 'setSchool', changes: [{ table: 'schools', old: { ...created }, new: { ...renamed } }] },
+      { createdBy: userId, changes: [{ table: 'schools', old: null, new: { ...created } }] },
+      { createdBy: editorId, changes: [{ table: 'schools', old: { ...created }, new: { ...renamed } }] },
     ]);
     expect(await stamps(created.id)).toEqual({ createdBy: userId, createdAt: createdStamps.createdAt });
   });
@@ -89,8 +87,8 @@ describe('dataService', () => {
     expect(await auditRows(school.id)).toHaveLength(1);
   });
 
-  it('records every row change of one operation on one audit row, in write order', async () => {
-    const [first, second] = await transaction(userId, 'mergeSchools', async trx => {
+  it('records every row change of one transaction on one audit row, in write order', async () => {
+    const [first, second] = await transaction(userId, async trx => {
       const inserted = await trx<SchoolRow[]>`
         INSERT INTO schools ${trx([{ name: `Merge A ${Date.now()}` }, { name: `Merge B ${Date.now()}` }])}
         RETURNING id, name
@@ -101,7 +99,6 @@ describe('dataService', () => {
     createdIds.push(first.id);
 
     const [row] = await auditRows(second.id);
-    expect(row.operation).toBe('mergeSchools');
     expect(row.changes).toEqual([
       { table: 'schools', old: null, new: { ...first } },
       { table: 'schools', old: null, new: { ...second } },
@@ -117,10 +114,10 @@ describe('dataService', () => {
     `;
 
     try {
-      await transaction(userId, 'assignProgram', async trx => {
+      await transaction(userId, async trx => {
         await trx`INSERT INTO user_program_assignments ${trx({ userId: editorId, programId: program.id })}`;
       });
-      await transaction(editorId, 'unassignProgram', async trx => {
+      await transaction(editorId, async trx => {
         await trx`
           DELETE FROM user_program_assignments
           WHERE user_id = ${editorId} AND program_id = ${program.id}
@@ -128,7 +125,7 @@ describe('dataService', () => {
       });
 
       const linkAudits = await sql<AuditRow[]>`
-        SELECT created_by, operation, changes
+        SELECT created_by, changes
         FROM audit_log
         WHERE changes @> ${sql.json([{ table: 'user_program_assignments', new: { program_id: program.id } }])}
           OR changes @> ${sql.json([{ table: 'user_program_assignments', old: { program_id: program.id } }])}
@@ -137,12 +134,10 @@ describe('dataService', () => {
       expect(linkAudits).toEqual([
         {
           createdBy: userId,
-          operation: 'assignProgram',
           changes: [{ table: 'user_program_assignments', old: null, new: { userId: editorId, programId: program.id } }],
         },
         {
           createdBy: editorId,
-          operation: 'unassignProgram',
           changes: [{ table: 'user_program_assignments', old: { userId: editorId, programId: program.id }, new: null }],
         },
       ]);
@@ -151,20 +146,68 @@ describe('dataService', () => {
     }
   });
 
-  it('passes the previous row to an existing-only update', async () => {
+  it('passes the locked previous row to an existing-only save', async () => {
     const school = await saveSchool(`Focused School ${Date.now()}`);
     createdIds.push(school.id);
 
-    const updated = await updateRecord({
-      operation: 'renameSchool', table: 'schools', userId, id: school.id, notFound: 'School not found', read: readSchool,
+    const updated = await saveData({
+      table: 'schools',
+      userId,
+      id: school.id,
+      notFound: 'School not found',
+      read: readSchool,
       write: (trx, previous) => trx<{ id: string }[]>`
-        UPDATE schools SET name = ${`${previous.name} (renamed)`} WHERE id = ${previous.id} RETURNING id
+        UPDATE schools
+        SET name = ${`${previous.name} (renamed)`}
+        WHERE id = ${previous.id}
+        RETURNING id
       `,
     });
 
     expect(updated).toEqual({ id: school.id, name: `${school.name} (renamed)` });
     expect((await auditRows(school.id)).at(-1)?.changes).toEqual([
       { table: 'schools', old: { ...school }, new: { ...updated } },
+    ]);
+  });
+
+  it('serializes concurrent saves of one record, so each write receives the last committed row', async () => {
+    const school = await saveSchool(`Locked School ${crypto.randomUUID()}`);
+    createdIds.push(school.id);
+    const holder = Promise.withResolvers<number>();
+    const release = Promise.withResolvers<void>();
+    const appendToName = (suffix: string, hold = false) => saveData({
+      table: 'schools',
+      userId,
+      id: school.id,
+      notFound: 'School not found',
+      read: readSchool,
+      write: async (trx, previous) => {
+        if (hold) {
+          const [{ pid }] = await trx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+          holder.resolve(pid);
+          await release.promise;
+        }
+        return trx<{ id: string }[]>`
+          UPDATE schools
+          SET name = ${`${previous.name} ${suffix}`}
+          WHERE id = ${previous.id}
+          RETURNING id
+        `;
+      },
+    });
+
+    // The first save holds the row lock until the second save is queued behind it.
+    const first = appendToName('A', true);
+    const holderPid = await holder.promise;
+    const second = appendToName('B');
+    await vi.waitFor(async () => {
+      expect(await sql`SELECT pid FROM pg_stat_activity WHERE ${holderPid} = ANY(pg_blocking_pids(pid))`).toHaveLength(1);
+    });
+    release.resolve();
+
+    expect(await Promise.all([first, second])).toEqual([
+      { id: school.id, name: `${school.name} A` },
+      { id: school.id, name: `${school.name} A B` },
     ]);
   });
 
@@ -180,24 +223,29 @@ describe('dataService', () => {
     expect(await readSchool(sql, school.id)).toEqual([school]);
   });
 
-  it('keeps a referenced record on foreign-key rejection, then deletes and audits it once unlinked', async () => {
+  it('translates constraint rejections without deleting referenced records, then deletes and audits once unlinked', async () => {
     const school = await saveSchool(`Removable School ${Date.now()}`);
     createdIds.push(school.id);
     const youth = await seedTestUser({ role: 'youth' });
     await sql`INSERT INTO youth_profiles (user_id, school_id) VALUES (${youth.userId}, ${school.id})`;
-    const remove = () => deleteRecord({
-      operation: 'deleteSchool', table: 'schools', userId, id: school.id, notFound: 'School not found', read: readSchool,
+    const remove = () => deleteData({
+      table: 'schools',
+      userId,
+      id: school.id,
+      notFound: 'School not found',
+      constraints: { fk_youth_profiles_school: 'School is linked to a youth profile' },
+      read: readSchool,
     });
 
     try {
-      await expect(remove()).rejects.toMatchObject({ constraint_name: 'fk_youth_profiles_school', code: expect.stringMatching(/^(23503|23001)$/) });
+      await expect(remove()).rejects.toMatchObject({ status: 409, message: 'School is linked to a youth profile' });
       expect(await readSchool(sql, school.id)).toEqual([school]);
 
       await sql`DELETE FROM youth_profiles WHERE user_id = ${youth.userId}`;
       await expect(remove()).resolves.toEqual(school);
       expect(await readSchool(sql, school.id)).toEqual([]);
       expect((await auditRows(school.id)).at(-1)).toEqual({
-        createdBy: userId, operation: 'deleteSchool', changes: [{ table: 'schools', old: { ...school }, new: null }],
+        createdBy: userId, changes: [{ table: 'schools', old: { ...school }, new: null }],
       });
     } finally {
       await deleteTestUser(youth.userId);
@@ -212,7 +260,7 @@ describe('dataService', () => {
   it('commits neither the record nor its audit when the operation fails after writing', async () => {
     const name = `Rolled Back School ${crypto.randomUUID()}`;
 
-    await expect(transaction(userId, 'setSchool', async trx => {
+    await expect(transaction(userId, async trx => {
       await trx`INSERT INTO schools ${trx({ name })}`;
       throw new ConflictError('Rejected after the write');
     })).rejects.toBeInstanceOf(ConflictError);
@@ -224,15 +272,15 @@ describe('dataService', () => {
   it('keeps credential secrets and login bookkeeping out of the audit', async () => {
     const { userId: accountId } = await seedTestUser({ role: 'staff' });
     const credentialAudits = () => sql<AuditRow[]>`
-      SELECT created_by, operation, changes
+      SELECT created_by, changes
       FROM audit_log
-      WHERE operation IN ('recordLogin', 'resetUserPassword')
+      WHERE created_by = ${accountId}
         AND changes @> ${sql.json([{ table: 'user_credentials', new: { user_id: accountId } }])}
     `;
 
     try {
       // A login that changes only excluded columns records nothing.
-      await transaction(accountId, 'recordLogin', trx => trx`
+      await transaction(accountId, trx => trx`
         UPDATE user_credentials
         SET last_login = NOW(), failed_login_attempts = 2, locked_until = NOW()
         WHERE user_id = ${accountId}
@@ -240,7 +288,7 @@ describe('dataService', () => {
       expect(await credentialAudits()).toEqual([]);
 
       // A reset records the status change without the old or new password hash.
-      await transaction(accountId, 'resetUserPassword', trx => trx`
+      await transaction(accountId, trx => trx`
         UPDATE user_credentials
         SET password_hash = ${'replacement-hash'}, status = 'inactive'
         WHERE user_id = ${accountId}
@@ -335,7 +383,7 @@ describe('upsertRecord and creation audit columns', () => {
 
   it('stamps creation metadata on insert and preserves it across subsequent upserts', async () => {
     const save = (values: Record<string, unknown>, userId: string, id?: string) =>
-      transaction(userId, 'setProgram', trx => upsertRecord(trx, 'programs', values, {
+      transaction(userId, trx => upsertRecord(trx, 'programs', values, {
         id, createOnly: { enrollmentRequired: false },
       }));
 

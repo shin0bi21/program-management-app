@@ -44,7 +44,7 @@ Run `npm run --silent scaffold:backend -- test service` from the repository root
 
 Feature suites assert a mutation's response and stored data, not its `audit_log` rows or audit columns. The audit triggers behave the same on every data table, so the [data service suite](../../backend/src/common/services/dataService.test.ts) tests them once.
 
-Seed and clean up with the `sql` client from the [test database helpers](../../backend/src/common/test/db.ts). Its session carries the `test.fixture` operation, so direct fixture writes pass the audit triggers. Services keep the app client, which rejects writes made outside `transaction()`. The shared test setup removes each suite's audit rows when the suite finishes.
+Seed and clean up with the `sql` client from the [test database helpers](../../backend/src/common/test/db.ts). Its session sets `app.audit_writes`, so direct fixture writes pass the audit triggers. Services keep the app client, which rejects writes made outside `transaction()`. The shared test setup removes each suite's audit rows when the suite finishes.
 
 ## Run the Owned Runners
 

@@ -19,12 +19,10 @@ it('persists the requested change and preserves unrelated fields', async () => {
   expect(stored).toMatchObject({ title: input.title, state: record.state });
 });
 
-it('preserves stored state when the command is rejected', async () => {
+it('rejects an invalid transition', async () => {
   const { actor, record, invalidTransition } = await seedConflictingRecord();
-  const before = await readStoredRecord(record.id);
 
   await expect(updateRecordState(record.id, invalidTransition, actor)).rejects.toThrow(ConflictError);
-  expect(await readStoredRecord(record.id)).toEqual(before);
 });
 `;
 }

@@ -1,7 +1,16 @@
 import { sql } from '../../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SetLeadNoteInput } from '../../leadNote.schemas.ts';
-import { transaction } from '../../../../../common/services/dataService.ts';
+import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+
+/** A lead's note with its author's display name. */
+interface LeadNoteRow {
+  id: string;
+  leadId: string;
+  category: string;
+  details: string;
+  createdAt: Date;
+  createdByName: string;
+}
 
 /**
  * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
@@ -10,7 +19,7 @@ import { transaction } from '../../../../../common/services/dataService.ts';
  * @example await getLeadNotes(leadId) // [{ id, leadId, category, details, createdByName, ... }]
  */
 export function getLeadNotes(leadId: string, query = sql) {
-  return query`
+  return query<LeadNoteRow[]>`
     SELECT note.id, note.lead_id, note.category, note.details, note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name
     FROM lead_notes note
@@ -29,23 +38,15 @@ export function getLeadNotes(leadId: string, query = sql) {
  * @example await setLeadNote(leadId, { details: 'Called family.' }, userId) // saved note with author name
  */
 export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId: string, noteId?: string) {
-  return transaction(userId, 'setLeadNote', async trx => {
-    const [written] = noteId
-      ? await trx<{ id: string }[]>`
-          UPDATE lead_notes
-          SET details = ${data.details}
-          WHERE id = ${noteId} AND lead_id = ${leadId}
-          RETURNING id
-        `
-      : await trx<{ id: string }[]>`
-          INSERT INTO lead_notes ${trx({ leadId, category: 'follow_up', details: data.details })}
-          RETURNING id
-        `;
-    if (!written) throw new NotFoundError('Lead note not found');
-
-    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === written.id);
-    if (!note) throw new InternalServerError('Saved lead note is unavailable');
-    return note;
+  return saveData({
+    table: 'lead_notes',
+    userId,
+    id: noteId,
+    notFound: 'Lead note not found',
+    read: async (trx, id) => (await getLeadNotes(leadId, trx)).filter(note => note.id === id),
+    write: trx => upsertRecord(trx, 'lead_notes', { details: data.details }, {
+      id: noteId, createOnly: { leadId, category: 'follow_up' },
+    }),
   });
 }
 
@@ -57,13 +58,12 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
  * @example await deleteLeadNote(leadId, noteId, userId) // { id: noteId }
  */
 export async function deleteLeadNote(leadId: string, noteId: string, userId: string) {
-  return transaction(userId, 'deleteLeadNote', async trx => {
-    const deleted = await trx`
-      DELETE FROM lead_notes
-      WHERE id = ${noteId} AND lead_id = ${leadId}
-      RETURNING id
-    `;
-    if (!deleted.length) throw new NotFoundError('Lead note not found');
-    return { id: noteId };
+  await deleteData({
+    table: 'lead_notes',
+    userId,
+    id: noteId,
+    notFound: 'Lead note not found',
+    read: async (trx, id) => (await getLeadNotes(leadId, trx)).filter(note => note.id === id),
   });
+  return { id: noteId };
 }

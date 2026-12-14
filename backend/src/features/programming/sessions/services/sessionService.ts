@@ -1,7 +1,7 @@
 import { SESSION_TYPES } from '../../../../common/types/programming.ts';
 import { sql } from '../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
-import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
+import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../common/errors.ts';
+import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
 import { getSessionRows, type SessionRow } from './sessionRowQuery.ts';
@@ -11,26 +11,11 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetSessionInput } from '../session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
-  uq_program_sessions_program_cycle_title_start: {
-    status: 409,
-    message: 'A session with this title and start time in this program cycle already exists',
-  },
-  attendance_records_session_id_fkey: {
-    status: 409,
-    message: 'Session cannot be deleted because attendance has been recorded',
-  },
-  session_notes_session_id_fkey: {
-    status: 409,
-    message: 'Session cannot be deleted because session notes have been recorded',
-  },
-  session_attachments_session_id_fkey: {
-    status: 409,
-    message: 'Session cannot be deleted because attachments have been added',
-  },
-  time_entries_session_id_fkey: {
-    status: 409,
-    message: 'Session cannot be deleted because hours have been logged',
-  },
+  uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',
+  attendance_records_session_id_fkey: 'Session cannot be deleted because attendance has been recorded',
+  session_notes_session_id_fkey: 'Session cannot be deleted because session notes have been recorded',
+  session_attachments_session_id_fkey: 'Session cannot be deleted because attachments have been added',
+  time_entries_session_id_fkey: 'Session cannot be deleted because hours have been logged',
 };
 
 interface ProgramSchedule {
@@ -49,12 +34,6 @@ export function getSessionTypes() {
 
 type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
-interface SavedSessionFields extends SessionFields {
-  cycleId: string;
-  movable: boolean;
-  today: string;
-}
-
 /**
  * Creates a session or saves changes to an existing session, including the work date of linked hours.
  * @param input - Program ID and fields for creation, or an existing session ID and changes.
@@ -63,111 +42,93 @@ interface SavedSessionFields extends SessionFields {
  * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // updates the date and resolves the cycle
  */
 export async function setSession(input: SetSessionInput, user: AccessTokenPayload): Promise<SessionRow> {
-  return transaction(user.userId, 'setSession', async trx => {
-    let programId: string;
-    let current: SavedSessionFields | undefined;
-    let fields: SessionFields;
-    let requiredCycleId: string | undefined;
+  const id = 'id' in input ? input.id : undefined;
 
-    // 1. Lock the program before loading saved fields or scheduling defaults.
-    if ('id' in input) {
-      const [session] = await trx<{ programId: string }[]>`
-        SELECT program_id
-        FROM program_sessions
-        WHERE id = ${input.id}
-      `;
-      if (!session) throw new NotFoundError('Session not found');
-      programId = session.programId;
-      await lockAssignmentProgram(trx, programId, user);
+  return saveData({
+    table: 'program_sessions',
+    userId: user.userId,
+    id,
+    notFound: 'Session not found',
+    constraints: SESSION_CONSTRAINTS,
+    lock: (trx, sessionId) => lockSession(trx, sessionId, user),
+    read: (trx, sessionId) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx),
+    write: async (trx, previous) => {
+      let programId: string;
+      let fields: SessionFields;
+      let requiredCycleId: string | undefined;
 
-      [current] = await trx<SavedSessionFields[]>`
-        SELECT cycle_id, title, date,
-          to_char(start_time, 'HH24:MI') AS start_time,
-          to_char(end_time, 'HH24:MI') AS end_time,
-          session_type, description,
-          cancelled_at IS NULL AND date > CURRENT_DATE AS movable,
-          CURRENT_DATE AS today
-        FROM program_sessions
-        WHERE id = ${input.id}
-        FOR UPDATE
-      `;
-      if (!current) throw new NotFoundError('Session not found');
+      // 1. Apply an edit to the saved session. For a new session, lock its program and fill in the program's default date and times.
+      if (previous) {
+        programId = previous.programId;
+        const isDateOnlyUpdate = 'date' in input
+          && Object.keys(input).every(field => field === 'id' || field === 'date');
+        if (isDateOnlyUpdate) {
+          if (!previous.movable) throw new ConflictError('Only non-cancelled sessions on future dates can be moved');
+          const date = input.date ?? previous.date;
+          const [{ today }] = await trx<{ today: string }[]>`SELECT CURRENT_DATE AS today`;
+          if (date <= today) throw new ConflictError('Session destination must be after today');
+          const { sessionType, title, startTime, endTime, description } = previous;
+          fields = { sessionType, title, date, startTime, endTime, description };
+        } else {
+          requiredCycleId = previous.cycleId;
+          fields = {
+            sessionType: input.sessionType ?? previous.sessionType,
+            title: input.title ?? previous.title,
+            date: input.date ?? previous.date,
+            startTime: input.startTime ?? previous.startTime,
+            endTime: input.endTime ?? previous.endTime,
+            description: input.description === undefined ? previous.description : input.description,
+          };
+        }
+      } else if ('programId' in input) {
+        programId = input.programId;
+        await lockAssignmentProgram(trx, programId, user);
 
-      const isDateOnlyUpdate = 'date' in input
-        && Object.keys(input).every(field => field === 'id' || field === 'date');
-      if (isDateOnlyUpdate) {
-        if (!current.movable) throw new ConflictError('Only non-cancelled sessions on future dates can be moved');
-        const date = input.date ?? current.date;
-        if (date <= current.today) throw new ConflictError('Session destination must be after today');
-        const { sessionType, title, startTime, endTime, description } = current;
-        fields = { sessionType, title, date, startTime, endTime, description };
-      } else {
-        requiredCycleId = current.cycleId;
+        const schedule = await getProgramSchedule(programId, trx);
+        const date = input.date ?? schedule.nextDate;
+        const startTime = input.startTime ?? schedule.defaultStartTime;
+        const endTime = input.endTime ?? schedule.defaultEndTime;
+        if (!date || !startTime || !endTime) {
+          throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
+        }
+
         fields = {
-          sessionType: input.sessionType ?? current.sessionType,
-          title: input.title ?? current.title,
-          date: input.date ?? current.date,
-          startTime: input.startTime ?? current.startTime,
-          endTime: input.endTime ?? current.endTime,
-          description: input.description === undefined ? current.description : input.description,
+          sessionType: input.sessionType,
+          title: input.title,
+          date,
+          startTime,
+          endTime,
+          description: input.description ?? null,
         };
-      }
-    } else {
-      programId = input.programId;
-      await lockAssignmentProgram(trx, programId, user);
-
-      const schedule = await getProgramSchedule(programId, trx);
-      const date = input.date ?? schedule.nextDate;
-      const startTime = input.startTime ?? schedule.defaultStartTime;
-      const endTime = input.endTime ?? schedule.defaultEndTime;
-      if (!date || !startTime || !endTime) {
-        throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
+      } else {
+        throw new NotFoundError('Session not found');
       }
 
-      fields = {
-        sessionType: input.sessionType,
-        title: input.title,
-        date,
-        startTime,
-        endTime,
-        description: input.description ?? null,
-      };
-    }
+      // 2. Find and lock the cycle for the date and check the times. A session with recorded data cannot change cycle.
+      const cycleId = await resolveSessionCycle(trx, programId, fields.date, requiredCycleId);
+      if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
+      if (previous && previous.cycleId !== cycleId) {
+        await assertSessionHasNoCycleHistory(trx, previous.id);
+      }
 
-    // 2. Resolve and lock the assigned cycle, then check the schedule and recorded history.
-    const cycleId = await resolveSessionCycle(trx, programId, fields.date, requiredCycleId);
-    if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
+      // 3. Save the session. An edit leaves its cancellation as it was.
+      const written = await upsertRecord(trx, 'program_sessions', {
+        cycleId,
+        sessionType: fields.sessionType,
+        title: fields.title,
+        date: fields.date,
+        startTime: fields.startTime,
+        endTime: fields.endTime,
+        description: fields.description,
+      }, { id, createOnly: { programId } });
 
-    const id = 'id' in input ? input.id : undefined;
-    if (id && current && current.cycleId !== cycleId) {
-      await assertSessionHasNoCycleHistory(trx, id);
-    }
-
-    // 3. Save the session, preserving creation and cancellation metadata on updates.
-    const values = {
-      cycleId,
-      sessionType: fields.sessionType,
-      title: fields.title,
-      date: fields.date,
-      startTime: fields.startTime,
-      endTime: fields.endTime,
-      description: fields.description,
-    };
-    const [written] = await upsertRecord(trx, 'program_sessions', values, {
-      id, createOnly: { programId },
-    });
-    if (!written) throw new InternalServerError('Session save returned no record');
-
-    // 4. Move linked hours to the saved session date before committing.
-    if (current && fields.date !== current.date) {
-      await syncSessionHoursDate(trx, written.id, fields.date);
-    }
-
-    // 5. Read the canonical saved session.
-    const [saved] = await buildSessionFilters(getSessionRows(user, trx), { ids: [written.id] }, trx);
-    if (!saved) throw new InternalServerError('Saved session record is unavailable');
-    return saved;
-  }).catch(error => rethrowConstraintError(error, SESSION_CONSTRAINTS));
+      // 4. Move linked hours to the saved session date before committing.
+      if (previous && written[0] && fields.date !== previous.date) {
+        await syncSessionHoursDate(trx, written[0].id, fields.date);
+      }
+      return written;
+    },
+  });
 }
 
 /**
@@ -177,28 +138,19 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
  * @example await deleteSession(sessionId, user) // removes an unrecorded session and returns { id: sessionId, updatedProgramCycles }
  */
 export async function deleteSession(id: string, user: AccessTokenPayload) {
-  return transaction(user.userId, 'deleteSession', async trx => {
-    // 1. Find the session's program, then authorize and lock it.
-    const [lookup] = await trx<Pick<ProgramCycleKey, 'programId'>[]>`
-      SELECT program_id
-      FROM program_sessions
-      WHERE id = ${id}
-    `;
-    if (!lookup) throw new NotFoundError('Session not found');
-    await lockAssignmentProgram(trx, lookup.programId, user);
+  // 1. Delete the session. The database rejects this while it has attendance, notes, attachments, or hours.
+  const session = await deleteData({
+    table: 'program_sessions',
+    userId: user.userId,
+    id,
+    notFound: 'Session not found',
+    constraints: SESSION_CONSTRAINTS,
+    lock: (trx, sessionId) => lockSession(trx, sessionId, user),
+    read: (trx, sessionId) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx),
+  });
 
-    // 2. Delete the session; foreign keys keep a session with recorded attendance, notes, attachments, or hours.
-    const [session] = await trx<ProgramCycleKey[]>`
-      DELETE
-      FROM program_sessions
-      WHERE id = ${id}
-      RETURNING program_id, cycle_id
-    `;
-    if (!session) throw new NotFoundError('Session not found');
-
-    // 3. Load affected cycle rows and return them with the deleted session ID.
-    return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, [session], trx) };
-  }).catch(error => rethrowConstraintError(error, SESSION_CONSTRAINTS));
+  // 2. Return the deleted session's ID with its refreshed cycle row.
+  return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, [session]) };
 }
 
 /**
@@ -300,4 +252,21 @@ function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey
   return user.permissions.includes('read:programs')
     ? getProgramCycleRowsByKeys(query, user, keys)
     : undefined;
+}
+
+/**
+ * Locks the session's program, then the session, the same order every session write uses.
+ * A missing session locks nothing, so saveData's read reports it as 404; a program the user cannot access is 404.
+ * @example await lockSession(trx, sessionId, user)
+ */
+async function lockSession(trx: typeof sql, id: string, user: AccessTokenPayload): Promise<void> {
+  const [session] = await trx<{ programId: string }[]>`
+    SELECT program_id
+    FROM program_sessions
+    WHERE id = ${id}
+  `;
+  if (!session) return;
+
+  await lockAssignmentProgram(trx, session.programId, user);
+  await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
 }

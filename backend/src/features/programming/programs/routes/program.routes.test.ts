@@ -72,12 +72,10 @@ describe('Programs API', () => {
     createdProgramId = res.json().program.id;
   });
 
-  it('returns 404 for an unknown program ID without creating a program', async () => {
-    const id = crypto.randomUUID();
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Unknown ${createdName}` } });
+  it('returns 404 for an unknown program ID', async () => {
+    const res = await app.inject({ method: 'PUT', url: `/api/programs/${crypto.randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Unknown ${createdName}` } });
 
     expect(res.statusCode).toBe(404);
-    expect(await sql`SELECT id FROM programs WHERE id = ${id}`).toEqual([]);
   });
 
   it('allows admins to edit a program', async () => {

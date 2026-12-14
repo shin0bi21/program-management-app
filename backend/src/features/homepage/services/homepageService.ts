@@ -10,13 +10,14 @@ import type {
   ReorderHomepageImagesInput,
   UpdateHomepageImageInput,
 } from '../homepage.schemas.ts';
-import { getHomepageImageRows, homepageImageRowColumns, type HomepageImageRow } from './homepageImageRowQuery.ts';
+import { getHomepageImageRows, type HomepageImageRow } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
-import { transaction } from '../../../common/services/dataService.ts';
+import { deleteData, saveData, transaction } from '../../../common/services/dataService.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
   restoreQuarantinedUpload,
+  type QuarantinedUpload,
   type UploadedFile,
 } from '../../../common/services/uploadFileService.ts';
 
@@ -115,12 +116,12 @@ export async function getHomepageImageFile(
 }
 
 /**
- * Trims a validated public submission and saves it through the lead intake owner.
+ * Trims a validated public form submission and saves it as a lead.
  * @param data - Validated youth and contact details, including the submitter relationship.
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
 export async function submitPublicLead(data: PublicLeadInput) {
-  return transaction(null, 'submitPublicLead', trx => createExternalLead({
+  return createExternalLead({
     youthFirstName: data.youthFirstName.trim(),
     youthLastName: data.youthLastName.trim(),
     dateOfBirth: data.dateOfBirth,
@@ -129,7 +130,7 @@ export async function submitPublicLead(data: PublicLeadInput) {
     contactPhoneNumber: data.contactPhoneNumber.trim(),
     contactRelationship: data.contactRelationship,
     notes: data.notes?.trim() || null,
-  }, data.submittedByRole, trx));
+  }, data.submittedByRole);
 }
 
 /**
@@ -185,28 +186,30 @@ export async function createHomepageImage(
     await writeFile(thumbnailPath, thumbnail, { flag: 'wx' });
     await writeFile(mobilePath, mobile, { flag: 'wx' });
     await writeFile(displayPath, display, { flag: 'wx' });
-    const saved = await transaction(user.userId, 'createHomepageImage', async trx => {
-      // The reorder lock keeps concurrent uploads from taking the same position.
-      await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
-      const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
-        SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
-        FROM homepage_images
-      `;
-      const [written] = await trx<{ id: string }[]>`
-        INSERT INTO homepage_images ${trx({
-          storageKey,
-          altText: data.caption,
-          caption: data.caption,
-          displayOrder,
-        })}
-        RETURNING id
-      `;
-      if (!written) throw new InternalServerError('Homepage image creation returned no record');
-      const [row] = await getHomepageImageRows(trx`image.id = ${written.id}`, trx);
-      return row;
+    return await saveData({
+      table: 'homepage_images',
+      userId: user.userId,
+      id: undefined,
+      notFound: 'Homepage image not found',
+      read: (trx, imageId) => getHomepageImageRows(trx`image.id = ${imageId}`, trx),
+      write: async trx => {
+        // Lock the table so two uploads at once cannot take the same position.
+        await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
+        const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
+          SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
+          FROM homepage_images
+        `;
+        return trx<{ id: string }[]>`
+          INSERT INTO homepage_images ${trx({
+            storageKey,
+            altText: data.caption,
+            caption: data.caption,
+            displayOrder,
+          })}
+          RETURNING id
+        `;
+      },
     });
-    if (!saved) throw new InternalServerError('Homepage image creation returned no record');
-    return saved;
   } catch (error) {
     await Promise.all([filePath, thumbnailPath, mobilePath, displayPath].map(candidate => unlink(candidate).catch(() => {})));
     throw error;
@@ -217,21 +220,22 @@ export async function createHomepageImage(
  * Updates the caption and alt text and returns the complete saved image; missing images are 404.
  * @param imageId - Image whose saved caption and alt text change.
  * @param data - Validated replacement caption.
- * @param user - Authorized user recorded as updater.
+ * @param user - Authorized user recorded on the update.
  * @example await updateHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
 export async function updateHomepageImage(imageId: string, data: UpdateHomepageImageInput, user: AccessTokenPayload) {
-  return transaction(user.userId, 'updateHomepageImage', async trx => {
-    const rows = await trx<HomepageImageRow[]>`
-      UPDATE homepage_images AS image
-      SET
-        alt_text = ${data.caption},
-        caption = ${data.caption}
-      WHERE image.id = ${imageId}
-      RETURNING ${homepageImageRowColumns}
-    `;
-    if (!rows.length) throw new NotFoundError('Homepage image not found');
-    return rows[0];
+  return saveData({
+    table: 'homepage_images',
+    userId: user.userId,
+    id: imageId,
+    notFound: 'Homepage image not found',
+    read: (trx, id) => getHomepageImageRows(trx`image.id = ${id}`, trx),
+    write: trx => trx<{ id: string }[]>`
+      UPDATE homepage_images
+      SET alt_text = ${data.caption}, caption = ${data.caption}
+      WHERE id = ${imageId}
+      RETURNING id
+    `,
   });
 }
 
@@ -242,7 +246,7 @@ export async function updateHomepageImage(imageId: string, data: UpdateHomepageI
  * @example await reorderHomepageImages({ imageIds }, user) // saved image IDs in the requested order
  */
 export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesInput, user: AccessTokenPayload) {
-  return transaction(user.userId, 'reorderHomepageImages', async trx => {
+  return transaction(user.userId, async trx => {
     // 1. Lock the image set and require its complete ordering.
     await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
     const [{ count }] = await trx<{ count: number }[]>`
@@ -273,48 +277,44 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
 }
 
 /**
- * Deletes an image and its files, restoring quarantined files when the database deletion fails.
+ * Deletes an image and its files, putting the files back if the database deletion fails.
  * @param imageId - Existing image to remove with its uploaded files.
  * @param userId - Authorized user recorded on the deletion.
  * @example await deleteHomepageImage(imageId, userId) // removes the original and generated variants
  */
 export async function deleteHomepageImage(imageId: string, userId: string) {
-  // 1. Find the image and its uploaded storage key.
-  const existing = await sql<{ storageKey: string | null }[]>`
-    SELECT storage_key
-    FROM homepage_images
-    WHERE id = ${imageId}
-  `;
-  if (!existing.length) throw new NotFoundError('Homepage image not found');
-
-  // 2. Quarantine uploaded files, restoring them if preparation fails.
-  const quarantined = [];
-  if (existing[0].storageKey) {
-    const storageKey = existing[0].storageKey;
-    const stem = path.parse(storageKey).name;
-    try {
-      for (const key of [storageKey, `${stem}-thumbnail.webp`, `${stem}-mobile.webp`, `${stem}-display.webp`]) {
-        quarantined.push(await quarantineUpload(path.join(homepageUploadRoot, key)));
-      }
-    } catch (error) {
-      await Promise.all(quarantined.map(restoreQuarantinedUpload));
-      throw error;
-    }
-  }
-
-  // 3. Delete the database row before finalizing removal of quarantined files.
+  // 1. Move the image files aside while the record is locked, and restore them if the deletion fails.
+  const quarantined: Array<QuarantinedUpload | null> = [];
   try {
-    const rows = await transaction(userId, 'deleteHomepageImage', trx => trx`
-      DELETE
-      FROM homepage_images
-      WHERE id = ${imageId}
-      RETURNING id
-    `);
-    if (!rows.length) throw new NotFoundError('Homepage image not found');
+    await deleteData({
+      table: 'homepage_images',
+      userId,
+      id: imageId,
+      notFound: 'Homepage image not found',
+      read: (trx, id) => trx<{ id: string; storageKey: string | null }[]>`
+        SELECT id, storage_key
+        FROM homepage_images
+        WHERE id = ${id}
+      `,
+      write: async (trx, previous) => {
+        if (previous.storageKey) {
+          const stem = path.parse(previous.storageKey).name;
+          for (const key of [previous.storageKey, `${stem}-thumbnail.webp`, `${stem}-mobile.webp`, `${stem}-display.webp`]) {
+            quarantined.push(await quarantineUpload(path.join(homepageUploadRoot, key)));
+          }
+        }
+        await trx`
+          DELETE FROM homepage_images
+          WHERE id = ${previous.id}
+        `;
+      },
+    });
   } catch (error) {
     await Promise.all(quarantined.map(restoreQuarantinedUpload));
     throw error;
   }
+
+  // 2. Remove the moved files once the deletion has committed.
   await Promise.all(quarantined.map(finalizeQuarantinedUpload));
 }
 
