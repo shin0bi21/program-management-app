@@ -256,21 +256,6 @@ describe('Accounts API', () => {
       createdUserIds.push(res.json().id);
     });
 
-    it('returns 404 when an assigned program is missing', async () => {
-      const res = await app.inject({
-        method: 'POST',
-        url: '/api/accounts',
-        headers: { authorization: `Bearer ${adminToken}` },
-        payload: {
-          firstName: 'Missing', lastName: 'Program', email: `missing-program-${Date.now()}@test.local`,
-          programIds: [crypto.randomUUID()],
-        },
-      });
-
-      expect(res.statusCode).toBe(404);
-      expect(res.json().error).toBe('One or more programs were not found');
-    });
-
     it('should reject missing firstName', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { lastName: 'User', email: 'x@x.com' } });
       expect(res.statusCode).toBe(400);

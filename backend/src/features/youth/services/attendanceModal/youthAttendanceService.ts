@@ -5,18 +5,11 @@ import { buildSessionFilters } from '../../../programming/sessions/services/sess
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
-import { ConflictError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AttendanceReportInput } from '../../../programming/programs/programCycle.schemas.ts';
 import type { SetAttendanceInput } from '../../youth.schemas.ts';
-
-const YOUTH_ATTENDANCE_CONSTRAINTS: ConstraintErrors = {
-  attendance_records_youth_id_fkey: {
-    status: 404,
-    message: 'Youth profile not found',
-  },
-};
 
 type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
 type YouthRow = { id: string; firstName: string; lastName: string };
@@ -263,5 +256,5 @@ export async function setAttendance(
       : undefined;
     const attendance = await getAttendance(user, { youthIds: [youthId], programId, cycleId }, trx);
     return { attendance, updatedYouth: youth, updatedSessions, updatedProgramCycle };
-  }).catch(error => rethrowConstraintError(error, YOUTH_ATTENDANCE_CONSTRAINTS));
+  });
 }

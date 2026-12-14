@@ -7,10 +7,6 @@ import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
 const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
-  program_cycle_assignments_cycle_id_fkey: {
-    status: 404,
-    message: 'One or more cycles were not found',
-  },
   fk_program_sessions_assignment: {
     status: 409,
     message: 'Cycle assignment cannot be removed because it has sessions',
@@ -27,7 +23,7 @@ const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
 
 /**
  * Replaces a program's cycle assignments and returns affected rows.
- * Unknown cycles are 404; removing an assignment that sessions, enrollments, or hours use is 409.
+ * Removing an assignment that sessions, enrollments, or hours use returns 409.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.

@@ -6,10 +6,6 @@ const CONSTRAINTS: ConstraintErrors = {
     status: 409,
     message: 'A school with this name already exists',
   },
-  notes_lead_id_fkey: {
-    status: 404,
-    message: 'Lead not found',
-  },
   dependents_record_id_fkey: {
     status: 409,
     message: 'Record cannot be deleted because other records reference it',
@@ -19,7 +15,7 @@ const CONSTRAINTS: ConstraintErrors = {
 describe('rethrowConstraintError', () => {
   it.each([
     ['23505', 'schools_name_key'],
-    ['23503', 'notes_lead_id_fkey'],
+    ['23503', 'dependents_record_id_fkey'],
     ['23001', 'dependents_record_id_fkey'],
   ])('translates %s and preserves the database cause', (code, name) => {
     const error = Object.assign(new Error('write failed'), { code, constraint_name: name });

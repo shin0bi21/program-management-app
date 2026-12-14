@@ -36,15 +36,7 @@ return saveRecord({
 
 /** Returns the update outline. @example renderUpdate('schools') */
 function renderUpdate(table: string): string {
-  return `// At the top of the service, map the constraints its writes translate.
-const RECORD_CONSTRAINTS: ConstraintErrors = {
-  ${table}_parent_id_fkey: {
-    status: 404,
-    message: 'Parent record not found',
-  },
-};
-
-// Existing-only command, including a soft removal or lifecycle transition.
+  return `// Existing-only command, including a soft removal or lifecycle transition.
 return updateRecord({
   operation: 'updateRecordState',
   table: '${table}',
@@ -62,7 +54,7 @@ return updateRecord({
       RETURNING id
     \`;
   },
-}).catch(error => rethrowConstraintError(error, RECORD_CONSTRAINTS));
+});
 `;
 }
 

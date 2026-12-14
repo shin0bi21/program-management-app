@@ -19,10 +19,6 @@ const ACCOUNT_CONSTRAINTS: ConstraintErrors = {
     status: 409,
     message: 'A user account with this youth profile already exists',
   },
-  staff_program_assignments_program_id_fkey: {
-    status: 404,
-    message: 'One or more programs were not found',
-  },
 };
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
@@ -302,7 +298,7 @@ async function replaceInviteToken(trx: typeof sql, userId: string): Promise<stri
 }
 
 /**
- * Replaces account program assignments in the caller's transaction. A missing program returns 404.
+ * Replaces account program assignments in the caller's transaction.
  * @param trx - Transaction that rolls back the replacement if a write fails.
  * @param userId - Account whose assignments change.
  * @param programIds - Saved and submitted distinct program IDs; an empty submission clears assignments.

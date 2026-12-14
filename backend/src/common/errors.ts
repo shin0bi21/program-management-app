@@ -33,7 +33,7 @@ export interface ErrorResponse {
 
 /** HTTP responses keyed by the PostgreSQL constraint that rejected the write. */
 export type ConstraintErrors = Record<string, {
-  status: 404 | 409;
+  status: 409;
   message: string;
 }>;
 
