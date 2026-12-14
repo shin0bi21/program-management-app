@@ -1,7 +1,14 @@
 import { sql } from '../../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError, isForeignKeyViolation } from '../../../../../common/errors.ts';
+import { InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { SetLeadNoteInput } from '../../leadNote.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
+
+const LEAD_NOTE_CONSTRAINTS: ConstraintErrors = {
+  lead_notes_lead_id_fkey: {
+    status: 404,
+    message: 'Lead not found',
+  },
+};
 
 /**
  * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
@@ -46,10 +53,7 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
     const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === written.id);
     if (!note) throw new InternalServerError('Saved lead note is unavailable');
     return note;
-  }).catch(error => {
-    if (isForeignKeyViolation(error, 'lead_notes_lead_id_fkey')) throw new NotFoundError('Lead not found');
-    throw error;
-  });
+  }).catch(error => rethrowConstraintError(error, LEAD_NOTE_CONSTRAINTS));
 }
 
 /**

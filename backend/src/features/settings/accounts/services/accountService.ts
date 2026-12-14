@@ -5,10 +5,25 @@ import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 import type { SetAccountInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
-import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation, isUniqueViolation } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
 import { assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../common/utils/env.ts';
+
+const ACCOUNT_CONSTRAINTS: ConstraintErrors = {
+  user_credentials_email_key: {
+    status: 409,
+    message: 'A user with this email already exists',
+  },
+  user_credentials_user_id_key: {
+    status: 409,
+    message: 'A user account with this youth profile already exists',
+  },
+  staff_program_assignments_program_id_fkey: {
+    status: 404,
+    message: 'One or more programs were not found',
+  },
+};
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -84,7 +99,7 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
     if (!saved) throw new InternalServerError('Saved account record is unavailable');
 
     return { previous, saved, inviteToken };
-  }).catch(rethrowAccountConflict);
+  }).catch(error => rethrowConstraintError(error, ACCOUNT_CONSTRAINTS));
 
   // 7. Send invitation or email-change mail after commit.
   if (inviteToken) {
@@ -146,13 +161,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
       INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
       VALUES (${userId}, ${tokenHash}, ${expiresAt})
     `;
-  }).catch(error => {
-    if (isUniqueViolation(error, 'user_credentials_email_key')
-      || isUniqueViolation(error, 'user_credentials_user_id_key')) {
-      throw Object.assign(new ConflictError('This youth or email already has an account'), { cause: error });
-    }
-    throw error;
-  });
+  }).catch(error => rethrowConstraintError(error, ACCOUNT_CONSTRAINTS));
 
   // 6. Send the invitation after commit.
   await sendYouthInvite(email, firstName, `${FRONTEND_URL}/reset-password?token=${rawToken}`);
@@ -293,8 +302,7 @@ async function replaceInviteToken(trx: typeof sql, userId: string): Promise<stri
 }
 
 /**
- * Replaces account program assignments inside the caller transaction; the program foreign key rejects an unknown
- * selection, which the caller reports as 409.
+ * Replaces account program assignments in the caller's transaction. A missing program returns 404.
  * @param trx - Transaction that rolls back the replacement if a write fails.
  * @param userId - Account whose assignments change.
  * @param programIds - Saved and submitted distinct program IDs; an empty submission clears assignments.
@@ -323,20 +331,4 @@ async function setAccountProgramAssignments(
       })))}
     `;
   }
-}
-
-/**
- * Translates the account email and program assignment constraints to contextual 409s, preserving their cause.
- * Other failures are rethrown unchanged.
- * @param error - Rejection from an account transaction.
- * @example rethrowAccountConflict(new Error('offline')) // rethrows that same error
- */
-function rethrowAccountConflict(error: unknown): never {
-  if (isUniqueViolation(error, 'user_credentials_email_key')) {
-    throw Object.assign(new ConflictError('A user with this email already exists'), { cause: error });
-  }
-  if (isForeignKeyViolation(error, 'staff_program_assignments_program_id_fkey')) {
-    throw Object.assign(new ConflictError('One or more selected programs cannot be assigned'), { cause: error });
-  }
-  throw error;
 }

@@ -31,6 +31,12 @@ export interface ErrorResponse {
   requestId: string;
 }
 
+/** HTTP responses keyed by the PostgreSQL constraint that rejected the write. */
+export type ConstraintErrors = Record<string, {
+  status: 404 | 409;
+  message: string;
+}>;
+
 /** Standard HTTP errors may carry field-level validation details. */
 interface ApplicationError extends createError.HttpError {
   details?: ValidationDetail[];
@@ -130,33 +136,20 @@ export function createValidationError(details: ValidationDetail[]): ApplicationE
 }
 
 /**
- * Recognizes a specific PostgreSQL unique constraint without matching its message.
- * @param error - Caught failure to check; HTTP errors and values other than Error instances never match.
- * @param constraintName - Exact PostgreSQL constraint identifier expected by the operation.
- * @returns Whether the raw error has both the unique-violation code and the named constraint.
- * @example isUniqueViolation(Object.assign(new Error('duplicate'), { code: '23505', constraint_name: 'schools_name_key' }), 'schools_name_key') // true
+ * Translates a named database violation using the service's constraint map.
+ * @param error - Failure from the write. Unmapped failures propagate unchanged.
+ * @param constraints - HTTP status and client-facing message for each translated constraint.
+ * @example rethrowConstraintError(new Error('offline'), {}) // throws the original error
  */
-export function isUniqueViolation(error: unknown, constraintName: string): boolean {
-  if (!(error instanceof Error) || createError.isHttpError(error)) return false;
+export function rethrowConstraintError(error: unknown, constraints: ConstraintErrors): never {
+  if (!(error instanceof Error) || createError.isHttpError(error)) throw error;
 
-  const databaseError = error as Error & { code?: unknown; constraint_name?: unknown };
-  return databaseError.code === '23505' && databaseError.constraint_name === constraintName;
-}
+  const { code, constraint_name: name } = error as DiagnosticMetadata;
+  const isConstraintViolation = code === '23505' || code === '23503' || code === '23001';
+  if (!isConstraintViolation || typeof name !== 'string' || !Object.hasOwn(constraints, name)) throw error;
 
-/**
- * Recognizes a rejection by a specific PostgreSQL foreign key: a write that names a missing parent record, or a
- * delete of a record other rows still reference, including under `ON DELETE RESTRICT` (SQLSTATE 23001).
- * @param error - Caught failure to check; HTTP errors and values other than Error instances never match.
- * @param constraintName - Exact PostgreSQL constraint identifier expected by the operation.
- * @returns Whether the raw error has a foreign-key or restrict-violation code and the named constraint.
- * @example isForeignKeyViolation(Object.assign(new Error('missing'), { code: '23503', constraint_name: 'lead_notes_lead_id_fkey' }), 'lead_notes_lead_id_fkey') // true
- */
-export function isForeignKeyViolation(error: unknown, constraintName: string): boolean {
-  if (!(error instanceof Error) || createError.isHttpError(error)) return false;
-
-  const databaseError = error as Error & { code?: unknown; constraint_name?: unknown };
-  return (databaseError.code === '23503' || databaseError.code === '23001')
-    && databaseError.constraint_name === constraintName;
+  const { status, message } = constraints[name];
+  throw createError(status, message, { cause: error });
 }
 
 /**

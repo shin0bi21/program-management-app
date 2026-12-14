@@ -1,12 +1,19 @@
 import { sql } from '../../../../common/db/client.ts';
 import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
-import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import { getTaskRows, type TaskRow } from './taskRowQuery.ts';
 import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
 import { assertStaffActive } from '../../staffChecks.ts';
+
+const TASK_CONSTRAINTS: ConstraintErrors = {
+  time_entries_task_id_fkey: {
+    status: 409,
+    message: 'Task cannot be deleted because hours have been logged',
+  },
+};
 
 /**
  * Lists accessible open tasks ordered by due date.
@@ -35,7 +42,7 @@ export function getTaskReferenceData() {
 
 /**
  * Creates or replaces a task.
- * @param input - Validated task details; the program foreign key rejects an unknown program as 404.
+ * @param input - Validated task details, including the required program ID.
  * @param user - User whose write access is checked.
  * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask(input, user, taskId) // canonical saved task
@@ -71,11 +78,6 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
     const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved task record is unavailable');
     return saved;
-  }).catch(error => {
-    if (isForeignKeyViolation(error, 'tasks_program_id_fkey')) {
-      throw Object.assign(new NotFoundError('Program not found'), { cause: error });
-    }
-    throw error;
   });
 }
 
@@ -175,10 +177,5 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
       RETURNING task.id
     `;
     if (!deleted.length) throw new NotFoundError('Task not found');
-  }).catch(error => {
-    if (isForeignKeyViolation(error, 'time_entries_task_id_fkey')) {
-      throw Object.assign(new ConflictError('This task has historical Hours. Close it instead.'), { cause: error });
-    }
-    throw error;
-  });
+  }).catch(error => rethrowConstraintError(error, TASK_CONSTRAINTS));
 }

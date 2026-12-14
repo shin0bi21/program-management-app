@@ -1,16 +1,28 @@
 import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery.ts';
 import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, isForeignKeyViolation } from '../../../../../common/errors.ts';
+import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
-// Records that keep a program's cycle assignment, by the foreign key that rejects its removal.
-const ASSIGNMENT_DEPENDENCIES: Record<string, string> = {
-  fk_program_sessions_assignment: 'sessions',
-  fk_program_enrollments_assignment: 'enrollments',
-  fk_time_entries_program_cycle: 'logged hours',
+const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
+  program_cycle_assignments_cycle_id_fkey: {
+    status: 404,
+    message: 'One or more cycles were not found',
+  },
+  fk_program_sessions_assignment: {
+    status: 409,
+    message: 'Cycle assignment cannot be removed because it has sessions',
+  },
+  fk_program_enrollments_assignment: {
+    status: 409,
+    message: 'Cycle assignment cannot be removed because it has enrollments',
+  },
+  fk_time_entries_program_cycle: {
+    status: 409,
+    message: 'Cycle assignment cannot be removed because it has logged hours',
+  },
 };
 
 /**
@@ -71,7 +83,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
       removedProgramCycles: removed,
       updatedYouth,
     };
-  }).catch(rethrowAssignmentConflict);
+  }).catch(error => rethrowConstraintError(error, ASSIGNMENT_CONSTRAINTS));
 }
 
 /**
@@ -106,22 +118,4 @@ export async function lockAssignmentCycle(trx: typeof sql, cycleId: string) {
     WHERE id = ${cycleId}
     FOR NO KEY UPDATE
   `;
-}
-
-/**
- * Translates the assignment foreign keys to a 404 for unknown cycles and a 409 naming what keeps a removed
- * assignment. Other failures are rethrown unchanged.
- * @param error - Rejection from the assignment transaction.
- * @example rethrowAssignmentConflict(new Error('offline')) // rethrows that same error
- */
-function rethrowAssignmentConflict(error: unknown): never {
-  if (isForeignKeyViolation(error, 'program_cycle_assignments_cycle_id_fkey')) {
-    throw Object.assign(new NotFoundError('One or more cycles were not found'), { cause: error });
-  }
-  for (const [constraint, dependency] of Object.entries(ASSIGNMENT_DEPENDENCIES)) {
-    if (isForeignKeyViolation(error, constraint)) {
-      throw Object.assign(new ConflictError(`This cycle has ${dependency} in this program and cannot be removed`), { cause: error });
-    }
-  }
-  throw error;
 }

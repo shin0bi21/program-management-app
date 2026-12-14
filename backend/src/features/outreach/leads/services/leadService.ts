@@ -1,12 +1,19 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import type { sql } from '../../../../common/db/client.ts';
-import { ConflictError, InternalServerError, NotFoundError, isForeignKeyViolation } from '../../../../common/errors.ts';
+import { ConflictError, InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas.ts';
 import { saveRecord, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
 import { getYouthRoleId } from '../../../youth/services/youthService.ts';
 import { getLeadRows, type LeadRow } from './leadRowQuery.ts';
+
+const LEAD_CONSTRAINTS: ConstraintErrors = {
+  lead_notes_lead_id_fkey: {
+    status: 409,
+    message: 'Lead cannot be deleted because it has notes',
+  },
+};
 
 /**
  * Creates or replaces a lead's intake details.
@@ -303,10 +310,5 @@ export async function deleteLead(id: string, userId: string) {
       WHERE id = ${id}
     `;
     return { id };
-  }).catch(error => {
-    if (isForeignKeyViolation(error, 'lead_notes_lead_id_fkey')) {
-      throw Object.assign(new ConflictError("Delete this lead's notes before deleting the lead"), { cause: error });
-    }
-    throw error;
-  });
+  }).catch(error => rethrowConstraintError(error, LEAD_CONSTRAINTS));
 }
