@@ -50,7 +50,6 @@ export interface SessionNote {
   category: SessionNoteCategory;
   details: string;
   createdAt: string;
-  updatedAt: string;
   createdByName: string | null;
   youth: SessionLinkedYouth[];
 }
@@ -64,7 +63,6 @@ export interface SessionAttachment {
   mimeType: string;
   fileSize: number;
   createdAt: string;
-  updatedAt: string;
   createdByName: string | null;
   youth: SessionLinkedYouth[];
 }

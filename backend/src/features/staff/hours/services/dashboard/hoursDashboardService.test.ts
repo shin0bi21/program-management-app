@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { sql } from '../../../../../common/db/client.ts';
+import { sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, type HoursFixture,

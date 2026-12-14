@@ -45,7 +45,6 @@ export interface YouthProfileNote {
   category: YouthProfileNoteCategory;
   details: string;
   createdAt: string;
-  updatedAt: string;
   createdByName: string | null;
 }
 

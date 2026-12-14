@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 
-import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
+import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
  * Plans a non-trivial form modal, workflow hook, and test outlines without writing files.

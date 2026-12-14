@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
 import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/leadService.ts';
 import { getLeadTableData } from '../services/table/leadTableService.ts';
-import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNoteDetails } from '../services/notes/leadNoteService.ts';
+import { deleteLeadNote, getLeadNotes, setLeadNote } from '../services/notes/leadNoteService.ts';
 import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../lead.schemas.ts';
 import { createLeadNoteSchema, deleteLeadNoteSchema, leadNotesSchema, updateLeadNoteSchema } from '../leadNote.schemas.ts';
 
@@ -36,10 +36,10 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
 
   app.get('/:id/notes', { preValidation: read, schema: leadNotesSchema }, request => getLeadNotes(request.params.id));
   app.post('/:id/notes', { preValidation: write, schema: createLeadNoteSchema }, async (request, reply) => (
-    reply.code(201).send(await createLeadNote(request.params.id, request.body, request.user.userId))
+    reply.code(201).send(await setLeadNote(request.params.id, request.body, request.user.userId))
   ));
   app.put('/:id/notes/:noteId', { preValidation: write, schema: updateLeadNoteSchema }, request => (
-    updateLeadNoteDetails(request.params.id, request.params.noteId, request.body, request.user.userId)
+    setLeadNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
   app.delete('/:id/notes/:noteId', { preValidation: write, schema: deleteLeadNoteSchema }, request => (
     deleteLeadNote(request.params.id, request.params.noteId, request.user.userId)
