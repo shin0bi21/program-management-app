@@ -1,18 +1,16 @@
 import { apiClient } from '../../../../http/client';
 import type { School } from '../types';
 
-interface SetSchoolInput {
-  id?: string;
-  name: string;
-}
+type SetSchoolInput = Pick<School, 'name'>;
 
 /**
- * Creates a school, or renames an existing one when its id is supplied, and returns the saved record.
- * @param school - Trimmed school name, plus the id of the school being renamed.
+ * Creates a school or renames an existing one and returns the saved record.
+ * @param input - Trimmed school name.
+ * @param id - Existing school ID; omit to create.
  * @example setSchool({ name: 'Central High' }) // creates a school
  */
-export function setSchool(school: SetSchoolInput): Promise<School> {
-  return apiClient.post<School>('/schools', school);
+export function setSchool(input: SetSchoolInput, id?: School['id']): Promise<School> {
+  return id ? apiClient.put<School>(`/schools/${id}`, input) : apiClient.post<School>('/schools', input);
 }
 
 /**

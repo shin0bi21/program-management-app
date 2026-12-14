@@ -48,7 +48,7 @@ vi.mock('../../auth/authContext', () => ({
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => isOpen && !suspended
+  default: ({ suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => !suspended
     ? <div data-testid="youth-modal">
       {mode ?? 'full'}
       {onManageSchool && <button onClick={() => onManageSchool({ type: 'add' }, { schoolId: '', onChange: schoolSelectionChanged })}>Manage school</button>}

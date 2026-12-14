@@ -27,7 +27,7 @@ describe('SchoolModal', () => {
     fireEvent.submit(document.getElementById('school-action-form')!);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(setSchool).toHaveBeenCalledWith({ id: undefined, name: 'Entered name' });
+    expect(setSchool).toHaveBeenCalledWith({ name: 'Entered name' }, undefined);
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([school]);
     expect(onChange).toHaveBeenCalledWith(school.id);
   });
@@ -44,7 +44,7 @@ describe('SchoolModal', () => {
     fireEvent.submit(document.getElementById('school-action-form')!);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(setSchool).toHaveBeenCalledWith({ id: school.id, name: 'Central Academy' });
+    expect(setSchool).toHaveBeenCalledWith({ name: 'Central Academy' }, school.id);
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([saved]);
     expect(onChange).not.toHaveBeenCalled();
   });
