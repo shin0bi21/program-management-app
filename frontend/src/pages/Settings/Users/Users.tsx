@@ -83,9 +83,8 @@ export default function Users(): ReactElement {
     />
   );
 
-  const youthInviteModal = (
+  const youthInviteModal = actions.youthInviteModal.open && (
     <YouthModal
-      isOpen={actions.youthInviteModal.open}
       inviteYouth
       suspended={schoolModal.action !== null}
       onManageSchool={schoolModal.open}

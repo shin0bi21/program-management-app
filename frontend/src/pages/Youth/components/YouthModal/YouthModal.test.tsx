@@ -106,10 +106,10 @@ describe('YouthModal', () => {
       const { rerender } = renderModal(props);
       fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Unsaved name' } });
 
-      rerender(<YouthModal isOpen {...props} suspended />);
+      rerender(<YouthModal {...props} suspended />);
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-      rerender(<YouthModal isOpen {...props} />);
+      rerender(<YouthModal {...props} />);
       expect(screen.getByLabelText('First Name *')).toHaveValue('Unsaved name');
     });
 
@@ -235,7 +235,6 @@ describe('YouthModal', () => {
  */
 function renderModal(props: Partial<ComponentProps<typeof YouthModal>> = {}) {
   const modalProps = {
-    isOpen: true,
     onClose: vi.fn(),
     onSave,
     onManageSchool: vi.fn(),
