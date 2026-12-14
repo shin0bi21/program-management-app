@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError, isForeignKeyViolation } from '../../../../../common/errors.ts';
-import type { SetLeadNoteInput, UpdateLeadNoteInput } from '../../leadNote.schemas.ts';
+import type { SetLeadNoteInput } from '../../leadNote.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 
 /**
@@ -21,53 +21,34 @@ export function getLeadNotes(leadId: string, query = sql) {
 }
 
 /**
- * Adds a follow-up note to a lead; the lead foreign key rejects an unknown lead as 404.
- * @param leadId - Lead receiving the note.
+ * Creates a follow-up note, or replaces one's details when `noteId` is given.
+ * @param leadId - Lead that owns the note; the lead foreign key rejects an unknown lead as 404.
  * @param data - Validated note details.
- * @param userId - Staff user recorded on the note.
- * @example await createLeadNote(leadId, { details: 'Called family.' }, userId) // saved note with author name
+ * @param userId - Staff user recorded on the save.
+ * @param noteId - Existing note to replace; a note outside the lead is 404.
+ * @example await setLeadNote(leadId, { details: 'Called family.' }, userId) // saved note with author name
  */
-export async function createLeadNote(leadId: string, data: SetLeadNoteInput, userId: string) {
-  return transaction(userId, 'createLeadNote', async trx => {
-    const [created] = await trx<{ id: string }[]>`
-      INSERT INTO lead_notes ${trx({ leadId, category: 'follow_up', details: data.details })}
-      RETURNING id
-    `;
-    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === created.id);
+export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId: string, noteId?: string) {
+  return transaction(userId, 'setLeadNote', async trx => {
+    const [written] = noteId
+      ? await trx<{ id: string }[]>`
+          UPDATE lead_notes
+          SET details = ${data.details}
+          WHERE id = ${noteId} AND lead_id = ${leadId}
+          RETURNING id
+        `
+      : await trx<{ id: string }[]>`
+          INSERT INTO lead_notes ${trx({ leadId, category: 'follow_up', details: data.details })}
+          RETURNING id
+        `;
+    if (!written) throw new NotFoundError('Lead note not found');
+
+    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === written.id);
     if (!note) throw new InternalServerError('Saved lead note is unavailable');
     return note;
   }).catch(error => {
     if (isForeignKeyViolation(error, 'lead_notes_lead_id_fkey')) throw new NotFoundError('Lead not found');
     throw error;
-  });
-}
-
-/**
- * Replaces a lead note's details.
- * @param leadId - Lead that owns the note.
- * @param noteId - Note to edit; a note outside the lead is 404.
- * @param data - Validated replacement details.
- * @param userId - Staff user recorded on the edit.
- * @example await updateLeadNoteDetails(leadId, noteId, { details: 'Corrected.' }, userId) // saved note
- */
-export async function updateLeadNoteDetails(
-  leadId: string,
-  noteId: string,
-  data: UpdateLeadNoteInput,
-  userId: string,
-) {
-  return transaction(userId, 'updateLeadNoteDetails', async trx => {
-    const updated = await trx`
-      UPDATE lead_notes
-      SET details = ${data.details}
-      WHERE id = ${noteId} AND lead_id = ${leadId}
-      RETURNING id
-    `;
-    if (!updated.length) throw new NotFoundError('Lead note not found');
-
-    const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === noteId);
-    if (!note) throw new InternalServerError('Saved lead note is unavailable');
-    return note;
   });
 }
 

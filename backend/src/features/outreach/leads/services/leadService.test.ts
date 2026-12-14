@@ -6,7 +6,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
-import { createLeadNote } from './notes/leadNoteService.ts';
+import { setLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
@@ -157,7 +157,7 @@ describe('leadService', () => {
 
   it('deletes an unsigned lead along with its follow-up notes', async () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'Delete' }, staffUser);
-    const note = await createLeadNote(created.id, { details: 'Delete with parent.' }, staffUser.userId);
+    const note = await setLeadNote(created.id, { details: 'Delete with parent.' }, staffUser.userId);
 
     const removed = await deleteLead(created.id, staffUser.userId);
     expect(removed).toEqual({ id: created.id });
