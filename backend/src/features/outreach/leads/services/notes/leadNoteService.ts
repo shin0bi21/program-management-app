@@ -1,14 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SetLeadNoteInput } from '../../leadNote.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
-
-const LEAD_NOTE_CONSTRAINTS: ConstraintErrors = {
-  lead_notes_lead_id_fkey: {
-    status: 404,
-    message: 'Lead not found',
-  },
-};
 
 /**
  * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
@@ -29,7 +22,7 @@ export function getLeadNotes(leadId: string, query = sql) {
 
 /**
  * Creates a follow-up note, or replaces one's details when `noteId` is given.
- * @param leadId - Lead that owns the note; the lead foreign key rejects an unknown lead as 404.
+ * @param leadId - Lead that owns the note.
  * @param data - Validated note details.
  * @param userId - Staff user recorded on the save.
  * @param noteId - Existing note to replace; a note outside the lead is 404.
@@ -53,7 +46,7 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
     const note = (await getLeadNotes(leadId, trx)).find(candidate => candidate.id === written.id);
     if (!note) throw new InternalServerError('Saved lead note is unavailable');
     return note;
-  }).catch(error => rethrowConstraintError(error, LEAD_NOTE_CONSTRAINTS));
+  });
 }
 
 /**

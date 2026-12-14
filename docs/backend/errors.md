@@ -18,7 +18,7 @@ messages across 4xx and 5xx responses. We retain this application's JSON respons
 shape rather than adopting Google's full error schema.
 
 Return the appropriate non-2xx status when an operation fails. After authorization,
-a missing requested record or required parent returns `404`; an existing collection with no matching
+a missing requested record returns `404`; an existing collection with no matching
 items returns `200` with an empty collection. Apply the existing permission and
 record-concealment policies before exposing resource existence; see
 [Authorization](authorization.md).
@@ -119,14 +119,14 @@ const SCHOOL_CONSTRAINTS: ConstraintErrors = {
 };
 ```
 
-Catch the write with `.catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS))`.
+Leave missing foreign-key references to PostgreSQL. For duplicate or still-in-use records,
+catch the write with `.catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS))`.
 The helper translates named unique, foreign-key, and restrict violations, keeps the
 database error as `cause`, and rethrows other failures unchanged. Enrollment uses
 `rethrowEnrollmentConflict` for exclusion violations and retryable concurrency failures.
 
 | Rejection | Status | Message |
 |---|---|---|
-| Missing referenced record | 404 | `{Record} not found` or `One or more {records} were not found` |
 | Record still in use | 409 | `{Record} cannot be {deleted\|removed} because {reason}` |
 | Duplicate | 409 | `A {record} with this {field} already exists` |
 

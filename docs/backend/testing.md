@@ -34,7 +34,7 @@ Run `npm run --silent scaffold:backend -- test service` from the repository root
 - Exercise route permissions with tokens that explicitly lack the required capability; role-default tokens do not prove the hook contract.
 - For scoped resources, test administrator, own, shared-readable, and unrelated users. Include a record whose metadata does not match the relationship granting resource visibility.
 - Keep each behavior matrix at its owning layer; cross-layer tests cover only their added integration behavior.
-- Verify transactions roll back all durable writes on failure. Cover external-side-effect compensation or retry behavior when present.
+- Test transaction rollback once in the shared data service suite. Feature tests cover their rejection criteria, concurrency rules, and external-side-effect compensation or retry behavior.
 - Test status transitions, assignment changes, and relationship changes independently from broad full-update happy paths.
 - Verify database constraints and linked historical records after delete, archive, or deactivation behavior.
 - Add malformed path-parameter tests, boundary dates, duplicate identifiers, concurrent or stale mutations, and failure injection when the changed contract makes them relevant.

@@ -1,14 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
+import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { SetYouthProfileNoteInput } from '../../youthProfileNote.schemas.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
-
-const YOUTH_PROFILE_NOTE_CONSTRAINTS: ConstraintErrors = {
-  youth_profile_notes_youth_id_fkey: {
-    status: 404,
-    message: 'Youth profile not found',
-  },
-};
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -30,7 +23,7 @@ export function getYouthProfileNotes(youthId: string, query = sql) {
 
 /**
  * Creates a profile note, or replaces one when `noteId` is given.
- * @param youthId - Youth that owns the note; the profile foreign key rejects an unknown youth as 404.
+ * @param youthId - Youth that owns the note.
  * @param data - Validated category and details.
  * @param userId - User recorded on the save.
  * @param noteId - Existing note to replace; a note outside the youth is 404.
@@ -54,7 +47,7 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
     const note = (await getYouthProfileNotes(youthId, trx)).find(candidate => candidate.id === written.id);
     if (!note) throw new InternalServerError('Saved profile note is unavailable');
     return note;
-  }).catch(error => rethrowConstraintError(error, YOUTH_PROFILE_NOTE_CONSTRAINTS));
+  });
 }
 
 /**

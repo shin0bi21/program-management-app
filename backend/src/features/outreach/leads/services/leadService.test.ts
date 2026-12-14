@@ -296,17 +296,12 @@ describe('leadService', () => {
     expect(enrollment.cycleId).toBe(otherCycleId);
   });
 
-  it('rechecks enrollment requirement, requires DOB for legacy null leads, and rolls back ineligible age signups', async () => {
+  it('rechecks enrollment requirement, requires DOB for legacy null leads, and rejects signups outside the program age range', async () => {
     const openAttendanceLead = await setLead({ ...baseInput, youthFirstName: 'CurrentRules' }, staffUser);
     createdLeadIds.push(openAttendanceLead.id);
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${otherProgramId}`;
     await expect(signUpLead(openAttendanceLead.id, { programId: otherProgramId, cycleId: otherCycleId, noteCategory: 'general' }, staffUser))
       .rejects.toThrow('Open attendance programs do not use enrollment');
-    const [untouched] = await sql<{ convertedYouthId: string | null }[]>`
-      SELECT converted_youth_id FROM leads WHERE id = ${openAttendanceLead.id}
-    `;
-    expect(untouched.convertedYouthId).toBeNull();
-
     const legacyLead = await setLead({ ...baseInput, youthFirstName: 'Legacy' }, staffUser);
     createdLeadIds.push(legacyLead.id);
     await sql`UPDATE leads SET date_of_birth = NULL WHERE id = ${legacyLead.id}`;
@@ -317,8 +312,7 @@ describe('leadService', () => {
     createdYouthIds.push(signedLegacy.lead.convertedYouthId!);
     expect(signedLegacy.lead.dateOfBirth).toBe(correctedDob);
 
-    const ageRollbackLastName = `AgeRollback-${Date.now()}`;
-    const ageLead = await setLead({ ...baseInput, youthLastName: ageRollbackLastName }, staffUser);
+    const ageLead = await setLead(baseInput, staffUser);
     createdLeadIds.push(ageLead.id);
     await expect(signUpLead(ageLead.id, {
       programId: eligibleProgramId,
@@ -326,11 +320,5 @@ describe('leadService', () => {
       dateOfBirth: birthDateForAge(50),
       noteCategory: 'general',
     }, staffUser)).rejects.toBeInstanceOf(ConflictError);
-
-    const [rolledBackLead] = await sql<{ dateOfBirth: string; status: string; convertedYouthId: string | null }[]>`
-      SELECT status, converted_youth_id, date_of_birth FROM leads WHERE id = ${ageLead.id}
-    `;
-    expect(rolledBackLead).toEqual({ dateOfBirth: baseInput.dateOfBirth, status: 'new', convertedYouthId: null });
-    expect(await sql`SELECT id FROM users WHERE last_name = ${ageRollbackLastName}`).toHaveLength(0);
   });
 });

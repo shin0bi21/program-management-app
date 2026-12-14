@@ -31,13 +31,9 @@ describe('leadNoteService', () => {
     await deleteTestUser(staffUser.userId);
   });
 
-  it('lists no notes for a lead without them and rejects a note for an unknown lead', async () => {
+  it('lists no notes for a lead without them', async () => {
     const lead = await seedLead(staffUser);
     expect(await getLeadNotes(lead.id)).toEqual([]);
-
-    const missingId = '00000000-0000-4000-8000-000000000000';
-    await expect(setLeadNote(missingId, { details: 'No matching lead.' }, staffUser.userId))
-      .rejects.toThrow(NotFoundError);
   });
 
   it('creates, edits, lists, and deletes follow-up notes without changing lead status', async () => {
