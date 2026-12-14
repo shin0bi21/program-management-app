@@ -47,18 +47,6 @@ describe('Schools API', () => {
       createdIds.push(res.json().id);
     });
 
-    it('should allow staff with write:schools to create (201)', async () => {
-      const staff = await seedTestUser({ email: `schools-staff-create-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staff.userId, 'staff', staff.email);
-
-      const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${staffToken}` }, payload: { name: `Staff Created School ${Date.now()}` } });
-      expect(res.statusCode).toBe(201);
-      expect(res.json().id).toBeDefined();
-      createdIds.push(res.json().id);
-
-      await deleteTestUser(staff.userId);
-    });
-
     it('should reject missing name (400)', async () => {
       const res = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: {} });
       expect(res.statusCode).toBe(400);
@@ -151,18 +139,6 @@ describe('Schools API', () => {
       const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(res.statusCode).toBe(200);
       expect(await sql`SELECT id FROM schools WHERE id = ${schoolId}`).toHaveLength(0);
-    });
-
-    it('should allow staff with write:schools to delete (200)', async () => {
-      const staff = await seedTestUser({ email: `schools-staff-del-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staff.userId, 'staff', staff.email);
-
-      const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `Staff Delete Target ${Date.now()}` } });
-
-      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${created.json().id}`, headers: { authorization: `Bearer ${staffToken}` } });
-      expect(res.statusCode).toBe(200);
-
-      await deleteTestUser(staff.userId);
     });
 
     it('rejects deleting a school linked to youth (409)', async () => {

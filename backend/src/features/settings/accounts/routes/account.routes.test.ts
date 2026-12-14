@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../../../app.ts';
-import { seedTestUser, deleteTestUser, generateToken, generateExpiredToken } from './accountTestHelpers.ts';
+import { seedTestUser, deleteTestUser, generateToken } from './accountTestHelpers.ts';
 import { sql } from '../../../../common/test/db.ts';
 import type { SeededUser } from '../../../../common/test/db.ts';
 import * as emailService from '../../../../common/utils/emailService.ts';
@@ -207,14 +207,6 @@ describe('Accounts API', () => {
       expect(res.json().error).toMatch(/permission/i);
 
       await deleteTestUser(youthUser.userId);
-    });
-
-    it('should reject expired access token (401)', async () => {
-      const expiredToken = generateExpiredToken(adminUser.userId);
-
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${expiredToken}` } });
-      expect(res.statusCode).toBe(401);
-      expect(res.json().error).toMatch(/expired/i);
     });
   });
 

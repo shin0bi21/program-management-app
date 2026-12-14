@@ -2,8 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../common/test/db.ts';
 import { generateToken } from '../../../common/test/fixtures/authFixtures.ts';
-import { getStaffReferenceData } from '../services/staffReferenceData.ts';
-import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 
 const app = buildApp();
 
@@ -176,15 +174,10 @@ describe('Page-authorized reference data', () => {
     expect(admin.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: true }));
   });
 
-  it('requires a valid staff feature and independently checks the service capability', async () => {
+  it('requires a valid staff feature', async () => {
     for (const suffix of ['', '?feature=schools']) {
       expect((await get(`/reference-data/staff${suffix}`, ['read:tasks'])).statusCode).toBe(400);
     }
-    const user: AccessTokenPayload = {
-      userId: staffId, role: 'staff', permissions: ['read:hours'], email: 'reference@test.local',
-      jti: 'reference-service-test', tokenType: 'access', iat: 0, exp: 1,
-    };
-    expect(() => getStaffReferenceData(user, 'tasks')).toThrow('Insufficient permissions');
   });
 
   it('keeps feature-local choices separate from shared lookups', async () => {

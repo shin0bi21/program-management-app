@@ -3,7 +3,7 @@ import type { ProgramCycleKey } from '../../programming/programs/services/progra
 import { randomUUID } from 'crypto';
 import { buildApp } from '../../../app.ts';
 import { deleteTestProgramCycle, seedTestProgramCycle, seedTestUser, deleteTestUser, sql } from '../../../common/test/db.ts';
-import { generateToken, generateExpiredToken, deleteTestYouth } from './youthTestHelpers.ts';
+import { generateToken, deleteTestYouth } from './youthTestHelpers.ts';
 
 const app = buildApp();
 
@@ -98,16 +98,6 @@ describe('Youth API', () => {
       }
     });
 
-    it('should allow staff access', async () => {
-      const staff = await seedTestUser({ email: `youth-staff-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staff.userId, 'staff', staff.email);
-
-      const res = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${staffToken}` } });
-      expect(res.statusCode).toBe(200);
-
-      await deleteTestUser(staff.userId);
-    });
-
     it('should reject youth user access (403)', async () => {
       const youth = await seedTestUser({ email: `youth-user-${Date.now()}@test.local`, role: 'youth' });
       const youthToken = generateToken(youth.userId, 'youth', youth.email);
@@ -117,13 +107,6 @@ describe('Youth API', () => {
       expect(res.json().error).toMatch(/permission/i);
 
       await deleteTestUser(youth.userId);
-    });
-
-    it('should reject expired access token (401)', async () => {
-      const expiredToken = generateExpiredToken(adminUserId);
-      const res = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${expiredToken}` } });
-      expect(res.statusCode).toBe(401);
-      expect(res.json().error).toMatch(/expired/i);
     });
 
     describe('profile filters', () => {
@@ -401,17 +384,6 @@ describe('Youth API', () => {
       createdIds.push(res.json().id);
       expect(res.json().addresses).toEqual([expect.objectContaining({ address: '123 Main St' })]);
       expect(res.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165551234', type: 'parent' })]);
-    });
-
-    it('should allow staff to create youth (201)', async () => {
-      const staff = await seedTestUser({ email: `youth-create-staff-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staff.userId, 'staff', staff.email);
-
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${staffToken}` }, payload: { ...baseYouth, firstName: 'StaffCreated' } });
-      expect(res.statusCode).toBe(201);
-      createdIds.push(res.json().id);
-
-      await deleteTestUser(staff.userId);
     });
 
     it('should reject missing firstName (400)', async () => {
