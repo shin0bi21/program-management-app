@@ -1,6 +1,6 @@
 import { SESSION_TYPES } from '../../../../common/types/programming.ts';
 import { sql } from '../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation, isUniqueViolation } from '../../../../common/errors.ts';
 import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
@@ -9,6 +9,14 @@ import { buildSessionFilters } from './sessionRowQuery.ts';
 import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetSessionInput } from '../session.schemas.ts';
+
+// Records that keep a session, by the foreign key that rejects its deletion.
+const SESSION_DEPENDENCIES: Record<string, string> = {
+  attendance_records_session_id_fkey: 'attendance has been recorded',
+  session_notes_session_id_fkey: 'session notes have been recorded',
+  session_attachments_session_id_fkey: 'attachments have been added',
+  time_entries_session_id_fkey: 'hours have been logged',
+};
 
 interface ProgramSchedule {
   defaultStartTime: string | null;
@@ -155,110 +163,27 @@ export async function setSession(input: SetSessionInput, user: AccessTokenPayloa
  */
 export async function deleteSession(id: string, user: AccessTokenPayload) {
   return transaction(user.userId, 'deleteSession', async trx => {
-    // 1. Find the session assignment.
-    const [lookup] = await trx<ProgramCycleKey[]>`
-      SELECT program_id, cycle_id
+    // 1. Find the session's program, then authorize and lock it.
+    const [lookup] = await trx<Pick<ProgramCycleKey, 'programId'>[]>`
+      SELECT program_id
       FROM program_sessions
       WHERE id = ${id}
     `;
     if (!lookup) throw new NotFoundError('Session not found');
+    await lockAssignmentProgram(trx, lookup.programId, user);
 
-    // 2. Lock the program, cycle, and assignment.
-    await lockSessionAssignment(trx, lookup.programId, lookup.cycleId, user);
-
-    // 3. Lock the session before checking deletion dependencies.
+    // 2. Delete the session; foreign keys keep a session with recorded attendance, notes, attachments, or hours.
     const [session] = await trx<ProgramCycleKey[]>`
-      SELECT program_id, cycle_id
-      FROM program_sessions
-      WHERE id = ${id}
-      FOR UPDATE
-    `;
-    if (!session) throw new NotFoundError('Session not found');
-
-    // 4. Reject sessions with recorded attendance.
-    const attendance = await trx`
-      SELECT 1
-      FROM attendance_records
-      WHERE session_id = ${id}
-      LIMIT 1
-    `;
-    if (attendance.length) {
-      throw new ConflictError('Session cannot be deleted because attendance has been recorded');
-    }
-
-    // 5. Reject sessions with recorded notes.
-    const notes = await trx`
-      SELECT 1
-      FROM session_notes
-      WHERE session_id = ${id}
-      LIMIT 1
-    `;
-    if (notes.length) {
-      throw new ConflictError('Session cannot be deleted because session notes have been recorded');
-    }
-
-    // 6. Reject sessions with attachments.
-    const attachments = await trx`
-      SELECT 1
-      FROM session_attachments
-      WHERE session_id = ${id}
-      LIMIT 1
-    `;
-    if (attachments.length) {
-      throw new ConflictError('Session cannot be deleted because attachments have been added');
-    }
-
-    // 7. Reject sessions with logged hours.
-    const hours = await trx`
-      SELECT 1
-      FROM time_entries
-      WHERE session_id = ${id}
-      LIMIT 1
-    `;
-    if (hours.length) {
-      throw new ConflictError('Session cannot be deleted because hours have been logged');
-    }
-
-    // 8. Delete the session after the dependency checks.
-    await trx`
       DELETE
       FROM program_sessions
       WHERE id = ${id}
+      RETURNING program_id, cycle_id
     `;
+    if (!session) throw new NotFoundError('Session not found');
 
-    // 9. Load affected cycle rows and return them with the deleted session ID.
+    // 3. Load affected cycle rows and return them with the deleted session ID.
     return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, [session], trx) };
-  });
-}
-
-/**
- * Locks a program, cycle, and required assignment in order; missing assignments are 404.
- * @param trx - Existing transaction owning all acquired locks.
- * @param programId - Program to authorize and lock first.
- * @param cycleId - Cycle whose assignment must remain present.
- * @param user - User whose program access must be enforced.
- * @example await lockSessionAssignment(trx, programId, cycleId, user) // an absent assignment throws 404; locks last until the transaction ends
- */
-async function lockSessionAssignment(trx: typeof sql, programId: string, cycleId: string, user: AccessTokenPayload) {
-  // 1. Authorize and lock the program.
-  await lockAssignmentProgram(trx, programId, user);
-
-  // 2. Lock the required cycle.
-  await trx`
-    SELECT id
-    FROM program_cycles
-    WHERE id = ${cycleId}
-    FOR UPDATE
-  `;
-
-  // 3. Lock and require the program-cycle assignment.
-  const assignments = await trx`
-    SELECT program_id
-    FROM program_cycle_assignments
-    WHERE program_id = ${programId} AND cycle_id = ${cycleId}
-    FOR UPDATE
-  `;
-  if (!assignments.length) throw new NotFoundError('Program cycle not found');
+  }).catch(rethrowSessionDependency);
 }
 
 /**
@@ -370,6 +295,21 @@ function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey
 function rethrowSessionConflict(error: unknown): never {
   if (isUniqueViolation(error, 'uq_program_sessions_program_cycle_title_start')) {
     throw Object.assign(new ConflictError('A session with this title and start time already exists in this program cycle'), { cause: error });
+  }
+  throw error;
+}
+
+/**
+ * Names the recorded data that keeps a session when its deletion violates a foreign key.
+ * Other failures are rethrown unchanged.
+ * @param error - Rejection from the session deletion.
+ * @example rethrowSessionDependency(new Error('offline')) // rethrows that same error
+ */
+function rethrowSessionDependency(error: unknown): never {
+  for (const [constraint, dependency] of Object.entries(SESSION_DEPENDENCIES)) {
+    if (isForeignKeyViolation(error, constraint)) {
+      throw Object.assign(new ConflictError(`Session cannot be deleted because ${dependency}`), { cause: error });
+    }
   }
   throw error;
 }

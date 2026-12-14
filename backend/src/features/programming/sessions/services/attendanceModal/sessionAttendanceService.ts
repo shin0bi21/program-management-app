@@ -2,7 +2,7 @@ import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, InternalServerError } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { getSessionRows } from '../sessionRowQuery.ts';
 import { buildSessionFilters } from '../sessionRowQuery.ts';
@@ -52,17 +52,7 @@ export async function setSessionAttendance(
         throw new ConflictError('Open sessions only record whether a youth attended');
       }
 
-      const profiles = submittedIds.length
-        ? await trx<{ id: string }[]>`
-            SELECT user_id AS id
-            FROM youth_profiles
-            WHERE user_id = ANY(${sql.array(submittedIds)}::uuid[])
-          `
-        : [];
-      if (profiles.length !== submittedIds.length) {
-        throw new NotFoundError('One or more youth profiles were not found');
-      }
-
+      // The youth foreign key rejects an unknown youth when the attendance is saved.
       await trx`
         DELETE
         FROM attendance_records
@@ -115,6 +105,11 @@ export async function setSessionAttendance(
       ? (await getProgramCycleRowsByKeys(trx, user, [sessions[0]]))[0]
       : undefined;
     return { roster, session, updatedYouth, updatedProgramCycle };
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'attendance_records_youth_id_fkey')) {
+      throw Object.assign(new NotFoundError('One or more youth profiles were not found'), { cause: error });
+    }
+    throw error;
   });
 }
 

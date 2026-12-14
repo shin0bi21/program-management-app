@@ -1,13 +1,21 @@
 import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery.ts';
 import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError, isForeignKeyViolation } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
+// Records that keep a program's cycle assignment, by the foreign key that rejects its removal.
+const ASSIGNMENT_DEPENDENCIES: Record<string, string> = {
+  fk_program_sessions_assignment: 'sessions',
+  fk_program_enrollments_assignment: 'enrollments',
+  fk_time_entries_program_cycle: 'logged hours',
+};
+
 /**
  * Replaces a program's cycle assignments and returns affected rows.
+ * Unknown cycles are 404; removing an assignment that sessions, enrollments, or hours use is 409.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.
@@ -18,17 +26,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
   return transaction(user.userId, 'setProgramCycles', async trx => {
     await lockAssignmentProgram(trx, programId, user);
 
-    // 2. Check the selected cycles.
-    const cycles = await trx<{ id: string }[]>`
-      SELECT id
-      FROM program_cycles
-      WHERE id = ANY(${sql.array(cycleIds)}::uuid[])
-      ORDER BY id
-      FOR KEY SHARE
-    `;
-    if (cycles.length !== cycleIds.length) throw new NotFoundError('One or more cycles were not found');
-
-    // 3. Check assignments being removed.
+    // 2. Find the assignments being removed.
     const current = await trx<{ id: string; programId: string; cycleId: string }[]>`
       SELECT id, program_id, cycle_id
       FROM program_cycle_assignments
@@ -37,9 +35,8 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
       FOR UPDATE
     `;
     const removed = current.filter(row => !cycleIds.includes(row.cycleId));
-    for (const row of removed) await assertAssignmentUnused(trx, row.programId, row.cycleId);
 
-    // 4. Save the program assignments.
+    // 3. Save the program assignments; foreign keys reject unknown cycles and assignments still in use.
     for (const row of removed) {
       await trx`
         DELETE
@@ -58,7 +55,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
     const retained = current.filter(row => cycleIds.includes(row.cycleId));
     const keys = [...retained, ...created];
 
-    // 5. Return the affected rows.
+    // 4. Return the affected rows.
     let updatedYouth: YouthRow[] = [];
     if (user.permissions.includes('read:youth_profiles')) {
       const youthIds = await getProgramCycleYouthIds(trx, keys);
@@ -67,14 +64,14 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
 
     return {
       programId,
-      cycleIds: cycles.map(cycle => cycle.id),
+      cycleIds: keys.map(key => key.cycleId).sort(),
       updatedProgramCycles: user.permissions.includes('read:programs')
         ? await getProgramCycleRowsByKeys(trx, user, keys) : [],
       createdProgramCycles: created,
       removedProgramCycles: removed,
       updatedYouth,
     };
-  });
+  }).catch(rethrowAssignmentConflict);
 }
 
 /**
@@ -112,30 +109,19 @@ export async function lockAssignmentCycle(trx: typeof sql, cycleId: string) {
 }
 
 /**
- * Rejects removing an assignment with sessions, enrollments, or hours.
- * @param trx - Transaction holding the assignment lock.
- * @param programId - Assigned program.
- * @param cycleId - Assigned cycle.
- * @example assertAssignmentUnused(trx, programId, cycleId) // throws 409 when used
+ * Translates the assignment foreign keys to a 404 for unknown cycles and a 409 naming what keeps a removed
+ * assignment. Other failures are rethrown unchanged.
+ * @param error - Rejection from the assignment transaction.
+ * @example rethrowAssignmentConflict(new Error('offline')) // rethrows that same error
  */
-async function assertAssignmentUnused(trx: typeof sql, programId: string, cycleId: string) {
-  // The caller locks the pair, preventing child FK inserts until removal commits.
-  const [dependencies] = await trx<{ inUse: boolean }[]>`
-    SELECT EXISTS (SELECT 1
-    FROM program_sessions
-    WHERE program_id = ${programId} AND cycle_id = ${cycleId})
-      OR EXISTS (
-        SELECT 1
-        FROM program_enrollments
-        WHERE program_id = ${programId} AND cycle_id = ${cycleId}
-      )
-      OR EXISTS (
-        SELECT 1
-        FROM time_entries
-        WHERE program_id = ${programId} AND cycle_id = ${cycleId}
-      ) AS in_use
-  `;
-  if (dependencies.inUse) {
-    throw new ConflictError('Program assignment cannot be removed because it has sessions, enrollments, or logged hours');
+function rethrowAssignmentConflict(error: unknown): never {
+  if (isForeignKeyViolation(error, 'program_cycle_assignments_cycle_id_fkey')) {
+    throw Object.assign(new NotFoundError('One or more cycles were not found'), { cause: error });
   }
+  for (const [constraint, dependency] of Object.entries(ASSIGNMENT_DEPENDENCIES)) {
+    if (isForeignKeyViolation(error, constraint)) {
+      throw Object.assign(new ConflictError(`This cycle has ${dependency} in this program and cannot be removed`), { cause: error });
+    }
+  }
+  throw error;
 }

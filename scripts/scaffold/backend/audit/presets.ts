@@ -52,7 +52,8 @@ return updateRecord({
 
 /** Returns the delete outline. @example renderDelete('schools') */
 function renderDelete(table: string): string {
-  return `// Physical deletion of a row with an id primary key.
+  return `// Physical deletion of a row with an id primary key. Foreign keys keep a record other rows still use;
+// name each protecting constraint and what it means.
 await deleteRecord({
   operation: 'deleteRecord',
   table: '${table}',
@@ -60,7 +61,11 @@ await deleteRecord({
   id,
   notFound: 'Record not found',
   read: (trx, recordId) => getWritableRecordRows(trx, user, recordId),
-  assertRemovable: (trx, previous) => assertRecordRemovable(trx, previous),
+}).catch(error => {
+  if (isForeignKeyViolation(error, 'dependents_record_id_fkey')) {
+    throw Object.assign(new ConflictError('This record still has dependents and cannot be deleted'), { cause: error });
+  }
+  throw error;
 });
 `;
 }

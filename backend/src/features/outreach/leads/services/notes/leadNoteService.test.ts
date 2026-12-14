@@ -23,6 +23,7 @@ describe('leadNoteService', () => {
   });
 
   afterEach(async () => {
+    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUser.userId})`;
     await sql`DELETE FROM leads WHERE created_by = ${staffUser.userId}`;
   });
 

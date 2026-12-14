@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConflictError, NotFoundError } from '../errors.ts';
+import { ConflictError, isForeignKeyViolation, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql } from '../db/client.ts';
 import { deleteRecord, saveRecord, transaction, updateRecord, upsertRecord } from './dataService.ts';
@@ -180,21 +180,28 @@ describe('dataService', () => {
     expect(await readSchool(sql, school.id)).toEqual([school]);
   });
 
-  it('keeps a record its removal check rejects, then deletes and audits it', async () => {
+  it('keeps a referenced record on foreign-key rejection, then deletes and audits it once unlinked', async () => {
     const school = await saveSchool(`Removable School ${Date.now()}`);
     createdIds.push(school.id);
-    const remove = (assertRemovable?: () => Promise<void>) => deleteRecord({
-      operation: 'deleteSchool', table: 'schools', userId, id: school.id, notFound: 'School not found', read: readSchool, assertRemovable,
+    const youth = await seedTestUser({ role: 'youth' });
+    await sql`INSERT INTO youth_profiles (user_id, school_id) VALUES (${youth.userId}, ${school.id})`;
+    const remove = () => deleteRecord({
+      operation: 'deleteSchool', table: 'schools', userId, id: school.id, notFound: 'School not found', read: readSchool,
     });
 
-    await expect(remove(async () => { throw new ConflictError('In use'); })).rejects.toBeInstanceOf(ConflictError);
-    expect(await readSchool(sql, school.id)).toEqual([school]);
+    try {
+      await expect(remove()).rejects.toSatisfy(error => isForeignKeyViolation(error, 'fk_youth_profiles_school'));
+      expect(await readSchool(sql, school.id)).toEqual([school]);
 
-    await expect(remove()).resolves.toEqual(school);
-    expect(await readSchool(sql, school.id)).toEqual([]);
-    expect((await auditRows(school.id)).at(-1)).toEqual({
-      createdBy: userId, operation: 'deleteSchool', changes: [{ table: 'schools', old: { ...school }, new: null }],
-    });
+      await sql`DELETE FROM youth_profiles WHERE user_id = ${youth.userId}`;
+      await expect(remove()).resolves.toEqual(school);
+      expect(await readSchool(sql, school.id)).toEqual([]);
+      expect((await auditRows(school.id)).at(-1)).toEqual({
+        createdBy: userId, operation: 'deleteSchool', changes: [{ table: 'schools', old: { ...school }, new: null }],
+      });
+    } finally {
+      await deleteTestUser(youth.userId);
+    }
   });
 
   it('rejects app writes to audited tables outside a data service transaction', async () => {

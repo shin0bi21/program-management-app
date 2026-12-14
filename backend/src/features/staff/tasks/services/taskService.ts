@@ -1,12 +1,12 @@
 import { sql } from '../../../../common/db/client.ts';
 import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
-import { ConflictError, NotFoundError, InternalServerError } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import { getTaskRows, type TaskRow } from './taskRowQuery.ts';
 import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
-import { assertProgramExists, assertStaffActive } from '../../staffChecks.ts';
+import { assertStaffActive } from '../../staffChecks.ts';
 
 /**
  * Lists accessible open tasks ordered by due date.
@@ -35,7 +35,7 @@ export function getTaskReferenceData() {
 
 /**
  * Creates or replaces a task.
- * @param input - Validated task details.
+ * @param input - Validated task details; the program foreign key rejects an unknown program as 404.
  * @param user - User whose write access is checked.
  * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask(input, user, taskId) // canonical saved task
@@ -51,9 +51,8 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
       if (!previous) throw new NotFoundError('Task not found');
     }
 
-    // 2. Check the selected staff member and program.
+    // 2. Check the selected staff member.
     await assertStaffActive(input.staffId, trx);
-    await assertProgramExists(input.programId, trx);
 
     // 3. Save the task, preserving its lifecycle and creation metadata.
     const values = {
@@ -72,6 +71,11 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
     const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
     if (!saved) throw new InternalServerError('Saved task record is unavailable');
     return saved;
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'tasks_program_id_fkey')) {
+      throw Object.assign(new NotFoundError('Program not found'), { cause: error });
+    }
+    throw error;
   });
 }
 
@@ -156,30 +160,25 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
 }
 
 /**
- * Deletes an accessible task unless historical Hours still reference it.
+ * Deletes a task the user may write; unknown or unwritable tasks are 404.
+ * The hours foreign key keeps a task that logged hours reference, as a 409.
  * @param id - Task to delete.
  * @param user - User whose write access is checked.
  * @example deleteTask(taskId, user) // throws 409 when hours exist
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
-  return transaction(user.userId, 'deleteTask', async trx => {
-    // 1. Lock the accessible task.
-    const existingRows = await trx<TaskRow[]>`
-      ${getTaskRows(user, trx`
-        task.id = ${id}
-        AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-      `, trx)}
-      FOR UPDATE OF task
-    `;
-    if (!existingRows.length) throw new NotFoundError('Task not found');
-
-    // 2. Preserve any historical task reference.
+  await transaction(user.userId, 'deleteTask', async trx => {
     const deleted = await trx`
       DELETE
-      FROM tasks
-      WHERE id = ${id} AND NOT EXISTS (SELECT 1 FROM time_entries WHERE task_id = ${id})
-      RETURNING id
+      FROM tasks task
+      WHERE task.id = ${id} AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+      RETURNING task.id
     `;
-    if (!deleted.length) throw new ConflictError('This task has historical Hours. Close it instead.');
+    if (!deleted.length) throw new NotFoundError('Task not found');
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'time_entries_task_id_fkey')) {
+      throw Object.assign(new ConflictError('This task has historical Hours. Close it instead.'), { cause: error });
+    }
+    throw error;
   });
 }

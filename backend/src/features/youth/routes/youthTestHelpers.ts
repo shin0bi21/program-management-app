@@ -6,12 +6,14 @@ import { sql } from '../../../common/test/db.ts';
 export { generateToken, generateExpiredToken } from '../../../common/test/fixtures/authFixtures.ts';
 
 /**
- * Delete a youth user and their associated addresses/contacts.
- * Deleting the user cascades: youth_profiles, user_has_addresses, user_has_contacts.
- * The addresses/contacts rows themselves are orphaned so we clean those too.
+ * Delete a youth user and their associated notes, addresses, and contacts.
+ * Enrollments and profile notes block the profile's deletion, so they go first. Deleting the user cascades:
+ * youth_profiles, user_has_addresses, user_has_contacts. The addresses/contacts rows themselves are orphaned so
+ * we clean those too.
  */
 export async function deleteTestYouth(userId: string): Promise<void> {
   await sql`DELETE FROM program_enrollments WHERE youth_id = ${userId}`;
+  await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${userId}`;
 
   // Collect address and contact IDs before cascading deletes remove the junctions
   const addressIds = await sql<{ id: string }[]>`

@@ -1,7 +1,7 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import type { sql } from '../../../../common/db/client.ts';
-import { ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
+import { ConflictError, InternalServerError, NotFoundError, isForeignKeyViolation } from '../../../../common/errors.ts';
 import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas.ts';
 import { saveRecord, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
@@ -276,8 +276,8 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
 }
 
 /**
- * Deletes an unconverted lead.
- * @param id - Lead ID; missing records are 404 and converted records are 409.
+ * Deletes an unconverted lead without notes.
+ * @param id - Lead ID; missing records are 404, and converted records or leads with notes are 409.
  * @param userId - Staff user recorded on the deletion.
  * @example await deleteLead(id, userId) // { id }
  */
@@ -296,12 +296,17 @@ export async function deleteLead(id: string, userId: string) {
       throw new ConflictError('Signed-up leads cannot be deleted');
     }
 
-    // 3. Delete the unconverted intake.
+    // 3. Delete the unconverted intake; the notes foreign key keeps a lead that has notes.
     await trx`
       DELETE
       FROM leads
       WHERE id = ${id}
     `;
     return { id };
+  }).catch(error => {
+    if (isForeignKeyViolation(error, 'lead_notes_lead_id_fkey')) {
+      throw Object.assign(new ConflictError("Delete this lead's notes before deleting the lead"), { cause: error });
+    }
+    throw error;
   });
 }

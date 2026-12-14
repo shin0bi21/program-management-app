@@ -5,7 +5,7 @@ import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
 import type { SetAccountInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { ConflictError, NotFoundError, InternalServerError, isForeignKeyViolation, isUniqueViolation } from '../../../../common/errors.ts';
 import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
 import { assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../common/utils/env.ts';
@@ -84,7 +84,7 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
     if (!saved) throw new InternalServerError('Saved account record is unavailable');
 
     return { previous, saved, inviteToken };
-  }).catch(rethrowAccountEmailConflict);
+  }).catch(rethrowAccountConflict);
 
   // 7. Send invitation or email-change mail after commit.
   if (inviteToken) {
@@ -131,16 +131,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
     if (!youth.length) throw new NotFoundError('Youth profile not found');
     firstName = youth[0].firstName;
 
-    // 4. Reject an existing account for this youth or email address.
-    const existingAccount = await trx<{ userId: string }[]>`
-      SELECT user_id
-      FROM user_credentials
-      WHERE user_id = ${userId} OR email = ${email}
-      LIMIT 1
-    `;
-    if (existingAccount.length) throw new ConflictError('This youth or email already has an account');
-
-    // 5. Create credentials with invited status.
+    // 4. Create credentials with invited status; unique keys reject an existing account for this youth or email.
     await trx`
       INSERT INTO user_credentials ${trx({
         userId,
@@ -150,7 +141,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
       })}
     `;
 
-    // 6. Save the invitation token.
+    // 5. Save the invitation token.
     await trx`
       INSERT INTO user_password_reset_tokens (user_id, token_hash, expires_at)
       VALUES (${userId}, ${tokenHash}, ${expiresAt})
@@ -163,7 +154,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
     throw error;
   });
 
-  // 7. Send the invitation after commit.
+  // 6. Send the invitation after commit.
   await sendYouthInvite(email, firstName, `${FRONTEND_URL}/reset-password?token=${rawToken}`);
   return { email, status: 'invited' as const };
 }
@@ -302,8 +293,9 @@ async function replaceInviteToken(trx: typeof sql, userId: string): Promise<stri
 }
 
 /**
- * Replaces account program assignments inside the caller transaction; unavailable selections are 409.
- * @param trx - Transaction that rolls back the replacement if validation fails.
+ * Replaces account program assignments inside the caller transaction; the program foreign key rejects an unknown
+ * selection, which the caller reports as 409.
+ * @param trx - Transaction that rolls back the replacement if a write fails.
  * @param userId - Account whose assignments change.
  * @param programIds - Saved and submitted distinct program IDs; an empty submission clears assignments.
  * @example await setAccountProgramAssignments(trx, staffId, { saved: [a], submitted: [b] })
@@ -313,19 +305,7 @@ async function setAccountProgramAssignments(
   userId: string,
   programIds: { saved: string[]; submitted: string[] },
 ) {
-  // 1. Require every selected program to exist.
-  if (programIds.submitted.length) {
-    const assignablePrograms = await trx<{ id: string }[]>`
-      SELECT id
-      FROM programs
-      WHERE id = ANY(${trx.array(programIds.submitted)}::uuid[])
-    `;
-    if (assignablePrograms.length !== programIds.submitted.length) {
-      throw new ConflictError('One or more selected programs cannot be assigned');
-    }
-  }
-
-  // 2. Remove deselected assignments and add new ones.
+  // Remove deselected assignments and add new ones.
   const removed = programIds.saved.filter(programId => !programIds.submitted.includes(programId));
   const added = programIds.submitted.filter(programId => !programIds.saved.includes(programId));
   if (removed.length) {
@@ -346,14 +326,17 @@ async function setAccountProgramAssignments(
 }
 
 /**
- * Translates the account email constraint to a contextual 409, preserving its cause.
+ * Translates the account email and program assignment constraints to contextual 409s, preserving their cause.
  * Other failures are rethrown unchanged.
  * @param error - Rejection from an account transaction.
- * @example rethrowAccountEmailConflict(new Error('offline')) // rethrows that same error
+ * @example rethrowAccountConflict(new Error('offline')) // rethrows that same error
  */
-function rethrowAccountEmailConflict(error: unknown): never {
+function rethrowAccountConflict(error: unknown): never {
   if (isUniqueViolation(error, 'user_credentials_email_key')) {
     throw Object.assign(new ConflictError('A user with this email already exists'), { cause: error });
+  }
+  if (isForeignKeyViolation(error, 'staff_program_assignments_program_id_fkey')) {
+    throw Object.assign(new ConflictError('One or more selected programs cannot be assigned'), { cause: error });
   }
   throw error;
 }
