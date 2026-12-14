@@ -1,7 +1,18 @@
 import { sql } from '../../../common/db/client.ts';
-import { ConflictError, isForeignKeyViolation, isUniqueViolation } from '../../../common/errors.ts';
+import { rethrowConstraintError, type ConstraintErrors } from '../../../common/errors.ts';
 import type { SetSchoolInput } from '../school.schemas.ts';
 import { deleteRecord, saveRecord, upsertRecord } from '../../../common/services/dataService.ts';
+
+const SCHOOL_CONSTRAINTS: ConstraintErrors = {
+  schools_name_key: {
+    status: 409,
+    message: 'A school with this name already exists',
+  },
+  fk_youth_profiles_school: {
+    status: 409,
+    message: 'School cannot be deleted because youth profiles reference it',
+  },
+};
 
 interface SchoolRow {
   id: string;
@@ -26,7 +37,7 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
     notFound: 'School not found',
     read: getSchoolRows,
     write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
-  }).catch(rethrowSchoolNameConflict);
+  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
 }
 
 /**
@@ -45,12 +56,7 @@ export async function deleteSchool(id: string, userId: string): Promise<void> {
     id,
     notFound: 'School not found',
     read: getSchoolRows,
-  }).catch(error => {
-    if (isForeignKeyViolation(error, 'fk_youth_profiles_school')) {
-      throw Object.assign(new ConflictError('This school is linked to youth and cannot be deleted'), { cause: error });
-    }
-    throw error;
-  });
+  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
 }
 
 /**
@@ -59,17 +65,4 @@ export async function deleteSchool(id: string, userId: string): Promise<void> {
  */
 function getSchoolRows(query: typeof sql, id: string) {
   return query<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id}`;
-}
-
-/**
- * Translates the school name constraint to a contextual 409, preserving its cause.
- * Other failures are rethrown unchanged.
- * @param error - Rejection from a school save transaction.
- * @example rethrowSchoolNameConflict(new Error('offline')) // rethrows that same error
- */
-function rethrowSchoolNameConflict(error: unknown): never {
-  if (isUniqueViolation(error, 'schools_name_key')) {
-    throw Object.assign(new ConflictError('A school with this name already exists'), { cause: error });
-  }
-  throw error;
 }

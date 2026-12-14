@@ -106,14 +106,29 @@ contract; it does not convert strings, null, or arbitrary objects into errors.
 
 ### Add Service Context Selectively
 
-Throw typed errors where the operation knows what failed. Catch a database error
-only when a recognized constraint needs a useful contextual response, or cleanup
-is required; otherwise let it propagate. Use `isUniqueViolation(error, constraintName)`
-or `isForeignKeyViolation(error, constraintName)` to match the violation code and the
-specific constraint, then throw a standard error with a safe message that names the
-record and the original cause: 409 for a duplicate or for a record other rows still
-use, 404 for a write that names a missing record. Do not match database
-message text or classify every constraint in every service.
+Declare one `<DOMAIN>_CONSTRAINTS` map at the top of each service that translates
+database constraints. Key it by the PostgreSQL constraint name. Each entry
+supplies the status and safe message for that service's operation.
+
+```ts
+const SCHOOL_CONSTRAINTS: ConstraintErrors = {
+  schools_name_key: {
+    status: 409,
+    message: 'A school with this name already exists',
+  },
+};
+```
+
+Catch the write with `.catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS))`.
+The helper translates named unique, foreign-key, and restrict violations, keeps the
+database error as `cause`, and rethrows other failures unchanged. Enrollment uses
+`rethrowEnrollmentConflict` for exclusion violations and retryable concurrency failures.
+
+| Rejection | Status | Message |
+|---|---|---|
+| Missing referenced record | 404 | `{Record} not found` or `One or more {records} were not found` |
+| Record still in use | 409 | `{Record} cannot be {deleted\|removed} because {reason}` |
+| Duplicate | 409 | `A {record} with this {field} already exists` |
 
 `classifyError` is not a registry of every domain failure. Keep its generic unique-conflict
 and database-connection fallbacks for failures a service has not translated.

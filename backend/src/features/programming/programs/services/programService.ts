@@ -1,5 +1,5 @@
 import { sql } from '../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, InternalServerError, isUniqueViolation } from '../../../../common/errors.ts';
+import { NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import { rethrowEnrollmentConflict } from './rosterModal/enrollmentConflict.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
@@ -8,6 +8,13 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKe
 import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
 import { getProgramRows, type ProgramRow, type YouthProgramRow } from './programRowQuery.ts';
 import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
+
+const PROGRAM_CONSTRAINTS: ConstraintErrors = {
+  programs_title_key: {
+    status: 409,
+    message: 'A program with this title already exists',
+  },
+};
 
 /**
  * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
@@ -91,18 +98,5 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     }
 
     return { program: saved, updatedProgramCycles, removedProgramCycles: [], createdProgramCycles: [], updatedYouth };
-  }).catch(rethrowProgramConflict);
-}
-
-/**
- * Reports duplicate titles and enrollment conflicts caused by program mode changes.
- * Other failures propagate unchanged.
- * @param error - Database or transaction failure to rethrow, retaining the original cause for duplicates.
- * @example rethrowProgramConflict(Object.assign(new Error('duplicate'), { code: '23505', constraint_name: 'programs_title_key' })) // Throws a contextual 409.
- */
-function rethrowProgramConflict(error: unknown): never {
-  if (isUniqueViolation(error, 'programs_title_key')) {
-    throw Object.assign(new ConflictError('A program with this title already exists'), { cause: error });
-  }
-  rethrowEnrollmentConflict(error);
+  }).catch(rethrowEnrollmentConflict).catch(error => rethrowConstraintError(error, PROGRAM_CONSTRAINTS));
 }

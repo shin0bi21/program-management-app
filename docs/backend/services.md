@@ -116,7 +116,7 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
     notFound: 'School not found',
     read: getSchoolRows,
     write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
-  }).catch(rethrowSchoolNameConflict);
+  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
 }
 ```
 

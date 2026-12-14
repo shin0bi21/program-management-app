@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ConflictError, isForeignKeyViolation, NotFoundError } from '../errors.ts';
+import { ConflictError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql } from '../db/client.ts';
 import { deleteRecord, saveRecord, transaction, updateRecord, upsertRecord } from './dataService.ts';
@@ -190,7 +190,7 @@ describe('dataService', () => {
     });
 
     try {
-      await expect(remove()).rejects.toSatisfy(error => isForeignKeyViolation(error, 'fk_youth_profiles_school'));
+      await expect(remove()).rejects.toMatchObject({ constraint_name: 'fk_youth_profiles_school', code: expect.stringMatching(/^(23503|23001)$/) });
       expect(await readSchool(sql, school.id)).toEqual([school]);
 
       await sql`DELETE FROM youth_profiles WHERE user_id = ${youth.userId}`;
