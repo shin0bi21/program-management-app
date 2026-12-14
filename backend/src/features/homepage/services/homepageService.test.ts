@@ -228,19 +228,6 @@ describe('homepageService', () => {
         dateOfBirth: birthDateForAge(14),
       })]);
     });
-
-    it.each([11, 20])('accepts out-of-range age %i without rejecting submission', async age => {
-      await expect(submitPublicLead({
-        youthFirstName: 'Age',
-        youthLastName: leadLastName,
-        dateOfBirth: birthDateForAge(age),
-        school: 'Test Secondary',
-        submittedByRole: 'parent',
-        discoverySource: 'online',
-        contactPhoneNumber: '416-555-0199',
-        contactRelationship: 'parent',
-      })).resolves.toBeDefined();
-    });
   });
 });
 

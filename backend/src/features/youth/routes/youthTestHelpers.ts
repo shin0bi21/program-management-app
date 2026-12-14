@@ -3,7 +3,7 @@
  */
 import { sql } from '../../../common/test/db.ts';
 
-export { generateToken, generateExpiredToken } from '../../../common/test/fixtures/authFixtures.ts';
+export { generateToken } from '../../../common/test/fixtures/authFixtures.ts';
 
 /**
  * Delete a youth user and their associated notes, addresses, and contacts.

@@ -65,10 +65,10 @@ describe('Grouped attendance', () => {
       }
     }
     const notes = await sql<{ id: string }[]>`
-      INSERT INTO session_notes (session_id, category, details, created_by)
+      INSERT INTO session_notes (session_id, category, details)
       VALUES
-        (${sessionIds[0]}, 'achievement', 'Led the discussion', ${adminId}),
-        (${sessionIds[0]}, 'general', 'Follow-up note', ${adminId})
+        (${sessionIds[0]}, 'achievement', 'Led the discussion'),
+        (${sessionIds[0]}, 'general', 'Follow-up note')
       RETURNING id
     `;
     noteIds.push(...notes.map(note => note.id));
