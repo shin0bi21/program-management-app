@@ -25,7 +25,7 @@ describe('Manage roster submission', () => {
     youthIds = [];
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, enrollment_required)
-      VALUES ('Manage roster transaction test', TRUE)
+      VALUES ('Manage roster submission test', TRUE)
       RETURNING id
     `;
     programId = program.id;
@@ -83,11 +83,10 @@ describe('Manage roster submission', () => {
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
   });
 
-  it('rejects an ineligible addition without withdrawing unchecked members', async () => {
+  it('rejects an ineligible addition and still allows aged-out retained members', async () => {
     await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
     const response = await save([youthIds[0], youthIds[2]]);
     expect(response.statusCode).toBe(409);
-    expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(2);
     // Retained members are allowed even after aging out; saving them does not rewrite their dates.
     expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
   });

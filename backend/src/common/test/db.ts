@@ -9,12 +9,12 @@ import { clientOptions } from '../db/client.ts';
 import { requireEnv } from '../utils/env.ts';
 
 /**
- * Test setup and cleanup client. Its session carries the `test.fixture` audit operation, so direct
+ * Test setup and cleanup client. Its session sets `app.audit_writes`, so direct
  * fixture writes pass the audit triggers while app code keeps the strict client that requires `transaction()`.
  */
 export const sql = postgres(requireEnv('DATABASE_URL'), {
   ...clientOptions,
-  connection: { application_name: 'myapp_backend_test_fixtures', 'app.audit_operation': 'test.fixture' },
+  connection: { application_name: 'myapp_backend_test_fixtures', 'app.audit_writes': 'on' },
 });
 
 // ─── Types ───────────────────────────────────────────────────────────────────

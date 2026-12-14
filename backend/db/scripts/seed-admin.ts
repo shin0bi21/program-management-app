@@ -123,7 +123,7 @@ export async function seedAdmin(
   const email = configuration.email.trim();
   await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${email.toLowerCase()}, 0))`;
   // Tag the caller's transaction so the audit triggers record these writes instead of rejecting them.
-  await transaction`SELECT set_config('app.audit_operation', COALESCE(NULLIF(current_setting('app.audit_operation', true), ''), 'admin.seed'), true)`;
+  await transaction`SELECT set_config('app.audit_writes', 'on', true)`;
 
   const [existing] = await transaction<{ user_id: string }[]>`
     SELECT user_id FROM user_credentials WHERE lower(email) = lower(${email}) FOR UPDATE

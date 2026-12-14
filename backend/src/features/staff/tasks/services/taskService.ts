@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
-import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
-import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
+import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { ConflictError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
@@ -9,10 +9,7 @@ import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.
 import { assertStaffActive } from '../../staffChecks.ts';
 
 const TASK_CONSTRAINTS: ConstraintErrors = {
-  time_entries_task_id_fkey: {
-    status: 409,
-    message: 'Task cannot be deleted because hours have been logged',
-  },
+  time_entries_task_id_fkey: 'Task cannot be deleted because hours have been logged',
 };
 
 /**
@@ -45,39 +42,33 @@ export function getTaskReferenceData() {
  * @param input - Validated task details, including the required program ID.
  * @param user - User whose write access is checked.
  * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
- * @example setTask(input, user, taskId) // canonical saved task
+ * @example setTask(input, user, taskId) // the saved task
  */
 export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  return transaction(user.userId, 'setTask', async trx => {
-    // 1. Require an existing task the user may write.
-    if (id) {
-      const [previous] = await getTaskRows(user, trx`
-        task.id = ${id}
-        AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-      `, trx);
-      if (!previous) throw new NotFoundError('Task not found');
-    }
+  return saveData({
+    table: 'tasks',
+    userId: user.userId,
+    id,
+    notFound: 'Task not found',
+    read: (trx, taskId) => getTaskRows(user, trx`
+      task.id = ${taskId}
+      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+    `, trx),
+    write: async trx => {
+      // 1. Check the selected staff member.
+      await assertStaffActive(input.staffId, trx);
 
-    // 2. Check the selected staff member.
-    await assertStaffActive(input.staffId, trx);
-
-    // 3. Save the task, preserving its lifecycle and creation metadata.
-    const values = {
-      staffId: input.staffId,
-      title: input.title,
-      programId: input.programId,
-      category: input.category,
-      startDate: input.startDate,
-      dueDate: input.dueDate,
-      details: input.details,
-    };
-    const [written] = await upsertRecord(trx, 'tasks', values, { id, createOnly: { state: 'open' } });
-    if (!written) throw new InternalServerError('Task save returned no record');
-
-    // 4. Read the canonical saved task.
-    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
-    if (!saved) throw new InternalServerError('Saved task record is unavailable');
-    return saved;
+      // 2. Save the task. A new task starts open; an edit keeps its state.
+      return upsertRecord(trx, 'tasks', {
+        staffId: input.staffId,
+        title: input.title,
+        programId: input.programId,
+        category: input.category,
+        startDate: input.startDate,
+        dueDate: input.dueDate,
+        details: input.details,
+      }, { id, createOnly: { state: 'open' } });
+    },
   });
 }
 
@@ -93,33 +84,28 @@ export async function updateTaskPlacement(
   input: TaskPlacementInput,
   user: AccessTokenPayload,
 ) {
-  return transaction(user.userId, 'updateTaskPlacement', async trx => {
-    // 1. Lock the accessible task.
-    const existingRows = await trx<TaskRow[]>`
-      ${getTaskRows(user, trx`
-        task.id = ${id}
-        AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-      `, trx)}
-      FOR UPDATE OF task
-    `;
-    if (!existingRows.length) throw new NotFoundError('Task not found');
+  return saveData({
+    table: 'tasks',
+    userId: user.userId,
+    id,
+    notFound: 'Task not found',
+    read: (trx, taskId) => getTaskRows(user, trx`
+      task.id = ${taskId}
+      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+    `, trx),
+    write: async (trx, previous) => {
+      // 1. Check the destination assignee if reassigning.
+      const staffId = input.staffId ?? previous.staffId;
+      if (staffId !== previous.staffId) await assertStaffActive(staffId, trx);
 
-    // 2. Check the destination assignee if reassigning.
-    const existing = existingRows[0];
-    const nextStaffId = input.staffId ?? existing.staffId;
-    if (nextStaffId !== existing.staffId) await assertStaffActive(nextStaffId, trx);
-
-    // 3. Save the placement.
-    const rows = await trx<{ id: string }[]>`
-      UPDATE tasks
-      SET staff_id = ${nextStaffId}, start_date = ${input.startDate}, due_date = ${input.dueDate}
-      WHERE id = ${id}
-      RETURNING id
-    `;
-    if (!rows[0]) throw new InternalServerError('Task update returned no record');
-    const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
-    if (!updated) throw new InternalServerError('Saved task record is unavailable');
-    return updated;
+      // 2. Save the placement.
+      return trx<{ id: string }[]>`
+        UPDATE tasks
+        SET staff_id = ${staffId}, start_date = ${input.startDate}, due_date = ${input.dueDate}
+        WHERE id = ${id}
+        RETURNING id
+      `;
+    },
   });
 }
 
@@ -131,33 +117,29 @@ export async function updateTaskPlacement(
  * @example updateTaskState(taskId, 'closed', user)
  */
 export async function updateTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
-  return transaction(user.userId, 'updateTaskState', async trx => {
-    // 1. Lock the accessible task.
-    const [existing] = await trx<TaskRow[]>`
-      ${getTaskRows(user, trx`
-        task.id = ${id}
-        AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-      `, trx)}
-      FOR UPDATE OF task
-    `;
-    if (!existing) throw new NotFoundError('Task not found');
+  return saveData({
+    table: 'tasks',
+    userId: user.userId,
+    id,
+    notFound: 'Task not found',
+    read: (trx, taskId) => getTaskRows(user, trx`
+      task.id = ${taskId}
+      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+    `, trx),
+    write: async (trx, previous) => {
+      // 1. Check the requested state.
+      if (state === previous.state) {
+        throw new ConflictError('Task already has the requested state');
+      }
 
-    // 2. Check the requested state.
-    if (state === existing.state) {
-      throw new ConflictError('Task already has the requested state');
-    }
-
-    // 3. Save the task state.
-    const rows = await trx<{ id: string }[]>`
-      UPDATE tasks
-      SET state = ${state}
-      WHERE id = ${id}
-      RETURNING id
-    `;
-    if (!rows[0]) throw new InternalServerError('Task update returned no record');
-    const [updated] = await getTaskRows(user, trx`task.id = ${id}`, trx);
-    if (!updated) throw new InternalServerError('Saved task record is unavailable');
-    return updated;
+      // 2. Save the task state.
+      return trx<{ id: string }[]>`
+        UPDATE tasks
+        SET state = ${state}
+        WHERE id = ${id}
+        RETURNING id
+      `;
+    },
   });
 }
 
@@ -169,13 +151,15 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
  * @example deleteTask(taskId, user) // throws 409 when hours exist
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
-  await transaction(user.userId, 'deleteTask', async trx => {
-    const deleted = await trx`
-      DELETE
-      FROM tasks task
-      WHERE task.id = ${id} AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-      RETURNING task.id
-    `;
-    if (!deleted.length) throw new NotFoundError('Task not found');
-  }).catch(error => rethrowConstraintError(error, TASK_CONSTRAINTS));
+  await deleteData({
+    table: 'tasks',
+    userId: user.userId,
+    id,
+    notFound: 'Task not found',
+    constraints: TASK_CONSTRAINTS,
+    read: (trx, taskId) => getTaskRows(user, trx`
+      task.id = ${taskId}
+      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
+    `, trx),
+  });
 }

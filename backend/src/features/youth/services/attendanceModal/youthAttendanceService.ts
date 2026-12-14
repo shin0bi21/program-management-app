@@ -171,7 +171,7 @@ export async function setAttendance(
   data: SetAttendanceInput,
   user: AccessTokenPayload,
 ) {
-  return transaction(user.userId, 'setAttendance', async trx => {
+  return transaction(user.userId, async trx => {
     // 1. Lock the program assignment.
     await lockAssignmentProgram(trx, programId, user);
     const [programCycle] = await trx<{ enrollmentRequired: boolean; enrolledOn: string | null; withdrawnOn: string | null }[]>`

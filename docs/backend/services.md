@@ -82,41 +82,45 @@ omitted and replaces it when `id` is supplied. Domains whose edits accept only
 changed fields (Hours, Sessions) carry the `id` in their edit input instead,
 because the create and edit inputs differ.
 
-Run the save through [`saveRecord`](../../backend/src/common/services/dataService.ts).
+Run the save through [`saveData`](../../backend/src/common/services/dataService.ts).
 It owns the steps every save shares, so they do not drift between features:
 
-1. Open a [transaction](#write-audit-columns) tagged with the acting user and
-   the `operation` name.
-2. With an `id`, read the canonical row as `previous`. An unknown `id`, or one
-   `read` returns no row for, is a `NotFoundError`, never a new record.
-3. Call the service's `write`, which validates and saves the record.
+1. Open a [transaction](#write-audit-columns) tagged with the acting user.
+2. With an `id`, lock the target row and read the canonical row as `previous`.
+   An unknown `id`, or one `read` returns no row for, is a `NotFoundError`,
+   never a new record.
+3. Call the service's `write`, which checks domain rules and saves the record.
 4. Read the canonical saved row and return it.
+5. Translate a violation of a constraint named in `constraints` into its 409 message.
 
 The service supplies only what is specific to its domain:
 
-- `operation`: the service function's name, recorded on the audit row.
-- `read`: the canonical row for an ID, scoped to what the user may write. It is
-  also the return value.
-- `write`: lifecycle rules, then one write.
+- `read`: the feature's row query for an ID, scoped to what the user may write.
+  It is also the return value.
+- `write`: domain rules, then the writes. A string `id` gives it `previous`.
   For a full save, list only the editable business fields and write them with
   [`upsertRecord`](../../backend/src/common/services/dataService.ts), which owns the
   `id` conflict target. Pass fields set only at creation, such as an initial
   state, as `createOnly`. The database generates new IDs.
+- `constraints`: the service's [constraint map](errors.md#add-service-context-selectively),
+  when its writes can violate a named constraint.
+- `lock`: only when the operation must lock rows in a set order, such as a
+  session's program before the session. It replaces the target row lock.
 
-Use `updateRecord` for existing-only commands such as status changes and soft
-removal, and `deleteRecord` for physical deletion. This example is `setSchool`:
+Use `saveData` with a required `id` for existing-only commands such as status
+changes and soft removal, and `deleteData` for physical deletion. This example is `setSchool`:
 
 ```ts
 export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
-  return saveRecord({
-    operation: 'setSchool',
+  return saveData({
     table: 'schools',
     userId,
     id,
     notFound: 'School not found',
+    constraints: SCHOOL_CONSTRAINTS,
     read: getSchoolRows,
     write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
-  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
+  });
 }
 ```
 
@@ -157,20 +161,20 @@ and conflict-update failures.
 ### Write Audit Columns
 
 Every write to a data table runs in
-[`transaction(userId, operation, work)`](../../backend/src/common/services/dataService.ts),
-including one-statement writes. It tags the transaction with the acting user
-and operation name that the [audit triggers](database.md#record-audited-changes)
-record. Never name `created_by` or `created_at` in service SQL.
+[`transaction(userId, work)`](../../backend/src/common/services/dataService.ts),
+including one-statement writes; `saveData` and `deleteData` open it for
+single-record writes. It tags the transaction with the acting user that the
+[audit triggers](database.md#record-audited-changes) record. Never name
+`created_by` or `created_at` in service SQL.
 
-- Name the operation after the service function, such as `setSchool` or `signUpLead`.
 - Pass the acting user: the signed-in user, or the account owner for
   self-service writes such as login bookkeeping and a password reset.
 - Pass `null` for writes with no acting user, such as public intake.
 
 ```ts
-return transaction(user.userId, 'updateTaskState', async trx => {
-  await trx`UPDATE tasks SET state = ${state} WHERE id = ${id}`;
-});
+await transaction(credential.userId, trx => trx`
+  UPDATE user_credentials SET last_login = NOW() WHERE user_id = ${credential.userId}
+`);
 ```
 
 `node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand

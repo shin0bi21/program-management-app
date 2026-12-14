@@ -65,7 +65,6 @@ export interface AuditLog {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   id: Generated<string>;
-  operation: string;
   transaction_id: string;
 }
 

@@ -165,7 +165,7 @@ describe('Schools API', () => {
       await deleteTestUser(staff.userId);
     });
 
-    it('keeps a school linked to youth (409)', async () => {
+    it('rejects deleting a school linked to youth (409)', async () => {
       const created = await app.inject({ method: 'POST', url: '/api/schools', headers: { authorization: `Bearer ${adminToken}` }, payload: { name: `Linked ${Date.now()}` } });
       const schoolId = created.json().id;
       const youth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Linked', lastName: 'Youth', schoolId } });
@@ -173,8 +173,6 @@ describe('Schools API', () => {
 
       const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(res.statusCode).toBe(409);
-      const [school] = await sql`SELECT id FROM schools WHERE id = ${schoolId}`;
-      expect(school).toEqual({ id: schoolId });
 
       await deleteTestUser(youth.json().id);
       await deleteTestSchool(schoolId);

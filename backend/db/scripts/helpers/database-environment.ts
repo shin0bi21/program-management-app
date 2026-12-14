@@ -24,7 +24,7 @@ export function databaseEnvironment(databaseUrl: string, databaseOverride?: stri
     PGUSER: decodeURIComponent(url.username),
     PGPASSWORD: decodeURIComponent(url.password),
     PGDATABASE: database,
-    PGOPTIONS: `${process.env.PGOPTIONS ?? ''} -c app.audit_operation=migration`.trim(),
+    PGOPTIONS: `${process.env.PGOPTIONS ?? ''} -c app.audit_writes=on`.trim(),
     ...(url.searchParams.has('sslmode') ? { PGSSLMODE: url.searchParams.get('sslmode')! } : {}),
   };
 }

@@ -21,7 +21,7 @@ export async function setSessionAttendance(
   data: SetAttendanceInput,
   user: AccessTokenPayload,
 ) {
-  return transaction(user.userId, 'setSessionAttendance', async trx => {
+  return transaction(user.userId, async trx => {
     // 1. Lock the session.
     const sessions = await trx<{ id: string; programId: string; cycleId: string; enrollmentRequired: boolean }[]>`
       SELECT

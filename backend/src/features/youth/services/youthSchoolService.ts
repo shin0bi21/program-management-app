@@ -1,17 +1,11 @@
 import { sql } from '../../../common/db/client.ts';
-import { rethrowConstraintError, type ConstraintErrors } from '../../../common/errors.ts';
+import type { ConstraintErrors } from '../../../common/errors.ts';
 import type { SetSchoolInput } from '../school.schemas.ts';
-import { deleteRecord, saveRecord, upsertRecord } from '../../../common/services/dataService.ts';
+import { deleteData, saveData, upsertRecord } from '../../../common/services/dataService.ts';
 
 const SCHOOL_CONSTRAINTS: ConstraintErrors = {
-  schools_name_key: {
-    status: 409,
-    message: 'A school with this name already exists',
-  },
-  fk_youth_profiles_school: {
-    status: 409,
-    message: 'School cannot be deleted because youth profiles reference it',
-  },
+  schools_name_key: 'A school with this name already exists',
+  fk_youth_profiles_school: 'School cannot be deleted because youth profiles reference it',
 };
 
 interface SchoolRow {
@@ -29,15 +23,15 @@ interface SchoolRow {
  * @example await setSchool({ name: 'Central School' }, userId) // { id: newId, name: 'Central School' }
  */
 export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
-  return saveRecord({
-    operation: 'setSchool',
+  return saveData({
     table: 'schools',
     userId,
     id,
     notFound: 'School not found',
+    constraints: SCHOOL_CONSTRAINTS,
     read: getSchoolRows,
     write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
-  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
+  });
 }
 
 /**
@@ -49,18 +43,18 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
  * @example await deleteSchool('00000000-0000-0000-0000-000000000000', userId) // 404 for a missing school
  */
 export async function deleteSchool(id: string, userId: string): Promise<void> {
-  await deleteRecord({
-    operation: 'deleteSchool',
+  await deleteData({
     table: 'schools',
     userId,
     id,
     notFound: 'School not found',
+    constraints: SCHOOL_CONSTRAINTS,
     read: getSchoolRows,
-  }).catch(error => rethrowConstraintError(error, SCHOOL_CONSTRAINTS));
+  });
 }
 
 /**
- * Reads one school's canonical fields.
+ * Reads one school by ID.
  * @example const [school] = await getSchoolRows(trx, id)
  */
 function getSchoolRows(query: typeof sql, id: string) {

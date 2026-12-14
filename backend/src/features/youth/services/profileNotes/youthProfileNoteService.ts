@@ -1,7 +1,16 @@
 import { sql } from '../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { SetYouthProfileNoteInput } from '../../youthProfileNote.schemas.ts';
-import { transaction } from '../../../../common/services/dataService.ts';
+import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+
+/** A youth's profile note with its author's display name. */
+interface YouthProfileNoteRow {
+  id: string;
+  youthId: string;
+  category: SetYouthProfileNoteInput['category'];
+  details: string;
+  createdAt: Date;
+  createdByName: string;
+}
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -10,7 +19,7 @@ import { transaction } from '../../../../common/services/dataService.ts';
  * @example await getYouthProfileNotes(youthId) // [{ id, youthId, category, details, createdByName, ... }]
  */
 export function getYouthProfileNotes(youthId: string, query = sql) {
-  return query`
+  return query<YouthProfileNoteRow[]>`
     SELECT note.id, note.youth_id, note.category, note.details,
       note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name
@@ -30,23 +39,15 @@ export function getYouthProfileNotes(youthId: string, query = sql) {
  * @example await setYouthProfileNote(youthId, { category: 'general', details: 'Met family.' }, userId) // saved note
  */
 export async function setYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string, noteId?: string) {
-  return transaction(userId, 'setYouthProfileNote', async trx => {
-    const [written] = noteId
-      ? await trx<{ id: string }[]>`
-          UPDATE youth_profile_notes
-          SET category = ${data.category}, details = ${data.details}
-          WHERE id = ${noteId} AND youth_id = ${youthId}
-          RETURNING id
-        `
-      : await trx<{ id: string }[]>`
-          INSERT INTO youth_profile_notes ${trx({ youthId, category: data.category, details: data.details })}
-          RETURNING id
-        `;
-    if (!written) throw new NotFoundError('Profile note not found');
-
-    const note = (await getYouthProfileNotes(youthId, trx)).find(candidate => candidate.id === written.id);
-    if (!note) throw new InternalServerError('Saved profile note is unavailable');
-    return note;
+  return saveData({
+    table: 'youth_profile_notes',
+    userId,
+    id: noteId,
+    notFound: 'Profile note not found',
+    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
+    write: trx => upsertRecord(trx, 'youth_profile_notes', { category: data.category, details: data.details }, {
+      id: noteId, createOnly: { youthId },
+    }),
   });
 }
 
@@ -58,8 +59,11 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
  * @example await deleteYouthProfileNote(youthId, noteId, userId)
  */
 export async function deleteYouthProfileNote(youthId: string, noteId: string, userId: string) {
-  const rows = await transaction(userId, 'deleteYouthProfileNote', trx => trx`
-    DELETE FROM youth_profile_notes WHERE id = ${noteId} AND youth_id = ${youthId} RETURNING id
-  `);
-  if (!rows.length) throw new NotFoundError('Profile note not found');
+  await deleteData({
+    table: 'youth_profile_notes',
+    userId,
+    id: noteId,
+    notFound: 'Profile note not found',
+    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
+  });
 }

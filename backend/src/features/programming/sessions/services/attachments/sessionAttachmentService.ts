@@ -2,8 +2,9 @@ import crypto from 'crypto';
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import { sql } from '../../../../../common/db/client.ts';
-import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
-import { transaction } from '../../../../../common/services/dataService.ts';
+import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
+import { deleteData, saveData } from '../../../../../common/services/dataService.ts';
+import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
@@ -13,6 +14,7 @@ import {
   finalizeQuarantinedUpload,
   quarantineUpload,
   restoreQuarantinedUpload,
+  type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../../common/services/uploadFileService.ts';
 
@@ -117,7 +119,7 @@ export async function getSessionAttachmentFile(
  * @param data - Validated title, description, and distinct roster youth IDs.
  * @param file - Required upload supplied by the shared 15 MB upload middleware.
  * @param user - User checked for access and recorded as author.
- * @example createSessionAttachment(sessionId, data, file, user) // canonical metadata with numeric fileSize
+ * @example createSessionAttachment(sessionId, data, file, user) // saved metadata with a numeric fileSize
  */
 export async function createSessionAttachment(
   sessionId: string,
@@ -135,43 +137,44 @@ export async function createSessionAttachment(
   await mkdir(attachmentRoot, { recursive: true });
   await writeFile(filePath, file.buffer, { flag: 'wx' });
 
-  // 2. Save metadata and youth links, compensating for persistence failure.
+  // 2. Save metadata and youth links, removing the stored file if the save fails.
   try {
-    return await transaction(user.userId, 'createSessionAttachment', async trx => {
-      const sessions = await trx<{ enrollmentRequired: boolean }[]>`
-        SELECT p.enrollment_required
-        FROM program_sessions cs
-        INNER JOIN programs p ON p.id = cs.program_id
-        WHERE cs.id = ${sessionId}
-        FOR UPDATE OF cs
-      `;
-      if (!sessions.length) throw new NotFoundError('Session not found');
-      await assertYouthEligibility(trx, sessionId, sessions[0].enrollmentRequired, data.youthIds);
-      const rows = await trx<{ id: string }[]>`
-        INSERT INTO session_attachments ${trx({
+    return await saveData({
+      table: 'session_attachments',
+      userId: user.userId,
+      id: undefined,
+      notFound: 'Session attachment not found',
+      read: (trx, attachmentId) => getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx),
+      write: async trx => {
+        await assertSessionRosterYouth(
+          trx,
           sessionId,
-          title: data.title,
-          description: data.description,
-          storageKey,
-          originalFilename: file.filename,
-          mimeType: file.mimetype,
-          fileSize: file.size,
-        })}
-        RETURNING id
-      `;
-      if (!rows[0]) throw new InternalServerError('Attachment creation returned no record');
-      if (data.youthIds.length) {
-        await trx`
-          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
-            attachmentId: rows[0].id,
-            youthId,
-          })))}
+          data.youthIds,
+          'Session attachments can only reference youth in the session roster',
+          { lockSession: true },
+        );
+        const written = await trx<{ id: string }[]>`
+          INSERT INTO session_attachments ${trx({
+            sessionId,
+            title: data.title,
+            description: data.description,
+            storageKey,
+            originalFilename: file.filename,
+            mimeType: file.mimetype,
+            fileSize: file.size,
+          })}
+          RETURNING id
         `;
-      }
-
-      const [saved] = await getSessionAttachmentRows(trx`sa.id = ${rows[0].id}`, trx);
-      if (!saved) throw new InternalServerError('Saved session attachment is unavailable');
-      return saved;
+        if (data.youthIds.length) {
+          await trx`
+            INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+              attachmentId: written[0].id,
+              youthId,
+            })))}
+          `;
+        }
+        return written;
+      },
     });
   } catch (error) {
     await unlink(filePath).catch(() => {});
@@ -193,42 +196,42 @@ export async function updateSessionAttachment(
   data: UpdateSessionAttachmentInput,
   user: AccessTokenPayload,
 ) {
-  return transaction(user.userId, 'updateSessionAttachment', async trx => {
-    const attachments = await trx<{ id: string; enrollmentRequired: boolean }[]>`
-      SELECT sa.id, p.enrollment_required
-      FROM session_attachments sa
-      INNER JOIN program_sessions cs ON cs.id = sa.session_id
-      INNER JOIN programs p ON p.id = cs.program_id
-      WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
-      FOR UPDATE OF sa
-    `;
-    if (!attachments.length) throw new NotFoundError('Session attachment not found');
-
-    await assertYouthEligibility(trx, sessionId, attachments[0].enrollmentRequired, data.youthIds);
-    await trx`
-      UPDATE session_attachments
-      SET title = ${data.title},
-          description = ${data.description}
-      WHERE id = ${attachmentId}
-    `;
-    await trx`DELETE FROM session_attachment_has_youth WHERE attachment_id = ${attachmentId}`;
-    if (data.youthIds.length) {
-      await trx`
-        INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
-          attachmentId,
-          youthId,
-        })))}
+  return saveData({
+    table: 'session_attachments',
+    userId: user.userId,
+    id: attachmentId,
+    notFound: 'Session attachment not found',
+    read: (trx, id) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx),
+    write: async trx => {
+      await assertSessionRosterYouth(
+        trx,
+        sessionId,
+        data.youthIds,
+        'Session attachments can only reference youth in the session roster',
+      );
+      const written = await trx<{ id: string }[]>`
+        UPDATE session_attachments
+        SET title = ${data.title},
+            description = ${data.description}
+        WHERE id = ${attachmentId}
+        RETURNING id
       `;
-    }
-
-    const [saved] = await getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx);
-    if (!saved) throw new InternalServerError('Saved session attachment is unavailable');
-    return saved;
+      await trx`DELETE FROM session_attachment_has_youth WHERE attachment_id = ${attachmentId}`;
+      if (data.youthIds.length) {
+        await trx`
+          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+            attachmentId,
+            youthId,
+          })))}
+        `;
+      }
+      return written;
+    },
   });
 }
 
 /**
- * Deletes attachment metadata and its file, restoring a quarantined file if deletion fails.
+ * Deletes attachment metadata and its file, putting the file back if the deletion fails.
  * @param sessionId - Accessible session owning the attachment.
  * @param attachmentId - Existing attachment; missing targets are not-found errors.
  * @param user - User requesting deletion.
@@ -239,24 +242,30 @@ export async function deleteSessionAttachment(
   attachmentId: string,
   user: AccessTokenPayload,
 ) {
-  const existing = await sql<{ storageKey: string }[]>`
-    SELECT storage_key
-    FROM session_attachments
-    WHERE id = ${attachmentId} AND session_id = ${sessionId}
-  `;
-  if (!existing.length) throw new NotFoundError('Session attachment not found');
-  const quarantined = await quarantineUpload(path.join(attachmentRoot, existing[0].storageKey));
+  // 1. Move the file aside while the record is locked, and restore it if the deletion fails.
+  let quarantined: QuarantinedUpload | null = null;
   try {
-    const deleted = await transaction(user.userId, 'deleteSessionAttachment', trx => trx`
-      DELETE FROM session_attachments
-      WHERE id = ${attachmentId} AND session_id = ${sessionId}
-      RETURNING id
-    `);
-    if (!deleted.length) throw new NotFoundError('Session attachment not found');
+    await deleteData({
+      table: 'session_attachments',
+      userId: user.userId,
+      id: attachmentId,
+      notFound: 'Session attachment not found',
+      read: (trx, id) => trx<{ id: string; storageKey: string }[]>`
+        SELECT id, storage_key
+        FROM session_attachments
+        WHERE id = ${id} AND session_id = ${sessionId}
+      `,
+      write: async (trx, previous) => {
+        quarantined = await quarantineUpload(path.join(attachmentRoot, previous.storageKey));
+        await trx`DELETE FROM session_attachments WHERE id = ${previous.id}`;
+      },
+    });
   } catch (error) {
     await restoreQuarantinedUpload(quarantined);
     throw error;
   }
+
+  // 2. Remove the file once the deletion has committed.
   await finalizeQuarantinedUpload(quarantined);
 }
 
@@ -273,41 +282,4 @@ function safeDownloadTitle(title: string) {
     .replace(/[<>:"/\\|?*]/g, '-')
     .replace(/[. ]+$/g, '')
     .trim() || 'attachment';
-}
-
-/**
- * Rejects links outside the session enrollment roster or open-session attendance.
- * @param trx - Caller-owned transaction used for eligibility reads.
- * @param sessionId - Session receiving youth links.
- * @param enrollmentRequired - Whether eligibility depends on enrollment.
- * @param youthIds - Validated distinct IDs; an empty list requires no checks.
- * @example assertYouthEligibility(trx, sessionId, true, []) // accepts no youth links
- */
-async function assertYouthEligibility(
-  trx: typeof sql,
-  sessionId: string,
-  enrollmentRequired: boolean,
-  youthIds: string[],
-) {
-  if (!youthIds.length) return;
-  const eligible = !enrollmentRequired
-    ? await trx<{ youthId: string }[]>`
-        SELECT ar.youth_id
-        FROM attendance_records ar
-        WHERE ar.session_id = ${sessionId}
-          AND ar.status = 'present'
-          AND ar.youth_id = ANY(${sql.array(youthIds)}::uuid[])
-      `
-    : await trx<{ youthId: string }[]>`
-        SELECT ce.youth_id
-        FROM program_sessions cs
-        INNER JOIN program_enrollments ce ON ce.program_id = cs.program_id AND ce.cycle_id = cs.cycle_id
-        WHERE cs.id = ${sessionId}
-          AND ce.youth_id = ANY(${sql.array(youthIds)}::uuid[])
-          AND ce.enrolled_on <= cs.date
-          AND (ce.withdrawn_on IS NULL OR ce.withdrawn_on > cs.date)
-      `;
-  if (eligible.length !== youthIds.length) {
-    throw new ConflictError('Session attachments can only reference youth in the session roster');
-  }
 }

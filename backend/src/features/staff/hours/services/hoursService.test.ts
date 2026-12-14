@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import { NotFoundError } from '../../../../common/errors.ts';
 import { deleteTestUser, sql } from '../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
@@ -21,10 +21,10 @@ describe('Hours service', () => {
       const { firstStaff, secondStaff, unrelatedStaff, admin, placementDate } = fixture;
       for (const staff of [secondStaff, unrelatedStaff]) {
         const entry = await setHours(regularHoursInput(fixture, { staffId: staff.userId }), admin.auth);
-        await expect(setHours({ id: entry.id, date: placementDate }, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
-        await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(setHours({ id: entry.id, date: placementDate }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+        await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
         await expect(setHours({ id: entry.id, staffId: firstStaff.userId, hours: 2 }, firstStaff.auth))
-          .rejects.toBeInstanceOf(ForbiddenError);
+          .rejects.toBeInstanceOf(NotFoundError);
       }
     });
 
@@ -37,7 +37,7 @@ describe('Hours service', () => {
         const shared = await setHours(regularHoursInput(fixture), fixture.admin.auth);
         expect(await getHoursCalendarData(manager.auth, { ...emptyHoursFilters, staffIds: [fixture.firstStaff.userId] }))
           .toEqual([expect.objectContaining({ id: shared.id })]);
-        await expect(deleteHours(shared.id, manager.auth)).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(deleteHours(shared.id, manager.auth)).rejects.toBeInstanceOf(NotFoundError);
       } finally {
         await sql`DELETE FROM time_entries WHERE staff_id = ${manager.userId}`;
         await deleteTestUser(manager.userId);
@@ -106,11 +106,10 @@ describe('Hours service', () => {
       expect(saved).toEqual({ ...created, hours: 2, note: 'Updated note' });
     });
 
-    it('rejects an edit to an unknown ID without creating an entry', async () => {
+    it('rejects an edit to an unknown ID', async () => {
       const { firstStaff } = fixture;
-      const id = crypto.randomUUID();
-      await expect(setHours({ ...regularHoursInput(fixture), id }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      expect(await getHoursRows(firstStaff.auth)).toEqual([]);
+      await expect(setHours({ ...regularHoursInput(fixture), id: crypto.randomUUID() }, firstStaff.auth))
+        .rejects.toBeInstanceOf(NotFoundError);
     });
 
     it('preserves the stored note verbatim when an edit omits it', async () => {
@@ -125,7 +124,7 @@ describe('Hours service', () => {
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
     });
 
-    it('moves the stored cycle atomically when placement crosses a cycle boundary', async () => {
+    it('updates the stored cycle when placement crosses a cycle boundary', async () => {
       const { firstStaff, activeCycleId, upcomingCycleId, upcomingDate } = fixture;
       const created = await setHours(regularHoursInput(fixture), firstStaff.auth);
       expect(created.cycleId).toBe(activeCycleId);

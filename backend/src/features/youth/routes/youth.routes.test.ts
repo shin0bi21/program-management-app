@@ -194,8 +194,8 @@ describe('Youth API', () => {
         `;
         sessionId = session.id;
         await sql`
-          INSERT INTO attendance_records (session_id, youth_id, status, created_by)
-          VALUES (${sessionId}, ${youth.Open}, 'present', ${adminUserId})
+          INSERT INTO attendance_records (session_id, youth_id, status)
+          VALUES (${sessionId}, ${youth.Open}, 'present')
         `;
       });
 

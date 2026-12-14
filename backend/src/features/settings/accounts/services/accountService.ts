@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { transaction, upsertRecord } from '../../../../common/services/dataService.ts';
+import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import type { sql } from '../../../../common/db/client.ts';
-import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetAccountInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
@@ -11,14 +11,8 @@ import { assertAccountCreationAccess, assertAccountRoleAccess } from '../policie
 import { requireEnv } from '../../../../common/utils/env.ts';
 
 const ACCOUNT_CONSTRAINTS: ConstraintErrors = {
-  user_credentials_email_key: {
-    status: 409,
-    message: 'A user with this email already exists',
-  },
-  user_credentials_user_id_key: {
-    status: 409,
-    message: 'A user account with this youth profile already exists',
-  },
+  user_credentials_email_key: 'A user with this email already exists',
+  user_credentials_user_id_key: 'A user account with this youth profile already exists',
 };
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
@@ -33,71 +27,71 @@ const EMPLOYEE_ROLES = ['staff', 'project_manager', 'admin'];
  * saved assignments on update; an empty list clears them.
  * @param user - Signed-in user whose authority is checked and who is recorded on the save.
  * @param id - Existing employee account to replace; omit to create. Unknown IDs are 404.
- * @returns The canonical saved account, including its role, status, and ordered program IDs.
+ * @returns The saved account, including its role, status, and ordered program IDs.
  * @example setAccount({ firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org' }, admin) // invited staff account
  */
 export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<AccountRow> {
   const { firstName, lastName, email, role = 'staff', programIds } = data;
 
-  const { previous, saved, inviteToken } = await transaction(user.userId, 'setAccount', async trx => {
-    // 1. Lock the existing account and authorize from its stored role.
-    let previous: AccountRow | undefined;
-    if (id) {
-      [previous] = await trx<AccountRow[]>`
-        ${getAccountRows(trx`u.id = ${id}`, trx)}
-        FOR UPDATE OF u, uc
-      `;
-      if (!previous) throw new NotFoundError('Account not found');
-      assertAccountRoleAccess(user, previous.role);
-    }
-    assertAccountCreationAccess(user, role);
-    if (previous && !EMPLOYEE_ROLES.includes(previous.role)) throw new NotFoundError('Staff user not found');
+  // Set during the save; they decide which email to send after commit.
+  let previous: AccountRow | undefined;
+  let inviteToken: string | undefined;
 
-    // 2. Resolve the requested role.
-    const [savedRole] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = ${role}`;
-    if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
+  const saved = await saveData({
+    table: 'users',
+    userId: user.userId,
+    id,
+    notFound: 'Account not found',
+    constraints: ACCOUNT_CONSTRAINTS,
+    read: (trx, accountId) => getAccountRows(trx`u.id = ${accountId}`, trx),
+    write: async (trx, existing) => {
+      // 1. Check that the user may manage the account's saved role and the requested role.
+      previous = existing;
+      if (previous) assertAccountRoleAccess(user, previous.role);
+      assertAccountCreationAccess(user, role);
+      if (previous && !EMPLOYEE_ROLES.includes(previous.role)) throw new NotFoundError('Staff user not found');
 
-    // 3. Save the employee, then their login email; new accounts start invited without a usable password.
-    const [written] = await upsertRecord(trx, 'users', { firstName, lastName, roleId: savedRole.id }, { id });
-    if (!written) throw new InternalServerError('Account save returned no record');
+      // 2. Resolve the requested role.
+      const [savedRole] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = ${role}`;
+      if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
 
-    if (previous) {
-      await trx`
-        UPDATE user_credentials
-        SET email = ${email}
-        WHERE user_id = ${written.id}
-      `;
-    } else {
-      await trx`
-        INSERT INTO user_credentials ${trx({
-          userId: written.id,
-          email,
-          passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
-          status: 'invited',
-        })}
-      `;
-    }
+      // 3. Save the employee, then their login email; new accounts start invited without a usable password.
+      const [written] = await upsertRecord(trx, 'users', { firstName, lastName, roleId: savedRole.id }, { id });
+      if (!written) throw new InternalServerError('Account save returned no record');
 
-    // 4. Issue an invitation on create, or a replacement when an invited account's email changes.
-    const needsInvite = !previous || (previous.status === 'invited' && previous.email !== email);
-    const inviteToken = needsInvite ? await replaceInviteToken(trx, written.id) : undefined;
+      if (previous) {
+        await trx`
+          UPDATE user_credentials
+          SET email = ${email}
+          WHERE user_id = ${written.id}
+        `;
+      } else {
+        await trx`
+          INSERT INTO user_credentials ${trx({
+            userId: written.id,
+            email,
+            passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
+            status: 'invited',
+          })}
+        `;
+      }
 
-    // 5. Replace program assignments; a new account starts with the submitted list.
-    if (!previous || programIds !== undefined) {
-      await setAccountProgramAssignments(trx, written.id, {
-        saved: previous?.programIds ?? [],
-        submitted: programIds ?? [],
-      });
-    }
+      // 4. Issue an invitation on create, or a replacement when an invited account's email changes.
+      const needsInvite = !previous || (previous.status === 'invited' && previous.email !== email);
+      if (needsInvite) inviteToken = await replaceInviteToken(trx, written.id);
 
-    // 6. Read the canonical saved account.
-    const [saved] = await getAccountRows(trx`u.id = ${written.id}`, trx);
-    if (!saved) throw new InternalServerError('Saved account record is unavailable');
+      // 5. Replace program assignments when the request includes them; a new account always gets the submitted list.
+      if (!previous || programIds !== undefined) {
+        await setAccountProgramAssignments(trx, written.id, {
+          saved: previous?.programIds ?? [],
+          submitted: programIds ?? [],
+        });
+      }
+      return [written];
+    },
+  });
 
-    return { previous, saved, inviteToken };
-  }).catch(error => rethrowConstraintError(error, ACCOUNT_CONSTRAINTS));
-
-  // 7. Send invitation or email-change mail after commit.
+  // Send invitation or email-change mail after commit.
   if (inviteToken) {
     const inviteUrl = `${FRONTEND_URL}/reset-password?token=${inviteToken}`;
     if (previous) await sendInviteEmailChanged(email, firstName, inviteUrl);
@@ -127,7 +121,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
   const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
   let firstName!: string;
 
-  await transaction(currentUserId, 'inviteYouthAccount', async trx => {
+  await transaction(currentUserId, async trx => {
     // 2. Lock the user until commit so competing account writes wait.
     await lockAccountUser(trx, userId);
 
@@ -173,33 +167,26 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
  * @example toggleAccountStatus(activeYouthId, staffUser) // account row with status: 'inactive'
  */
 export async function toggleAccountStatus(userId: string, user: AccessTokenPayload) {
-  return transaction(user.userId, 'toggleAccountStatus', async trx => {
-    // 1. Load the current account status.
-    const [existing] = await trx<{ status: 'invited' | 'active' | 'inactive' }[]>`
-      SELECT status
-      FROM user_credentials
-      WHERE user_id = ${userId}
-    `;
-    if (!existing) throw new NotFoundError('Staff user not found');
+  return saveData({
+    table: 'users',
+    userId: user.userId,
+    id: userId,
+    notFound: 'Staff user not found',
+    read: (trx, accountId) => getAccountRows(trx`u.id = ${accountId}`, trx),
+    write: async (trx, previous) => {
+      // 1. Reject pending invitations; they must be revoked instead.
+      if (previous.status === 'invited') {
+        throw new ConflictError('Cannot deactivate a pending invite — use revoke invite instead');
+      }
 
-    // 2. Reject pending invitations; they must be revoked instead.
-    if (existing.status === 'invited') {
-      throw new ConflictError('Cannot deactivate a pending invite — use revoke invite instead');
-    }
-
-    const newStatus = existing.status === 'active' ? 'inactive' : 'active';
-
-    // 3. Switch between active and inactive.
-    await trx`
-      UPDATE user_credentials
-      SET status = ${newStatus}
-      WHERE user_id = ${userId}
-    `;
-
-    // 4. Load the complete updated account.
-    const [updated] = await getAccountRows(trx`u.id = ${userId}`, trx);
-    if (!updated) throw new InternalServerError('Updated account record is unavailable');
-    return updated;
+      // 2. Switch between active and inactive.
+      return trx<{ id: string }[]>`
+        UPDATE user_credentials
+        SET status = ${previous.status === 'active' ? 'inactive' : 'active'}
+        WHERE user_id = ${userId}
+        RETURNING user_id AS id
+      `;
+    },
   });
 }
 
@@ -211,46 +198,40 @@ export async function toggleAccountStatus(userId: string, user: AccessTokenPaylo
  * @example revokeAccountInvite(invitedYouthId, staffUser) // removes credentials and preserves the youth profile
  */
 export async function revokeAccountInvite(userId: string, user: AccessTokenPayload) {
-  await transaction(user.userId, 'revokeAccountInvite', async trx => {
-    // 1. Lock the user so activation and revocation cannot overlap.
-    await lockAccountUser(trx, userId);
+  await deleteData({
+    table: 'users',
+    userId: user.userId,
+    id: userId,
+    notFound: 'Staff user not found',
+    read: (trx, accountId) => getAccountRows(trx`u.id = ${accountId}`, trx),
+    write: async (trx, previous) => {
+      // 1. Reject accounts that have already activated.
+      if (previous.status !== 'invited') {
+        throw new ConflictError('This user has already activated their account — use deactivate instead');
+      }
 
-    // 2. Load the account's role and invitation status.
-    const [existing] = await trx<{ role: UserRole; status: 'invited' | 'active' | 'inactive' }[]>`
-      SELECT role.name AS role, credentials.status
-      FROM users account_user
-      INNER JOIN user_roles role ON role.id = account_user.role_id
-      INNER JOIN user_credentials credentials ON credentials.user_id = account_user.id
-      WHERE account_user.id = ${userId}
-    `;
-    if (!existing) throw new NotFoundError('Staff user not found');
-
-    // 3. Reject accounts that have already activated.
-    if (existing.status !== 'invited') {
-      throw new ConflictError('This user has already activated their account — use deactivate instead');
-    }
-
-    // 4. Invalidate every invitation and password-reset link.
-    await trx`
-      DELETE
-      FROM user_password_reset_tokens
-      WHERE user_id = ${userId}
-    `;
-
-    // 5. Remove youth credentials or the employee user created for the invitation.
-    if (existing.role === 'youth') {
+      // 2. Invalidate every invitation and password-reset link.
       await trx`
         DELETE
-        FROM user_credentials
+        FROM user_password_reset_tokens
         WHERE user_id = ${userId}
       `;
-    } else {
-      await trx`
-        DELETE
-        FROM users
-        WHERE id = ${userId}
-      `;
-    }
+
+      // 3. Remove youth credentials or the employee user created for the invitation.
+      if (previous.role === 'youth') {
+        await trx`
+          DELETE
+          FROM user_credentials
+          WHERE user_id = ${userId}
+        `;
+      } else {
+        await trx`
+          DELETE
+          FROM users
+          WHERE id = ${userId}
+        `;
+      }
+    },
   });
 }
 

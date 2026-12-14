@@ -1,12 +1,15 @@
-import { ConflictError } from '../../../../../common/errors.ts';
+import { ConflictError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetProgramRosterInput } from '../../programCycle.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
-import { lockAssignmentCycle, lockAssignmentProgram } from '../programCycles/assignmentService.ts';
-import { rethrowEnrollmentConflict } from './enrollmentConflict.ts';
+import { lockAssignmentProgram } from '../programCycles/assignmentService.ts';
 import { getProgramCycleRowsByKeys } from '../programCycles/programCycleRowQuery.ts';
 import { getProgramRosterYouth } from './programRosterService.ts';
+
+const ROSTER_CONSTRAINTS: ConstraintErrors = {
+  program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
+};
 
 /**
  * Replaces the active roster in one transaction, retaining unchanged enrollments and attendance history.
@@ -18,9 +21,9 @@ import { getProgramRosterYouth } from './programRosterService.ts';
  */
 export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: AccessTokenPayload) {
   // 1. Keep program rules and cycle dates stable.
-  return transaction(user.userId, 'setProgramRoster', async trx => {
+  return transaction(user.userId, async trx => {
     await lockAssignmentProgram(trx, programId, user);
-    await lockAssignmentCycle(trx, cycleId);
+    await trx`SELECT id FROM program_cycles WHERE id = ${cycleId} FOR NO KEY UPDATE`;
 
     // 2. Validate against current eligibility, including retained members who have aged out. Locking the selected
     // profiles keeps their birthdates stable; an unknown youth is never eligible.
@@ -73,7 +76,7 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       `;
     }
 
-    // 4. Return the canonical assignment and only affected youth the user may read.
+    // 4. Return the saved cycle row and the changed youth the user may read.
     const [programCycle] = await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]);
     const changedIds = [...removedIds, ...addedIds];
     return {
@@ -81,5 +84,5 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       updatedYouth: user.permissions.includes('read:youth_profiles')
         ? await getYouthRows(trx`youth.id = ANY(${trx.array(changedIds)}::uuid[])`, trx) : [],
     };
-  }).catch(rethrowEnrollmentConflict);
+  }).catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS));
 }

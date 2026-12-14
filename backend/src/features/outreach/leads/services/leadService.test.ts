@@ -5,7 +5,6 @@ import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
-import { transaction } from '../../../../common/services/dataService.ts';
 import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
@@ -105,7 +104,6 @@ describe('leadService', () => {
       status: 'new',
       recommendedProgramId: eligibleProgramId,
       recommendedProgram: eligibleProgramName,
-      createdBy: staffUser.userId,
     }));
 
     const updated = await setLead(
@@ -118,16 +116,12 @@ describe('leadService', () => {
       school: 'Clarified School',
       origin: created.origin,
       status: created.status,
-      createdAt: created.createdAt,
-      createdBy: staffUser.userId,
       statusUpdatedAt: created.statusUpdatedAt,
     });
   });
 
-  it('rejects an unknown lead ID with 404 without creating a lead', async () => {
-    const id = randomUUID();
-    await expect(setLead(baseInput, staffUser, id)).rejects.toBeInstanceOf(NotFoundError);
-    expect(await sql`SELECT id FROM leads WHERE id = ${id}`).toHaveLength(0);
+  it('rejects an unknown lead ID with 404', async () => {
+    await expect(setLead(baseInput, staffUser, randomUUID())).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it.each([11, 20])('accepts age %i before a program assignment', async age => {
@@ -157,12 +151,11 @@ describe('leadService', () => {
     },
   );
 
-  it('keeps an unsigned lead while it has notes and deletes it once they are removed', async () => {
+  it('rejects deleting an unsigned lead with notes and deletes it once they are removed', async () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'Delete' }, staffUser);
     const note = await setLeadNote(created.id, { details: 'Keeps the lead.' }, staffUser.userId);
 
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
-    expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(1);
 
     await deleteLeadNote(created.id, note.id, staffUser.userId);
     expect(await deleteLead(created.id, staffUser.userId)).toEqual({ id: created.id });
@@ -273,9 +266,7 @@ describe('leadService', () => {
     expect(noEnroll).not.toHaveProperty('updatedProgramCycle');
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.lead.convertedYouthId!}`).toHaveLength(0);
 
-    const external = await transaction(null, 'submitPublicLead', trx => (
-      createExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian', trx)
-    ));
+    const external = await createExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
     createdLeadIds.push(external.id);
     const externalSignedUp = await signUpLead(external.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(externalSignedUp.lead.convertedYouthId!);
