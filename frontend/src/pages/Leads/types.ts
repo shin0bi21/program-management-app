@@ -59,7 +59,6 @@ export interface LeadNote {
   category: 'follow_up';
   details: string;
   createdAt: string;
-  updatedAt: string;
   createdByName: string | null;
 }
 

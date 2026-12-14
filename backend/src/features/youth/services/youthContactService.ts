@@ -1,10 +1,6 @@
-import { asTransactionSql, sql } from '../../../common/db/client.ts';
+import type { sql } from '../../../common/db/client.ts';
 import type { Contacts } from '../../../common/types/database.ts';
 import type { DbRow } from '../../../common/types/db.ts';
-import { createRowAudit, updateRowAudit } from '../../../common/services/auditRow.ts';
-import { audit } from '../../../common/services/auditService.ts';
-
-type SqlExecutor = typeof sql;
 
 type ContactInput = {
   id?: string;
@@ -12,18 +8,12 @@ type ContactInput = {
   type: string;
 };
 
-export async function setContacts(userId: string, contactsData: ContactInput[], auditUserId: string, transactionId: string, trx?: SqlExecutor) {
-  if (trx) {
-    await syncContacts(trx, userId, contactsData, auditUserId, transactionId);
-    return;
-  }
-
-  await sql.begin(async (tx) => {
-    await syncContacts(asTransactionSql(tx), userId, contactsData, auditUserId, transactionId);
-  });
-}
-
-async function syncContacts(trx: SqlExecutor, userId: string, contactsData: ContactInput[], auditUserId: string, transactionId: string) {
+/**
+ * Synchronizes a youth's active contact records and their links inside the caller's transaction.
+ * Omitted contacts are deactivated, changed ones updated, and new ones created and linked.
+ * @example await setContacts(trx, youthId, [{ phoneNumber: '4165550100', type: 'parent' }])
+ */
+export async function setContacts(trx: typeof sql, userId: string, contactsData: ContactInput[]): Promise<void> {
   const existingLinks = await trx<{ contactId: string; phoneNumber: string | null; type: string }[]>`
     SELECT uhc.contact_id as "contactId", c.phone_number as "phoneNumber", c.type
     FROM user_has_contacts uhc
@@ -64,13 +54,9 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
   if (toDelete.length > 0) {
     await trx`
       UPDATE user_has_contacts
-      SET active = false, ${updateRowAudit(trx, auditUserId)}
+      SET active = false
       WHERE user_id = ${userId} AND contact_id IN ${trx(toDelete)}
     `;
-    for (const contactId of toDelete) {
-      const old = existingContactMap.get(contactId)!;
-      await audit(trx, auditUserId, transactionId, 'user_has_contacts', contactId, 'DELETE', { userId, phoneNumber: old.phoneNumber, type: old.type }, null);
-    }
   }
 
   if (toUpdate.length > 0) {
@@ -82,8 +68,7 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
       UPDATE contacts AS c
       SET
         phone_number = updates.phone_number,
-        type = updates.type::contact_type,
-        ${updateRowAudit(trx, auditUserId)}
+        type = updates.type::contact_type
       FROM (
         SELECT * FROM UNNEST(
           ${trx.array(ids)}::uuid[],
@@ -93,10 +78,6 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
       ) AS updates
       WHERE c.id = updates.id
     `;
-    for (const item of toUpdate) {
-      const old = existingContactMap.get(item.id!)!;
-      await audit(trx, auditUserId, transactionId, 'contacts', item.id!, 'UPDATE', { userId, phoneNumber: old.phoneNumber, type: old.type }, { userId, phoneNumber: item.phoneNumber, type: item.type });
-    }
   }
 
   for (const contactData of toInsert) {
@@ -104,7 +85,6 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
       INSERT INTO contacts ${trx({
         phoneNumber: contactData.phoneNumber,
         type: contactData.type,
-        ...createRowAudit(auditUserId),
       })}
       RETURNING *
     `;
@@ -114,10 +94,8 @@ async function syncContacts(trx: SqlExecutor, userId: string, contactsData: Cont
         userId,
         contactId: newContacts[0].id,
         active: true,
-        ...createRowAudit(auditUserId),
       })}
-      ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true, ${updateRowAudit(trx, auditUserId)}
+      ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true
     `;
-    await audit(trx, auditUserId, transactionId, 'contacts', newContacts[0].id, 'INSERT', null, { userId, phoneNumber: newContacts[0].phoneNumber, type: newContacts[0].type });
   }
 }

@@ -1,6 +1,6 @@
 # Backend Middleware
 
-The backend runs on Fastify. Reusable request-chain behavior lives in plugins and route hooks: they authenticate a request, require an endpoint capability, limit traffic, validate input, guard a record's scope, parse an upload, attach a request ID, or normalize failures. Business rules, SQL, transactions, and audit behavior stay in services.
+The backend runs on Fastify. Reusable request-chain behavior lives in plugins and route hooks: they authenticate a request, require an endpoint capability, limit traffic, validate input, guard a record's scope, parse an upload, attach a request ID, or normalize failures. Business rules, SQL, and transactions stay in services.
 
 ## Ownership
 

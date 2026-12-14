@@ -2,7 +2,7 @@
  * Plans a page-owned dashboard and its test outline without writing files.
  */
 import { join } from 'node:path';
-import type { ScaffoldContext, ScaffoldPlan } from './index.ts';
+import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
  * Plans a dashboard using the shared component and a colocated test outline.

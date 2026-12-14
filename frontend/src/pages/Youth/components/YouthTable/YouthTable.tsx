@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import tableRefreshMessage from '../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../common/components/Table/Table';
-import usePageMessageReporter, { type PageMessageChangeHandler } from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import usePageMessageReporter from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../types';
@@ -14,22 +14,21 @@ interface YouthTableProps {
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
   preferences: Pick<TablePreferences<YouthSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  onMessageChange: PageMessageChangeHandler;
 }
 
 /**
  * Displays loaded Youth profiles and emits selection without owning the selected record.
- * @param props - Query prefix, applied filters, layout preferences, selected ID, and page callbacks.
+ * @param props - Query prefix, applied filters, layout preferences, selected ID, and selection callback.
  * @example <YouthTable queryKey={YOUTH_TABLE_QUERY_KEY} {...tableProps} selectedProfileId={selectedId} />
  */
 export default function YouthTable({
-  queryKey, columns, filters, preferences, selectedProfileId, onRowSelect, onMessageChange,
+  queryKey, columns, filters, preferences, selectedProfileId, onRowSelect,
 }: YouthTableProps): ReactElement {
   const tableData = useYouthTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(
     filters.search || filters.programIds.length || filters.cycleIds.length || filters.schoolIds.length,
   );
-  usePageMessageReporter(onMessageChange, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
+  usePageMessageReporter(undefined, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
 
   return <Table
     enableColumnResizing

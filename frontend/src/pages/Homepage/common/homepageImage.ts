@@ -9,7 +9,6 @@ export interface HomepageImage {
   caption: string;
   displayOrder: number;
   createdAt: string;
-  updatedAt: string;
 }
 
 export interface HomepageImagesResponse {
