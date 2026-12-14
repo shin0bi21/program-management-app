@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactElement } from 'react';
+import { useCallback, type ReactElement } from 'react';
 import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
@@ -29,9 +29,6 @@ const YOUTH_TABLE_QUERY_KEY = [...YOUTH_QUERY_KEY, 'table'] as const;
  * @example <Youth /> // selected profiles remain available when table filters change
  */
 export default function Youth(): ReactElement {
-  // Page-local errors.
-  const [viewError, setViewError] = useState<PageMessageValue>(null);
-
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
@@ -89,7 +86,6 @@ export default function Youth(): ReactElement {
     programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
     cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : null,
     schoolData.error ? getErrorMessage(schoolData.error, 'Could not load schools') : null,
-    viewError,
   ];
 
   // Dashboard.
@@ -138,28 +134,29 @@ export default function Youth(): ReactElement {
       preferences={tablePreferences}
       selectedProfileId={selectedProfileId}
       onRowSelect={selectProfile}
-      onMessageChange={setViewError}
     />
   );
 
   // Actions and dialogs.
-  const youthModal = youthModalTarget?.mode === 'contact' ? (
-    <YouthModal
-      isOpen
-      mode="contact"
-      youthData={youthModalTarget.youth}
-      onClose={actions.youthModal.close}
-      onSave={actions.youthModal.saveContacts}
-    />
-  ) : (
-    <YouthModal
-      isOpen={youthModalTarget !== null}
-      suspended={schoolModal.action !== null}
-      onManageSchool={schoolModal.open}
-      youthData={youthModalTarget?.mode === 'edit' ? youthModalTarget.youth : undefined}
-      onClose={closeYouthModal}
-      onSave={actions.youthModal.save}
-    />
+  const youthModal = youthModalTarget && (
+    youthModalTarget.mode === 'contact' ? (
+      <YouthModal
+        key={`contact:${youthModalTarget.youth.id}`}
+        mode="contact"
+        youthData={youthModalTarget.youth}
+        onClose={actions.youthModal.close}
+        onSave={actions.youthModal.saveContacts}
+      />
+    ) : (
+      <YouthModal
+        key={youthModalTarget.mode === 'edit' ? `edit:${youthModalTarget.youth.id}` : 'add'}
+        suspended={schoolModal.action !== null}
+        onManageSchool={schoolModal.open}
+        youthData={youthModalTarget.mode === 'edit' ? youthModalTarget.youth : undefined}
+        onClose={closeYouthModal}
+        onSave={actions.youthModal.save}
+      />
+    )
   );
 
   const schoolDialog = (

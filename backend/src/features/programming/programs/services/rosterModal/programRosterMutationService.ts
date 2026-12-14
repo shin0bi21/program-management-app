@@ -1,21 +1,15 @@
-import crypto from 'crypto';
-import { asTransactionSql, sql } from '../../../../../common/db/client.ts';
-import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import { ConflictError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetProgramRosterInput } from '../../programCycle.schemas.ts';
-import { createRowAudit, updateRowAudit } from '../../../../../common/services/auditRow.ts';
-import { audit } from '../../../../../common/services/auditService.ts';
+import { transaction } from '../../../../../common/services/dataService.ts';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
-import { lockAssignmentCycle, lockAssignmentProgram } from '../programCycles/assignmentService.ts';
-import { rethrowEnrollmentConflict } from './enrollmentConflict.ts';
+import { lockAssignmentProgram } from '../programCycles/assignmentService.ts';
 import { getProgramCycleRowsByKeys } from '../programCycles/programCycleRowQuery.ts';
 import { getProgramRosterYouth } from './programRosterService.ts';
 
-interface EnrollmentRow extends Record<string, unknown> {
-  id: string;
-  youthId: string;
-  withdrawnOn: string | null;
-}
+const ROSTER_CONSTRAINTS: ConstraintErrors = {
+  program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
+};
 
 /**
  * Replaces the active roster in one transaction, retaining unchanged enrollments and attendance history.
@@ -27,34 +21,26 @@ interface EnrollmentRow extends Record<string, unknown> {
  */
 export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: AccessTokenPayload) {
   // 1. Keep program rules and cycle dates stable.
-  return sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  return transaction(user.userId, async trx => {
     await lockAssignmentProgram(trx, programId, user);
-    await lockAssignmentCycle(trx, cycleId);
-    const assignments = await trx`
-      SELECT program_id
-      FROM program_cycle_assignments
-      WHERE program_id = ${programId} AND cycle_id = ${cycleId}
-      FOR UPDATE
-    `;
-    if (!assignments.length) throw new NotFoundError('Program cycle not found');
+    await trx`SELECT id FROM program_cycles WHERE id = ${cycleId} FOR NO KEY UPDATE`;
 
-    // 2. Validate against current eligibility, including retained members who have aged out.
-    const profiles = await trx`
+    // 2. Validate against current eligibility, including retained members who have aged out. Locking the selected
+    // profiles keeps their birthdates stable; an unknown youth is never eligible.
+    await trx`
       SELECT user_id
       FROM youth_profiles
       WHERE user_id = ANY(${trx.array(data.youthIds)}::uuid[])
       ORDER BY user_id
       FOR SHARE
     `;
-    if (profiles.length !== data.youthIds.length) throw new NotFoundError('One or more youth profiles were not found');
     const available = await getProgramRosterYouth(programId, cycleId, trx);
     const availableIds = new Set(available.map(profile => profile.id));
     if (data.youthIds.some(id => !availableIds.has(id))) {
       throw new ConflictError('One or more selected youth are no longer eligible for this roster');
     }
-    const previous = await trx<EnrollmentRow[]>`
-      SELECT *
+    const previous = await trx<{ youthId: string; withdrawnOn: string | null }[]>`
+      SELECT youth_id, withdrawn_on
       FROM program_enrollments
       WHERE program_id = ${programId} AND cycle_id = ${cycleId}
       ORDER BY youth_id
@@ -70,35 +56,27 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       .map(enrollment => enrollment.youthId);
 
     // 3. Apply only membership differences, keeping retained dates and attendance untouched.
-    const withdrawn = await trx<EnrollmentRow[]>`
+    await trx`
       UPDATE program_enrollments
-      SET withdrawn_on = CURRENT_DATE,
-          ${updateRowAudit(trx, user.userId)}
+      SET withdrawn_on = CURRENT_DATE
       WHERE program_id = ${programId} AND cycle_id = ${cycleId}
         AND youth_id = ANY(${trx.array(removedIds)}::uuid[])
-      RETURNING *
     `;
     // Sorted IDs keep row locks in a stable order across concurrent saves.
-    const enrolled = addedIds.length ? await trx<EnrollmentRow[]>`
-      INSERT INTO program_enrollments ${trx(addedIds.map(youthId => ({
-        programId,
-        cycleId,
-        youthId,
-        ...createRowAudit(user.userId),
-      })))}
-      ON CONFLICT (program_id, cycle_id, youth_id) DO UPDATE SET
-        withdrawn_on = NULL,
-        enrolled_on = EXCLUDED.enrolled_on,
-        ${updateRowAudit(trx, user.userId)}
-      RETURNING *
-    ` : [];
-    const transactionId = crypto.randomUUID();
-    for (const enrollment of [...withdrawn, ...enrolled]) {
-      const old = previousByYouth.get(enrollment.youthId);
-      await audit(trx, user.userId, transactionId, 'program_enrollments', enrollment.id, old ? 'UPDATE' : 'INSERT', old ?? null, enrollment);
+    if (addedIds.length) {
+      await trx`
+        INSERT INTO program_enrollments ${trx(addedIds.map(youthId => ({
+          programId,
+          cycleId,
+          youthId,
+        })))}
+        ON CONFLICT (program_id, cycle_id, youth_id) DO UPDATE SET
+          withdrawn_on = NULL,
+          enrolled_on = EXCLUDED.enrolled_on
+      `;
     }
 
-    // 4. Return the canonical assignment and only affected youth the user may read.
+    // 4. Return the saved cycle row and the changed youth the user may read.
     const [programCycle] = await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]);
     const changedIds = [...removedIds, ...addedIds];
     return {
@@ -106,5 +84,5 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       updatedYouth: user.permissions.includes('read:youth_profiles')
         ? await getYouthRows(trx`youth.id = ANY(${trx.array(changedIds)}::uuid[])`, trx) : [],
     };
-  }).catch(rethrowEnrollmentConflict);
+  }).catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS));
 }

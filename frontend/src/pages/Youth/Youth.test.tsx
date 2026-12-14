@@ -48,7 +48,7 @@ vi.mock('../../auth/authContext', () => ({
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ isOpen, suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => isOpen && !suspended
+  default: ({ suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => !suspended
     ? <div data-testid="youth-modal">
       {mode ?? 'full'}
       {onManageSchool && <button onClick={() => onManageSchool({ type: 'add' }, { schoolId: '', onChange: schoolSelectionChanged })}>Manage school</button>}
@@ -190,7 +190,7 @@ describe('Youth', () => {
   it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
       id: 'profile-note-new', youthId: 'youth-1', category: 'general',
-      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z', updatedAt: '2026-08-10T12:00:00.000Z',
+      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
       createdByName: 'Bilal Khan',
     });
     render(<Youth />);

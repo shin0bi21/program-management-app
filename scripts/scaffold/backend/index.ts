@@ -31,7 +31,7 @@ function usage(group?: string): string {
   const tests = `Test an existing backend owner:
   npm run --silent scaffold:backend -- test <${[...testPresets.keys()].join('|')}>
   Example: npm run --silent scaffold:backend -- test policy`;
-  const audits = `Implement or verify an audited mutation:
+  const audits = `Implement an audited mutation:
   npm run --silent scaffold:backend -- audit <${[...auditPresets.keys()].join('|')}> <table>
   Example: npm run --silent scaffold:backend -- audit save schools`;
 

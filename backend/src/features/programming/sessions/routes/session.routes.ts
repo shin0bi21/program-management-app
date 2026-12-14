@@ -6,7 +6,7 @@ import { deleteSession, setSession } from '../services/sessionService.ts';
 import { getSessionReferenceData } from '../services/sessionReferenceDataService.ts';
 import { listSessions } from '../services/sessionListService.ts';
 import { getSessionRoster, setSessionAttendance } from '../services/attendanceModal/sessionAttendanceService.ts';
-import { createSessionNote, deleteSessionNote, getSessionNotes, unlinkYouthFromSessionNote, updateSessionNote } from '../services/notes/sessionNoteService.ts';
+import { deleteSessionNote, getSessionNotes, setSessionNote, unlinkYouthFromSessionNote } from '../services/notes/sessionNoteService.ts';
 import {
   createSessionAttachment,
   deleteSessionAttachment,
@@ -70,18 +70,18 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
     getSessionNotes(request.params.sessionId)
   ));
   app.post('/:sessionId/notes', { preValidation: write, preHandler: sessionGuard, schema: createSessionNoteSchema }, async (request, reply) => (
-    reply.code(201).send(await createSessionNote(request.params.sessionId, request.body, request.user))
+    reply.code(201).send(await setSessionNote(request.params.sessionId, request.body, request.user.userId))
   ));
   app.put('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: updateSessionNoteSchema }, request => (
-    updateSessionNote(request.params.sessionId, request.params.noteId, request.body, request.user)
+    setSessionNote(request.params.sessionId, request.body, request.user.userId, request.params.noteId)
   ));
   app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionGuard, schema: unlinkSessionNoteYouthSchema }, async request => {
     const { sessionId, noteId, youthId } = request.params;
-    await unlinkYouthFromSessionNote(sessionId, noteId, youthId);
+    await unlinkYouthFromSessionNote(sessionId, noteId, youthId, request.user.userId);
     return { noteId, youthId };
   });
   app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionNoteSchema }, async request => {
-    await deleteSessionNote(request.params.sessionId, request.params.noteId);
+    await deleteSessionNote(request.params.sessionId, request.params.noteId, request.user.userId);
     return { id: request.params.noteId };
   });
 

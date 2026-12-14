@@ -31,6 +31,9 @@ export interface ErrorResponse {
   requestId: string;
 }
 
+/** Client-facing 409 messages keyed by the PostgreSQL constraint that rejected the write. */
+export type ConstraintErrors = Record<string, string>;
+
 /** Standard HTTP errors may carry field-level validation details. */
 interface ApplicationError extends createError.HttpError {
   details?: ValidationDetail[];
@@ -78,6 +81,9 @@ const POSTGRES_CONNECTION_CODES = new Set([
   '57P03', '08000', '08001', '08003', '08004', '08006', '53300',
 ]);
 
+// Deadlocks and serialization failures roll the transaction back; the same request can succeed on retry.
+const POSTGRES_RETRY_CODES = new Set(['40P01', '40001']);
+
 const MAX_LOG_CAUSE_DEPTH = 4;
 const MAX_LOG_LOCATIONS = 20;
 
@@ -90,6 +96,7 @@ const MAX_LOG_LOCATIONS = 20;
  * fallback, or an unexpected-error 500 retaining the original message (with a fallback when empty).
  * @example classifyError(new Error('Unexpected')).statusCode // 500
  * @example classifyError(Object.assign(new Error('duplicate'), { code: '23505' })).statusCode // 409
+ * @example classifyError(Object.assign(new Error('deadlock'), { code: '40P01' })).statusCode // 409
  */
 export function classifyError(err: ErrorWithMetadata): ApplicationError {
   const { code, statusCode } = err;
@@ -115,6 +122,9 @@ export function classifyError(err: ErrorWithMetadata): ApplicationError {
   if (code === '23505') {
     return createError(409, 'A record with that value already exists', { cause: err });
   }
+  if (code !== undefined && POSTGRES_RETRY_CODES.has(code)) {
+    return createError(409, 'The data changed while saving. Please try again.', { cause: err });
+  }
 
   return createError(500, err.message || UNEXPECTED_ERROR_MESSAGE, { cause: err });
 }
@@ -130,17 +140,19 @@ export function createValidationError(details: ValidationDetail[]): ApplicationE
 }
 
 /**
- * Recognizes a specific PostgreSQL unique constraint without matching its message.
- * @param error - Caught failure to check; HTTP errors and values other than Error instances never match.
- * @param constraintName - Exact PostgreSQL constraint identifier expected by the operation.
- * @returns Whether the raw error has both the unique-violation code and the named constraint.
- * @example isUniqueViolation(Object.assign(new Error('duplicate'), { code: '23505', constraint_name: 'schools_name_key' }), 'schools_name_key') // true
+ * Reports a named unique, foreign-key, restrict, or exclusion violation as a 409 with the service's message.
+ * @param error - Failure from the write. Unmapped failures propagate unchanged.
+ * @param constraints - Client-facing message for each translated constraint.
+ * @example rethrowConstraintError(new Error('offline'), {}) // throws the original error
  */
-export function isUniqueViolation(error: unknown, constraintName: string): boolean {
-  if (!(error instanceof Error) || createError.isHttpError(error)) return false;
+export function rethrowConstraintError(error: unknown, constraints: ConstraintErrors): never {
+  if (!(error instanceof Error) || createError.isHttpError(error)) throw error;
 
-  const databaseError = error as Error & { code?: unknown; constraint_name?: unknown };
-  return databaseError.code === '23505' && databaseError.constraint_name === constraintName;
+  const { code, constraint_name: name } = error as DiagnosticMetadata;
+  const isConstraintViolation = code === '23505' || code === '23503' || code === '23001' || code === '23P01';
+  if (!isConstraintViolation || typeof name !== 'string' || !Object.hasOwn(constraints, name)) throw error;
+
+  throw createError(409, constraints[name], { cause: error });
 }
 
 /**

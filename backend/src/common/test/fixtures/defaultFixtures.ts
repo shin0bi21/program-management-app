@@ -1,4 +1,4 @@
-import { sql } from '../../db/client.ts';
+import { sql } from '../db.ts';
 
 interface TestDefaults {
   programIds: string[];
@@ -14,7 +14,7 @@ export async function seedTestDefaults(): Promise<TestDefaults> {
       ('Soft Skills', TRUE, 12, 15),
       ('Job Readiness', TRUE, 16, 19),
       ('Drop In', FALSE, NULL, NULL)
-    ON CONFLICT (title) DO NOTHING
+    ON CONFLICT (lower(title)) DO NOTHING
     RETURNING id
   `;
 

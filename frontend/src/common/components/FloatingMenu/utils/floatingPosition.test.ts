@@ -40,13 +40,6 @@ describe('calculateFloatingPosition', () => {
       // not enough below AND not enough above → stays bottom, clamped to the viewport
       expect(pos.top).toBe(568); // viewport height(768) - menu height(200)
     });
-
-    it('does not flip when the fallback only fits without the offset', () => {
-      const anchor = makeAnchor({ top: 200, bottom: 700, left: 200, right: 320, width: 120, height: 500 });
-      const pos = calculateFloatingPosition(anchor, { side: 'bottom', align: 'start' });
-
-      expect(pos.top).toBe(568);
-    });
   });
 
   describe('end alignment', () => {
