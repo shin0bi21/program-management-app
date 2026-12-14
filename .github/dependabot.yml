@@ -15,6 +15,10 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Tracks the Node 24 runtime; bump with the runtime, not separately.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       root-quality-minor-patch:
         patterns: ['*']
@@ -25,6 +29,10 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Tracks the Node 24 runtime; bump with the runtime, not separately.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       backend-minor-patch:
         patterns: ['*']
@@ -35,6 +43,10 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Tracks the Node 24 runtime; bump with the runtime, not separately.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       frontend-minor-patch:
         patterns: ['*']
