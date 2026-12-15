@@ -1,5 +1,8 @@
 # 4. Start the Containers
 
+Before you start, complete [Set Up Your Environment File](03-environment.md).
+Compose needs the root `.env` to find its services and create your account.
+
 Open a terminal in the `program-management-app` root directory and run:
 
 ```bash
@@ -22,6 +25,18 @@ The local services have these container names:
 | `docs` | `docs` |
 
 ## Open the Application
+
+Once the database is ready, the backend installs its dependencies, applies
+migrations, and creates your administrator before it serves requests. On first
+start this can take a few minutes. Follow its progress with:
+
+```bash
+docker compose logs -f backend
+```
+
+Continue when the log prints `Server running on`, then press `Ctrl+C` to stop
+following it; the containers keep running. If that line never appears, follow
+[Check Application Startup](06-troubleshooting.md#browser-cannot-connect).
 
 1. Open <http://localhost:5001/health>. It should report `status: ok` and
    `db: connected`.
