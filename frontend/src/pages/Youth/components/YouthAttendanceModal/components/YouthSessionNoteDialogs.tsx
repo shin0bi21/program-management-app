@@ -3,7 +3,7 @@ import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { YouthProfile } from '../../../types';
-import type { SessionNoteInput } from '../../../../Programming/Sessions/api/sessions.api';
+import type { SetSessionNoteInput } from '../../../../Programming/Sessions/api/sessions.api';
 import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
@@ -15,7 +15,7 @@ interface YouthSessionNoteDialogsProps {
   noteTarget: SessionNoteTarget | null;
   detailTarget: SessionNote | null;
   unlinkTarget: SessionNoteUnlinkTarget | null;
-  onSaveNote: (data: SessionNoteInput) => Promise<void>;
+  onSaveNote: (data: SetSessionNoteInput) => Promise<void>;
   onCloseNote: () => void;
   onCloseDetails: () => void;
   onConfirmUnlink: () => Promise<void>;

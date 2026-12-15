@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNote } from '../api/leadNotes.api';
+import { deleteLeadNote, getLeadNotes, setLeadNote } from '../api/leadNotes.api';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import type { Lead, LeadNote } from '../../../../types';
 
@@ -66,14 +66,14 @@ export default function useLeadNotes(lead: Lead | null, queryKey: readonly unkno
     if (!leadId || !noteModalTarget) return;
 
     if (noteModalTarget.mode === 'edit') {
-      const saved = await updateLeadNote(leadId, noteModalTarget.note.id, details);
+      const saved = await setLeadNote(leadId, details, noteModalTarget.note.id);
       queryClient.setQueryData<LeadNote[]>(leadNotesQueryKey(queryKey, saved.leadId), current =>
         current?.map(candidate => candidate.id === saved.id ? saved : candidate) ?? [saved],
       );
       return;
     }
 
-    const created = await createLeadNote(leadId, details);
+    const created = await setLeadNote(leadId, details);
     queryClient.setQueryData<LeadNote[]>(leadNotesQueryKey(queryKey, created.leadId), current => [
       created,
       ...(current ?? []),

@@ -2,19 +2,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  createSessionNote,
-  unlinkSessionNoteYouth,
-  updateSessionNote,
-} from '../../../../Programming/Sessions/api/sessions.api';
+import { setSessionNote, unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
 vi.mock('../../../../Programming/Sessions/api/sessions.api', () => ({
-  createSessionNote: vi.fn(),
+  setSessionNote: vi.fn(),
   unlinkSessionNoteYouth: vi.fn(),
-  updateSessionNote: vi.fn(),
 }));
 
 const note: SessionNote = {
@@ -40,8 +35,7 @@ const session: SessionAttendance = {
 describe('useYouthSessionNotes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(createSessionNote).mockResolvedValue(note);
-    vi.mocked(updateSessionNote).mockResolvedValue(note);
+    vi.mocked(setSessionNote).mockResolvedValue(note);
     vi.mocked(unlinkSessionNoteYouth).mockResolvedValue(undefined);
   });
 
@@ -58,12 +52,12 @@ describe('useYouthSessionNotes', () => {
 
     act(() => result.current.addNote(session));
     await act(async () => result.current.saveNote({ category: 'general', details: 'New note', youthIds: ['youth-1'] }));
-    expect(createSessionNote).toHaveBeenCalledWith('session-1', { category: 'general', details: 'New note', youthIds: ['youth-1'] });
+    expect(setSessionNote).toHaveBeenCalledWith('session-1', { category: 'general', details: 'New note', youthIds: ['youth-1'] }, undefined);
     expect(result.current.isExpanded('session-1')).toBe(true);
 
     act(() => result.current.editNote(session, note));
     await act(async () => result.current.saveNote({ category: 'general', details: 'Edited', youthIds: ['youth-1'] }));
-    expect(updateSessionNote).toHaveBeenCalledWith('session-1', 'note-1', { category: 'general', details: 'Edited', youthIds: ['youth-1'] });
+    expect(setSessionNote).toHaveBeenCalledWith('session-1', { category: 'general', details: 'Edited', youthIds: ['youth-1'] }, 'note-1');
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 

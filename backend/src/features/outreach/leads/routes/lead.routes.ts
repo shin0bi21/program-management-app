@@ -4,7 +4,7 @@ import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/l
 import { getLeadTableData } from '../services/table/leadTableService.ts';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../services/notes/leadNoteService.ts';
 import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../lead.schemas.ts';
-import { createLeadNoteSchema, deleteLeadNoteSchema, leadNotesSchema, updateLeadNoteSchema } from '../leadNote.schemas.ts';
+import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../leadNote.schemas.ts';
 
 /**
  * Internal lead intake, follow-up status, notes, sign-up conversion, and deletion under `/api/leads`.
@@ -35,13 +35,13 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
   app.delete('/:id', { preValidation: write, schema: leadParamsSchema }, request => deleteLead(request.params.id, request.user.userId));
 
   app.get('/:id/notes', { preValidation: read, schema: leadNotesSchema }, request => getLeadNotes(request.params.id));
-  app.post('/:id/notes', { preValidation: write, schema: createLeadNoteSchema }, async (request, reply) => (
+  app.post('/:id/notes', { preValidation: write, schema: { ...leadNotesSchema, ...setLeadNoteSchema } }, async (request, reply) => (
     reply.code(201).send(await setLeadNote(request.params.id, request.body, request.user.userId))
   ));
-  app.put('/:id/notes/:noteId', { preValidation: write, schema: updateLeadNoteSchema }, request => (
+  app.put('/:id/notes/:noteId', { preValidation: write, schema: { ...leadNoteParamsSchema, ...setLeadNoteSchema } }, request => (
     setLeadNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:id/notes/:noteId', { preValidation: write, schema: deleteLeadNoteSchema }, request => (
+  app.delete('/:id/notes/:noteId', { preValidation: write, schema: leadNoteParamsSchema }, request => (
     deleteLeadNote(request.params.id, request.params.noteId, request.user.userId)
   ));
 };

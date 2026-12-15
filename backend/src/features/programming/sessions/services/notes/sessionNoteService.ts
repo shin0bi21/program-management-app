@@ -1,14 +1,14 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
-import type { CreateSessionNoteInput } from '../../session.schemas.ts';
+import type { SetSessionNoteInput } from '../../session.schemas.ts';
 import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 
 /** Session note with its author's display name and linked youth. */
 export interface SessionNoteRow {
   id: string;
   sessionId: string;
-  category: CreateSessionNoteInput['category'];
+  category: SetSessionNoteInput['category'];
   details: string;
   createdAt: Date;
   createdBy: string;
@@ -37,7 +37,7 @@ export function getSessionNotes(sessionId: string) {
  */
 export async function setSessionNote(
   sessionId: string,
-  data: CreateSessionNoteInput,
+  data: SetSessionNoteInput,
   userId: string,
   noteId?: string,
 ) {

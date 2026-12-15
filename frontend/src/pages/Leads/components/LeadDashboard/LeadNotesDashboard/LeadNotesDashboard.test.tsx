@@ -6,8 +6,7 @@ import LeadNotesDashboard from './LeadNotesDashboard';
 
 const api = vi.hoisted(() => ({
   getLeadNotes: vi.fn(),
-  updateLeadNote: vi.fn(),
-  createLeadNote: vi.fn(),
+  setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
 
@@ -48,7 +47,7 @@ describe('LeadNotesDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getLeadNotes.mockResolvedValue([existingNote]);
-    api.updateLeadNote.mockResolvedValue({ ...existingNote, details: 'Reached guardian.' });
+    api.setLeadNote.mockResolvedValue({ ...existingNote, details: 'Reached guardian.' });
   });
 
   it('removes previous note actions while another lead loads', async () => {
@@ -91,7 +90,7 @@ describe('LeadNotesDashboard', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: ' Reached guardian. ' } });
     fireEvent.submit(document.getElementById('lead-note-form')!);
 
-    await waitFor(() => expect(api.updateLeadNote).toHaveBeenCalledWith(lead.id, existingNote.id, 'Reached guardian.'));
+    await waitFor(() => expect(api.setLeadNote).toHaveBeenCalledWith(lead.id, 'Reached guardian.', existingNote.id));
   });
 
   it('confirms deletion and removes the note from the dashboard count', async () => {

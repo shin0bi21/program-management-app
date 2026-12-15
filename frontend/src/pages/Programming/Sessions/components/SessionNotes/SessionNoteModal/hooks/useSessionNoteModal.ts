@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../common/types/session';
 import { getErrorMessage } from '../../../../../../../http/errors';
-import type { SessionNoteInput } from '../../../../api/sessions.api';
+import type { SetSessionNoteInput } from '../../../../api/sessions.api';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
 import type {
   SessionNote,
@@ -21,7 +21,7 @@ export interface UseSessionNoteModalOptions {
   note?: SessionNote | null;
   youthId?: string;
   hideYouthSelection?: boolean;
-  onSave: (data: SessionNoteInput) => Promise<void>;
+  onSave: (data: SetSessionNoteInput) => Promise<void>;
 }
 
 /**
