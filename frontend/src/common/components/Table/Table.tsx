@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import UnavailableState from '../UnavailableState/UnavailableState';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
@@ -7,11 +7,7 @@ import TableHeader from './components/TableHeader';
 import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
 import useTableModel from './hooks/useTableModel';
 import useTableNavigation from './hooks/useTableNavigation';
-import {
-  getTableColumnId,
-  type TableProps,
-} from './Table.types';
-import { clampColumnWidth } from './table.utils';
+import type { TableProps } from './Table.types';
 import './Table.css';
 
 const EMPTY_KEYS: never[] = [];
@@ -58,25 +54,6 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     },
   );
 
-  /**
-   * Commits visible widths together with retained, resizable hidden-column widths.
-   * @param nextWidths - Replacement visible-column widths in CSS pixels; omitted visible widths reset.
-   * @example Resizing Name while Notes is hidden preserves the saved Notes width.
-   */
-  const updateVisibleColumnWidths = useCallback((nextWidths: Record<string, number>) => {
-    if (!onColumnWidthsChange) return;
-
-    const hiddenWidths = Object.fromEntries(columns.flatMap((column) => {
-      const key = getTableColumnId(column);
-      if (column.enableResizing === false || !hiddenColumnKeys.includes(key)) return [];
-
-      const width = columnWidths[key];
-      return Number.isFinite(width) ? [[key, clampColumnWidth(width)]] : [];
-    }));
-
-    onColumnWidthsChange({ ...hiddenWidths, ...nextWidths });
-  }, [columnWidths, columns, hiddenColumnKeys, onColumnWidthsChange]);
-
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   useLayoutEffect(() => {
@@ -97,13 +74,15 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   });
   const {
     headers,
-    resize,
     rows,
     isResizing,
-    resizeColumnByStep,
+    resizeGuide,
+    startResize,
+    resizeByStep,
     resolvedColumnWidths,
     totalWidth,
   } = useTableModel({
+    wrapperRef,
     enableColumnResizing,
     viewportWidth,
     data,
@@ -113,41 +92,8 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     sortableColumns,
     onSortingChange,
     columnWidths,
-    onColumnWidthsChange: onColumnWidthsChange ? updateVisibleColumnWidths : undefined,
+    onColumnWidthsChange,
   });
-  /**
-   * Captures fractional rendered widths at gesture start without persisting them yet.
-   * @returns Resizable-column widths in CSS pixels, retaining hidden preferences; undefined
-   * without a controlled width callback or mounted table wrapper.
-   * @example A 180.5px header remains 180.5px in the captured resize baseline.
-   */
-  const lockRenderedColumnWidths = useCallback(() => {
-    if (!onColumnWidthsChange) return undefined;
-
-    const headerCells = wrapperRef.current?.querySelectorAll<HTMLTableCellElement>('thead th');
-    if (!headerCells) return undefined;
-
-    const preservedWidths = Object.fromEntries(columns.flatMap((column) => {
-      if (column.enableResizing === false) return [];
-      const key = getTableColumnId(column);
-      const width = columnWidths[key];
-      return Number.isFinite(width) ? [[key, clampColumnWidth(width)]] : [];
-    }));
-    const lockedWidths = {
-      ...preservedWidths,
-      ...Object.fromEntries(headers.flatMap((header, index) => {
-        if (!header.column.getCanResize()) return [];
-        const renderedWidth = headerCells[index]?.getBoundingClientRect().width;
-        return [[
-          header.column.id,
-          clampColumnWidth(renderedWidth && renderedWidth > 0 ? renderedWidth : resolvedColumnWidths[header.column.id]),
-        ]];
-      })),
-    };
-
-    return lockedWidths;
-  }, [columnWidths, columns, headers, onColumnWidthsChange, resolvedColumnWidths]);
-
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
     dataLength: data.length,
@@ -179,12 +125,8 @@ export default function Table<T extends { id: string }, TSortKey extends string 
         </colgroup>
         <TableHeader
           headers={headers}
-          onResizeStart={lockRenderedColumnWidths}
-          onResizeDrag={(header, event) => {
-            const widths = lockRenderedColumnWidths();
-            if (widths && wrapperRef.current) resize.startResize(header, event, widths, wrapperRef.current);
-          }}
-          onResizeByStep={resizeColumnByStep}
+          onResizeDrag={startResize}
+          onResizeKeyDown={resizeByStep}
         />
         <TableBody
           rows={rows}
@@ -199,7 +141,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           onNavigate={navigateRows}
         />
       </table>
-      {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
+      {resizeGuide && <div className="table-resize-guide" aria-hidden="true" style={resizeGuide} />}
       {refreshing && data.length > 0 && (
         <div className="table-refresh-status" role="status" aria-label="Updating rows">
           <LoadingSpinner label="Updating rows…" />

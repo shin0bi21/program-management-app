@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import useTableResize from './useTableResize';
 
 describe('useTableResize', () => {
-  it('commits from captured geometry and includes scrolling since the gesture began', () => {
+  it('commits from the rendered width, keeps hidden widths, and includes scrolling since the gesture began', () => {
     const { commit, viewport } = setup();
     act(() => document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 180 })));
     expect(commit).not.toHaveBeenCalled();
@@ -37,14 +37,15 @@ describe('useTableResize', () => {
 });
 
 function setup() {
-  const commit = vi.fn<Parameters<typeof useTableResize>[0]>();
+  const commit = vi.fn<NonNullable<Parameters<typeof useTableResize>[0]['onCommit']>>();
   const viewport = document.createElement('div');
   const cell = document.createElement('th');
   const button = document.createElement('button');
   cell.append(button);
   viewport.append(cell);
+  vi.spyOn(cell, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 240 } as DOMRect);
   const { result, unmount } = renderHook(() => {
-    const resize = useTableResize(commit);
+    const resize = useTableResize({ viewportRef: { current: viewport }, widths: { name: 150, hidden: 280 }, onCommit: commit });
     const table = useReactTable({
       data: [], columns: [{ id: 'name', size: 150 }],
       getCoreRowModel: getCoreRowModel(), columnResizeMode: 'onEnd',
@@ -56,7 +57,7 @@ function setup() {
   });
   act(() => result.current.resize.startResize(result.current.header, {
     type: 'mousedown', button: 0, clientX: 150, currentTarget: button,
-  } as MouseEvent<HTMLButtonElement>, { name: 240, hidden: 280 }, viewport));
+  } as MouseEvent<HTMLButtonElement>));
 
   return { result, commit, unmount, viewport };
 }
