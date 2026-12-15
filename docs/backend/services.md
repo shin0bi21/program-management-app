@@ -177,8 +177,7 @@ await transaction(credential.userId, trx => trx`
 `);
 ```
 
-`node scripts/patterns/run-pattern-checks.ts` rejects audit columns written by hand
-and `sql.begin` outside the data service.
+ESLint rejects `sql.begin` outside the data service.
 
 Report services load authorized data. Renderers in the owning feature's `services/`
 folder format that data, and the route connects the two. Document domain-specific contracts,
