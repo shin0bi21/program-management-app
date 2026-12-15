@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict S0puXvS5Z2GMokDW7W5jNmZh3daS5chKQeEanP49OV3jp8E4KIJSJdRzJVXgVwB
+\restrict eECIOKag5oTaIiRXJiUzllVax8RqktpGLQRo0wrwcQmc22DaqP6cCQPRP8whTXT
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -147,6 +147,66 @@ CREATE TYPE public.session_type AS ENUM (
     'Guest Speaker',
     'Field Trip'
 );
+
+
+--
+-- Name: audit_context(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_context(OUT transaction_id uuid, OUT user_id uuid) RETURNS record
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  user_id := NULLIF(current_setting('app.audit_user_id', true), '')::uuid;
+  IF current_setting('app.audit_writes', true) IS DISTINCT FROM 'on' THEN
+    IF pg_trigger_depth() = 1 THEN
+      RAISE EXCEPTION 'Writes to audited tables must run in a data service transaction';
+    END IF;
+    RETURN;
+  END IF;
+
+  transaction_id := NULLIF(current_setting('app.audit_transaction_id', true), '')::uuid;
+  IF transaction_id IS NULL THEN
+    transaction_id := gen_random_uuid();
+    PERFORM set_config('app.audit_transaction_id', transaction_id::text, true);
+  END IF;
+END;
+$$;
+
+
+--
+-- Name: audit_row_values(jsonb, text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_row_values(row_data jsonb, excluded text[]) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE
+    AS $$
+  SELECT row_data - ARRAY['created_by', 'created_at'] - COALESCE(excluded, '{}'::text[])
+$$;
+
+
+--
+-- Name: enable_audit(regclass, text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.enable_audit(target regclass, excluded text[] DEFAULT '{}'::text[]) RETURNS void
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  arguments text := COALESCE((SELECT string_agg(quote_literal(column_name), ', ') FROM unnest(excluded) AS column_name), '');
+BEGIN
+  EXECUTE format(
+    'CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON %s FOR EACH ROW EXECUTE FUNCTION stamp_audit_columns(%s)',
+    target, arguments
+  );
+  EXECUTE format(
+    'CREATE TRIGGER audit_change AFTER INSERT OR UPDATE OR DELETE ON %s FOR EACH ROW EXECUTE FUNCTION record_audit_change(%s)',
+    target, arguments
+  );
+END;
+$$;
 
 
 --
@@ -305,6 +365,35 @@ $$;
 
 
 --
+-- Name: record_audit_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.record_audit_change() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  context record := audit_context();
+  old_values jsonb := CASE WHEN TG_OP <> 'INSERT' THEN audit_row_values(to_jsonb(OLD), TG_ARGV) END;
+  new_values jsonb := CASE WHEN TG_OP <> 'DELETE' THEN audit_row_values(to_jsonb(NEW), TG_ARGV) END;
+BEGIN
+  IF context.transaction_id IS NULL OR old_values IS NOT DISTINCT FROM new_values THEN
+    RETURN NULL;
+  END IF;
+
+  INSERT INTO audit_log (transaction_id, changes, created_by)
+  VALUES (context.transaction_id, jsonb_build_array(jsonb_build_object(
+    'table', TG_TABLE_NAME,
+    'old', old_values,
+    'new', new_values
+  )), context.user_id)
+  ON CONFLICT (transaction_id) DO UPDATE SET changes = audit_log.changes || EXCLUDED.changes;
+  RETURN NULL;
+END;
+$$;
+
+
+--
 -- Name: refresh_enrollment_effective_periods(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -351,7 +440,7 @@ BEGIN
   RETURNING enrollment_required INTO requires_enrollment;
 
   UPDATE program_cycles
-  SET updated_at = updated_at
+  SET title = title
   WHERE id = NEW.cycle_id
   RETURNING starts_on, ends_on INTO cycle_starts_on, cycle_ends_on;
 
@@ -370,6 +459,42 @@ END;
 $$;
 
 
+--
+-- Name: stamp_audit_columns(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.stamp_audit_columns() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+DECLARE
+  context record;
+  previous jsonb;
+BEGIN
+  IF pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+  context := audit_context();
+  IF context.user_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    RETURN jsonb_populate_record(NEW, jsonb_build_object(
+      'created_by', context.user_id, 'created_at', now()
+    ));
+  END IF;
+
+  previous := to_jsonb(OLD);
+  RETURN jsonb_populate_record(NEW, jsonb_build_object(
+    'created_by', previous->'created_by', 'created_at', previous->'created_at'
+  ));
+END;
+$$;
+
+
+SET default_tablespace = '';
+
 SET default_table_access_method = heap;
 
 --
@@ -380,9 +505,7 @@ CREATE TABLE public.addresses (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     address character varying(255) NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT addresses_address_check CHECK ((length(TRIM(BOTH FROM address)) > 0))
 );
 
@@ -398,9 +521,7 @@ CREATE TABLE public.attendance_records (
     status public.attendance_status NOT NULL,
     notes text,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -409,16 +530,11 @@ CREATE TABLE public.attendance_records (
 --
 
 CREATE TABLE public.audit_log (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    transaction_id uuid NOT NULL,
-    user_id uuid,
-    table_name character varying(100) NOT NULL,
-    record_id uuid NOT NULL,
-    action character varying(10) NOT NULL,
-    old_data jsonb,
-    new_data jsonb,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT audit_log_action_check CHECK (((action)::text = ANY (ARRAY[('INSERT'::character varying)::text, ('UPDATE'::character varying)::text, ('DELETE'::character varying)::text])))
+    id uuid DEFAULT gen_random_uuid() CONSTRAINT audit_log_id_not_null1 NOT NULL,
+    transaction_id uuid CONSTRAINT audit_log_transaction_id_not_null1 NOT NULL,
+    changes jsonb NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT audit_log_created_at_not_null1 NOT NULL
 );
 
 
@@ -445,9 +561,7 @@ CREATE TABLE public.auth_log (
 
 CREATE TABLE public.base_table (
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL
 );
 
 
@@ -460,9 +574,7 @@ CREATE TABLE public.contacts (
     phone_number character varying(50),
     type public.contact_type DEFAULT 'parent'::public.contact_type NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT contacts_phone_number_check CHECK (((phone_number IS NULL) OR ((phone_number)::text ~ '^[+]?[(]?[0-9]{1,4}[)]?[-\s\.]?[(]?[0-9]{1,4}[)]?[-\s\.]?[0-9]{1,9}$'::text)))
 );
 
@@ -479,9 +591,7 @@ CREATE TABLE public.homepage_images (
     caption character varying(500) NOT NULL,
     display_order integer NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT homepage_images_check CHECK ((num_nonnulls(storage_key, public_path) = 1)),
     CONSTRAINT homepage_images_display_order_check CHECK ((display_order >= 0))
 );
@@ -497,9 +607,7 @@ CREATE TABLE public.lead_notes (
     category text NOT NULL,
     details text NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT lead_notes_category_check CHECK ((category = 'follow_up'::text)),
     CONSTRAINT lead_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -525,9 +633,7 @@ CREATE TABLE public.leads (
     origin public.lead_origin NOT NULL,
     converted_youth_id uuid,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT leads_contact_phone_number_check CHECK ((length(TRIM(BOTH FROM contact_phone_number)) > 0)),
     CONSTRAINT leads_origin_source_check CHECK ((((origin = 'external'::public.lead_origin) AND (submitted_by_role = ANY (ARRAY['youth'::public.lead_submitter_role, 'parent'::public.lead_submitter_role, 'guardian'::public.lead_submitter_role]))) OR ((origin = 'internal'::public.lead_origin) AND (submitted_by_role = 'staff'::public.lead_submitter_role)))),
     CONSTRAINT leads_school_check CHECK ((length(TRIM(BOTH FROM school)) > 0)),
@@ -545,9 +651,7 @@ CREATE TABLE public.program_cycle_assignments (
     program_id uuid CONSTRAINT program_cycle_assignments_new_program_id_not_null NOT NULL,
     cycle_id uuid CONSTRAINT program_cycle_assignments_new_cycle_id_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL
 );
 
 
@@ -561,9 +665,7 @@ CREATE TABLE public.program_cycles (
     starts_on date NOT NULL,
     ends_on date NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT program_cycles_check CHECK ((ends_on >= starts_on)),
     CONSTRAINT program_cycles_title_check CHECK ((length(btrim((title)::text)) > 0))
 );
@@ -582,9 +684,7 @@ CREATE TABLE public.program_enrollments (
     withdrawn_on date,
     effective_period daterange DEFAULT 'empty'::daterange NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT cohort_enrollments_check CHECK (((withdrawn_on IS NULL) OR (withdrawn_on >= enrolled_on)))
 );
 
@@ -612,9 +712,7 @@ CREATE TABLE public.program_sessions (
     cancelled_at timestamp with time zone,
     description text,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT program_sessions_date_check CHECK (((date >= '0001-01-01'::date) AND (date <= '9999-12-31'::date))),
     CONSTRAINT program_sessions_time_check CHECK (((end_time > start_time) AND (end_time < '24:00:00'::time without time zone) AND (EXTRACT(second FROM start_time) = (0)::numeric) AND (EXTRACT(second FROM end_time) = (0)::numeric))),
     CONSTRAINT program_sessions_title_check CHECK (((title IS NULL) OR (length(btrim((title)::text)) > 0))),
@@ -638,9 +736,7 @@ CREATE TABLE public.programs (
     default_start_time time without time zone,
     default_end_time time without time zone,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT programs_age_range_check CHECK ((((min_age IS NULL) AND (max_age IS NULL)) OR ((min_age IS NOT NULL) AND (max_age IS NOT NULL) AND (min_age >= 0) AND (max_age <= 30) AND (min_age <= max_age)))),
     CONSTRAINT programs_default_day_of_week_check CHECK ((default_day_of_week = ANY (ARRAY['sunday'::text, 'monday'::text, 'tuesday'::text, 'wednesday'::text, 'thursday'::text, 'friday'::text, 'saturday'::text]))),
     CONSTRAINT programs_default_session_time_order CHECK ((default_end_time > default_start_time)),
@@ -693,9 +789,7 @@ CREATE TABLE public.schools (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(255) NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL
 );
 
 
@@ -707,9 +801,7 @@ CREATE TABLE public.session_attachment_has_youth (
     attachment_id uuid NOT NULL,
     youth_id uuid NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -727,9 +819,7 @@ CREATE TABLE public.session_attachments (
     mime_type character varying(255) NOT NULL,
     file_size bigint NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT session_attachments_file_size_check CHECK ((file_size > 0)),
     CONSTRAINT session_attachments_original_filename_check CHECK ((length(btrim((original_filename)::text)) > 0)),
     CONSTRAINT session_attachments_title_check CHECK ((length(btrim((title)::text)) > 0))
@@ -744,9 +834,7 @@ CREATE TABLE public.session_note_has_youth (
     note_id uuid CONSTRAINT session_note_youth_note_id_not_null NOT NULL,
     youth_id uuid CONSTRAINT session_note_youth_youth_id_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT session_note_youth_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT session_note_youth_created_at_not_null NOT NULL
 );
 
 
@@ -760,9 +848,7 @@ CREATE TABLE public.session_notes (
     category character varying(32) NOT NULL,
     details text NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT session_notes_category_check CHECK (((category)::text = ANY (ARRAY[('general'::character varying)::text, ('attendance'::character varying)::text, ('behaviour'::character varying)::text, ('achievement'::character varying)::text]))),
     CONSTRAINT session_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -799,9 +885,7 @@ CREATE TABLE public.tasks (
     completed_at timestamp with time zone,
     details text,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT tasks_date_order_check CHECK ((start_date <= due_date)),
     CONSTRAINT tasks_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text]))),
@@ -825,9 +909,7 @@ CREATE TABLE public.time_entries (
     session_id uuid,
     task_id uuid,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT time_entries_hours_check CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric))),
     CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0)),
@@ -866,9 +948,7 @@ CREATE TABLE public.user_credentials (
     failed_login_attempts smallint DEFAULT 0,
     locked_until timestamp with time zone,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT user_credentials_email_check CHECK (((email)::text ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'::text)),
     CONSTRAINT user_credentials_failed_login_attempts_check CHECK ((failed_login_attempts >= 0))
 );
@@ -884,9 +964,7 @@ CREATE TABLE public.user_has_addresses (
     address_id uuid NOT NULL,
     active boolean DEFAULT true NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL
 );
 
 
@@ -900,9 +978,7 @@ CREATE TABLE public.user_has_contacts (
     active boolean DEFAULT true NOT NULL,
     assigned_at timestamp with time zone DEFAULT now(),
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -928,9 +1004,7 @@ CREATE TABLE public.user_permissions (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(128) NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL
 );
 
 
@@ -942,10 +1016,7 @@ CREATE TABLE public.user_preferences (
     user_id uuid NOT NULL,
     preference_key character varying(120) NOT NULL,
     value jsonb NOT NULL,
-    created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT user_preferences_preference_key_check CHECK ((length(btrim((preference_key)::text)) > 0))
 );
 
@@ -958,9 +1029,7 @@ CREATE TABLE public.user_program_assignments (
     user_id uuid CONSTRAINT staff_program_assignments_staff_id_not_null NOT NULL,
     program_id uuid CONSTRAINT staff_program_assignments_program_id_not_null NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT staff_program_assignments_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT staff_program_assignments_created_at_not_null NOT NULL
 );
 
 
@@ -989,9 +1058,7 @@ CREATE TABLE public.user_role_has_permissions (
     role_id uuid NOT NULL,
     permission_id uuid NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -1003,9 +1070,7 @@ CREATE TABLE public.user_roles (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     name character varying(64) NOT NULL,
     created_by uuid,
-    updated_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL
 );
 
 
@@ -1033,9 +1098,7 @@ CREATE TABLE public.users (
     first_name character varying(120) NOT NULL,
     last_name character varying(120) NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT users_first_name_check CHECK ((length(TRIM(BOTH FROM first_name)) > 0)),
     CONSTRAINT users_last_name_check CHECK ((length(TRIM(BOTH FROM last_name)) > 0))
 );
@@ -1051,9 +1114,7 @@ CREATE TABLE public.youth_profile_notes (
     category character varying(32) NOT NULL,
     details text NOT NULL,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null1 NOT NULL,
     CONSTRAINT youth_profile_notes_category_check CHECK (((category)::text = ANY (ARRAY[('general'::character varying)::text, ('health'::character varying)::text, ('preference'::character varying)::text]))),
     CONSTRAINT youth_profile_notes_details_check CHECK ((length(btrim(details)) > 0))
 );
@@ -1069,9 +1130,7 @@ CREATE TABLE public.youth_profiles (
     date_of_birth date,
     school_id uuid,
     created_by uuid,
-    updated_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_updated_at_not_null NOT NULL,
     CONSTRAINT youth_profiles_date_of_birth_check CHECK (((date_of_birth IS NULL) OR (date_of_birth < CURRENT_DATE)))
 );
 
@@ -1113,6 +1172,14 @@ ALTER TABLE ONLY public.attendance_records
 
 ALTER TABLE ONLY public.audit_log
     ADD CONSTRAINT audit_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: audit_log audit_log_transaction_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.audit_log
+    ADD CONSTRAINT audit_log_transaction_id_key UNIQUE (transaction_id);
 
 
 --
@@ -1225,14 +1292,6 @@ ALTER TABLE ONLY public.program_enrollments
 
 ALTER TABLE ONLY public.programs
     ADD CONSTRAINT programs_pkey PRIMARY KEY (id);
-
-
---
--- Name: programs programs_title_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.programs
-    ADD CONSTRAINT programs_title_key UNIQUE (title);
 
 
 --
@@ -1554,6 +1613,13 @@ CREATE INDEX idx_attendance_records_youth_id ON public.attendance_records USING 
 
 
 --
+-- Name: idx_audit_log_changes; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_audit_log_changes ON public.audit_log USING gin (changes jsonb_path_ops);
+
+
+--
 -- Name: idx_audit_log_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1561,24 +1627,10 @@ CREATE INDEX idx_audit_log_created_at ON public.audit_log USING btree (created_a
 
 
 --
--- Name: idx_audit_log_record; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_audit_log_created_by; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_audit_log_record ON public.audit_log USING btree (table_name, record_id);
-
-
---
--- Name: idx_audit_log_transaction_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_audit_log_transaction_id ON public.audit_log USING btree (transaction_id);
-
-
---
--- Name: idx_audit_log_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_audit_log_user_id ON public.audit_log USING btree (user_id);
+CREATE INDEX idx_audit_log_created_by ON public.audit_log USING btree (created_by);
 
 
 --
@@ -1953,13 +2005,6 @@ CREATE INDEX idx_user_permissions_created_by ON public.user_permissions USING bt
 
 
 --
--- Name: idx_user_preferences_updated_at; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_preferences_updated_at ON public.user_preferences USING btree (updated_at DESC);
-
-
---
 -- Name: idx_user_program_assignments_program_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -2072,10 +2117,409 @@ CREATE INDEX idx_youth_profiles_user_id ON public.youth_profiles USING btree (us
 
 
 --
+-- Name: programs_title_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX programs_title_key ON public.programs USING btree (lower((title)::text));
+
+
+--
 -- Name: uq_program_sessions_program_cycle_title_start; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE UNIQUE INDEX uq_program_sessions_program_cycle_title_start ON public.program_sessions USING btree (program_id, cycle_id, title, date, start_time) NULLS NOT DISTINCT;
+
+
+--
+-- Name: addresses audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.addresses FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: attendance_records audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.attendance_records FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: contacts audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.contacts FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: homepage_images audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.homepage_images FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: lead_notes audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.lead_notes FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: leads audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.leads FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: program_cycle_assignments audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_cycle_assignments FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: program_cycles audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_cycles FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: program_enrollments audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_enrollments FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: program_sessions audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_sessions FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: programs audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.programs FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: schools audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.schools FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: session_attachment_has_youth audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_attachment_has_youth FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: session_attachments audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_attachments FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: session_note_has_youth audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_note_has_youth FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: session_notes audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_notes FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: tasks audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: time_entries audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.time_entries FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_credentials audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_credentials FOR EACH ROW EXECUTE FUNCTION public.record_audit_change('password_hash', 'last_login', 'failed_login_attempts', 'locked_until');
+
+
+--
+-- Name: user_has_addresses audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_has_addresses FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_has_contacts audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_has_contacts FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_permissions audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_permissions FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_program_assignments audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_program_assignments FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_role_has_permissions audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_role_has_permissions FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: user_roles audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: users audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: youth_profile_notes audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.youth_profile_notes FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: youth_profiles audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.youth_profiles FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: addresses audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.addresses FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: attendance_records audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.attendance_records FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: contacts audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.contacts FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: homepage_images audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.homepage_images FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: lead_notes audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.lead_notes FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: leads audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.leads FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: program_cycle_assignments audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_cycle_assignments FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: program_cycles audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_cycles FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: program_enrollments audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_enrollments FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: program_sessions audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_sessions FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: programs audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.programs FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: schools audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.schools FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: session_attachment_has_youth audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_attachment_has_youth FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: session_attachments audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_attachments FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: session_note_has_youth audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_note_has_youth FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: session_notes audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_notes FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: tasks audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.tasks FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: time_entries audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.time_entries FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_credentials audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_credentials FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns('password_hash', 'last_login', 'failed_login_attempts', 'locked_until');
+
+
+--
+-- Name: user_has_addresses audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_has_addresses FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_has_contacts audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_has_contacts FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_permissions audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_permissions FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_program_assignments audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_program_assignments FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_role_has_permissions audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_role_has_permissions FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: user_roles audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: users audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: youth_profile_notes audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.youth_profile_notes FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: youth_profiles audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.youth_profiles FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
 
 
 --
@@ -2160,27 +2604,11 @@ ALTER TABLE ONLY public.addresses
 
 
 --
--- Name: addresses fk_addresses_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.addresses
-    ADD CONSTRAINT fk_addresses_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: attendance_records fk_attendance_records_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.attendance_records
     ADD CONSTRAINT fk_attendance_records_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: attendance_records fk_attendance_records_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.attendance_records
-    ADD CONSTRAINT fk_attendance_records_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2192,27 +2620,11 @@ ALTER TABLE ONLY public.program_enrollments
 
 
 --
--- Name: program_enrollments fk_cohort_enrollments_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_enrollments
-    ADD CONSTRAINT fk_cohort_enrollments_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: program_sessions fk_cohort_sessions_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.program_sessions
     ADD CONSTRAINT fk_cohort_sessions_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: program_sessions fk_cohort_sessions_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_sessions
-    ADD CONSTRAINT fk_cohort_sessions_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2224,27 +2636,11 @@ ALTER TABLE ONLY public.contacts
 
 
 --
--- Name: contacts fk_contacts_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.contacts
-    ADD CONSTRAINT fk_contacts_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: user_credentials fk_creds_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_credentials
     ADD CONSTRAINT fk_creds_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_credentials fk_creds_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_credentials
-    ADD CONSTRAINT fk_creds_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2256,27 +2652,11 @@ ALTER TABLE ONLY public.lead_notes
 
 
 --
--- Name: lead_notes fk_lead_notes_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.lead_notes
-    ADD CONSTRAINT fk_lead_notes_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: program_cycles fk_program_cycles_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.program_cycles
     ADD CONSTRAINT fk_program_cycles_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: program_cycles fk_program_cycles_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_cycles
-    ADD CONSTRAINT fk_program_cycles_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2292,7 +2672,7 @@ ALTER TABLE ONLY public.program_enrollments
 --
 
 ALTER TABLE ONLY public.program_sessions
-    ADD CONSTRAINT fk_program_sessions_assignment FOREIGN KEY (program_id, cycle_id) REFERENCES public.program_cycle_assignments(program_id, cycle_id) ON DELETE CASCADE;
+    ADD CONSTRAINT fk_program_sessions_assignment FOREIGN KEY (program_id, cycle_id) REFERENCES public.program_cycle_assignments(program_id, cycle_id) ON DELETE RESTRICT;
 
 
 --
@@ -2304,27 +2684,11 @@ ALTER TABLE ONLY public.schools
 
 
 --
--- Name: schools fk_schools_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.schools
-    ADD CONSTRAINT fk_schools_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: session_attachment_has_youth fk_session_attachment_has_youth_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.session_attachment_has_youth
     ADD CONSTRAINT fk_session_attachment_has_youth_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: session_attachment_has_youth fk_session_attachment_has_youth_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_attachment_has_youth
-    ADD CONSTRAINT fk_session_attachment_has_youth_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2336,14 +2700,6 @@ ALTER TABLE ONLY public.session_attachments
 
 
 --
--- Name: session_attachments fk_session_attachments_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_attachments
-    ADD CONSTRAINT fk_session_attachments_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: session_note_has_youth fk_session_note_has_youth_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2352,27 +2708,11 @@ ALTER TABLE ONLY public.session_note_has_youth
 
 
 --
--- Name: session_note_has_youth fk_session_note_has_youth_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_note_has_youth
-    ADD CONSTRAINT fk_session_note_has_youth_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: session_notes fk_session_notes_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.session_notes
     ADD CONSTRAINT fk_session_notes_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: session_notes fk_session_notes_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_notes
-    ADD CONSTRAINT fk_session_notes_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2389,14 +2729,6 @@ ALTER TABLE ONLY public.system_revoked_tokens
 
 ALTER TABLE ONLY public.tasks
     ADD CONSTRAINT fk_tasks_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: tasks fk_tasks_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.tasks
-    ADD CONSTRAINT fk_tasks_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2424,27 +2756,11 @@ ALTER TABLE ONLY public.time_entries
 
 
 --
--- Name: time_entries fk_time_entries_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.time_entries
-    ADD CONSTRAINT fk_time_entries_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: user_has_addresses fk_uha_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_has_addresses
     ADD CONSTRAINT fk_uha_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_has_addresses fk_uha_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_has_addresses
-    ADD CONSTRAINT fk_uha_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2456,27 +2772,11 @@ ALTER TABLE ONLY public.user_has_contacts
 
 
 --
--- Name: user_has_contacts fk_uhc_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_has_contacts
-    ADD CONSTRAINT fk_uhc_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: user_role_has_permissions fk_urhp_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_role_has_permissions
     ADD CONSTRAINT fk_urhp_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_role_has_permissions fk_urhp_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_role_has_permissions
-    ADD CONSTRAINT fk_urhp_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2504,43 +2804,11 @@ ALTER TABLE ONLY public.user_permissions
 
 
 --
--- Name: user_permissions fk_user_permissions_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_permissions
-    ADD CONSTRAINT fk_user_permissions_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_preferences fk_user_preferences_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_preferences
-    ADD CONSTRAINT fk_user_preferences_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_preferences fk_user_preferences_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_preferences
-    ADD CONSTRAINT fk_user_preferences_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: user_program_assignments fk_user_program_assignments_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.user_program_assignments
     ADD CONSTRAINT fk_user_program_assignments_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: user_program_assignments fk_user_program_assignments_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_program_assignments
-    ADD CONSTRAINT fk_user_program_assignments_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2552,27 +2820,11 @@ ALTER TABLE ONLY public.user_roles
 
 
 --
--- Name: user_roles fk_user_roles_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_roles
-    ADD CONSTRAINT fk_user_roles_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: users fk_users_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT fk_users_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: users fk_users_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.users
-    ADD CONSTRAINT fk_users_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2592,19 +2844,11 @@ ALTER TABLE ONLY public.youth_profile_notes
 
 
 --
--- Name: youth_profile_notes fk_youth_profile_notes_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.youth_profile_notes
-    ADD CONSTRAINT fk_youth_profile_notes_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: youth_profiles fk_youth_profiles_school; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.youth_profiles
-    ADD CONSTRAINT fk_youth_profiles_school FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE SET NULL;
+    ADD CONSTRAINT fk_youth_profiles_school FOREIGN KEY (school_id) REFERENCES public.schools(id) ON DELETE RESTRICT;
 
 
 --
@@ -2616,19 +2860,11 @@ ALTER TABLE ONLY public.youth_profiles
 
 
 --
--- Name: youth_profiles fk_youth_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.youth_profiles
-    ADD CONSTRAINT fk_youth_updated_by FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: lead_notes lead_notes_lead_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.lead_notes
-    ADD CONSTRAINT lead_notes_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+    ADD CONSTRAINT lead_notes_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE RESTRICT;
 
 
 --
@@ -2664,27 +2900,11 @@ ALTER TABLE ONLY public.program_cycle_assignments
 
 
 --
--- Name: program_cycle_assignments program_cycle_assignments_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_cycle_assignments
-    ADD CONSTRAINT program_cycle_assignments_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
 -- Name: programs programs_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.programs
     ADD CONSTRAINT programs_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: programs programs_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.programs
-    ADD CONSTRAINT programs_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2900,12 +3120,12 @@ ALTER TABLE ONLY public.users
 --
 
 ALTER TABLE ONLY public.youth_profile_notes
-    ADD CONSTRAINT youth_profile_notes_youth_id_fkey FOREIGN KEY (youth_id) REFERENCES public.youth_profiles(user_id) ON DELETE CASCADE;
+    ADD CONSTRAINT youth_profile_notes_youth_id_fkey FOREIGN KEY (youth_id) REFERENCES public.youth_profiles(user_id) ON DELETE RESTRICT;
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict S0puXvS5Z2GMokDW7W5jNmZh3daS5chKQeEanP49OV3jp8E4KIJSJdRzJVXgVwB
+\unrestrict eECIOKag5oTaIiRXJiUzllVax8RqktpGLQRo0wrwcQmc22DaqP6cCQPRP8whTXT
 
