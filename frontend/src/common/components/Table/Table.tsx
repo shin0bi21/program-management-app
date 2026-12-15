@@ -151,7 +151,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
     dataLength: data.length,
-    hasNextPage: query.hasNextPage && !nextPageError,
+    hasNextPage: query.hasNextPage,
     loadingNextPage,
     refreshing,
     onLoadNextPage: query.loadNextPage,
