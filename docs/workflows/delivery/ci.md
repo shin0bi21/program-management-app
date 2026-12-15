@@ -13,7 +13,7 @@ and the privately maintained production runbooks for releases.
 
 | Workflow | Trigger | Responsibility | Merge role |
 |---|---|---|---|
-| [CI](../../../.github/workflows/ci.yml) | Pull requests to `develop` or `main` | Merge-path policy, changed-path classification, affected static and pattern checks, backend/frontend verification, and conditional production validation | Required merge gate |
+| [CI](../../../.github/workflows/ci.yml) | Pull requests to `develop` or `main` | Merge-path policy, changed-path classification, affected static and migration-history checks, backend/frontend verification, and conditional production validation | Required merge gate |
 | [Playwright](../../../.github/workflows/playwright.yml) | Weekly schedule; manual dispatch | Real-browser component behavior and failure traces | Separate browser signal, not part of ordinary PR CI |
 | [Documentation](../../../.github/workflows/docs.yml) | Pull requests to `develop` or `main` changing `docs/`, the root README, or the docs workflow | Starlight static build and search index | Separate docs validation; no publishing or application deployment |
 | [Deploy Production](../../../.github/workflows/deploy.yml) | Push to `main` | Production synchronization, deployment, and public-route verification | Deployment only; never implied by feature shipping |
@@ -24,7 +24,7 @@ For pull requests to `develop`, the main CI workflow classifies the diff once, t
 
 ```text
 change classification
-  ├── static and changed pattern checks
+  ├── static and migration-history checks
   ├── related or full backend verification
   ├── related or full frontend tests + build
   └── conditional production image and Compose validation
@@ -50,7 +50,7 @@ The shared selector applies these rules locally and in CI:
 - Documentation-only changes skip paid application jobs.
 - Documentation and Starlight changes run the separate docs workflow. Its Node 24
   install and build use `docs/package-lock.json`, independently of app dependencies.
-- Repository automation changes run static and changed pattern checks.
+- Repository automation changes run static checks.
 - Root script TypeScript configuration runs static checks. Each application owns its compiler settings; changing an application TypeScript config runs its full suite and production image build.
 - Backend source and test paths select related tests through Vitest's dependency graph (`vitest related`).
 - Shared test setup, database changes, dependencies, configuration, other backend inputs, and deleted graph inputs run the full backend suite.
@@ -60,11 +60,13 @@ The shared selector applies these rules locally and in CI:
 
 Jobs use job-level conditions rather than workflow path filters so required check names remain present while unrelated application runners are skipped. Local changed-suite selection still includes application checks when comparing against `main`.
 
-## Pattern Checks
+## Quality Checks
 
-The quality job checks dependency direction, centralized frontend HTTP, audit
-columns, and migration immutability. The checker does not enforce
-all architecture conventions or require test files.
+The quality job runs [static checks](../../../scripts/ci/check-static.ts) and
+the [migration history check](../../../scripts/ci/check-migrations.ts). Within
+the static checks, [ESLint](../../../eslint.config.js) enforces frontend import
+direction, centralized frontend HTTP, and data-service transactions. These
+checks do not enforce all architecture conventions or require test files.
 
 ## Diagnose a Failed Check
 
@@ -98,7 +100,7 @@ changes.
 | Owner | Responsibility |
 |---|---|
 | `.github/workflows/` | Jobs, services, permissions, caching, artifacts, and triggers |
-| `scripts/ci/` | Changed-path classification, static checks, and deployment safety tests |
+| `scripts/ci/` | Changed-path classification, static and migration-history checks, and deployment safety tests |
 | Package scripts | Framework commands |
 
 A wrapper is useful when it provides a shared command, prepares the environment,

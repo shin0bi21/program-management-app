@@ -85,7 +85,7 @@ review evidence covering the exact restored branch diff and shipping approval.
 
 For every isolated branch:
 
-1. Run `node scripts/patterns/run-pattern-checks.ts --changed`.
+1. Run `npm run lint`, plus `node scripts/ci/check-migrations.ts` when the branch changes `backend/db/`.
 2. Run the concern map's narrow authoritative suites against the isolated branch. Reuse prior evidence only when it covers that exact isolated diff; do not repeat equivalent runners.
 3. Route branch-introduced failures to the implementation owner under existing fix authorization, then return changed behavior to review and rerun only affected checks. Shipping does not own the fixes or a second deep review.
 4. Review `git diff --check`, the final diff, and `git status`.

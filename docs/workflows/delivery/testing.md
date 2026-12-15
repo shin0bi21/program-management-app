@@ -14,7 +14,7 @@ import test APIs such as `describe`, `it`, `expect`, hooks, and `vi` from
 | Frontend tests | `npm --prefix frontend test` |
 | Real-browser components | `npm --prefix frontend run test:browser` |
 | Preview changed-suite selection | `node scripts/reports/file-changes-report.ts --json` |
-| Changed repository patterns | `node scripts/patterns/run-pattern-checks.ts --changed` |
+| Migration history | `node scripts/ci/check-migrations.ts` |
 
 ### Focused Runs
 
@@ -40,11 +40,12 @@ CI runs changed-path routing via `scripts/ci/select-tests.ts` (see
 (see [Workflow Topology](ci.md#workflow-topology)). Keep test imports visible to
 Vitest's dependency graph.
 
-Before review or handoff, run focused tests, the changed pattern check, and the
-affected static/deploy or application suites appropriate to the risk. Use
-`node scripts/ci/check-static.ts` for shell, lint, and script-typecheck
-changes. Reuse results while the tested files and relevant environment remain
-unchanged. Report the checks run and any unverified boundaries.
+Before review or handoff, run focused tests and the affected static/deploy or
+application suites appropriate to the risk, plus the migration history check
+when `backend/db` changes. Use `node scripts/ci/check-static.ts` for shell,
+lint, and script-typecheck changes. Reuse results while the tested files and
+relevant environment remain unchanged. Report the checks run and any unverified
+boundaries.
 
 ## Frontend Test Environments
 

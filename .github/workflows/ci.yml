@@ -89,10 +89,10 @@ jobs:
       - name: Run static checks
         run: node scripts/ci/check-static.ts
 
-      - name: Check changed repository patterns
+      - name: Check migration history
         env:
-          CHECK_PATTERNS_BASE_REF: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/patterns/run-pattern-checks.ts --changed
+          CHECK_MIGRATIONS_BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci/check-migrations.ts
 
       - name: Test deployment planning
         if: needs.changes.outputs.deploy == 'true'

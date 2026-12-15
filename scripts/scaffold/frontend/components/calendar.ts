@@ -2,21 +2,21 @@
  * Builds calendar range-buffer outlines in memory without writing files.
  * Flow:
  * 1. Validate the page component owner and calendar name.
- * 2. Format calendar range-buffer prompts and its test outline.
- * 3. Return the component destinations for shared publication.
+ * 2. Format calendar range-buffer prompts, its range API adapter, and test outlines.
+ * 3. Return the component and adapter destinations for shared publication.
  */
 import { join } from 'node:path';
 
 import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
- * Plans a page calendar range adapter and test outline without writing files.
+ * Plans a page calendar, its range API adapter, and test outlines without writing files.
  * Rejects unsupported owner paths/names through the shared context validators.
  * @param ownerPath - Repository-relative components directory belonging to a page.
  * @param name - Domain component name ending in Calendar, such as ScheduleCalendar.
- * @returns Formatted component and test sources keyed by their destination paths.
+ * @returns Formatted component, API adapter, and test sources keyed by their destination paths.
  * @example calendarPlan(context, 'frontend/src/pages/Staff/Schedules/components', 'ScheduleCalendar')
- * // Plans ScheduleCalendar.tsx and its colocated test.
+ * // Plans ScheduleCalendar.tsx, api/scheduleCalendar.api.ts, and their tests.
  */
 export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: string): ScaffoldPlan {
   // 1. Validate the requested owner and derive destination names.
@@ -24,6 +24,9 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
   const directory = context.componentOwner(owner, name, 'Calendar', 'Calendar');
   const title = name.replace(/Calendar$/, '');
   const camelName = `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+  const apiDirectory = join(directory, 'api');
+  const loaderName = `get${name}Data`;
+  const clientImport = context.relativeImport(apiDirectory, join(context.frontendRoot, 'http/client'));
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
@@ -38,7 +41,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
     export default function ${name}(): ReactElement {
       // TODO: Accept filters, dateRange, calendarCacheRef ({ upsert, remove }),
       // reference slices, and narrowed Pick slices of selection and actions; destructure picked callbacks for stable deps.
-      // Extract hooks/use${name}Data.ts and api/${camelName}.api.ts for useDataBuffer range loading and calendarCacheRef registration.
+      // Extract hooks/use${name}Data.ts around ${loaderName} for useDataBuffer range loading and calendarCacheRef registration.
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.
       // Buffer complete returned domain rows; keep stable identity/range helpers outside the component.
@@ -79,12 +82,52 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
     });
     `,
   );
+  const adapter = context.sourceFile(
+    join(apiDirectory, `${camelName}.api.ts`),
+    `
+    import type { DateRange } from '${context.relativeImport(apiDirectory, join(context.frontendRoot, 'common/utils/dateRange'))}';
+    import { apiClient, type RequestOptions } from '${clientImport}';
+
+    // TODO: Replace this outline with the complete domain API row type from the page's types.ts.
+    export interface ${title}Row { id: string }
+
+    /**
+     * Loads complete ${title} records intersecting an inclusive calendar range.
+     * @param range - Inclusive YYYY-MM-DD viewport bounds.
+     * @param opts - Request cancellation options supplied by the calendar buffer.
+     * @example ${loaderName}({ start: '2026-08-10', end: '2026-08-12' }, { signal })
+     */
+    export function ${loaderName}(range: DateRange, opts?: RequestOptions): Promise<${title}Row[]> {
+      // TODO: Accept applied filters first and serialize them with the page's apply<Domain>Filters.
+      const params = new URLSearchParams({ ...range });
+
+      // TODO: Replace the placeholder path with the domain calendar endpoint.
+      return apiClient.get<${title}Row[]>(\`/TODO/calendar?\${params}\`, opts);
+    }
+    `,
+  );
+  const adapterTest = context.sourceFile(
+    join(apiDirectory, `${camelName}.api.test.ts`),
+    `// @vitest-environment node
+
+    import { describe, it } from 'vitest';
+
+    // This adapter owns the endpoint path, serialized filters and range, and cancellation.
+    // Mock '${clientImport}' and assert the path and options apiClient.get receives.
+
+    describe('${camelName} API', () => {
+      it.todo('sends filtered calendar bounds and cancellation to the calendar endpoint');
+    });
+    `,
+  );
 
   // 4. Return all sources together for conflict validation and publication.
   return {
     files: new Map([
       [join(directory, `${name}.tsx`), component],
       [join(directory, `${name}.test.tsx`), test],
+      [join(apiDirectory, `${camelName}.api.ts`), adapter],
+      [join(apiDirectory, `${camelName}.api.test.ts`), adapterTest],
     ]),
   };
 }
