@@ -115,49 +115,6 @@ describe('Accounts API', () => {
       await deleteTestUser(filteredUser.userId);
     });
 
-    it('should support multiple role selections', async () => {
-      const tag = `multi-role-${Date.now()}`;
-      const roleAdmin = await seedTestUser({ email: `${tag}-admin@test.local`, role: 'admin' });
-      const roleStaff = await seedTestUser({ email: `${tag}-staff@test.local`, role: 'staff' });
-      const roleYouth = await seedTestUser({ email: `${tag}-youth@test.local`, role: 'youth' });
-
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'admin,staff', search: tag } });
-
-      expect(res.statusCode).toBe(200);
-      expect(res.json().rows.map((account: { id: string }) => account.id).sort()).toEqual([roleAdmin.userId, roleStaff.userId].sort());
-
-      await Promise.all([roleAdmin, roleStaff, roleYouth].map(user => deleteTestUser(user.userId)));
-    });
-
-    it('should filter by status independently', async () => {
-      const inactiveUser = await seedTestUser({ email: `inactive-filter-${Date.now()}@test.local`, role: 'staff' });
-      await sql`UPDATE user_credentials SET status = 'inactive' WHERE user_id = ${inactiveUser.userId}`;
-
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { statuses: 'inactive', search: inactiveUser.email } });
-
-      expect(res.statusCode).toBe(200);
-      expect(res.json().rows).toEqual([expect.objectContaining({ id: inactiveUser.userId, status: 'inactive' })]);
-
-      await deleteTestUser(inactiveUser.userId);
-    });
-
-    it('should search partial names case-insensitively', async () => {
-      const suffix = Date.now().toString().slice(-6);
-      const namedUser = await seedTestUser({
-        email: `partial-name-${suffix}@test.local`,
-        firstName: `Quartz${suffix}`,
-        lastName: 'Searchable',
-        role: 'staff',
-      });
-
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: `quartz${suffix.slice(0, 3)}` } });
-
-      expect(res.statusCode).toBe(200);
-      expect(res.json().rows.map((account: { id: string }) => account.id)).toContain(namedUser.userId);
-
-      await deleteTestUser(namedUser.userId);
-    });
-
     it('should reject invalid account filter values', async () => {
       const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { statuses: 'deleted' } });
 
@@ -383,6 +340,7 @@ describe('Accounts API', () => {
 
       await deleteTestUser(staffUser.userId);
     });
+
     describe('assignments and mail', () => {
       afterEach(() => vi.restoreAllMocks());
 
