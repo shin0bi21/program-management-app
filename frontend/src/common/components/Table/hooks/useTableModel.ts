@@ -1,10 +1,11 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, type RefObject } from 'react';
 import useTableResize from './useTableResize';
 import {
   functionalUpdate,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
+  type Updater,
   type VisibilityState,
   type ColumnSizingState,
   type SortingState,
@@ -20,11 +21,11 @@ import {
   FIXED_COLUMN_WIDTH,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
-  RESIZE_KEYBOARD_STEP,
-  clampColumnWidth,
 } from '../table.utils';
 
 interface UseTableModelOptions<T, TSortKey extends string> {
+  /** Scroll container that positions the resize guide. */
+  wrapperRef: RefObject<HTMLDivElement>;
   viewportWidth?: number;
   enableColumnResizing?: boolean;
   data: T[];
@@ -38,10 +39,12 @@ interface UseTableModelOptions<T, TSortKey extends string> {
 }
 
 /**
- * Builds the controlled table model for server sorting, column visibility, and resizing.
+ * Builds the controlled table model for server sorting, column visibility, and column widths.
+ * Resize gestures belong to useTableResize; a double-click reset removes one saved width.
  * @example A click on an unsorted Name header requests ascending order from the page.
  */
 export default function useTableModel<T extends { id: string }, TSortKey extends string = string>({
+  wrapperRef,
   viewportWidth = 0,
   enableColumnResizing = false,
   data,
@@ -85,16 +88,6 @@ export default function useTableModel<T extends { id: string }, TSortKey extends
     return [{ id: sorting.key, desc: sorting.direction === 'desc' }];
   }, [sorting]);
 
-  // Manage controlled column sizing.
-  const normalizeColumnWidths = useCallback((next: ColumnSizingState): ColumnSizingState => Object.fromEntries(
-    columns.flatMap(column => {
-      if (column.enableResizing === false) return [];
-      const key = getTableColumnId(column);
-      const width = next[key];
-      return Number.isFinite(width) ? [[key, clampColumnWidth(width, column.minSize, column.maxSize)]] : [];
-    }),
-  ), [columns]);
-
   const getMinimumResizeWidth = useCallback((columnId: string, widths: ColumnSizingState) => {
     const column = columns.find(column => getTableColumnId(column) === columnId);
     const siblingWidth = columns.reduce((sum, sibling) => {
@@ -110,37 +103,26 @@ export default function useTableModel<T extends { id: string }, TSortKey extends
   }, [columns, hiddenColumnKeys, viewportWidth]);
 
   const canResize = enableColumnResizing && Boolean(onColumnWidthsChange);
-  const resize = useTableResize(next => onColumnWidthsChange?.(next), getMinimumResizeWidth, canResize);
+  const resize = useTableResize({
+    viewportRef: wrapperRef,
+    widths: columnWidths,
+    onCommit: onColumnWidthsChange,
+    getMinimumWidth: getMinimumResizeWidth,
+    enabled: canResize,
+  });
 
-  const handleColumnSizingChange = useCallback((updater: ColumnSizingState | ((current: ColumnSizingState) => ColumnSizingState)) => {
-    if (!canResize || !onColumnWidthsChange || resize.commitResize()) return;
-    const next = typeof updater === 'function' ? updater(columnWidths) : updater;
-    onColumnWidthsChange(normalizeColumnWidths(next));
-  }, [canResize, columnWidths, normalizeColumnWidths, onColumnWidthsChange, resize]);
+  // A drag release commits its previewed width; otherwise TanStack is resetting a column's size.
+  const handleColumnSizingChange = useCallback((updater: Updater<ColumnSizingState>) => {
+    if (!canResize || resize.commitResize()) return;
+    onColumnWidthsChange?.(functionalUpdate(updater, columnWidths));
+  }, [canResize, columnWidths, onColumnWidthsChange, resize]);
 
   // Report a header's sort request; the caller updates sorting and reloads ordered rows.
-  const handleSortingChange = useCallback((updater: SortingState | ((current: SortingState) => SortingState)) => {
+  const handleSortingChange = useCallback((updater: Updater<SortingState>) => {
     const [next] = functionalUpdate(updater, sortingState);
     const key = sortableColumns.find(sortKey => sortKey === next?.id);
     if (key !== undefined) onSortingChange?.({ key, direction: next.desc ? 'desc' : 'asc' });
   }, [onSortingChange, sortableColumns, sortingState]);
-
-  // Expose application-level interactions.
-  const resizeColumnByStep = useCallback((
-    columnId: string,
-    currentWidth: number,
-    direction: 'ArrowLeft' | 'ArrowRight',
-    lockedWidths?: ColumnSizingState,
-  ) => {
-    if (!canResize || !onColumnWidthsChange) return;
-    const column = columns.find(column => getTableColumnId(column) === columnId);
-    const delta = direction === 'ArrowLeft' ? -RESIZE_KEYBOARD_STEP : RESIZE_KEYBOARD_STEP;
-    onColumnWidthsChange({
-      ...columnWidths,
-      ...lockedWidths,
-      [columnId]: clampColumnWidth(currentWidth + delta, getMinimumResizeWidth(columnId, lockedWidths ?? columnWidths), column?.maxSize),
-    });
-  }, [canResize, columnWidths, columns, getMinimumResizeWidth, onColumnWidthsChange]);
 
   // Build the TanStack model after adapting its controlled inputs.
   const table = useReactTable({
@@ -192,11 +174,12 @@ export default function useTableModel<T extends { id: string }, TSortKey extends
   const totalWidth = table.getVisibleLeafColumns().reduce((sum, column) => sum + resolvedColumnWidths[column.id], 0);
 
   return {
-    resize,
     headers: table.getHeaderGroups()[0].headers,
     rows: table.getRowModel().rows,
     isResizing: Boolean(table.getState().columnSizingInfo.isResizingColumn),
-    resizeColumnByStep,
+    resizeGuide: resize.guide,
+    startResize: resize.startResize,
+    resizeByStep: resize.resizeByStep,
     resolvedColumnWidths,
     totalWidth,
   };

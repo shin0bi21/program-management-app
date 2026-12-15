@@ -86,7 +86,10 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
   // Column sizing and visibility
   /** Opt-in; also requires controlled columnWidths and onColumnWidthsChange. */
   enableColumnResizing?: boolean;
-  /** Saved widths in CSS pixels by column ID; omitted entries use column defaults. */
+  /**
+   * Saved widths in CSS pixels for resizable column IDs; omitted entries use column defaults.
+   * Rendering clamps each to its column's limits.
+   */
   columnWidths?: ColumnSizingState;
   /** Receives a replacement width map, including retained hidden-column widths. */
   onColumnWidthsChange?: (widths: ColumnSizingState) => void;

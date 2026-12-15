@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import useTableModel from './useTableModel';
 import type { TableColumnDef } from '../Table.types';
 
@@ -21,7 +21,7 @@ describe('useTableModel', () => {
       { id: 'actions', header: '', size: 40, enableResizing: false },
     ];
     const { result, rerender } = renderHook(({ viewportWidth }) => useTableModel({
-      data: [], columns: sizingColumns, hiddenColumnKeys: [],
+      wrapperRef: { current: null }, data: [], columns: sizingColumns, hiddenColumnKeys: [],
       sortableColumns: [], columnWidths: {}, viewportWidth,
     }), { initialProps: { viewportWidth: 640 } });
 
@@ -33,26 +33,11 @@ describe('useTableModel', () => {
 
   it('fills unused viewport space when restored widths are too small', () => {
     const { result } = renderHook(() => useTableModel({
-      data: [], columns, hiddenColumnKeys: [],
+      wrapperRef: { current: null }, data: [], columns, hiddenColumnKeys: [],
       sortableColumns: [], columnWidths: { name: 180 }, viewportWidth: 400,
     }));
 
     expect(result.current.resolvedColumnWidths).toEqual({ name: 360, actions: 40 });
     expect(result.current.totalWidth).toBe(400);
   });
-
-
-  it('stops keyboard shrinking at the viewport width, excluding hidden columns', () => {
-    const onColumnWidthsChange = vi.fn<NonNullable<Parameters<typeof useTableModel>[0]['onColumnWidthsChange']>>();
-    const { result } = renderHook(() => useTableModel({
-      data: [], columns: [...columns, { id: 'hidden', header: 'Hidden' }],
-      hiddenColumnKeys: ['hidden'], sortableColumns: [],
-      columnWidths: { name: 360, hidden: 250 }, viewportWidth: 400, enableColumnResizing: true, onColumnWidthsChange,
-    }));
-
-    result.current.resizeColumnByStep('name', 360, 'ArrowLeft', { name: 360, hidden: 250 });
-
-    expect(onColumnWidthsChange).toHaveBeenCalledWith({ name: 360, hidden: 250 });
-  });
-
 });

@@ -168,6 +168,26 @@ describe('Table', () => {
     expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 320.25, status: 330.5, hidden: 240 });
   });
 
+  it('stops keyboard shrinking where the table fills the viewport, ignoring hidden columns', () => {
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private readonly notify: ResizeObserverCallback) {}
+      observe() { this.notify([{ contentRect: { width: 400 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
+      disconnect() {}
+    });
+    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
+    render(<Table label="Accounts" columns={[
+      { id: 'name', header: 'Name', cell: () => null },
+      { id: 'hidden', header: 'Hidden', cell: () => null },
+      { id: 'actions', header: '', size: 40, enableResizing: false, cell: () => null },
+    ]} query={makeListQuery([])} hiddenColumnKeys={['hidden']}
+      columnWidths={{ name: 360, hidden: 250 }} enableColumnResizing onColumnWidthsChange={onColumnWidthsChange} />);
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Resize Name column' }), { key: 'ArrowLeft' });
+
+    expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
+    vi.unstubAllGlobals();
+  });
+
   it('does not rerender cells across three loaded pages during a drag', () => {
     const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
