@@ -10,7 +10,7 @@ const note: SessionNote = {
   category: 'achievement',
   details: 'Led the opening activity.',
   createdAt: '2026-08-19T17:00:00.000Z',
-  createdByName: 'Staff User',
+  createdBy: 'Staff User',
   youth: [],
 };
 

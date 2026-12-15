@@ -44,7 +44,7 @@ describe('leadNoteService', () => {
       leadId: lead.id,
       category: 'follow_up',
       details: 'Called and left a message.',
-      createdByName: expect.any(String),
+      createdBy: expect.any(String),
       createdAt: expect.any(Date),
     }));
 

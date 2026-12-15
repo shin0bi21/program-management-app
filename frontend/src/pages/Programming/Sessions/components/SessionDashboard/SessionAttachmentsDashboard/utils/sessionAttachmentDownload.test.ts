@@ -14,7 +14,7 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 5,
   createdAt: '2026-11-10T15:00:00.000Z',
-  createdByName: null,
+  createdBy: null,
   youth: [],
 };
 

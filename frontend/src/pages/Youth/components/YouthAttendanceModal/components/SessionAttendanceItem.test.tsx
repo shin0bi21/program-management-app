@@ -11,7 +11,7 @@ vi.mock('../../../../../common/features/AttendanceStatusSelect/AttendanceStatusS
 const note = {
   id: 'note-1', sessionId: 'session-1', category: 'general', details: 'Checked in.',
   createdAt: '2026-08-19T17:00:00.000Z',
-  createdByName: null, youth: [],
+  createdBy: null, youth: [],
 } satisfies SessionNote;
 
 describe('SessionAttendanceItem', () => {

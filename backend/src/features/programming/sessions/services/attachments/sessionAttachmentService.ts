@@ -39,7 +39,7 @@ export interface SessionAttachmentRow {
   mimeType: string;
   fileSize: number;
   createdAt: Date;
-  createdByName: string | null;
+  createdBy: string | null;
   youth: { youthId: string; firstName: string; lastName: string }[];
 }
 
@@ -75,7 +75,7 @@ function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
       sa.file_size::integer AS file_size,
       sa.created_at,
 
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
+      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by,
       COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
         'youthId', youth.id, 'firstName', youth.first_name, 'lastName', youth.last_name
       ) ORDER BY youth.first_name, youth.last_name)

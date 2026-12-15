@@ -59,7 +59,7 @@ export interface LeadNote {
   category: 'follow_up';
   details: string;
   createdAt: string;
-  createdByName: string | null;
+  createdBy: string | null;
 }
 
 // Applied controls and table contracts.

@@ -22,7 +22,7 @@ describe('YouthNotesDashboard', () => {
     const note: YouthProfileNote = {
       id: 'profile-note-1', youthId: 'youth-1', category: 'general',
       details: 'Youth profile note', createdAt: '2026-07-21T23:00:00.000Z',
-      createdByName: 'Bilal Khan',
+      createdBy: 'Bilal Khan',
     };
     vi.mocked(getYouthProfileNotes).mockResolvedValue([note]);
     const onSelectProfileNote = vi.fn<ComponentProps<typeof YouthNotesDashboard>['onSelectProfileNote']>();

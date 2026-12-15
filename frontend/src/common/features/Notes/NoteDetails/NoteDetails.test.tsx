@@ -9,7 +9,7 @@ describe('NoteDetails', () => {
       <NoteDetails
         categoryLabel={<span>General</span>}
         createdAt="2026-08-19T12:00:00.000Z"
-        createdByName={null}
+        createdBy={null}
       />,
     );
 

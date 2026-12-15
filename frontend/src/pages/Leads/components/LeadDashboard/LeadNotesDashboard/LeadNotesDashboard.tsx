@@ -75,7 +75,7 @@ export default function LeadNotesDashboard({
       {notes.selectedNote && <NoteDetails
         categoryLabel={<NoteCategoryLabel category="follow_up" label="Follow-up" />}
         createdAt={notes.selectedNote.createdAt}
-        createdByName={notes.selectedNote.createdByName}
+        createdBy={notes.selectedNote.createdBy}
         details={notes.selectedNote.details}
       />}
     </Modal>

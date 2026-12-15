@@ -20,7 +20,7 @@ interface AttendanceSessionNote {
   category: 'general' | 'attendance' | 'behaviour' | 'achievement';
   details: string;
   createdAt: string;
-  createdByName: string | null;
+  createdBy: string | null;
   youth: Array<{ youthId: string; firstName: string; lastName: string }>;
 }
 
