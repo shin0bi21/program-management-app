@@ -124,7 +124,7 @@ const TEST_STEP_NAMES = new Set(['Run tests', 'Run related tests', 'Test deploym
 const CHECK_STEP_PREFIXES = [
   'Type check',
   'Run static checks',
-  'Check changed repository patterns',
+  'Check migration history',
   'Apply migrations',
   'Validate migration checksums',
   'Verify generated database types are committed',
