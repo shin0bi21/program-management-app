@@ -1,22 +1,25 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../../../http/client';
-import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from './referenceData.api';
+import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences, getYouthReferences } from './referenceData.api';
 
 vi.mock('../../../../http/client', () => ({ apiClient: { get: vi.fn() } }));
 
 describe('reference data API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('loads shared cycle and school projections with cancellation', async () => {
+  it('loads shared cycle, school, and youth projections with cancellation', async () => {
     const options = { signal: new AbortController().signal };
     const cycles = [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-31', state: 'active' }];
-    vi.mocked(apiClient.get).mockResolvedValueOnce(cycles).mockResolvedValueOnce([]);
+    const youth = [{ id: 'youth-1', firstName: 'Avery', lastName: 'Lee' }];
+    vi.mocked(apiClient.get).mockResolvedValueOnce(cycles).mockResolvedValueOnce([]).mockResolvedValueOnce(youth);
 
     expect(await getCycleReferences(options)).toEqual(cycles);
     expect(await getSchoolReferences(options)).toEqual([]);
+    expect(await getYouthReferences(options)).toEqual(youth);
     expect(apiClient.get).toHaveBeenNthCalledWith(1, '/reference-data/cycles', options);
     expect(apiClient.get).toHaveBeenNthCalledWith(2, '/reference-data/schools', options);
+    expect(apiClient.get).toHaveBeenNthCalledWith(3, '/reference-data/youth', options);
   });
 
   it('serializes assigned program scope without changing the default scope', () => {

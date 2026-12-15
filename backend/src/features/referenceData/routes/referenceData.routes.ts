@@ -1,9 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requireAnyPermission } from '../../../common/http/authHooks.ts';
+import { authenticate, requireAnyPermission, requirePermission } from '../../../common/http/authHooks.ts';
 import { getCycleReferenceData } from '../services/cycleReferenceData.ts';
 import { getProgramReferenceData } from '../services/programReferenceData.ts';
 import { getSchoolReferenceData } from '../services/schoolReferenceData.ts';
 import { getStaffReferenceData } from '../services/staffReferenceData.ts';
+import { getYouthReferenceData } from '../services/youthReferenceData.ts';
 import { programReferenceDataSchema, staffReferenceDataSchema } from '../referenceData.schemas.ts';
 
 /**
@@ -28,6 +29,9 @@ const referenceDataRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/schools', {
     preValidation: [authenticate, requireAnyPermission('read:schools', 'write:schools', 'read:youth_profiles'), app.limits.general],
   }, () => getSchoolReferenceData());
+  app.get('/youth', {
+    preValidation: [authenticate, requirePermission('read:youth_profiles'), app.limits.general],
+  }, () => getYouthReferenceData());
 };
 
 export default referenceDataRoutes;

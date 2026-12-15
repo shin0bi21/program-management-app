@@ -2,13 +2,13 @@ import { sql } from '../../../../common/db/client.ts';
 import type { YouthQuery } from '../../youth.schemas.ts';
 import { paginateQuery } from '../../../../common/services/cursorPagination.ts';
 import { buildYouthFilters } from '../youthRowQuery.ts';
-import { getYouthRows, type YouthRow } from '../youthRowQuery.ts';
+import { getYouthRows } from '../youthRowQuery.ts';
 
 /**
- * Lists matching youth profiles.
- * @param filterValues - Selected programs, cycles, search text, and sorting after request validation; paginate requests a page.
- * @returns A page of up to 50 rows when paginate=true, otherwise all matching youth rows in the requested order.
- * @example getYouthTableData(filterValues) // { rows, nextCursor } when filterValues.paginate is set
+ * Lists one page of matching youth profiles.
+ * @param filterValues - Selected programs, cycles, search text, sorting, and optional cursor after request validation.
+ * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
+ * @example getYouthTableData(filterValues) // { rows, nextCursor }
  */
 export function getYouthTableData(filterValues: YouthQuery) {
   // 1. Restrict the canonical profile query to youth and the requested filters.
@@ -24,16 +24,7 @@ export function getYouthTableData(filterValues: YouthQuery) {
     activeProgram: sql`LOWER("row".active_program->>'program')`,
   }[filterValues.sort]!;
 
-  // 3. Return the requested list or page.
-  if (filterValues.paginate === undefined) {
-    const sortDirection = filterValues.direction === 'asc' ? sql`ASC` : sql`DESC`;
-    return sql<YouthRow[]>`
-      SELECT "row".*
-      FROM (${rowsQuery}) "row"
-      ORDER BY ${sortValue} ${sortDirection} NULLS LAST, "row".id ${sortDirection}
-    `;
-  }
-
+  // 3. Return the requested page.
   return paginateQuery(rowsQuery, {
     sortValue,
     direction: filterValues.direction,

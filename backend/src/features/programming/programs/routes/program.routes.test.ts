@@ -113,7 +113,7 @@ describe('Programs API', () => {
       const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18 } });
       expect(saved.statusCode).toBe(200);
       const programCycles = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: program.id } });
-      const youthRows = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: 'Envelope Youth', paginate: 'true' } });
+      const youthRows = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: 'Envelope Youth' } });
       expect(programCycles.statusCode).toBe(200);
       expect(youthRows.statusCode).toBe(200);
       expect(saved.json().updatedProgramCycles).toEqual(programCycles.json());

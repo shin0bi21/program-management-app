@@ -20,5 +20,5 @@ export function getSessionsCalendarData(
 
   const params = new URLSearchParams({ ...requestedRange });
   applySessionFilters(params, filters);
-  return apiClient.get<Session[]>(`/sessions?${params}`, opts);
+  return apiClient.get<Session[]>(`/sessions/calendar?${params}`, opts);
 }

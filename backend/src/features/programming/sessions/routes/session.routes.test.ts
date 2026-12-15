@@ -69,6 +69,23 @@ describe('Session saves', () => {
     expect(bodyAddressed.statusCode).toBe(400);
   });
 
+  it('pages the session table and lists calendar sessions within the requested dates', async () => {
+    const created = await createSession();
+    const headers = { authorization: `Bearer ${adminToken}` };
+
+    const table = await app.inject({ method: 'GET', url: '/api/sessions', headers, query: { programIds: programId } });
+    expect(table.statusCode).toBe(200);
+    expect(table.json()).toEqual({ rows: [expect.objectContaining({ id: created.id })], nextCursor: null });
+
+    const calendar = await app.inject({ method: 'GET', url: '/api/sessions/calendar', headers, query: { programIds: programId, start: date, end: date } });
+    expect(calendar.statusCode).toBe(200);
+    expect(calendar.json()).toEqual([expect.objectContaining({ id: created.id })]);
+
+    const outside = await app.inject({ method: 'GET', url: '/api/sessions/calendar', headers, query: { programIds: programId, start: '2000-01-01', end: '2000-01-31' } });
+    expect(outside.statusCode).toBe(200);
+    expect(outside.json()).toEqual([]);
+  });
+
   it('adds, changes, and removes attendance records', async () => {
     await createSession();
     const save = (records: { youthId: string; status: 'present'; notes?: string }[]) => app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records } });

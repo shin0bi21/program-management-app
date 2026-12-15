@@ -3,7 +3,7 @@ import type { SessionType } from '../../../../common/types/programming.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SessionListQuery } from '../session.schemas.ts';
+import type { SessionTableQuery } from '../session.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 /** Session details shared by table, calendar, and mutation responses. */
@@ -70,7 +70,7 @@ export function getSessionRows(
   `;
 }
 
-interface SessionRowFilters extends Partial<Pick<SessionListQuery,
+interface SessionRowFilters extends Partial<Pick<SessionTableQuery,
   'start' | 'end' | 'programIds' | 'cycleIds' | 'sessionTypes' | 'statuses' | 'search'
 >> {
   ids?: readonly string[];

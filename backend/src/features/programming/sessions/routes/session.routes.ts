@@ -4,7 +4,8 @@ import { sendStoredFile } from '../../../../common/http/fileReply.ts';
 import { readUpload } from '../../../../common/http/fileUpload.ts';
 import { deleteSession, setSession } from '../services/sessionService.ts';
 import { getSessionReferenceData } from '../services/sessionReferenceDataService.ts';
-import { listSessions } from '../services/sessionListService.ts';
+import { getSessionTableData } from '../services/table/sessionTableService.ts';
+import { getSessionCalendarData } from '../services/calendar/sessionCalendarService.ts';
 import { getSessionRoster, setSessionAttendance } from '../services/attendanceModal/sessionAttendanceService.ts';
 import { deleteSessionNote, getSessionNotes, setSessionNote, unlinkYouthFromSessionNote } from '../services/notes/sessionNoteService.ts';
 import {
@@ -24,9 +25,10 @@ import {
   saveAttendanceSchema,
   sessionAttachmentParamsSchema,
   sessionAttachmentsSchema,
-  sessionListQuerySchema,
+  sessionCalendarQuerySchema,
   sessionNotesSchema,
   sessionRosterSchema,
+  sessionTableQuerySchema,
   unlinkSessionNoteYouthSchema,
   updateSessionAttachmentSchema,
   updateSessionNoteSchema,
@@ -43,7 +45,10 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:sessions'), app.limits.general];
   const write = [authenticate, requirePermission('write:sessions'), app.limits.general];
 
-  app.get('/', { preValidation: read, schema: sessionListQuerySchema }, request => listSessions(request.user, request.query));
+  app.get('/', { preValidation: read, schema: sessionTableQuerySchema }, request => getSessionTableData(request.user, request.query));
+  app.get('/calendar', { preValidation: read, schema: sessionCalendarQuerySchema }, request => (
+    getSessionCalendarData(request.user, request.query)
+  ));
   app.get('/reference-data', { preValidation: read }, request => getSessionReferenceData(request.user));
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))

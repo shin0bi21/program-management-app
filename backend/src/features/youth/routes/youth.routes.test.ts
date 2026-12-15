@@ -83,7 +83,7 @@ describe('Youth API', () => {
           `;
         }
 
-        const response = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: surname, paginate: 'true' } });
+        const response = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: surname } });
 
         expect(response.statusCode).toBe(200);
         expect(response.json().rows).toHaveLength(3);
@@ -193,7 +193,7 @@ describe('Youth API', () => {
 
       /**
        * Lists youth matching the supplied query parameters as the test administrator.
-       * @param query - Search, filter, or pagination parameters for the request.
+       * @param query - Search, filter, sort, or cursor parameters for the request.
        * @example list({ cycleIds: current.cycleId }) // profiles participating in the current cycle
        */
       const list = (query: Record<string, string> = {}) => app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query });
@@ -208,46 +208,35 @@ describe('Youth API', () => {
       it('filters one cycle and excludes withdrawn and unrelated youth', async () => {
         const response = await list({ cycleIds: current.cycleId });
         expect(response.statusCode).toBe(200);
-        expect(ids(response.json())).toEqual([youth.Current, youth.Both, youth.Cross].sort());
+        expect(ids(response.json().rows)).toEqual([youth.Current, youth.Both, youth.Cross].sort());
       });
 
       it('matches any selected cycle without returning duplicate youth', async () => {
         const response = await list({ cycleIds: `${current.cycleId},${past.cycleId}` });
         expect(response.statusCode).toBe(200);
-        expect(ids(response.json())).toEqual([youth.Current, youth.Past, youth.Both, youth.Cross].sort());
+        expect(ids(response.json().rows)).toEqual([youth.Current, youth.Past, youth.Both, youth.Cross].sort());
       });
 
       it('requires program and cycle to match the same program-cycle participation', async () => {
         const response = await list({ programIds: softSkillsProgramId, cycleIds: past.cycleId });
         expect(response.statusCode).toBe(200);
-        expect(ids(response.json())).toEqual([youth.Past, youth.Both].sort());
+        expect(ids(response.json().rows)).toEqual([youth.Past, youth.Both].sort());
       });
 
       it('includes open-roster attendance and composes its program and cycle filters', async () => {
         const response = await list({ cycleIds: open.cycleId, programIds: openProgramId });
         expect(response.statusCode).toBe(200);
-        expect(ids(response.json())).toEqual([youth.Open]);
+        expect(ids(response.json().rows)).toEqual([youth.Open]);
 
         const mismatch = await list({ cycleIds: open.cycleId, programIds: softSkillsProgramId });
         expect(mismatch.statusCode).toBe(200);
-        expect(mismatch.json()).toEqual([]);
+        expect(mismatch.json().rows).toEqual([]);
       });
 
-      it('combines cycle filtering with search for the table', async () => {
-        const response = await list({ cycleIds: current.cycleId, search: surname, paginate: 'true', sort: 'firstName' });
-        expect(response.statusCode).toBe(200);
-        expect(ids(response.json().rows)).toEqual([youth.Both, youth.Cross, youth.Current].sort());
-        expect(response.json().nextCursor).toBeNull();
-      });
-
-      it('returns an empty list for an unmatched cycle and leaves omitted cycles unrestricted', async () => {
+      it('returns an empty list for an unmatched cycle', async () => {
         const missing = await list({ cycleIds: randomUUID() });
         expect(missing.statusCode).toBe(200);
-        expect(missing.json()).toEqual([]);
-
-        const unrestricted = await list({ search: surname });
-        expect(unrestricted.statusCode).toBe(200);
-        expect(ids(unrestricted.json())).toEqual([...youthIds].sort());
+        expect(missing.json().rows).toEqual([]);
       });
 
       it.each(['cycleIds', 'schoolIds'])('rejects malformed %s and more than 20 selections', async field => {
@@ -260,15 +249,15 @@ describe('Youth API', () => {
       it('matches any selected school and leaves schoolless youth visible when omitted', async () => {
         const selected = await list({ search: surname, schoolIds: schools.join(',') });
         expect(selected.statusCode).toBe(200);
-        expect(ids(selected.json())).toEqual([youth.Current, youth.Both, youth.Past, youth.Cross].sort());
+        expect(ids(selected.json().rows)).toEqual([youth.Current, youth.Both, youth.Past, youth.Cross].sort());
 
         const unrestricted = await list({ search: surname });
         expect(unrestricted.statusCode).toBe(200);
-        expect(ids(unrestricted.json())).toEqual([...youthIds].sort());
+        expect(ids(unrestricted.json().rows)).toEqual([...youthIds].sort());
 
         const missing = await list({ schoolIds: randomUUID() });
         expect(missing.statusCode).toBe(200);
-        expect(missing.json()).toEqual([]);
+        expect(missing.json().rows).toEqual([]);
       });
 
       it('combines school, program, cycle, and search before paginating', async () => {
@@ -296,7 +285,7 @@ describe('Youth API', () => {
           `;
           const query = {
             schoolIds: schools[0], programIds: current.programId, cycleIds: current.cycleId,
-            search: surname, paginate: 'true', sort: 'firstName',
+            search: surname, sort: 'firstName',
           };
           const first = await list(query);
           expect(first.statusCode).toBe(200);
@@ -325,7 +314,7 @@ describe('Youth API', () => {
           const query = { cycleIds: current.cycleId, programIds: softSkillsProgramId, search: `Planned ${surname}` };
           const response = await list(query);
           expect(response.statusCode).toBe(200);
-          expect(ids(response.json())).toEqual([created.json().id]);
+          expect(ids(response.json().rows)).toEqual([created.json().id]);
         } finally {
           await deleteTestYouth(created.json().id);
         }
@@ -350,7 +339,8 @@ describe('Youth API', () => {
     });
 
     it('should create youth with required fields only (201)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: baseYouth });
+      const lastName = `Required${Date.now()}`;
+      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, lastName } });
       expect(res.statusCode).toBe(201);
       expect(res.json().id).toBeDefined();
       createdIds.push(res.json().id);
@@ -359,9 +349,9 @@ describe('Youth API', () => {
       expect(direct.statusCode).toBe(200);
       expect(direct.json()).toEqual(res.json());
 
-      const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: baseYouth.firstName } });
+      const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
       expect(listed.statusCode).toBe(200);
-      expect(listed.json().find((youth: { id: string }) => youth.id === res.json().id)).toEqual(res.json());
+      expect(listed.json().rows).toEqual([res.json()]);
     });
 
     it('should create and invite a youth account when email is provided', async () => {

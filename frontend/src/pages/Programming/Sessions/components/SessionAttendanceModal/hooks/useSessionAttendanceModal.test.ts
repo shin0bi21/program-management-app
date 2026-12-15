@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getAttendanceYouth } from '../api/sessionAttendance.api';
+import { getYouthReferences } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import {
   createQueryClientWrapper,
@@ -10,8 +10,8 @@ import {
 import useSessionAttendanceModal from './useSessionAttendanceModal';
 import type { SessionRosterMember } from '../../../types';
 
-vi.mock('../api/sessionAttendance.api', () => ({
-  getAttendanceYouth: vi.fn(),
+vi.mock('../../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getYouthReferences: vi.fn(),
 }));
 
 type SaveAttendance = Parameters<typeof useSessionAttendanceModal>[0]['onSave'];
@@ -28,7 +28,7 @@ const roster = [{
 describe('useSessionAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getAttendanceYouth).mockResolvedValue([{ id: 'youth-2', firstName: 'Jordan', lastName: 'Lee' }]);
+    vi.mocked(getYouthReferences).mockResolvedValue([{ id: 'youth-2', firstName: 'Jordan', lastName: 'Lee' }]);
   });
 
   it('initializes enrolled attendance and submits only marked youth', async () => {
@@ -42,7 +42,7 @@ describe('useSessionAttendanceModal', () => {
       status: 'late',
       notes: null,
     }]);
-    expect(getAttendanceYouth).not.toHaveBeenCalled();
+    expect(getYouthReferences).not.toHaveBeenCalled();
   });
 
   it('surfaces a failed attendance command and permits retry', async () => {
@@ -69,7 +69,7 @@ describe('useSessionAttendanceModal', () => {
     await waitFor(() => expect(result.current.attendanceLoading).toBe(false));
     expect(result.current.roster).toEqual(savedRoster);
     expect(result.current.youth.map(profile => profile.id)).toContain('youth-1');
-    expect(getAttendanceYouth).toHaveBeenCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
+    expect(getYouthReferences).toHaveBeenCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
     act(() => result.current.toggleOpenAttendee('youth-1'));
     expect(result.current.selectedYouthIds).toEqual([]);
@@ -104,7 +104,7 @@ describe('useSessionAttendanceModal', () => {
   });
 
   it('blocks saving and draft changes when the youth lookup fails', async () => {
-    vi.mocked(getAttendanceYouth).mockRejectedValue(new Error('Youth unavailable'));
+    vi.mocked(getYouthReferences).mockRejectedValue(new Error('Youth unavailable'));
     const openSession = makeProgramSession({ enrollmentRequired: false });
     const { result, onSave } = renderWorkflow({ session: openSession });
     await waitFor(() => expect(result.current.youthUnavailable).toBe(true));
@@ -118,7 +118,7 @@ describe('useSessionAttendanceModal', () => {
   });
 
   it('waits for the complete youth list before allowing attendance replacement', async () => {
-    vi.mocked(getAttendanceYouth).mockReturnValue(new Promise(() => {}));
+    vi.mocked(getYouthReferences).mockReturnValue(new Promise(() => {}));
     const openSession = makeProgramSession({ enrollmentRequired: false });
     const { result, onSave } = renderWorkflow({ session: openSession });
 

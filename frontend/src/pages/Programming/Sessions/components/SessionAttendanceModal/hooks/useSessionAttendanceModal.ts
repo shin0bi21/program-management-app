@@ -1,18 +1,13 @@
 import { useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
 
 import type { SessionAttendanceRecord } from '../../../api/sessions.api';
-import {
-  getAttendanceYouth,
-  type AttendanceYouth,
-} from '../api/sessionAttendance.api';
+import type { YouthReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { AttendanceStatus } from '../../../../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../../../../common/types/session';
 import type { SessionRosterMember } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
-
-const SESSION_QUERY_KEY = ['sessions'] as const;
 
 interface SessionAttendanceDraft {
   selectedYouthIds: string[];
@@ -52,16 +47,12 @@ export default function useSessionAttendanceModal({
   const isOpenRoster = !session.enrollmentRequired;
   const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
-  const youthQuery = useQuery({
-    queryKey: [...SESSION_QUERY_KEY, 'attendance-youth'],
-    queryFn: ({ signal }) => getAttendanceYouth({ signal }),
-    enabled: isOpenRoster,
-  });
+  const youthQuery = useYouthReferences({ enabled: isOpenRoster });
   const attendanceUnavailable = isOpenRoster && Boolean(youthQuery.error);
   const attendanceLoading = isOpenRoster && youthQuery.isLoading;
   const controlsDisabled = isFormLocked || attendanceLoading || attendanceUnavailable;
 
-  let youth: AttendanceYouth[] = [];
+  let youth: YouthReference[] = [];
   if (isOpenRoster) {
     youth = [...(youthQuery.data ?? [])];
     const youthIds = new Set(youth.map(profile => profile.id));

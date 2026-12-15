@@ -23,7 +23,6 @@ export function getSessionTableData(
   applySessionFilters(params, filters);
   params.set('sort', pagination.key);
   params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   return apiClient.get<CursorPage<Session>>(`/sessions?${params}`, opts);

@@ -20,6 +20,7 @@ validation where applicable, and the global error handler still apply.
 | `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:tasks`, with task read/write scope |
 | `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:hours`, with hours read/write scope |
 | `GET /reference-data/schools` | `id`, `name` | Any of `read:schools`, `write:schools`, `read:youth_profiles` |
+| `GET /reference-data/youth` | `id`, `firstName`, `lastName` | `read:youth_profiles` |
 
 Cycle and unrestricted program consumers are `read:programs`, `write:programs`,
 `read:sessions`, `read:tasks`, `read:hours`, `read:youth_profiles`, `read:outreach`,

@@ -8,10 +8,10 @@ import { renderWithQueryClient as render } from '../../../../../tests/queryClien
 import SessionAttendanceModal from './SessionAttendanceModal';
 
 const api = vi.hoisted(() => ({
-  getAttendanceYouth: vi.fn(),
+  getYouthReferences: vi.fn(),
 }));
 
-vi.mock('./api/sessionAttendance.api', () => api);
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => api);
 
 const session = makeProgramSession({
   date: '2026-07-28', startTime: '17:00',
@@ -21,13 +21,13 @@ const session = makeProgramSession({
 describe('SessionAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.getAttendanceYouth.mockResolvedValue([]);
+    api.getYouthReferences.mockResolvedValue([]);
   });
 
   it('checks in an existing youth and locks the pending attendance draft', async () => {
     const user = userEvent.setup();
     let finishSave: () => void = () => {};
-    api.getAttendanceYouth.mockResolvedValue([{
+    api.getYouthReferences.mockResolvedValue([{
       id: 'youth-2',
       firstName: 'Jordan',
       lastName: 'Drop In',
@@ -62,7 +62,7 @@ describe('SessionAttendanceModal', () => {
   });
 
   it('shows a youth lookup failure alert and disables saving', async () => {
-    api.getAttendanceYouth.mockRejectedValue(new Error('Youth unavailable'));
+    api.getYouthReferences.mockRejectedValue(new Error('Youth unavailable'));
     render(<SessionAttendanceModal session={{ ...session, enrollmentRequired: false }}
       roster={[]}
       onClose={vi.fn()} onSave={vi.fn().mockResolvedValue(undefined)} />);
