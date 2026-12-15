@@ -3,7 +3,6 @@ import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { LeadQuery, SetLeadInput } from '../../lead.schemas.ts';
 import { getLeadTableData } from './leadTableService.ts';
-import type { LeadRow } from '../leadRowQuery.ts';
 import { setLead } from '../leadService.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
@@ -63,34 +62,34 @@ describe('getLeadTableData', () => {
     await deleteTestUser(staffUser.userId);
   });
 
-  it('lists paginated leads and filters by status, search, program UUID, origin, and submitter role', async () => {
+  it('lists a page of leads and filters by status, search, program UUID, origin, and submitter role', async () => {
     const created = await setLead(baseInput, staffUser);
 
-    const paged = await getLeadTableData({ ...baseQuery, paginate: 'true' }) as { rows: LeadRow[]; nextCursor: string | null };
-    expect(paged.rows).toEqual(expect.arrayContaining([
+    const { rows } = await getLeadTableData(baseQuery);
+    expect(rows).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: created.id, contactPhoneNumber: baseInput.contactPhoneNumber, origin: 'internal' }),
     ]));
 
-    const byStatusAndSearch = await getLeadTableData({
+    const { rows: byStatusAndSearch } = await getLeadTableData({
       ...baseQuery,
       statuses: ['new'],
       search: 'ListProspect FilterCase',
-    }) as LeadRow[];
+    });
     expect(byStatusAndSearch).toEqual([
       expect.objectContaining({ id: created.id, youthFirstName: 'ListProspect', status: 'new' }),
     ]);
 
-    const byProgram = await getLeadTableData({ ...baseQuery, programIds: [eligibleProgramId] }) as LeadRow[];
+    const { rows: byProgram } = await getLeadTableData({ ...baseQuery, programIds: [eligibleProgramId] });
     expect(byProgram).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: created.id, recommendedProgramId: eligibleProgramId }),
     ]));
     expect(byProgram.every(lead => lead.recommendedProgramId === eligibleProgramId)).toBe(true);
 
-    const byOriginAndSubmitter = await getLeadTableData({
+    const { rows: byOriginAndSubmitter } = await getLeadTableData({
       ...baseQuery,
       origins: ['internal'],
       submitterRoles: ['staff'],
-    }) as LeadRow[];
+    });
     expect(byOriginAndSubmitter).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: created.id, submittedByRole: 'staff' }),
     ]));
@@ -101,8 +100,8 @@ describe('getLeadTableData', () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'LegacyNullDob' }, staffUser);
     await sql`UPDATE leads SET date_of_birth = NULL WHERE id = ${created.id}`;
 
-    const listed = await getLeadTableData({ ...baseQuery, search: 'LegacyNullDob' }) as LeadRow[];
-    expect(listed).toEqual(expect.arrayContaining([
+    const { rows } = await getLeadTableData({ ...baseQuery, search: 'LegacyNullDob' });
+    expect(rows).toEqual(expect.arrayContaining([
       expect.objectContaining({
         id: created.id,
         dateOfBirth: null,

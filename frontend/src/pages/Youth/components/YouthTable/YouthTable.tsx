@@ -1,8 +1,6 @@
 import type { ReactElement } from 'react';
-import tableRefreshMessage from '../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../common/components/Table/Table';
-import usePageMessageReporter from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
@@ -24,35 +22,24 @@ interface YouthTableProps {
 export default function YouthTable({
   queryKey, columns, filters, preferences, selectedProfileId, onRowSelect,
 }: YouthTableProps): ReactElement {
-  const tableData = useYouthTableData(queryKey, filters, preferences.sorting);
+  const query = useYouthTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(
     filters.search || filters.programIds.length || filters.cycleIds.length || filters.schoolIds.length,
   );
-  usePageMessageReporter(undefined, tableData.error || tableData.nextPageError, { label: 'Retry', onClick: tableData.nextPageError ? tableData.retryNextPage : tableData.retry }, tableRefreshMessage(tableData.refreshNotice));
 
   return <Table
     enableColumnResizing
-    ariaLabel="Youth profiles"
+    label="Youth profiles"
     columns={columns}
     hiddenColumnKeys={preferences.hiddenColumns}
-    data={tableData.rows}
-    loading={tableData.loading}
-    refreshing={tableData.refreshing}
-    unavailable={tableData.error && !tableData.rows.length ? { title: 'Youth profiles unavailable', onRetry: tableData.retry } : undefined}
-    emptyMessage={hasFilters
-      ? 'No youth profiles match these filters'
-      : 'No youth profiles found'}
-    keyExtractor={profile => profile.id}
+    query={query}
+    filtered={hasFilters}
     selectedKey={selectedProfileId}
     onRowSelect={onRowSelect}
     sorting={preferences.sorting}
     sortableColumns={YOUTH_TABLE_KEYS}
-    onSortingChange={next => preferences.setSorting(next as ListSort<YouthSortKey>)}
+    onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}
-    hasNextPage={tableData.hasNextPage}
-    loadingNextPage={tableData.loadingNextPage}
-    nextPageUnavailable={tableData.nextPageError ? { onRetry: tableData.retryNextPage } : undefined}
-    onLoadNextPage={tableData.loadNextPage}
   />;
 }

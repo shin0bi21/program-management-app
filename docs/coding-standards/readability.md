@@ -51,5 +51,8 @@ return records.length === 0 ? 'empty' : 'ready';
 
 - Extract helpers for distinct responsibilities or contracts; keep cohesive flows together.
 - Avoid layers added solely to shorten functions or meet a line count.
+- Inline a helper that only renames one call, such as a row query filtered to one ID,
+  or that shares a short field list between two callers. A repeated short list reads
+  more clearly than another layer.
 - Add memoization, callback indirection, or caching only for a required identity
   contract or demonstrated benefit.

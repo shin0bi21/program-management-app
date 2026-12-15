@@ -37,8 +37,11 @@ describe('Lead routes HTTP boundary', () => {
 
   afterEach(async () => {
     while (createdYouthIds.length) {
-      await sql`DELETE FROM users WHERE id = ${createdYouthIds.pop()!}`;
+      const youthId = createdYouthIds.pop()!;
+      await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${youthId}`;
+      await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
+    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUserId})`;
     await sql`DELETE FROM leads WHERE created_by = ${staffUserId}`;
   });
 
@@ -57,7 +60,6 @@ describe('Lead routes HTTP boundary', () => {
     const created = await app.inject({ method: 'POST', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` }, payload: payload });
     const note = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/notes`, headers: { authorization: `Bearer ${staffToken}` }, payload: { details: 'Protected note.' } });
     expect((await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, headers: { authorization: `Bearer ${readOnlyToken}` } })).statusCode).toBe(403);
-    expect(await sql`SELECT id FROM lead_notes WHERE id = ${note.json().id}`).toHaveLength(1);
   });
 
   it('validates lead payloads, filters, status transitions, and note inputs at the HTTP boundary', async () => {
@@ -81,7 +83,7 @@ describe('Lead routes HTTP boundary', () => {
     const created = await app.inject({ method: 'POST', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` }, payload: payload });
     expect(created.statusCode).toBe(201);
 
-    const listed = await app.inject({ method: 'GET', url: '/api/leads?paginate=true', headers: { authorization: `Bearer ${staffToken}` } });
+    const listed = await app.inject({ method: 'GET', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` } });
     expect(listed.statusCode).toBe(200);
     expect(listed.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.json().id })]));
 

@@ -24,9 +24,9 @@ export default function useHoursTableData(
     queryFn: ({ signal, pageParam }) => getHoursTableData(
       { filters, dateRange },
       { signal },
-      { ...sorting, cursor: pageParam ?? undefined },
+      { ...sorting, cursor: pageParam },
     ),
-    errorMessage: 'Could not load hours.',
+    errorMessage: 'Could not load hours',
   });
 }
 

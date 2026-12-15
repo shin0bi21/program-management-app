@@ -9,9 +9,9 @@ import type { SessionSortKey } from '../../../types';
  * @param input - Applied page filters and date bounds derived from cycles.
  * @param opts - Request cancellation options.
  * @param pagination - Server sort field, direction, and optional continuation cursor.
- * @example getSessionsTableData({ filters, dateRange }, { signal }, pagination)
+ * @example getSessionTableData({ filters, dateRange }, { signal }, pagination)
  */
-export function getSessionsTableData(
+export function getSessionTableData(
   { filters, dateRange }: SessionQueryInput,
   opts: RequestOptions | undefined,
   pagination: CursorRequest<SessionSortKey>,
@@ -23,7 +23,6 @@ export function getSessionsTableData(
   applySessionFilters(params, filters);
   params.set('sort', pagination.key);
   params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   return apiClient.get<CursorPage<Session>>(`/sessions?${params}`, opts);

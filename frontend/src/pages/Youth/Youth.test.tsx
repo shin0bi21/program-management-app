@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import { getCycleReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
+import { makeListQuery } from '../../tests/factories/listQuery';
 import { makeYouthProfile } from '../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../tests/queryClientTestUtils';
 
@@ -80,15 +81,7 @@ describe('Youth', () => {
     youthApi.setYouthProfileNote.mockReset();
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
-    mockUseYouthTableData.mockReturnValue({
-      rows: [makeYouthProfile({ account: null })],
-      loading: false,
-      refreshing: false,
-      error: null,
-      hasNextPage: false,
-      loadingNextPage: false,
-      loadNextPage: vi.fn(),
-    });
+    mockUseYouthTableData.mockReturnValue(makeListQuery([makeYouthProfile({ account: null })]));
   });
 
   // Entry and readiness.
@@ -133,12 +126,9 @@ describe('Youth', () => {
 
   // Selection and coordination.
   it('shows the selected profile contact', async () => {
-    mockUseYouthTableData.mockReturnValue({
-      rows: [makeYouthProfile({
-        contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
-      })],
-      loading: false, error: null,
-    });
+    mockUseYouthTableData.mockReturnValue(makeListQuery([makeYouthProfile({
+      contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
+    })]));
     render(<Youth />);
     await screen.findByRole('button', { name: 'Filters' });
 
@@ -190,7 +180,7 @@ describe('Youth', () => {
   it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
       id: 'profile-note-new', youthId: 'youth-1', category: 'general',
-      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z', updatedAt: '2026-08-10T12:00:00.000Z',
+      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
       createdByName: 'Bilal Khan',
     });
     render(<Youth />);

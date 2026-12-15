@@ -44,19 +44,34 @@ const editSessionBody = sessionFields.partial()
 export const createSessionSchema = { body: createSessionBody };
 export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody };
 
-export const sessionListQuerySchema = {
+const sessionFilterFields = {
+  programIds: commaSeparated(z.string().uuid('Invalid program ID')),
+  cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
+  sessionTypes: commaSeparated(z.enum(SESSION_TYPES)),
+  statuses: commaSeparated(z.enum(['upcoming', 'completed'])),
+  search: z.string().trim().max(120).optional().default(''),
+};
+
+export const sessionTableQuerySchema = {
   querystring: z.object({
+    ...sessionFilterFields,
     start: dateSchema.optional(),
     end: dateSchema.optional(),
-    programIds: commaSeparated(z.string().uuid('Invalid program ID')),
-    cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
-    sessionTypes: commaSeparated(z.enum(SESSION_TYPES)),
-    statuses: commaSeparated(z.enum(['upcoming', 'completed'])),
-    search: z.string().trim().max(120).optional().default(''),
     ...cursorListFields(['program', 'cycle', 'title', 'date', 'time', 'type', 'status'], 'date', 'desc'),
   }).refine(hasPairedCalendarBounds, {
     message: 'Session range requires both start and end',
     path: ['end'],
+  }).refine(hasOrderedCalendarBounds, {
+    message: 'Session range end must be on or after start',
+    path: ['end'],
+  }),
+};
+
+export const sessionCalendarQuerySchema = {
+  querystring: z.object({
+    ...sessionFilterFields,
+    start: calendarDateSchema('Start date'),
+    end: calendarDateSchema('End date'),
   }).refine(hasOrderedCalendarBounds, {
     message: 'Session range end must be on or after start',
     path: ['end'],
@@ -166,7 +181,8 @@ export const sessionAttachmentParamsSchema = {
 };
 
 export type SetSessionInput = z.infer<typeof createSessionBody> | (z.infer<typeof editSessionBody> & { id: string });
-export type SessionListQuery = z.infer<typeof sessionListQuerySchema.querystring>;
+export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;
+export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.querystring>;
 export type SetAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
 export type CreateSessionNoteInput = z.infer<typeof createSessionNoteSchema.body>;
 export type UpdateSessionNoteInput = z.infer<typeof updateSessionNoteSchema.body>;

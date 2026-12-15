@@ -32,7 +32,7 @@ Routes depend on policies and services; services do not depend on routes. Handle
 1. Define stored data, invariants, authorized users, record scope, API shapes, and important failures.
 2. Add a forward-only migration when persistence changes and regenerate database types through the migration workflow.
 3. Add or change the policy when access depends on the record: a route guard for the requested target, a SQL scope helper for row queries.
-4. Put SQL, business rules, transactions, locking, audits, and external coordination in the service owner.
+4. Put SQL, business rules, transactions, locking, and external coordination in the service owner.
 5. Define the route schema and compose the route with the standard [hook order](middleware.md#request-ordering).
 6. Register new route plugins in `backend/src/app.ts`.
 7. Verify behavior with colocated tests; related-test selection follows Vitest's import graph.
@@ -40,7 +40,7 @@ Routes depend on policies and services; services do not depend on routes. Handle
 
 ## Scaffold an Existing Feature
 
-From the repository root, run `npm run --silent scaffold:backend -- --help` to list the presets. Choose [test](testing.md#scaffold-a-backend-test) for a service, query, policy, or route suite. Choose [audit](database.md#scaffold-an-audited-mutation) for a business mutation or its event assertion. The [backend scaffold index](../../scripts/scaffold/backend/index.ts) prints an outline to adapt in the owning feature.
+From the repository root, run `npm run --silent scaffold:backend -- --help` to list the presets. Choose [test](testing.md#scaffold-a-backend-test) for a service, query, policy, or route suite. Choose [audit](database.md#scaffold-an-audited-mutation) for a business mutation. The [backend scaffold index](../../scripts/scaffold/backend/index.ts) prints an outline to adapt in the owning feature.
 
 ## Layers
 
@@ -50,7 +50,7 @@ From the repository root, run `npm run --silent scaffold:backend -- --help` to l
 | `backend/src/index.ts` | Listening and process lifecycle |
 | `backend/src/common/http/` | Auth hooks, rate limits, multipart uploads, file replies, and the error handler |
 | `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and the program-cycle route guard |
-| `backend/src/common/services/` | Cross-feature services: auditing, cursor pagination, uploads, and reference options |
+| `backend/src/common/services/` | Cross-feature services: the data service (transactions and record saves), cursor pagination, uploads, and reference options |
 | `backend/src/common/validation/` | Cross-feature Zod helpers for dates and query parameters |
 | `backend/src/common/db/` | Shared PostgreSQL client and transaction helpers |
 | `backend/src/features/` | One folder per page: `routes/`, `policies/`, `services/`, and its schemas |

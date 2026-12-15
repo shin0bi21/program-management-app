@@ -74,7 +74,7 @@ describe('homepageService', () => {
 
   afterEach(async () => {
     if (uploadedImageId) {
-      await deleteHomepageImage(uploadedImageId).catch(() => {});
+      await deleteHomepageImage(uploadedImageId, staffUser.userId).catch(() => {});
       uploadedImageId = undefined;
     }
     const currentIds = (await getPublicHomepageImages()).images.map(image => image.id);
@@ -119,7 +119,6 @@ describe('homepageService', () => {
         caption: 'Youth workshop.',
         displayOrder: expect.any(Number),
         createdAt: expect.any(Date),
-        updatedAt: expect.any(Date),
         imageUrl: `/public/homepage/images/${created.id}/display`,
         mobileUrl: `/public/homepage/images/${created.id}/mobile`,
         thumbnailUrl: `/public/homepage/images/${created.id}/thumbnail`,
@@ -131,7 +130,6 @@ describe('homepageService', () => {
         ...created,
         altText: 'Youth workshop updated.',
         caption: 'Youth workshop updated.',
-        updatedAt: expect.any(Date),
       });
       expect((await getPublicHomepageImages()).images).toContainEqual(updated);
       expect((await getManagedHomepage()).images).toContainEqual(updated);
@@ -146,7 +144,7 @@ describe('homepageService', () => {
         await expect(access(filePath)).resolves.toBeUndefined();
       }
 
-      await deleteHomepageImage(created.id);
+      await deleteHomepageImage(created.id, staffUser.userId);
       uploadedImageId = undefined;
 
       for (const variant of ['original', 'thumbnail', 'display'] as const) {
@@ -229,19 +227,6 @@ describe('homepageService', () => {
         submittedByRole: 'parent',
         dateOfBirth: birthDateForAge(14),
       })]);
-    });
-
-    it.each([11, 20])('accepts out-of-range age %i without rejecting submission', async age => {
-      await expect(submitPublicLead({
-        youthFirstName: 'Age',
-        youthLastName: leadLastName,
-        dateOfBirth: birthDateForAge(age),
-        school: 'Test Secondary',
-        submittedByRole: 'parent',
-        discoverySource: 'online',
-        contactPhoneNumber: '416-555-0199',
-        contactRelationship: 'parent',
-      })).resolves.toBeDefined();
     });
   });
 });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import SessionAttendanceModal from './SessionAttendanceModal';
 import '../../Sessions.css';
@@ -18,7 +19,7 @@ const youth = Array.from({ length: 60 }, (_, index) => ({
 export function OpenAttendance() {
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData(['sessions', 'attendance-youth'], youth);
+    queryClient.setQueryData(referenceDataKeys.youth, youth);
     return queryClient;
   });
 

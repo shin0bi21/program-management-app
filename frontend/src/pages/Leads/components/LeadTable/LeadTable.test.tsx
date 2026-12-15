@@ -5,15 +5,15 @@ import useLeadTableData from './hooks/useLeadTableData';
 import LeadTable from './LeadTable';
 
 vi.mock('./hooks/useLeadTableData', () => ({ default: vi.fn() }));
-const tableMessage = vi.hoisted(() => ({ current: undefined as string | undefined }));
+const tableFiltered = vi.hoisted(() => ({ current: undefined as boolean | undefined }));
 vi.mock('../../../../common/components/Table/Table', () => ({
-  default: ({ emptyMessage }: ComponentProps<typeof import('../../../../common/components/Table/Table').default>) => {
-    tableMessage.current = emptyMessage;
+  default: ({ filtered }: ComponentProps<typeof import('../../../../common/components/Table/Table').default>) => {
+    tableFiltered.current = filtered;
     return null;
   },
 }));
 
-it('selects the empty message from the applied lead filters', () => {
+it('marks the table filtered from the applied lead filters', () => {
   vi.mocked(useLeadTableData).mockReturnValue({
     rows: [], loading: false, refreshing: false, error: '',
     hasNextPage: false, loadingNextPage: false, nextPageError: '', retryNextPage: vi.fn(), loadNextPage: vi.fn(), retry: vi.fn(), refreshNotice: undefined,
@@ -31,5 +31,5 @@ it('selects the empty message from the applied lead filters', () => {
     }}
     selection={{ selectedLeadId: null, selectLead: vi.fn() }}
   />);
-  expect(tableMessage.current).toBe('No leads match these filters');
+  expect(tableFiltered.current).toBe(true);
 });

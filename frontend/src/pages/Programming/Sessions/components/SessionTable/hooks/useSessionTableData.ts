@@ -3,7 +3,7 @@ import type { Session } from '../../../../../../common/types/session';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { SessionFilters, SessionSortKey } from '../../../types';
-import { getSessionsTableData } from '../api/sessionTable.api';
+import { getSessionTableData } from '../api/sessionTable.api';
 
 /**
  * Loads complete paginated session rows.
@@ -22,12 +22,12 @@ export default function useSessionTableData(
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
     queryKey: [...queryKey, filters, dateRange, sorting],
-    queryFn: ({ signal, pageParam }) => getSessionsTableData(
+    queryFn: ({ signal, pageParam }) => getSessionTableData(
       { filters, dateRange },
       { signal },
-      { ...sorting, cursor: pageParam ?? undefined },
+      { ...sorting, cursor: pageParam },
     ),
-    errorMessage: 'Could not load sessions.',
+    errorMessage: 'Could not load sessions',
   });
 }
 

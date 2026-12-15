@@ -20,6 +20,6 @@ describe('programTable API', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/programs/list?sort=title&direction=asc&scope=assigned&cursor=previous', { signal });
 
     getProgramTableData({}, undefined, { key: 'title', direction: 'desc' });
-    expect(apiClient.get).toHaveBeenLastCalledWith('/programs/list?sort=title&direction=desc');
+    expect(apiClient.get).toHaveBeenLastCalledWith('/programs/list?sort=title&direction=desc', undefined);
   });
 });

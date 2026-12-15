@@ -1,13 +1,10 @@
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../query/types';
 import type {
   YouthAddress,
   YouthContact,
-  YouthFilters,
   YouthProfile,
   YouthProfileNote,
-  YouthSortKey,
 } from '../types';
 
 /** Saved address to keep (with its ID) or new address to add. */
@@ -26,40 +23,6 @@ export type SetYouthInput = Pick<YouthProfile, 'firstName' | 'lastName' | 'dateO
 };
 
 export type SetYouthProfileNoteInput = Pick<YouthProfileNote, 'category' | 'details'>;
-
-/**
- * Loads one cursor page of complete Youth profiles for the table.
- * @param filters - Applied search and selected program, cycle, and school IDs.
- * @param pagination - Sort column, direction, and the cursor returned by the previous page.
- * @param opts - Request cancellation options from the consuming query.
- * @example getYouth(filters, { key: 'firstName', direction: 'asc' }, { signal }) // first page
- */
-export function getYouth(
-  filters: YouthFilters,
-  pagination: CursorRequest<YouthSortKey>,
-  opts?: RequestOptions,
-): Promise<CursorPage<YouthProfile>> {
-  const params = new URLSearchParams();
-  applyYouthFilters(params, filters);
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
-  return apiClient.get<CursorPage<YouthProfile>>(`/youth?${params}`, opts);
-}
-
-/**
- * Adds applied Youth selections to the list request, omitting empty restrictions.
- * @param params - Request parameters to extend.
- * @param filters - Search text and selected program, cycle, and school IDs.
- * @example applyYouthFilters(params, { ...filters, schoolIds: ['school-1'] }) // schoolIds=school-1
- */
-function applyYouthFilters(params: URLSearchParams, filters: YouthFilters): void {
-  if (filters.search.trim()) params.set('search', filters.search.trim());
-  if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
-  if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
-  if (filters.schoolIds.length) params.set('schoolIds', filters.schoolIds.join(','));
-}
 
 /**
  * Creates or replaces a Youth profile with its addresses and contacts and returns the saved profile.

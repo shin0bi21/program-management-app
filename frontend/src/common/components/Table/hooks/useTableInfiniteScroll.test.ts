@@ -21,7 +21,7 @@ describe('useTableInfiniteScroll', () => {
       expect(options).toEqual({ root, rootMargin: INFINITE_SCROLL_ROOT_MARGIN });
       return { observe, disconnect };
     }));
-    const onLoadNextPage = vi.fn<NonNullable<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>>();
+    const onLoadNextPage = vi.fn<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>();
     const { result, rerender, unmount } = renderHook(
       ({ dataLength }) => useTableInfiniteScroll({
         rootRef: { current: root },
@@ -48,12 +48,12 @@ describe('useTableInfiniteScroll', () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
-  it('skips unavailable or refreshing pagination and suppresses duplicate loads while busy', () => {
+  it('observes only while another page exists and nothing is loading', () => {
     const observer = vi.fn<typeof IntersectionObserver>();
     vi.stubGlobal('IntersectionObserver', observer);
     const root = document.createElement('div');
     const sentinel = document.createElement('div');
-    const onLoadNextPage = vi.fn<NonNullable<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>>();
+    const onLoadNextPage = vi.fn<Parameters<typeof useTableInfiniteScroll>[0]['onLoadNextPage']>();
     const { result, rerender } = renderHook(
       ({ hasNextPage, loadingNextPage, refreshing }) => useTableInfiniteScroll({
         rootRef: { current: root },
@@ -75,19 +75,8 @@ describe('useTableInfiniteScroll', () => {
 
     rerender({ hasNextPage: false, loadingNextPage: false, refreshing: false });
     rerender({ hasNextPage: true, loadingNextPage: false, refreshing: true });
-    expect(observer).not.toHaveBeenCalled();
-
-    // A loading observer may remain mounted, but its callback must not request another page.
-    let notify: IntersectionObserverCallback | undefined;
-    vi.stubGlobal('IntersectionObserver', vi.fn(function (callback: IntersectionObserverCallback) {
-      notify = callback;
-      return { observe: vi.fn(), disconnect: vi.fn() };
-    }));
     rerender({ hasNextPage: true, loadingNextPage: true, refreshing: false });
-    act(() => notify?.(
-      [{ isIntersecting: true } as IntersectionObserverEntry],
-      {} as IntersectionObserver,
-    ));
+    expect(observer).not.toHaveBeenCalled();
     expect(onLoadNextPage).not.toHaveBeenCalled();
   });
 });

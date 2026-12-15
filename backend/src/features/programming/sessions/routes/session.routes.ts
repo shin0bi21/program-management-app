@@ -4,9 +4,10 @@ import { sendStoredFile } from '../../../../common/http/fileReply.ts';
 import { readUpload } from '../../../../common/http/fileUpload.ts';
 import { deleteSession, setSession } from '../services/sessionService.ts';
 import { getSessionReferenceData } from '../services/sessionReferenceDataService.ts';
-import { listSessions } from '../services/sessionListService.ts';
+import { getSessionTableData } from '../services/table/sessionTableService.ts';
+import { getSessionCalendarData } from '../services/calendar/sessionCalendarService.ts';
 import { getSessionRoster, setSessionAttendance } from '../services/attendanceModal/sessionAttendanceService.ts';
-import { createSessionNote, deleteSessionNote, getSessionNotes, unlinkYouthFromSessionNote, updateSessionNote } from '../services/notes/sessionNoteService.ts';
+import { deleteSessionNote, getSessionNotes, setSessionNote, unlinkYouthFromSessionNote } from '../services/notes/sessionNoteService.ts';
 import {
   createSessionAttachment,
   deleteSessionAttachment,
@@ -24,9 +25,10 @@ import {
   saveAttendanceSchema,
   sessionAttachmentParamsSchema,
   sessionAttachmentsSchema,
-  sessionListQuerySchema,
+  sessionCalendarQuerySchema,
   sessionNotesSchema,
   sessionRosterSchema,
+  sessionTableQuerySchema,
   unlinkSessionNoteYouthSchema,
   updateSessionAttachmentSchema,
   updateSessionNoteSchema,
@@ -43,7 +45,10 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:sessions'), app.limits.general];
   const write = [authenticate, requirePermission('write:sessions'), app.limits.general];
 
-  app.get('/', { preValidation: read, schema: sessionListQuerySchema }, request => listSessions(request.user, request.query));
+  app.get('/', { preValidation: read, schema: sessionTableQuerySchema }, request => getSessionTableData(request.user, request.query));
+  app.get('/calendar', { preValidation: read, schema: sessionCalendarQuerySchema }, request => (
+    getSessionCalendarData(request.user, request.query)
+  ));
   app.get('/reference-data', { preValidation: read }, request => getSessionReferenceData(request.user));
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
@@ -70,18 +75,18 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
     getSessionNotes(request.params.sessionId)
   ));
   app.post('/:sessionId/notes', { preValidation: write, preHandler: sessionGuard, schema: createSessionNoteSchema }, async (request, reply) => (
-    reply.code(201).send(await createSessionNote(request.params.sessionId, request.body, request.user))
+    reply.code(201).send(await setSessionNote(request.params.sessionId, request.body, request.user.userId))
   ));
   app.put('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: updateSessionNoteSchema }, request => (
-    updateSessionNote(request.params.sessionId, request.params.noteId, request.body, request.user)
+    setSessionNote(request.params.sessionId, request.body, request.user.userId, request.params.noteId)
   ));
   app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionGuard, schema: unlinkSessionNoteYouthSchema }, async request => {
     const { sessionId, noteId, youthId } = request.params;
-    await unlinkYouthFromSessionNote(sessionId, noteId, youthId);
+    await unlinkYouthFromSessionNote(sessionId, noteId, youthId, request.user.userId);
     return { noteId, youthId };
   });
   app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionNoteSchema }, async request => {
-    await deleteSessionNote(request.params.sessionId, request.params.noteId);
+    await deleteSessionNote(request.params.sessionId, request.params.noteId, request.user.userId);
     return { id: request.params.noteId };
   });
 

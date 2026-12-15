@@ -1,14 +1,14 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { LeadQuery } from '../../lead.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
-import { getLeadRows, type LeadRow } from '../leadRowQuery.ts';
+import { getLeadRows } from '../leadRowQuery.ts';
 import { buildLeadFilters } from '../leadRowQuery.ts';
 
 /**
- * Lists matching leads.
+ * Lists one page of matching leads.
  * @param filterValues - Validated origin, submitter, status, program, search, and optional cursor inputs.
- * @returns A page of up to 50 rows when paginate=true, otherwise all matching canonical lead rows.
- * @example getLeadTableData(filterValues) // { rows, nextCursor } when filterValues.paginate is set
+ * @returns A page of up to 50 canonical lead rows and the cursor for the next page.
+ * @example getLeadTableData(filterValues) // { rows, nextCursor }
  */
 export function getLeadTableData(filterValues: LeadQuery) {
   // 1. Find matching leads.
@@ -25,16 +25,7 @@ export function getLeadTableData(filterValues: LeadQuery) {
     created: sql`"row".created_at::text`,
   }[filterValues.sort]!;
 
-  // 3. Return the requested list or page.
-  if (filterValues.paginate === undefined) {
-    const sortDirection = filterValues.direction === 'asc' ? sql`ASC` : sql`DESC`;
-    return sql<LeadRow[]>`
-      SELECT "row".*
-      FROM (${rowsQuery}) "row"
-      ORDER BY ${sortValue} ${sortDirection} NULLS LAST, "row".id ${sortDirection}
-    `;
-  }
-
+  // 3. Return the requested page.
   return paginateQuery(rowsQuery, {
     sortValue,
     direction: filterValues.direction,

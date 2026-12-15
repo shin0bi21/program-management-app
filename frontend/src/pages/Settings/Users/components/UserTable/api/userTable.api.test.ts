@@ -20,13 +20,13 @@ describe('userTable API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/accounts?search=Alex+%2B+Lee&roles=admin%2Cstaff&statuses=active%2Cinvited&sort=name&direction=asc&paginate=true&cursor=cursor-2',
+      '/accounts?search=Alex+%2B+Lee&roles=admin%2Cstaff&statuses=active%2Cinvited&sort=name&direction=asc&cursor=cursor-2',
       options,
     );
   });
 
   it('omits empty filters', () => {
     getUserTableData({ search: '  ', roles: [], statuses: [] }, undefined, { key: 'name', direction: 'asc' });
-    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true');
+    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc', undefined);
   });
 });

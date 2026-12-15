@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Table from '../../../../components/Table/Table';
 import type { TableColumnDef } from '../../../../components/Table/Table.types';
 import useTablePreferences from './useTablePreferences';
+import { makeListQuery } from '../../../../../tests/factories/listQuery';
 
 interface LayoutRow {
   id: string;
@@ -29,7 +30,7 @@ function LocalLayoutTable() {
     <button onClick={() => table.setHiddenColumns(table.hiddenColumns.includes('status') ? [] : ['status'])}>
       Toggle status column
     </button>
-    <Table ariaLabel="Device table preferences" columns={columns} data={rows} keyExtractor={row => row.id}
+    <Table label="Device table preferences" columns={columns} query={makeListQuery(rows)}
       hiddenColumnKeys={table.hiddenColumns} columnWidths={table.columnWidths}
       enableColumnResizing onColumnWidthsChange={table.setColumnWidths} />
   </div>;

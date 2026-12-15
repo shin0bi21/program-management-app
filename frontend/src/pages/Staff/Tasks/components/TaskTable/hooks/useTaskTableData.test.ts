@@ -2,13 +2,13 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getTasksTableData } from '../api/taskTable.api';
+import { getTaskTableData } from '../api/taskTable.api';
 import useTaskTableData from './useTaskTableData';
 
 vi.mock('../../../../../../query/hooks/useInfiniteListQuery', () => ({
   default: vi.fn(() => ({ rows: [] })),
 }));
-vi.mock('../api/taskTable.api', () => ({ getTasksTableData: vi.fn() }));
+vi.mock('../api/taskTable.api', () => ({ getTaskTableData: vi.fn() }));
 
 const filters = {
   cycleIds: ['cycle-1'],
@@ -20,7 +20,7 @@ const sorting = { key: 'dueDate' as const, direction: 'asc' as const };
 describe('useTaskTableData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getTasksTableData).mockResolvedValue({ rows: [], nextCursor: null });
+    vi.mocked(getTaskTableData).mockResolvedValue({ rows: [], nextCursor: null });
   });
 
   it('keys the applied controls and forwards the domain request', async () => {
@@ -30,7 +30,7 @@ describe('useTaskTableData', () => {
 
     expect(options.queryKey).toEqual(['tasks', 'table', filters, sorting, '2026-08-11']);
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
-    expect(getTasksTableData).toHaveBeenLastCalledWith(
+    expect(getTaskTableData).toHaveBeenLastCalledWith(
       filters, { signal }, { ...sorting, cursor: 'cursor-2' },
     );
   });

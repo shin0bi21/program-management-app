@@ -22,8 +22,8 @@ export default function useUserTableData(
     },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) =>
-      getUserTableData(filters, { signal }, { ...sorting, cursor: pageParam ?? undefined }),
-    errorMessage: 'Failed to fetch accounts',
+      getUserTableData(filters, { signal }, { ...sorting, cursor: pageParam }),
+    errorMessage: 'Could not load accounts',
   });
 }
 

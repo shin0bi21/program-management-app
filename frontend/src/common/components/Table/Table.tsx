@@ -1,37 +1,32 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import UnavailableState from '../UnavailableState/UnavailableState';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
 import TableBody from './components/TableBody';
 import TableHeader from './components/TableHeader';
 import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
 import useTableModel from './hooks/useTableModel';
 import useTableNavigation from './hooks/useTableNavigation';
-import {
-  getTableColumnId,
-  type TableProps,
-} from './Table.types';
-import { clampColumnWidth } from './table.utils';
+import type { TableProps } from './Table.types';
 import './Table.css';
 
-const EMPTY_KEYS: string[] = [];
+const EMPTY_KEYS: never[] = [];
 const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
- * Displays records in columns with optional row selection, sorting controls, and column resizing.
- * Sorting and pagination callbacks request data changes; this component does not fetch or sort records.
+ * Displays a cursor list in columns with optional row selection, sorting controls, and column resizing.
+ * Reports list errors and the out-of-order notice to the page messages with their retry actions.
+ * Sorting requests go to the caller; this component does not fetch or sort records.
+ * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with stable IDs and string headers; grouped columns are rejected.
- * @param props.keyExtractor - Supplies unique, stable record keys for selection and row identity.
+ * @param props.query - Loaded rows and paging state from useInfiniteListQuery; row IDs identify rows.
  * @example Two task records and Name/Status columns produce two rows with each task's name and status.
  */
-export default function Table<T>({
-  ariaLabel,
+export default function Table<T extends { id: string }, TSortKey extends string = string>({
+  label,
   columns,
-  data,
-  loading = false,
-  refreshing = false,
-  unavailable,
-  emptyMessage = 'No rows found',
-  keyExtractor,
+  query,
+  filtered = false,
   maxHeight = 'calc(100dvh - 200px)',
   selectedKey,
   scrollToSelected = false,
@@ -39,33 +34,25 @@ export default function Table<T>({
   sorting,
   sortableColumns = EMPTY_KEYS,
   onSortingChange,
-  hasNextPage = false,
-  loadingNextPage = false,
-  onLoadNextPage,
-  nextPageUnavailable,
   enableColumnResizing = false,
   columnWidths = EMPTY_WIDTHS,
   onColumnWidthsChange,
   hiddenColumnKeys = EMPTY_KEYS,
-}: TableProps<T>) {
-  /**
-   * Commits visible widths together with retained, resizable hidden-column widths.
-   * @param nextWidths - Replacement visible-column widths in CSS pixels; omitted visible widths reset.
-   * @example Resizing Name while Notes is hidden preserves the saved Notes width.
-   */
-  const updateVisibleColumnWidths = useCallback((nextWidths: Record<string, number>) => {
-    if (!onColumnWidthsChange) return;
-
-    const hiddenWidths = Object.fromEntries(columns.flatMap((column) => {
-      const key = getTableColumnId(column);
-      if (column.enableResizing === false || !hiddenColumnKeys.includes(key)) return [];
-
-      const width = columnWidths[key];
-      return Number.isFinite(width) ? [[key, clampColumnWidth(width)]] : [];
-    }));
-
-    onColumnWidthsChange({ ...hiddenWidths, ...nextWidths });
-  }, [columnWidths, columns, hiddenColumnKeys, onColumnWidthsChange]);
+}: TableProps<T, TSortKey>) {
+  const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
+  const unavailable = query.error && !data.length ? { title: `${label} unavailable`, onRetry: query.retry } : undefined;
+  const records = label.toLowerCase();
+  const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
+  usePageMessageReporter(
+    undefined,
+    query.error || nextPageError,
+    { label: 'Retry', onClick: nextPageError ? query.retryNextPage : query.retry },
+    refreshNotice && {
+      severity: 'warning',
+      message: 'This table’s data is out of order.',
+      action: { label: 'Refresh', onClick: refreshNotice.onRefresh, disabled: refreshNotice.refreshing },
+    },
+  );
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -80,7 +67,6 @@ export default function Table<T>({
   }, []);
   const { navigateRows, tabbableIndex } = useTableNavigation({
     data,
-    keyExtractor,
     selectedKey,
     scrollToSelected,
     onRowSelect,
@@ -88,66 +74,33 @@ export default function Table<T>({
   });
   const {
     headers,
-    resize,
     rows,
     isResizing,
-    resizeColumnByStep,
+    resizeGuide,
+    startResize,
+    resizeByStep,
     resolvedColumnWidths,
-    toggleSort,
     totalWidth,
   } = useTableModel({
+    wrapperRef,
     enableColumnResizing,
     viewportWidth,
     data,
     columns,
     hiddenColumnKeys,
-    keyExtractor,
     sorting,
     sortableColumns,
     onSortingChange,
     columnWidths,
-    onColumnWidthsChange: onColumnWidthsChange ? updateVisibleColumnWidths : undefined,
+    onColumnWidthsChange,
   });
-  /**
-   * Captures fractional rendered widths at gesture start without persisting them yet.
-   * @returns Resizable-column widths in CSS pixels, retaining hidden preferences; undefined
-   * without a controlled width callback or mounted table wrapper.
-   * @example A 180.5px header remains 180.5px in the captured resize baseline.
-   */
-  const lockRenderedColumnWidths = useCallback(() => {
-    if (!onColumnWidthsChange) return undefined;
-
-    const headerCells = wrapperRef.current?.querySelectorAll<HTMLTableCellElement>('thead th');
-    if (!headerCells) return undefined;
-
-    const preservedWidths = Object.fromEntries(columns.flatMap((column) => {
-      if (column.enableResizing === false) return [];
-      const key = getTableColumnId(column);
-      const width = columnWidths[key];
-      return Number.isFinite(width) ? [[key, clampColumnWidth(width)]] : [];
-    }));
-    const lockedWidths = {
-      ...preservedWidths,
-      ...Object.fromEntries(headers.flatMap((header, index) => {
-        if (!header.column.getCanResize()) return [];
-        const renderedWidth = headerCells[index]?.getBoundingClientRect().width;
-        return [[
-          header.column.id,
-          clampColumnWidth(renderedWidth && renderedWidth > 0 ? renderedWidth : resolvedColumnWidths[header.column.id]),
-        ]];
-      })),
-    };
-
-    return lockedWidths;
-  }, [columnWidths, columns, headers, onColumnWidthsChange, resolvedColumnWidths]);
-
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
     dataLength: data.length,
-    hasNextPage: hasNextPage && !nextPageUnavailable,
+    hasNextPage: query.hasNextPage,
     loadingNextPage,
     refreshing,
-    onLoadNextPage,
+    onLoadNextPage: query.loadNextPage,
   });
 
   return (
@@ -158,7 +111,7 @@ export default function Table<T>({
     >
       <table
         className={`table${loading ? ' table--loading' : ''}`}
-        aria-label={ariaLabel}
+        aria-label={label}
         aria-busy={loading || refreshing || undefined}
         style={{ width: totalWidth, minWidth: totalWidth }}
       >
@@ -172,39 +125,32 @@ export default function Table<T>({
         </colgroup>
         <TableHeader
           headers={headers}
-          onResizeStart={lockRenderedColumnWidths}
-          onResizeDrag={(header, event) => {
-            const widths = lockRenderedColumnWidths();
-            if (widths && wrapperRef.current) resize.startResize(header, event, widths, wrapperRef.current);
-          }}
-          onToggleSort={toggleSort}
-          onResizeByStep={resizeColumnByStep}
+          onResizeDrag={startResize}
+          onResizeKeyDown={resizeByStep}
         />
         <TableBody
           rows={rows}
           visibleColumnCount={headers.length}
-          data={data}
           loading={loading}
           refreshing={refreshing}
           unavailable={unavailable}
           emptyMessage={emptyMessage}
-          keyExtractor={keyExtractor}
           selectedKey={selectedKey}
           tabbableIndex={tabbableIndex}
           onRowSelect={onRowSelect}
           onNavigate={navigateRows}
         />
       </table>
-      {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
+      {resizeGuide && <div className="table-resize-guide" aria-hidden="true" style={resizeGuide} />}
       {refreshing && data.length > 0 && (
         <div className="table-refresh-status" role="status" aria-label="Updating rows">
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
       <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {nextPageUnavailable && !loadingNextPage && (
+      {nextPageError && !loadingNextPage && (
         <div className="table-next-page-status">
-          <UnavailableState title="More rows unavailable" onRetry={nextPageUnavailable.onRetry} />
+          <UnavailableState title="More rows unavailable" onRetry={query.retryNextPage} />
         </div>
       )}
       {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}

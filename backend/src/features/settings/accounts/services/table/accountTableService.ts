@@ -3,14 +3,14 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { AccountQuery } from '../../account.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildAccountFilters } from '../accountRowQuery.ts';
-import { getAccountRows, type AccountRow } from '../accountRowQuery.ts';
+import { getAccountRows } from '../accountRowQuery.ts';
 
 /**
- * Lists matching accounts.
+ * Lists one page of matching accounts.
  * @param user - User whose role determines account visibility; callers enforce route permissions.
- * @param filterValues - Validated role/status/search, sorting, and optional cursor-page inputs.
- * @returns A page of up to 50 rows when paginate=true, otherwise all matching rows in the requested order.
- * @example getAccountTableData(user, filterValues) // { rows, nextCursor } when filterValues.paginate is set
+ * @param filterValues - Validated role/status/search, sorting, and optional cursor inputs.
+ * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
+ * @example getAccountTableData(user, filterValues) // { rows, nextCursor }
  */
 export function getAccountTableData(user: AccessTokenPayload, filterValues: AccountQuery) {
   // 1. Load the matching accounts.
@@ -26,16 +26,7 @@ export function getAccountTableData(user: AccessTokenPayload, filterValues: Acco
     createdAt: sql`"row".created_at::text`,
   }[filterValues.sort]!;
 
-  // 3. Return the requested list or page.
-  if (filterValues.paginate === undefined) {
-    const sortDirection = filterValues.direction === 'asc' ? sql`ASC` : sql`DESC`;
-    return sql<AccountRow[]>`
-      SELECT "row".*
-      FROM (${rowsQuery}) "row"
-      ORDER BY ${sortValue} ${sortDirection}, "row".id ${sortDirection}
-    `;
-  }
-
+  // 3. Return the requested page.
   return paginateQuery(rowsQuery, {
     sortValue,
     direction: filterValues.direction,

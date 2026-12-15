@@ -7,9 +7,16 @@ interface UseTableInfiniteScrollOptions {
   hasNextPage: boolean;
   loadingNextPage: boolean;
   refreshing: boolean;
-  onLoadNextPage?: () => void;
+  onLoadNextPage: () => void;
 }
 
+/**
+ * Requests the next page when the sentinel nears the scroll root's bottom edge.
+ * Observes only while another page exists and nothing is loading; each change re-observes,
+ * so a sentinel still in view after a page loads requests the following page.
+ * The page loader decides whether a request may start.
+ * @example A 30-row page whose sentinel stays visible requests rows 31–60, then 61–90.
+ */
 export default function useTableInfiniteScroll({
   rootRef,
   dataLength,
@@ -23,10 +30,10 @@ export default function useTableInfiniteScroll({
   useEffect(() => {
     const sentinel = sentinelRef.current;
     const root = rootRef.current;
-    if (!sentinel || !root || !hasNextPage || !onLoadNextPage || refreshing) return;
+    if (!sentinel || !root || !hasNextPage || loadingNextPage || refreshing) return;
 
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !loadingNextPage) onLoadNextPage();
+      if (entry.isIntersecting) onLoadNextPage();
     }, { root, rootMargin: INFINITE_SCROLL_ROOT_MARGIN });
 
     observer.observe(sentinel);

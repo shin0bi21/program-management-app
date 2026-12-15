@@ -1,5 +1,4 @@
 import type { ReactElement } from 'react';
-import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { Program, ProgramCycleAssignmentsState, ProgramFilters, ProgramTableRow } from '../../types';
@@ -37,30 +36,15 @@ export default function ProgramTable({
 
   usePageMessageReporter(
     undefined,
-    query.error || query.nextPageError,
-    { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
-    tableRefreshMessage(query.refreshNotice),
-  );
-  usePageMessageReporter(
-    undefined,
     assignments.error,
     { label: 'Retry', onClick: assignments.refresh },
   );
 
   return <Table
-    ariaLabel="Programs"
+    label="Programs"
     columns={columns}
-    data={query.rows}
-    loading={query.loading}
-    refreshing={query.refreshing}
-    unavailable={query.error && !query.rows.length ? { title: 'Programs unavailable', onRetry: query.retry } : undefined}
-    keyExtractor={program => program.id}
+    query={query}
     selectedKey={selectedProgramId}
     onRowSelect={onProgramSelect}
-    emptyMessage="No programs yet"
-    hasNextPage={query.hasNextPage}
-    loadingNextPage={query.loadingNextPage}
-    nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}
-    onLoadNextPage={query.loadNextPage}
   />;
 }

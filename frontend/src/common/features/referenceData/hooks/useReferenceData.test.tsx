@@ -2,14 +2,15 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { makeStaffReference } from '../../../../tests/factories/staff';
-import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences } from '../api/referenceData.api';
-import { referenceDataKeys, useCycleReferences, useProgramReferences, useSchoolReferences, useStaffReferences } from './useReferenceData';
+import { getCycleReferences, getProgramReferences, getSchoolReferences, getStaffReferences, getYouthReferences } from '../api/referenceData.api';
+import { referenceDataKeys, useCycleReferences, useProgramReferences, useSchoolReferences, useStaffReferences, useYouthReferences } from './useReferenceData';
 
 vi.mock('../api/referenceData.api', () => ({
   getCycleReferences: vi.fn(),
   getProgramReferences: vi.fn(),
   getSchoolReferences: vi.fn(),
   getStaffReferences: vi.fn(),
+  getYouthReferences: vi.fn(),
 }));
 
 describe('shared reference queries', () => {
@@ -17,6 +18,7 @@ describe('shared reference queries', () => {
     vi.clearAllMocks();
     vi.mocked(getCycleReferences).mockResolvedValue([]);
     vi.mocked(getSchoolReferences).mockResolvedValue([]);
+    vi.mocked(getYouthReferences).mockResolvedValue([]);
     vi.mocked(getProgramReferences).mockImplementation(async ({ assignedOnly } = {}) => [
       { id: assignedOnly ? 'assigned-program' : 'all-programs', title: 'Program' },
     ]);
@@ -25,17 +27,21 @@ describe('shared reference queries', () => {
     ]);
   });
 
-  it('uses canonical cycle/school keys and forwards cancellation', async () => {
+  it('uses canonical cycle, school, and youth keys and forwards cancellation', async () => {
     const client = createTestQueryClient();
-    const { result } = renderHook(() => ({ cycles: useCycleReferences(), schools: useSchoolReferences() }), {
+    const { result } = renderHook(() => ({
+      cycles: useCycleReferences(), schools: useSchoolReferences(), youth: useYouthReferences(),
+    }), {
       wrapper: createQueryClientWrapper(client),
     });
 
-    await waitFor(() => expect(result.current.cycles.isLoading || result.current.schools.isLoading).toBe(false));
+    await waitFor(() => expect([result.current.cycles, result.current.schools, result.current.youth].some(query => query.isLoading)).toBe(false));
     expect(getCycleReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
     expect(getSchoolReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
+    expect(getYouthReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
     expect(client.getQueryData(referenceDataKeys.cycles)).toEqual([]);
     expect(client.getQueryData(referenceDataKeys.schools)).toEqual([]);
+    expect(client.getQueryData(referenceDataKeys.youth)).toEqual([]);
   });
 
   it('keeps assigned program scopes and feature-specific staff capabilities in separate caches', async () => {

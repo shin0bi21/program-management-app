@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { hoursCalendarQuerySchema, hoursTableQuerySchema } from '../../features/staff/hours/hours.schemas.ts';
 import { taskCalendarQuerySchema, taskListQuerySchema } from '../../features/staff/tasks/task.schemas.ts';
-import { sessionListQuerySchema } from '../../features/programming/sessions/session.schemas.ts';
+import { sessionCalendarQuerySchema, sessionTableQuerySchema } from '../../features/programming/sessions/session.schemas.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRange.ts';
 
 const rangeSchema = z.object({
@@ -26,7 +26,7 @@ describe('Calendar date ranges', () => {
 });
 
 describe('Calendar query range contracts', () => {
-  it.each([hoursCalendarQuerySchema, hoursTableQuerySchema, taskListQuerySchema, sessionListQuerySchema])(
+  it.each([hoursCalendarQuerySchema, hoursTableQuerySchema, taskListQuerySchema, sessionTableQuerySchema])(
     'accepts omitted and multi-year bounds and rejects incomplete or reversed bounds',
     schema => {
       expect(schema.querystring.safeParse({}).success).toBe(true);
@@ -36,8 +36,8 @@ describe('Calendar query range contracts', () => {
     },
   );
 
-  it('requires both bounds for the task calendar', () => {
-    expect(taskCalendarQuerySchema.querystring.safeParse({}).success).toBe(false);
-    expect(taskCalendarQuerySchema.querystring.safeParse({ start: '2025-01-01', end: '2027-01-01' }).success).toBe(true);
+  it.each([taskCalendarQuerySchema, sessionCalendarQuerySchema])('requires both bounds for the task and session calendars', schema => {
+    expect(schema.querystring.safeParse({}).success).toBe(false);
+    expect(schema.querystring.safeParse({ start: '2025-01-01', end: '2027-01-01' }).success).toBe(true);
   });
 });

@@ -3,16 +3,18 @@ import type { TableNavigationKey } from '../Table.types';
 
 interface UseTableNavigationOptions<T> {
   data: T[];
-  keyExtractor: (item: T) => string;
   selectedKey?: string | null;
   scrollToSelected: boolean;
   onRowSelect?: (item: T) => void;
   wrapperRef: RefObject<HTMLDivElement>;
 }
 
-export default function useTableNavigation<T>({
+/**
+ * Coordinates keyboard selection and focus in the loaded rows using their record IDs.
+ * @example ArrowDown selects and focuses the next loaded row.
+ */
+export default function useTableNavigation<T extends { id: string }>({
   data,
-  keyExtractor,
   selectedKey,
   scrollToSelected,
   onRowSelect,
@@ -21,7 +23,7 @@ export default function useTableNavigation<T>({
   const lastScrolledSelectionRef = useRef<string | null>(null);
   const selectedIndex = selectedKey == null
     ? -1
-    : data.findIndex(item => keyExtractor(item) === selectedKey);
+    : data.findIndex(item => item.id === selectedKey);
   const tabbableIndex = selectedIndex >= 0 ? selectedIndex : 0;
 
   useEffect(() => {
