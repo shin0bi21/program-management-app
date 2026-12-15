@@ -25,7 +25,7 @@ const note = {
   category: 'achievement',
   details: 'Maya led the opening activity.',
   createdAt: '2026-07-28T23:30:00.000Z',
-  createdByName: 'Programming Demo',
+  createdBy: 'Programming Demo',
   youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
 } satisfies SessionNote;
 

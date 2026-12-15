@@ -21,7 +21,7 @@ export default function SessionNoteDetails({
     <NoteDetails
       categoryLabel={<NoteCategoryLabel category={note.category} label={getSessionNoteCategoryLabel(note.category)} />}
       createdAt={note.createdAt}
-      createdByName={note.createdByName}
+      createdBy={note.createdBy}
       details={note.details}
     >
       {note.youth.length > 0 && (

@@ -33,7 +33,7 @@ interface SessionNoteRow {
   category: 'general' | 'attendance' | 'behaviour' | 'achievement';
   details: string;
   createdAt: string;
-  createdByName: string | null;
+  createdBy: string | null;
   youth: Array<{ youthId: string; firstName: string; lastName: string }>;
 }
 
@@ -100,7 +100,7 @@ export async function getAttendance(
         JSON_AGG(JSON_BUILD_OBJECT(
           'id', note.id, 'sessionId', note.session_id, 'category', note.category,
           'details', note.details, 'createdAt', note.created_at,
-          'createdByName', CONCAT_WS(' ', author.first_name, author.last_name),
+          'createdBy', CONCAT_WS(' ', author.first_name, author.last_name),
           'youth', (
             SELECT JSON_AGG(JSON_BUILD_OBJECT(
               'youthId', youth.id, 'firstName', youth.first_name, 'lastName', youth.last_name

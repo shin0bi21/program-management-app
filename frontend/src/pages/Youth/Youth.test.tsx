@@ -181,7 +181,7 @@ describe('Youth', () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
       id: 'profile-note-new', youthId: 'youth-1', category: 'general',
       details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
-      createdByName: 'Bilal Khan',
+      createdBy: 'Bilal Khan',
     });
     render(<Youth />);
     await screen.findByRole('button', { name: 'Filters' });

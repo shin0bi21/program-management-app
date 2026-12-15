@@ -17,7 +17,7 @@ export default function ProfileNoteDetails({ note }: ProfileNoteDetailsProps): R
     <NoteDetails
       categoryLabel={<NoteCategoryLabel category={note.category} label={YOUTH_PROFILE_NOTE_CATEGORY_LABELS[note.category]} />}
       createdAt={note.createdAt}
-      createdByName={note.createdByName}
+      createdBy={note.createdBy}
       details={note.details}
     />
   );

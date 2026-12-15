@@ -38,7 +38,7 @@ const attendance = {
         id: 'note-1', sessionId: 'session-1', category: 'achievement',
         details: 'Led the opening activity.',
         createdAt: '2026-07-14T22:00:00.000Z',
-        createdByName: 'Bilal Khan',
+        createdBy: 'Bilal Khan',
         youth: [{ youthId: 'youth-1', firstName: 'Jamie', lastName: 'Test' }],
       }],
     },

@@ -9,19 +9,19 @@ interface LeadNoteRow {
   category: string;
   details: string;
   createdAt: Date;
-  createdByName: string;
+  createdBy: string;
 }
 
 /**
  * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
  * @param leadId - Lead whose notes are listed.
  * @param query - Shared client or the caller's existing transaction.
- * @example await getLeadNotes(leadId) // [{ id, leadId, category, details, createdByName, ... }]
+ * @example await getLeadNotes(leadId) // [{ id, leadId, category, details, createdBy, ... }]
  */
 export function getLeadNotes(leadId: string, query = sql) {
   return query<LeadNoteRow[]>`
     SELECT note.id, note.lead_id, note.category, note.details, note.created_at,
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name
+      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by
     FROM lead_notes note
     LEFT JOIN users author ON author.id = note.created_by
     WHERE note.lead_id = ${leadId}

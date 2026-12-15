@@ -11,7 +11,7 @@ const note: YouthProfileNote = {
   category: 'preference',
   details: 'Prefers written instructions.',
   createdAt: '2026-08-19T12:00:00.000Z',
-  createdByName: 'Admin User',
+  createdBy: 'Admin User',
 };
 
 const baseProps = {

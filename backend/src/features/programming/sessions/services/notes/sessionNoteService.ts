@@ -11,7 +11,7 @@ export interface SessionNoteRow {
   category: CreateSessionNoteInput['category'];
   details: string;
   createdAt: Date;
-  createdByName: string;
+  createdBy: string;
   youth: { youthId: string; firstName: string; lastName: string }[];
 }
 
@@ -144,7 +144,7 @@ function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
       note.details,
       note.created_at,
 
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
+      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by,
       COALESCE(
         JSON_AGG(
           JSON_BUILD_OBJECT(
