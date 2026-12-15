@@ -8,8 +8,7 @@ import useLeadNotes from './useLeadNotes';
 
 vi.mock('../api/leadNotes.api', () => ({
   getLeadNotes: vi.fn(),
-  createLeadNote: vi.fn(),
-  updateLeadNote: vi.fn(),
+  setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
 

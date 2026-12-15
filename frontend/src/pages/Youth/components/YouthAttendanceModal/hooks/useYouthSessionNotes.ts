@@ -1,10 +1,9 @@
 import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { useState } from 'react';
 import {
-  createSessionNote,
+  setSessionNote,
   unlinkSessionNoteYouth,
-  updateSessionNote,
-  type SessionNoteInput,
+  type SetSessionNoteInput,
 } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
@@ -83,14 +82,10 @@ export default function useYouthSessionNotes({
    * Saves the active session note, refreshes loaded dashboard data, and expands that session.
    * @example await saveNote(data)
    */
-  const saveNote = async (data: SessionNoteInput) => {
+  const saveNote = async (data: SetSessionNoteInput) => {
     if (!noteTarget) return;
 
-    if (noteTarget.note) {
-      await updateSessionNote(noteTarget.session.id, noteTarget.note.id, data);
-    } else {
-      await createSessionNote(noteTarget.session.id, data);
-    }
+    await setSessionNote(noteTarget.session.id, data, noteTarget.note?.id);
     await refresh();
     setCollapsedSessionIds(current => {
       const next = new Set(current);

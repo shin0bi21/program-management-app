@@ -12,12 +12,7 @@ import {
   youthParamsSchema,
   youthQuerySchema,
 } from '../youth.schemas.ts';
-import {
-  createYouthProfileNoteSchema,
-  deleteYouthProfileNoteSchema,
-  updateYouthProfileNoteSchema,
-  youthProfileNotesSchema,
-} from '../youthProfileNote.schemas.ts';
+import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../youthProfileNote.schemas.ts';
 import { programCycleGuard } from '../../../common/policies/program.policies.ts';
 import { attendanceTargetGuard } from '../policies/youth.policies.ts';
 
@@ -59,13 +54,13 @@ const youthRoutes: FastifyPluginAsyncZod = async app => {
   ));
 
   app.get('/:id/notes', { preValidation: read, schema: youthProfileNotesSchema }, request => getYouthProfileNotes(request.params.id));
-  app.post('/:id/notes', { preValidation: write, schema: createYouthProfileNoteSchema }, async (request, reply) => (
+  app.post('/:id/notes', { preValidation: write, schema: { ...youthProfileNotesSchema, ...setYouthProfileNoteSchema } }, async (request, reply) => (
     reply.code(201).send(await setYouthProfileNote(request.params.id, request.body, request.user.userId))
   ));
-  app.put('/:id/notes/:noteId', { preValidation: write, schema: updateYouthProfileNoteSchema }, request => (
+  app.put('/:id/notes/:noteId', { preValidation: write, schema: { ...youthProfileNoteParamsSchema, ...setYouthProfileNoteSchema } }, request => (
     setYouthProfileNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:id/notes/:noteId', { preValidation: write, schema: deleteYouthProfileNoteSchema }, async request => {
+  app.delete('/:id/notes/:noteId', { preValidation: write, schema: youthProfileNoteParamsSchema }, async request => {
     await deleteYouthProfileNote(request.params.id, request.params.noteId, request.user.userId);
     return { success: true };
   });

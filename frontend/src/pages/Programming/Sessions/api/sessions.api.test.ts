@@ -8,6 +8,8 @@ import {
   getSessionRoster,
   setSession,
   setSessionAttendance,
+  setSessionNote,
+  type SetSessionNoteInput,
 } from './sessions.api';
 
 vi.mock('../../../../http/client', () => ({
@@ -44,5 +46,15 @@ describe('sessions API', () => {
     expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/sessions/session-1', move);
     expect(apiClient.put).toHaveBeenCalledWith('/sessions/session-1/attendance', { records: [] });
     expect(apiClient.delete).toHaveBeenCalledWith('/sessions/session-1');
+  });
+
+  it('creates session notes with POST and replaces saved notes with PUT', () => {
+    const note: SetSessionNoteInput = { category: 'general', details: 'Shared goals.', youthIds: ['youth-1'] };
+
+    setSessionNote('session-1', note);
+    setSessionNote('session-1', note, 'note-1');
+
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/sessions/session-1/notes', note);
+    expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/sessions/session-1/notes/note-1', note);
   });
 });

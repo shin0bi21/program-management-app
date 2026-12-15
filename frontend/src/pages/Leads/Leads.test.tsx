@@ -22,8 +22,7 @@ vi.mock('./components/LeadTable/api/leadTable.api', () => ({
 }));
 vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () => ({
   getLeadNotes: vi.fn(),
-  createLeadNote: vi.fn(),
-  updateLeadNote: vi.fn(),
+  setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
 vi.mock('./api/leads.api', () => ({

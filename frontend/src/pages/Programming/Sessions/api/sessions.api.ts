@@ -43,7 +43,7 @@ export type SessionAttendanceRecord = Pick<SessionRosterMember, 'youthId'> & {
   notes?: SessionRosterMember['notes'];
 };
 
-export type SessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
+export type SetSessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
   youthIds: string[];
 };
 
@@ -111,24 +111,16 @@ export function getSessionNotes(sessionId: string, opts?: RequestOptions): Promi
 }
 
 /**
- * Creates a session note and returns the saved record.
- * @param sessionId - Session receiving the note.
- * @param data - Category, details, and linked youth IDs.
- * @example createSessionNote('session-1', { category: 'general', details: 'Note', youthIds: [] })
- */
-export function createSessionNote(sessionId: string, data: SessionNoteInput): Promise<SessionNote> {
-  return apiClient.post<SessionNote>(`/sessions/${sessionId}/notes`, data);
-}
-
-/**
- * Updates an existing session note and returns the saved record.
+ * Creates or replaces a session note and returns the saved record.
  * @param sessionId - Session owning the note.
- * @param noteId - Saved note ID to update.
- * @param data - Replacement category, details, and linked youth IDs.
- * @example updateSessionNote('session-1', 'note-1', data)
+ * @param data - Category, details, and linked youth IDs.
+ * @param noteId - Existing note ID; omit to create.
+ * @example setSessionNote('session-1', { category: 'general', details: 'Note', youthIds: [] })
  */
-export function updateSessionNote(sessionId: string, noteId: string, data: SessionNoteInput): Promise<SessionNote> {
-  return apiClient.put<SessionNote>(`/sessions/${sessionId}/notes/${noteId}`, data);
+export function setSessionNote(sessionId: string, data: SetSessionNoteInput, noteId?: string): Promise<SessionNote> {
+  return noteId
+    ? apiClient.put<SessionNote>(`/sessions/${sessionId}/notes/${noteId}`, data)
+    : apiClient.post<SessionNote>(`/sessions/${sessionId}/notes`, data);
 }
 
 /**

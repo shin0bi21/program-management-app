@@ -11,11 +11,10 @@ import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
 import type { Session } from '../../../../../../common/types/session';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import {
-  createSessionNote,
   deleteSessionNote,
   getSessionNotes,
-  updateSessionNote,
-  type SessionNoteInput,
+  setSessionNote,
+  type SetSessionNoteInput,
 } from '../../../api/sessions.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 import './SessionNotesDashboard.css';
@@ -55,9 +54,7 @@ export default function SessionNotesDashboard({
     session,
     load: getSessionNotes,
     loadErrorMessage: 'Could not load session notes.',
-    saveItem: (sessionId, data: SessionNoteInput, note) => (
-      note ? updateSessionNote(sessionId, note.id, data) : createSessionNote(sessionId, data)
-    ),
+    saveItem: (sessionId, data: SetSessionNoteInput, note) => setSessionNote(sessionId, data, note?.id),
     deleteItem: deleteSessionNote,
     deleteConfirmation: () => ({
       title: 'Delete Note',

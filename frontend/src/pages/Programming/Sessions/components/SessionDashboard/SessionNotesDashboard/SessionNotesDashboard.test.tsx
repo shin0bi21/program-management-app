@@ -8,11 +8,10 @@ import SessionNotesDashboard from './SessionNotesDashboard';
 
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
-  createSessionNote: vi.fn(),
   deleteSessionNote: vi.fn(),
   getSessionNotes: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionNote: vi.fn(),
+  setSessionNote: vi.fn(),
 }));
 
 vi.mock('../../../api/sessions.api', () => api);

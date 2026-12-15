@@ -7,10 +7,9 @@ import { makeYouthProfile } from '../../../../tests/factories/youth';
 import YouthAttendanceModal from './YouthAttendanceModal';
 
 const sessionNoteApi = vi.hoisted(() => ({
-  createSessionNote: vi.fn(),
   getSessionRoster: vi.fn(),
+  setSessionNote: vi.fn(),
   unlinkSessionNoteYouth: vi.fn(),
-  updateSessionNote: vi.fn(),
 }));
 
 vi.mock('../../../Programming/Sessions/api/sessions.api', () => sessionNoteApi);
@@ -48,7 +47,7 @@ const attendance = {
 describe('YouthAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    sessionNoteApi.createSessionNote.mockResolvedValue({});
+    sessionNoteApi.setSessionNote.mockResolvedValue({});
   });
 
   it('opens and closes details for the selected session note', () => {
@@ -92,9 +91,10 @@ describe('YouthAttendanceModal', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'General' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(sessionNoteApi.createSessionNote).toHaveBeenCalledWith(
+    await waitFor(() => expect(sessionNoteApi.setSessionNote).toHaveBeenCalledWith(
       'session-2',
       expect.objectContaining({ details: 'Good teamwork', youthIds: ['youth-1'] }),
+      undefined,
     ));
   });
 

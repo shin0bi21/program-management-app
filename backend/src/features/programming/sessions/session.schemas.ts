@@ -102,8 +102,13 @@ export const deleteSessionSchema = {
 export const sessionNotesSchema = {
   params: z.object({ sessionId: z.string().uuid('Invalid session ID') }),
 };
-export const createSessionNoteSchema = {
-  params: z.object({ sessionId: z.string().uuid('Invalid session ID') }),
+export const sessionNoteParamsSchema = {
+  params: z.object({
+    sessionId: z.string().uuid('Invalid session ID'),
+    noteId: z.string().uuid('Invalid note ID'),
+  }),
+};
+export const setSessionNoteSchema = {
   body: z.object({
     category: z.enum(['general', 'attendance', 'behaviour', 'achievement']),
     details: z.string().trim().min(1, 'Note is required').max(5000),
@@ -112,19 +117,6 @@ export const createSessionNoteSchema = {
     data => new Set(data.youthIds).size === data.youthIds.length,
     { message: 'Youth attachments must be unique', path: ['youthIds'] },
   ),
-};
-export const updateSessionNoteSchema = {
-  params: z.object({
-    sessionId: z.string().uuid('Invalid session ID'),
-    noteId: z.string().uuid('Invalid note ID'),
-  }),
-  body: createSessionNoteSchema.body,
-};
-export const deleteSessionNoteSchema = {
-  params: z.object({
-    sessionId: z.string().uuid('Invalid session ID'),
-    noteId: z.string().uuid('Invalid note ID'),
-  }),
 };
 export const unlinkSessionNoteYouthSchema = {
   params: z.object({
@@ -184,7 +176,6 @@ export type SetSessionInput = z.infer<typeof createSessionBody> | (z.infer<typeo
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;
 export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.querystring>;
 export type SetAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
-export type CreateSessionNoteInput = z.infer<typeof createSessionNoteSchema.body>;
-export type UpdateSessionNoteInput = z.infer<typeof updateSessionNoteSchema.body>;
+export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
 export type CreateSessionAttachmentInput = z.infer<typeof createSessionAttachmentSchema.body>;
 export type UpdateSessionAttachmentInput = z.infer<typeof updateSessionAttachmentSchema.body>;
