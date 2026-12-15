@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../../../../http/client';
-import { getSessionsTableData } from './sessionTable.api';
+import { getSessionTableData } from './sessionTable.api';
 
 vi.mock('../../../../../../http/client', () => ({
   apiClient: { get: vi.fn() },
@@ -22,7 +22,7 @@ describe('sessionTable API', () => {
   it('serializes applied filters, inclusive cycle dates, and cursor pagination', () => {
     const signal = new AbortController().signal;
 
-    getSessionsTableData(
+    getSessionTableData(
       {
         filters: {
           programIds: ['program-1'],
@@ -44,7 +44,7 @@ describe('sessionTable API', () => {
   });
 
   it('omits empty filters while preserving required date bounds', () => {
-    getSessionsTableData(
+    getSessionTableData(
       { filters: emptyFilters, dateRange: { start: '2026-03-01', end: '2026-03-31' } },
       undefined,
       { key: 'date', direction: 'asc' },

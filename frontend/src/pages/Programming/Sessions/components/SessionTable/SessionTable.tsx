@@ -1,8 +1,6 @@
 import { useEffect, type ReactElement } from 'react';
-import tableRefreshMessage from '../../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/types/session';
 import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
@@ -37,12 +35,6 @@ export default function SessionTable({
 }: SessionTableProps): ReactElement {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
   const query = useSessionTableData(queryKey, filters, dateRange, preferences.sorting);
-  usePageMessageReporter(
-    undefined,
-    query.error || query.nextPageError,
-    { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry },
-    tableRefreshMessage(query.refreshNotice),
-  );
   const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
@@ -56,26 +48,18 @@ export default function SessionTable({
 
   return <Table
     enableColumnResizing
-    ariaLabel="Sessions"
+    label="Sessions"
     columns={columns}
     hiddenColumnKeys={preferences.hiddenColumns}
-    data={query.rows}
-    loading={query.loading}
-    refreshing={query.refreshing}
-    unavailable={query.error && !query.rows.length ? { title: 'Sessions unavailable', onRetry: query.retry } : undefined}
-    emptyMessage={hasFilters ? 'No sessions match your search and filters' : 'No sessions yet'}
-    keyExtractor={session => session.id}
+    query={query}
+    filtered={hasFilters}
     selectedKey={selectedSessionId}
     scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
     sorting={preferences.sorting}
     sortableColumns={SESSION_TABLE_KEYS}
-    onSortingChange={next => preferences.setSorting(next as ListSort<SessionSortKey>)}
+    onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}
-    hasNextPage={query.hasNextPage}
-    loadingNextPage={query.loadingNextPage}
-    nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}
-    onLoadNextPage={query.loadNextPage}
   />;
 }

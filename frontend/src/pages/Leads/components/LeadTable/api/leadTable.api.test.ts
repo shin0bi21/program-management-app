@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../../../http/client';
-import { getLeadsTableData } from './leadTable.api';
+import { getLeadTableData } from './leadTable.api';
 
 vi.mock('../../../../../http/client', () => ({
   apiClient: { get: vi.fn() },
@@ -15,7 +15,7 @@ describe('leadTable API', () => {
   it('serializes filters, sorting, pagination, and cancellation options', () => {
     const options = { signal: new AbortController().signal };
 
-    getLeadsTableData(
+    getLeadTableData(
       { search: ' Avery ', statuses: ['new', 'eligible'], programIds: ['program-1'], submitterRoles: ['parent', 'youth'] },
       options,
       { key: 'created', direction: 'desc', cursor: 'cursor-2' },

@@ -19,14 +19,12 @@ describe('useTableNavigation', () => {
     const wrapper = makeWrapper();
     const selected = renderHook(() => useTableNavigation({
       data: rows,
-      keyExtractor: row => row.id,
       selectedKey: 'two',
       scrollToSelected: false,
       wrapperRef: { current: wrapper },
     }));
     const missing = renderHook(() => useTableNavigation({
       data: rows,
-      keyExtractor: row => row.id,
       selectedKey: 'missing',
       scrollToSelected: false,
       wrapperRef: { current: wrapper },
@@ -41,7 +39,6 @@ describe('useTableNavigation', () => {
     const onRowSelect = vi.fn<NonNullable<Parameters<typeof useTableNavigation>[0]['onRowSelect']>>();
     const { result } = renderHook(() => useTableNavigation({
       data: rows,
-      keyExtractor: row => row.id,
       selectedKey: 'one',
       scrollToSelected: false,
       onRowSelect,
@@ -72,7 +69,6 @@ describe('useTableNavigation', () => {
     const { rerender } = renderHook(
       ({ data, selectedKey }) => useTableNavigation({
         data,
-        keyExtractor: row => row.id,
         selectedKey,
         scrollToSelected: true,
         wrapperRef: { current: wrapper },

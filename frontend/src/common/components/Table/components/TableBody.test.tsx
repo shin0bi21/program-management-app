@@ -9,11 +9,9 @@ describe('TableBody', () => {
     render(<table><TableBody
       rows={[]}
       visibleColumnCount={3}
-      data={[]}
       loading
       refreshing={false}
       emptyMessage="No rows"
-      keyExtractor={() => ''}
       tabbableIndex={0}
       onNavigate={vi.fn()}
     /></table>);

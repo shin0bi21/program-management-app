@@ -39,11 +39,11 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      */
     export default function ${name}(): ReactElement {
       // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of preferences, selection, and actions.
-      // TODO: Report query errors with matching retries and out-of-order notices (tableRefreshMessage) here via usePageMessageReporter(undefined, ...).
-      const table = ${hookName}();
+      // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
+      const query = ${hookName}();
 
       return (
-        <section aria-label="${title} table" data-loading={table.loading || undefined}>
+        <section aria-label="${title} table" data-loading={query.loading || undefined}>
           TODO: Connect the ${title} collection to the shared Table.
         </section>
       );

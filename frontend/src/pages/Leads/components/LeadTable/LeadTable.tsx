@@ -1,8 +1,6 @@
 import type { ReactElement } from 'react';
-import tableRefreshMessage from '../../../../common/components/Table/tableRefreshMessage';
 import Table from '../../../../common/components/Table/Table';
-import usePageMessageReporter from '../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { LeadSelection } from '../../hooks/selection/useLeadSelection';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
@@ -25,7 +23,6 @@ export default function LeadTable({
   queryKey, columns, filters, preferences, selection,
 }: LeadTableProps): ReactElement {
   const query = useLeadTableData(queryKey, filters, preferences.sorting);
-  usePageMessageReporter(undefined, query.error || query.nextPageError, { label: 'Retry', onClick: query.nextPageError ? query.retryNextPage : query.retry }, tableRefreshMessage(query.refreshNotice));
   const hasFilters = Boolean(
     filters.search.trim()
     || filters.statuses.length
@@ -35,25 +32,17 @@ export default function LeadTable({
 
   return <Table
     enableColumnResizing
-    ariaLabel="Leads"
+    label="Leads"
     columns={columns}
     hiddenColumnKeys={preferences.hiddenColumns}
-    data={query.rows}
-    loading={query.loading}
-    refreshing={query.refreshing}
-    unavailable={query.error && !query.rows.length ? { title: 'Leads unavailable', onRetry: query.retry } : undefined}
-    emptyMessage={hasFilters ? 'No leads match these filters' : 'No leads yet'}
-    keyExtractor={lead => lead.id}
+    query={query}
+    filtered={hasFilters}
     selectedKey={selection.selectedLeadId}
     onRowSelect={selection.selectLead}
     sorting={preferences.sorting}
     sortableColumns={LEAD_TABLE_KEYS}
-    onSortingChange={next => preferences.setSorting(next as ListSort<LeadSortKey>)}
+    onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}
-    hasNextPage={query.hasNextPage}
-    loadingNextPage={query.loadingNextPage}
-    nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined}
-    onLoadNextPage={query.loadNextPage}
   />;
 }

@@ -1,16 +1,16 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import { getSessionsTableData } from '../api/sessionTable.api';
+import { getSessionTableData } from '../api/sessionTable.api';
 import useSessionTableData from './useSessionTableData';
 
 vi.mock('../../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../api/sessionTable.api', () => ({ getSessionsTableData: vi.fn() }));
+vi.mock('../api/sessionTable.api', () => ({ getSessionTableData: vi.fn() }));
 
 describe('useSessionTableData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getSessionsTableData).mockResolvedValue({ rows: [], nextCursor: null });
+    vi.mocked(getSessionTableData).mockResolvedValue({ rows: [], nextCursor: null });
   });
 
   it('keys every session control and forwards the domain request', async () => {
@@ -28,7 +28,7 @@ describe('useSessionTableData', () => {
     expect(options.queryKey).toEqual([...queryKey, filters, dateRange, sorting]);
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
 
-    expect(getSessionsTableData).toHaveBeenCalledWith(
+    expect(getSessionTableData).toHaveBeenCalledWith(
       { filters, dateRange },
       { signal },
       { ...sorting, cursor: 'cursor-2' },

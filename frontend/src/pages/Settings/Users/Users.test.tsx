@@ -1,6 +1,7 @@
-import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeListQuery } from '../../../tests/factories/listQuery';
+import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Users from './Users';
 
 const mockUseAuth = vi.fn();
@@ -52,11 +53,7 @@ describe('Users', () => {
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     mockUseUserTableData.mockReset();
-    mockUseUserTableData.mockReturnValue({
-      rows: accounts,
-      loading: false,
-      error: '',
-    });
+    mockUseUserTableData.mockReturnValue(makeListQuery([...accounts]));
   });
 
   // Entry and readiness.
@@ -84,11 +81,7 @@ describe('Users', () => {
 
   it('shows the staff-scoped presentation without staff-management controls', async () => {
     mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:accounts', 'write:youth_profiles'] });
-    mockUseUserTableData.mockReturnValue({
-      rows: [accounts[1]],
-      loading: false,
-      error: '',
-    });
+    mockUseUserTableData.mockReturnValue(makeListQuery([accounts[1]]));
 
     renderPage();
     await screen.findByRole('button', { name: 'Filters' });

@@ -1,16 +1,16 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getYouth } from '../../../api/youth.api';
+import { getYouthTableData } from '../api/youthTable.api';
 import useYouthTableData from './useYouthTableData';
 
 vi.mock('../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../../../api/youth.api', () => ({ getYouth: vi.fn() }));
+vi.mock('../api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
 
 describe('useYouthTableData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getYouth).mockResolvedValue({ rows: [], nextCursor: null } as never);
+    vi.mocked(getYouthTableData).mockResolvedValue({ rows: [], nextCursor: null } as never);
   });
 
   it('extends the supplied table key and forwards filters, sorting, and cancellation', async () => {
@@ -23,6 +23,6 @@ describe('useYouthTableData', () => {
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
-    expect(getYouth).toHaveBeenLastCalledWith(filters, { ...sorting, cursor: 'cursor-2' }, { signal });
+    expect(getYouthTableData).toHaveBeenLastCalledWith(filters, { signal }, { ...sorting, cursor: 'cursor-2' });
   });
 });

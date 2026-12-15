@@ -70,7 +70,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 4. Supply the active server-compatible `ordering` (with a pure `get<Domain>SortValue` helper in `use<Domain>TableData.ts`), preserving missing values as
    `null`. Shared list ordering keeps nulls last in both directions, matching the
    backend pagination contract; display placeholders do not become sort values.
-5. Replace saved rows in place with the existing cursor-list cache helpers. When an edit changes their sort order, display `refreshNotice` through [tableRefreshMessage](../../frontend/src/common/components/Table/tableRefreshMessage.ts): “This table’s data is out of order.” with the **Refresh** action. Keep the loaded positions until the user refreshes; do not automatically reorder or refetch solely to correct sort order.
+5. Replace saved rows in place with the existing cursor-list cache helpers. Pass the list query directly to [Table](../../frontend/src/common/components/Table/Table.tsx), which displays loading and retry states and offers **Refresh** when an edit changes the sort order. Keep the loaded positions until the user refreshes; do not automatically reorder or refetch solely to correct sort order.
 
 ### Calendars
 

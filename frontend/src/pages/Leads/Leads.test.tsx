@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
 import type { Lead, LeadOrigin } from './types';
-import { getLeadsTableData } from './components/LeadTable/api/leadTable.api';
+import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
 import { deleteLead, setLead, signUpLead, updateLeadStatus } from './api/leads.api';
 
@@ -18,7 +18,7 @@ const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference:
 let lead: Lead;
 
 vi.mock('./components/LeadTable/api/leadTable.api', () => ({
-  getLeadsTableData: vi.fn(),
+  getLeadTableData: vi.fn(),
 }));
 vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () => ({
   getLeadNotes: vi.fn(),
@@ -67,9 +67,9 @@ describe('Leads', () => {
     vi.mocked(updateLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
     vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-1' });
-    vi.mocked(getLeadsTableData).mockReset();
+    vi.mocked(getLeadTableData).mockReset();
     vi.mocked(getLeadNotes).mockResolvedValue([]);
-    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
+    vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
   });
 
   // Controls and views.
@@ -79,11 +79,11 @@ describe('Leads', () => {
       origin: 'internal',
       submittedByRole: 'staff',
     };
-    vi.mocked(getLeadsTableData).mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
+    vi.mocked(getLeadTableData).mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
     renderPage('internal');
 
     await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(getLeadsTableData).toHaveBeenLastCalledWith(
+    expect(getLeadTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['internal'] }),
       { signal: expect.any(AbortSignal) },
       expect.any(Object),
@@ -96,7 +96,7 @@ describe('Leads', () => {
 
     act(() => pagePreferences().filters!.apply({ submitterRoles: ['parent'] }));
 
-    await waitFor(() => expect(getLeadsTableData).toHaveBeenLastCalledWith(
+    await waitFor(() => expect(getLeadTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),
       { signal: expect.any(AbortSignal) },
       expect.any(Object),
@@ -122,13 +122,13 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     openLeadEditor();
     fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0188' } });
-    const readsBeforeRefresh = vi.mocked(getLeadsTableData).mock.calls.length;
-    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [{ ...lead, contactPhoneNumber: '416-555-0199' }], nextCursor: null });
+    const readsBeforeRefresh = vi.mocked(getLeadTableData).mock.calls.length;
+    vi.mocked(getLeadTableData).mockResolvedValue({ rows: [{ ...lead, contactPhoneNumber: '416-555-0199' }], nextCursor: null });
 
     await act(async () => queryClient.invalidateQueries({ queryKey: ['leads', 'table'] }));
 
     expect(screen.getByLabelText('Phone Number *')).toHaveValue('416-555-0188');
-    expect(getLeadsTableData).toHaveBeenCalledTimes(readsBeforeRefresh + 1);
+    expect(getLeadTableData).toHaveBeenCalledTimes(readsBeforeRefresh + 1);
   });
 
   it('keeps the selected dashboard synchronized after editing', async () => {
@@ -182,7 +182,7 @@ describe('Leads', () => {
       youthLastName: 'Stable',
       contactPhoneNumber: '416-555-0101',
     };
-    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
+    vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
     vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-2' });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));

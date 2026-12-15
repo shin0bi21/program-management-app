@@ -18,7 +18,7 @@ export default function useProgramTableData(
     queryFn: ({ signal, pageParam }) => getProgramTableData(
       filters,
       { signal },
-      { key: 'title', direction: 'asc', cursor: pageParam ?? undefined },
+      { key: 'title', direction: 'asc', cursor: pageParam },
     ),
     errorMessage: 'Could not load programs',
   });

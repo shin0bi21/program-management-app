@@ -2,13 +2,13 @@ import { flexRender, type Header } from '@tanstack/react-table';
 import type { KeyboardEvent, MouseEvent, TouchEvent } from 'react';
 import type { ColumnSizingState } from '@tanstack/react-table';
 import { getTableColumnHeader } from '../Table.types';
-import { ariaSortFor } from '../table.utils';
+
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 interface TableHeaderProps<T> {
   headers: Header<T, unknown>[];
   onResizeStart: () => ColumnSizingState | undefined;
   onResizeDrag: (header: Header<T, unknown>, event: MouseEvent<HTMLButtonElement> | TouchEvent<HTMLButtonElement>) => void;
-  onToggleSort: (columnKey: string) => void;
   onResizeByStep: (columnId: string, currentWidth: number, direction: 'ArrowLeft' | 'ArrowRight', lockedWidths?: ColumnSizingState) => void;
 }
 
@@ -18,14 +18,13 @@ interface TableHeaderCellProps<T> extends Omit<TableHeaderProps<T>, 'headers'> {
 
 /**
  * Displays titles and controls for visible, flat table columns in the supplied order.
- * Callbacks own controlled sorting and sizing; onResizeStart captures widths without committing them.
+ * Sort buttons use the table's sorting handler; onResizeStart captures widths without committing them.
  * @example Hiding Notes removes its header along with its matching body cells.
  */
 export default function TableHeader<T>({
   headers,
   onResizeStart,
   onResizeDrag,
-  onToggleSort,
   onResizeByStep,
 }: TableHeaderProps<T>) {
   return (
@@ -37,7 +36,6 @@ export default function TableHeader<T>({
             header={header}
             onResizeStart={onResizeStart}
             onResizeDrag={onResizeDrag}
-            onToggleSort={onToggleSort}
             onResizeByStep={onResizeByStep}
           />
         ))}
@@ -55,7 +53,6 @@ function TableHeaderCell<T>({
   header,
   onResizeStart,
   onResizeDrag,
-  onToggleSort,
   onResizeByStep,
 }: TableHeaderCellProps<T>) {
   const column = header.column.columnDef;
@@ -82,10 +79,10 @@ function TableHeaderCell<T>({
   return (
     <th
       data-column-id={header.column.id}
-      aria-sort={ariaSortFor(sortDirection)}
+      aria-sort={sortDirection ? ARIA_SORT[sortDirection] : undefined}
     >
       {header.column.getCanSort() ? (
-        <button type="button" className="table-sort-trigger" onClick={() => onToggleSort(header.column.id)}>
+        <button type="button" className="table-sort-trigger" onClick={header.column.getToggleSortingHandler()}>
           {headerLabel}
           <span aria-hidden="true" className="table-sort-indicator" data-direction={sortDirection || 'none'} />
         </button>

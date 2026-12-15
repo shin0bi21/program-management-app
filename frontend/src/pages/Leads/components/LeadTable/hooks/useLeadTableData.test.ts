@@ -1,16 +1,16 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getLeadsTableData } from '../api/leadTable.api';
+import { getLeadTableData } from '../api/leadTable.api';
 import useLeadTableData from './useLeadTableData';
 
 vi.mock('../../../../../query/hooks/useInfiniteListQuery', () => ({ default: vi.fn(() => ({ rows: [] })) }));
-vi.mock('../api/leadTable.api', () => ({ getLeadsTableData: vi.fn() }));
+vi.mock('../api/leadTable.api', () => ({ getLeadTableData: vi.fn() }));
 
 describe('useLeadTableData', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getLeadsTableData).mockResolvedValue({ rows: [], nextCursor: null });
+    vi.mocked(getLeadTableData).mockResolvedValue({ rows: [], nextCursor: null });
   });
 
   it('configures the lead table key and forwards filters, sorting, and cancellation', async () => {
@@ -30,7 +30,7 @@ describe('useLeadTableData', () => {
 
     const signal = new AbortController().signal;
     await options.queryFn({ signal, pageParam: 'cursor-2' } as Parameters<typeof options.queryFn>[0]);
-    expect(getLeadsTableData).toHaveBeenLastCalledWith(
+    expect(getLeadTableData).toHaveBeenLastCalledWith(
       filters, { signal }, { ...sorting, cursor: 'cursor-2' },
     );
   });

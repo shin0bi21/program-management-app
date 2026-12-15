@@ -25,7 +25,5 @@ export function getUserTableData(
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/accounts?${params.toString()}`;
-  return opts
-    ? apiClient.get<CursorPage<User>>(path, opts)
-    : apiClient.get<CursorPage<User>>(path);
+  return apiClient.get<CursorPage<User>>(path, opts);
 }

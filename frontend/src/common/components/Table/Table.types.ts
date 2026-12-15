@@ -1,4 +1,5 @@
 import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
+import type { InfiniteListQueryResult } from '../../../query/hooks/useInfiniteListQuery';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -53,52 +54,34 @@ export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>): boolean
   return column.enableHiding !== false;
 }
 
-/** Controlled sort indicator and requested ordering; Table never reorders supplied records. */
-export interface TableSorting {
-  key: string;
-  direction: SortDirection;
-}
-
-export interface TableProps<T> {
-  ariaLabel: string;
+export interface TableProps<T extends { id: string }, TSortKey extends string = string> {
+  /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
+  label: string;
   columns: TableColumnDef<T, unknown>[];
-  /** Loaded records in display order, including all pages retained so far. */
-  data: T[];
 
-  // Loading and failure
-  /** Initial empty load; headers remain mounted while the body shows a spinner. */
-  loading?: boolean;
-  /** Retains loaded rows and makes the body inert during a collection refresh. */
-  refreshing?: boolean;
-  /** Supply only when no rows loaded; report refresh failures at the page with the same retry. */
-  unavailable?: {
-    title: string;
-    onRetry?: () => void;
-  };
-  emptyMessage?: string;
+  // Rows, loading, and failure
+  /**
+   * The cursor list from useInfiniteListQuery. Table shows its rows, loading states, and next
+   * page, and reports its errors and out-of-order notice to the page messages.
+   */
+  query: InfiniteListQueryResult<T>;
+  /** Search or filters are applied, so an empty list says no records match them. */
+  filtered?: boolean;
 
   // Selection
-  /** Unique, stable record identity; selectedKey uses the same namespace. */
-  keyExtractor: (item: T) => string;
+  /** Selected row ID. */
   selectedKey?: string | null;
   scrollToSelected?: boolean;
   /** Reports the original record from row activation or navigation; the caller updates selectedKey. */
   onRowSelect?: (item: T) => void;
 
   // Sorting
-  sorting?: TableSorting;
+  /** Current server order; Table never reorders the loaded rows. */
+  sorting?: ListSort<TSortKey>;
   /** Column IDs allowed to request server sorting, independent of ColumnDef.enableSorting. */
-  sortableColumns?: readonly string[];
+  sortableColumns?: readonly TSortKey[];
   /** Requests ascending first, then toggles directions; the caller updates sorting and data. */
-  onSortingChange?: (sorting: TableSorting) => void;
-
-  // Pagination
-  hasNextPage?: boolean;
-  loadingNextPage?: boolean;
-  /** Requests another page near the scroll end; the caller owns fetching and loadingNextPage. */
-  onLoadNextPage?: () => void;
-  /** Keeps rows visible and pauses automatic loading while present; the caller owns retry recovery. */
-  nextPageUnavailable?: { onRetry: () => void };
+  onSortingChange?: (sorting: ListSort<TSortKey>) => void;
 
   // Column sizing and visibility
   /** Opt-in; also requires controlled columnWidths and onColumnWidthsChange. */

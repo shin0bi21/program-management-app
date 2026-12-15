@@ -32,7 +32,6 @@ describe('TableHeader', () => {
       headers={[header]}
       onResizeDrag={vi.fn()}
       onResizeStart={() => ({ name: 180 })}
-      onToggleSort={vi.fn()}
       onResizeByStep={onResizeByStep}
     /></table>);
 

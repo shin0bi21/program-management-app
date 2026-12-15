@@ -1,4 +1,4 @@
-import { getTasksTableData } from '../api/taskTable.api';
+import { getTaskTableData } from '../api/taskTable.api';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { Task, TaskFilters, TaskSortKey } from '../../../types';
@@ -20,10 +20,10 @@ export default function useTaskTableData(
   return useInfiniteListQuery<Task>({
     ordering: { direction: sorting.direction, getValue: task => getTaskSortValue(task, sorting.key) },
     queryKey: [...queryKey, filters, sorting, today],
-    queryFn: ({ signal, pageParam }) => getTasksTableData(
-      filters, { signal }, { ...sorting, cursor: pageParam ?? undefined },
+    queryFn: ({ signal, pageParam }) => getTaskTableData(
+      filters, { signal }, { ...sorting, cursor: pageParam },
     ),
-    errorMessage: 'Unable to load tasks.',
+    errorMessage: 'Could not load tasks',
   });
 }
 
