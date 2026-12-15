@@ -16,6 +16,7 @@ describe('Page-authorized reference data', () => {
   let otherProgramId: string;
   let cycleId: string;
   let schoolId: string;
+  let youthId: string;
 
   const token = (permissions: string[], id = staffId, role = 'staff') => generateToken(id, role, undefined, permissions);
   const get = (path: string, permissions: string[], id = staffId, role = 'staff') => app.inject({ method: 'GET', url: `/api${path}`, headers: { authorization: `Bearer ${token(permissions, id, role)}` } });
@@ -58,16 +59,19 @@ describe('Page-authorized reference data', () => {
       INSERT INTO schools (name) VALUES (${`Reference school ${stamp}`}) RETURNING id
     `;
     schoolId = school.id;
+    const youth = await seedTestUser({ role: 'youth', firstName: 'Reference', lastName: 'Youth' });
+    youthId = youth.userId;
+    await sql`INSERT INTO youth_profiles (user_id) VALUES (${youthId})`;
   });
 
   afterAll(async () => {
-    for (const id of [adminId, staffId, sharedId, unrelatedId, inactiveId, managerId]) await deleteTestUser(id);
+    for (const id of [adminId, staffId, sharedId, unrelatedId, inactiveId, managerId, youthId]) await deleteTestUser(id);
     await sql`DELETE FROM programs WHERE id IN (${assignedProgramId}, ${otherProgramId})`;
     await sql`DELETE FROM program_cycles WHERE id = ${cycleId}`;
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['cycles', 'programs', 'staff?feature=tasks', 'schools'])('requires authentication and an entry capability for %s', async lookup => {
+  it.each(['cycles', 'programs', 'staff?feature=tasks', 'schools', 'youth'])('requires authentication and an entry capability for %s', async lookup => {
     expect((await app.inject({ method: 'GET', url: `/api/reference-data/${lookup}` })).statusCode).toBe(401);
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
@@ -129,6 +133,13 @@ describe('Page-authorized reference data', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toContainEqual({ id: schoolId, name: expect.any(String) });
     for (const school of response.json()) expect(Object.keys(school).sort()).toEqual(['id', 'name']);
+  });
+
+  it('allows only youth names for youth profile readers', async () => {
+    const response = await get('/reference-data/youth', ['read:youth_profiles']);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toContainEqual({ id: youthId, firstName: 'Reference', lastName: 'Youth' });
+    for (const youth of response.json()) expect(Object.keys(youth).sort()).toEqual(['firstName', 'id', 'lastName']);
   });
 
   it.each(['tasks', 'hours'])('enforces %s feature read capability and its own write capability', async feature => {

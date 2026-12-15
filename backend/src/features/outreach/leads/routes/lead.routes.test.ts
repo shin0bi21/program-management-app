@@ -83,7 +83,7 @@ describe('Lead routes HTTP boundary', () => {
     const created = await app.inject({ method: 'POST', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` }, payload: payload });
     expect(created.statusCode).toBe(201);
 
-    const listed = await app.inject({ method: 'GET', url: '/api/leads?paginate=true', headers: { authorization: `Bearer ${staffToken}` } });
+    const listed = await app.inject({ method: 'GET', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` } });
     expect(listed.statusCode).toBe(200);
     expect(listed.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.json().id })]));
 

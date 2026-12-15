@@ -32,7 +32,7 @@ describe('sessionCalendar API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/sessions?start=2026-07-01&end=2026-08-01&programIds=program-1&cycleIds=cycle-1%2Ccycle-2',
+      '/sessions/calendar?start=2026-07-01&end=2026-08-01&programIds=program-1&cycleIds=cycle-1%2Ccycle-2',
       { signal },
     );
   });
@@ -41,7 +41,7 @@ describe('sessionCalendar API', () => {
     const input = { filters: emptyFilters, dateRange: { start: '2026-08-01', end: '2026-08-31' } };
 
     getSessionsCalendarData(input, { start: '2026-07-20', end: '2026-08-10' });
-    expect(apiClient.get).toHaveBeenCalledWith('/sessions?start=2026-08-01&end=2026-08-10', undefined);
+    expect(apiClient.get).toHaveBeenCalledWith('/sessions/calendar?start=2026-08-01&end=2026-08-10', undefined);
 
     vi.mocked(apiClient.get).mockClear();
     expect(await getSessionsCalendarData(input, { start: '2026-09-01', end: '2026-09-30' })).toEqual([]);

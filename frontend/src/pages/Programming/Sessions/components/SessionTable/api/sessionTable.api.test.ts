@@ -38,7 +38,7 @@ describe('sessionTable API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/sessions?start=2026-03-08&end=2026-03-08&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&sessionTypes=Regular&statuses=upcoming&search=workshop&sort=date&direction=asc&paginate=true&cursor=cursor-1',
+      '/sessions?start=2026-03-08&end=2026-03-08&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&sessionTypes=Regular&statuses=upcoming&search=workshop&sort=date&direction=asc&cursor=cursor-1',
       { signal },
     );
   });
@@ -51,7 +51,7 @@ describe('sessionTable API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/sessions?start=2026-03-01&end=2026-03-31&sort=date&direction=asc&paginate=true',
+      '/sessions?start=2026-03-01&end=2026-03-31&sort=date&direction=asc',
       undefined,
     );
   });

@@ -44,7 +44,7 @@ describe('Accounts API', () => {
       try {
         const listed = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'project_manager', search: email } });
         expect(listed.statusCode).toBe(200);
-        expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, role: 'project_manager' })]);
+        expect(listed.json().rows).toEqual([expect.objectContaining({ id: created.json().id, role: 'project_manager' })]);
 
         const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
         expect(updated.statusCode).toBe(200);
@@ -62,11 +62,11 @@ describe('Accounts API', () => {
       try {
         const listed = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` } });
         expect(listed.statusCode).toBe(200);
-        expect(listed.json().every((account: { role: string }) => account.role === 'youth')).toBe(true);
+        expect(listed.json().rows.every((account: { role: string }) => account.role === 'youth')).toBe(true);
 
         const employeeResults = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` }, query: { roles: 'admin,project_manager,staff' } });
         expect(employeeResults.statusCode).toBe(200);
-        expect(employeeResults.json()).toEqual([]);
+        expect(employeeResults.json().rows).toEqual([]);
 
         const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}`, headers: { authorization: `Bearer ${managerToken}` } });
         expect(youthStatus.statusCode).toBe(200);
@@ -106,7 +106,7 @@ describe('Accounts API', () => {
         role: 'staff',
       });
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active', paginate: 'true' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active' } });
 
       expect(res.statusCode).toBe(200);
       expect(res.json().rows).toHaveLength(1);
@@ -116,27 +116,27 @@ describe('Accounts API', () => {
     });
 
     it('should support multiple role selections', async () => {
-      const staffUser = await seedTestUser({ email: `multi-role-${Date.now()}@test.local`, role: 'staff' });
+      const tag = `multi-role-${Date.now()}`;
+      const roleAdmin = await seedTestUser({ email: `${tag}-admin@test.local`, role: 'admin' });
+      const roleStaff = await seedTestUser({ email: `${tag}-staff@test.local`, role: 'staff' });
+      const roleYouth = await seedTestUser({ email: `${tag}-youth@test.local`, role: 'youth' });
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'admin,staff' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'admin,staff', search: tag } });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json().some((account: { id: string }) => account.id === adminUser.userId)).toBe(true);
-      expect(res.json().some((account: { id: string }) => account.id === staffUser.userId)).toBe(true);
-      expect(res.json().every((account: { role: string }) => ['admin', 'staff'].includes(account.role))).toBe(true);
+      expect(res.json().rows.map((account: { id: string }) => account.id).sort()).toEqual([roleAdmin.userId, roleStaff.userId].sort());
 
-      await deleteTestUser(staffUser.userId);
+      await Promise.all([roleAdmin, roleStaff, roleYouth].map(user => deleteTestUser(user.userId)));
     });
 
     it('should filter by status independently', async () => {
       const inactiveUser = await seedTestUser({ email: `inactive-filter-${Date.now()}@test.local`, role: 'staff' });
       await sql`UPDATE user_credentials SET status = 'inactive' WHERE user_id = ${inactiveUser.userId}`;
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { statuses: 'inactive' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { statuses: 'inactive', search: inactiveUser.email } });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json().some((account: { id: string }) => account.id === inactiveUser.userId)).toBe(true);
-      expect(res.json().every((account: { status: string }) => account.status === 'inactive')).toBe(true);
+      expect(res.json().rows).toEqual([expect.objectContaining({ id: inactiveUser.userId, status: 'inactive' })]);
 
       await deleteTestUser(inactiveUser.userId);
     });
@@ -153,7 +153,7 @@ describe('Accounts API', () => {
       const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: `quartz${suffix.slice(0, 3)}` } });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json().map((account: { id: string }) => account.id)).toContain(namedUser.userId);
+      expect(res.json().rows.map((account: { id: string }) => account.id)).toContain(namedUser.userId);
 
       await deleteTestUser(namedUser.userId);
     });
@@ -173,14 +173,14 @@ describe('Accounts API', () => {
     });
 
     it('should return only youth accounts to staff', async () => {
-      const staffUser = await seedTestUser({ email: `user-staff-${Date.now()}@test.local`, role: 'staff' });
-      const youthUser = await seedTestUser({ email: `scoped-youth-${Date.now()}@test.local`, role: 'youth' });
+      const tag = `staff-scope-${Date.now()}`;
+      const staffUser = await seedTestUser({ email: `${tag}-staff@test.local`, role: 'staff' });
+      const youthUser = await seedTestUser({ email: `${tag}-youth@test.local`, role: 'youth' });
       const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, query: { search: tag } });
       expect(res.statusCode).toBe(200);
-      expect(res.json().some((account: { id: string }) => account.id === youthUser.userId)).toBe(true);
-      expect(res.json().every((account: { role: string }) => account.role === 'youth')).toBe(true);
+      expect(res.json().rows).toEqual([expect.objectContaining({ id: youthUser.userId, role: 'youth' })]);
 
       await deleteTestUser(staffUser.userId);
       await deleteTestUser(youthUser.userId);
@@ -193,7 +193,7 @@ describe('Accounts API', () => {
       const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, query: { roles: 'admin,staff' } });
 
       expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual([]);
+      expect(res.json().rows).toEqual([]);
 
       await deleteTestUser(staffUser.userId);
     });
@@ -303,6 +303,7 @@ describe('Accounts API', () => {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   describe('PUT /api/accounts/:id', () => {
+    const lastName = `Update${Date.now().toString().replace(/[0-9]/g, digit => String.fromCharCode(97 + Number(digit)))}`;
     let testStaffId: string;
 
     beforeAll(async () => {
@@ -310,7 +311,7 @@ describe('Accounts API', () => {
       const uniqueEmail = `update-staff-${Date.now()}@test.local`;
       const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Original',
-          lastName: 'Name',
+          lastName,
           email: uniqueEmail,
           role: 'staff',
         } });
@@ -327,7 +328,7 @@ describe('Accounts API', () => {
       `;
       const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Updated',
-          lastName: 'Name',
+          lastName,
           email: `updated-${Date.now()}@test.local`,
           role: 'admin',
           programIds: [program.id],
@@ -341,12 +342,12 @@ describe('Accounts API', () => {
     });
 
     it('should preserve admin program assignments when an update omits program IDs', async () => {
-      const before = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` } });
-      const account = before.json().find((candidate: { id: string }) => candidate.id === testStaffId);
+      const before = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
+      const account = before.json().rows.find((candidate: { id: string }) => candidate.id === testStaffId);
 
       const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Updated Again',
-          lastName: 'Name',
+          lastName,
           email: account.email,
           role: 'admin',
         } });

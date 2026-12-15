@@ -4,12 +4,14 @@ import {
   getProgramReferences,
   getSchoolReferences,
   getStaffReferences,
+  getYouthReferences,
   type CycleReference,
   type ProgramReference,
   type ProgramReferenceOptions,
   type SchoolReference,
   type StaffReference,
   type StaffReferenceFeature,
+  type YouthReference,
 } from '../api/referenceData.api';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
@@ -22,8 +24,17 @@ export const referenceDataKeys = {
   ] as const,
   staff: (feature: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
   schools: ['reference-data', 'schools'] as const,
+  youth: ['reference-data', 'youth'] as const,
 };
 
+interface YouthReferenceOptions {
+  enabled?: boolean;
+}
+
+/**
+ * Supplies the shared cycle choices, including their date bounds and state.
+ * @example const { data: cycles = [] } = useCycleReferences();
+ */
 export function useCycleReferences(): UseQueryResult<CycleReference[]> {
   return useQuery({
     queryKey: referenceDataKeys.cycles,
@@ -31,6 +42,11 @@ export function useCycleReferences(): UseQueryResult<CycleReference[]> {
   });
 }
 
+/**
+ * Supplies program titles, cached separately for each assigned and internal scope.
+ * @param scope - `assignedOnly` limits titles to the user's assigned programs; `includeInternal` adds internal staff-work programs.
+ * @example const { data: programs = [] } = useProgramReferences({ assignedOnly: true });
+ */
 export function useProgramReferences({ assignedOnly = false, includeInternal = false }: ProgramReferenceOptions = {}): UseQueryResult<ProgramReference[]> {
   return useQuery({
     queryKey: referenceDataKeys.programs(assignedOnly, includeInternal),
@@ -38,6 +54,11 @@ export function useProgramReferences({ assignedOnly = false, includeInternal = f
   });
 }
 
+/**
+ * Supplies visible staff for one feature, cached separately because `writable` differs by feature.
+ * @param feature - Tasks or Hours, which decides both read access and `writable`.
+ * @example const { data: staff = [] } = useStaffReferences('hours');
+ */
 export function useStaffReferences(feature: StaffReferenceFeature): UseQueryResult<StaffReference[]> {
   return useQuery({
     queryKey: referenceDataKeys.staff(feature),
@@ -45,9 +66,26 @@ export function useStaffReferences(feature: StaffReferenceFeature): UseQueryResu
   });
 }
 
+/**
+ * Supplies the shared school choices.
+ * @example const { data: schools = [] } = useSchoolReferences();
+ */
 export function useSchoolReferences(): UseQueryResult<SchoolReference[]> {
   return useQuery({
     queryKey: referenceDataKeys.schools,
     queryFn: ({ signal }) => getSchoolReferences({ signal }),
+  });
+}
+
+/**
+ * Supplies every youth's name for selectors.
+ * @param options.enabled - Whether to load the choices now; a consumer that may not need them passes false.
+ * @example const youthQuery = useYouthReferences({ enabled: isOpenRoster });
+ */
+export function useYouthReferences({ enabled = true }: YouthReferenceOptions = {}): UseQueryResult<YouthReference[]> {
+  return useQuery({
+    queryKey: referenceDataKeys.youth,
+    queryFn: ({ signal }) => getYouthReferences({ signal }),
+    enabled,
   });
 }

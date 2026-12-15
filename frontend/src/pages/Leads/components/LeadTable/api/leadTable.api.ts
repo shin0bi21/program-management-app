@@ -23,7 +23,6 @@ export function getLeadTableData(
 
   params.set('sort', pagination.key);
   params.set('direction', pagination.direction);
-  params.set('paginate', 'true');
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/leads?${params.toString()}`;

@@ -22,7 +22,7 @@ describe('leadTable API', () => {
     );
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/leads?search=Avery&statuses=new%2Celigible&programIds=program-1&submitterRoles=parent%2Cyouth&sort=created&direction=desc&paginate=true&cursor=cursor-2',
+      '/leads?search=Avery&statuses=new%2Celigible&programIds=program-1&submitterRoles=parent%2Cyouth&sort=created&direction=desc&cursor=cursor-2',
       options,
     );
   });
