@@ -8,9 +8,9 @@ import { applyTaskFilters } from '../../../api/tasks.api';
  * @param filters - Applied page controls shared with the calendar.
  * @param opts - Request cancellation options.
  * @param pagination - Server sort and optional continuation cursor; the server owns page size.
- * @example getTasksTableData(filters, { signal }, { key: 'dueDate', direction: 'asc' })
+ * @example getTaskTableData(filters, { signal }, { key: 'dueDate', direction: 'asc' })
  */
-export function getTasksTableData(
+export function getTaskTableData(
   filters: TaskFilters,
   opts: RequestOptions | undefined,
   pagination: CursorRequest,

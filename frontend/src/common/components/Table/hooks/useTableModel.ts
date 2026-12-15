@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import useTableResize from './useTableResize';
 import {
+  functionalUpdate,
   getCoreRowModel,
   useReactTable,
   type ColumnDef,
@@ -11,8 +12,8 @@ import {
 import {
   getTableColumnCanHide,
   getTableColumnId,
+  type ListSort,
   type TableColumnDef,
-  type TableSorting,
 } from '../Table.types';
 import {
   DEFAULT_COLUMN_WIDTH,
@@ -23,33 +24,35 @@ import {
   clampColumnWidth,
 } from '../table.utils';
 
-interface UseTableModelOptions<T> {
+interface UseTableModelOptions<T, TSortKey extends string> {
   viewportWidth?: number;
   enableColumnResizing?: boolean;
   data: T[];
   columns: TableColumnDef<T, unknown>[];
   hiddenColumnKeys: string[];
-  keyExtractor: (item: T) => string;
-  sorting?: TableSorting;
-  sortableColumns: readonly string[];
-  onSortingChange?: (sorting: TableSorting) => void;
+  sorting?: ListSort<TSortKey>;
+  sortableColumns: readonly TSortKey[];
+  onSortingChange?: (sorting: ListSort<TSortKey>) => void;
   columnWidths: ColumnSizingState;
   onColumnWidthsChange?: (widths: ColumnSizingState) => void;
 }
 
-export default function useTableModel<T>({
+/**
+ * Builds the controlled table model for server sorting, column visibility, and resizing.
+ * @example A click on an unsorted Name header requests ascending order from the page.
+ */
+export default function useTableModel<T extends { id: string }, TSortKey extends string = string>({
   viewportWidth = 0,
   enableColumnResizing = false,
   data,
   columns,
   hiddenColumnKeys,
-  keyExtractor,
   sorting,
   sortableColumns,
   onSortingChange,
   columnWidths,
   onColumnWidthsChange,
-}: UseTableModelOptions<T>) {
+}: UseTableModelOptions<T, TSortKey>) {
 
   // Apply shared controlled sorting and sizing policy to native TanStack columns.
   const tanstackColumns = useMemo<ColumnDef<T>[]>(() => columns.map(column => {
@@ -61,7 +64,7 @@ export default function useTableModel<T>({
     return {
       ...column,
       id: key,
-      enableSorting: sortableColumns.includes(key),
+      enableSorting: sortableColumns.some(sortKey => sortKey === key),
       enableResizing: !fixedWidth,
       size: fixedWidth ? fixedSize : configuredSize ?? DEFAULT_COLUMN_WIDTH,
       minSize: fixedWidth ? fixedSize : column.minSize ?? MIN_COLUMN_WIDTH,
@@ -115,16 +118,14 @@ export default function useTableModel<T>({
     onColumnWidthsChange(normalizeColumnWidths(next));
   }, [canResize, columnWidths, normalizeColumnWidths, onColumnWidthsChange, resize]);
 
-  // Expose application-level interactions.
-  const toggleSort = useCallback((columnKey: string) => {
-    if (!sortableColumns.includes(columnKey) || !onSortingChange) return;
-    const ascending = sorting?.key === columnKey && sorting.direction === 'asc';
-    onSortingChange({
-      key: columnKey,
-      direction: ascending ? 'desc' : 'asc',
-    });
-  }, [onSortingChange, sortableColumns, sorting]);
+  // Report a header's sort request; the caller updates sorting and reloads ordered rows.
+  const handleSortingChange = useCallback((updater: SortingState | ((current: SortingState) => SortingState)) => {
+    const [next] = functionalUpdate(updater, sortingState);
+    const key = sortableColumns.find(sortKey => sortKey === next?.id);
+    if (key !== undefined) onSortingChange?.({ key, direction: next.desc ? 'desc' : 'asc' });
+  }, [onSortingChange, sortableColumns, sortingState]);
 
+  // Expose application-level interactions.
   const resizeColumnByStep = useCallback((
     columnId: string,
     currentWidth: number,
@@ -149,12 +150,16 @@ export default function useTableModel<T>({
     manualSorting: true,
     autoResetPageIndex: false,
     enableMultiSort: false,
+    // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
+    sortDescFirst: false,
+    enableSortingRemoval: false,
+    onSortingChange: handleSortingChange,
     columnResizeMode: 'onEnd',
     enableColumnResizing: canResize,
     onColumnSizingInfoChange: resize.onSizingInfoChange,
     onColumnSizingChange: handleColumnSizingChange,
     getCoreRowModel: getCoreRowModel(),
-    getRowId: row => keyExtractor(row),
+    getRowId: row => row.id,
   });
 
   const leafColumns = table.getAllLeafColumns();
@@ -193,7 +198,6 @@ export default function useTableModel<T>({
     isResizing: Boolean(table.getState().columnSizingInfo.isResizingColumn),
     resizeColumnByStep,
     resolvedColumnWidths,
-    toggleSort,
     totalWidth,
   };
 }

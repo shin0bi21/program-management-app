@@ -2,7 +2,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
-import tableRefreshMessage from '../Table/tableRefreshMessage';
 import usePageMessageReporter, { type PageMessageChangeHandler } from './usePageMessageReporter';
 
 describe('usePageMessageReporter', () => {
@@ -21,10 +20,14 @@ describe('usePageMessageReporter', () => {
 
   it('retains failures alongside a refresh warning and updates pending action state', () => {
     const onMessageChange = vi.fn<PageMessageChangeHandler>();
-    const onRefresh = vi.fn<NonNullable<Parameters<typeof tableRefreshMessage>[0]>['onRefresh']>();
+    const onRefresh = vi.fn<() => void>();
     const retry = vi.fn<NonNullable<Parameters<typeof usePageMessageReporter>[2]>['onClick']>();
     function Messages({ message, refreshing }: { message: string | null; refreshing: boolean }) {
-      usePageMessageReporter(onMessageChange, message, { label: 'Retry', onClick: retry }, tableRefreshMessage({ refreshing, onRefresh }));
+      usePageMessageReporter(onMessageChange, message, { label: 'Retry', onClick: retry }, {
+        severity: 'warning',
+        message: 'This table’s data is out of order.',
+        action: { label: 'Refresh', onClick: onRefresh, disabled: refreshing },
+      });
       return null;
     }
     const view = render(<Messages message="Could not load records." refreshing={false} />);

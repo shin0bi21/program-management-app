@@ -5,6 +5,7 @@ import type { ColumnSizingState } from '@tanstack/react-table';
 import Table from './Table';
 import '../PageContainer/PageContainer.css';
 import type { TableColumnDef } from './Table.types';
+import { makeListQuery } from '../../../tests/factories/listQuery';
 
 interface StoryRow {
   id: string;
@@ -40,13 +41,10 @@ export function InfiniteScroll() {
   return (
     <div style={{ padding: 24, width: 760 }}>
       <Table
-        ariaLabel="Browser-tested infinite table"
+        label="Browser-tested infinite table"
         columns={columns}
-        data={rows}
-        keyExtractor={row => row.id}
+        query={makeListQuery(rows, { hasNextPage: rows.length < 60, loadNextPage })}
         maxHeight="320px"
-        hasNextPage={rows.length < 60}
-        onLoadNextPage={loadNextPage}
         columnWidths={widths}
         enableColumnResizing
         onColumnWidthsChange={setWidths}
@@ -85,11 +83,8 @@ function FailingCollection() {
   });
 
   return <div style={{ padding: 24, width: 760 }}>
-    <Table ariaLabel="Recoverable table" columns={columns} data={query.rows}
-      keyExtractor={row => row.id} maxHeight="320px" loading={query.loading}
-      hasNextPage={query.hasNextPage} loadingNextPage={query.loadingNextPage}
-      onLoadNextPage={query.loadNextPage}
-      nextPageUnavailable={query.nextPageError ? { onRetry: query.retryNextPage } : undefined} />
+    <Table label="Recoverable table" columns={columns} query={query}
+      maxHeight="320px" />
     <output data-testid="pagination-attempts">{attempts.current}</output>
   </div>;
 }
@@ -103,8 +98,8 @@ export function InitialLoading() {
   return <div style={{ height: 480, display: 'flex', flexDirection: 'column' }}>
     <button onClick={() => setLoaded(true)}>Finish loading</button>
     <div className="page-table" role="region" aria-label="Loading table area">
-      <Table ariaLabel="Loading example" columns={columns.slice(0, 1)}
-        data={loaded ? makeRows(1, 2) : []} loading={!loaded} keyExtractor={row => row.id} />
+      <Table label="Loading example" columns={columns.slice(0, 1)}
+        query={makeListQuery(loaded ? makeRows(1, 2) : [], { loading: !loaded })} />
     </div>
   </div>;
 }
@@ -130,8 +125,8 @@ export function ResizePreview() {
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
     <button onClick={() => setHiddenColumnKeys(value => value.length ? [] : ['notes'])}>Toggle notes</button>
-    <Table ariaLabel="Resize preview table" columns={resizeColumns} data={resizeRows}
-      keyExtractor={row => row.id} maxHeight="320px" selectedKey="1"
+    <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
+      maxHeight="320px" selectedKey="1"
       hiddenColumnKeys={hiddenColumnKeys} columnWidths={widths}
       enableColumnResizing
       onColumnWidthsChange={next => {

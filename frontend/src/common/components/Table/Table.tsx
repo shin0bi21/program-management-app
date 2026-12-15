@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import UnavailableState from '../UnavailableState/UnavailableState';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
 import TableBody from './components/TableBody';
 import TableHeader from './components/TableHeader';
 import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
@@ -13,25 +14,23 @@ import {
 import { clampColumnWidth } from './table.utils';
 import './Table.css';
 
-const EMPTY_KEYS: string[] = [];
+const EMPTY_KEYS: never[] = [];
 const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
- * Displays records in columns with optional row selection, sorting controls, and column resizing.
- * Sorting and pagination callbacks request data changes; this component does not fetch or sort records.
+ * Displays a cursor list in columns with optional row selection, sorting controls, and column resizing.
+ * Reports list errors and the out-of-order notice to the page messages with their retry actions.
+ * Sorting requests go to the caller; this component does not fetch or sort records.
+ * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with stable IDs and string headers; grouped columns are rejected.
- * @param props.keyExtractor - Supplies unique, stable record keys for selection and row identity.
+ * @param props.query - Loaded rows and paging state from useInfiniteListQuery; row IDs identify rows.
  * @example Two task records and Name/Status columns produce two rows with each task's name and status.
  */
-export default function Table<T>({
-  ariaLabel,
+export default function Table<T extends { id: string }, TSortKey extends string = string>({
+  label,
   columns,
-  data,
-  loading = false,
-  refreshing = false,
-  unavailable,
-  emptyMessage = 'No rows found',
-  keyExtractor,
+  query,
+  filtered = false,
   maxHeight = 'calc(100dvh - 200px)',
   selectedKey,
   scrollToSelected = false,
@@ -39,15 +38,26 @@ export default function Table<T>({
   sorting,
   sortableColumns = EMPTY_KEYS,
   onSortingChange,
-  hasNextPage = false,
-  loadingNextPage = false,
-  onLoadNextPage,
-  nextPageUnavailable,
   enableColumnResizing = false,
   columnWidths = EMPTY_WIDTHS,
   onColumnWidthsChange,
   hiddenColumnKeys = EMPTY_KEYS,
-}: TableProps<T>) {
+}: TableProps<T, TSortKey>) {
+  const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
+  const unavailable = query.error && !data.length ? { title: `${label} unavailable`, onRetry: query.retry } : undefined;
+  const records = label.toLowerCase();
+  const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
+  usePageMessageReporter(
+    undefined,
+    query.error || nextPageError,
+    { label: 'Retry', onClick: nextPageError ? query.retryNextPage : query.retry },
+    refreshNotice && {
+      severity: 'warning',
+      message: 'This table’s data is out of order.',
+      action: { label: 'Refresh', onClick: refreshNotice.onRefresh, disabled: refreshNotice.refreshing },
+    },
+  );
+
   /**
    * Commits visible widths together with retained, resizable hidden-column widths.
    * @param nextWidths - Replacement visible-column widths in CSS pixels; omitted visible widths reset.
@@ -80,7 +90,6 @@ export default function Table<T>({
   }, []);
   const { navigateRows, tabbableIndex } = useTableNavigation({
     data,
-    keyExtractor,
     selectedKey,
     scrollToSelected,
     onRowSelect,
@@ -93,7 +102,6 @@ export default function Table<T>({
     isResizing,
     resizeColumnByStep,
     resolvedColumnWidths,
-    toggleSort,
     totalWidth,
   } = useTableModel({
     enableColumnResizing,
@@ -101,7 +109,6 @@ export default function Table<T>({
     data,
     columns,
     hiddenColumnKeys,
-    keyExtractor,
     sorting,
     sortableColumns,
     onSortingChange,
@@ -144,10 +151,10 @@ export default function Table<T>({
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
     dataLength: data.length,
-    hasNextPage: hasNextPage && !nextPageUnavailable,
+    hasNextPage: query.hasNextPage && !nextPageError,
     loadingNextPage,
     refreshing,
-    onLoadNextPage,
+    onLoadNextPage: query.loadNextPage,
   });
 
   return (
@@ -158,7 +165,7 @@ export default function Table<T>({
     >
       <table
         className={`table${loading ? ' table--loading' : ''}`}
-        aria-label={ariaLabel}
+        aria-label={label}
         aria-busy={loading || refreshing || undefined}
         style={{ width: totalWidth, minWidth: totalWidth }}
       >
@@ -177,18 +184,15 @@ export default function Table<T>({
             const widths = lockRenderedColumnWidths();
             if (widths && wrapperRef.current) resize.startResize(header, event, widths, wrapperRef.current);
           }}
-          onToggleSort={toggleSort}
           onResizeByStep={resizeColumnByStep}
         />
         <TableBody
           rows={rows}
           visibleColumnCount={headers.length}
-          data={data}
           loading={loading}
           refreshing={refreshing}
           unavailable={unavailable}
           emptyMessage={emptyMessage}
-          keyExtractor={keyExtractor}
           selectedKey={selectedKey}
           tabbableIndex={tabbableIndex}
           onRowSelect={onRowSelect}
@@ -202,9 +206,9 @@ export default function Table<T>({
         </div>
       )}
       <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {nextPageUnavailable && !loadingNextPage && (
+      {nextPageError && !loadingNextPage && (
         <div className="table-next-page-status">
-          <UnavailableState title="More rows unavailable" onRetry={nextPageUnavailable.onRetry} />
+          <UnavailableState title="More rows unavailable" onRetry={query.retryNextPage} />
         </div>
       )}
       {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}

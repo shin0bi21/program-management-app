@@ -27,6 +27,6 @@ describe('userTable API', () => {
 
   it('omits empty filters', () => {
     getUserTableData({ search: '  ', roles: [], statuses: [] }, undefined, { key: 'name', direction: 'asc' });
-    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true');
+    expect(apiClient.get).toHaveBeenCalledWith('/accounts?sort=name&direction=asc&paginate=true', undefined);
   });
 });

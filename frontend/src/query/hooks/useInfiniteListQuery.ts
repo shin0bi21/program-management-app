@@ -32,7 +32,7 @@ interface InfiniteListRefreshNotice {
   onRefresh: () => void;
 }
 
-interface InfiniteListQueryResult<T> {
+export interface InfiniteListQueryResult<T> {
   rows: T[];
   loading: boolean;
   refreshing: boolean;

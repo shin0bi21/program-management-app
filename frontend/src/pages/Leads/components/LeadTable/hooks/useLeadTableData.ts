@@ -1,5 +1,5 @@
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
-import { getLeadsTableData } from '../api/leadTable.api';
+import { getLeadTableData } from '../api/leadTable.api';
 import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 
@@ -18,12 +18,12 @@ export default function useLeadTableData(
   return useInfiniteListQuery<Lead>({
     ordering: { direction: sorting.direction, getValue: lead => getLeadSortValue(lead, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => getLeadsTableData(
+    queryFn: ({ signal, pageParam }) => getLeadTableData(
       filters,
       { signal },
-      { ...sorting, cursor: pageParam ?? undefined },
+      { ...sorting, cursor: pageParam },
     ),
-    errorMessage: 'Failed to load leads',
+    errorMessage: 'Could not load leads',
   });
 }
 

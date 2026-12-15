@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../../../../http/client';
-import { getTasksTableData } from './taskTable.api';
+import { getTaskTableData } from './taskTable.api';
 
 vi.mock('../../../../../../http/client', () => ({
   apiClient: { get: vi.fn() },
@@ -15,7 +15,7 @@ describe('taskTable API', () => {
   it('sends filtered cursor and sort inputs with cancellation to the list endpoint', () => {
     const signal = new AbortController().signal;
 
-    getTasksTableData({
+    getTaskTableData({
       cycleIds: ['cycle-1'],
       staffIds: [],
       programIds: [],

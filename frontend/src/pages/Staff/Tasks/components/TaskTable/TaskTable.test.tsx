@@ -10,12 +10,12 @@ const tableState = vi.hoisted(() => ({
   retry: vi.fn(),
 }));
 const useTaskTableData = vi.hoisted(() => vi.fn(() => tableState));
-const tableMessage = vi.hoisted(() => ({ current: undefined as string | undefined }));
+const tableFiltered = vi.hoisted(() => ({ current: undefined as boolean | undefined }));
 
 vi.mock('./hooks/useTaskTableData', () => ({ default: useTaskTableData }));
 vi.mock('../../../../../common/components/Table/Table', () => ({
-  default: ({ emptyMessage }: ComponentProps<typeof import('../../../../../common/components/Table/Table').default>) => {
-    tableMessage.current = emptyMessage;
+  default: ({ filtered }: ComponentProps<typeof import('../../../../../common/components/Table/Table').default>) => {
+    tableFiltered.current = filtered;
     return null;
   },
 }));
@@ -42,14 +42,14 @@ describe('TaskTable', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     Object.assign(tableState, { rows: [], loading: false, refreshing: false, error: null });
-    tableMessage.current = undefined;
+    tableFiltered.current = undefined;
   });
 
-  it('chooses the empty message from the applied filters', () => {
+  it('marks the table filtered when search is applied', () => {
     const { rerender } = render(<TaskTable {...baseProps} />);
-    expect(tableMessage.current).toBe('No tasks assigned');
+    expect(tableFiltered.current).toBe(false);
 
     rerender(<TaskTable {...baseProps} filters={{ ...baseProps.filters, search: 'missing' }} />);
-    expect(tableMessage.current).toBe('No tasks match these filters');
+    expect(tableFiltered.current).toBe(true);
   });
 });

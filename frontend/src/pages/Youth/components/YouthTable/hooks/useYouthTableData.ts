@@ -1,4 +1,4 @@
-import { getYouth } from '../../../api/youth.api';
+import { getYouthTableData } from '../api/youthTable.api';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 import type { YouthFilters, YouthSortKey, YouthProfile } from '../../../types';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
@@ -19,12 +19,12 @@ export default function useYouthTableData(
   return useInfiniteListQuery<YouthProfile>({
     ordering: { direction: sorting.direction, getValue: profile => getYouthSortValue(profile, sorting.key) },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) => getYouth(
+    queryFn: ({ signal, pageParam }) => getYouthTableData(
       filters,
-      { ...sorting, cursor: pageParam ?? undefined },
       { signal },
+      { ...sorting, cursor: pageParam },
     ),
-    errorMessage: 'Failed to load youth profiles',
+    errorMessage: 'Could not load youth profiles',
   });
 }
 

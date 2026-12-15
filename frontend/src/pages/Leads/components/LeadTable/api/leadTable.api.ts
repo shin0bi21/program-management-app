@@ -7,9 +7,9 @@ import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
  * @param filters - Applied lead search and filter selections.
  * @param opts - Request cancellation options.
  * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getLeadsTableData({}, { signal }, { key: 'created', direction: 'desc' })
+ * @example getLeadTableData({}, { signal }, { key: 'created', direction: 'desc' })
  */
-export function getLeadsTableData(
+export function getLeadTableData(
   filters: Partial<LeadFilters>,
   opts: RequestOptions | undefined,
   pagination: CursorRequest<LeadSortKey>,
@@ -27,7 +27,5 @@ export function getLeadsTableData(
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/leads?${params.toString()}`;
-  return opts
-    ? apiClient.get<CursorPage<Lead>>(path, opts)
-    : apiClient.get<CursorPage<Lead>>(path);
+  return apiClient.get<CursorPage<Lead>>(path, opts);
 }

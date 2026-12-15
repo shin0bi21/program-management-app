@@ -22,7 +22,5 @@ export function getProgramTableData(
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/programs/list?${params}`;
-  return opts
-    ? apiClient.get<CursorPage<ProgramTableRow>>(path, opts)
-    : apiClient.get<CursorPage<ProgramTableRow>>(path);
+  return apiClient.get<CursorPage<ProgramTableRow>>(path, opts);
 }

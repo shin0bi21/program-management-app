@@ -8,7 +8,6 @@ import LoadingSpinner from '../../LoadingSpinner/LoadingSpinner';
 interface TableBodyProps<T> {
   rows: Row<T>[];
   visibleColumnCount: number;
-  data: T[];
   loading: boolean;
   refreshing: boolean;
   unavailable?: {
@@ -16,7 +15,6 @@ interface TableBodyProps<T> {
     onRetry?: () => void;
   };
   emptyMessage: string;
-  keyExtractor: (item: T) => string;
   selectedKey?: string | null;
   tabbableIndex: number;
   onRowSelect?: (item: T) => void;
@@ -26,18 +24,16 @@ interface TableBodyProps<T> {
 /**
  * Displays every supplied row, or a loading, failure, or empty message in that order of precedence.
  * Refreshing retains the current content and makes the body inert until refreshing ends.
- * @param props.rows - Model rows in the same order as data so keyboard navigation indices match.
+ * @param props.rows - Loaded model rows in display order for keyboard navigation.
  * @example Two records render two rows; loading replaces both with a spinner spanning the visible columns.
  */
 export default function TableBody<T>({
   rows,
   visibleColumnCount,
-  data,
   loading,
   refreshing,
   unavailable,
   emptyMessage,
-  keyExtractor,
   selectedKey,
   tabbableIndex,
   onRowSelect,
@@ -71,29 +67,25 @@ export default function TableBody<T>({
         </td>
       </tr>
     );
-  } else if (data.length === 0) {
+  } else if (rows.length === 0) {
     content = (
       <tr className="table-empty-row">
         <td colSpan={visibleColumnCount} className="table-empty-cell">{emptyMessage}</td>
       </tr>
     );
   } else {
-    content = rows.map((row, index) => {
-      const item = row.original;
-      const key = keyExtractor(item);
-      return (
-        <TableRow
-          key={key}
-          row={row}
-          cells={row.getVisibleCells()}
-          selected={selectedKey === key}
-          tabbable={index === tabbableIndex}
-          rowIndex={index}
-          onSelect={onRowSelect}
-          onNavigate={onNavigate}
-        />
-      );
-    });
+    content = rows.map((row, index) => (
+      <TableRow
+        key={row.id}
+        row={row}
+        cells={row.getVisibleCells()}
+        selected={selectedKey === row.id}
+        tabbable={index === tabbableIndex}
+        rowIndex={index}
+        onSelect={onRowSelect}
+        onNavigate={onNavigate}
+      />
+    ));
   }
 
   return <tbody ref={bodyRef} aria-busy={loading || refreshing || undefined}>{content}</tbody>;

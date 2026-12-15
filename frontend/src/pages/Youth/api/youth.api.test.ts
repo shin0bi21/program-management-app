@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../http/client';
 import type { YouthProfile } from '../types';
-import { getYouth, setYouth, setYouthContacts } from './youth.api';
+import { setYouth, setYouthContacts } from './youth.api';
 
 vi.mock('../../../http/client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
@@ -11,24 +11,6 @@ vi.mock('../../../http/client', () => ({
 
 describe('youth API', () => {
   beforeEach(() => vi.clearAllMocks());
-
-  it('serializes filters and cursor pagination into the backend contract', () => {
-    getYouth({
-      search: '  Alex + Lee  ',
-      programIds: ['program-1'],
-      cycleIds: ['cycle-1', 'cycle-2'],
-      schoolIds: ['school-1', 'school-2'],
-    }, {
-      key: 'firstName',
-      direction: 'asc',
-      cursor: 'cursor-1',
-    });
-
-    expect(apiClient.get).toHaveBeenCalledWith(
-      '/youth?search=Alex+%2B+Lee&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&schoolIds=school-1%2Cschool-2&sort=firstName&direction=asc&paginate=true&cursor=cursor-1',
-      undefined,
-    );
-  });
 
   it('updates only contacts and returns the authoritative profile', async () => {
     const profile = { id: 'youth-1', dateOfBirth: null } as YouthProfile;
