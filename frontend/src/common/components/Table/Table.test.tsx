@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import type { CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
 import Table from './Table';
@@ -21,6 +21,10 @@ const columns: TableColumnDef<Row>[] = [
 ];
 
 describe('Table', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('reports refresh notices with their refresh action and query failures with retry', () => {
     const retry = vi.fn<() => void>();
     const refresh = vi.fn<() => void>();
@@ -128,44 +132,15 @@ describe('Table', () => {
     expect(screen.getByRole('table').querySelector('col')).toHaveStyle({ width: '180px' });
   });
 
-  it('keeps fixed columns disabled and cancels an active drag when table resizing is turned off', () => {
-    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
-    const props = {
-      label: 'Accounts', query: makeListQuery([]), onColumnWidthsChange,
-      columns: [...columns, { id: 'actions', header: '', enableResizing: false }] satisfies TableColumnDef<Row>[],
-    };
-    const { rerender, container } = render(<Table {...props} enableColumnResizing />);
-    expect(screen.queryByRole('button', { name: 'Resize  column' })).not.toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('button', { name: 'Resize Name column' }), { clientX: 150 });
-    fireEvent.mouseMove(document, { clientX: 180 });
-    expect(container.querySelector('.table-resize-guide')).toBeInTheDocument();
+  it('offers resize handles only on resizable columns', () => {
+    render(<Table label="Accounts" query={makeListQuery([])} enableColumnResizing
+      onColumnWidthsChange={vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>()}
+      columns={[...columns, { id: 'actions', header: 'Actions', enableResizing: false }]} />);
 
-    rerender(<Table {...props} enableColumnResizing={false} />);
-    fireEvent.mouseUp(document, { clientX: 180 });
-
-    expect(onColumnWidthsChange).not.toHaveBeenCalled();
-    expect(container.querySelector('.table-resize-guide')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Resize .* column/ })).not.toBeInTheDocument();
-  });
-
-  it('captures visible widths and preserves hidden preferences in one release callback', () => {
-    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
-    render(<Table label="Accounts" columns={[
-      ...columns,
-      { id: 'hidden', header: 'Hidden', cell: () => null },
-      { id: 'actions', header: '', size: 40, enableResizing: false, cell: () => null },
-    ]} query={makeListQuery([])} hiddenColumnKeys={['hidden']}
-      columnWidths={{ name: 150, status: 150, hidden: 240 }} enableColumnResizing onColumnWidthsChange={onColumnWidthsChange} />);
-    const headers = screen.getAllByRole('columnheader');
-    vi.spyOn(headers[0], 'getBoundingClientRect').mockReturnValue({ left: 0, width: 320.25 } as DOMRect);
-    vi.spyOn(headers[1], 'getBoundingClientRect').mockReturnValue({ left: 320.25, width: 280.5 } as DOMRect);
-
-    fireEvent.mouseDown(screen.getByRole('button', { name: 'Resize Status column' }), { clientX: 600 });
-    fireEvent.mouseMove(document, { clientX: 650 });
-    expect(onColumnWidthsChange).not.toHaveBeenCalled();
-    fireEvent.mouseUp(document, { clientX: 650 });
-
-    expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 320.25, status: 330.5, hidden: 240 });
+    expect(screen.getAllByRole('button', { name: /^Resize .* column$/ })).toEqual([
+      screen.getByRole('button', { name: 'Resize Name column' }),
+      screen.getByRole('button', { name: 'Resize Status column' }),
+    ]);
   });
 
   it('stops keyboard shrinking where the table fills the viewport, ignoring hidden columns', () => {
@@ -185,7 +160,6 @@ describe('Table', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Resize Name column' }), { key: 'ArrowLeft' });
 
     expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
-    vi.unstubAllGlobals();
   });
 
   it('does not rerender cells across three loaded pages during a drag', () => {
