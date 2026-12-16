@@ -1,8 +1,8 @@
 import Modal from '../../../../../common/components/Modal/Modal';
 import { formatShortDate } from '../../../../../common/utils/date';
 
+import Checklist from '../../../../../common/components/Checklist/Checklist';
 import SessionAttendanceRoster from './SessionAttendanceRoster';
-import OpenAttendancePicker from './OpenAttendancePicker';
 import useSessionAttendanceModal, { type UseSessionAttendanceModalOptions } from './hooks/useSessionAttendanceModal';
 
 interface SessionAttendanceModalProps extends UseSessionAttendanceModalOptions {
@@ -15,54 +15,43 @@ interface SessionAttendanceModalProps extends UseSessionAttendanceModalOptions {
  * @param props - Saved session, loaded attendance, and save/close callbacks.
  * @example <SessionAttendanceModal session={session} roster={roster} onSave={save} onClose={close} />
  */
-export default function SessionAttendanceModal({
-  session,
-  roster,
-  onSave,
-  onClose,
-}: SessionAttendanceModalProps) {
-  const workflow = useSessionAttendanceModal({ session, roster, onSave });
+export default function SessionAttendanceModal(props: SessionAttendanceModalProps) {
+  const form = useSessionAttendanceModal(props);
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={props.onClose}
       title="Attendance"
       maxWidth="720px"
       formId="attendance-form"
-      submitDisabled={workflow.submitDisabled}
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
+      status={form.submitStatus}
+      statusMessages={form.statusMessages}
     >
-      <form
-        id="attendance-form"
-        aria-busy={workflow.submitStatus === 'submitting'}
-        onSubmit={workflow.submit}
-      >
+      <form id="attendance-form" onSubmit={form.submit}>
         <p className="attendance-modal__context">
-          {formatShortDate(session.date)}
-          {session.title ? ` · ${session.title}` : ''}
+          {formatShortDate(props.session.date)}
+          {props.session.title ? ` · ${props.session.title}` : ''}
         </p>
 
-        {workflow.youthError && (
-          <p className="form-error" role="alert">{workflow.youthError}</p>
-        )}
-
-        {workflow.isOpenRoster ? (
-          <OpenAttendancePicker
-            youth={workflow.youth}
-            selectedYouthIds={workflow.selectedYouthIds}
-            loading={workflow.attendanceLoading}
-            unavailable={workflow.attendanceUnavailable}
-            disabled={workflow.controlsDisabled}
-            onToggle={workflow.toggleOpenAttendee}
+        {form.isOpenRoster ? (
+          <Checklist
+            variant="form"
+            ariaLabel="Youth attendance"
+            options={form.youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
+            value={form.draft.youthIds}
+            onChange={form.selectYouthIds}
+            loading={form.youthLoading}
+            error={form.youthError}
+            emptyMessage="No youth profiles available."
+            search
+            dynamicItems
           />
         ) : (
           <SessionAttendanceRoster
-            roster={workflow.roster}
-            selections={workflow.selections}
-            disabled={workflow.controlsDisabled}
-            onStatusChange={workflow.updateAttendanceStatus}
+            roster={props.roster}
+            statuses={form.draft.statuses}
+            onStatusChange={form.selectStatus}
           />
         )}
       </form>

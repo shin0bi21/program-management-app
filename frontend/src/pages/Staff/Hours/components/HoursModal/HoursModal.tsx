@@ -3,7 +3,6 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursReferenceData } from '../../api/hours.api';
-import type { HoursCategory } from '../../types';
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
@@ -21,71 +20,54 @@ type HoursModalProps = UseHoursModalOptions & {
  * @param props - Supplied entry/context, page references, and save/close callbacks.
  * @example <HoursModal target={{ mode: 'edit', item }} {...options} />
  */
-export default function HoursModal({
-  staff,
-  programs,
-  target,
-  onSave,
-  onClose,
-  categories,
-}: HoursModalProps) {
-  const workflow = useHoursModal({ target, onSave });
-  const { draft } = workflow;
-  const isFormLocked = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';
-  const isSessionEntry = draft.type === 'session';
-  const isRegularEntry = draft.type === 'regular';
-  const isEdit = target.mode === 'edit';
-  const addContext = target.mode === 'add' ? target.context : undefined;
-  const staffLocked = target.mode !== 'add' || Boolean(addContext?.staffId);
+export default function HoursModal(props: HoursModalProps) {
+  const form = useHoursModal(props);
+  const isSessionEntry = form.draft.type === 'session';
+  const isRegularEntry = form.draft.type === 'regular';
+  const isEdit = props.target.mode === 'edit';
+  const addContext = props.target.mode === 'add' ? props.target.context : undefined;
+  const staffLocked = props.target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
-  const sourceMissing = (isSessionEntry && !draft.sessionId);
-  const submitDisabled = !staff.length || !draft.staffId || sourceMissing;
-  let sessionPlaceholder = workflow.sessionOptions.length ? 'Select session' : 'No sessions on this date';
-  if (workflow.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
+  let sessionPlaceholder = form.sessions.length ? 'Select session' : 'No sessions on this date';
+  if (form.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={props.onClose}
       title={isEdit ? 'Edit Logged Hours' : 'Log Hours'}
       maxWidth="620px"
       formId="hours-form"
-      submitDisabled={submitDisabled}
-      status={workflow.submitStatus}
-      action={isEdit ? 'update' : 'add'}
-      statusMessages={{
-        submitting: isEdit ? 'Updating logged hours...' : 'Logging hours...',
-        error: workflow.error,
-      }}
+      status={form.submitStatus}
+      action={form.action}
+      statusMessages={form.statusMessages}
     >
-      <form id="hours-form" className="hours-form" onSubmit={workflow.submit}>
+      <form id="hours-form" className="hours-form" onSubmit={form.submit}>
         <div className="hours-form__staff">
           <FormField id="hours-staff" label="Staff member">
             <FloatingSelect
               id="hours-staff"
-              value={draft.staffId}
-              options={staff.map(({ id, name }) => ({ id, label: name }))}
-              onChange={workflow.selectStaff}
+              value={form.draft.staffId}
+              options={props.staff.map(({ id, name }) => ({ id, label: name }))}
+              onChange={form.selectStaffId}
               placeholder="Select staff member"
               ariaLabel="Staff member"
-              disabled={isFormLocked
-                || staff.length === 0
-                || staffLocked}
+              disabled={props.staff.length === 0 || staffLocked}
             />
           </FormField>
         </div>
 
         {isSessionEntry && (
           <div className="hours-form__source">
-            <FormField id="hours-session" label="Session *" error={workflow.sessionsError}>
+            <FormField id="hours-session" label="Session *" error={form.sessionsError}>
               <FloatingSelect
                 id="hours-session"
-                value={draft.sessionId}
-                options={workflow.sessionOptions.map(({ id, title }) => ({ id, label: title }))}
-                onChange={workflow.selectSession}
+                value={form.draft.sessionId}
+                options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
+                onChange={form.selectSessionId}
                 placeholder={sessionPlaceholder}
                 ariaLabel="Session"
-                disabled={isFormLocked || workflow.sessionsLoading}
+                disabled={form.sessionsLoading}
               />
             </FormField>
           </div>
@@ -95,26 +77,21 @@ export default function HoursModal({
           <FormField id="hours-program" label="Program *">
             <FloatingSelect
               id="hours-program"
-              value={draft.programId}
-              options={programs.map(({ id, title }) => ({ id, label: title }))}
-              onChange={value => workflow.setValue('programId', value)}
+              value={form.draft.programId}
+              options={props.programs.map(({ id, title }) => ({ id, label: title }))}
+              onChange={form.selectProgramId}
               placeholder="Select a program"
               ariaLabel="Program"
-              disabled={isFormLocked}
             />
           </FormField>
 
           <FormField id="hours-category" label="Category *">
             <FloatingSelect
               id="hours-category"
-              value={draft.category}
-              options={categories.map(({ id, name }) => ({ id, label: name }))}
-              onChange={value => workflow.setValue(
-                'category',
-                value as HoursCategory,
-              )}
+              value={form.draft.category}
+              options={props.categories.map(({ id, name }) => ({ id, label: name }))}
+              onChange={form.selectCategory}
               ariaLabel="Category"
-              disabled={isFormLocked}
             />
           </FormField>
         </>}
@@ -123,9 +100,9 @@ export default function HoursModal({
           <input
             id="hours-date"
             type="date"
-            {...workflow.register('date', { onChange: event => workflow.updateDate(event.target.value) })}
+            {...form.register('date', { onChange: () => form.selectSessionId('') })}
             required
-            disabled={isFormLocked || sessionDateLocked}
+            disabled={sessionDateLocked}
           />
         </FormField>
 
@@ -136,9 +113,8 @@ export default function HoursModal({
             min="0.25"
             max="24"
             step="0.25"
-            {...workflow.register('hours')}
+            {...form.register('hours')}
             required
-            disabled={isFormLocked}
           />
         </FormField>
 
@@ -146,11 +122,10 @@ export default function HoursModal({
           <FormField id="hours-note" label="Note">
             <textarea
               id="hours-note"
-              {...workflow.register('note')}
+              {...form.register('note')}
               rows={5}
               maxLength={2000}
               required
-              disabled={isFormLocked}
             />
           </FormField>
         </div>

@@ -94,7 +94,7 @@ describe('YouthModal', () => {
       });
       expect(screen.queryByRole('dialog', { name: 'Add School' })).not.toBeInTheDocument();
 
-      act(() => onManageSchool.mock.calls[0][1].onChange('school-new'));
+      await act(() => onManageSchool.mock.calls[0][1].onChange('school-new'));
       submitForm();
 
       await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-new' })));
@@ -125,23 +125,6 @@ describe('YouthModal', () => {
     it('marks the birth date optional', () => {
       renderModal();
       expect(screen.getByLabelText('Date of Birth (optional)')).not.toBeRequired();
-    });
-
-    it('shows validation error when submitting without first name', async () => {
-      renderModal();
-      submitForm();
-      await waitFor(() => {
-        expect(screen.getByText(/first name is required/i)).toBeInTheDocument();
-      });
-    });
-
-    it('shows validation error when submitting without last name', async () => {
-      renderModal();
-      fireEvent.change(document.getElementById('firstName')!, { target: { value: 'Jamie' } });
-      submitForm();
-      await waitFor(() => {
-        expect(screen.getByText(/last name is required/i)).toBeInTheDocument();
-      });
     });
   });
 

@@ -1,8 +1,8 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { getUser } from '../../../../../../auth/storage';
 
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getHoursSessions } from '../api/hoursModal.api';
@@ -30,7 +30,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   const item = target.mode === 'edit' ? target.item : undefined;
   const context = target.mode === 'add' ? target.context : undefined;
   const type = item?.type ?? context?.type ?? 'regular';
-  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<HoursDraft>({
+  const { control, register, watch, setValue, handleSubmit, setError, formState } = useForm<HoursDraft>({
     defaultValues: {
       type,
 
@@ -43,31 +43,41 @@ export default function useHoursModal(options: UseHoursModalOptions) {
       note: item?.note ?? '',
     },
   });
+  const { field: programIdField } = useController({ control, name: 'programId' });
+  const { field: categoryField } = useController({ control, name: 'category' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const sessionQuery = useQuery({
+  const sessionsQuery = useQuery({
     queryKey: ['hours-sessions', draft.staffId, draft.date],
     queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, { signal }),
     enabled: draft.type === 'session' && Boolean(draft.staffId) && Boolean(draft.date),
   });
-  const sessionOptions = sessionQuery.data ?? [];
+  const sessions = sessionsQuery.data ?? [];
 
-  const selectStaff = (staffId: string) => {
+  /**
+   * Chooses the staff member and clears a session chosen from the previous staff member's list.
+   * @example selectStaffId('staff-2') // draft.sessionId becomes ''
+   */
+  const selectStaffId = (staffId: string) => {
     setValue('staffId', staffId);
     setValue('sessionId', '');
   };
-  const selectSession = (sessionId: string) => {
-    const session = sessionOptions.find(option => option.id === sessionId);
+
+  /**
+   * Chooses a session and moves the entry to that session's date; '' clears the choice.
+   * @example selectSessionId('session-1') // draft.date becomes session-1's date
+   */
+  const selectSessionId = (sessionId: string) => {
+    const session = sessions.find(option => option.id === sessionId);
     setValue('sessionId', sessionId);
     if (session) setValue('date', session.date);
   };
-  const updateDate = (date: string) => {
-    setValue('date', date);
-    if (getValues('type') === 'session') setValue('sessionId', '');
-  };
 
-  // Submission boundary.
+  /**
+   * Saves a valid entry; an edit sends only the fields that differ from the saved entry.
+   * @example await submit() // onSave({ staffId, hours: 2, note: 'Prep', type: 'regular', date, programId, category })
+   */
   const submit = handleSubmit(async draft => {
     const validationError = getDraftError(draft);
     if (validationError) {
@@ -111,18 +121,23 @@ export default function useHoursModal(options: UseHoursModalOptions) {
     }
   });
 
+  const action: ModalAction = item ? 'update' : 'add';
   return {
     draft,
     register,
-    setValue,
-    sessionOptions,
-    sessionsLoading: sessionQuery.isLoading,
-    sessionsError: sessionQuery.error ? 'Unable to load sessions' : undefined,
+    sessions,
+    sessionsLoading: sessionsQuery.isLoading,
+    sessionsError: sessionsQuery.error ? getErrorMessage(sessionsQuery.error, 'Could not load sessions') : undefined,
     submitStatus,
-    error,
-    selectStaff,
-    selectSession,
-    updateDate,
+    action,
+    statusMessages: {
+      submitting: item ? 'Updating logged hours...' : 'Logging hours...',
+      error,
+    },
+    selectStaffId,
+    selectSessionId,
+    selectProgramId: programIdField.onChange,
+    selectCategory: categoryField.onChange,
     submit,
   };
 }

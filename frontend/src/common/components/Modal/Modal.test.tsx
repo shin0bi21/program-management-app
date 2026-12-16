@@ -225,10 +225,6 @@ describe('Modal Escape ownership', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
 
-    rerender(<Modal isOpen title="Editor" onClose={onClose} disableClose>Content</Modal>);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-
     rerender(<Modal isOpen title="Editor" onClose={onClose} dismissible={false}>Content</Modal>);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
@@ -251,34 +247,22 @@ describe('Modal form footer', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('disables both actions while a submission is in progress or complete', () => {
+  it.each(['submitting', 'success'] as const)('locks every field and footer action while %s', status => {
+    const custom = <button type="button">Confirm</button>;
     const { rerender } = render(
-      <Modal isOpen title="Edit item" formId="example-form" status="submitting" onClose={vi.fn()}>
-        <form id="example-form" />
+      <Modal isOpen title="Edit item" formId="example-form" status={status} successDelay={0} onClose={vi.fn()}>
+        <form id="example-form"><input aria-label="Name" /><button type="button">Choose</button></form>
       </Modal>,
     );
 
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    for (const control of [
+      screen.getByRole('textbox', { name: 'Name' }),
+      screen.getByRole('button', { name: 'Choose' }),
+      screen.getByRole('button', { name: 'Cancel' }),
+      screen.getByRole('button', { name: 'Save' }),
+    ]) expect(control).toBeDisabled();
 
-    rerender(
-      <Modal isOpen title="Edit item" formId="example-form" status="success" successDelay={0} onClose={vi.fn()}>
-        <form id="example-form" />
-      </Modal>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
-
-  it('can disable only submit for form-specific validation', () => {
-    render(
-      <Modal isOpen title="Edit item" formId="example-form" submitDisabled onClose={vi.fn()}>
-        <form id="example-form" />
-      </Modal>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    rerender(<Modal isOpen title="Edit item" footer={custom} status={status} successDelay={0} onClose={vi.fn()}>Body</Modal>);
+    expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   });
 });

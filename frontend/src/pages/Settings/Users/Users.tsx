@@ -80,7 +80,7 @@ export default function Users() {
   const youthInviteModal = actions.youthInviteModal.open && (
     <YouthModal
       inviteYouth
-      suspended={schoolModal.action !== null}
+      suspended={schoolModal.session !== null}
       onManageSchool={schoolModal.open}
       onClose={closeYouthInvite}
       onSave={actions.youthInviteModal.save}
@@ -88,7 +88,7 @@ export default function Users() {
   );
 
   const schoolDialog = (
-    <SchoolModal workflow={schoolModal} />
+    <SchoolModal session={schoolModal.session} onClose={schoolModal.close} />
   );
 
   const confirmationModal = (

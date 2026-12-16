@@ -4,20 +4,18 @@ import type { SessionRosterMember } from '../../types';
 
 interface SessionAttendanceRosterProps {
   roster: SessionRosterMember[];
-  selections: Record<string, AttendanceStatus | ''>;
-  disabled: boolean;
+  statuses: Record<string, AttendanceStatus | ''>;
   onStatusChange: (youthId: string, status: AttendanceStatus | '') => void;
 }
 
 /**
  * Displays enrolled session roster members with per-youth attendance status selectors.
- * @param props - Roster rows, draft status map, disabled state, and change handler.
- * @example <SessionAttendanceRoster roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ * @param props - Roster rows, draft status map, and change handler.
+ * @example <SessionAttendanceRoster roster={roster} statuses={statuses} onStatusChange={selectStatus} />
  */
 export default function SessionAttendanceRoster({
   roster,
-  selections,
-  disabled,
+  statuses,
   onStatusChange,
 }: SessionAttendanceRosterProps) {
   if (!roster.length) {
@@ -37,9 +35,8 @@ export default function SessionAttendanceRoster({
             id={`attendance-${member.youthId}`}
             ariaLabel={`Attendance for ${member.firstName} ${member.lastName}`}
             enrollmentRequired={true}
-            value={selections[member.youthId] ?? ''}
+            value={statuses[member.youthId] ?? ''}
             onChange={value => onStatusChange(member.youthId, value)}
-            disabled={disabled}
           />
         </div>
       ))}

@@ -1,27 +1,16 @@
-import { useMemo } from 'react';
-
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import SearchInput from '../../../../../common/components/SearchInput/SearchInput';
-import type { ProgramRosterYouth, RosterMutationResult } from '../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../types';
-import { useManageRosterModal } from './hooks/useManageRosterModal';
+import useManageRosterModal, { type UseManageRosterModalOptions } from './hooks/useManageRosterModal';
 import { useProgramRoster } from './hooks/useProgramRoster';
 import './ManageRosterModal.css';
 
-interface ManageRosterModalProps {
-  assignment: ProgramCycleAssignment;
+interface ManageRosterModalProps extends Omit<UseManageRosterModalOptions, 'roster'> {
   onClose: () => void;
-  onSuccess: (result: RosterMutationResult) => void | Promise<void>;
 }
 
 interface RosterFormProps extends ManageRosterModalProps {
-  youth: ProgramRosterYouth[];
-  appliedSearch: string;
-  setAppliedSearch: (value: string) => void;
-  filterYouth: (profiles: ProgramRosterYouth[]) => ProgramRosterYouth[];
-  error: string | null;
-  refresh: () => Promise<void>;
+  roster: ReturnType<typeof useProgramRoster>;
 }
 
 /**
@@ -30,78 +19,55 @@ interface RosterFormProps extends ManageRosterModalProps {
  * @param props - Selected assignment and roster completion actions.
  * @example <ManageRosterModal assignment={assignment} onClose={close} onSuccess={sync} />
  */
-export default function ManageRosterModal({ assignment, onClose, onSuccess }: ManageRosterModalProps) {
-  const roster = useProgramRoster(assignment);
+export default function ManageRosterModal(props: ManageRosterModalProps) {
+  const roster = useProgramRoster(props.assignment);
 
   if (!roster.ready) {
-    return <Modal isOpen onClose={onClose} title={`${assignment.program} - ${assignment.cycle} Roster`}>
+    return <Modal isOpen onClose={props.onClose} title={`${props.assignment.program} - ${props.assignment.cycle} Roster`}>
       {roster.error
         ? <p role="alert">{roster.error} <Button onClick={() => { void roster.refresh().catch(() => undefined); }}>Retry</Button></p>
         : <p className="page-empty">Loading youth…</p>}
     </Modal>;
   }
 
-  return (
-    <RosterForm
-      assignment={assignment}
-      onClose={onClose}
-      onSuccess={onSuccess}
-      youth={roster.youth}
-      appliedSearch={roster.appliedSearch}
-      setAppliedSearch={roster.setAppliedSearch}
-      filterYouth={roster.filterYouth}
-      error={roster.error}
-      refresh={roster.refresh}
-    />
-  );
+  return <RosterForm {...props} roster={roster} />;
 }
 
 /**
  * Edits a mounted roster selection and submits it through the modal's Save action.
- * @param props - Assignment, roster candidates, search controls, and completion actions.
- * @example <RosterForm {...props} />
+ * @param props - Assignment, loaded roster with its search, and completion actions.
+ * @example <RosterForm {...props} roster={roster} />
  */
-function RosterForm({
-  assignment,
-  onClose,
-  onSuccess,
-  youth,
-  appliedSearch,
-  setAppliedSearch,
-  filterYouth,
-  error,
-  refresh,
-}: RosterFormProps) {
-  const visibleYouth = useMemo(() => filterYouth(youth), [filterYouth, youth]);
-  const workflow = useManageRosterModal({ assignment, youth, refresh, onSuccess });
+function RosterForm(props: RosterFormProps) {
+  const form = useManageRosterModal(props);
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
-      title={`${assignment.program} - ${assignment.cycle} Roster`}
+      onClose={props.onClose}
+      title={`${props.assignment.program} - ${props.assignment.cycle} Roster`}
       formId="manage-roster-form"
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
+      status={form.submitStatus}
+      statusMessages={form.statusMessages}
     >
-      <form id="manage-roster-form" onSubmit={workflow.submit} aria-busy={workflow.isFormLocked}>
-        {error && <p className="form-error" role="alert">{error}</p>}
+      <form id="manage-roster-form" onSubmit={form.submit}>
+        {props.roster.error && <p className="form-error" role="alert">{props.roster.error}</p>}
         <SearchInput
           className="manage-roster-search"
           label="Search youth"
-          disabled={workflow.isFormLocked}
-          appliedValue={appliedSearch}
-          onApply={setAppliedSearch}
+          appliedValue={props.roster.appliedSearch}
+          onApply={props.roster.setAppliedSearch}
           placeholder="Search by name or school"
         />
         <div className="manage-roster-list" aria-label="Program cycle roster">
-          {visibleYouth.map(profile => (
+          {props.roster.visibleYouth.map(profile => (
             <label key={profile.id} className="manage-roster-list__item">
               <input
                 type="checkbox"
-                checked={workflow.selectedYouthIds.includes(profile.id)}
-                disabled={workflow.isFormLocked}
-                onChange={() => workflow.toggleYouth(profile.id)}
+                checked={form.draft.youthIds.includes(profile.id)}
+                onChange={event => form.selectYouthIds(event.target.checked
+                  ? [...form.draft.youthIds, profile.id]
+                  : form.draft.youthIds.filter(id => id !== profile.id))}
               />
               <span>
                 <strong>{profile.firstName} {profile.lastName}</strong>
@@ -112,8 +78,8 @@ function RosterForm({
               </span>
             </label>
           ))}
-          {visibleYouth.length === 0 && !error && (
-            <p className="page-empty">{youth.length ? 'No youth match your search.' : 'No eligible youth found.'}</p>
+          {props.roster.visibleYouth.length === 0 && !props.roster.error && (
+            <p className="page-empty">{props.roster.youth.length ? 'No youth match your search.' : 'No eligible youth found.'}</p>
           )}
         </div>
       </form>

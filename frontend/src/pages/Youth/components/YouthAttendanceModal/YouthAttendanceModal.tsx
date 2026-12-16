@@ -1,4 +1,4 @@
-import type { AttendanceGroup, AttendanceYouth } from '../../../../common/features/Attendance/api/attendance.api';
+import type { AttendanceGroup } from '../../../../common/features/Attendance/api/attendance.api';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
@@ -6,7 +6,7 @@ import Modal from '../../../../common/components/Modal/Modal';
 import type { YouthProfile } from '../../types';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
 import YouthSessionNoteDialogs from './components/YouthSessionNoteDialogs';
-import useYouthAttendance, { type UseYouthAttendanceOptions } from './hooks/useYouthAttendance';
+import useYouthAttendanceModal, { type UseYouthAttendanceModalOptions } from './hooks/useYouthAttendanceModal';
 import useYouthSessionNotes from './hooks/useYouthSessionNotes';
 import './YouthAttendanceModal.css';
 
@@ -14,9 +14,14 @@ interface YouthAttendanceModalProps {
   youth: YouthProfile | null;
   attendance: AttendanceGroup | null;
   refresh: () => Promise<unknown>;
-  canManageSessionNotes?: boolean;
+  canManageSessionNotes: boolean;
   onClose: () => void;
-  onSave: UseYouthAttendanceOptions['onSave'];
+  onSave: UseYouthAttendanceModalOptions['onSave'];
+}
+
+interface AttendanceFormProps extends UseYouthAttendanceModalOptions, Omit<YouthAttendanceModalProps, 'youth' | 'attendance'> {
+  youth: YouthProfile;
+  attendance: AttendanceGroup;
 }
 
 /**
@@ -40,86 +45,77 @@ export default function YouthAttendanceModal({ youth, attendance, ...props }: Yo
  * @param props - Loaded cycle attendance, youth and completion/refresh actions.
  * @example <AttendanceForm {...loadedAttendanceProps} />
  */
-function AttendanceForm({ youth, attendance, participant, refresh, canManageSessionNotes = false, onClose, onSave }: Omit<YouthAttendanceModalProps, 'youth' | 'attendance'> & {
-  youth: YouthProfile; attendance: AttendanceGroup; participant: AttendanceYouth;
-}) {
-  const { programCycle } = attendance;
-  const { selections, updateStatus, save, submitStatus, statusMessages, isFormLocked } = useYouthAttendance({
-    youthId: youth.id, attendance, onSave,
-  });
-  const attendanceSessions = participant.sessions;
+function AttendanceForm(props: AttendanceFormProps) {
+  const form = useYouthAttendanceModal(props);
   const sessionNotes = useYouthSessionNotes({
-    youthId: youth.id,
-    sessions: attendanceSessions,
-    refresh,
+    youthId: props.youth.id,
+    sessions: props.participant.sessions,
+    refresh: props.refresh,
   });
 
   return (
     <>
       <Modal
         isOpen={!sessionNotes.isChildOpen}
-        onClose={onClose}
+        onClose={props.onClose}
         title="Manage Attendance"
         maxWidth="720px"
         formId="youth-attendance-form"
-        submitDisabled={!participant.sessions.length}
-        status={submitStatus}
-        statusMessages={statusMessages}
+        status={form.submitStatus}
+        statusMessages={form.statusMessages}
       >
-        <form id="youth-attendance-form" onSubmit={save} aria-busy={isFormLocked}>
-          <fieldset className="youth-attendance-modal__fields" disabled={isFormLocked}>
-              <div className="youth-attendance-modal__summary">
-                <p className="youth-attendance-modal__context">
-                    {youth.firstName} {youth.lastName}<span aria-hidden="true"> · </span>
-                    {programCycle.program}<span aria-hidden="true"> · </span>{programCycle.cycle}
-                </p>
-                {sessionNotes.sessionsWithNotes.length > 0 && (
-                  <div className="youth-attendance-modal__toolbar">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="youth-attendance-modal__all-notes-toggle"
-                      aria-pressed={sessionNotes.allExpanded}
-                      onClick={sessionNotes.toggleAll}
-                    >
-                      <span>{sessionNotes.allExpanded ? 'Hide all notes' : 'Show all notes'}</span>
-                      <FontAwesomeIcon icon={sessionNotes.allExpanded ? faToggleOn : faToggleOff} aria-hidden="true" />
-                    </Button>
-                  </div>
-                )}
+        <form id="youth-attendance-form" onSubmit={form.submit}>
+          <div className="youth-attendance-modal__summary">
+            <p className="youth-attendance-modal__context">
+              {props.youth.firstName} {props.youth.lastName}<span aria-hidden="true"> · </span>
+              {props.attendance.programCycle.program}<span aria-hidden="true"> · </span>{props.attendance.programCycle.cycle}
+            </p>
+            {sessionNotes.sessionsWithNotes.length > 0 && (
+              <div className="youth-attendance-modal__toolbar">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="youth-attendance-modal__all-notes-toggle"
+                  aria-pressed={sessionNotes.allExpanded}
+                  onClick={sessionNotes.toggleAll}
+                >
+                  <span>{sessionNotes.allExpanded ? 'Hide all notes' : 'Show all notes'}</span>
+                  <FontAwesomeIcon icon={sessionNotes.allExpanded ? faToggleOn : faToggleOff} aria-hidden="true" />
+                </Button>
               </div>
+            )}
+          </div>
 
-              {participant.sessions.length === 0 && (
-                <p className="page-empty">No sessions are available for this program and cycle.</p>
-              )}
+          {props.participant.sessions.length === 0 && (
+            <p className="page-empty">No sessions are available for this program and cycle.</p>
+          )}
 
-              {participant.sessions.length > 0 && (
-                <div className="youth-attendance-modal__sessions">
-                  {participant.sessions.map(session => (
-                    <SessionAttendanceItem
-                      key={session.id}
-                      session={session}
-                      enrollmentRequired={attendance.programCycle.enrollmentRequired}
-                      status={selections[session.id] ?? ''}
-                      canManageSessionNotes={canManageSessionNotes}
-                      notesExpanded={sessionNotes.isExpanded(session.id)}
-                      onStatusChange={value => updateStatus(session.id, value)}
-                      onToggleNotes={() => sessionNotes.toggleSession(session.id)}
-                      onAddNote={() => sessionNotes.addNote(session)}
-                      onViewNote={sessionNotes.viewNote}
-                      onEditNote={note => sessionNotes.editNote(session, note)}
-                      onUnlinkNote={note => sessionNotes.requestUnlink(session, note)}
-                    />
-                  ))}
-                </div>
-              )}
-          </fieldset>
+          {props.participant.sessions.length > 0 && (
+            <div className="youth-attendance-modal__sessions">
+              {props.participant.sessions.map(session => (
+                <SessionAttendanceItem
+                  key={session.id}
+                  session={session}
+                  enrollmentRequired={props.attendance.programCycle.enrollmentRequired}
+                  status={form.draft.statuses[session.id] ?? ''}
+                  canManageSessionNotes={props.canManageSessionNotes}
+                  notesExpanded={sessionNotes.isExpanded(session.id)}
+                  onStatusChange={value => form.selectStatus(session.id, value)}
+                  onToggleNotes={() => sessionNotes.toggleSession(session.id)}
+                  onAddNote={() => sessionNotes.addNote(session)}
+                  onViewNote={sessionNotes.viewNote}
+                  onEditNote={note => sessionNotes.editNote(session, note)}
+                  onUnlinkNote={note => sessionNotes.requestUnlink(session, note)}
+                />
+              ))}
+            </div>
+          )}
         </form>
       </Modal>
 
       <YouthSessionNoteDialogs
-        youth={youth}
-        enrollmentRequired={attendance.programCycle.enrollmentRequired}
+        youth={props.youth}
+        enrollmentRequired={props.attendance.programCycle.enrollmentRequired}
         noteTarget={sessionNotes.noteTarget}
         detailTarget={sessionNotes.detailTarget}
         unlinkTarget={sessionNotes.unlinkTarget}

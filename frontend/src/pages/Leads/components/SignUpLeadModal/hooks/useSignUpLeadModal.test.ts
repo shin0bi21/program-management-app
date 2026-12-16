@@ -67,7 +67,7 @@ describe('useSignUpLeadModal', () => {
   it('loads active enrollment programCycles and applies the lead age boundary', async () => {
     const { result } = renderWorkflow(lead);
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
     expect(getProgramCycleAssignments).toHaveBeenCalledWith(
       undefined,
@@ -81,43 +81,36 @@ describe('useSignUpLeadModal', () => {
     expect(result.current.visibleProgramCycles.map(item => item.cycleId)).toEqual(['cycle-summer-2026']);
   });
 
-  it('submits the selected programCycle before reporting success', async () => {
+  it('submits the selected program cycle and names it in the success message', async () => {
     const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow(lead, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
-    act(() => {
-      result.current.selectProgramCycle(`${programCycle.programId}:${programCycle.cycleId}`);
-    });
+    await act(() => result.current.selectProgramCycleKey(`${programCycle.programId}:${programCycle.cycleId}`));
     await act(() => result.current.submit());
 
     expect(onSave).toHaveBeenCalledWith({ programId: 'program-1', cycleId: 'cycle-summer-2026' });
-    expect(result.current.submitStatus).toBe('success');
+    expect(result.current.statusMessages.success).toBe('Youth profile successfully created and added to Future Ready - Summer 2026.');
   });
 
   it('allows profile signup outside all programCycle age bounds without enrolling', async () => {
     const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ ...lead, dateOfBirth: '2000-01-01', age: 26 }, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
     expect(result.current.visibleProgramCycles).toEqual([]);
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledWith(null);
   });
 
-  it('shows a save failure and permits a retry', async () => {
-    const onSave = vi.fn<SaveSignUp>()
-      .mockRejectedValueOnce(new Error('Signup unavailable'))
-      .mockResolvedValueOnce(undefined);
+  it('refuses to sign up while program cycles are still loading', async () => {
+    vi.mocked(getProgramCycleAssignments).mockReturnValue(new Promise(() => undefined));
+    const onSave = vi.fn<SaveSignUp>();
     const { result } = renderWorkflow(lead, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(() => result.current.submit());
-    expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessages.error).toBe('Signup unavailable');
 
-    await act(() => result.current.submit());
-    expect(onSave).toHaveBeenCalledTimes(2);
-    expect(result.current.submitStatus).toBe('success');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(result.current.statusMessages.error).toBe('Wait for program cycles to load.');
   });
 });
 

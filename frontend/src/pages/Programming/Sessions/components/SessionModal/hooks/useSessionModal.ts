@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import type { Program } from '../../../../Programs/types';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
@@ -26,15 +26,20 @@ export default function useSessionModal({
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
 
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm({
+  const { control, register, watch, setValue, handleSubmit, setError, formState } = useForm({
     defaultValues: createSessionDraft(target, programs),
   });
+  const { field: sessionTypeField } = useController({ control, name: 'sessionType' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const program = programs.find(candidate => candidate.id === draft.programId);
 
-  const selectProgram = (id: string) => {
+  /**
+   * Chooses the program for a new session and applies its next date and default times.
+   * The calendar's date wins over the program's next date; an edit keeps its saved program.
+   * @example selectProgramId('program-2') // date, startTime, and endTime follow program-2's defaults
+   */
+  const selectProgramId = (id: string) => {
     if (session || id === draft.programId) return;
     const nextProgram = programs.find(candidate => candidate.id === id);
     if (!nextProgram) return;
@@ -45,10 +50,21 @@ export default function useSessionModal({
     setValue('endTime', nextProgram.defaultEndTime ?? '');
   };
 
+  /**
+   * Saves trimmed session fields once a program, title, and type are set and the times are ordered.
+   * @example await submit() // onSave({ sessionType: 'Regular', title: 'Workshop', ... , programId }, undefined)
+   */
   const submit = handleSubmit(async draft => {
-    const program = programs.find(candidate => candidate.id === draft.programId);
-    if ((!session && !program) || !draft.title.trim() || !draft.sessionType) {
-      setError('root.submission', { type: 'blocked' });
+    if (!session && !programs.some(candidate => candidate.id === draft.programId)) {
+      setError('root.submission', { message: 'Select a program.' });
+      return;
+    }
+    if (!draft.sessionType) {
+      setError('root.submission', { message: 'Select a session type.' });
+      return;
+    }
+    if (!draft.title.trim()) {
+      setError('root.submission', { message: 'Enter a session title.' });
       return;
     }
     if (draft.startTime && draft.endTime && draft.endTime <= draft.startTime) {
@@ -73,19 +89,17 @@ export default function useSessionModal({
 
   const action: ModalAction = session ? 'update' : 'add';
   return {
-    program,
     draft,
     register,
-    setValue,
-    selectProgram,
     submitStatus,
     action,
     statusMessages: {
       submitting: session ? 'Updating session...' : 'Adding session...',
       error,
     },
+    selectProgramId,
+    selectSessionType: sessionTypeField.onChange,
     submit,
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
   };
 }
 

@@ -29,6 +29,7 @@
 .checklist-empty {
   margin: 0;
   padding: var(--space-3);
+  color: var(--color-muted);
   font-size: 0.875rem;
 }
 
@@ -57,7 +58,7 @@
   cursor: pointer;
 }
 
-.checklist-option:hover:not(.disabled):not(:disabled) {
+.checklist-option:hover:not(:disabled, :has(:disabled)) {
   background: var(--ink-05);
 }
 
@@ -67,8 +68,8 @@
   outline-offset: -2px;
 }
 
-.checklist-option.disabled,
-.checklist-option:disabled {
+.checklist-option:disabled,
+.checklist-option:has(:disabled) {
   opacity: 0.5;
   cursor: default;
 }
@@ -125,7 +126,7 @@
   border-top: var(--border-line-soft);
 }
 
-.checklist--form .checklist-option:hover:not(.disabled):not(:disabled) {
+.checklist--form .checklist-option:hover:not(:disabled, :has(:disabled)) {
   background: var(--ink-03);
 }
 

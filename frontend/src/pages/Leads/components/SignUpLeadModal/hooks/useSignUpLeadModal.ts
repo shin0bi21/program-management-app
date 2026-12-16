@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
@@ -14,7 +14,8 @@ import type { Lead } from '../../../types';
 const noProgramCycles: ProgramCycleAssignment[] = [];
 
 interface SignUpLeadFormValues {
-  selectedPairKey: string;
+  /** `${programId}:${cycleId}` of the chosen enrollment, or '' to sign up without enrolling. */
+  programCycleKey: string;
 }
 
 export interface UseSignUpLeadModalOptions {
@@ -34,29 +35,27 @@ export default function useSignUpLeadModal({
   lead,
   onSave,
 }: UseSignUpLeadModalOptions) {
-  const { watch, setValue, handleSubmit, setError, formState } = useForm<SignUpLeadFormValues>({
+  const { control, watch, handleSubmit, setError, formState } = useForm<SignUpLeadFormValues>({
     defaultValues: {
-      selectedPairKey: '',
+      programCycleKey: '',
     },
   });
+  const { field: programCycleKeyField } = useController({ control, name: 'programCycleKey' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const { selectedPairKey } = watch();
+  const draft = watch();
   const age = getAge(lead.dateOfBirth);
   const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
 
-  const {
-    data: programCycles = noProgramCycles,
-    error: programCyclesError,
-    isLoading: loading,
-  } = useQuery({
+  const programCyclesQuery = useQuery({
     queryKey: [...queryKey, 'all-programs'],
     queryFn: ({ signal }) => getProgramCycleAssignments(undefined, {}, { signal }),
     select: rows => rows.filter(programCycle => (
       programCycle.state !== 'completed' && programCycle.enrollmentRequired
     )),
   });
+  const programCycles = programCyclesQuery.data ?? noProgramCycles;
 
   const visibleProgramCycles = useMemo(() => {
     if (age === null) return [];
@@ -72,11 +71,17 @@ export default function useSignUpLeadModal({
 
   /**
    * Submits the selected enrollment to the opening owner and reports feedback.
+   * Waits for program cycles so a fast Save cannot skip enrollment by accident.
    * @example await submit() // reports save feedback
    */
-  const submit = handleSubmit(async ({ selectedPairKey }) => {
+  const submit = handleSubmit(async ({ programCycleKey }) => {
+    if (programCyclesQuery.isLoading) {
+      setError('root.submission', { message: 'Wait for program cycles to load.' });
+      return;
+    }
+
     const selectedProgramCycle = visibleProgramCycles.find(
-      programCycle => `${programCycle.programId}:${programCycle.cycleId}` === selectedPairKey,
+      programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
     );
     const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
     setSuccessMessage('');
@@ -98,27 +103,23 @@ export default function useSignUpLeadModal({
     );
   });
 
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessages = {
-    submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
-    success: successMessage,
-    error,
-  };
-
   return {
-    selectedPairKey,
-    selectProgramCycle: (key: string) => setValue('selectedPairKey', key),
+    draft,
     programCycles,
     visibleProgramCycles,
     showAllPrograms,
-    setShowAllPrograms,
-    loading,
-    loadError: programCyclesError
-      ? getErrorMessage(programCyclesError, 'Unable to load program cycles')
-      : '',
+    programCyclesLoading: programCyclesQuery.isLoading,
+    programCyclesError: programCyclesQuery.error
+      ? getErrorMessage(programCyclesQuery.error, 'Could not load program cycles')
+      : undefined,
     submitStatus,
-    statusMessages,
-    isFormLocked,
+    statusMessages: {
+      submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
+      success: successMessage,
+      error,
+    },
+    selectProgramCycleKey: programCycleKeyField.onChange,
+    selectShowAllPrograms: setShowAllPrograms,
     submit,
   };
 }

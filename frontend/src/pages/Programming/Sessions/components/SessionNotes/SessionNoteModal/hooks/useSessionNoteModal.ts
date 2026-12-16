@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../common/types/session';
@@ -36,11 +36,15 @@ export default function useSessionNoteModal({
   hideYouthSelection = false,
   onSave,
 }: UseSessionNoteModalOptions) {
-  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionNoteDraft>({ defaultValues: {
-    category: note?.category ?? '',
-    details: note?.details ?? '',
-    youthIds: note?.youth.map(youth => youth.youthId) ?? (youthId ? [youthId] : []),
-  } });
+  const { control, register, watch, handleSubmit, setError, formState } = useForm<SessionNoteDraft>({
+    defaultValues: {
+      category: note?.category ?? '',
+      details: note?.details ?? '',
+      youthIds: note?.youth.map(youth => youth.youthId) ?? (youthId ? [youthId] : []),
+    },
+  });
+  const { field: categoryField } = useController({ control, name: 'category' });
+  const { field: youthIdsField } = useController({ control, name: 'youthIds' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
@@ -48,45 +52,33 @@ export default function useSessionNoteModal({
   // Youth links are optional, so roster loading does not block note submission.
   const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
 
-  const updateCategory = (category: SessionNoteCategory) => {
-    setValue('category', category);
-  };
-  const toggleYouth = (youthId: string) => {
-    const youthIds = getValues('youthIds');
-    setValue('youthIds', youthIds.includes(youthId)
-      ? youthIds.filter(id => id !== youthId)
-      : [...youthIds, youthId]);
-  };
-
-  /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote(draft: SessionNoteDraft) {
-    const details = draft.details.trim();
-    if (!details) {
+  /**
+   * Saves the trimmed note with its category and linked youth through the opening owner.
+   * @example await submit() // saves { category, details, youthIds: ['youth-1'] }
+   */
+  const submit = handleSubmit(async ({ category, details, youthIds }) => {
+    const trimmedDetails = details.trim();
+    if (!trimmedDetails) {
       setError('root.submission', { message: 'Enter a note.' });
       return;
     }
 
-    if (!draft.category) {
+    if (!category) {
       setError('root.submission', { message: 'Choose a category.' });
       return;
     }
 
-    const data = {
-      category: draft.category,
-      details,
-      youthIds: draft.youthIds,
-    };
-
     try {
-      await onSave(data);
+      await onSave({ category, details: trimmedDetails, youthIds });
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`) });
     }
-  }
+  });
 
   const action: ModalAction = note ? 'update' : 'add';
   return {
     draft,
+    register,
     roster: rosterQuery.data ?? [],
     rosterLoading: rosterQuery.isLoading,
     rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,
@@ -96,11 +88,8 @@ export default function useSessionNoteModal({
       submitting: note ? 'Saving session note...' : 'Adding session note...',
       error,
     },
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-    updateCategory,
-    detailsField: register('details'),
-    setValue,
-    toggleYouth,
-    submit: handleSubmit(saveNote),
+    selectCategory: categoryField.onChange,
+    selectYouthIds: youthIdsField.onChange,
+    submit,
   };
 }

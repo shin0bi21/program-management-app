@@ -21,7 +21,7 @@ export default function useHomepageImageModal({
   onSaved,
 }: UseHomepageImageModalOptions) {
   const [successMessage, setSuccessMessage] = useState('');
-  const { register, setValue, handleSubmit, setError, formState } = useForm<{ image?: FileList; caption: string }>({
+  const { register, handleSubmit, setError, formState } = useForm<{ image?: FileList; caption: string }>({
     defaultValues: { caption: image?.caption ?? '' },
   });
   const error = formState.errors.root?.submission?.message;
@@ -58,6 +58,7 @@ export default function useHomepageImageModal({
 
   const action: ModalAction = image ? 'update' : 'add';
   return {
+    register,
     submitStatus,
     action,
     statusMessages: {
@@ -65,9 +66,6 @@ export default function useHomepageImageModal({
       success: successMessage,
       error,
     },
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-    register,
-    setValue,
     submit,
   };
 }

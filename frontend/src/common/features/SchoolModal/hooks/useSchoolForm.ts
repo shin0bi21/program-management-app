@@ -24,19 +24,21 @@ interface SchoolDraft {
  */
 export default function useSchoolForm({ action, selection, onClose }: UseSchoolFormOptions) {
   const queryClient = useQueryClient();
-  const { register, watch, handleSubmit, setError, formState } = useForm<SchoolDraft>({
+  const { register, handleSubmit, setError, formState } = useForm<SchoolDraft>({
     defaultValues: { name: action.type === 'edit' ? action.school.name : '' },
   });
-  const name = watch('name');
   const deleting = action.type === 'delete';
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
 
+  /**
+   * Saves or deletes the school, reconciles the cached list and the selector, then closes the form.
+   * @example await submit() // adds the trimmed school and selects it
+   */
   const submit = handleSubmit(async ({ name }) => {
     const trimmedName = name.trim();
     if (!deleting && !trimmedName) {
-      setError('root.submission', { type: 'blocked' });
+      setError('root.submission', { message: 'Enter a school name.' });
       return;
     }
 
@@ -71,10 +73,12 @@ export default function useSchoolForm({ action, selection, onClose }: UseSchoolF
 
   return {
     register,
-    submit,
     submitStatus,
-    error,
-    isFormLocked,
-    canSubmit: deleting || Boolean(name.trim()),
+    action: action.type === 'edit' ? 'update' as const : action.type,
+    statusMessages: {
+      submitting: deleting ? 'Deleting school...' : 'Saving school...',
+      error,
+    },
+    submit,
   };
 }

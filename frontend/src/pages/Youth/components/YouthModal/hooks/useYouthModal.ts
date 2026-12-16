@@ -1,9 +1,9 @@
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useController, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { SetYouthContactInput, SetYouthInput } from '../../../api/youth.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import { youthSchema, youthContactSchema, type YouthFormData } from '../youthSchema';
 import type { YouthProfile } from '../../../types';
 
@@ -21,21 +21,13 @@ export type UseYouthModalOptions = { youthData?: YouthProfile } & (
  * Manages the Youth form and submits either the whole profile or just its contacts through the opening owner.
  * @param options.youthData - Saved profile to edit; omit it to create a new profile.
  * @param options - Editor mode, optional invitation, and the matching save action.
- * @returns Form fields, editable addresses and contacts, validation messages, and save status.
+ * @returns Draft values, field bindings, school choices, validation messages, and save status.
  * @example useYouthModal({ onSave: actions.youthModal.save }) // new profile form
  */
-export function useYouthModal(options: UseYouthModalOptions) {
+export default function useYouthModal(options: UseYouthModalOptions) {
   const { youthData } = options;
   const contactOnly = options.mode === 'contact';
-  const {
-    control,
-    register,
-    handleSubmit: rhfHandleSubmit,
-    setError,
-    setValue,
-    watch,
-    formState,
-  } = useForm<YouthFormData>({
+  const { control, register, handleSubmit, setError, watch, formState } = useForm<YouthFormData>({
     resolver: zodResolver(contactOnly ? youthContactSchema : youthSchema),
     defaultValues: {
       firstName: youthData?.firstName ?? '',
@@ -49,24 +41,21 @@ export function useYouthModal(options: UseYouthModalOptions) {
         : [{ id: '', phoneNumber: '', type: 'parent' }],
     },
   });
+  const { field: schoolIdField } = useController({ control, name: 'schoolId' });
+  const { fields: contacts } = useFieldArray({ control, name: 'contacts' });
   const { errors } = formState;
   const error = errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const draft = watch();
 
-  const { data: schools = [], isLoading: schoolsLoading, error: schoolError } = useSchoolReferences();
-  const schoolsError = schoolError ? getErrorMessage(schoolError, 'Could not load schools') : '';
-  const schoolId = watch('schoolId');
-
-  const addresses = watch('addresses');
-
-  const { fields: contacts } = useFieldArray({ control, name: 'contacts' });
+  const schoolsQuery = useSchoolReferences();
 
   /**
    * Normalizes the validated form and submits it through the opening owner.
-   * @param data - Validated profile and contact fields. Contact mode submits only the contacts.
-   * @example onValid(data) // calls onSave with the normalized profile input
+   * Contact mode submits only the contacts.
+   * @example await submit() // calls onSave with the normalized profile input
    */
-  const onValid = async (data: YouthFormData) => {
+  const submit = handleSubmit(async data => {
     const normalizedContacts = data.contacts.map(contact => ({
       ...contact,
       phoneNumber: contact.phoneNumber.trim(),
@@ -107,25 +96,25 @@ export function useYouthModal(options: UseYouthModalOptions) {
     } catch (error: unknown) {
       setError('root.submission', { message: getErrorMessage(error, youthData ? 'Failed to update youth profile' : 'Failed to create youth profile') });
     }
-  };
+  });
 
+  let submitting = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
+  if (contactOnly) submitting = 'Saving primary contact...';
+
+  const action: ModalAction = youthData || contactOnly ? 'update' : 'add';
   return {
-    // Profile form fields and submission.
-    control,
+    draft,
     register,
+    control,
     errors,
-    rhfHandleSubmit,
-    onValid,
-    // School, address, and contact fields.
-    schools,
-    schoolsLoading,
-    schoolsError,
-    schoolId,
-    setSchoolId: (id: string) => setValue('schoolId', id, { shouldDirty: true }),
-    addresses,
     contacts,
-    // Submit state
+    schools: schoolsQuery.data ?? [],
+    schoolsLoading: schoolsQuery.isLoading,
+    schoolsError: schoolsQuery.error ? getErrorMessage(schoolsQuery.error, 'Could not load schools') : undefined,
     submitStatus,
-    error,
+    action,
+    statusMessages: { submitting, error },
+    selectSchoolId: schoolIdField.onChange,
+    submit,
   };
 }

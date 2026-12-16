@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import type { ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
@@ -27,7 +27,7 @@ export interface UseProgramModalOptions {
  */
 export default function useProgramModal({ target, onSave }: UseProgramModalOptions) {
   const program = target.mode === 'edit' ? target.program : null;
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({
+  const { control, register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({
     defaultValues: {
       title: program?.title ?? '',
       description: program?.description ?? '',
@@ -39,10 +39,29 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       enrollmentRequired: program?.enrollmentRequired ?? false,
     },
   });
+  const { field: defaultDayOfWeekField } = useController({ control, name: 'defaultDayOfWeek' });
+  const { field: enrollmentRequiredField } = useController({ control, name: 'enrollmentRequired' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
 
+  /**
+   * Selects the default session day; clearing it also blanks both default times,
+   * because the three schedule defaults save together or not at all.
+   * @example selectDefaultDayOfWeek('') // the program saves null for all three defaults
+   */
+  const selectDefaultDayOfWeek = (day: string) => {
+    defaultDayOfWeekField.onChange(day);
+    if (day) return;
+
+    setValue('defaultStartTime', '');
+    setValue('defaultEndTime', '');
+  };
+
+  /**
+   * Saves trimmed program fields once the title, ages, and schedule defaults are valid.
+   * @example await submit() // onSave({ title: 'Job Readiness', ..., defaultDayOfWeek: null })
+   */
   const submit = handleSubmit(async values => {
     const title = values.title.trim();
     if (!title) {
@@ -96,8 +115,8 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       submitting: program ? `Updating ${draft.title.trim()}...` : `Adding ${draft.title.trim()}...`,
       error,
     },
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-    setValue,
+    selectDefaultDayOfWeek,
+    selectEnrollmentRequired: enrollmentRequiredField.onChange,
     submit,
   };
 }

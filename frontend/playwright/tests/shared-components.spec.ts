@@ -106,15 +106,6 @@ test.describe('Modal', () => {
     await expect(opener).toBeFocused();
   });
 
-  test('cannot be dismissed while close is disabled', async ({ page, mount }) => {
-    const component = await mount('Modal/CloseDisabled');
-    await component.getByRole('button', { name: 'Open submitting modal' }).click();
-    await page.keyboard.press('Escape');
-
-    await expect(component.getByRole('dialog', { name: 'Submitting' })).toBeVisible();
-    await expect(component.getByRole('button', { name: 'Close' })).toBeDisabled();
-  });
-
   test('automatically disables dismissal while submitting', async ({ page, mount }) => {
     const component = await mount('Modal/Submitting');
     await component.getByRole('button', { name: 'Open active submission' }).click();

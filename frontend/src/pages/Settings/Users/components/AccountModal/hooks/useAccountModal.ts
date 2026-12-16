@@ -1,7 +1,8 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { getErrorMessage } from '../../../../../../http/errors';
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
+import { useProgramReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { User } from '../../../types';
 import { accountSchema, type AccountFormData } from '../accountSchema';
 
@@ -11,20 +12,14 @@ export interface UseAccountModalOptions {
 }
 
 /**
- * Initializes one mounted account invitation or edit form and delegates validated saves to the owner.
+ * Initializes one mounted account invitation or edit form, loads assignable programs,
+ * and delegates validated saves to the owner.
  * @param options - Optional saved non-youth account and save callback.
- * @returns Form controls, validation messages, and submission feedback.
+ * @returns Draft values, field bindings, program choices, validation messages, and submission feedback.
  * @example useAccountModal({ account, onSave }) // edits the supplied staff account
  */
 export default function useAccountModal({ onSave, account }: UseAccountModalOptions) {
-  const isEdit = account !== undefined;
-  const {
-    register,
-    control,
-    handleSubmit,
-    setError,
-    formState,
-  } = useForm<AccountFormData>({
+  const { control, register, watch, handleSubmit, setError, formState } = useForm<AccountFormData>({
     resolver: zodResolver(accountSchema),
     defaultValues: {
       firstName: account?.firstName ?? '',
@@ -34,37 +29,46 @@ export default function useAccountModal({ onSave, account }: UseAccountModalOpti
       programIds: account?.programIds ?? [],
     },
   });
+  const { field: roleField } = useController({ control, name: 'role' });
+  const { field: programIdsField } = useController({ control, name: 'programIds' });
   const { errors } = formState;
   const error = errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+  const draft = watch();
+
+  const programsQuery = useProgramReferences();
 
   /**
    * Delegates the validated account payload to the opening owner's save action.
-   * @param data - Validated name, email, role, and selected program IDs from the form.
-   * @example onValid(data) // calls onSave for an invitation or update
+   * @example await submit() // calls onSave for an invitation or update
    */
-  const onValid = async (data: AccountFormData) => {
+  const submit = handleSubmit(async data => {
     try {
       await onSave(data);
     } catch (cause) {
       setError('root.submission', {
-        message: getErrorMessage(cause, isEdit ? 'Failed to update account' : 'Failed to send invitation'),
+        message: getErrorMessage(cause, account ? 'Failed to update account' : 'Failed to send invitation'),
       });
     }
-  };
+  });
 
+  const action: ModalAction = account ? 'update' : 'add';
   return {
+    draft,
     register,
-    control,
     errors,
-    submit: handleSubmit(onValid),
+    programs: programsQuery.data ?? [],
+    programsLoading: programsQuery.isLoading,
+    programsError: programsQuery.error ? getErrorMessage(programsQuery.error, 'Could not load programs') : undefined,
     submitStatus,
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
+    action,
     statusMessages: {
-      submitting: isEdit ? 'Updating account...' : 'Sending invitation...',
-      success: isEdit ? undefined : 'Invitation sent!',
+      submitting: account ? 'Updating account...' : 'Sending invitation...',
+      success: account ? undefined : 'Invitation sent!',
       error,
     },
-    error,
+    selectRole: roleField.onChange,
+    selectProgramIds: programIdsField.onChange,
+    submit,
   };
 }

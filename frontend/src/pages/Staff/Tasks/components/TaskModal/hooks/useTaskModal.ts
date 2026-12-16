@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import type { SetTaskInput } from '../../../api/tasks.api';
 import type { Task, TaskModalTarget } from '../../../types';
@@ -29,7 +29,7 @@ export default function useTaskModal({
   const task = target.mode === 'edit' ? target.task : undefined;
   const addContext = target.mode === 'add' ? target.context : undefined;
   const startDate = task?.startDate ?? addContext?.startDate ?? getDate();
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<TaskDraft>({
+  const { control, register, watch, setValue, handleSubmit, setError, formState } = useForm<TaskDraft>({
     defaultValues: {
       title: task?.title ?? '',
       staffId: task?.staffId ?? addContext?.staffId ?? '',
@@ -40,19 +40,34 @@ export default function useTaskModal({
       details: task?.details ?? '',
     },
   });
+  const { field: staffIdField } = useController({ control, name: 'staffId' });
+  const { field: programIdField } = useController({ control, name: 'programId' });
+  const { field: categoryField } = useController({ control, name: 'category' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
 
-  const updateStartDate = (value: string) => {
-    setValue('startDate', value);
-    if (value) setValue('dueDate', value);
+  /**
+   * Chooses the start date and moves the due date to match it; a cleared start keeps the due date.
+   * @example selectStartDate('2026-09-20') // draft.dueDate becomes '2026-09-20'
+   */
+  const selectStartDate = (startDate: string) => {
+    setValue('startDate', startDate);
+    if (startDate) setValue('dueDate', startDate);
   };
 
+  /**
+   * Saves trimmed task fields once the title, category, program, and date order are valid.
+   * @example await submit() // onSave({ title: 'Prepare workshop', details: null, ... })
+   */
   const submit = handleSubmit(async draft => {
     const title = draft.title.trim();
     if (!title) {
       setError('root.submission', { message: 'Enter a task title.' });
+      return;
+    }
+    if (!draft.staffId) {
+      setError('root.submission', { message: 'Select a staff member.' });
       return;
     }
     if (!draft.category) {
@@ -89,21 +104,20 @@ export default function useTaskModal({
     }
   });
 
-  const statusMessages = {
-    submitting: task ? 'Updating task…' : 'Creating task…',
-    error,
-  };
-
   const action: ModalAction = task ? 'update' : 'add';
   return {
     draft,
     register,
-    setValue,
-    updateStartDate,
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
     submitStatus,
     action,
-    statusMessages,
+    statusMessages: {
+      submitting: task ? 'Updating task…' : 'Creating task…',
+      error,
+    },
+    selectStaffId: staffIdField.onChange,
+    selectProgramId: programIdField.onChange,
+    selectCategory: categoryField.onChange,
+    selectStartDate,
     submit,
   };
 }

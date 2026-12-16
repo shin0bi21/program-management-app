@@ -17,55 +17,47 @@ interface SignUpLeadModalProps extends UseSignUpLeadModalOptions {
  * @param props - Saved lead, assignment-query scope, and close/save actions.
  * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
  */
-export default function SignUpLeadModal({ queryKey, lead, onClose, onSave }: SignUpLeadModalProps) {
-  const workflow = useSignUpLeadModal({
-    queryKey,
-    lead,
-    onSave,
-  });
+export default function SignUpLeadModal(props: SignUpLeadModalProps) {
+  const form = useSignUpLeadModal(props);
 
   const programCycleOptions = [
     { id: '', label: 'Do not enroll yet' },
-    ...workflow.visibleProgramCycles.map(programCycle => ({
+    ...form.visibleProgramCycles.map(programCycle => ({
       id: `${programCycle.programId}:${programCycle.cycleId}`,
       label: `${programCycle.program} — ${programCycle.cycle} · ${formatShortDate(programCycle.startsOn)}–${formatShortDate(programCycle.endsOn)}`,
     })),
   ];
-  const modalStatus = workflow.submitStatus === 'idle' && workflow.loadError
-    ? 'error'
-    : workflow.submitStatus;
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={props.onClose}
       title="Sign Up Lead"
-      status={modalStatus}
+      status={form.submitStatus === 'idle' && form.programCyclesError ? 'error' : form.submitStatus}
       statusMessages={{
-        ...workflow.statusMessages,
-        error: workflow.submitStatus === 'idle' ? workflow.loadError : workflow.statusMessages.error,
+        ...form.statusMessages,
+        error: form.submitStatus === 'idle' ? form.programCyclesError : form.statusMessages.error,
       }}
       maxWidth="600px"
       formId="sign-up-lead-form"
-      submitDisabled={workflow.loading}
     >
       <form
         id="sign-up-lead-form"
         className="sign-up-lead-form"
-        onSubmit={workflow.submit}
+        onSubmit={form.submit}
       >
         <section className="sign-up-lead-summary" aria-labelledby="sign-up-lead-name">
           <h3 id="sign-up-lead-name">
-            {lead.youthFirstName} {lead.youthLastName}
+            {props.lead.youthFirstName} {props.lead.youthLastName}
           </h3>
           <dl className="sign-up-lead-details">
             <div>
               <dt>Date of Birth</dt>
-              <dd>{lead.dateOfBirth ? formatShortDate(lead.dateOfBirth) : '—'}</dd>
+              <dd>{props.lead.dateOfBirth ? formatShortDate(props.lead.dateOfBirth) : '—'}</dd>
             </div>
             <div>
               <dt>Eligible Program</dt>
-              <dd>{lead.recommendedProgram || 'Not available'}</dd>
+              <dd>{props.lead.recommendedProgram || 'Not available'}</dd>
             </div>
           </dl>
         </section>
@@ -75,18 +67,18 @@ export default function SignUpLeadModal({ queryKey, lead, onClose, onSave }: Sig
           <FloatingSelect
             id="sign-up-programCycle"
             ariaLabel="Program and cycle enrollment"
-            value={workflow.selectedPairKey}
-            onChange={workflow.selectProgramCycle}
+            value={form.draft.programCycleKey}
+            onChange={form.selectProgramCycleKey}
             options={programCycleOptions}
-            placeholder={workflow.loading ? 'Loading program cycles...' : 'Do not enroll yet'}
-            disabled={workflow.loading || workflow.isFormLocked}
+            placeholder={form.programCyclesLoading ? 'Loading program cycles...' : 'Do not enroll yet'}
+            disabled={form.programCyclesLoading}
           />
-          <Button type="button" size="sm" variant="secondary" onClick={() => workflow.setShowAllPrograms(!workflow.showAllPrograms)} disabled={workflow.loading || workflow.isFormLocked}>
-            {workflow.showAllPrograms ? 'Show eligible program' : 'View all programs'}
+          <Button type="button" size="sm" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
+            {form.showAllPrograms ? 'Show eligible program' : 'View all programs'}
           </Button>
-          {!workflow.loading && workflow.visibleProgramCycles.length === 0 && (
+          {!form.programCyclesLoading && form.visibleProgramCycles.length === 0 && (
             <p className="sign-up-lead-empty">
-              {workflow.programCycles.length
+              {form.programCycles.length
                 ? 'No program cycles match this youth’s age. Create the profile now and manage enrollment later.'
                 : 'No eligible program cycles are available. The youth profile can still be created.'}
             </p>

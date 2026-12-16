@@ -37,20 +37,6 @@ export default function FilterCategoryCard({
   }
 
   /**
-   * Updates the local draft according to the category's single/multiple selection mode.
-   * @param option - Value of an available category option clicked in the checklist.
-   * @example Toggling 'inactive' in a single-choice draft ['active'] replaces it with ['inactive'].
-   */
-  const toggleOption = (option: string) => {
-    setSelected(current => {
-      if (category.selectionMode === 'single') return [option];
-      if (current.includes(option)) return current.filter(item => item !== option);
-
-      return [...current, option];
-    });
-  };
-
-  /**
    * Clears both draft and applied values while leaving the category open.
    * @example Clear on ['active'] submits [] immediately.
    */
@@ -75,8 +61,9 @@ export default function FilterCategoryCard({
     <Checklist
       options={category.options}
       value={selected}
-      onToggle={toggleOption}
+      onChange={setSelected}
       ariaLabel={category.label}
+      selectionMode={category.selectionMode}
       inMenu
     />
     <div className="filter-card-footer">

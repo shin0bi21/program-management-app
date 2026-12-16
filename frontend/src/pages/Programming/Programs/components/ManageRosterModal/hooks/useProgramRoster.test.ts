@@ -50,6 +50,6 @@ describe('useProgramRoster', () => {
     act(() => result.current.setAppliedSearch('available'));
     rerender({ target: { ...assignment, cycle: 'Updated label' } });
     expect(result.current.appliedSearch).toBe('available');
-    expect(result.current.filterYouth(result.current.youth).map(profile => profile.id)).toEqual(['available']);
+    expect(result.current.visibleYouth.map(profile => profile.id)).toEqual(['available']);
   });
 });

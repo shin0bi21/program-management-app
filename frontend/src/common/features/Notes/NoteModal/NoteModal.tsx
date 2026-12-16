@@ -6,38 +6,34 @@ import Modal from '../../../components/Modal/Modal';
 import type { ModalAction, SubmitStatus, SubmitStatusMessages } from '../../../components/Modal/submitStatus';
 
 interface NoteModalProps {
-  isOpen: boolean;
   title: string;
   formId: string;
   categoryLabel: string;
   category: string;
   categoryOptions: Array<{ id: string; name: string }>;
-  categoryDisabled?: boolean;
   detailsField: UseFormRegisterReturn<'details'>;
   submitStatus: SubmitStatus;
   statusMessages?: SubmitStatusMessages;
   action?: ModalAction;
   maxLength?: number;
   children?: ReactNode;
-  onCategoryChange: (category: string) => void;
+  onCategoryChange?: (category: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
   onClose: () => void;
 }
 
 /**
  * Displays a caller-owned note draft with shared submission feedback.
- * The caller's mounted form owns initialization and the draft's lifetime.
- * @param props - Visibility, controlled fields, submission state, and form callbacks.
- * @example <NoteModal isOpen={isOpen} {...noteFields} onClose={close} />
+ * The caller's mounted form owns initialization and the draft's lifetime; callers mount it only while open.
+ * @param props - Controlled fields, submission state, and form callbacks; omit onCategoryChange for a fixed category.
+ * @example <NoteModal {...noteFields} onClose={close} />
  */
 export default function NoteModal({
-  isOpen,
   title,
   formId,
   categoryLabel,
   category,
   categoryOptions,
-  categoryDisabled = false,
   detailsField,
   submitStatus,
   statusMessages,
@@ -48,11 +44,9 @@ export default function NoteModal({
   onSubmit,
   onClose,
 }: NoteModalProps) {
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       title={title}
       formId={formId}
@@ -60,7 +54,7 @@ export default function NoteModal({
       statusMessages={statusMessages}
       action={action}
     >
-      <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
+      <form id={formId} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>
           <FloatingSelect
             id={`${formId}-category`}
@@ -68,7 +62,6 @@ export default function NoteModal({
             value={category}
             options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
             onChange={onCategoryChange}
-            disabled={categoryDisabled || isFormLocked}
           />
         </FormField>
         <FormField id={`${formId}-details`} label="Note *">
@@ -77,7 +70,6 @@ export default function NoteModal({
             rows={5}
             maxLength={maxLength}
             required
-            disabled={isFormLocked}
             {...detailsField}
           />
         </FormField>

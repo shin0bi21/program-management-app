@@ -122,6 +122,7 @@ describe('YouthAttendanceModal', () => {
         youth={makeYouthProfile({ id: 'youth-1' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
+        canManageSessionNotes={false}
         onClose={vi.fn()}
         onSave={onSave}
       />,

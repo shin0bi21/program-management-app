@@ -14,52 +14,50 @@ interface SessionModalProps extends UseSessionModalOptions {
  * @param props - Active add/edit target, page references, and save/close callbacks.
  * @example <SessionModal target={{ mode: 'add', context: {} }} programs={programs} sessionTypes={types} onSave={save} onClose={close} />
  */
-export default function SessionModal({ onClose, sessionTypes, ...options }: SessionModalProps) {
-  const workflow = useSessionModal(options);
-  const isEdit = options.target.mode === 'edit';
+export default function SessionModal(props: SessionModalProps) {
+  const form = useSessionModal(props);
+  const isEdit = props.target.mode === 'edit';
 
   return <Modal
     isOpen
-    onClose={onClose}
+    onClose={props.onClose}
     title={isEdit ? 'Edit Session' : 'Add Session'}
     formId="session-form"
-    submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)}
-    status={workflow.submitStatus}
-    statusMessages={workflow.statusMessages}
-    action={workflow.action}
+    status={form.submitStatus}
+    statusMessages={form.statusMessages}
+    action={form.action}
   >
-    <form id="session-form" onSubmit={workflow.submit}>
+    <form id="session-form" onSubmit={form.submit}>
       {!isEdit && <FormField id="session-program" label="Program">
-        <FloatingSelect id="session-program" value={workflow.draft.programId} onChange={workflow.selectProgram}
-          disabled={workflow.isFormLocked} options={options.programs.map(({ id, title }) => ({ id, label: title }))} />
+        <FloatingSelect id="session-program" value={form.draft.programId} onChange={form.selectProgramId}
+          options={props.programs.map(({ id, title }) => ({ id, label: title }))} />
       </FormField>}
       <FormField id="session-type" label="Type">
-        <FloatingSelect id="session-type" value={workflow.draft.sessionType}
-          onChange={value => workflow.setValue('sessionType', sessionTypes.find(type => type.id === value)?.id ?? '')}
-          disabled={workflow.isFormLocked}
-          options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
+        <FloatingSelect id="session-type" value={form.draft.sessionType}
+          onChange={form.selectSessionType}
+          options={props.sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
       </FormField>
       <FormField id="session-title" label="Title">
         <input id="session-title" required maxLength={160}
-          disabled={workflow.isFormLocked} {...workflow.register('title')} />
+          {...form.register('title')} />
       </FormField>
       <FormField id="session-date" label="Session Date">
         <input id="session-date" type="date" required
-          disabled={workflow.isFormLocked} {...workflow.register('date')} />
+          {...form.register('date')} />
       </FormField>
       <div className="form-row session-time-row">
         <FormField id="session-start-time" label="Start Time">
           <input id="session-start-time" type="time" required
-          disabled={workflow.isFormLocked} {...workflow.register('startTime')} />
+          {...form.register('startTime')} />
         </FormField>
         <FormField id="session-end-time" label="End Time">
           <input id="session-end-time" type="time" required
-          disabled={workflow.isFormLocked} {...workflow.register('endTime')} />
+          {...form.register('endTime')} />
         </FormField>
       </div>
       <FormField id="session-description" label="Description">
         <textarea id="session-description" maxLength={5000}
-          disabled={workflow.isFormLocked} {...workflow.register('description')} />
+          {...form.register('description')} />
       </FormField>
     </form>
   </Modal>;

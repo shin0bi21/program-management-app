@@ -1,72 +1,55 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { Program, ProgramCycleAssignment } from '../../../types';
 
-interface UseProgramCyclesModalOptions {
-  programId: Program['id'];
+export interface UseProgramCyclesModalOptions {
+  program: Pick<Program, 'id'>;
   assignments: ProgramCycleAssignment[];
-  cyclesReady: boolean;
   onSave: (cycleIds: CycleReference['id'][]) => Promise<void>;
 }
 
 /**
  * Edits assigned cycles for one mounted program draft and delegates persistence to the owner.
- * @param options - Program ID, loaded assignments, cycle readiness, and save callback.
- * @example useProgramCyclesModal({ programId: 'program-1', assignments, cyclesReady: true, onSave })
+ * @param options - Program, loaded assignments, and save callback.
+ * @example useProgramCyclesModal({ program, assignments, onSave }) // draft.cycleIds starts with the program's cycles
  */
-export default function useProgramCyclesModal({
-  programId,
-  assignments,
-  cyclesReady,
-  onSave,
-}: UseProgramCyclesModalOptions) {
-  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm({
+export default function useProgramCyclesModal({ program, assignments, onSave }: UseProgramCyclesModalOptions) {
+  const { control, watch, handleSubmit, setError, formState } = useForm({
     defaultValues: {
-      selectedCycleIds: assignments
-        .filter(assignment => assignment.programId === programId)
+      cycleIds: assignments
+        .filter(assignment => assignment.programId === program.id)
         .map(assignment => assignment.cycleId),
     },
   });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const selectedCycleIds = watch('selectedCycleIds');
+  const { field: cycleIdsField } = useController({ control, name: 'cycleIds' });
+  const draft = watch();
 
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-  const ready = cyclesReady;
-
-  const toggleCycle = (cycleId: string) => {
-    if (isFormLocked || !ready) return;
-    const ids = getValues('selectedCycleIds');
-    setValue('selectedCycleIds', ids.includes(cycleId) ? ids.filter(id => id !== cycleId) : [...ids, cycleId]);
-  };
-
-  const submit = handleSubmit(async ({ selectedCycleIds }) => {
-    if (!ready) {
-      setError('root.submission', { type: 'blocked' });
-      return;
-    }
-
+  /**
+   * Saves the replacement cycle IDs.
+   * @example await submit() // onSave(['cycle-2'])
+   */
+  const submit = handleSubmit(async ({ cycleIds }) => {
     try {
-      await onSave(selectedCycleIds);
+      await onSave(cycleIds);
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save assigned cycles') });
     }
   });
 
   return {
-    selectedCycleIds,
-    isFormLocked,
-    ready,
+    draft,
     submitStatus,
     statusMessages: {
       submitting: 'Saving assigned cycles...',
       success: 'Assigned cycles saved.',
       error,
     },
-    toggleCycle,
+    selectCycleIds: cycleIdsField.onChange,
     submit,
   };
 }

@@ -51,10 +51,8 @@ export function useConfirmModal({ action, onClose }: UseConfirmModalOptions) {
 
   const footer = (
     <>
-      <Button variant="secondary" onClick={onClose} disabled={confirming || confirmSuccess}>Cancel</Button>
-      <Button variant={confirmVariant} onClick={handleConfirm} disabled={confirming || confirmSuccess}>
-        Confirm
-      </Button>
+      <Button variant="secondary" onClick={onClose}>Cancel</Button>
+      <Button variant={confirmVariant} onClick={handleConfirm}>Confirm</Button>
     </>
   );
 

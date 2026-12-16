@@ -16,24 +16,6 @@ const sessionTypes: SessionType[] = [
 ];
 
 describe('SessionModal', () => {
-  it('disables Save without a selected program when adding a session', async () => {
-    const user = userEvent.setup();
-    render(
-      <SessionModal
-        target={{ mode: 'add', context: {} }}
-        programs={[]}
-        sessionTypes={sessionTypes}
-        onClose={vi.fn()}
-        onSave={vi.fn().mockResolvedValue(undefined)}
-      />,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Type' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Regular' }));
-
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
-
   it('submits edits with the saved date and minute-based clock times', async () => {
     const onSave = vi.fn<ComponentProps<typeof SessionModal>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();

@@ -10,11 +10,10 @@ type TestNoteProps = Omit<ComponentProps<typeof NoteModal>, 'detailsField' | 'on
 
 describe('NoteModal', () => {
   it('owns the shared category and required-note form wiring', async () => {
-    const onCategoryChange = vi.fn<ComponentProps<typeof NoteModal>['onCategoryChange']>();
+    const onCategoryChange = vi.fn<NonNullable<ComponentProps<typeof NoteModal>['onCategoryChange']>>();
     const onSubmit = vi.fn<TestNoteProps['onSubmit']>();
 
     render(<TestNote
-      isOpen
       title="Add Note"
       formId="test-note-form"
       categoryLabel="Category"
@@ -40,24 +39,6 @@ describe('NoteModal', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ details: 'Updated note' }, expect.anything()));
   });
 
-  it('locks shared controls while submitting', () => {
-    render(<TestNote
-      isOpen
-      title="Add Note"
-      formId="test-note-form"
-      categoryLabel="Status"
-      category="new"
-      categoryOptions={[{ id: 'new', name: 'New' }]}
-      submitStatus="submitting"
-      onCategoryChange={vi.fn()}
-      onSubmit={vi.fn()}
-      onClose={vi.fn()}
-    />);
-
-    expect(screen.getByRole('button', { name: 'Status' })).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: 'Note *' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
 });
 
 /** Mounts the shared modal with a real registered note field. @example <TestNote {...props} /> */

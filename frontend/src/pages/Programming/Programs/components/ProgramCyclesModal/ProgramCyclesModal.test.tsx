@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import ProgramCyclesModal from './ProgramCyclesModal';
 
-it('shows failed assignment loading without presenting unchecked cycles as saved data', () => {
+it('offers to retry a failed assignment load before a save is available', () => {
   const props: ComponentProps<typeof ProgramCyclesModal> = {
     program: {
       id: 'program-1',
@@ -32,6 +32,7 @@ it('shows failed assignment loading without presenting unchecked cycles as saved
   render(<ProgramCyclesModal {...props} />);
 
   expect(screen.getByRole('alert')).toHaveTextContent('Assignments unavailable');
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry assignments' }));
+  expect(props.onRetryAssignments).toHaveBeenCalledOnce();
 });

@@ -20,43 +20,43 @@ export default function useLeadNoteModal({
   note,
   onSave,
 }: UseLeadNoteModalOptions) {
-  const { register, setValue, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
+  const { register, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
     defaultValues: { details: note?.details ?? '' },
   });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote({ details }: LeadNoteDraft) {
-    const normalizedDetails = details.trim();
-    if (!normalizedDetails) {
+  /**
+   * Saves the trimmed follow-up note through the opening owner.
+   * @example await submit() // saves 'Called back; left voicemail'
+   */
+  const submit = handleSubmit(async ({ details }) => {
+    const trimmedDetails = details.trim();
+    if (!trimmedDetails) {
       setError('root.submission', { message: 'Enter a follow-up note.' });
       return;
     }
-    if (normalizedDetails.length > 500) {
+    if (trimmedDetails.length > 500) {
       setError('root.submission', { message: 'Follow-up note must be 500 characters or fewer.' });
       return;
     }
 
     try {
-      await onSave(normalizedDetails);
+      await onSave(trimmedDetails);
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Could not save the follow-up note') });
     }
-  }
-
-  const statusMessages = {
-    submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
-    error,
-  };
+  });
 
   const action: ModalAction = note ? 'update' : 'add';
   return {
-    detailsField: register('details'),
-    setValue,
+    register,
     submitStatus,
     action,
-    statusMessages,
-    submit: handleSubmit(saveNote),
+    statusMessages: {
+      submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
+      error,
+    },
+    submit,
   };
 }

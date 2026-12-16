@@ -52,7 +52,6 @@ describe('SessionNotesDashboard', () => {
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add notes' }));
     expect(screen.getByRole('heading', { name: 'Add Note' })).toBeInTheDocument();
-    expect(await screen.findByText('No youth are enrolled in this cycle.')).toBeInTheDocument();
   });
 
   it('shows note metadata and linked-youth details', async () => {

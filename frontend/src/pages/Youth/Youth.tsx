@@ -150,7 +150,7 @@ export default function Youth() {
     ) : (
       <YouthModal
         key={youthModalTarget.mode === 'edit' ? `edit:${youthModalTarget.youth.id}` : 'add'}
-        suspended={schoolModal.action !== null}
+        suspended={schoolModal.session !== null}
         onManageSchool={schoolModal.open}
         youthData={youthModalTarget.mode === 'edit' ? youthModalTarget.youth : undefined}
         onClose={closeYouthModal}
@@ -160,7 +160,7 @@ export default function Youth() {
   );
 
   const schoolDialog = (
-    <SchoolModal workflow={schoolModal} />
+    <SchoolModal session={schoolModal.session} onClose={schoolModal.close} />
   );
 
   const noteDialogs = (

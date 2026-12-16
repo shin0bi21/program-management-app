@@ -6,7 +6,7 @@ import { useConfirmModal } from './useConfirmModal';
 type ConfirmModalOptions = Parameters<typeof useConfirmModal>[0];
 
 describe('useConfirmModal', () => {
-  it('disables confirmation controls while pending', async () => {
+  it('reports submitting while the action is pending', async () => {
     const pending = deferred();
     const onConfirm = vi.fn<ConfirmModalOptions['action']['onConfirm']>(() => pending.promise);
     render(<ConfirmHarness
@@ -14,13 +14,12 @@ describe('useConfirmModal', () => {
       onClose={vi.fn()}
     />);
 
-    const confirm = screen.getByRole('button', { name: 'Confirm' });
     act(() => {
-      fireEvent.click(confirm);
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
     });
 
     expect(onConfirm).toHaveBeenCalledOnce();
-    expect(confirm).toBeDisabled();
+    expect(screen.getByTestId('status')).toHaveTextContent('submitting');
     pending.resolve();
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('idle'));
   });
