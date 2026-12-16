@@ -10,6 +10,9 @@ const COMMON_FEATURES = 'frontend/src/common/features/';
 const COMMON_COMPONENTS = 'frontend/src/common/components/';
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
+const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
+const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
+const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
 /** Reports relative frontend imports that run against pages → common/features → common/components. */
 const importDirection = {
@@ -68,6 +71,68 @@ function importDirectionViolation(importer, target) {
   return undefined;
 }
 
+/** Reports keys a form modal hook (a modal hook that calls useForm) returns outside the scaffolded shape. */
+const formModalHook = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Keep form modal hook return keys in the scaffolded shape.' },
+    schema: [],
+  },
+  create(context) {
+    if (!FORM_MODAL_HOOK_FILE.test(repositoryPath(context.filename))) return {};
+
+    let callsUseForm = false;
+    const returnedKeys = [];
+    return {
+      'CallExpression[callee.name="useForm"]': () => { callsUseForm = true; },
+      'ExportDefaultDeclaration > FunctionDeclaration > BlockStatement > ReturnStatement > ObjectExpression > Property[key.type="Identifier"]':
+        property => returnedKeys.push(property.key),
+      'Program:exit': () => {
+        if (!callsUseForm) return;
+        returnedKeys.filter(key => BANNED_FORM_MODAL_HOOK_KEY.test(key.name)).forEach(key => context.report({
+          node: key,
+          message: `Form modal hooks do not return ${key.name}; return select<Field> setters, submit, and statusMessages.error.`,
+        }));
+      },
+    };
+  },
+};
+
+/** Reports a form modal view (a <Name>Modal.tsx that renders a form) that does not bind its hook as const form = use<Name>(props). */
+const formModalView = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Bind a form modal view to its hook as const form = use<Name>(props).' },
+    schema: [],
+  },
+  create(context) {
+    const viewName = FORM_MODAL_VIEW_FILE.exec(repositoryPath(context.filename))?.[1];
+    if (!viewName) return {};
+
+    const hookName = `use${viewName}`;
+    let rendersForm = false;
+    const problems = [];
+    return {
+      'JSXOpeningElement[name.name="form"]': () => { rendersForm = true; },
+      [`CallExpression[callee.name="${hookName}"]`]: call => {
+        const binding = call.parent;
+        const bindsForm = binding.type === 'VariableDeclarator' && binding.id.type === 'Identifier' && binding.id.name === 'form';
+        const [argument, ...extraArguments] = call.arguments;
+        const passesProps = argument?.type === 'Identifier' && argument.name === 'props' && !extraArguments.length;
+        if (!bindsForm || !passesProps) {
+          problems.push({ node: call, message: `Bind the hook as const form = ${hookName}(props), passing props straight through.` });
+        }
+      },
+      'VariableDeclarator[id.type="ObjectPattern"][init.name="form"]': declarator => {
+        problems.push({ node: declarator, message: 'Read form state as form.x instead of destructuring form.' });
+      },
+      'Program:exit': () => {
+        if (rendersForm) problems.forEach(problem => context.report(problem));
+      },
+    };
+  },
+};
+
 export default tseslint.config(
   {
     ignores: [
@@ -106,10 +171,18 @@ export default tseslint.config(
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     plugins: {
-      local: { rules: { 'import-direction': importDirection } },
+      local: {
+        rules: {
+          'import-direction': importDirection,
+          'form-modal-hook': formModalHook,
+          'form-modal-view': formModalView,
+        },
+      },
     },
     rules: {
       'local/import-direction': 'error',
+      'local/form-modal-hook': 'error',
+      'local/form-modal-view': 'error',
     },
   },
   {
