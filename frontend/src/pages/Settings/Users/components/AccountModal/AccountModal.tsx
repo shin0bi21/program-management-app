@@ -60,6 +60,7 @@ export default function AccountModal(props: AccountModalProps) {
             value={form.draft.programIds}
             onChange={form.selectProgramIds}
             loading={form.programsLoading}
+            error={form.programsError}
             emptyMessage="No assignable programs."
           />
         </FormFieldGroup>

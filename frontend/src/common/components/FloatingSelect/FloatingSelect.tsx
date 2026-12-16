@@ -11,7 +11,7 @@ interface FloatingSelectProps {
   id: string;
   value: string;
   options: readonly FloatingSelectOption[];
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
   'aria-describedby'?: string;
@@ -31,7 +31,7 @@ interface FloatingSelectProps {
  * @param props.id - Connects the button to its form label.
  * @param props.value - Selected option ID; the placeholder appears when no option matches.
  * @param props.options - Available choices with unique IDs and display labels, such as programs or staff members.
- * @param props.onChange - Receives the chosen ID before the popup closes; update value to display it.
+ * @param props.onChange - Receives the chosen ID before the popup closes; update value to display it. Omit it for a fixed choice, which shows disabled.
  * @param props.search - Adds a field to find an existing option; typing alone does not select it.
  * @param props.action - Optional action above the choices; closes the popup before invoking onSelect.
  * @param props.optionActions - Extra actions for an option, such as Edit or Delete.
@@ -71,7 +71,7 @@ export default function FloatingSelect({
    * @example select('program-1') calls onChange('program-1') before closing.
    */
   const select = (nextValue: string) => {
-    onChange(nextValue);
+    onChange?.(nextValue);
     close();
   };
 
@@ -87,7 +87,7 @@ export default function FloatingSelect({
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
-        disabled={disabled}
+        disabled={disabled || !onChange}
         onClick={toggle}
         onKeyDown={event => {
           if (search && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {

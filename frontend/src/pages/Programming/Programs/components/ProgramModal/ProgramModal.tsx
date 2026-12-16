@@ -73,7 +73,7 @@ export default function ProgramModal(props: ProgramModalProps) {
             value={form.draft.defaultDayOfWeek}
             placeholder="Select a day"
             action={form.draft.defaultDayOfWeek
-              ? { label: 'Clear schedule defaults', onSelect: form.clearScheduleDefaults }
+              ? { label: 'Clear schedule defaults', onSelect: () => form.selectDefaultDayOfWeek('') }
               : undefined}
             onChange={form.selectDefaultDayOfWeek}
             options={PROGRAM_WEEKDAYS.map(day => ({

@@ -10,11 +10,10 @@ type TestNoteProps = Omit<ComponentProps<typeof NoteModal>, 'detailsField' | 'on
 
 describe('NoteModal', () => {
   it('owns the shared category and required-note form wiring', async () => {
-    const onCategoryChange = vi.fn<ComponentProps<typeof NoteModal>['onCategoryChange']>();
+    const onCategoryChange = vi.fn<NonNullable<ComponentProps<typeof NoteModal>['onCategoryChange']>>();
     const onSubmit = vi.fn<TestNoteProps['onSubmit']>();
 
     render(<TestNote
-      isOpen
       title="Add Note"
       formId="test-note-form"
       categoryLabel="Category"

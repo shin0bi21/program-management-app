@@ -28,7 +28,7 @@ export default function HoursModal(props: HoursModalProps) {
   const addContext = props.target.mode === 'add' ? props.target.context : undefined;
   const staffLocked = props.target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
-  let sessionPlaceholder = form.sessionOptions.length ? 'Select session' : 'No sessions on this date';
+  let sessionPlaceholder = form.sessions.length ? 'Select session' : 'No sessions on this date';
   if (form.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
 
   return (
@@ -63,7 +63,7 @@ export default function HoursModal(props: HoursModalProps) {
               <FloatingSelect
                 id="hours-session"
                 value={form.draft.sessionId}
-                options={form.sessionOptions.map(({ id, title }) => ({ id, label: title }))}
+                options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
                 onChange={form.selectSessionId}
                 placeholder={sessionPlaceholder}
                 ariaLabel="Session"

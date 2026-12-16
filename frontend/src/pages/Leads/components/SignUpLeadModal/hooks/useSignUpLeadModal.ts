@@ -48,17 +48,14 @@ export default function useSignUpLeadModal({
   const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
 
-  const {
-    data: programCycles = noProgramCycles,
-    error: programCyclesError,
-    isLoading: loading,
-  } = useQuery({
+  const programCyclesQuery = useQuery({
     queryKey: [...queryKey, 'all-programs'],
     queryFn: ({ signal }) => getProgramCycleAssignments(undefined, {}, { signal }),
     select: rows => rows.filter(programCycle => (
       programCycle.state !== 'completed' && programCycle.enrollmentRequired
     )),
   });
+  const programCycles = programCyclesQuery.data ?? noProgramCycles;
 
   const visibleProgramCycles = useMemo(() => {
     if (age === null) return [];
@@ -78,7 +75,7 @@ export default function useSignUpLeadModal({
    * @example await submit() // reports save feedback
    */
   const submit = handleSubmit(async ({ programCycleKey }) => {
-    if (loading) {
+    if (programCyclesQuery.isLoading) {
       setError('root.submission', { message: 'Wait for program cycles to load.' });
       return;
     }
@@ -111,11 +108,10 @@ export default function useSignUpLeadModal({
     programCycles,
     visibleProgramCycles,
     showAllPrograms,
-    setShowAllPrograms,
-    loading,
-    loadError: programCyclesError
-      ? getErrorMessage(programCyclesError, 'Unable to load program cycles')
-      : '',
+    programCyclesLoading: programCyclesQuery.isLoading,
+    programCyclesError: programCyclesQuery.error
+      ? getErrorMessage(programCyclesQuery.error, 'Could not load program cycles')
+      : undefined,
     submitStatus,
     statusMessages: {
       submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
@@ -123,6 +119,7 @@ export default function useSignUpLeadModal({
       error,
     },
     selectProgramCycleKey: programCycleKeyField.onChange,
+    selectShowAllPrograms: setShowAllPrograms,
     submit,
   };
 }

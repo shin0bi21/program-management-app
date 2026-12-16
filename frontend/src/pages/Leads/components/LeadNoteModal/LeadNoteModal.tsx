@@ -16,19 +16,16 @@ export default function LeadNoteModal(props: LeadNoteModalProps) {
 
   return (
     <NoteModal
-      isOpen
       title={props.note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
       formId="lead-note-form"
       categoryLabel="Category"
       category="follow_up"
       categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
-      categoryDisabled
       detailsField={form.register('details')}
       submitStatus={form.submitStatus}
       statusMessages={form.statusMessages}
       action={form.action}
       maxLength={500}
-      onCategoryChange={() => undefined}
       onSubmit={form.submit}
       onClose={props.onClose}
     />

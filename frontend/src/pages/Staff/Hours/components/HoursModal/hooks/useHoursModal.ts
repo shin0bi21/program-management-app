@@ -48,12 +48,12 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const sessionQuery = useQuery({
+  const sessionsQuery = useQuery({
     queryKey: ['hours-sessions', draft.staffId, draft.date],
     queryFn: ({ signal }) => getHoursSessions(draft.staffId, draft.date, { signal }),
     enabled: draft.type === 'session' && Boolean(draft.staffId) && Boolean(draft.date),
   });
-  const sessionOptions = sessionQuery.data ?? [];
+  const sessions = sessionsQuery.data ?? [];
 
   /**
    * Chooses the staff member and clears a session chosen from the previous staff member's list.
@@ -69,7 +69,7 @@ export default function useHoursModal(options: UseHoursModalOptions) {
    * @example selectSessionId('session-1') // draft.date becomes session-1's date
    */
   const selectSessionId = (sessionId: string) => {
-    const session = sessionOptions.find(option => option.id === sessionId);
+    const session = sessions.find(option => option.id === sessionId);
     setValue('sessionId', sessionId);
     if (session) setValue('date', session.date);
   };
@@ -125,9 +125,9 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   return {
     draft,
     register,
-    sessionOptions,
-    sessionsLoading: sessionQuery.isLoading,
-    sessionsError: sessionQuery.error ? 'Unable to load sessions' : undefined,
+    sessions,
+    sessionsLoading: sessionsQuery.isLoading,
+    sessionsError: sessionsQuery.error ? getErrorMessage(sessionsQuery.error, 'Could not load sessions') : undefined,
     submitStatus,
     action,
     statusMessages: {

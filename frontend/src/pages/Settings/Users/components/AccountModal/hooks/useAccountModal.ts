@@ -36,7 +36,7 @@ export default function useAccountModal({ onSave, account }: UseAccountModalOpti
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
 
-  const { data: programs = [], isLoading: programsLoading } = useProgramReferences();
+  const programsQuery = useProgramReferences();
 
   /**
    * Delegates the validated account payload to the opening owner's save action.
@@ -57,8 +57,9 @@ export default function useAccountModal({ onSave, account }: UseAccountModalOpti
     draft,
     register,
     errors,
-    programs,
-    programsLoading,
+    programs: programsQuery.data ?? [],
+    programsLoading: programsQuery.isLoading,
+    programsError: programsQuery.error ? getErrorMessage(programsQuery.error, 'Could not load programs') : undefined,
     submitStatus,
     action,
     statusMessages: {

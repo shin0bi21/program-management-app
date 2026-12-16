@@ -48,8 +48,7 @@ export default function useYouthModal(options: UseYouthModalOptions) {
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
 
-  const { data: schools = [], isLoading: schoolsLoading, error: schoolError } = useSchoolReferences();
-  const schoolsError = schoolError ? getErrorMessage(schoolError, 'Could not load schools') : '';
+  const schoolsQuery = useSchoolReferences();
 
   /**
    * Normalizes the validated form and submits it through the opening owner.
@@ -109,9 +108,9 @@ export default function useYouthModal(options: UseYouthModalOptions) {
     control,
     errors,
     contacts,
-    schools,
-    schoolsLoading,
-    schoolsError,
+    schools: schoolsQuery.data ?? [],
+    schoolsLoading: schoolsQuery.isLoading,
+    schoolsError: schoolsQuery.error ? getErrorMessage(schoolsQuery.error, 'Could not load schools') : undefined,
     submitStatus,
     action,
     statusMessages: { submitting, error },

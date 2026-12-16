@@ -57,7 +57,7 @@ describe('useProgramModal', () => {
     const onSave = vi.fn<SaveProgram>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({ target: { mode: 'edit', program }, onSave }));
 
-    act(() => result.current.clearScheduleDefaults());
+    await act(() => result.current.selectDefaultDayOfWeek(''));
     await act(() => result.current.submit());
 
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({

@@ -19,7 +19,6 @@ export default function SessionNoteModal(props: SessionNoteModalProps) {
 
   return (
     <NoteModal
-      isOpen
       title={props.note ? 'Edit Note' : 'Add Note'}
       formId="session-note-form"
       categoryLabel="Category"

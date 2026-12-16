@@ -48,7 +48,7 @@ describe('useHoursModal', () => {
     }]);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } } });
 
-    await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
+    await waitFor(() => expect(result.current.sessions).toHaveLength(1));
     expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', { signal: expect.any(AbortSignal) });
     act(() => result.current.selectSessionId('session-1'));
     expect(result.current.draft).toMatchObject({ sessionId: 'session-1', date: '2026-08-20' });

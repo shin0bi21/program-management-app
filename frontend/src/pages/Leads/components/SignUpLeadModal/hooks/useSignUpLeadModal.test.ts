@@ -67,7 +67,7 @@ describe('useSignUpLeadModal', () => {
   it('loads active enrollment programCycles and applies the lead age boundary', async () => {
     const { result } = renderWorkflow(lead);
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
     expect(getProgramCycleAssignments).toHaveBeenCalledWith(
       undefined,
@@ -84,7 +84,7 @@ describe('useSignUpLeadModal', () => {
   it('submits the selected program cycle and names it in the success message', async () => {
     const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow(lead, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
     await act(() => result.current.selectProgramCycleKey(`${programCycle.programId}:${programCycle.cycleId}`));
     await act(() => result.current.submit());
@@ -96,7 +96,7 @@ describe('useSignUpLeadModal', () => {
   it('allows profile signup outside all programCycle age bounds without enrolling', async () => {
     const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ ...lead, dateOfBirth: '2000-01-01', age: 26 }, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
     expect(result.current.visibleProgramCycles).toEqual([]);
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledWith(null);

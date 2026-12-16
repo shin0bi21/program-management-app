@@ -91,7 +91,7 @@ export default function YouthModal(props: YouthModalProps) {
               </FormField>
             )}
 
-            <FormField id="school" label="School" error={form.schoolsError || undefined}>
+            <FormField id="school" label="School" error={form.schoolsError}>
               <FloatingSelect
                 id="school"
                 value={form.draft.schoolId}

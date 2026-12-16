@@ -21,7 +21,6 @@ export default function ProfileNoteModal(props: ProfileNoteModalProps) {
 
   return (
     <NoteModal
-      isOpen
       title={props.note ? 'Edit Profile Note' : 'Add Profile Note'}
       formId="profile-note-form"
       categoryLabel="Category"

@@ -46,11 +46,14 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
   const draft = watch();
 
   /**
-   * Blanks the default day, start time, and end time together.
-   * @example clearScheduleDefaults() // the program saves null for all three defaults
+   * Selects the default session day; clearing it also blanks both default times,
+   * because the three schedule defaults save together or not at all.
+   * @example selectDefaultDayOfWeek('') // the program saves null for all three defaults
    */
-  const clearScheduleDefaults = () => {
-    setValue('defaultDayOfWeek', '');
+  const selectDefaultDayOfWeek = (day: string) => {
+    defaultDayOfWeekField.onChange(day);
+    if (day) return;
+
     setValue('defaultStartTime', '');
     setValue('defaultEndTime', '');
   };
@@ -112,9 +115,8 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       submitting: program ? `Updating ${draft.title.trim()}...` : `Adding ${draft.title.trim()}...`,
       error,
     },
-    selectDefaultDayOfWeek: defaultDayOfWeekField.onChange,
+    selectDefaultDayOfWeek,
     selectEnrollmentRequired: enrollmentRequiredField.onChange,
-    clearScheduleDefaults,
     submit,
   };
 }

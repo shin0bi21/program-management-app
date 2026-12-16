@@ -33,10 +33,10 @@ export default function SignUpLeadModal(props: SignUpLeadModalProps) {
       isOpen
       onClose={props.onClose}
       title="Sign Up Lead"
-      status={form.submitStatus === 'idle' && form.loadError ? 'error' : form.submitStatus}
+      status={form.submitStatus === 'idle' && form.programCyclesError ? 'error' : form.submitStatus}
       statusMessages={{
         ...form.statusMessages,
-        error: form.submitStatus === 'idle' ? form.loadError : form.statusMessages.error,
+        error: form.submitStatus === 'idle' ? form.programCyclesError : form.statusMessages.error,
       }}
       maxWidth="600px"
       formId="sign-up-lead-form"
@@ -70,13 +70,13 @@ export default function SignUpLeadModal(props: SignUpLeadModalProps) {
             value={form.draft.programCycleKey}
             onChange={form.selectProgramCycleKey}
             options={programCycleOptions}
-            placeholder={form.loading ? 'Loading program cycles...' : 'Do not enroll yet'}
-            disabled={form.loading}
+            placeholder={form.programCyclesLoading ? 'Loading program cycles...' : 'Do not enroll yet'}
+            disabled={form.programCyclesLoading}
           />
-          <Button type="button" size="sm" variant="secondary" onClick={() => form.setShowAllPrograms(!form.showAllPrograms)} disabled={form.loading}>
+          <Button type="button" size="sm" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
             {form.showAllPrograms ? 'Show eligible program' : 'View all programs'}
           </Button>
-          {!form.loading && form.visibleProgramCycles.length === 0 && (
+          {!form.programCyclesLoading && form.visibleProgramCycles.length === 0 && (
             <p className="sign-up-lead-empty">
               {form.programCycles.length
                 ? 'No program cycles match this youth’s age. Create the profile now and manage enrollment later.'
