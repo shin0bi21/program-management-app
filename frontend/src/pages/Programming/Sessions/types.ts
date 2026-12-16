@@ -1,8 +1,5 @@
-import type { MutableRefObject } from 'react';
-import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
 import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
 import type { Session } from '../../../common/types/session';
-import type { SessionAttendanceRecord, SetSessionInput } from './api/sessions.api';
 
 // Applied controls shared by session collection views.
 export interface SessionFilters {
@@ -70,42 +67,11 @@ export interface SessionAttachment {
 // Page state and actions.
 export type AddSessionFormContext = Partial<Pick<Session, 'programId' | 'date'>>;
 
-export type SessionModalState =
+export type SessionModalTarget =
   | { mode: 'add'; context: AddSessionFormContext }
-  | { mode: 'edit'; session: Session }
-  | null;
-
-export interface SessionAttendanceTarget {
-  session: Session;
-  roster: SessionRosterMember[];
-}
+  | { mode: 'edit'; session: Session };
 
 export interface SessionCalendarCache {
   upsert: (session: Session) => void;
   remove: (sessionId: string) => void;
-}
-
-export interface SessionActions {
-  add: (context?: AddSessionFormContext) => void;
-  edit: (session: Session) => void;
-  delete: (session: Session) => void;
-  move: (session: Session, date: string) => Promise<Session | null>;
-  sessionModal: {
-    target: SessionModalState;
-    save: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
-    close: () => void;
-  };
-  attendanceModal: {
-    target: SessionAttendanceTarget | null;
-    open: (session: Session, roster: SessionRosterMember[]) => void;
-    save: (records: SessionAttendanceRecord[]) => Promise<void>;
-    close: () => void;
-  };
-  confirmation: {
-    action: ConfirmAction | null;
-    close: () => void;
-  };
-  actionError: string | null;
-  calendarRevision: number;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }

@@ -9,13 +9,32 @@ Document constraints and behavior that types cannot express using
 - Explicitly type function inputs. Allow contextual inference for callbacks when
   a typed caller establishes their parameter types, such as array methods,
   query callbacks, and component event handlers.
-- Explicitly annotate return types at API adapters, shared/multi-consumer hooks
-  (including page contracts narrowed across views, `use*Preferences`, and
-  `use*Table`), shared utilities, and exported components. Use the actual async
-  contract, such as `Promise<Task>`, and include `null` when a component can
-  render nothing. Private helpers and single-caller hooks (including component
-  hooks and single-caller page action hooks) may use inference for their return
-  values while still typing their inputs.
+- Infer returns. Components, hooks, and helpers infer their returns while still
+  typing their inputs. Annotate a return only at the network boundary or where
+  inference falls short:
+  - API adapters declare the actual async contract, such as `Promise<Task>`.
+  - Annotate when the inferred type would be wrong: a literal union that widens
+    to `string` once returned in an object, a recursive function, `unknown` over
+    parsed JSON, or an object literal whose callbacks or literal IDs need the
+    declared type.
+  - Table column hooks type the column array inside the hook, such as
+    `useMemo<TableColumnDef<Domain>[]>`, and infer the hook's return.
+  - Backend and script modules may also annotate exported utility returns.
+- Name data types, not behavior. Domain records, API inputs and results, and
+  reference data get named types; hook results, action sets, and callbacks do
+  not. A view derives what it receives from the hook that produces it, where it
+  is used: `ReturnType<typeof useTablePreferences<TaskSortKey>>` when it takes
+  the whole result, or `Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit'>`
+  when it reads part of a larger result. Do not export a named alias for a hook
+  result, such as `type HoursActions = ReturnType<typeof useHoursActions>`.
+  Shared components own their props, because many producers feed them.
+- When a component only forwards a prop to its own child or hook, take the type
+  from that owner, such as `ComponentProps<typeof TaskActionsMenu>['actions']`,
+  instead of restating it. A component whose props supply all of its own hook's
+  options extends them (`interface TaskModalProps extends UseTaskModalOptions`)
+  instead of declaring them again; a single shared option may stay declared in
+  both. A hook that wraps a component takes the component's props with
+  `ComponentProps<typeof ViewFileModal>`.
 - Use named interfaces or type aliases for distinct object contracts at API,
   component, and hook boundaries. Reuse the canonical domain or library contract
   instead of repeating its structure. Derive subsets and endpoint shapes directly

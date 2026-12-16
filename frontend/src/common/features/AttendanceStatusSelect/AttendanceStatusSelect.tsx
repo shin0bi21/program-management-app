@@ -19,6 +19,15 @@ const openOptions = [
   { id: '', label: 'Not attended', className: statusClassName('') },
 ] as const;
 
+interface AttendanceStatusSelectProps {
+  id: string;
+  ariaLabel: string;
+  enrollmentRequired: boolean;
+  value: AttendanceStatus | '';
+  disabled?: boolean;
+  onChange: (value: AttendanceStatus | '') => void;
+}
+
 export default function AttendanceStatusSelect({
   id,
   ariaLabel,
@@ -26,14 +35,7 @@ export default function AttendanceStatusSelect({
   value,
   disabled = false,
   onChange,
-}: {
-  id: string;
-  ariaLabel: string;
-  enrollmentRequired: boolean;
-  value: AttendanceStatus | '';
-  disabled?: boolean;
-  onChange: (value: AttendanceStatus | '') => void;
-}) {
+}: AttendanceStatusSelectProps) {
   return (
     <FloatingSelect
       id={id}

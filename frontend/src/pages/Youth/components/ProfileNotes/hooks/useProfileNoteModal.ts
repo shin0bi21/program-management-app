@@ -1,9 +1,15 @@
 import { useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { YouthProfileNoteCategory } from '../../../types';
+import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
 import { getErrorMessage } from '../../../../../http/errors';
-import type { ProfileNoteModalProps } from '../ProfileNoteModal';
+import type { SetYouthProfileNoteInput } from '../../../api/youth.api';
+
+export interface UseProfileNoteModalOptions {
+  note?: YouthProfileNote;
+  /** Persists the note for the editor's youth and reconciles the page; rejects when the save fails. */
+  onSave: (input: SetYouthProfileNoteInput) => Promise<void>;
+}
 
 interface ProfileNoteDraft {
   category: YouthProfileNoteCategory | '';
@@ -18,7 +24,7 @@ interface ProfileNoteDraft {
 export default function useProfileNoteModal({
   note,
   onSave,
-}: Omit<ProfileNoteModalProps, 'onClose'>) {
+}: UseProfileNoteModalOptions) {
   const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
@@ -37,7 +43,7 @@ export default function useProfileNoteModal({
 
   // Submission boundary.
   /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote(draft: ProfileNoteDraft): Promise<void> {
+  async function saveNote(draft: ProfileNoteDraft) {
     const details = draft.details.trim();
     if (!details) {
       setError('root.submission', { message: 'Enter a note.' });

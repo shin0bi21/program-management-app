@@ -20,10 +20,6 @@ export interface UseProgramModalOptions {
   onSave: (data: ProgramSaveInput) => Promise<void>;
 }
 
-type ParsedAges =
-  | { error: string }
-  | { minAge: number | null; maxAge: number | null };
-
 /**
  * Owns one mounted program editor and delegates validated saves to the page owner.
  * @param options - Active add/edit target and save callback.
@@ -107,7 +103,7 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
 }
 
 /** Validates the optional paired age limits as whole years from zero through thirty. @example parseAges({ minAge: '', maxAge: '' }) */
-function parseAges(draft: Pick<ProgramDraft, 'minAge' | 'maxAge'>): ParsedAges {
+function parseAges(draft: Pick<ProgramDraft, 'minAge' | 'maxAge'>) {
   const hasMinAge = draft.minAge !== '';
   const hasMaxAge = draft.maxAge !== '';
   if (hasMinAge !== hasMaxAge) {

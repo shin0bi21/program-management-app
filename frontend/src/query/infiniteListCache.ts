@@ -181,7 +181,7 @@ export function reconcileInfiniteListRead<T extends CachedRow>(
   queryClient: QueryClient,
   queryKey: QueryKey,
   load: () => Promise<CursorPage<T>>,
-): Promise<CursorPage<T>> {
+) {
   registerInfiniteListQuery(queryClient, queryKey);
   return load();
 }
@@ -200,7 +200,7 @@ export function reconcileInfiniteListData<T extends CachedRow>(
   queryKey: QueryKey,
   previous: unknown,
   incoming: unknown,
-): InfiniteListData<T> {
+) {
   const data = incoming as InfiniteListData<T>;
   const queryHash = listQueryHash(queryClient, queryKey);
   const tracker = pendingReads.get(queryClient);

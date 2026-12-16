@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useVerifyPassword } from './hooks/useVerifyPassword';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
@@ -10,7 +9,7 @@ import './VerifyPassword.css';
  * Presents verification and code recovery for the active sign-in.
  * @example <VerifyPassword />
  */
-export default function VerifyPassword(): ReactElement {
+export default function VerifyPassword() {
   const {
     form,
     error,

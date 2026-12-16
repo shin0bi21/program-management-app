@@ -39,7 +39,7 @@ const normalizeSearch = preferenceText();
 function normalizeAccountPreferences<F extends PreferenceRules>(
   filters: F,
   stored: unknown,
-): SavedAccountPreferences<InferPreferenceRules<F>> {
+) {
   const source = isPreferenceObject(stored) ? stored : {};
   const record: SavedAccountPreferences<InferPreferenceRules<F>> = {
     search: normalizeSearch(source.search),

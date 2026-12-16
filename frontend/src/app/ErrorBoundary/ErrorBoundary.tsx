@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
   private fallbackRef = createRef<HTMLElement>();
 
-  static getDerivedStateFromError(): State {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 

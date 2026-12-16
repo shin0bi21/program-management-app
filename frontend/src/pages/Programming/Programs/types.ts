@@ -44,14 +44,6 @@ export interface ProgramCycleAssignment
   uniqueAttendeeCount: number;
 }
 
-export interface ProgramCycleAssignmentsState {
-  assignments: ProgramCycleAssignment[];
-  loading: boolean;
-  ready: boolean;
-  error: string;
-  refresh: () => Promise<void>;
-}
-
 export type ProgramModalTarget =
   | { mode: 'add' }
   | { mode: 'edit'; program: Program };

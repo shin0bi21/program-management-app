@@ -37,7 +37,7 @@ export default function useSessionTableData(
  * @param key - Active table sort column.
  * @example getSessionSortValue(session, 'date') // session.date
  */
-function getSessionSortValue(session: Session, key: SessionSortKey): string {
+function getSessionSortValue(session: Session, key: SessionSortKey) {
   switch (key) {
     case 'program':
       return session.program.toLowerCase();

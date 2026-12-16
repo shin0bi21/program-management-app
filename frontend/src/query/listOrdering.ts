@@ -12,7 +12,7 @@ export interface ListOrdering<T> {
  * @param direction - Order for populated values; null placement does not reverse.
  * @example compareListSortValues(null, 'alpha', 'desc') // 1
  */
-export function compareListSortValues(left: ListSortValue, right: ListSortValue, direction: 'asc' | 'desc' = 'asc'): number {
+export function compareListSortValues(left: ListSortValue, right: ListSortValue, direction: 'asc' | 'desc' = 'asc') {
   if (left === right) return 0;
   if (left === null) return 1;
   if (right === null) return -1;
@@ -45,7 +45,7 @@ export function hasMisplacedListRows<T extends { id: string }>(
   rows: readonly T[],
   editedIds: ReadonlySet<string>,
   ordering: ListOrdering<T>,
-): boolean {
+) {
   for (let index = 1; index < rows.length; index += 1) {
     const previous = rows[index - 1];
     const current = rows[index];

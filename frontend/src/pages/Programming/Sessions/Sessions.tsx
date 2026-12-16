@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -27,7 +26,7 @@ const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
  * Coordinates session preferences, selection, dialogs, and collection views.
  * @example <Sessions /> // programming sessions route
  */
-export default function Sessions(): ReactElement {
+export default function Sessions() {
   // Permissions.
   const { permissions } = useAuth();
   const canReadAttendance = permissions.includes('read:attendance');

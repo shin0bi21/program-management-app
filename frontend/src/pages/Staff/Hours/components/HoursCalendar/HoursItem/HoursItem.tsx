@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import { formatHours } from '../../../../../../common/utils/date';
@@ -17,7 +16,7 @@ interface HoursItemProps<TRow, TItemData> {
  * Displays an Hours entry and its available actions.
  * @example <HoursItem item={entry} onEdit={openEditor} />
  */
-export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onDelete }: HoursItemProps<TRow, TItemData>): ReactElement {
+export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onDelete }: HoursItemProps<TRow, TItemData>) {
   return <Item
     calendar={calendar}
     id={item.id}

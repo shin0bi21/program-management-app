@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useForm, type UseFormHandleSubmit, type UseFormRegister } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import { getErrorMessage } from '../../../../http/errors';
-import { getFormSubmitStatus, type SubmitStatus } from '../../../components/Modal/submitStatus';
+import { getFormSubmitStatus } from '../../../components/Modal/submitStatus';
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
 import { deleteSchool, setSchool } from '../api/schoolModal.api';
 import type { School, SchoolAction, SchoolSelection } from '../types';
@@ -17,21 +17,12 @@ interface SchoolDraft {
   name: string;
 }
 
-interface SchoolFormResult {
-  register: UseFormRegister<SchoolDraft>;
-  submit: ReturnType<UseFormHandleSubmit<SchoolDraft>>;
-  submitStatus: SubmitStatus;
-  error: string | undefined;
-  isFormLocked: boolean;
-  canSubmit: boolean;
-}
-
 /**
  * Owns the mounted school draft and reconciles the school list and selection after saving.
  * @param options - The school action, affected selector, and callback that closes the form.
  * @example useSchoolForm({ action: { type: 'edit', school }, selection, onClose })
  */
-export default function useSchoolForm({ action, selection, onClose }: UseSchoolFormOptions): SchoolFormResult {
+export default function useSchoolForm({ action, selection, onClose }: UseSchoolFormOptions) {
   const queryClient = useQueryClient();
   const { register, watch, handleSubmit, setError, formState } = useForm<SchoolDraft>({
     defaultValues: { name: action.type === 'edit' ? action.school.name : '' },

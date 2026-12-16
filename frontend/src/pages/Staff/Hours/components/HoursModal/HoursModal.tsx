@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -29,7 +28,7 @@ export default function HoursModal({
   onSave,
   onClose,
   categories,
-}: HoursModalProps): ReactElement {
+}: HoursModalProps) {
   const workflow = useHoursModal({ target, onSave });
   const { draft } = workflow;
   const isFormLocked = workflow.submitStatus === 'submitting' || workflow.submitStatus === 'success';

@@ -1,13 +1,12 @@
-import type { ReactElement } from 'react';
 
 import Button from '../../components/Button/Button';
 import FormField from '../../components/FormField/FormField';
 import Modal from '../../components/Modal/Modal';
 import useSchoolForm, { type UseSchoolFormOptions } from './hooks/useSchoolForm';
-import type { SchoolModalState } from './hooks/useSchoolModal';
+import type useSchoolModal from './hooks/useSchoolModal';
 
-interface Props {
-  workflow: SchoolModalState;
+interface SchoolModalProps {
+  workflow: Pick<ReturnType<typeof useSchoolModal>, 'session' | 'close'>;
 }
 
 /**
@@ -15,7 +14,7 @@ interface Props {
  * @param props.workflow - Active action, supplied selector, and close callback.
  * @example <SchoolModal workflow={schoolModal} />
  */
-export default function SchoolModal({ workflow }: Props): ReactElement | null {
+export default function SchoolModal({ workflow }: SchoolModalProps) {
   if (!workflow.session) return null;
 
   const { action, selection } = workflow.session;

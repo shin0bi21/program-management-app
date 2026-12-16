@@ -1,9 +1,8 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
+import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 
 interface YouthTableProps {
   queryKey: readonly unknown[];
@@ -11,7 +10,7 @@ interface YouthTableProps {
   filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
-  preferences: Pick<TablePreferences<YouthSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
 }
 
 /**
@@ -21,7 +20,7 @@ interface YouthTableProps {
  */
 export default function YouthTable({
   queryKey, columns, filters, preferences, selectedProfileId, onRowSelect,
-}: YouthTableProps): ReactElement {
+}: YouthTableProps) {
   const query = useYouthTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(
     filters.search || filters.programIds.length || filters.cycleIds.length || filters.schoolIds.length,

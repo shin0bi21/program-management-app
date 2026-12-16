@@ -1,11 +1,10 @@
-import type { ReactElement } from 'react';
 import type { SessionType } from '../../types';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import useSessionModal, { type SessionModalOptions } from './hooks/useSessionModal';
+import useSessionModal, { type UseSessionModalOptions } from './hooks/useSessionModal';
 
-export interface SessionModalProps extends SessionModalOptions {
+interface SessionModalProps extends UseSessionModalOptions {
   sessionTypes: SessionType[];
   onClose: () => void;
 }
@@ -15,7 +14,7 @@ export interface SessionModalProps extends SessionModalOptions {
  * @param props - Active add/edit target, page references, and save/close callbacks.
  * @example <SessionModal target={{ mode: 'add', context: {} }} programs={programs} sessionTypes={types} onSave={save} onClose={close} />
  */
-export default function SessionModal({ onClose, sessionTypes, ...options }: SessionModalProps): ReactElement {
+export default function SessionModal({ onClose, sessionTypes, ...options }: SessionModalProps) {
   const workflow = useSessionModal(options);
   const isEdit = options.target.mode === 'edit';
 

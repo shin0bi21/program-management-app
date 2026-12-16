@@ -8,11 +8,11 @@ import { formatShortDate } from '../../../../../common/utils/date';
 import {
   EDITABLE_LEAD_STATUSES,
   type Lead,
-  type LeadActions,
   type LeadOrigin,
   type LeadStatus,
 } from '../../../types';
 import { formatLeadLabel } from '../../../utils/leadLabels';
+import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
 const statusTones = {
   new: 'attention',
@@ -27,7 +27,7 @@ const statusTones = {
 interface UseLeadTableOptions {
   origin: LeadOrigin;
   canWrite: boolean;
-  actions: Pick<LeadActions, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
+  actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
 }
 
 /**
@@ -39,10 +39,10 @@ export default function useLeadTable({
   origin,
   canWrite,
   actions,
-}: UseLeadTableOptions): TableColumnDef<Lead>[] {
+}: UseLeadTableOptions) {
   const { edit, delete: deleteLead, signUp, setStatus } = actions;
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Lead>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: lead => lead.youthFirstName },
     { id: 'lastName', header: 'Last Name', accessorFn: lead => lead.youthLastName },
     ...(origin === 'external' ? [{

@@ -1,8 +1,8 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
-import type { PagePreferences, PageView } from './PageContainer.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
+import type { FilterCardCategory } from '../FilterCard/types';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import PageHeader from '../PageHeader/PageHeader';
 import PageMessageOverlay, { type PageMessageValue } from '../PageMessageOverlay/PageMessageOverlay';
@@ -10,6 +10,24 @@ import { PageMessageContext, usePageMessages } from '../PageMessageOverlay/pageM
 import SearchInput from '../SearchInput/SearchInput';
 import ViewMenu from '../ViewMenu/ViewMenu';
 import './PageContainer.css';
+
+export type PageView = 'table' | 'calendar';
+
+interface PagePreferences<Values extends FilterCardValues = FilterCardValues> {
+  /** Whether page preferences have restored. The toolbar inputs and data views mount when ready. */
+  ready: boolean;
+  search?: {
+    appliedValue: string;
+    apply: (search: string) => void;
+  };
+  filters?: {
+    definitions: FilterCardCategory<Extract<keyof NoInfer<Values>, string>>[];
+    values: Values;
+    apply: (patch: Partial<NoInfer<Values>>) => void;
+  };
+  view?: PageView;
+  setView?: (view: PageView) => void;
+}
 
 interface PageSearch {
   label: string;
@@ -73,7 +91,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   tablePreferences,
   table,
   calendar,
-}: PageContainerProps<T, Filters>): ReactElement {
+}: PageContainerProps<T, Filters>) {
   const { messages, reportMessage } = usePageMessages();
   const ready = preferences?.ready ?? true;
   const filters = preferences?.filters;
@@ -87,7 +105,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
    * Updates the category that FilterCard applied or cleared.
    * @example applyFilter('statuses', ['active'])
    */
-  const applyFilter = (id: string, selected: string[]): void => {
+  const applyFilter = (id: string, selected: string[]) => {
     filters?.apply({ [id]: selected } as Partial<Filters>);
   };
 
@@ -95,7 +113,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
    * Clears all supplied filter fields, including categories hidden by the page.
    * @example clearFilters() // sends { statuses: [], roles: [] } for those two fields
    */
-  const clearFilters = (): void => {
+  const clearFilters = () => {
     if (!filters) return;
 
     const cleared: FilterCardValues = Object.fromEntries(

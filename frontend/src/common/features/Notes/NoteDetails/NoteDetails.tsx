@@ -1,6 +1,6 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarDays, faUser } from '@fortawesome/free-solid-svg-icons';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { formatShortDate } from '../../../utils/date';
 import './NoteDetails.css';
 
@@ -25,7 +25,7 @@ export default function NoteDetails({
   context,
   details,
   children,
-}: NoteDetailsProps): ReactElement {
+}: NoteDetailsProps) {
   return (
     <div className="note-details">
       <div className="note-details__meta">

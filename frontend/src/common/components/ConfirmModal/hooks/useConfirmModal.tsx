@@ -1,16 +1,12 @@
-import {
-  useState,
-  type ReactNode,
-} from 'react';
+import { useState } from 'react';
 import Button from '../../Button/Button';
 import { getErrorMessage } from '../../../../http/errors';
 import { SUCCESS_MESSAGES } from '../../Modal/submitStatus';
 import type { ConfirmAction } from '../types';
 
-interface UseConfirmModalResult {
-  status: 'idle' | 'submitting' | 'success' | 'error';
-  statusMessage: string | undefined;
-  footer: ReactNode;
+export interface UseConfirmModalOptions {
+  action: ConfirmAction;
+  onClose: () => void;
 }
 
 /**
@@ -18,13 +14,7 @@ interface UseConfirmModalResult {
  * @param options - Supplied active action and callback that unmounts the interaction.
  * @example useConfirmModal({ action: deleteAction, onClose: clearAction })
  */
-export function useConfirmModal({
-  action,
-  onClose,
-}: {
-  action: ConfirmAction;
-  onClose: () => void;
-}): UseConfirmModalResult {
+export function useConfirmModal({ action, onClose }: UseConfirmModalOptions) {
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState('');
   const [confirmSuccess, setConfirmSuccess] = useState(false);

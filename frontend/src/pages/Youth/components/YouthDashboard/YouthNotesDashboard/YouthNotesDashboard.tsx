@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 import Button from '../../../../../common/components/Button/Button';
@@ -25,7 +25,7 @@ interface YouthNotesDashboardProps {
 export default function YouthNotesDashboard({
   youthId, onSelectProfileNote, canManageProfileNotes, onAddProfileNote, onEditProfileNote,
   onDeleteProfileNote,
-}: YouthNotesDashboardProps): ReactElement {
+}: YouthNotesDashboardProps) {
   const { notes, loading, error, retry } = useYouthProfileNotesData(youthId);
   const selected = youthId !== null;
   usePageMessageReporter(undefined, error, { label: 'Retry', onClick: retry });

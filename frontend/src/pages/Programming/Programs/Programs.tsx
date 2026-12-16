@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactElement } from 'react';
+import { useCallback, useState } from 'react';
 import { getErrorMessage } from '../../../http/errors';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -19,7 +19,7 @@ const PROGRAM_FILTERS: ProgramFilters = { assignedOnly: true };
  * Composes shared choices, table queries, and the selected program overview.
  * @example <Programs /> // program management route
  */
-export default function Programs(): ReactElement {
+export default function Programs() {
   const { permissions } = useAuth();
   const canWritePrograms = permissions.includes('write:programs');
   const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
@@ -58,8 +58,7 @@ export default function Programs(): ReactElement {
     <ProgramTable
       assignments={assignments}
       canWrite={canWritePrograms}
-      onEdit={actions.editProgram}
-      onManageCycles={actions.manageProgramCycles}
+      actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
       filters={PROGRAM_FILTERS}
       selectedProgramId={selectedProgram?.id}

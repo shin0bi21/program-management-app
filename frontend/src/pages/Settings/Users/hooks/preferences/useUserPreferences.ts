@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import {
   preferenceOptions,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
 import {
   USER_ROLE_LABELS,
@@ -13,8 +12,6 @@ import {
   type UserStatus,
 } from '../../types';
 
-type UserPreferences = PagePreferences<UserFilters>;
-
 /**
  * Restores saved account search and filters and supplies applied request filters.
  * @param isAdmin - Whether role filters are available.
@@ -22,7 +19,7 @@ type UserPreferences = PagePreferences<UserFilters>;
  */
 export default function useUserPreferences(
   isAdmin: boolean,
-): UserPreferences {
+) {
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'account-filters',
     filters: {
@@ -55,12 +52,12 @@ export default function useUserPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

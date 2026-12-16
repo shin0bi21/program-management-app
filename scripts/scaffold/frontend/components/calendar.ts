@@ -32,15 +32,15 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
 
     /**
      * Displays a placeholder for the ${title} calendar until its domain data is connected.
      * @example <${name} /> shows the ${title} calendar setup prompt.
      */
-    export default function ${name}(): ReactElement {
+    export default function ${name}() {
       // TODO: Accept filters, dateRange, calendarCacheRef ({ upsert, remove }),
-      // reference slices, and narrowed Pick slices of selection and actions; destructure picked callbacks for stable deps.
+      // reference slices, and selection and actions as Picks of the members it calls
+      // (e.g. Pick<ReturnType<typeof use<Domain>Actions>, 'edit'>); destructure those callbacks for stable deps.
       // Extract hooks/use${name}Data.ts around ${loaderName} for useDataBuffer range loading and calendarCacheRef registration.
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.

@@ -15,7 +15,7 @@ interface UseSectionRoutingOptions {
  * @param sectionId - DOM id of a homepage section; an id missing from the page does nothing.
  * @example scrollToHomepageSection('signup') // signup heading settles under the top bar
  */
-export function scrollToHomepageSection(sectionId: string): void {
+export function scrollToHomepageSection(sectionId: string) {
   const el = document.getElementById(sectionId);
   if (!el) return;
 
@@ -30,7 +30,7 @@ export function scrollToHomepageSection(sectionId: string): void {
  * @param options.disabled - Pauses both directions while section content is still loading.
  * @example useSectionRouting({ disabled: loading }) // /team scrolls to Staff once content renders
  */
-export function useSectionRouting({ disabled = false }: UseSectionRoutingOptions = {}): void {
+export function useSectionRouting({ disabled = false }: UseSectionRoutingOptions = {}) {
   const location = useLocation();
   const navigate = useNavigate();
   const routeScrollInProgress = useRef(false);

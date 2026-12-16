@@ -4,7 +4,7 @@ import type { CalendarCellAction, CalendarCellContext } from '../../../../types'
 
 export const CELL_MENU_WIDTH = 180;
 
-interface UseCellActionsOptions<TRow, TItemData> {
+export interface UseCellActionsOptions<TRow, TItemData> {
   context: CalendarCellContext<TRow, TItemData>;
 
   onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
@@ -13,8 +13,9 @@ interface UseCellActionsOptions<TRow, TItemData> {
 
 /**
  * Owns cell activation and its optional action-menu lifecycle.
- * Requires: context describes the cell's row and period.
- * Example: Enter invokes its primary callback or opens its available actions.
+ * @param options.context - The cell's resource row, period, and the items occupying it.
+ * @param options.getCellActions - Actions for this cell; a nonempty list opens a menu instead of onCellClick.
+ * @example useCellActions({ context, onCellClick }) // Enter calls onCellClick(context) when no actions exist
  */
 export default function useCellActions<TRow, TItemData>({
   context, onCellClick, getCellActions,
@@ -30,8 +31,12 @@ export default function useCellActions<TRow, TItemData>({
     { widthEstimate: CELL_MENU_WIDTH, heightEstimate: 90 },
   );
 
-  /** Invokes the primary action or opens the available cell-action menu. */
-  function activateCell(point?: { x: number; y: number }): void {
+  /**
+   * Invokes the primary action or opens the available cell-action menu.
+   * @param point - Pointer position to anchor the menu; omitted for keyboard activation.
+   * @example activateCell() // toggles the menu beside the cell when actions exist
+   */
+  function activateCell(point?: { x: number; y: number }) {
     if (!hasCellActions) {
       onCellClick?.(context);
       return;
@@ -41,13 +46,19 @@ export default function useCellActions<TRow, TItemData>({
     else cellMenu.toggle();
   }
 
-  /** Activates the cell at the clicked pointer position. */
-  function handleClick(event: MouseEvent<HTMLDivElement>): void {
+  /**
+   * Activates the cell at the clicked pointer position.
+   * @example A click at (40, 80) opens the action menu at that point.
+   */
+  function handleClick(event: MouseEvent<HTMLDivElement>) {
     activateCell({ x: event.clientX, y: event.clientY });
   }
 
-  /** Activates the cell for Enter/Space while ignoring events from nested controls. */
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+  /**
+   * Activates the cell for Enter/Space while ignoring events from nested controls.
+   * @example Space on the focused cell activates it; Enter on a nested item does not.
+   */
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
@@ -55,8 +66,11 @@ export default function useCellActions<TRow, TItemData>({
     activateCell();
   }
 
-  /** Closes the menu before reporting the selected action without bubbling the click. */
-  function selectAction(event: MouseEvent<HTMLButtonElement>, action: CalendarCellAction): void {
+  /**
+   * Closes the menu before reporting the selected action without bubbling the click.
+   * @example Choosing Add task closes the menu, then calls that action's onSelect.
+   */
+  function selectAction(event: MouseEvent<HTMLButtonElement>, action: CalendarCellAction) {
     event.stopPropagation();
     cellMenu.close();
     action.onSelect();

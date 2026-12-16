@@ -1,21 +1,3 @@
-import type { FilterCardValues } from '../../components/FilterCard/types';
-import type { PageFilterPreferences, PageSearchPreferences } from '../../components/PageContainer/PageContainer.types';
-
-type DefaultFilterValues<Filters extends object> = Omit<Filters, 'search'> extends FilterCardValues
-  ? Omit<Filters, 'search'>
-  : FilterCardValues;
-
-export interface PagePreferences<
-  Filters extends object,
-  FilterValues extends FilterCardValues = DefaultFilterValues<Filters>,
-> {
-  ready: boolean;
-  error: string | null;
-  appliedFilters: Filters;
-  search: PageSearchPreferences;
-  filters: PageFilterPreferences<FilterValues>;
-}
-
 type PreferenceRule<V = unknown> = (value: unknown) => V;
 export type PreferenceRules = Record<string, PreferenceRule>;
 export type InferPreferenceRules<R extends PreferenceRules> = {
@@ -39,7 +21,7 @@ export function isPreferenceObject(value: unknown): value is Record<string, unkn
  * @param fallback - Values used when nothing valid was stored.
  * @example readPreferenceStrings(['a', 3], []) // ['a']
  */
-function readPreferenceStrings(value: unknown, fallback: readonly string[]): string[] {
+function readPreferenceStrings(value: unknown, fallback: readonly string[]) {
   if (!Array.isArray(value)) return [...fallback];
 
   return value.filter((item): item is string => typeof item === 'string');
@@ -52,7 +34,7 @@ function readPreferenceStrings(value: unknown, fallback: readonly string[]): str
  * @example preferenceOption(['calendar', 'table'], 'calendar')('list') // 'calendar'
  */
 export function preferenceOption<T extends string>(allowed: readonly T[], fallback: T) {
-  return (value: unknown): T => {
+  return (value: unknown) => {
     if (typeof value !== 'string') return fallback;
 
     const option = value as T;
@@ -72,7 +54,7 @@ export function preferenceOptions<T extends string>(
   fallback: readonly T[] = [],
   available: readonly T[] | null = allowed,
 ) {
-  return (value: unknown): T[] => {
+  return (value: unknown) => {
     const stored = readPreferenceStrings(value, fallback);
     const supported = stored.filter((item): item is T => allowed.includes(item as T));
     if (available === null) return supported;
@@ -88,7 +70,7 @@ export function preferenceOptions<T extends string>(
  * @param unavailable - Whether the choices are still loading or failed to load.
  * @example preferenceIds(availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error)))
  */
-export function availableIds(items: readonly { id: string }[] | undefined, unavailable: boolean): string[] | undefined {
+export function availableIds(items: readonly { id: string }[] | undefined, unavailable: boolean) {
   if (unavailable) return undefined;
 
   const loadedItems = items ?? [];
@@ -101,7 +83,7 @@ export function availableIds(items: readonly { id: string }[] | undefined, unava
  * @example preferenceIds(['program-1'])(['program-1', 'removed']) // ['program-1']
  */
 export function preferenceIds(available: readonly string[] | undefined) {
-  return (value: unknown): string[] => {
+  return (value: unknown) => {
     const selected = readPreferenceStrings(value, []);
     if (available === undefined) return selected;
 
@@ -114,7 +96,7 @@ export function preferenceIds(available: readonly string[] | undefined) {
  * @example preferenceText()('  workshop  ') // 'workshop'
  */
 export function preferenceText() {
-  return (value: unknown): string => {
+  return (value: unknown) => {
     if (typeof value !== 'string') return '';
 
     return value.trim();
@@ -151,7 +133,7 @@ export function equalPreferenceValues(left: unknown, right: unknown): boolean {
  * @param stored - Persisted JSON value.
  * @example normalizePreferences({ search: preferenceText() }, { search: ' a ' }) // { search: 'a' }
  */
-export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown): InferPreferenceRules<R> {
+export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown) {
   const source = isPreferenceObject(stored) ? stored : {};
   const entries = Object.entries(rules).map(([key, rule]) => [key, rule(source[key])]);
   const normalized = Object.fromEntries(entries) as InferPreferenceRules<R>;

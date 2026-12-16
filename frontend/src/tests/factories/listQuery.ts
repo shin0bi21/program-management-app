@@ -1,4 +1,4 @@
-import type { InfiniteListQueryResult } from '../../query/hooks/useInfiniteListQuery';
+import type { TableQuery } from '../../common/components/Table/Table.types';
 
 /**
  * Builds a settled, fully loaded cursor-list result for components that read a list query.
@@ -8,8 +8,8 @@ import type { InfiniteListQueryResult } from '../../query/hooks/useInfiniteListQ
  */
 export function makeListQuery<T>(
   rows: T[],
-  overrides: Partial<InfiniteListQueryResult<T>> = {},
-): InfiniteListQueryResult<T> {
+  overrides: Partial<TableQuery<T>> = {},
+): TableQuery<T> {
   return {
     rows,
     loading: false,

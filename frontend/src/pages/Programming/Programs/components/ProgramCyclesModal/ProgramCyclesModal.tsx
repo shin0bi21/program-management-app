@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import type { Program, ProgramCycleAssignment } from '../../types';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
@@ -27,7 +26,7 @@ interface ProgramCyclesModalProps {
  * @param props - Saved program, assignment rows and choices, load recovery, and save/close actions.
  * @example <ProgramCyclesModal {...loadedProgramProps} />
  */
-export default function ProgramCyclesModal(props: ProgramCyclesModalProps): ReactElement {
+export default function ProgramCyclesModal(props: ProgramCyclesModalProps) {
   if (!props.assignmentsReady) {
     return <Modal isOpen title={`Assigned Cycles — ${props.program.title}`} onClose={props.onClose}>
       {props.assignmentsError
@@ -49,7 +48,7 @@ function ProgramCyclesForm({
   onRetryCycles,
   onSave,
   onClose,
-}: ProgramCyclesModalProps): ReactElement {
+}: ProgramCyclesModalProps) {
   const workflow = useProgramCyclesModal({
     programId: program.id,
     assignments,

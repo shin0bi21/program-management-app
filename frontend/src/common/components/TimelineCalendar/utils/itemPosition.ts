@@ -1,4 +1,4 @@
-import type { CalendarPeriod, ItemRange, ItemDensity } from '../types';
+import type { CalendarPeriod, ItemRange } from '../types';
 
 export interface PositionedItem<TItemData> {
   // Source record
@@ -16,7 +16,7 @@ type VisibleItem<TItemData> = Omit<PositionedItem<TItemData>, 'lane' | 'laneCoun
 type LaneItem<TItemData> = Omit<PositionedItem<TItemData>, 'laneCount'>;
 
 /** Produces density for overlapping lanes; e.g. seven lanes use dense presentation. */
-export function getItemDensity(laneCount: number): ItemDensity {
+export function getItemDensity(laneCount: number) {
   if (laneCount >= 7) return 'dense';
   if (laneCount >= 5) return 'compact';
   return 'normal';
@@ -31,7 +31,7 @@ export function positionItems<TItemData>(
   items: readonly TItemData[],
   periods: readonly CalendarPeriod[],
   getItemRange: (item: TItemData) => ItemRange,
-): PositionedItem<TItemData>[] {
+) {
   const visibleItems = clipVisibleItems(items, periods, getItemRange);
   const laneItems = assignOverlapLanes(visibleItems);
 
@@ -43,7 +43,7 @@ function clipVisibleItems<TItemData>(
   items: readonly TItemData[],
   periods: readonly CalendarPeriod[],
   getItemRange: (item: TItemData) => ItemRange,
-): VisibleItem<TItemData>[] {
+) {
   return items.flatMap(item => {
     const range = getItemRange(item);
     const startIndex = periods.findIndex(period => period.key >= range.start);
@@ -63,7 +63,7 @@ function clipVisibleItems<TItemData>(
 }
 
 /** Assigns the first free lane among items whose inclusive ranges overlap. */
-function assignOverlapLanes<TItemData>(items: readonly VisibleItem<TItemData>[]): LaneItem<TItemData>[] {
+function assignOverlapLanes<TItemData>(items: readonly VisibleItem<TItemData>[]) {
   const positioned: LaneItem<TItemData>[] = [];
 
   items.forEach(item => {
@@ -81,7 +81,7 @@ function assignOverlapLanes<TItemData>(items: readonly VisibleItem<TItemData>[])
 }
 
 /** Gives every item the lane count of its connected overlap group. */
-function addOverlapLaneCounts<TItemData>(items: readonly LaneItem<TItemData>[]): PositionedItem<TItemData>[] {
+function addOverlapLaneCounts<TItemData>(items: readonly LaneItem<TItemData>[]) {
   const result: PositionedItem<TItemData>[] = [];
   let groupStart = 0;
 

@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from 'react';
+import { useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import logoUrl from '../../../../../assets/logo.webp';
 import logo160Url from '../../../../../assets/logo-160.webp';
@@ -16,7 +16,7 @@ import './PublicTopBar.css';
  * Renders the sticky public homepage navigation bar with section links, mobile menu, and account CTA.
  * @example <PublicTopBar />
  */
-export default function PublicTopBar(): ReactElement {
+export default function PublicTopBar() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const activeSectionId = getHomepageSectionByPath(location.pathname)?.id;

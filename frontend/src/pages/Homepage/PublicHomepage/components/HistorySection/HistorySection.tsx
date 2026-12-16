@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 
 const timelineItems = [
   {
@@ -25,7 +24,7 @@ const timelineItems = [
  * Displays the organization's history as a year-by-year timeline.
  * @example <HistorySection />
  */
-export default function HistorySection(): ReactElement {
+export default function HistorySection() {
   return (
     <section id="about" className="timeline-section" aria-labelledby="timeline-title">
       <div className="section-inner">

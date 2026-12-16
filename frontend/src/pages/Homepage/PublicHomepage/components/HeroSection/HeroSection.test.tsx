@@ -1,7 +1,8 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import HeroSection, { type HeroSectionProps } from './HeroSection';
+import HeroSection from './HeroSection';
 import type { HeroImage } from './types';
 
 const photos: HeroImage[] = [
@@ -44,7 +45,7 @@ describe('HeroSection', () => {
   });
 
   it('shows a retry action when photos fail to load', () => {
-    const onRetry = vi.fn<NonNullable<HeroSectionProps['onRetry']>>();
+    const onRetry = vi.fn<NonNullable<ComponentProps<typeof HeroSection>['onRetry']>>();
     renderHeroSection({ photos: [], error: 'Network error', onRetry });
 
     expect(screen.getByRole('alert')).toHaveTextContent('Photos couldn’t load.');
@@ -70,7 +71,7 @@ describe('HeroSection', () => {
  * @param props - Photos and loading or error state for the scenario.
  * @example renderHeroSection({ photos }) // hero with both photos at '/'
  */
-function renderHeroSection(props: HeroSectionProps) {
+function renderHeroSection(props: ComponentProps<typeof HeroSection>) {
   return render(
     <MemoryRouter initialEntries={['/']}>
       <LocationProbe />

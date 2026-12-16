@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
 import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
@@ -10,7 +9,7 @@ import './Account.css';
  * Displays the current account identity and assigned programs.
  * @example <Account />
  */
-export default function Account(): ReactElement {
+export default function Account() {
   // Page data.
   const { name, email, role, programData } = useAccountData();
   const programNames = (programData.data ?? []).map(program => program.title).join(', ');

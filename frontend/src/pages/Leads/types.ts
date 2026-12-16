@@ -1,7 +1,5 @@
-import type { ConfirmAction } from '../../common/components/ConfirmModal/types';
 import type { OutreachFormValues } from '../../common/features/OutreachForm/outreachFormSchema';
 import type { ContactRelationship } from '../../common/types/contact';
-import type { LeadEnrollmentTarget, SaveLeadInput } from './api/leads.api';
 
 // Domain values and types.
 export const LEAD_STATUSES = [
@@ -75,32 +73,3 @@ export interface LeadFilters {
 
 export const LEAD_TABLE_KEYS = ['firstName', 'lastName', 'school', 'program', 'status', 'created'] as const;
 export type LeadSortKey = typeof LEAD_TABLE_KEYS[number];
-
-// Page state and actions.
-export type LeadModalState =
-  | { mode: 'add' }
-  | { mode: 'edit'; lead: Lead }
-  | null;
-
-export interface LeadActions {
-  add: () => void;
-  edit: (lead: Lead) => void;
-  delete: (lead: Lead) => void;
-  signUp: (lead: Lead) => void;
-  setStatus: (lead: Lead, status: EditableLeadStatus) => Promise<void>;
-  leadModal: {
-    target: LeadModalState;
-    save: (input: SaveLeadInput) => Promise<void>;
-    close: () => void;
-  };
-  signUpModal: {
-    target: Lead | null;
-    save: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
-    close: () => void;
-  };
-  confirmation: {
-    action: ConfirmAction | null;
-    close: () => void;
-  };
-  actionError: string | null;
-}

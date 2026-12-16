@@ -2,7 +2,6 @@ import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
-import type { ReactElement } from 'react';
 import type { SetYouthProfileNoteInput } from '../../api/youth.api';
 import type { YouthProfileNote } from '../../types';
 import ProfileNoteDetails from './ProfileNoteDetails';
@@ -38,7 +37,7 @@ export default function ProfileNoteDialogs({
   onEdit,
   onRequestDelete,
   onCloseConfirmation,
-}: ProfileNoteDialogsProps): ReactElement {
+}: ProfileNoteDialogsProps) {
   let editor = null;
   if (editorTarget) {
     editor = (

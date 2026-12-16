@@ -20,19 +20,21 @@ const discoverySourceOptions = [
   { id: 'other', name: 'Other' },
 ] as const;
 
-/**
- * Displays intake fields with supplied form registration, validation, and submission locking.
- * @param props - Form controls, ID namespace, optional program choice, and locked state.
- * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
- */
-export default function OutreachFormFields<T extends OutreachFormValues & FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: {
+interface OutreachFormFieldsProps<T extends OutreachFormValues & FieldValues> {
   idPrefix: string;
   register: UseFormRegister<T>;
   control: Control<T>;
   errors: FieldErrors<T>;
   programField?: ReactNode;
   disabled?: boolean;
-}) {
+}
+
+/**
+ * Displays intake fields with supplied form registration, validation, and submission locking.
+ * @param props - Form controls, ID namespace, optional program choice, and locked state.
+ * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
+ */
+export default function OutreachFormFields<T extends OutreachFormValues & FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: OutreachFormFieldsProps<T>) {
   /** Namespaces a field's DOM ID. @example id('school') // lead-school */
   const id = (field: keyof OutreachFormValues) => `${idPrefix}-${field}`;
   /** Restricts registration to intake fields shared by the supplied form. @example field('school') // school */

@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -29,7 +29,7 @@ const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
  * Composes page-owned Hours choices with independent body and dashboard queries.
  * @example <Hours /> // table/calendar rows with staff summaries
  */
-export default function Hours(): ReactElement {
+export default function Hours() {
   // Permissions.
   const { permissions } = useAuth();
   const currentUserId = getUser()?.id;

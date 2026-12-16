@@ -2,7 +2,7 @@
  * Builds table and component-owned data outlines in memory without writing files.
  * Flow:
  * 1. Validate the page component owner and table name.
- * 2. Format component, table data hook, API adapter, and test outlines.
+ * 2. Format component, table data hook, API adapter, and adapter test outlines.
  * 3. Return component, hook, and adapter destinations for shared publication.
  */
 import { join } from 'node:path';
@@ -10,13 +10,13 @@ import { join } from 'node:path';
 import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
- * Plans a page-owned table, cursor-data hook, API adapter, and test outlines without writing files.
+ * Plans a page-owned table, cursor-data hook, API adapter, and adapter test outline without writing files.
  * Rejects unsupported owner paths/names through the shared context validators.
  * @param ownerPath - Root or route-family page components directory, relative to the repository.
  * @param name - PascalCase component name with a domain prefix and Table suffix.
- * @returns Six formatted source files keyed by their destination paths.
+ * @returns Four formatted source files keyed by their destination paths.
  * @example tablePlan(context, 'frontend/src/pages/Staff/Schedules/components', 'ScheduleTable')
- * // Plans ScheduleTable.tsx, hooks/useScheduleTableData.ts, api/scheduleTable.api.ts, and their tests.
+ * // Plans ScheduleTable.tsx, hooks/useScheduleTableData.ts, api/scheduleTable.api.ts, and the adapter test.
  */
 export function tablePlan(context: ScaffoldContext, ownerPath: string, name: string): ScaffoldPlan {
   // 1. Validate the requested owner and derive destination names.
@@ -34,15 +34,15 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
     import ${hookName} from '${context.relativeImport(directory, join(dataDirectory, hookName))}';
 
     /**
      * Displays a placeholder for the ${title} collection until shared Table wiring is implemented.
      * @example <${name} /> displays the table integration prompt.
      */
-    export default function ${name}(): ReactElement {
-      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of preferences, selection, and actions.
+    export default function ${name}() {
+      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), preferences typed as
+      // ReturnType<typeof useTablePreferences<SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
       const query = ${hookName}();
 
@@ -71,44 +71,10 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
       // Receive applied filters, sorting, and enabled gate as arguments; load pages through ${loaderName}.
       // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
       // Keep a pure get${title}SortValue helper and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
-      // Keep column definitions in hooks/use${name}.tsx (returning TableColumnDef<${title}Row>[] directly, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
+      // Keep column definitions in hooks/use${name}.tsx (typing the column array once inside the hook as useMemo<TableColumnDef<${title}Row>[]>, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
       const rows: ${title}Row[] = [];
       return { rows, loading: false };
     }
-    `,
-  );
-  const test = context.sourceFile(
-    join(directory, `${name}.test.tsx`),
-    `
-    import { describe, it } from 'vitest';
-
-    // Test domain cells, actions, and selection wiring here; shared Table owns rendering,
-    // sorting controls, resizing, and scroll triggers. The query hook owns page fetching.
-    // Pure policies own eligibility matrices.
-    // Shared page-message suites own aggregation, cleanup, dismissal, severity, and action state.
-    // Test only domain message choices and recovery actions here; omit generic reporter callback assertions.
-
-    describe('${name}', () => {
-      it.todo('renders domain cell values for the loaded records');
-      it.todo('invokes row actions for the correct record only when permitted');
-      it.todo('forwards the selected record and its selection event to the page');
-    });
-    `,
-  );
-  const hookTest = context.sourceFile(
-    join(dataDirectory, `${hookName}.test.ts`),
-    `
-    import { describe, it } from 'vitest';
-
-    // This hook owns adapter inputs, query identity, and domain row shaping.
-    // useInfiniteListQuery owns accumulation, loading, refresh, and retry mechanics.
-    // Mock that shared owner and invoke its request callback for domain inputs.
-    // Keep shaping checks only when this hook transforms values; omit unchanged row passthrough.
-
-    describe('${hookName}', () => {
-      it.todo('builds the complete domain query key and honors enabled gates');
-      it.todo('forwards filters, sorting, cursor, and AbortSignal to the API adapter');
-    });
     `,
   );
   const adapter = context.sourceFile(
@@ -160,9 +126,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   return {
     files: new Map([
       [join(directory, `${name}.tsx`), component],
-      [join(directory, `${name}.test.tsx`), test],
       [join(dataDirectory, `${hookName}.ts`), hook],
-      [join(dataDirectory, `${hookName}.test.ts`), hookTest],
       [join(apiDirectory, `${camelName}.api.ts`), adapter],
       [join(apiDirectory, `${camelName}.api.test.ts`), adapterTest],
     ]),

@@ -1,5 +1,5 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useCallback, useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
@@ -10,17 +10,13 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
-import type {
-  HoursActions,
-  HoursFilters,
-  HoursCalendarCache,
-  Hours,
-} from '../../types';
+import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 
 import './HoursCalendar.css';
+import type useHoursActions from '../../hooks/actions/useHoursActions';
+import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
@@ -30,8 +26,8 @@ interface HoursCalendarProps {
   dateRange: DateRange;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-  actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
-  selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
+  actions: Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit' | 'move' | 'delete'>;
+  selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedStaff' | 'selectStaff'>;
 }
 
 /**
@@ -46,7 +42,7 @@ export default function HoursCalendar({
   calendarCacheRef,
   actions,
   selection,
-}: HoursCalendarProps): ReactElement {
+}: HoursCalendarProps) {
   const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
   const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);

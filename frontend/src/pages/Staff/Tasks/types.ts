@@ -1,8 +1,4 @@
-import type { MutableRefObject } from 'react';
-import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-import type { DateRange } from '../../../common/utils/dateRange';
 import type { HoursCategory } from '../Hours/types';
-import type { SetTaskInput } from './api/tasks.api';
 
 // Domain values and types.
 export const TASK_STATUSES = ['open', 'closed'] as const;
@@ -52,29 +48,6 @@ export const TASK_TABLE_KEYS = [
 export type TaskSortKey = typeof TASK_TABLE_KEYS[number];
 
 // Page state and actions.
-export interface TaskActions {
-  add: (context: AddTaskFormContext) => void;
-  edit: (task: Task) => void;
-  delete: (task: Task) => void;
-  setState: (task: Task, state: Task['state']) => Promise<void>;
-  setTaskRange: (
-    task: Task,
-    nextRange: DateRange,
-    action: 'move' | 'resize',
-    staffId?: Task['staffId'],
-  ) => Promise<Task | null>;
-  taskModal: {
-    target: TaskModalState;
-    save: (input: SetTaskInput) => Promise<void>;
-    close: () => void;
-  };
-  confirmation: {
-    action: ConfirmAction | null;
-    close: () => void;
-  };
-  actionError: string | null;
-  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
-}
 
 export interface TaskCalendarCache {
   upsert: (task: Task) => void;
@@ -83,7 +56,6 @@ export interface TaskCalendarCache {
 
 export type AddTaskFormContext = Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>;
 
-export type TaskModalState =
+export type TaskModalTarget =
   | { mode: 'add'; context: AddTaskFormContext }
-  | { mode: 'edit'; task: Task }
-  | null;
+  | { mode: 'edit'; task: Task };

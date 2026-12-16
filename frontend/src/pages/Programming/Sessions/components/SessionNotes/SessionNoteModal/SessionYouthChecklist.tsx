@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Checklist from '../../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../../common/components/FormField/FormFieldGroup';
 import type { Session } from '../../../../../../common/types/session';
@@ -29,7 +29,7 @@ export default function SessionYouthChecklist({
   disabled,
   className = 'session-note-youth',
   onToggle,
-}: SessionYouthChecklistProps): ReactElement {
+}: SessionYouthChecklistProps) {
   let content: ReactNode;
   if (loading) {
     content = <p>Loading youth…</p>;

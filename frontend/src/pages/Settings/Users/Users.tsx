@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -21,7 +21,7 @@ const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
  * Composes account preferences, permitted invitation actions, and mounted editors.
  * @example <Users /> // account records and invitation workflows
  */
-export default function Users(): ReactElement {
+export default function Users() {
   // Permissions and services.
   const { role, permissions } = useAuth();
   const isAdmin = role === 'admin';
@@ -48,13 +48,7 @@ export default function Users(): ReactElement {
   };
 
   // Table configuration.
-  const columns = useUserTable({
-    canWrite,
-    isAdmin,
-    onEdit: actions.edit,
-    onRevoke: actions.revoke,
-    onSetStatus: actions.setStatus,
-  });
+  const columns = useUserTable({ canWrite, isAdmin, actions });
 
   const editedAccount = actions.accountModal.target?.mode === 'edit'
     ? actions.accountModal.target.account

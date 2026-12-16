@@ -46,12 +46,9 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 - **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
 - **API adapters:** Follow [API Adapters](02-state-and-data.md#api-adapters) for placement and contracts. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and dashboards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
-- **One canonical contract per page hook** (no parallel `*Result` duplicates):
-  - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
-  - `<Domain>References`, `<Domain>Preferences`, and `<Domain>Selection` beside their hooks.
-  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from the live preference contract.
-- **Downstream narrowing:** Pass `preferences`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
-- **Stable hook deps:** Destructure picked callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
+- **Page hooks** infer their returns and export no result types. `Saved<Domain>Preferences` describes persisted DB JSON when its shape differs from the live preferences.
+- **Downstream props:** Pass `references`, `preferences`, `selection`, and `actions` directly. Each view or hook derives the prop's type from the hook that produces it, following [TypeScript Contracts](../coding-standards/typescript-contracts.md#type-declarations).
+- **Stable hook deps:** Destructure received callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
 
 See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.
 

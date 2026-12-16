@@ -267,7 +267,7 @@ export function useDataBuffer<TItem>({
 function getItems<TItem>(
   data: RowPeriodData<TItem>,
   getItemId: (item: TItem) => string,
-): RowItemData<TItem> {
+) {
   const itemsByRow: RowItemData<TItem> = {};
 
   // Collect each row independently so items stay with their owning row.

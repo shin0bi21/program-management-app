@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import {
   deleteTask,
   setTask,
@@ -10,7 +11,7 @@ import {
   setTaskPlacement,
   setTaskState,
 } from '../../api/tasks.api';
-import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
+import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalTarget } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -29,7 +30,7 @@ export default function useTaskActions({
   taskTableQueryKey,
   onTaskRemoved,
   onTaskSynced,
-}: UseTaskActionsOptions): TaskActions {
+}: UseTaskActionsOptions) {
   const queryClient = useQueryClient();
   const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -52,18 +53,18 @@ export default function useTaskActions({
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
   // Task modal workflow (add, edit, save).
-  const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
-  const editedTaskId = taskModalState?.mode === 'edit' ? taskModalState.task.id : undefined;
+  const [taskModalTarget, setTaskModalTarget] = useState<TaskModalTarget | null>(null);
+  const editedTaskId = taskModalTarget?.mode === 'edit' ? taskModalTarget.task.id : undefined;
 
   const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
-    setTaskModalState({ mode: 'add', context });
+    setTaskModalTarget({ mode: 'add', context });
   }, []);
 
   const openEditTaskModal = useCallback((task: Task) => {
-    setTaskModalState({ mode: 'edit', task });
+    setTaskModalTarget({ mode: 'edit', task });
   }, []);
 
-  const closeTaskModal = useCallback(() => setTaskModalState(null), []);
+  const closeTaskModal = useCallback(() => setTaskModalTarget(null), []);
 
   const saveTask = useCallback(async (input: SetTaskInput) => {
     const saved = await setTask(input, editedTaskId);
@@ -72,11 +73,11 @@ export default function useTaskActions({
   }, [editedTaskId, syncTask]);
 
   // Placement and status workflows.
-  const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
-    task,
-    nextRange,
-    action,
-    staffId = task.staffId,
+  const setTaskRange = useCallback(async (
+    task: Task,
+    nextRange: DateRange,
+    action: 'move' | 'resize',
+    staffId: Task['staffId'] = task.staffId,
   ) => {
     setActionError(null);
 
@@ -96,7 +97,7 @@ export default function useTaskActions({
     }
   }, [syncTask]);
 
-  const setState = useCallback<TaskActions['setState']>(async (task, state) => {
+  const setState = useCallback(async (task: Task, state: Task['state']) => {
     setActionError(null);
 
     try {
@@ -118,7 +119,7 @@ export default function useTaskActions({
     await deleteTask(task.id);
 
     removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-    setTaskModalState(current => (
+    setTaskModalTarget(current => (
       current?.mode === 'edit' && current.task.id === task.id ? null : current
     ));
     calendarCacheRef.current?.remove(task.id);
@@ -142,7 +143,7 @@ export default function useTaskActions({
     setState,
     setTaskRange,
     taskModal: {
-      target: taskModalState,
+      target: taskModalTarget,
       save: saveTask,
       close: closeTaskModal,
     },

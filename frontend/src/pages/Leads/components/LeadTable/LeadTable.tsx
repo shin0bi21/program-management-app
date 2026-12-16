@@ -1,17 +1,16 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { LeadSelection } from '../../hooks/selection/useLeadSelection';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
 import useLeadTableData from './hooks/useLeadTableData';
+import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useLeadSelection from '../../hooks/selection/useLeadSelection';
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Lead>[];
   filters: LeadFilters;
-  selection: Pick<LeadSelection, 'selectedLeadId' | 'selectLead'>;
-  preferences: Pick<TablePreferences<LeadSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  selection: Pick<ReturnType<typeof useLeadSelection>, 'selectedLeadId' | 'selectLead'>;
+  preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
 }
 
 /**
@@ -21,7 +20,7 @@ interface LeadTableProps {
  */
 export default function LeadTable({
   queryKey, columns, filters, preferences, selection,
-}: LeadTableProps): ReactElement {
+}: LeadTableProps) {
   const query = useLeadTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(
     filters.search.trim()

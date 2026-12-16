@@ -1,14 +1,9 @@
-import type { ReactElement } from 'react';
 import Modal from '../../../../common/components/Modal/Modal';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
-import type { SaveLeadInput } from '../../api/leads.api';
-import type { Lead } from '../../types';
-import useLeadModal from './hooks/useLeadModal';
+import useLeadModal, { type UseLeadModalOptions } from './hooks/useLeadModal';
 
-interface LeadModalProps {
+interface LeadModalProps extends UseLeadModalOptions {
   onClose: () => void;
-  onSave: (input: SaveLeadInput) => Promise<void>;
-  lead?: Lead;
 }
 
 /**
@@ -17,7 +12,7 @@ interface LeadModalProps {
  * @param props - Initial saved values and completion actions.
  * @example <LeadModal lead={lead} onClose={close} onSave={save} />
  */
-export default function LeadModal({ onClose, onSave, lead }: LeadModalProps): ReactElement {
+export default function LeadModal({ onClose, onSave, lead }: LeadModalProps) {
   const isEdit = lead !== undefined;
   const {
     register,

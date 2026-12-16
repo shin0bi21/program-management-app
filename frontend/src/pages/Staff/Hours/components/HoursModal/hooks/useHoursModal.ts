@@ -6,12 +6,7 @@ import { getFormSubmitStatus } from '../../../../../../common/components/Modal/s
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getHoursSessions } from '../api/hoursModal.api';
-import type {
-  Hours,
-  HoursCategory,
-  HoursFormTarget,
-  SaveHoursHandler,
-} from '../../../types';
+import type { Hours, HoursCategory, HoursFormTarget } from '../../../types';
 
 type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
   sessionId: string;
@@ -22,7 +17,7 @@ type HoursDraft = Pick<Hours, 'staffId' | 'date' | 'type' | 'note'> & {
 
 export interface UseHoursModalOptions {
   target: HoursFormTarget;
-  onSave: SaveHoursHandler;
+  onSave: (input: Partial<Hours>) => Promise<void>;
 }
 
 /**

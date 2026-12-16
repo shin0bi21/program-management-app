@@ -5,7 +5,6 @@ import type { CycleReference } from '../../../../../common/features/referenceDat
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../Programs/types';
 import type { SessionType } from '../../types';
-import type { SessionReferences } from '../data/useSessionReferenceData';
 import useSessionPreferences from './useSessionPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -22,7 +21,7 @@ const cycles: CycleReference[] = [
 ];
 const sessionTypes: SessionType[] = [{ id: 'Regular', name: 'Regular' }];
 
-const baseReferences: SessionReferences = {
+const baseReferences: Parameters<typeof useSessionPreferences>[0] = {
   sessionData: { data: { programs, sessionTypes }, isLoading: false, error: null },
   cycleData: { data: cycles, isLoading: false, error: null },
 };

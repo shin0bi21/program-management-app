@@ -165,7 +165,7 @@ export default function TimelineCalendar<TRow, TItemData>({
    * @param context - Original item and range, destination row, and requested inclusive range; the callback handles failures.
    * @example A session surviving Item unmount still invokes the current page move action.
    */
-  function reportItemMove(context: ItemMoveContext<TRow, TItemData>): void {
+  function reportItemMove(context: ItemMoveContext<TRow, TItemData>) {
     void interactionState.current.onItemMove?.(context);
   }
 
@@ -174,7 +174,7 @@ export default function TimelineCalendar<TRow, TItemData>({
    * @param context - Original item and range, changed edge, and requested inclusive range; the callback handles failures.
    * @example Resizing a task reports its changed range to the latest task action owner.
    */
-  function reportItemResize(context: ItemResizeContext<TRow, TItemData>): void {
+  function reportItemResize(context: ItemResizeContext<TRow, TItemData>) {
     void interactionState.current.onItemResize?.(context);
   }
 
@@ -184,7 +184,7 @@ export default function TimelineCalendar<TRow, TItemData>({
    * @param direction - Whether to request the preceding or following date from the configured navigation handler.
    * @example Navigating beyond an applied May 1–3 range stops at May 3.
    */
-  function navigateCalendar(direction: 'previous' | 'next'): void {
+  function navigateCalendar(direction: 'previous' | 'next') {
     if (!navigationHandler) return;
 
     const currentAnchor = getBoundedDate(navigationAnchor, dateRange);
@@ -199,7 +199,7 @@ export default function TimelineCalendar<TRow, TItemData>({
    * Refreshes the clock and navigates only when today belongs to the built period range.
    * @example Today outside the selected cycle bounds leaves the viewport unchanged.
    */
-  function goToToday(): void {
+  function goToToday() {
     const today = refreshDate();
     if (today < allPeriods[0].start || today >= allPeriods[allPeriods.length - 1].end) return;
 

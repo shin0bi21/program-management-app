@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ViewFileModalProps } from '../ViewFileModal';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import type ViewFileModal from '../ViewFileModal';
 
 interface UseViewFileModalOptions extends Omit<
-  ViewFileModalProps,
+  ComponentProps<typeof ViewFileModal>,
   'file' | 'loading' | 'error' | 'isOpen'
 > {
   requestKey: string;
@@ -25,7 +25,7 @@ export default function useViewFileModal({
   loadFile,
   formatLoadError,
   ...modalProps
-}: UseViewFileModalOptions): ViewFileModalProps {
+}: UseViewFileModalOptions) {
   const loadFileRef = useRef(loadFile);
   const formatLoadErrorRef = useRef(formatLoadError);
   const [loadedFile, setLoadedFile] = useState<LoadedFile | null>(null);

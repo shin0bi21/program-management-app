@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
@@ -24,7 +24,7 @@ type HoursBreakdownActionProps = {
  * @param props.scopeKey - Staff and period/cycle identity, used to discard a departing breakdown.
  * @example <HoursBreakdownAction data={summary} scopeKey="staff-1:cycle-1" />
  */
-export default function HoursBreakdownAction({ data, scopeKey }: HoursBreakdownActionProps): ReactElement {
+export default function HoursBreakdownAction({ data, scopeKey }: HoursBreakdownActionProps) {
   const [openScope, setOpenScope] = useState<string | null>(null);
   const hasData = data !== null;
 

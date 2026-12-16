@@ -11,13 +11,17 @@ import {
   type LeadEnrollmentTarget,
   type SaveLeadInput,
 } from '../../api/leads.api';
-import type { EditableLeadStatus, Lead, LeadActions, LeadModalState } from '../../types';
+import type { EditableLeadStatus, Lead } from '../../types';
 import {
   PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
   updateProgramCycleAssignments,
 } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
 const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
+
+type LeadModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; lead: Lead };
 
 interface UseLeadActionsOptions {
   tableQueryKey: readonly unknown[];
@@ -34,9 +38,9 @@ export default function useLeadActions({
   tableQueryKey,
   onLeadRemoved,
   onLeadSynced,
-}: UseLeadActionsOptions): LeadActions {
+}: UseLeadActionsOptions) {
   const queryClient = useQueryClient();
-  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalState>(null);
+  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalTarget | null>(null);
   const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -54,7 +58,7 @@ export default function useLeadActions({
   const addLead = useCallback(() => setLeadModalTarget({ mode: 'add' }), []);
   const editLead = useCallback((lead: Lead) => setLeadModalTarget({ mode: 'edit', lead }), []);
   const closeLeadModal = useCallback(() => setLeadModalTarget(null), []);
-  const saveLead = useCallback(async (input: SaveLeadInput): Promise<void> => {
+  const saveLead = useCallback(async (input: SaveLeadInput) => {
     const leadId = leadModalTarget?.mode === 'edit' ? leadModalTarget.lead.id : undefined;
     const saved = await setLead(input, leadId);
     syncLead(saved, leadId ? 'update' : 'create');
@@ -62,7 +66,7 @@ export default function useLeadActions({
 
   const openSignUp = useCallback((lead: Lead) => setSignUpTarget(lead), []);
   const closeSignUp = useCallback(() => setSignUpTarget(null), []);
-  const saveSignUp = useCallback(async (enrollment: LeadEnrollmentTarget | null): Promise<void> => {
+  const saveSignUp = useCallback(async (enrollment: LeadEnrollmentTarget | null) => {
     if (!signUpTarget) return;
 
     const saved = await signUpLead(signUpTarget.id, enrollment);

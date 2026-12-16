@@ -1,23 +1,11 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import SelectOptions from './SelectOptions';
+import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
 import './FloatingSelect.css';
-
-export interface FloatingSelectOption {
-  id: string;
-  label: string;
-  className?: string;
-}
-
-export interface FloatingSelectOptionAction {
-  label: string;
-  icon?: ReactNode;
-  variant?: 'default' | 'danger';
-  onSelect: () => void;
-}
 
 interface FloatingSelectProps {
   id: string;

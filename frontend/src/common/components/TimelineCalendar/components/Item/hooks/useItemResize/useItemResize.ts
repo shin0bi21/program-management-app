@@ -30,7 +30,7 @@ export default function useItemResize<TRow, TItemData>(
   const activeRef = useRef<ActiveResize | null>(null);
 
   /** Validates pointer input and claims a pending resize without starting the preview. */
-  function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: ResizeEdge): void {
+  function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: ResizeEdge) {
     event.stopPropagation();
     if (!calendar?.resizable || event.pointerType === 'touch' || event.button !== 0) return;
 
@@ -71,7 +71,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Creates the resize ghost after the drag threshold is crossed. */
-  function startResizePreview(): void {
+  function startResizePreview() {
     const current = activeRef.current;
     const viewport = calendar?.environment.viewportRef.current;
 
@@ -85,7 +85,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Updates the dragged endpoint and preview from the latest pointer position. */
-  function updateResize(event: PointerEvent): void {
+  function updateResize(event: PointerEvent) {
     const current = activeRef.current;
     const environment = calendar?.environment;
     const viewport = environment?.viewportRef.current;
@@ -97,7 +97,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Performs one horizontal edge-scroll frame and updates the endpoint for the new scroll position. */
-  function updateResizeAutoScroll(): void {
+  function updateResizeAutoScroll() {
     const current = activeRef.current;
     const environment = calendar?.environment;
     const viewport = environment?.viewportRef.current;
@@ -114,7 +114,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Cleans up the interaction, then reports the resized range when resizing is still enabled. */
-  function endResize(event: PointerEvent): void {
+  function endResize(event: PointerEvent) {
     const current = activeRef.current;
 
     // Release the preview before validation or upstream callbacks, including rejected changes.
@@ -135,7 +135,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Removes pending/active resize state and its preview without reporting a record update. */
-  function cancelResize(): void {
+  function cancelResize() {
     const current = activeRef.current;
     activeRef.current = null;
 
@@ -143,7 +143,7 @@ export default function useItemResize<TRow, TItemData>(
   }
 
   /** Moves one endpoint by one period for an arrow key, preserving its opposite endpoint. */
-  function resizeByKeyboard(event: KeyboardEvent<HTMLButtonElement>, edge: ResizeEdge): void {
+  function resizeByKeyboard(event: KeyboardEvent<HTMLButtonElement>, edge: ResizeEdge) {
     if (!calendar?.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     if (!calendar.stateRef.current.resizeEnabled) return;
 
@@ -181,7 +181,7 @@ export default function useItemResize<TRow, TItemData>(
 }
 
 /** Updates the snapped endpoint and ghost geometry while preserving the opposite endpoint. */
-function updateResizePreview(current: ActiveResize, environment: ItemEnvironment, viewport: HTMLElement): void {
+function updateResizePreview(current: ActiveResize, environment: ItemEnvironment, viewport: HTMLElement) {
   if (current.x === undefined) return;
 
   const periods = environment.getPeriods();
@@ -236,6 +236,6 @@ function buildResizeHandleProps(
 }
 
 /** Stops handle-click bubbling after row selection, preventing item activation. */
-function stopResizeClickPropagation(event: MouseEvent<HTMLButtonElement>): void {
+function stopResizeClickPropagation(event: MouseEvent<HTMLButtonElement>) {
   event.stopPropagation();
 }

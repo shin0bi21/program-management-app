@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { RequestOptions } from '../../../../../../http/client';
@@ -25,21 +25,6 @@ interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInpu
   deleteConfirmation: (item: TItem) => DeleteConfirmationCopy;
 }
 
-interface SessionDashboardItemsWorkflow<TItem extends SessionDashboardItem, TInput = never> {
-  query: UseQueryResult<TItem[]>;
-  editorTarget: Session | null;
-  editItem: TItem | null;
-  detailItem: TItem | null;
-  confirmAction: ConfirmAction | null;
-  save: (input: TInput) => Promise<void>;
-  openAdd: () => void;
-  openEdit: (item: TItem) => void;
-  closeEditor: () => void;
-  setDetailItem: (item: TItem | null) => void;
-  requestDelete: (item: TItem) => void;
-  closeConfirmation: () => void;
-}
-
 /**
  * Owns a selected session's dashboard item query and ID-based editor, viewer, and delete targets.
  * Saved items resolve from the current session and complete query result; drafts stay with modals.
@@ -55,7 +40,7 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   saveItem,
   deleteItem,
   deleteConfirmation,
-}: SessionDashboardItemsOptions<TItem, TInput>): SessionDashboardItemsWorkflow<TItem, TInput> {
+}: SessionDashboardItemsOptions<TItem, TInput>) {
   const client = useQueryClient();
   const currentSessionId = useRef(session?.id);
   currentSessionId.current = session?.id;

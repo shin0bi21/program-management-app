@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -30,7 +30,7 @@ interface RosterFormProps extends ManageRosterModalProps {
  * @param props - Selected assignment and roster completion actions.
  * @example <ManageRosterModal assignment={assignment} onClose={close} onSuccess={sync} />
  */
-export default function ManageRosterModal({ assignment, onClose, onSuccess }: ManageRosterModalProps): ReactElement {
+export default function ManageRosterModal({ assignment, onClose, onSuccess }: ManageRosterModalProps) {
   const roster = useProgramRoster(assignment);
 
   if (!roster.ready) {
@@ -71,7 +71,7 @@ function RosterForm({
   filterYouth,
   error,
   refresh,
-}: RosterFormProps): ReactElement {
+}: RosterFormProps) {
   const visibleYouth = useMemo(() => filterYouth(youth), [filterYouth, youth]);
   const workflow = useManageRosterModal({ assignment, youth, refresh, onSuccess });
 

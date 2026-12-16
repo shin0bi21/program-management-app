@@ -4,13 +4,11 @@ import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { SetSessionInput } from '../../../api/sessions.api';
 import type { Session } from '../../../../../../common/types/session';
-import type { SessionModalState } from '../../../types';
+import type { SessionModalTarget } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';
 
-type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
-
-export interface SessionModalOptions {
-  target: ActiveSessionModalTarget;
+export interface UseSessionModalOptions {
+  target: SessionModalTarget;
   programs: Program[];
   onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
 }
@@ -24,7 +22,7 @@ export default function useSessionModal({
   target,
   programs,
   onSave,
-}: SessionModalOptions) {
+}: UseSessionModalOptions) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
 
@@ -97,7 +95,7 @@ export default function useSessionModal({
  * @param programs - Available programs supplying default schedule times.
  * @example createSessionDraft({ mode: 'edit', session }, programs)
  */
-function createSessionDraft(target: ActiveSessionModalTarget, programs: Program[]) {
+function createSessionDraft(target: SessionModalTarget, programs: Program[]) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const programId = target.mode === 'add' ? target.context.programId : undefined;
   const date = target.mode === 'add' ? target.context.date : undefined;

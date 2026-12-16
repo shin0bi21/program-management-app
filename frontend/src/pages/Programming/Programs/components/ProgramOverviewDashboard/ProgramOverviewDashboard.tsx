@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { getErrorMessage } from '../../../../../http/errors';
@@ -27,7 +27,7 @@ export default function ProgramOverviewDashboard({
   program,
   canManageRoster,
   canViewYouthReport,
-}: ProgramOverviewDashboardProps): ReactElement {
+}: ProgramOverviewDashboardProps) {
   const youthProgram = program?.type === 'youth' ? program : null;
   const programId = youthProgram?.id;
   const query = useProgramCycleAssignments(programId, Boolean(programId));

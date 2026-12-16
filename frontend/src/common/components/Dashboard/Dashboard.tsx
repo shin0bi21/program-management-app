@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import './Dashboard.css';
 
@@ -36,7 +36,7 @@ export function Dashboard({
   loading = false,
   loadingLabel,
   details,
-}: DashboardProps): ReactElement {
+}: DashboardProps) {
   return (
     <article className={['dashboard', details && 'dashboard--details', className].filter(Boolean).join(' ')} aria-busy={loading}>
       {details ? <>
@@ -76,7 +76,7 @@ export function Dashboard({
  * Renders an accessible spinner in a dashboard metric while its label stays visible.
  * @example <dd>{loading ? <DashboardLoading label="Loading hours…" /> : hours}</dd>
  */
-export function DashboardLoading({ label = 'Loading dashboard data…' }: DashboardLoadingProps): ReactElement {
+export function DashboardLoading({ label = 'Loading dashboard data…' }: DashboardLoadingProps) {
   return (
     <div className="dashboard__loading" role="status" aria-label={label}>
       <LoadingSpinner size="sm" />

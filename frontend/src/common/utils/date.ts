@@ -12,7 +12,7 @@ const shortDateFormatter = new TemporalIntl.DateTimeFormat('en-CA', {
  * @param hours - Recorded duration in hours.
  * @example formatHours(1.5) // '1.5 hours'
  */
-export function formatHours(hours: number): string {
+export function formatHours(hours: number) {
   const value = hours.toLocaleString('en-CA', { maximumFractionDigits: 2 });
   return `${value} ${hours === 1 ? 'hour' : 'hours'}`;
 }
@@ -22,7 +22,7 @@ export function formatHours(hours: number): string {
  * @param value - YYYY-MM-DD business date, timestamp, epoch milliseconds, or Date.
  * @example formatShortDate('2026-07-01') // 'Jul 1, 2026'
  */
-export function formatShortDate(value: string | number | Date): string {
+export function formatShortDate(value: string | number | Date) {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return shortDateFormatter.format(Temporal.PlainDate.from(value));
   }
@@ -35,7 +35,7 @@ export function formatShortDate(value: string | number | Date): string {
  * @param end - Last YYYY-MM-DD date, on or after start.
  * @example formatShortDateRange('2026-07-29', '2026-08-11') // 'Jul 29 – Aug 11, 2026'
  */
-export function formatShortDateRange(start: string, end: string): string {
+export function formatShortDateRange(start: string, end: string) {
   return shortDateFormatter.formatRange(Temporal.PlainDate.from(start), Temporal.PlainDate.from(end)).replace('–', ' – ');
 }
 
@@ -44,7 +44,7 @@ export function formatShortDateRange(start: string, end: string): string {
  * @param dayOffset - Calendar days from today; negative values select earlier dates.
  * @example getDate(-1) // yesterday's YYYY-MM-DD date
  */
-export function getDate(dayOffset = 0): string {
+export function getDate(dayOffset = 0) {
   return Temporal.Now.plainDateISO().add({ days: dayOffset }).toString();
 }
 

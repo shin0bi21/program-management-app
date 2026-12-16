@@ -11,7 +11,6 @@ import {
 import type {
   AddHoursFormContext,
   Hours,
-  HoursActions,
   HoursCalendarCache,
   HoursFormTarget,
 } from '../../types';
@@ -29,7 +28,7 @@ interface UseHoursActionsOptions {
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
-}: UseHoursActionsOptions): HoursActions {
+}: UseHoursActionsOptions) {
   const queryClient = useQueryClient();
   const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
 

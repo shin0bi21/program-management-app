@@ -16,16 +16,19 @@ import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/p
 import type { Session } from '../../../../../common/types/session';
 import type {
   AddSessionFormContext,
-  SessionActions,
-  SessionAttendanceTarget,
   SessionCalendarCache,
-  SessionModalState,
+  SessionModalTarget,
   SessionRosterMember,
 } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
-interface SessionActionsOptions {
+interface SessionAttendanceTarget {
+  session: Session;
+  roster: SessionRosterMember[];
+}
+
+interface UseSessionActionsOptions {
   sessionQueryKey: readonly unknown[];
   sessionTableQueryKey: readonly unknown[];
   onSessionRemoved: (sessionId: string) => void;
@@ -45,9 +48,9 @@ export default function useSessionActions({
   sessionTableQueryKey,
   onSessionRemoved,
   onSessionSynced,
-}: SessionActionsOptions): SessionActions {
+}: UseSessionActionsOptions) {
   const queryClient = useQueryClient();
-  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalState>(null);
+  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalTarget | null>(null);
   const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [calendarRevision, setCalendarRevision] = useState(0);
@@ -104,7 +107,7 @@ export default function useSessionActions({
     setSessionModalTarget(null);
   }, []);
 
-  const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']): Promise<void> => {
+  const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']) => {
     const saved = await setSession(input, id);
     if (id) {
       syncUpdatedSession(saved);
@@ -134,7 +137,7 @@ export default function useSessionActions({
     }
   }, [queryClient, sessionQueryKey, syncAssignments, syncSession]);
 
-  const saveAttendance = useCallback(async (records: SessionAttendanceRecord[]): Promise<void> => {
+  const saveAttendance = useCallback(async (records: SessionAttendanceRecord[]) => {
     if (!attendanceTarget) return;
 
     const saved = await setSessionAttendance(attendanceTarget.session.id, records);
@@ -142,7 +145,7 @@ export default function useSessionActions({
   }, [attendanceTarget, syncAttendance]);
 
   // Calendar move workflow.
-  const move = useCallback(async (session: Session, date: string): Promise<Session | null> => {
+  const move = useCallback(async (session: Session, date: string) => {
     setActionError(null);
 
     try {

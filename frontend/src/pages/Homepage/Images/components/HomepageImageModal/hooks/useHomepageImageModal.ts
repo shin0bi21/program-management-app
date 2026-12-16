@@ -6,7 +6,7 @@ import { getErrorMessage } from '../../../../../../http/errors';
 import { createHomepageImage, setHomepageImage } from '../../../api/manageHomepage.api';
 import type { HomepageImage } from '../../../../common/homepageImage';
 
-interface UseHomepageImageModalOptions {
+export interface UseHomepageImageModalOptions {
   image: HomepageImage | null;
   onSaved: (image: HomepageImage) => Promise<void>;
 }

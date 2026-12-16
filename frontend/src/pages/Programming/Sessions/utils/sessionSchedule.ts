@@ -8,7 +8,7 @@ const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'satur
  * @param program - Saved weekday and clock defaults.
  * @example With Tuesday defaults at 17:30, Tuesday at 18:00 local time returns the following Tuesday.
  */
-export function nextSessionDate(program: Program): string | null {
+export function nextSessionDate(program: Program) {
   if (!program.defaultDayOfWeek || !program.defaultStartTime) return null;
 
   const now = Temporal.Now.plainDateTimeISO();
@@ -27,6 +27,6 @@ export function nextSessionDate(program: Program): string | null {
  * @param value - Session clock time using HH:mm.
  * @example formatSessionTime('17:30') // '5:30 p.m.' (locale spacing may vary)
  */
-export function formatSessionTime(value: string): string {
+export function formatSessionTime(value: string) {
   return Temporal.PlainTime.from(value).toLocaleString('en-CA', { hour: 'numeric', minute: '2-digit' });
 }

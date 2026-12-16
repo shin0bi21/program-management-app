@@ -1,21 +1,14 @@
-import type { ReactElement } from 'react';
 import { formatShortDate } from '../../../../common/utils/date';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
 
-import type { Lead } from '../../types';
-import type { LeadEnrollmentTarget } from '../../api/leads.api';
-
-import useSignUpLeadModal from './hooks/useSignUpLeadModal';
+import useSignUpLeadModal, { type UseSignUpLeadModalOptions } from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
 
-interface SignUpLeadModalProps {
-  queryKey: readonly unknown[];
-  lead: Lead;
+interface SignUpLeadModalProps extends UseSignUpLeadModalOptions {
   onClose: () => void;
-  onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
 }
 
 /**
@@ -24,7 +17,7 @@ interface SignUpLeadModalProps {
  * @param props - Saved lead, assignment-query scope, and close/save actions.
  * @example <SignUpLeadModal queryKey={queryKey} lead={lead} onClose={close} onSave={save} />
  */
-export default function SignUpLeadModal({ queryKey, lead, onClose, onSave }: SignUpLeadModalProps): ReactElement {
+export default function SignUpLeadModal({ queryKey, lead, onClose, onSave }: SignUpLeadModalProps) {
   const workflow = useSignUpLeadModal({
     queryKey,
     lead,

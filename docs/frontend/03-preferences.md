@@ -21,9 +21,9 @@ defaults, allowed values, role rules, and option sources together.
 - Expose category selections to `FilterCard` and applied search to `SearchInput`
   through `preferences.search`. Clear all empties the category selections and
   preserves search; clearing search preserves the category selections.
-- **Contract names:**
-  - `Saved<Domain>Preferences`: persisted DB JSON shape (`Partial<Saved<Domain>Preferences>` for incomplete test fixtures).
-  - `<Domain>Preferences`: live preferences returned by `use<Domain>Preferences`.
+- **Contract names:** `Saved<Domain>Preferences` is the persisted DB JSON shape
+  (`Partial<Saved<Domain>Preferences>` for incomplete test fixtures). The live
+  preferences are the inferred return of `use<Domain>Preferences`.
 
 ### Declare Fields
 
@@ -102,7 +102,7 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
 - Pass the hook result as `preferences` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
-- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`, narrowing with `Pick<TablePreferences<SortKey>, ...>`.
+- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`; each table types it as `ReturnType<typeof useTablePreferences<SortKey>>`.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
 - Persist submitted search through `useAccountPreferences` (normalized automatically).

@@ -1,7 +1,6 @@
 import {
   Fragment,
   memo,
-  type CSSProperties,
   type ReactNode,
 } from 'react';
 import Cell from '../Cell/Cell';
@@ -159,7 +158,7 @@ function buildCellContexts<TRow, TItemData>(
   rowIndex: number,
   periods: readonly CalendarPeriod[],
   positionedItems: readonly PositionedItem<TItemData>[],
-): CalendarCellContext<TRow, TItemData>[] {
+) {
   return periods.map((period, periodIndex) => ({
     row,
     rowIndex,
@@ -247,7 +246,7 @@ function getItemStyle<TItemData>(
   { startIndex, endIndex, lane, laneCount }: PositionedItem<TItemData>,
   density: ItemDensity,
   rowHeight: number,
-): CSSProperties {
+) {
   const { padding, gap } = ITEM_SPACING[density];
   let height = 26;
 

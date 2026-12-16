@@ -107,20 +107,20 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Define page-owned query-key constants (`<DOMAIN>_QUERY_KEY`, `<DOMAIN>_TABLE_QUERY_KEY`) once in the route and pass them down to `use<Domain>Actions`, `<Domain>Table`, and dashboards so reads and invalidations share one source of truth.
 - **Reference data (`hooks/data/use<Domain>ReferenceData.ts`):**
   - Destructure the route's reference queries directly from the hook and pass them to preferences. Use names such as `staffData`, `programData`, and `cycleData` in the hook's return contract.
-  - Reuse `ReferenceDataQuery<T>` per lookup. Retain refetch where the route offers retry.
+  - `use<Domain>Preferences` declares each lookup it reads as `ReferenceDataQuery<T>`. Retain refetch where the route offers retry.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state. Export `<Domain>Actions` from `types.ts` when multiple views (such as a table and calendar) narrow it with `Pick`; single-caller page action hooks may infer their return type and pass individual callbacks.
-  - Pass `actions` to multi-view children (narrow with `Pick`; depend on picked callbacks).
+  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state. Let the hook infer its return.
+  - Pass `actions` to multi-view children; each declares the callbacks it calls and depends on them directly.
   - Keep discriminated modal target types non-null (for example `{ mode: 'add' } | { mode: 'edit'; item: Domain }`) and add `| null` at the open/closed state so mounted modals never need `NonNullable<>` or `Exclude<..., null>`.
   - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
-  - Example: [types.ts](../../frontend/src/pages/Staff/Hours/types.ts), [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
+  - Example: [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
-  - Return `<Domain>Preferences` and `<Domain>Selection`. Keep `<Domain>Filters` fields non-optional so views rely on normalized preference defaults.
-  - Pass `preferences={tablePreferences}` and `selection={selection}` directly to views and narrow with `Pick`.
+  - Keep `<Domain>Filters` fields non-optional so views rely on normalized preference defaults.
+  - Pass `preferences={tablePreferences}` and `selection={selection}` directly to views; each view derives their types from `useTablePreferences` and `use<Domain>Selection`.
   - Gate cycle-bounded views on a successful lookup and a valid date range. Report failed lookups in page messages and show the empty state when there is no range.
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
-  - Define table columns in the table's `hooks/` directory, returning `TableColumnDef<Domain>[]` directly, and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
+  - Define table columns in the table's `hooks/` directory. Type the column array once inside the hook (`useMemo<TableColumnDef<Domain>[]>`), return it directly, and call the hook in the route so `PageContainer` and `<Domain>Table` share the same column definitions.
 - **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 

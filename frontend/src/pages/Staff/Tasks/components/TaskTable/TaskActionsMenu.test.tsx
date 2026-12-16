@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
-import type { Task, TaskActions } from '../../types';
+import type { Task } from '../../types';
 import TaskActionsMenu from './TaskActionsMenu';
 
 const menu = vi.hoisted<Pick<ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>, 'items'>>(() => ({ items: [] }));
@@ -50,7 +50,7 @@ describe('TaskActionsMenu', () => {
 });
 
 function renderMenu(task: Task) {
-  const actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'> = {
+  const actions = {
     setState: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),

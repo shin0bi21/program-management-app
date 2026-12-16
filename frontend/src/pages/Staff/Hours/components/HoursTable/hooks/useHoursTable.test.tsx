@@ -4,12 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { HoursActions } from '../../../types';
 import useHoursTable from './useHoursTable';
 
 const writable = makeStaffReference();
 const row = makeHoursItem({ id: 'entry-1' });
-const defaultActions: Pick<HoursActions, 'edit' | 'delete'> = {
+const defaultActions = {
   edit: vi.fn(),
   delete: vi.fn(),
 };

@@ -17,7 +17,7 @@ const ATTACHMENT_EXTENSIONS: Record<string, string> = {
  */
 function getSessionAttachmentDownloadName(
   attachment: Pick<SessionAttachment, 'title' | 'mimeType'>,
-): string {
+) {
   const safeBase = attachment.title
     .split('')
     .map(character => character.charCodeAt(0) < 32 ? '-' : character)
@@ -38,7 +38,7 @@ function getSessionAttachmentDownloadName(
 export async function downloadSessionAttachment(
   sessionId: string,
   attachment: SessionAttachment,
-): Promise<void> {
+) {
   const blob = await getSessionAttachmentFile(sessionId, attachment.id);
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

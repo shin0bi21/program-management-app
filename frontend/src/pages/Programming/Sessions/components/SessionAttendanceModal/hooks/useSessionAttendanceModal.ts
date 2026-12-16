@@ -14,7 +14,7 @@ interface SessionAttendanceDraft {
   selections: Record<string, AttendanceStatus | ''>;
 }
 
-interface UseSessionAttendanceModalOptions {
+export interface UseSessionAttendanceModalOptions {
   session: Session;
   roster: SessionRosterMember[];
   onSave: (records: SessionAttendanceRecord[]) => Promise<void>;

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -27,7 +27,7 @@ export default function LeadNotesDashboard({
   queryKey,
   lead,
   canWrite,
-}: LeadNotesDashboardProps): ReactElement {
+}: LeadNotesDashboardProps) {
   const notes = useLeadNotes(lead, queryKey);
   const editedNote = notes.noteModalTarget?.mode === 'edit' ? notes.noteModalTarget.note : undefined;
   const title = lead && !notes.loading && !notes.error

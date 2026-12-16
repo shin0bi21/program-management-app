@@ -97,7 +97,7 @@ export function usePointerSession() {
   const isClickSuppressed = useCallback(() => suppressClickRef.current, []);
 
   useEffect(function mount() {
-    function handleMove(event: PointerEvent): void {
+    function handleMove(event: PointerEvent) {
       const session = sessionRef.current;
 
       if (!session || event.pointerId !== session.pointerId) return;
@@ -135,7 +135,7 @@ export function usePointerSession() {
       animationFrameRef.current = requestAnimationFrame(runFrame);
     }
 
-    function handleCaptureLoss(event: PointerEvent): void {
+    function handleCaptureLoss(event: PointerEvent) {
       const session = sessionRef.current;
 
       if (session?.pointerId === event.pointerId && event.target === session.captureElement) {
@@ -145,7 +145,7 @@ export function usePointerSession() {
       }
     }
 
-    function handleEnd(event: PointerEvent): void {
+    function handleEnd(event: PointerEvent) {
       const session = sessionRef.current;
 
       if (!session || event.pointerId !== session.pointerId) return;
@@ -158,7 +158,7 @@ export function usePointerSession() {
       session.onEnd(event);
     }
 
-    function handlePointerCancel(event: PointerEvent): void {
+    function handlePointerCancel(event: PointerEvent) {
       const session = sessionRef.current;
 
       if (!session || event.pointerId !== session.pointerId) return;
@@ -166,13 +166,13 @@ export function usePointerSession() {
       cancelSession(session, 'pointer-cancel');
     }
 
-    function handleWindowBlur(): void {
+    function handleWindowBlur() {
       const session = sessionRef.current;
 
       if (session) cancelSession(session, 'window-blur');
     }
 
-    function handleDocumentVisibilityChange(): void {
+    function handleDocumentVisibilityChange() {
       const session = sessionRef.current;
 
       if (session && document.visibilityState === 'hidden') {

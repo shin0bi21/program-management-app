@@ -1,16 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 
 import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { Task, TaskActions } from '../../../types';
+import type { Task } from '../../../types';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
+  actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }
 
 /**
@@ -21,14 +21,14 @@ interface UseTaskTableOptions {
 export default function useTaskTable({
   canWrite,
   actions,
-}: UseTaskTableOptions): TableColumnDef<Task>[] {
+}: UseTaskTableOptions) {
   const { setState, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
     () => ({ setState, edit, delete: deleteTask }),
     [deleteTask, edit, setState],
   );
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Task>[]>(() => [
     {
       id: 'firstName',
       header: 'First Name',

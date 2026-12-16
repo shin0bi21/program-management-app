@@ -1,4 +1,4 @@
-import { useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactElement } from 'react';
+import { useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../Button/Button';
@@ -32,7 +32,7 @@ export default function SearchInput({
   disabled,
   onKeyDown,
   ...inputProps
-}: SearchInputProps): ReactElement {
+}: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const searchValue = draft ?? appliedValue ?? '';

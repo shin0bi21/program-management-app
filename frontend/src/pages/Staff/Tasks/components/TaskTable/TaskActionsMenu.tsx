@@ -1,10 +1,10 @@
-import type { ReactElement } from 'react';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { Task, TaskActions } from '../../types';
+import type { Task } from '../../types';
+import type useTaskActions from '../../hooks/actions/useTaskActions';
 
 interface TaskActionsMenuProps {
   task: Task;
-  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
+  actions: Pick<ReturnType<typeof useTaskActions>, 'setState' | 'edit' | 'delete'>;
 }
 
 /**
@@ -15,7 +15,7 @@ interface TaskActionsMenuProps {
 export default function TaskActionsMenu({
   task,
   actions,
-}: TaskActionsMenuProps): ReactElement | null {
+}: TaskActionsMenuProps) {
   const { setState, edit, delete: deleteTask } = actions;
   if (!task.writable) return null;
 

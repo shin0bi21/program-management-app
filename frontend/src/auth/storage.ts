@@ -26,7 +26,7 @@ const PUBLIC_AUTH_PATHS = new Set([
  * @param userId - Signed-in user's ID; each user gets a separate entry.
  * @example lastAuthPathKey('user-1') // 'lastAuthPath:user-1'
  */
-function lastAuthPathKey(userId: string): string {
+function lastAuthPathKey(userId: string) {
   return `${LAST_AUTH_PATH_PREFIX}${userId}`;
 }
 
@@ -38,7 +38,7 @@ function lastAuthPathKey(userId: string): string {
  * @example isSafeAuthPath('//example.com') // false
  * @example isSafeAuthPath('/login?next=1') // false
  */
-function isSafeAuthPath(path: string): boolean {
+function isSafeAuthPath(path: string) {
   if (!path.startsWith('/') || path.startsWith('//')) return false;
 
   const pathname = path.split(/[?#]/, 1)[0];
@@ -51,7 +51,7 @@ function isSafeAuthPath(path: string): boolean {
  * @param user - Signed-in user's profile.
  * @example setAuthData(token, { id: 'user-1', firstName: 'Sam', lastName: 'Lee', email: 'sam@example.com' })
  */
-export function setAuthData(token: string, user: AuthUser): void {
+export function setAuthData(token: string, user: AuthUser) {
   localStorage.setItem(STORAGE_KEYS.TOKEN, token);
   localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
 }
@@ -60,7 +60,7 @@ export function setAuthData(token: string, user: AuthUser): void {
  * Removes the access token and signed-in user, leaving remembered pages and other values in place.
  * @example clearAuthData()
  */
-export function clearAuthData(): void {
+export function clearAuthData() {
   localStorage.removeItem(STORAGE_KEYS.TOKEN);
   localStorage.removeItem(STORAGE_KEYS.USER);
 }
@@ -70,7 +70,7 @@ export function clearAuthData(): void {
  * @returns The token, or null when signed out.
  * @example getToken() // 'eyJ...' or null
  */
-export function getToken(): string | null {
+export function getToken() {
   return localStorage.getItem(STORAGE_KEYS.TOKEN);
 }
 
@@ -79,7 +79,7 @@ export function getToken(): string | null {
  * @returns The user, or null when signed out or the saved value is malformed.
  * @example getUser()?.id // 'user-1'
  */
-export function getUser(): AuthUser | null {
+export function getUser() {
   const user = localStorage.getItem(STORAGE_KEYS.USER);
   if (!user) return null;
 
@@ -97,7 +97,7 @@ export function getUser(): AuthUser | null {
  * @param path - Pathname with an optional query string, e.g. '/staff/tasks?view=table'.
  * @example rememberAuthPath('user-1', '/staff/tasks?view=table')
  */
-export function rememberAuthPath(userId: string, path: string): void {
+export function rememberAuthPath(userId: string, path: string) {
   if (!userId || !isSafeAuthPath(path)) return;
 
   try {
@@ -114,7 +114,7 @@ export function rememberAuthPath(userId: string, path: string): void {
  * @example getLastAuthPath('user-1') // '/staff/tasks?view=table'
  * @example getLastAuthPath(undefined) // '/settings/account'
  */
-export function getLastAuthPath(userId: string | undefined): string {
+export function getLastAuthPath(userId: string | undefined) {
   if (!userId) return DEFAULT_AUTH_PATH;
 
   try {

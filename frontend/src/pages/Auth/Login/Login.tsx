@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useLogin } from './hooks/useLogin';
 import { useAuth } from '../../../auth/authContext';
@@ -10,7 +9,7 @@ import { getLastAuthPath, getUser } from '../../../auth/storage';
  * Presents sign-in and redirects authenticated users.
  * @example <Login />
  */
-export default function Login(): ReactElement {
+export default function Login() {
   const { isAuthenticated, loading } = useAuth();
   const { form, error, onSubmit } = useLogin();
   const {

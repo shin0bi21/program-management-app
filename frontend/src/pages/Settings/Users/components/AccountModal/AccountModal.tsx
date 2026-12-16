@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Controller } from 'react-hook-form';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
@@ -20,7 +19,7 @@ interface AccountModalProps extends UseAccountModalOptions {
  * @param props - Optional saved non-youth account and save/close actions.
  * @example <AccountModal account={account} onClose={close} onSave={save} />
  */
-export default function AccountModal({ account, onClose, onSave }: AccountModalProps): ReactElement {
+export default function AccountModal({ account, onClose, onSave }: AccountModalProps) {
   const { data: programs = [], isLoading: programsLoading } = useProgramReferences();
   const workflow = useAccountModal({ account, onSave });
   const isEdit = account !== undefined;

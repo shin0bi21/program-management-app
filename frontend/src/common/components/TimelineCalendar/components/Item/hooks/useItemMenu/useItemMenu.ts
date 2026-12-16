@@ -30,7 +30,7 @@ export default function useItemMenu({ triggerRef, hasActions, hideDetails, showD
   const showTouchDetails = isOpen && !supportsPreciseHover;
 
   /** Closes an open menu or queues opening after the item selection update. */
-  function toggleMenu(event: MouseEvent<HTMLButtonElement>): void {
+  function toggleMenu(event: MouseEvent<HTMLButtonElement>) {
     hideDetails();
 
     if (!hasActions) return;
@@ -44,14 +44,14 @@ export default function useItemMenu({ triggerRef, hasActions, hideDetails, showD
   }
 
   /** Closes the menu before invoking an action without activating the containing item. */
-  function runAction(event: MouseEvent<HTMLButtonElement>, action: () => void): void {
+  function runAction(event: MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
     close();
     action();
   }
 
   /** Replaces the touch action menu with item details. */
-  function viewDetails(event: MouseEvent<HTMLButtonElement>): void {
+  function viewDetails(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
     close();
     showDetails();

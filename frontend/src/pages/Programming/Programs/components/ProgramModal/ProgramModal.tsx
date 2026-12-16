@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -15,7 +14,7 @@ interface ProgramModalProps extends UseProgramModalOptions {
  * @param props - Active add/edit target and save/close callbacks.
  * @example <ProgramModal target={{ mode: 'add' }} onClose={close} onSave={save} />
  */
-export default function ProgramModal({ target, onClose, onSave }: ProgramModalProps): ReactElement {
+export default function ProgramModal({ target, onClose, onSave }: ProgramModalProps) {
   const workflow = useProgramModal({ target, onSave });
   const isEdit = target.mode === 'edit';
 
