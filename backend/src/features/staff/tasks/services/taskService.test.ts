@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../common/errors.ts';
-import { deleteTask, getAssignedTasks, setTask, updateTaskPlacement, updateTaskState } from './taskService.ts';
+import { deleteTask, getAssignedTasks, setTask, setTaskPlacement, setTaskState } from './taskService.ts';
 
 describe('Task service', () => {
   let fixture: TaskFixture;
@@ -56,16 +56,16 @@ describe('Task service', () => {
       await expect(getAssignedTasks(manager.auth, {})).resolves.toEqual(expect.arrayContaining([
         expect.objectContaining({ id: sharedId, writable: false }),
       ]));
-      await expect(updateTaskState(sharedId, 'closed', manager.auth)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(setTaskState(sharedId, 'closed', manager.auth)).rejects.toBeInstanceOf(NotFoundError);
     });
 
     it('keeps staff writes self-scoped even when the task is readable', async () => {
       const { firstStaff, secondStaff, date } = fixture;
       const id = await seedTask(fixture);
 
-      await expect(updateTaskPlacement(id, { startDate: date, dueDate: date }, secondStaff.auth))
+      await expect(setTaskPlacement(id, { startDate: date, dueDate: date }, secondStaff.auth))
         .rejects.toBeInstanceOf(NotFoundError);
-      await expect(updateTaskState(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+      await expect(setTaskState(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
       await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
 
       await deleteTask(id, firstStaff.auth);
@@ -113,7 +113,7 @@ describe('Task service', () => {
       });
       const updated = await setTask(input, admin.auth, id);
 
-      const moved = await updateTaskPlacement(id, { startDate: nextDate, dueDate: nextDate }, admin.auth);
+      const moved = await setTaskPlacement(id, { startDate: nextDate, dueDate: nextDate }, admin.auth);
 
       expect(moved).toEqual({
         ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', statusLabel: 'Open',
@@ -125,7 +125,7 @@ describe('Task service', () => {
       const { admin, secondStaff, date } = fixture;
       const id = await seedTask(fixture);
 
-      const reassigned = await updateTaskPlacement(id, {
+      const reassigned = await setTaskPlacement(id, {
         startDate: date, dueDate: date, staffId: secondStaff.userId,
       }, admin.auth);
 
@@ -139,12 +139,12 @@ describe('Task service', () => {
       const { admin, firstStaff, secondStaff, nextDate } = fixture;
       const id = await seedTask(fixture);
       await seedTaskHours(fixture, id);
-      await updateTaskState(id, 'closed', firstStaff.auth);
+      await setTaskState(id, 'closed', firstStaff.auth);
 
       const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
       expect(edited).toMatchObject({ title: 'Edited closed task', state: 'closed', status: 'closed' });
 
-      const moved = await updateTaskPlacement(id, {
+      const moved = await setTaskPlacement(id, {
         startDate: nextDate,
         dueDate: nextDate,
         staffId: secondStaff.userId,
@@ -175,14 +175,14 @@ describe('Task service', () => {
       const { admin, firstStaff } = fixture;
       const task = await setTask(taskInput(fixture, { title: 'Lifecycle task' }), admin.auth);
 
-      const closed = await updateTaskState(task.id, 'closed', firstStaff.auth);
+      const closed = await setTaskState(task.id, 'closed', firstStaff.auth);
       expect(closed).toMatchObject({ state: 'closed' });
 
       const entryId = await seedTaskHours(fixture, task.id);
       await expect(deleteTask(task.id, admin.auth)).rejects.toMatchObject({ status: 409 });
       await sql`DELETE FROM time_entries WHERE id = ${entryId}`;
 
-      await updateTaskState(task.id, 'open', firstStaff.auth);
+      await setTaskState(task.id, 'open', firstStaff.auth);
       await deleteTask(task.id, admin.auth);
       expect(await sql`SELECT id FROM tasks WHERE id = ${task.id}`).toEqual([]);
     });

@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../../api/leads.api';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
 import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
 import useLeadActions from './useLeadActions';
@@ -13,7 +13,7 @@ vi.mock('../../api/leads.api', () => ({
   deleteLead: vi.fn(),
   setLead: vi.fn(),
   signUpLead: vi.fn(),
-  updateLeadStatus: vi.fn(),
+  setLeadStatus: vi.fn(),
 }));
 
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach', status: 'new', school: 'Central', createdAt: '2026-01-01' } as Lead;
@@ -26,14 +26,14 @@ it('updates the saved lead row and selected context after a status save', async 
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const onLeadSynced = vi.fn<NonNullable<LeadActionsOptions['onLeadSynced']>>();
   const savedLead = { ...lead, status: 'contacted' } as Lead;
-  vi.mocked(updateLeadStatus).mockResolvedValue(savedLead);
+  vi.mocked(setLeadStatus).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
 
   await act(async () => result.current.setStatus(lead, 'contacted'));
 
   expect(onLeadSynced).toHaveBeenCalledWith(savedLead);
   expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableKey });
-  expect(updateLeadStatus).toHaveBeenCalledWith(lead.id, 'contacted');
+  expect(setLeadStatus).toHaveBeenCalledWith(lead.id, 'contacted');
 });
 
 it('saves lead modal edits through setLead and updates selected context', async () => {

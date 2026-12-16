@@ -8,7 +8,7 @@ import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
-  UpdateSessionAttachmentInput,
+  SetSessionAttachmentInput,
 } from '../../session.schemas.ts';
 import {
   finalizeQuarantinedUpload,
@@ -188,12 +188,12 @@ export async function createSessionAttachment(
  * @param attachmentId - Existing attachment; missing targets are not-found errors.
  * @param data - Validated replacement metadata and distinct roster youth IDs.
  * @param user - User checked for access and recorded as updater.
- * @example updateSessionAttachment(sessionId, attachmentId, data, user) // saved metadata
+ * @example setSessionAttachment(sessionId, attachmentId, data, user) // saved metadata
  */
-export async function updateSessionAttachment(
+export async function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
-  data: UpdateSessionAttachmentInput,
+  data: SetSessionAttachmentInput,
   user: AccessTokenPayload,
 ) {
   return saveData({

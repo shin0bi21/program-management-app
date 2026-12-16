@@ -2,13 +2,13 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHomepageImage, updateHomepageImage } from '../../api/manageHomepage.api';
+import { createHomepageImage, setHomepageImage } from '../../api/manageHomepage.api';
 import type { HomepageImage } from '../../../common/homepageImage';
 import HomepageImageModal from './HomepageImageModal';
 
 vi.mock('../../api/manageHomepage.api', () => ({
   createHomepageImage: vi.fn(),
-  updateHomepageImage: vi.fn(),
+  setHomepageImage: vi.fn(),
 }));
 
 const image: HomepageImage = {
@@ -28,7 +28,7 @@ describe('HomepageImageModal', () => {
   it('submits the edited caption and locks the form on success', async () => {
     const user = userEvent.setup();
     const saved = { ...image, caption: 'Updated caption.' };
-    vi.mocked(updateHomepageImage).mockResolvedValue(saved);
+    vi.mocked(setHomepageImage).mockResolvedValue(saved);
     const onSaved = vi.fn<ComponentProps<typeof HomepageImageModal>['onSaved']>();
     render(<HomepageImageModal image={image} isOpen onClose={vi.fn()} onSaved={onSaved} />);
 
@@ -39,7 +39,7 @@ describe('HomepageImageModal', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
-    expect(updateHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
+    expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
     expect(caption).toBeDisabled();
   });
 

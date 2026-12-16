@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
-import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
+import { createHomepageImage, setHomepageImage } from '../../../api/manageHomepage.api';
 import type { HomepageImage } from '../../../../common/homepageImage';
 
 interface UseHomepageImageModalOptions {
@@ -37,7 +37,7 @@ export default function useHomepageImageModal({
     let savedImage: HomepageImage;
     try {
       if (image) {
-        savedImage = await updateHomepageImage(image.id, { caption });
+        savedImage = await setHomepageImage(image.id, { caption });
       } else {
         if (!selectedFile?.size) throw new Error('Choose an image to upload');
         savedImage = await createHomepageImage({ image: selectedFile, caption });

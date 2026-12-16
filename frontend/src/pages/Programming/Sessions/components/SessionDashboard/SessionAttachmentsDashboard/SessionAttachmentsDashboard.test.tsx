@@ -14,7 +14,7 @@ const api = vi.hoisted(() => ({
   createSessionAttachment: vi.fn(),
   deleteSessionAttachment: vi.fn(),
   getSessionAttachments: vi.fn(),
-  updateSessionAttachment: vi.fn(),
+  setSessionAttachment: vi.fn(),
 }));
 const childProps = vi.hoisted(() => ({
   editor: null as ComponentProps<typeof SessionAttachmentModal> | null,

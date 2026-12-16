@@ -6,9 +6,8 @@ import { sql } from '../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
-  CreateHomepageImageInput,
   ReorderHomepageImagesInput,
-  UpdateHomepageImageInput,
+  SetHomepageImageInput,
 } from '../homepage.schemas.ts';
 import { getHomepageImageRows, type HomepageImageRow } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
@@ -142,7 +141,7 @@ export async function submitPublicLead(data: PublicLeadInput) {
  * @example await createHomepageImage(data, file, user) // complete row with generated URLs
  */
 export async function createHomepageImage(
-  data: CreateHomepageImageInput,
+  data: SetHomepageImageInput,
   file: UploadedFile | undefined,
   user: AccessTokenPayload,
 ) {
@@ -221,9 +220,9 @@ export async function createHomepageImage(
  * @param imageId - Image whose saved caption and alt text change.
  * @param data - Validated replacement caption.
  * @param user - Authorized user recorded on the update.
- * @example await updateHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
+ * @example await setHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
-export async function updateHomepageImage(imageId: string, data: UpdateHomepageImageInput, user: AccessTokenPayload) {
+export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: AccessTokenPayload) {
   return saveData({
     table: 'homepage_images',
     userId: user.userId,

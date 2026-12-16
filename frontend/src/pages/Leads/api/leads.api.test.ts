@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../http/client';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from './leads.api';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from './leads.api';
 
 vi.mock('../../../http/client', () => ({
   apiClient: { delete: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() },
@@ -14,7 +14,7 @@ describe('leads API', () => {
 
   it('uses focused signup, status, and delete endpoints', () => {
     signUpLead('lead-1', { programId: 'program-1', cycleId: 'cycle-1' });
-    updateLeadStatus('lead-1', 'contacted');
+    setLeadStatus('lead-1', 'contacted');
     deleteLead('lead-1');
 
     expect(apiClient.post).toHaveBeenCalledWith('/leads/lead-1/sign-up', {

@@ -6,7 +6,7 @@ import Leads from './Leads';
 import type { Lead, LeadOrigin } from './types';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from './api/leads.api';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from './api/leads.api';
 
 // Retain the real shared container while observing its public domain preferences.
 vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -29,7 +29,7 @@ vi.mock('./api/leads.api', () => ({
   setLead: vi.fn(),
   deleteLead: vi.fn(),
   signUpLead: vi.fn(),
-  updateLeadStatus: vi.fn(),
+  setLeadStatus: vi.fn(),
 }));
 
 vi.mock('../../auth/authContext', () => ({
@@ -63,7 +63,7 @@ describe('Leads', () => {
     vi.mocked(signUpLead).mockResolvedValue({ lead: {
       ...lead, convertedYouthId: 'youth-1', status: 'signed_up',
     } });
-    vi.mocked(updateLeadStatus).mockReset();
+    vi.mocked(setLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
     vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-1' });
     vi.mocked(getLeadTableData).mockReset();
@@ -105,7 +105,7 @@ describe('Leads', () => {
   // Selection and coordination.
   it('keeps the selected dashboard synchronized with status responses', async () => {
     const updatedLead: Lead = { ...lead, status: 'contacted', contactPhoneNumber: '416-555-0199' };
-    vi.mocked(updateLeadStatus).mockResolvedValue(updatedLead);
+    vi.mocked(setLeadStatus).mockResolvedValue(updatedLead);
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 

@@ -6,8 +6,8 @@ import { getErrorMessage } from '../../../../http/errors';
 import {
   deleteLead,
   setLead,
+  setLeadStatus,
   signUpLead,
-  updateLeadStatus,
   type LeadEnrollmentTarget,
   type SaveLeadInput,
 } from '../../api/leads.api';
@@ -80,7 +80,7 @@ export default function useLeadActions({
     setActionError(null);
 
     try {
-      const savedLead = await updateLeadStatus(lead.id, status);
+      const savedLead = await setLeadStatus(lead.id, status);
       syncLead(savedLead);
     } catch (cause) {
       setActionError(getErrorMessage(cause, 'Unable to update lead status.'));

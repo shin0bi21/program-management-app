@@ -81,14 +81,13 @@ export const leadParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid lead ID') }),
 };
 
-export const updateLeadStatusSchema = {
-  params: z.object({ id: z.string().uuid('Invalid lead ID') }),
+export const setLeadStatusSchema = {
   body: z.object({
     status: z.enum(['contacted', 'eligible', 'ineligible', 'deferred', 'closed']),
   }).strict(),
 };
 
 export type SetLeadInput = z.infer<typeof setLeadSchema.body>;
-export type UpdateLeadStatusInput = z.infer<typeof updateLeadStatusSchema.body>;
+export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;
 export type LeadQuery = z.infer<typeof leadQuerySchema.querystring>;

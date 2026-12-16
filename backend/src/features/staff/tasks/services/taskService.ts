@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
+import type { AssignedTaskQuery, SetTaskInput, SetTaskPlacementInput } from '../task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import { getTaskRows, type TaskRow } from './taskRowQuery.ts';
 import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
@@ -77,11 +77,11 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
  * @param id - Task to change.
  * @param input - Validated dates and optional assignee.
  * @param user - User whose write access is checked.
- * @example updateTaskPlacement(taskId, input, user)
+ * @example setTaskPlacement(taskId, input, user)
  */
-export async function updateTaskPlacement(
+export async function setTaskPlacement(
   id: string,
-  input: TaskPlacementInput,
+  input: SetTaskPlacementInput,
   user: AccessTokenPayload,
 ) {
   return saveData({
@@ -114,9 +114,9 @@ export async function updateTaskPlacement(
  * @param id - Task to change.
  * @param state - Requested lifecycle state.
  * @param user - User whose write access is checked.
- * @example updateTaskState(taskId, 'closed', user)
+ * @example setTaskState(taskId, 'closed', user)
  */
-export async function updateTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
+export async function setTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
   return saveData({
     table: 'tasks',
     userId: user.userId,

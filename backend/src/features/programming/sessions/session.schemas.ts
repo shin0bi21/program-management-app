@@ -141,7 +141,6 @@ export const sessionAttachmentsSchema = {
   params: z.object({ sessionId: z.string().uuid('Invalid session ID') }),
 };
 export const createSessionAttachmentSchema = {
-  params: sessionAttachmentsSchema.params,
   body: z.object({
     title: z.string().trim().min(1, 'Title is required').max(160),
     description: z.string().trim().max(5000).optional().transform(value => value || null),
@@ -151,11 +150,7 @@ export const createSessionAttachmentSchema = {
     path: ['youthIds'],
   }),
 };
-export const updateSessionAttachmentSchema = {
-  params: z.object({
-    sessionId: z.string().uuid('Invalid session ID'),
-    attachmentId: z.string().uuid('Invalid attachment ID'),
-  }),
+export const setSessionAttachmentSchema = {
   body: z.object({
     title: z.string().trim().min(1, 'Title is required').max(160),
     description: z.string().trim().max(5000).nullable().transform(value => value || null),
@@ -178,4 +173,4 @@ export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.que
 export type SetAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
 export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
 export type CreateSessionAttachmentInput = z.infer<typeof createSessionAttachmentSchema.body>;
-export type UpdateSessionAttachmentInput = z.infer<typeof updateSessionAttachmentSchema.body>;
+export type SetSessionAttachmentInput = z.infer<typeof setSessionAttachmentSchema.body>;

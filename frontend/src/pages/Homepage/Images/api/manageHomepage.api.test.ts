@@ -7,7 +7,7 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
-  updateHomepageImage,
+  setHomepageImage,
 } from './manageHomepage.api';
 
 vi.mock('../../../../http/client', () => ({
@@ -48,7 +48,7 @@ describe('manageHomepage API', () => {
     vi.mocked(apiClient.post).mockResolvedValue(savedImage);
     vi.mocked(apiClient.put).mockResolvedValue(savedImage);
     const created = await createHomepageImage({ image, caption: 'Community event.' });
-    const updated = await updateHomepageImage('image-1', { caption: 'Updated.' });
+    const updated = await setHomepageImage('image-1', { caption: 'Updated.' });
     await reorderHomepageImages(['image-2', 'image-1']);
     await deleteHomepageImage('image-1');
 

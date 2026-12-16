@@ -3,7 +3,7 @@ import type { Task, TaskFilters, TaskStatus } from '../types';
 
 export type SetTaskInput = Pick<Task, 'title' | 'details' | 'category' | 'programId' | 'startDate' | 'dueDate' | 'staffId'>;
 
-type TaskPlacementInput = Pick<Task, 'startDate' | 'dueDate'> & Partial<Pick<Task, 'staffId'>>;
+type SetTaskPlacementInput = Pick<Task, 'startDate' | 'dueDate'> & Partial<Pick<Task, 'staffId'>>;
 
 /**
  * Loads open tasks assigned to accessible staff.
@@ -44,9 +44,9 @@ export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
  * Changes task dates or assignee and returns the complete saved task.
  * @param id - Task to move or resize.
  * @param input - Inclusive YYYY-MM-DD dates and optional replacement staff ID.
- * @example updateTaskPlacement('task-1', { startDate: '2026-08-10', dueDate: '2026-08-12' })
+ * @example setTaskPlacement('task-1', { startDate: '2026-08-10', dueDate: '2026-08-12' })
  */
-export function updateTaskPlacement(id: Task['id'], input: TaskPlacementInput): Promise<Task> {
+export function setTaskPlacement(id: Task['id'], input: SetTaskPlacementInput): Promise<Task> {
   return apiClient.patch<Task>(`/tasks/${id}/placement`, input);
 }
 
@@ -54,9 +54,9 @@ export function updateTaskPlacement(id: Task['id'], input: TaskPlacementInput): 
  * Changes task lifecycle state and returns the complete saved task.
  * @param id - Task to reopen or close.
  * @param state - Requested lifecycle state, validated by the backend.
- * @example updateTaskState('task-1', 'closed')
+ * @example setTaskState('task-1', 'closed')
  */
-export function updateTaskState(id: Task['id'], state: Task['state']): Promise<Task> {
+export function setTaskState(id: Task['id'], state: Task['state']): Promise<Task> {
   return apiClient.patch<Task>(`/tasks/${id}/state`, { state });
 }
 

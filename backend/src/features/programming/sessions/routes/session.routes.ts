@@ -12,7 +12,7 @@ import {
   deleteSessionAttachment,
   getSessionAttachmentFile,
   getSessionAttachments,
-  updateSessionAttachment,
+  setSessionAttachment,
 } from '../services/attachments/sessionAttachmentService.ts';
 import {
   createSessionAttachmentSchema,
@@ -27,9 +27,9 @@ import {
   sessionNotesSchema,
   sessionRosterSchema,
   sessionTableQuerySchema,
+  setSessionAttachmentSchema,
   setSessionNoteSchema,
   unlinkSessionNoteYouthSchema,
-  updateSessionAttachmentSchema,
 } from '../session.schemas.ts';
 import { sessionGuard, sessionProgramGuard } from '../policies/session.policies.ts';
 
@@ -93,7 +93,7 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/:sessionId/attachments', {
     preValidation: write,
     preHandler: sessionGuard,
-    schema: { params: createSessionAttachmentSchema.params },
+    schema: sessionAttachmentsSchema,
   }, async (request, reply) => {
     const { fields, file } = await readUpload(request, createSessionAttachmentSchema.body);
     return reply.code(201).send(await createSessionAttachment(request.params.sessionId, fields, file, request.user));
@@ -102,8 +102,8 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
     const file = await getSessionAttachmentFile(request.params.sessionId, request.params.attachmentId);
     return sendStoredFile(reply, file.path, { type: file.mimeType, download: file.filename });
   });
-  app.put('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: updateSessionAttachmentSchema }, request => (
-    updateSessionAttachment(request.params.sessionId, request.params.attachmentId, request.body, request.user)
+  app.put('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: { ...sessionAttachmentParamsSchema, ...setSessionAttachmentSchema } }, request => (
+    setSessionAttachment(request.params.sessionId, request.params.attachmentId, request.body, request.user)
   ));
   app.delete('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: sessionAttachmentParamsSchema }, async request => {
     await deleteSessionAttachment(request.params.sessionId, request.params.attachmentId, request.user);
