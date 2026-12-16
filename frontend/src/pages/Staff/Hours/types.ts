@@ -1,6 +1,3 @@
-import type { MutableRefObject } from 'react';
-import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-
 export const HOURS_CATEGORIES = [
   'session',
   'planning_prep',
@@ -52,26 +49,6 @@ export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 export type HoursFormTarget =
   | { mode: 'add'; context: Partial<AddHoursFormContext> }
   | { mode: 'edit'; item: Hours };
-
-export type SaveHoursHandler = (input: Partial<Hours>) => Promise<void>;
-
-export interface HoursActions {
-  add: (context: Partial<AddHoursFormContext>) => void;
-  edit: (item: Hours) => void;
-  move: (item: Hours, date: Hours['date']) => Promise<void>;
-  delete: (item: Hours) => void;
-  modal: {
-    target: HoursFormTarget | null;
-    save: SaveHoursHandler;
-    close: () => void;
-  };
-  confirmation: {
-    action: ConfirmAction | null;
-    close: () => void;
-  };
-  actionError: string | null;
-  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-}
 
 export interface HoursFilters {
   staffIds: Hours['staffId'][];

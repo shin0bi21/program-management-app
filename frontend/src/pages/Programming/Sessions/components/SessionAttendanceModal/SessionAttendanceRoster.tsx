@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
 import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
 import type { SessionRosterMember } from '../../types';
@@ -20,7 +19,7 @@ export default function SessionAttendanceRoster({
   selections,
   disabled,
   onStatusChange,
-}: SessionAttendanceRosterProps): ReactElement {
+}: SessionAttendanceRosterProps) {
   if (!roster.length) {
     return (
       <p className="page-empty">

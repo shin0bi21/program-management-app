@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
@@ -34,7 +34,7 @@ export default function SessionNotesDashboard({
   queryKey,
   session,
   canWrite,
-}: SessionNotesDashboardProps): ReactElement {
+}: SessionNotesDashboardProps) {
   const {
     query,
     editorTarget,

@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../../common/components/Button/Button';
@@ -22,7 +21,7 @@ export default function SessionAttachmentRow({
   onView,
   onEdit,
   onDelete,
-}: SessionAttachmentRowProps): ReactElement {
+}: SessionAttachmentRowProps) {
   return (
     <article className="session-attachment-row">
       <strong>{attachment.title}</strong>

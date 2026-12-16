@@ -11,7 +11,7 @@ import {
   type LeadEnrollmentTarget,
   type SaveLeadInput,
 } from '../../api/leads.api';
-import type { EditableLeadStatus, Lead, LeadActions, LeadModalState } from '../../types';
+import type { EditableLeadStatus, Lead, LeadModalState } from '../../types';
 import {
   PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
   updateProgramCycleAssignments,
@@ -34,7 +34,7 @@ export default function useLeadActions({
   tableQueryKey,
   onLeadRemoved,
   onLeadSynced,
-}: UseLeadActionsOptions): LeadActions {
+}: UseLeadActionsOptions) {
   const queryClient = useQueryClient();
   const [leadModalTarget, setLeadModalTarget] = useState<LeadModalState>(null);
   const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);

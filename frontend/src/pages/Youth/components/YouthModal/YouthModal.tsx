@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Controller } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
@@ -24,7 +23,7 @@ type YouthModalProps = UseYouthModalOptions & {
  * @param props - Initial values, editor mode, suspension, save actions, and optional school workflow.
  * @example <YouthModal youthData={profile} onClose={close} onSave={save} />
  */
-export default function YouthModal(props: YouthModalProps): ReactElement {
+export default function YouthModal(props: YouthModalProps) {
   const { onClose, youthData, suspended = false, onManageSchool } = props;
   const contactOnly = props.mode === 'contact';
   const inviteYouth = props.mode !== 'contact' && props.inviteYouth === true;

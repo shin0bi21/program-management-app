@@ -45,14 +45,13 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
     import PageContainer from '${pageContainerImport}';
 
     /**
      * Coordinates shared ${name} context and supplies the collection page layout.
      * @example <${name} />
      */
-    export default function ${name}(): ReactElement {
+    export default function ${name}() {
       // TODO: Import and destructure named reference queries directly when the route needs them.
       // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboards.
       // TODO: Keep page-shared endpoints and filter serializers in api/${camelName}.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.

@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
 import type { HomepageProgram } from '../../../types';
@@ -12,7 +11,7 @@ interface ProgramCardProps {
  * Displays one public program in the brochure layout: illustration, title, age pill, description, and a dated list of upcoming Sessions.
  * @example <ProgramCard program={program} /> // program description and upcoming days
  */
-export default function ProgramCard({ program }: ProgramCardProps): ReactElement {
+export default function ProgramCard({ program }: ProgramCardProps) {
   return (
     <article className="program-card">
       <header className="program-card-head">
@@ -46,7 +45,7 @@ function formatAgeRange(minAge: number | null, maxAge: number | null) {
  * @param props.sessions - Upcoming sessions in date order.
  * @example <UpcomingSessions sessions={program.sessions} />
  */
-function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>): ReactElement {
+function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>) {
   if (sessions.length === 0) {
     return <p className="program-empty">No upcoming sessions scheduled.</p>;
   }

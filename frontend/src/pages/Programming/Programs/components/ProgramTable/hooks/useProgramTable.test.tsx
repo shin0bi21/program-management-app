@@ -19,11 +19,9 @@ it('routes program management actions to the selected row', () => {
   const program = {
     id: 'program-1', title: 'Soft Skills', description: null, enrollmentRequired: true, minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday' as const, defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
   } as Program;
-  const onEdit = vi.fn<Parameters<typeof useProgramTable>[0]['onEdit']>();
-  const onManageCycles = vi.fn<Parameters<typeof useProgramTable>[0]['onManageCycles']>();
+  const actions = { editProgram: vi.fn(), manageProgramCycles: vi.fn() };
   const { result } = renderHook(() => useProgramTable({
-    onEdit,
-    onManageCycles,
+    actions,
     canWrite: true,
     status: { assignments: [], loading: false, error: null },
   }));
@@ -31,15 +29,14 @@ it('routes program management actions to the selected row', () => {
   const actionColumn = result.current.find(column => column.id === 'actions')!;
   render(<>{renderTableCell(actionColumn, program)}</>);
   menu.items.find(item => item.id === 'edit')!.onClick();
-  expect(onEdit).toHaveBeenCalledWith(program);
+  expect(actions.editProgram).toHaveBeenCalledWith(program);
   menu.items.find(item => item.id === 'cycles')!.onClick();
-  expect(onManageCycles).toHaveBeenCalledWith(program);
+  expect(actions.manageProgramCycles).toHaveBeenCalledWith(program);
 });
 
 it('omits program management actions for read-only viewers', () => {
   const { result } = renderHook(() => useProgramTable({
-    onEdit: vi.fn(),
-    onManageCycles: vi.fn(),
+    actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
     canWrite: false,
     status: { assignments: [], loading: false, error: null },
   }));
@@ -49,8 +46,7 @@ it('omits program management actions for read-only viewers', () => {
 
 it('shows program type before ages and enrollment for youth and internal programs', () => {
   const { result } = renderHook(() => useProgramTable({
-    onEdit: vi.fn(),
-    onManageCycles: vi.fn(),
+    actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
     canWrite: true,
     status: { assignments: [], loading: false, error: null },
   }));
@@ -83,8 +79,7 @@ it.each([
     { programId: 'another-program', state: 'active' as const },
   ];
   const { result } = renderHook(() => useProgramTable({
-    onEdit: vi.fn(),
-    onManageCycles: vi.fn(),
+    actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
     canWrite: false,
     status: { assignments, loading, error },
   }));

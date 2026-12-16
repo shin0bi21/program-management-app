@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useSelectOptions } from './hooks/useSelectOptions';
 import SearchInput from '../SearchInput/SearchInput';
 import type { FloatingSelectOption, FloatingSelectOptionAction } from './FloatingSelect';
@@ -33,7 +33,7 @@ export default function SelectOptions({
   optionActions,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
-}: SelectOptionsProps): ReactElement {
+}: SelectOptionsProps) {
   const {
     changeSearch,
     matches,

@@ -1,5 +1,5 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useCallback, useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useCallback, useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
@@ -10,13 +10,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
-import type {
-  HoursActions,
-  HoursFilters,
-  HoursCalendarCache,
-  Hours,
-} from '../../types';
+import type { AddHoursFormContext, Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 
@@ -30,8 +24,16 @@ interface HoursCalendarProps {
   dateRange: DateRange;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-  actions: Pick<HoursActions, 'add' | 'edit' | 'move' | 'delete'>;
-  selection: Pick<HoursSelection, 'selectedStaff' | 'selectStaff'>;
+  actions: {
+    add: (context: Partial<AddHoursFormContext>) => void;
+    edit: (item: Hours) => void;
+    move: (item: Hours, date: Hours['date']) => Promise<void>;
+    delete: (item: Hours) => void;
+  };
+  selection: {
+    selectedStaff: StaffReference | null;
+    selectStaff: (staffId: Hours['staffId']) => void;
+  };
 }
 
 /**
@@ -46,7 +48,7 @@ export default function HoursCalendar({
   calendarCacheRef,
   actions,
   selection,
-}: HoursCalendarProps): ReactElement {
+}: HoursCalendarProps) {
   const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
   const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);

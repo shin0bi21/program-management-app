@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -10,7 +9,7 @@ import { useResetPassword } from './hooks/useResetPassword';
  * Starts a fresh reset interaction for the token in the current URL.
  * @example <ResetPassword /> // reset form for the emailed token
  */
-export default function ResetPassword(): ReactElement {
+export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   return <ResetFlow key={token} token={token} />;
@@ -21,7 +20,7 @@ export default function ResetPassword(): ReactElement {
  * @param props.token - Token identifying this mounted recovery interaction.
  * @example <ResetFlow token="reset-token" /> // starts with an empty password editor
  */
-function ResetFlow({ token }: { token: string }): ReactElement {
+function ResetFlow({ token }: { token: string }) {
   const [submitted, setSubmitted] = useState(false);
   const navigate = useNavigate();
 

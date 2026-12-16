@@ -1,7 +1,6 @@
 import { renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { TaskReferences } from '../data/useTaskReferenceData';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { makeStaffReference } from '../../../../../tests/factories/staff';
@@ -62,7 +61,7 @@ const references = {
     isLoading: false,
     error: null,
   },
-} satisfies TaskReferences;
+} satisfies Parameters<typeof useTaskPreferences>[0];
 
 describe('useTaskPreferences', () => {
   beforeEach(() => {
@@ -116,7 +115,7 @@ describe('useTaskPreferences', () => {
       },
     };
     const unavailable = { data: undefined, isLoading: false, error: new Error('Reference data unavailable') };
-    const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, TaskReferences>(
+    const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, Parameters<typeof useTaskPreferences>[0]>(
       referenceData => useTaskPreferences(referenceData),
       {
         initialProps: {

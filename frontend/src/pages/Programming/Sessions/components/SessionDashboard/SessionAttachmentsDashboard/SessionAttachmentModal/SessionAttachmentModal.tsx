@@ -1,19 +1,11 @@
-import type { ReactElement } from 'react';
 import FormField from '../../../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../../../common/components/Modal/Modal';
-import type { Session } from '../../../../../../../common/types/session';
-import type { SessionAttachment } from '../../../../types';
-import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/SessionYouthChecklist';
-import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
+import useSessionAttachmentModal, { type UseSessionAttachmentModalOptions } from './hooks/useSessionAttachmentModal';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import './SessionAttachmentModal.css';
 
-interface SessionAttachmentModalProps {
-  queryKey: readonly unknown[];
-  session: Session;
-  attachment?: SessionAttachment | null;
-  onSave: (data: SaveSessionAttachmentInput) => Promise<void>;
+interface SessionAttachmentModalProps extends UseSessionAttachmentModalOptions {
   onClose: () => void;
 }
 
@@ -29,7 +21,7 @@ export default function SessionAttachmentModal({
   attachment = null,
   onSave,
   onClose,
-}: SessionAttachmentModalProps): ReactElement {
+}: SessionAttachmentModalProps) {
   const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSave });
   const { roster, rosterQuery, selectedYouthIds, register, submitStatus, action, statusMessages, isFormLocked, toggleYouth, submit } = workflow;
 

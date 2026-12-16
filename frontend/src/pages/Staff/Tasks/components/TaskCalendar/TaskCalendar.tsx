@@ -1,4 +1,4 @@
-import { useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useMemo, type MutableRefObject } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
@@ -11,8 +11,7 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
+import type { AddTaskFormContext, Task, TaskCalendarCache, TaskFilters } from '../../types';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
@@ -24,8 +23,19 @@ interface TaskCalendarProps {
   filters: TaskFilters;
   dateRange: DateRange;
   canWrite: boolean;
-  actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
-  selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
+  actions: {
+    add: (context: AddTaskFormContext) => void;
+    edit: (task: Task) => void;
+    delete: (task: Task) => void;
+    setState: (task: Task, state: Task['state']) => Promise<void>;
+    setTaskRange: (task: Task, range: DateRange, action: 'move' | 'resize', staffId?: Task['staffId']) => Promise<Task | null>;
+  };
+  selection: {
+    selectedStaffId: Task['staffId'] | null;
+    selectedTaskId: Task['id'] | null;
+    selectTask: (task: Task) => void;
+    selectStaff: (staffId: Task['staffId']) => void;
+  };
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
 }
 
@@ -41,7 +51,7 @@ export default function TaskCalendar({
   actions,
   selection,
   calendarCacheRef,
-}: TaskCalendarProps): ReactElement {
+}: TaskCalendarProps) {
   const { add, edit, delete: deleteTask, setState, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);

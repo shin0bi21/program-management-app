@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useEffect, useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
@@ -9,8 +9,7 @@ import type {
 import type { Program } from '../../../Programs/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/types/session';
-import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
-import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
+import type { AddSessionFormContext, SessionCalendarCache, SessionFilters } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
@@ -22,8 +21,19 @@ interface SessionCalendarProps {
   dateRange: DateRange;
   programs: Program[];
   canWrite: boolean;
-  actions: Pick<SessionActions, 'add' | 'edit' | 'delete' | 'move'>;
-  selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
+  actions: {
+    add: (context: AddSessionFormContext) => void;
+    edit: (session: Session) => void;
+    delete: (session: Session) => void;
+    move: (session: Session, date: Session['date']) => Promise<unknown>;
+  };
+  selection: {
+    selectedProgramId: Program['id'] | null;
+    selectedSessionId: Session['id'] | null;
+    selectProgram: (program: Program) => void;
+    selectSession: (session: Session) => void;
+    syncSelectedSession: (session: Session) => void;
+  };
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
 
@@ -39,7 +49,7 @@ export default function SessionCalendar({
   actions,
   selection,
   calendarCacheRef,
-}: SessionCalendarProps): ReactElement {
+}: SessionCalendarProps) {
   const { programIds } = filters;
   const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;

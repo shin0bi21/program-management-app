@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import ViewFileModal from '../../../../../../../common/features/ViewFileModal/ViewFileModal';
 import useViewFileModal from '../../../../../../../common/features/ViewFileModal/hooks/useViewFileModal';
 import { getErrorMessage } from '../../../../../../../http/errors';
@@ -24,7 +23,7 @@ interface AttachmentPreviewProps {
  * @param props - Saved session/attachment and the action clearing its target.
  * @example <SessionAttachmentViewerModal session={session} attachment={attachment} onClose={close} />
  */
-export default function SessionAttachmentViewerModal({ session, attachment, onClose }: SessionAttachmentViewerModalProps): ReactElement | null {
+export default function SessionAttachmentViewerModal({ session, attachment, onClose }: SessionAttachmentViewerModalProps) {
   return session && attachment
     ? <AttachmentPreview key={`${session.id}:${attachment.id}`} session={session} attachment={attachment} onClose={onClose} />
     : null;
@@ -35,7 +34,7 @@ export default function SessionAttachmentViewerModal({ session, attachment, onCl
  * @param props - Required saved targets and close action.
  * @example <AttachmentPreview session={session} attachment={attachment} onClose={close} />
  */
-function AttachmentPreview({ session, attachment, onClose }: AttachmentPreviewProps): ReactElement {
+function AttachmentPreview({ session, attachment, onClose }: AttachmentPreviewProps) {
   const viewFileModal = useViewFileModal({
     requestKey: `${session.id}:${attachment.id}`,
     title: attachment.title,

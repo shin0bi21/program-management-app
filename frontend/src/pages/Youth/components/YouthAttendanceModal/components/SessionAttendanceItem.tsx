@@ -9,6 +9,20 @@ import AttendanceStatusSelect from '../../../../../common/features/AttendanceSta
 import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import SessionNoteCard from './SessionNoteCard';
 
+interface SessionAttendanceItemProps {
+  session: SessionAttendance;
+  enrollmentRequired: boolean;
+  status: AttendanceStatus | '';
+  canManageSessionNotes: boolean;
+  notesExpanded: boolean;
+  onStatusChange: (value: AttendanceStatus | '') => void;
+  onToggleNotes: () => void;
+  onAddNote: () => void;
+  onViewNote: (note: SessionNote) => void;
+  onEditNote: (note: SessionNote) => void;
+  onUnlinkNote: (note: SessionNote) => void;
+}
+
 /**
  * Displays attendance and linked notes on the saved Session date.
  * @param props - Session data, draft attendance, note capabilities, and editor actions.
@@ -26,19 +40,7 @@ export default function SessionAttendanceItem({
   onViewNote,
   onEditNote,
   onUnlinkNote,
-}: {
-  session: SessionAttendance;
-  enrollmentRequired: boolean;
-  status: AttendanceStatus | '';
-  canManageSessionNotes: boolean;
-  notesExpanded: boolean;
-  onStatusChange: (value: AttendanceStatus | '') => void;
-  onToggleNotes: () => void;
-  onAddNote: () => void;
-  onViewNote: (note: SessionNote) => void;
-  onEditNote: (note: SessionNote) => void;
-  onUnlinkNote: (note: SessionNote) => void;
-}) {
+}: SessionAttendanceItemProps) {
   const sessionTitle = session.title;
   const canAddNote = enrollmentRequired || session.status === 'present';
 

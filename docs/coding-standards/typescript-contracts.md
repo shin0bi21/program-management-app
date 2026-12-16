@@ -9,13 +9,20 @@ Document constraints and behavior that types cannot express using
 - Explicitly type function inputs. Allow contextual inference for callbacks when
   a typed caller establishes their parameter types, such as array methods,
   query callbacks, and component event handlers.
-- Explicitly annotate return types at API adapters, shared/multi-consumer hooks
-  (including page contracts narrowed across views, `use*Preferences`, and
-  `use*Table`), shared utilities, and exported components. Use the actual async
-  contract, such as `Promise<Task>`, and include `null` when a component can
-  render nothing. Private helpers and single-caller hooks (including component
-  hooks and single-caller page action hooks) may use inference for their return
-  values while still typing their inputs.
+- Infer returns. Annotate a return only where it is the contract: API adapters
+  (the actual async contract, such as `Promise<Task>`), shared utilities, and a
+  hook whose annotation types the callbacks it returns, such as `use*Table`
+  returning `TableColumnDef<Domain>[]`. Components, hooks, and private helpers
+  otherwise infer their returns while still typing their inputs.
+- Name data types, not behavior. Domain records, API inputs and results, and
+  reference data get named types; hook results, action sets, and callbacks do
+  not. Each component or hook declares the members it reads in terms of data
+  types, such as `actions: { edit: (item: Hours) => void }`, and the caller's
+  object is checked where it is passed. Do not export a hook's `ReturnType` or
+  `Pick` from it downstream.
+- When a component only forwards a prop to its own child or hook, take the type
+  from that owner, such as `ComponentProps<typeof TaskActionsMenu>['actions']`,
+  instead of restating it.
 - Use named interfaces or type aliases for distinct object contracts at API,
   component, and hook boundaries. Reuse the canonical domain or library contract
   instead of repeating its structure. Derive subsets and endpoint shapes directly

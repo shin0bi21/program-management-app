@@ -27,25 +27,6 @@ interface InfiniteListQueryOptions<T> {
   ordering?: ListOrdering<T>;
 }
 
-interface InfiniteListRefreshNotice {
-  refreshing: boolean;
-  onRefresh: () => void;
-}
-
-export interface InfiniteListQueryResult<T> {
-  rows: T[];
-  loading: boolean;
-  refreshing: boolean;
-  loadingNextPage: boolean;
-  hasNextPage: boolean;
-  loadNextPage: () => void;
-  retryNextPage: () => void;
-  nextPageError: string;
-  retry: () => void;
-  error: string;
-  refreshNotice?: InfiniteListRefreshNotice;
-}
-
 /**
  * Supplies a table's loaded rows, fetching another page as the user scrolls.
  * Changing the query key starts without previous rows; unused lists are discarded immediately.
@@ -64,7 +45,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
   queryFn,
   errorMessage,
   ordering,
-}: InfiniteListQueryOptions<T>): InfiniteListQueryResult<T> {
+}: InfiniteListQueryOptions<T>) {
   const queryClient = useQueryClient();
   const queryIdentity = hashKey(queryKey);
   const refreshOptionsRef = useRef({ queryKey, queryFn, queryIdentity });
@@ -116,7 +97,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
       });
     }).catch(() => undefined);
   }, [queryClient, queryIdentity]);
-  const refreshNotice = useMemo<InfiniteListRefreshNotice | undefined>(() => viewState === 'current'
+  const refreshNotice = useMemo(() => viewState === 'current'
     ? undefined
     : { refreshing: viewState === 'refreshing', onRefresh: refreshView }, [refreshView, viewState]);
   const rows = useMemo(() => getLoadedRows(query.data), [query.data]);

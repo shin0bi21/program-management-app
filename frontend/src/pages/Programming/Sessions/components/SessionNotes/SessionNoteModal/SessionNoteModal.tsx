@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import NoteModal from '../../../../../../common/features/Notes/NoteModal/NoteModal';
 import type { SessionNoteCategory } from '../../../types';
 import { sessionNoteCategoryOptions } from '../../../utils/sessionNoteCategories';
@@ -23,7 +22,7 @@ export default function SessionNoteModal({
   hideYouthSelection = false,
   onSave,
   onClose,
-}: SessionNoteModalProps): ReactElement {
+}: SessionNoteModalProps) {
   const workflow = useSessionNoteModal({
     session,
     note,

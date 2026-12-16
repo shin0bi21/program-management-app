@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
@@ -31,7 +31,7 @@ export default function SessionAttachmentsDashboard({
   queryKey,
   session,
   canWrite,
-}: SessionAttachmentsDashboardProps): ReactElement {
+}: SessionAttachmentsDashboardProps) {
   const {
     query,
     editorTarget,

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import Checklist from '../../Checklist/Checklist';
@@ -25,7 +25,7 @@ export default function FilterCategoryCard({
   value,
   onBack,
   onApply,
-}: FilterCategoryCardProps): ReactElement {
+}: FilterCategoryCardProps) {
   const [selected, setSelected] = useState(() => [...value]);
   const appliedKey = getSelectionKey(value);
   const [previousAppliedKey, setPreviousAppliedKey] = useState(appliedKey);

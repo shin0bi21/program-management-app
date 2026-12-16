@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import Label from '../../../../../common/components/Label/Label';
 import type { Session } from '../../../../../common/types/session';
 import './SessionTypeLabel.css';
@@ -19,7 +18,7 @@ const modifiersByName: Partial<Record<Session['sessionType'], string>> = {
  */
 export default function SessionTypeLabel({
   name,
-}: SessionTypeLabelProps): ReactElement {
+}: SessionTypeLabelProps) {
   const modifier = modifiersByName[name] ?? 'regular';
 
   return (

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import type { HeroImage } from './types';
 
 interface HeroPhotoProps {
@@ -11,7 +11,7 @@ interface HeroPhotoProps {
  * @param props.photo - Active carousel image; a blank mobile URL renders the desktop image at every width.
  * @example <HeroPhoto photo={activePhoto} />
  */
-export default function HeroPhoto({ photo }: HeroPhotoProps): ReactElement {
+export default function HeroPhoto({ photo }: HeroPhotoProps) {
   const [useMobileSource, setUseMobileSource] = useState(Boolean(photo.mobileUrl));
   const [unavailable, setUnavailable] = useState(false);
 

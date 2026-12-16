@@ -16,7 +16,6 @@ import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/p
 import type { Session } from '../../../../../common/types/session';
 import type {
   AddSessionFormContext,
-  SessionActions,
   SessionAttendanceTarget,
   SessionCalendarCache,
   SessionModalState,
@@ -25,7 +24,7 @@ import type {
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
-interface SessionActionsOptions {
+interface UseSessionActionsOptions {
   sessionQueryKey: readonly unknown[];
   sessionTableQueryKey: readonly unknown[];
   onSessionRemoved: (sessionId: string) => void;
@@ -45,7 +44,7 @@ export default function useSessionActions({
   sessionTableQueryKey,
   onSessionRemoved,
   onSessionSynced,
-}: SessionActionsOptions): SessionActions {
+}: UseSessionActionsOptions) {
   const queryClient = useQueryClient();
   const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalState>(null);
   const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);

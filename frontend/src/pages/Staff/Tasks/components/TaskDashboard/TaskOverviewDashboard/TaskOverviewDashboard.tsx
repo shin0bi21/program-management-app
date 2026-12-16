@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
@@ -36,7 +36,7 @@ interface TaskBreakdownProps {
  */
 export default function TaskOverviewDashboard({
   queryKey, staff,
-}: TaskOverviewDashboardProps): ReactElement {
+}: TaskOverviewDashboardProps) {
   const staffId = staff?.id ?? null;
   const { tasks, loading, error, retry: onRetry } = useTaskOverviewData(queryKey, staffId);
   usePageMessageReporter(undefined, error, { label: 'Retry', onClick: onRetry });
@@ -87,7 +87,7 @@ export default function TaskOverviewDashboard({
  * @param props - Open task count and schedule groups in summary order.
  * @example <TaskBreakdown openCount={3} sections={sections} />
  */
-function TaskBreakdown({ openCount, sections }: TaskBreakdownProps): ReactElement {
+function TaskBreakdown({ openCount, sections }: TaskBreakdownProps) {
   const today = getDate();
   const date = Temporal.PlainDate.from(today);
   const weekEnd = date.add({ days: 7 - date.dayOfWeek }).toString();

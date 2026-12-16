@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Dashboard } from '../../../../common/components/Dashboard/Dashboard';
 import type { Lead } from '../../types';
 
@@ -15,7 +14,7 @@ interface IntakeInformationDashboardProps {
 export default function IntakeInformationDashboard({
   notes,
   selected,
-}: IntakeInformationDashboardProps): ReactElement {
+}: IntakeInformationDashboardProps) {
   return (
     <Dashboard title="Intake Information">
       <p className={!selected || !notes?.trim() ? 'dashboard__empty' : undefined}>

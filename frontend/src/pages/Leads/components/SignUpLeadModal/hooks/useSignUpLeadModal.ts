@@ -17,7 +17,7 @@ interface SignUpLeadFormValues {
   selectedPairKey: string;
 }
 
-interface UseSignUpLeadModalOptions {
+export interface UseSignUpLeadModalOptions {
   queryKey: readonly unknown[];
   lead: Lead;
   onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;

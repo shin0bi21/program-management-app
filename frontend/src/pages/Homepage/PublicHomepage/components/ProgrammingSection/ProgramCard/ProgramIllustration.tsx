@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 
 type IllustrationKind = 'sun' | 'path' | 'conversation';
 
@@ -20,7 +19,7 @@ interface ProgramIllustrationProps {
  * @param props.title - Saved program title, matched case-insensitively.
  * @example <ProgramIllustration title="Future Ready" /> // sun
  */
-export default function ProgramIllustration({ title }: ProgramIllustrationProps): ReactElement | null {
+export default function ProgramIllustration({ title }: ProgramIllustrationProps) {
   const kind = ILLUSTRATIONS[title.trim().toLowerCase()];
   if (!kind) return null;
 
@@ -34,7 +33,7 @@ export default function ProgramIllustration({ title }: ProgramIllustrationProps)
 }
 
 /** Draws a filled sun with twelve rounded rays. @example <Sun /> */
-function Sun(): ReactElement {
+function Sun() {
   return (
     <g>
       <circle cx="60" cy="60" r="27" className="program-illustration__fill" />
@@ -51,7 +50,7 @@ function Sun(): ReactElement {
 }
 
 /** Draws a road winding from a starting pin to a goal flag. @example <PathToGoal /> */
-function PathToGoal(): ReactElement {
+function PathToGoal() {
   return (
     <g>
       <path d="M22 100c28 0 40-10 30-24s0-24 26-24 28-14 22-26" className="program-illustration__road" />
@@ -66,7 +65,7 @@ function PathToGoal(): ReactElement {
 }
 
 /** Draws two overlapping chat bubbles for an open hangout. @example <Conversation /> */
-function Conversation(): ReactElement {
+function Conversation() {
   return (
     <g>
       <path d="M14 26h56a8 8 0 0 1 8 8v26a8 8 0 0 1-8 8H38l-14 12V68h-10a8 8 0 0 1-8-8V34a8 8 0 0 1 8-8Z" className="program-illustration__fill" />

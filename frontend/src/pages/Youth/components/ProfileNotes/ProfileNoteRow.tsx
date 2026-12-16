@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS, type YouthProfileNote } from '../../types';
 import NoteCategoryLabel from '../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteRow from '../../../../common/features/Notes/NoteRow/NoteRow';
@@ -20,7 +19,7 @@ export default function ProfileNoteRow({
   onView,
   onEdit,
   onDelete,
-}: ProfileNoteRowProps): ReactElement {
+}: ProfileNoteRowProps) {
   return (
     <NoteRow
       ariaLabel="profile note"

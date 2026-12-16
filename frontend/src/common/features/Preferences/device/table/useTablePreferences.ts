@@ -31,15 +31,6 @@ function tableColumnWidths(keys: readonly string[]) {
   };
 }
 
-export interface TablePreferences<SortKey extends string> {
-  sorting: ListSort<SortKey>;
-  setSorting: (sorting: ListSort<SortKey>) => void;
-  columnWidths: Record<string, number>;
-  setColumnWidths: (widths: Record<string, number>) => void;
-  hiddenColumns: string[];
-  setHiddenColumns: (keys: string[]) => void;
-}
-
 /**
  * Restores browser-local sorting, column widths, and visibility for one user's table.
  * Unsupported column keys are ignored while valid settings remain usable.
@@ -50,7 +41,7 @@ export default function useTablePreferences<SortKey extends string>({ key, table
   key: PreferenceKey;
   tableKeys: readonly SortKey[];
   defaultSorting: ListSort<SortKey>;
-}): TablePreferences<SortKey> {
+}) {
   const { preferences, applyPreferences } = useDevicePreferences({
     namespace: 'table-preferences',
     key,

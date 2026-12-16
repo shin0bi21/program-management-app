@@ -1,5 +1,5 @@
 import Modal from '../Modal/Modal';
-import { useConfirmModal } from './hooks/useConfirmModal';
+import { useConfirmModal, type UseConfirmModalOptions } from './hooks/useConfirmModal';
 import type { ConfirmAction } from './types';
 
 interface ConfirmModalProps {
@@ -23,7 +23,7 @@ export default function ConfirmModal({ action, onClose }: ConfirmModalProps) {
  * @param props - Active action and the callback that clears it to unmount this interaction.
  * @example <Confirmation action={deleteAction} onClose={clearAction} />
  */
-function Confirmation({ action, onClose }: { action: ConfirmAction; onClose: () => void }) {
+function Confirmation({ action, onClose }: UseConfirmModalOptions) {
   const confirmation = useConfirmModal({ action, onClose });
 
   return <Modal

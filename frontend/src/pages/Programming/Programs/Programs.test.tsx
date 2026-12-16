@@ -124,7 +124,7 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
 
-    act(() => children.table!.onManageCycles(program));
+    act(() => children.table!.actions.manageProgramCycles(program));
     expect(screen.getByRole('dialog', { name: 'Program assignments' })).toBeInTheDocument();
     expect(children.assignmentsModal?.program).toBe(program);
     await waitFor(() => expect(children.assignmentsModal?.cycles).toEqual([cycle]));
@@ -139,7 +139,7 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
     act(() => children.table!.onProgramSelect!(program));
-    act(() => children.table!.onEdit(program));
+    act(() => children.table!.actions.editProgram(program));
 
     await act(() => children.programModal!.onSave({ title: 'Updated Skills' }));
     act(() => children.programModal!.onClose());

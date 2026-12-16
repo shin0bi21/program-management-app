@@ -1,21 +1,3 @@
-import type { FilterCardValues } from '../../components/FilterCard/types';
-import type { PageFilterPreferences, PageSearchPreferences } from '../../components/PageContainer/PageContainer.types';
-
-type DefaultFilterValues<Filters extends object> = Omit<Filters, 'search'> extends FilterCardValues
-  ? Omit<Filters, 'search'>
-  : FilterCardValues;
-
-export interface PagePreferences<
-  Filters extends object,
-  FilterValues extends FilterCardValues = DefaultFilterValues<Filters>,
-> {
-  ready: boolean;
-  error: string | null;
-  appliedFilters: Filters;
-  search: PageSearchPreferences;
-  filters: PageFilterPreferences<FilterValues>;
-}
-
 type PreferenceRule<V = unknown> = (value: unknown) => V;
 export type PreferenceRules = Record<string, PreferenceRule>;
 export type InferPreferenceRules<R extends PreferenceRules> = {

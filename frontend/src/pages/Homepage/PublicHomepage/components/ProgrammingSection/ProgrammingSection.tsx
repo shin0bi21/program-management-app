@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import Button from '../../../../../common/components/Button/Button';
 import ProgramCard from './ProgramCard/ProgramCard';
@@ -23,7 +23,7 @@ export default function ProgrammingSection({
   loading = false,
   error = null,
   onRetry,
-}: ProgrammingSectionProps): ReactElement {
+}: ProgrammingSectionProps) {
   return (
     <section id="programming" className="offerings-section" aria-labelledby="offerings-title">
       <div className="section-inner">

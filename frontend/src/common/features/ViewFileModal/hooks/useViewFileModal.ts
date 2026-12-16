@@ -25,7 +25,7 @@ export default function useViewFileModal({
   loadFile,
   formatLoadError,
   ...modalProps
-}: UseViewFileModalOptions): ViewFileModalProps {
+}: UseViewFileModalOptions) {
   const loadFileRef = useRef(loadFile);
   const formatLoadErrorRef = useRef(formatLoadError);
   const [loadedFile, setLoadedFile] = useState<LoadedFile | null>(null);

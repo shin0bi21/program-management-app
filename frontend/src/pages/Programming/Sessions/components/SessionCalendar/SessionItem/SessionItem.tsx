@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
@@ -30,7 +29,7 @@ export default function SessionItem<TRow, TItemData>({
   selected = false,
   onEdit,
   onDelete,
-}: SessionItemProps<TRow, TItemData>): ReactElement {
+}: SessionItemProps<TRow, TItemData>) {
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);

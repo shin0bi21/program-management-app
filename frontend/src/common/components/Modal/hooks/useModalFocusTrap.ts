@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface UseModalFocusTrapOptions {
   isOpen: boolean;
@@ -17,7 +17,7 @@ const FOCUSABLE_SELECTOR = [
  * Focuses an open dialog, wraps its Tab navigation, and restores its opener on cleanup.
  * @example Tab on the final control returns focus to the first control in the dialog.
  */
-export default function useModalFocusTrap({ isOpen }: UseModalFocusTrapOptions): RefObject<HTMLDivElement> {
+export default function useModalFocusTrap({ isOpen }: UseModalFocusTrapOptions) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

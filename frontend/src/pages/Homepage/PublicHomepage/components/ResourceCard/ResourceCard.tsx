@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react';
+import { useId } from 'react';
 import { useBioClamp } from './hooks/useBioClamp';
 
 interface ResourceCardProps {
@@ -30,7 +30,7 @@ export default function ResourceCard({
   imageSrc,
   imageMobileSrc,
   imageAlt,
-}: ResourceCardProps): ReactElement {
+}: ResourceCardProps) {
   const initial = name.charAt(0).toUpperCase();
   const bioId = useId();
   const { bioRef, expanded, overflowing, toggle } = useBioClamp();

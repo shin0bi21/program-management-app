@@ -7,8 +7,8 @@ import type { TableColumnDef } from '../../../../../common/components/Table/Tabl
 import { formatShortDate } from '../../../../../common/utils/date';
 import {
   EDITABLE_LEAD_STATUSES,
+  type EditableLeadStatus,
   type Lead,
-  type LeadActions,
   type LeadOrigin,
   type LeadStatus,
 } from '../../../types';
@@ -27,7 +27,12 @@ const statusTones = {
 interface UseLeadTableOptions {
   origin: LeadOrigin;
   canWrite: boolean;
-  actions: Pick<LeadActions, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
+  actions: {
+    edit: (lead: Lead) => void;
+    delete: (lead: Lead) => void;
+    signUp: (lead: Lead) => void;
+    setStatus: (lead: Lead, status: EditableLeadStatus) => void;
+  };
 }
 
 /**

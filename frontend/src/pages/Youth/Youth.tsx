@@ -1,4 +1,4 @@
-import { useCallback, type ReactElement } from 'react';
+import { useCallback } from 'react';
 import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
@@ -28,7 +28,7 @@ const YOUTH_TABLE_QUERY_KEY = [...YOUTH_QUERY_KEY, 'table'] as const;
  * Coordinates saved Youth selection, collection preferences, and profile workflows.
  * @example <Youth /> // selected profiles remain available when table filters change
  */
-export default function Youth(): ReactElement {
+export default function Youth() {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');

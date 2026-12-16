@@ -20,14 +20,13 @@ export function dashboardPlan(context: ScaffoldContext, ownerPath: string, name:
   const testPath = join(directory, `${name}.test.tsx`);
 
   const component = context.sourceFile(componentPath, `
-    import type { ReactElement } from 'react';
     import { Dashboard } from '${shellImport}';
 
     /**
      * Displays this dashboard's summary.
      * @example <${name} />
      */
-    export default function ${name}(): ReactElement {
+    export default function ${name}() {
       // TODO: Accept page-owned queryKey and selected record/ID props as needed.
       // Add colocated api/ and hooks/use${summary}Data.ts when this dashboard fetches its own data.
       // Render UnavailableState (compact) and report errors via usePageMessageReporter(undefined, error, retryAction).

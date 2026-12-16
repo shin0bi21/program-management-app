@@ -1,7 +1,22 @@
 import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
-import type { InfiniteListQueryResult } from '../../../query/hooks/useInfiniteListQuery';
 
 type SortDirection = 'asc' | 'desc';
+
+/** The cursor-list state Table reads, as useInfiniteListQuery returns it. */
+export interface TableQuery<T> {
+  rows: T[];
+  loading: boolean;
+  refreshing: boolean;
+  loadingNextPage: boolean;
+  hasNextPage: boolean;
+  loadNextPage: () => void;
+  retryNextPage: () => void;
+  nextPageError: string;
+  retry: () => void;
+  error: string;
+  /** Offers a first-page refresh when an edited row no longer fits its position. */
+  refreshNotice?: { refreshing: boolean; onRefresh: () => void };
+}
 
 /** One server-supported ordering used by list queries and saved preferences. */
 export interface ListSort<TKey extends string = string> {
@@ -64,7 +79,7 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
    * The cursor list from useInfiniteListQuery. Table shows its rows, loading states, and next
    * page, and reports its errors and out-of-order notice to the page messages.
    */
-  query: InfiniteListQueryResult<T>;
+  query: TableQuery<T>;
   /** Search or filters are applied, so an empty list says no records match them. */
   filtered?: boolean;
 

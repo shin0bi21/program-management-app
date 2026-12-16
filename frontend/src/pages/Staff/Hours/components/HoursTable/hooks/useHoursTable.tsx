@@ -4,13 +4,16 @@ import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
-import type { Hours, HoursActions } from '../../../types';
+import type { Hours } from '../../../types';
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  actions: Pick<HoursActions, 'edit' | 'delete'>;
+  actions: {
+    edit: (item: Hours) => void;
+    delete: (item: Hours) => void;
+  };
 }
 
 /**

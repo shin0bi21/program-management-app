@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import type { TaskReferences } from '../data/useTaskReferenceData';
-import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
+import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { TaskReferenceData } from '../../api/tasks.api';
 
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
@@ -11,7 +11,6 @@ import {
   availableIds,
   preferenceOptions,
   preferenceIds,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
 import { HOURS_CATEGORIES } from '../../../Hours/types';
 
@@ -25,10 +24,11 @@ export interface SavedTaskPreferences {
   filters: Omit<TaskFilters, 'search'>;
 }
 
-interface TaskPreferences extends PagePreferences<TaskFilters> {
-  dateRange: DateRange | undefined;
-  view: PageView;
-  setView: (view: PageView) => void;
+interface TaskReferences {
+  taskData: ReferenceDataQuery<TaskReferenceData>;
+  staffData: ReferenceDataQuery<StaffReference[]>;
+  programData: ReferenceDataQuery<ProgramReference[]>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
@@ -38,7 +38,7 @@ interface TaskPreferences extends PagePreferences<TaskFilters> {
  */
 export default function useTaskPreferences(
   references: TaskReferences,
-): TaskPreferences {
+) {
   const { taskData, staffData, programData, cycleData } = references;
   const options = taskData.isLoading || taskData.error ? undefined : taskData.data;
   const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
@@ -92,12 +92,12 @@ export default function useTaskPreferences(
     setView,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import { formatShortDate } from '../../../../../../common/utils/date';
@@ -23,7 +22,7 @@ interface TaskItemProps<TRow, TItemData> {
  */
 export default function TaskItem<TRow, TItemData>({
   calendar, task, selected = false, onCloseTask, onReopenTask, onEdit, onDelete,
-}: TaskItemProps<TRow, TItemData>): ReactElement {
+}: TaskItemProps<TRow, TItemData>) {
   const className = `task-item--${task.schedule ?? task.status}`;
   const startDate = formatShortDate(task.startDate);
   const dueDate = formatShortDate(task.dueDate);

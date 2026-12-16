@@ -1,8 +1,5 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
+import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
 
@@ -11,8 +8,17 @@ interface TaskTableProps {
   columns: TableColumnDef<Task>[];
   filters: TaskFilters;
   today: string;
-  preferences: Pick<TablePreferences<TaskSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
+  preferences: {
+    hiddenColumns: string[];
+    sorting: ListSort<TaskSortKey>;
+    setSorting: (sorting: ListSort<TaskSortKey>) => void;
+    columnWidths: Record<string, number>;
+    setColumnWidths: (widths: Record<string, number>) => void;
+  };
+  selection: {
+    selectedTaskId: Task['id'] | null;
+    selectTask: (task: Task) => void;
+  };
 }
 
 /**
@@ -22,7 +28,7 @@ interface TaskTableProps {
  */
 export default function TaskTable({
   queryKey, columns, filters, today, preferences, selection,
-}: TaskTableProps): ReactElement {
+}: TaskTableProps) {
   const query = useTaskTableData(queryKey, filters, preferences.sorting, today);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0

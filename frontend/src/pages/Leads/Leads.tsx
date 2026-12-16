@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
@@ -30,7 +30,7 @@ interface LeadsProps {
  * @param props - The internal or external outreach collection to display.
  * @example <Leads origin="external" />
  */
-export default function Leads({ origin }: LeadsProps): ReactElement {
+export default function Leads({ origin }: LeadsProps) {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:outreach');

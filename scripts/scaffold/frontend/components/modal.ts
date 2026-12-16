@@ -39,7 +39,6 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
     import FormField from '${fieldImport}';
     import Modal from '${modalImport}';
 
@@ -54,7 +53,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
      * Callers mount this modal only while open (e.g. \`{target && <${name} key={targetKey} ... />}\`).
      * @example <${name} onSave={saveItem} onClose={closeModal} />
      */
-    export default function ${name}({ onSave, onClose }: ${name}Props): ReactElement {
+    export default function ${name}({ onSave, onClose }: ${name}Props) {
       // TODO: For add/edit modals, accept a non-null discriminated target prop (e.g. { mode: 'add' } | { mode: 'edit'; item }) and let the caller guard and key it.
       const workflow = ${hookName}({ onSave });
 

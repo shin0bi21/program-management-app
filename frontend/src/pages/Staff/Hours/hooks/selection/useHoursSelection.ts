@@ -8,13 +8,6 @@ interface UseHoursSelectionOptions {
   currentUserId?: Hours['staffId'];
 }
 
-export interface HoursSelection {
-  selectedRowId: Hours['id'] | null;
-  selectedStaff: StaffReference | null;
-  selectRow: (row: Hours) => void;
-  selectStaff: (staffId: Hours['staffId']) => void;
-}
-
 /**
  * Tracks shared staff selection and the last clicked entry’s row ID.
  * @param options - Visible staff and the signed-in user's ID for default selection.
@@ -23,7 +16,7 @@ export interface HoursSelection {
 export default function useHoursSelection({
   staff,
   currentUserId,
-}: UseHoursSelectionOptions): HoursSelection {
+}: UseHoursSelectionOptions) {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 

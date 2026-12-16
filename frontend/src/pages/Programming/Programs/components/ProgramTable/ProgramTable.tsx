@@ -1,17 +1,20 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { Program, ProgramCycleAssignmentsState, ProgramFilters, ProgramTableRow } from '../../types';
+import type { ProgramCycleAssignment, ProgramFilters, ProgramTableRow } from '../../types';
 import useProgramTableData from './hooks/useProgramTableData';
-import useProgramTable from './hooks/useProgramTable';
+import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
 
 interface ProgramTableProps {
-  assignments: ProgramCycleAssignmentsState;
+  assignments: {
+    assignments: readonly Pick<ProgramCycleAssignment, 'programId' | 'state'>[];
+    loading: boolean;
+    error: string;
+    refresh: () => void;
+  };
   queryKey: readonly unknown[];
   filters: ProgramFilters;
   canWrite: boolean;
-  onEdit: (program: Program) => void;
-  onManageCycles: (program: Program) => void;
+  actions: UseProgramTableOptions['actions'];
   selectedProgramId: string | undefined;
   onProgramSelect: (program: ProgramTableRow) => void;
 }
@@ -26,13 +29,12 @@ export default function ProgramTable({
   queryKey,
   filters,
   canWrite,
-  onEdit,
-  onManageCycles,
+  actions,
   selectedProgramId,
   onProgramSelect,
-}: ProgramTableProps): ReactElement {
+}: ProgramTableProps) {
   const query = useProgramTableData(queryKey, filters);
-  const columns = useProgramTable({ onEdit, onManageCycles, canWrite, status: assignments });
+  const columns = useProgramTable({ actions, canWrite, status: assignments });
 
   usePageMessageReporter(
     undefined,

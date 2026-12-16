@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Dashboard } from '../../components/Dashboard/Dashboard';
 import type { ContactRelationship } from '../../types/contact';
 import './ContactDashboard.css';
@@ -26,7 +26,7 @@ function formatRelationship(value?: ContactRelationship | null): string {
  * @param props - Primary contact summary, selection state, and optional header action.
  * @example <ContactDashboard contact={{ phoneNumber: '555-0100', relationship: 'parent' }} selected />
  */
-export default function ContactDashboard({ contact, selected, action }: ContactDashboardProps): ReactElement {
+export default function ContactDashboard({ contact, selected, action }: ContactDashboardProps) {
   return (
     <Dashboard
       title="Primary Contact"

@@ -4,23 +4,14 @@ import {
   useCycleReferences,
   useProgramReferences,
   useStaffReferences,
-  type ReferenceDataQuery,
 } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import { getHoursReferenceData, type HoursReferenceData } from '../../api/hours.api';
-
-export interface HoursReferences {
-  hoursData: ReferenceDataQuery<HoursReferenceData>;
-  staffData: ReferenceDataQuery<StaffReference[]>;
-  programData: ReferenceDataQuery<ProgramReference[]>;
-  cycleData: ReferenceDataQuery<CycleReference[]>;
-}
+import { getHoursReferenceData } from '../../api/hours.api';
 
 /**
  * Supplies shared staff, program, cycle, and Hours reference queries.
  * @example const { staffData, cycleData } = useHoursReferenceData()
  */
-export default function useHoursReferenceData(): HoursReferences {
+export default function useHoursReferenceData() {
   const hoursData = useQuery({
     queryKey: ['hours-reference-data'],
     queryFn: ({ signal }) => getHoursReferenceData({ signal }),

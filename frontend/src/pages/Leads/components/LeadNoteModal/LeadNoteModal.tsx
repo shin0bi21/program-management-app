@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
 import type { LeadNote } from '../../types';
@@ -20,7 +19,7 @@ export default function LeadNoteModal({
   note,
   onClose,
   onSave,
-}: LeadNoteModalProps): ReactElement {
+}: LeadNoteModalProps) {
   const workflow = useLeadNoteModal({ note, onSave });
 
   return (

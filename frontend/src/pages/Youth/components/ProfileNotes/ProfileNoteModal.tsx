@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
 import useProfileNoteModal from './hooks/useProfileNoteModal';
@@ -30,7 +29,7 @@ export default function ProfileNoteModal({
   note,
   onClose,
   onSave,
-}: ProfileNoteModalProps): ReactElement {
+}: ProfileNoteModalProps) {
   const workflow = useProfileNoteModal({ note, onSave });
 
   return (

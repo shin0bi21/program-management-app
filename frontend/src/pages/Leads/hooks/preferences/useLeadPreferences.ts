@@ -6,7 +6,6 @@ import {
   availableIds,
   preferenceOptions,
   preferenceIds,
-  type PagePreferences,
 } from '../../../../common/features/Preferences/preferences';
 import {
   EXTERNAL_LEAD_SUBMITTER_ROLES,
@@ -17,8 +16,6 @@ import {
   type LeadSubmitterRole,
 } from '../../types';
 import { formatLeadLabel } from '../../utils/leadLabels';
-
-type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'search' | 'origins'>>;
 
 /**
  * Restores lead preferences and supplies applied filters restricted to the selected origin.
@@ -35,7 +32,7 @@ export default function useLeadPreferences(
   programs: ProgramReference[],
   programsLoading: boolean,
   programsError: string | null,
-): LeadPreferences {
+) {
   const availableProgramIds = availableIds(programs, programsLoading || Boolean(programsError));
 
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
@@ -71,12 +68,12 @@ export default function useLeadPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

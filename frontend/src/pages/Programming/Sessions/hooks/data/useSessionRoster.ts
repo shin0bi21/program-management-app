@@ -1,6 +1,5 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { getSessionRoster } from '../../api/sessions.api';
-import type { SessionRosterMember } from '../../types';
 
 /**
  * Loads attendance from the session roster endpoint, shared by the dashboard and editors.
@@ -10,7 +9,7 @@ import type { SessionRosterMember } from '../../types';
 export default function useSessionRoster(
   sessionId: string | undefined,
   queryKey: readonly unknown[] = ['sessions'],
-): UseQueryResult<SessionRosterMember[]> {
+) {
   return useQuery({
     queryKey: [...queryKey, sessionId, 'roster'],
     queryFn: ({ signal }) => getSessionRoster(sessionId!, { signal }),

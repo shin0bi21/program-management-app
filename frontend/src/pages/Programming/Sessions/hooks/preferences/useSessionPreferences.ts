@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import { SESSION_TYPES } from '../../../../../common/types/session';
-import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
@@ -10,21 +9,20 @@ import {
   availableIds,
   preferenceIds,
   preferenceOptions,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
 import { SESSION_STATUS_FILTERS, type SessionFilters } from '../../types';
-import type { SessionReferences } from '../data/useSessionReferenceData';
+import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { SessionReferenceData } from '../../api/sessions.api';
 
 export interface SavedSessionPreferences {
   search: string;
   filters: Omit<SessionFilters, 'search'>;
 }
 
-interface SessionPreferences extends PagePreferences<SessionFilters> {
-  dateRange: DateRange | undefined;
-  view: PageView;
-  setView: (view: PageView) => void;
+interface SessionReferences {
+  sessionData: ReferenceDataQuery<SessionReferenceData>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
@@ -34,7 +32,7 @@ interface SessionPreferences extends PagePreferences<SessionFilters> {
  */
 export default function useSessionPreferences(
   references: SessionReferences,
-): SessionPreferences {
+) {
   const { sessionData, cycleData } = references;
   const programs = sessionData.data?.programs;
   const sessionTypes = sessionData.data?.sessionTypes;
@@ -84,12 +82,12 @@ export default function useSessionPreferences(
     setView,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

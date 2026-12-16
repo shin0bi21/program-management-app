@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
@@ -38,7 +37,7 @@ export default function YouthSessionNoteDialogs({
   onCloseDetails,
   onConfirmUnlink,
   onCloseUnlink,
-}: YouthSessionNoteDialogsProps): ReactElement {
+}: YouthSessionNoteDialogsProps) {
   return (
     <>
       {noteTarget && (

@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react';
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
@@ -57,7 +57,7 @@ export default function Modal({
   disableClose = false,
   dismissible = true,
   ariaDescribedBy,
-}: ModalProps): ReactElement | null {
+}: ModalProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
   const actionsDisabled = status === 'submitting' || status === 'success';

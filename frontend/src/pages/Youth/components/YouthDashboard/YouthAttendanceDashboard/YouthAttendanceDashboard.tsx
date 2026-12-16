@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../common/components/Button/Button';
@@ -26,7 +26,7 @@ interface YouthAttendanceDashboardProps {
  *   action permissions and attendance save action.
  * @example <YouthAttendanceDashboard queryKey={YOUTH_QUERY_KEY} youthId={selectedProfileId} youth={selectedProfile} onSave={actions.saveAttendance} />
  */
-export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAttendanceDashboardProps): ReactElement {
+export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAttendanceDashboardProps) {
   return <AttendanceDashboardContent key={youthId} youthId={youthId} {...props} />;
 }
 
@@ -35,7 +35,7 @@ export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAtt
  * @param props - Selected youth and available attendance actions.
  * @example <AttendanceDashboardContent youthId={youth.id} youth={youth} />
  */
-function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps): ReactElement {
+function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps) {
   const { attendance, loading, error, retry } = useYouthAttendanceData(queryKey, youthId);
   const [target, setTarget] = useState<{ type: 'edit' | 'report'; programId: string; cycleId: string } | null>(null);
   const selectedGroup = attendance?.groups.find(group => group.programCycle.programId === target?.programId

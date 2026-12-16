@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 
 const partners = [
   { name: 'Ontario Trillium Foundation', logo: '/partners/otf.png' },
@@ -10,7 +9,7 @@ const partners = [
  * Displays the funding and community partner logos.
  * @example <PartnersSection />
  */
-export default function PartnersSection(): ReactElement {
+export default function PartnersSection() {
   return (
     <section id="partners" className="partners-section" aria-labelledby="partners-title">
       <div className="section-inner">

@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -39,7 +38,7 @@ export default function Checklist({
   variant = 'compact',
   dynamicItems = false,
   search: searchEnabled = false,
-}: ChecklistProps): ReactElement {
+}: ChecklistProps) {
   const { itemsRef, setSearch, items, loadMoreItems, handleScroll } = useChecklistItems({
     options,
     dynamicItems,

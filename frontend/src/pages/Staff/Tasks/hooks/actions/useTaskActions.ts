@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { DateRange } from '../../../../../common/utils/dateRange';
 import {
   deleteTask,
   setTask,
@@ -10,7 +11,7 @@ import {
   setTaskPlacement,
   setTaskState,
 } from '../../api/tasks.api';
-import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
+import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalState } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -29,7 +30,7 @@ export default function useTaskActions({
   taskTableQueryKey,
   onTaskRemoved,
   onTaskSynced,
-}: UseTaskActionsOptions): TaskActions {
+}: UseTaskActionsOptions) {
   const queryClient = useQueryClient();
   const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -72,11 +73,11 @@ export default function useTaskActions({
   }, [editedTaskId, syncTask]);
 
   // Placement and status workflows.
-  const setTaskRange = useCallback<TaskActions['setTaskRange']>(async (
-    task,
-    nextRange,
-    action,
-    staffId = task.staffId,
+  const setTaskRange = useCallback(async (
+    task: Task,
+    nextRange: DateRange,
+    action: 'move' | 'resize',
+    staffId: Task['staffId'] = task.staffId,
   ) => {
     setActionError(null);
 
@@ -96,7 +97,7 @@ export default function useTaskActions({
     }
   }, [syncTask]);
 
-  const setState = useCallback<TaskActions['setState']>(async (task, state) => {
+  const setState = useCallback(async (task: Task, state: Task['state']) => {
     setActionError(null);
 
     try {

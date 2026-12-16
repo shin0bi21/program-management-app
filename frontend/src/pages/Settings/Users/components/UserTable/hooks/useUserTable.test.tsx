@@ -29,7 +29,7 @@ describe('useUserTable', () => {
 
   it('omits management actions for read-only users', () => {
     const { result } = renderHook(() => useUserTable({
-      canWrite: false, isAdmin: true, onEdit: vi.fn(), onRevoke: vi.fn(), onSetStatus: vi.fn(),
+      canWrite: false, isAdmin: true, actions: { edit: vi.fn(), revoke: vi.fn(), setStatus: vi.fn() },
     }));
 
     expect(result.current.some(column => column.id === 'actions')).toBe(false);
@@ -42,33 +42,33 @@ describe('useUserTable', () => {
     ['inactive youth', { ...account, role: 'youth' as const, status: 'inactive' as const }, true, ['activate']],
     ['active staff for a non-admin viewer', { ...account, role: 'staff' as const }, false, ['deactivate']],
   ])('maps actions for an %s', (_scenario, value, isAdmin, ids) => {
-    const callbacks = { onEdit: vi.fn(), onRevoke: vi.fn(), onSetStatus: vi.fn() };
-    const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin, ...callbacks }));
+    const actions = { edit: vi.fn(), revoke: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, value)}</>);
     expect(menu.items.map(item => item.id)).toEqual(ids);
   });
 
-  it('emits edit, revoke, and the chosen status', () => {
-    const callbacks = { onEdit: vi.fn(), onRevoke: vi.fn(), onSetStatus: vi.fn() };
-    const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin: true, ...callbacks }));
+  it('sends edit, revoke, and the chosen status to the account actions', () => {
+    const actions = { edit: vi.fn(), revoke: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin: true, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, account)}</>);
     menu.items.find(item => item.id === 'edit')!.onClick();
     menu.items.find(item => item.id === 'deactivate')!.onClick();
-    expect(callbacks.onEdit).toHaveBeenCalledWith(account);
-    expect(callbacks.onSetStatus).toHaveBeenCalledWith(account, 'inactive');
+    expect(actions.edit).toHaveBeenCalledWith(account);
+    expect(actions.setStatus).toHaveBeenCalledWith(account, 'inactive');
 
     const inactive = { ...account, status: 'inactive' as const };
     render(<>{renderTableCell(actionsColumn, inactive)}</>);
     menu.items.find(item => item.id === 'activate')!.onClick();
-    expect(callbacks.onSetStatus).toHaveBeenCalledWith(inactive, 'active');
+    expect(actions.setStatus).toHaveBeenCalledWith(inactive, 'active');
 
     const invited = { ...account, status: 'invited' as const };
     render(<>{renderTableCell(actionsColumn, invited)}</>);
     menu.items.find(item => item.id === 'revoke')!.onClick();
-    expect(callbacks.onRevoke).toHaveBeenCalledWith(invited);
+    expect(actions.revoke).toHaveBeenCalledWith(invited);
   });
 });

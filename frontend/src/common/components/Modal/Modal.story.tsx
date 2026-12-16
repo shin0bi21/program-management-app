@@ -1,8 +1,8 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import Modal from './Modal';
 import FloatingSelect from '../FloatingSelect/FloatingSelect';
 
-export function Interactive(): ReactElement {
+export function Interactive() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -21,7 +21,7 @@ export function Interactive(): ReactElement {
   );
 }
 
-export function CloseDisabled(): ReactElement {
+export function CloseDisabled() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -34,7 +34,7 @@ export function CloseDisabled(): ReactElement {
   );
 }
 
-export function Submitting(): ReactElement {
+export function Submitting() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -47,7 +47,7 @@ export function Submitting(): ReactElement {
   );
 }
 
-export function SuccessDelay(): ReactElement {
+export function SuccessDelay() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -66,7 +66,7 @@ export function SuccessDelay(): ReactElement {
   );
 }
 
-export function Success(): ReactElement {
+export function Success() {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -83,7 +83,7 @@ export function Success(): ReactElement {
  * Opens an editor with a dropdown so Escape dismissal can be checked across the portal.
  * @example Escape closes the choice popup before a second Escape closes the editor.
  */
-export function DropdownEditor(): ReactElement {
+export function DropdownEditor() {
   const [isOpen, setIsOpen] = useState(false);
   const [value, setValue] = useState('one');
 

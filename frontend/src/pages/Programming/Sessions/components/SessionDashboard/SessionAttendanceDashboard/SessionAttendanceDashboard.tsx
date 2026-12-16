@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import type { Session } from '../../../../../../common/types/session';
@@ -24,7 +24,7 @@ export default function SessionAttendanceDashboard({
   session,
   canWrite,
   onManage,
-}: SessionAttendanceDashboardProps): ReactElement {
+}: SessionAttendanceDashboardProps) {
   const query = useSessionRoster(session?.id, queryKey);
   usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, { label: 'Retry', onClick: query.refetch });
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;

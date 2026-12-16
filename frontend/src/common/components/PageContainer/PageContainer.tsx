@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
 import type { PagePreferences, PageView } from './PageContainer.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
@@ -73,7 +73,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   tablePreferences,
   table,
   calendar,
-}: PageContainerProps<T, Filters>): ReactElement {
+}: PageContainerProps<T, Filters>) {
   const { messages, reportMessage } = usePageMessages();
   const ready = preferences?.ready ?? true;
   const filters = preferences?.filters;

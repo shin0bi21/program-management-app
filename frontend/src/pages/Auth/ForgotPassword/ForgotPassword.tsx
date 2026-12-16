@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForgotPassword } from './hooks/useForgotPassword';
@@ -9,7 +8,7 @@ import Button from '../../../common/components/Button/Button';
  * Requests a password reset, replacing the completed editor with confirmation.
  * @example <ForgotPassword /> // starts with an empty email field
  */
-export default function ForgotPassword(): ReactElement {
+export default function ForgotPassword() {
   const [submitted, setSubmitted] = useState(false);
 
   const body = (

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
@@ -22,7 +22,7 @@ interface HoursPayPeriodDashboardProps {
 export default function HoursPayPeriodDashboard({
   queryKey,
   staff,
-}: HoursPayPeriodDashboardProps): ReactElement {
+}: HoursPayPeriodDashboardProps) {
   const staffId = staff?.id ?? null;
   const query = useHoursPayPeriodData(queryKey, staffId);
   const queryError = staffId ? query.error : null;

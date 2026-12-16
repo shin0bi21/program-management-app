@@ -7,7 +7,7 @@ import { buildInitialDayPeriods } from '../../../../../common/components/Timelin
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import { getTasksCalendarData } from './api/taskCalendar.api';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Task, TaskActions } from '../../types';
+import type { Task } from '../../types';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';
@@ -267,7 +267,7 @@ function renderCalendar({
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
-  const actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
+  const actions = {
     add: vi.fn(),
     edit: vi.fn(),
     delete: vi.fn(),

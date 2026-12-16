@@ -13,10 +13,10 @@ interface SessionAttachmentDraft {
   selectedYouthIds: string[];
 }
 
-interface SessionAttachmentModalOptions {
+export interface UseSessionAttachmentModalOptions {
   queryKey: readonly unknown[];
   session: Session;
-  attachment: SessionAttachment | null;
+  attachment?: SessionAttachment | null;
   onSave: (data: SaveSessionAttachmentInput) => Promise<void>;
 }
 
@@ -31,7 +31,7 @@ export default function useSessionAttachmentModal({
   session,
   attachment,
   onSave,
-}: SessionAttachmentModalOptions) {
+}: UseSessionAttachmentModalOptions) {
   const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttachmentDraft>({
     defaultValues: {
       title: attachment?.title ?? '',

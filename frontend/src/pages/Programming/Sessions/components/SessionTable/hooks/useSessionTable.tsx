@@ -5,14 +5,16 @@ import StatusLabel from '../../../../../../common/components/StatusLabel/StatusL
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { Session } from '../../../../../../common/types/session';
-import type { SessionActions } from '../../../types';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 
-interface SessionTableOptions {
+interface UseSessionTableOptions {
   canWrite: boolean;
-  actions: Pick<SessionActions, 'edit' | 'delete'>;
+  actions: {
+    edit: (session: Session) => void;
+    delete: (session: Session) => void;
+  };
 }
 
 /**
@@ -23,7 +25,7 @@ interface SessionTableOptions {
 export default function useSessionTable({
   canWrite,
   actions,
-}: SessionTableOptions): TableColumnDef<Session>[] {
+}: UseSessionTableOptions): TableColumnDef<Session>[] {
   const { edit, delete: remove } = actions;
 
   return useMemo(() => [

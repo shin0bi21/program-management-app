@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
@@ -23,7 +22,7 @@ interface TaskModalProps extends UseTaskModalOptions {
  * @param props - Edit/add target, page reference choices, and save/close callbacks.
  * @example <TaskModal target={{ mode: 'edit', task }} {...options} />
  */
-export default function TaskModal(props: TaskModalProps): ReactElement {
+export default function TaskModal(props: TaskModalProps) {
   const {
     target,
     staff,

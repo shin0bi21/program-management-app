@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope, faHeart, faLocationDot, faPhone } from '@fortawesome/free-solid-svg-icons';
 import { getDate } from '../../../../../common/utils/date';
@@ -8,7 +7,7 @@ import './FooterSection.css';
  * Displays organization contact links and the local current copyright year beneath the brochure's layered wave.
  * @example <FooterSection /> // public homepage footer
  */
-export default function FooterSection(): ReactElement {
+export default function FooterSection() {
   const contactEmail = 'beoriginalyouthgroup@gmail.com';
   const mailtoHref = `mailto:${contactEmail}`;
 

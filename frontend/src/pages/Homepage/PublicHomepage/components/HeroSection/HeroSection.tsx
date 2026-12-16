@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
@@ -26,7 +25,7 @@ export default function HeroSection({
   loading = false,
   error = null,
   onRetry,
-}: HeroSectionProps): ReactElement {
+}: HeroSectionProps) {
   const { activePhoto, hasMultiplePhotos, goToPreviousPhoto, goToNextPhoto } = useHeroPhotoCarousel({ photos });
   const hasVisibleCaption = !loading && !error && Boolean(activePhoto);
 
@@ -93,7 +92,7 @@ function renderHeroPhotoStage({
   hasMultiplePhotos,
   goToPreviousPhoto,
   goToNextPhoto,
-}: HeroPhotoStageProps): ReactElement {
+}: HeroPhotoStageProps) {
   if (loading) {
     return (
       <div className="hero-photo-state" role="status">

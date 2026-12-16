@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import type { CycleReference, StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
@@ -25,7 +25,7 @@ export default function HoursCycleDashboard({
   queryKey,
   staff,
   cycles,
-}: HoursCycleDashboardProps): ReactElement {
+}: HoursCycleDashboardProps) {
   const cycle = cycles.find(candidate => candidate.state === 'active') ?? null;
 
   const staffId = staff?.id ?? null;

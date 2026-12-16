@@ -1,4 +1,4 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
@@ -28,7 +28,7 @@ const TASK_TABLE_QUERY_KEY = [...TASK_QUERY_KEY, 'table'] as const;
  * Coordinates task preferences, selected row context, drafts, and query views.
  * @example <Tasks /> // staff task route
  */
-export default function Tasks(): ReactElement {
+export default function Tasks() {
   // Permissions.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:tasks');

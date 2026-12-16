@@ -8,17 +8,6 @@ interface UseTaskSelectionOptions {
   staffReady: boolean;
 }
 
-export interface TaskSelection {
-  selectedStaffId: Task['staffId'] | null;
-  selectedStaff: StaffReference | null;
-  selectedTaskId: Task['id'] | null;
-  selectedTask: Task | null;
-  selectTask: (task: Task) => void;
-  selectStaff: (staffId: Task['staffId']) => void;
-  removeSelectedTask: (taskId: Task['id']) => void;
-  onTaskSynced: (task: Task) => void;
-}
-
 /**
  * Keeps the clicked task as temporary selection context for dashboards.
  * @param options - Current staff choices supplied by the page.
@@ -27,7 +16,7 @@ export interface TaskSelection {
 export default function useTaskSelection({
   staff,
   staffReady,
-}: UseTaskSelectionOptions): TaskSelection {
+}: UseTaskSelectionOptions) {
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const selectedStaffId = selectedTask?.staffId ?? staffId;

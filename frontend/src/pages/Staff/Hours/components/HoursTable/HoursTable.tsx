@@ -1,9 +1,6 @@
-import type { ReactElement } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { HoursSelection } from '../../hooks/selection/useHoursSelection';
+import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { HOURS_TABLE_KEYS, type Hours, type HoursFilters, type HoursSortKey } from '../../types';
 import useHoursTableData from './hooks/useHoursTableData';
 
@@ -12,8 +9,17 @@ interface HoursTableProps {
   columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
   dateRange: DateRange;
-  preferences: Pick<TablePreferences<HoursSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  selection: Pick<HoursSelection, 'selectedRowId' | 'selectRow'>;
+  preferences: {
+    hiddenColumns: string[];
+    sorting: ListSort<HoursSortKey>;
+    setSorting: (sorting: ListSort<HoursSortKey>) => void;
+    columnWidths: Record<string, number>;
+    setColumnWidths: (widths: Record<string, number>) => void;
+  };
+  selection: {
+    selectedRowId: Hours['id'] | null;
+    selectRow: (item: Hours) => void;
+  };
 }
 
 /**
@@ -22,7 +28,7 @@ interface HoursTableProps {
  */
 export default function HoursTable({
   queryKey, columns, filters, dateRange, preferences, selection,
-}: HoursTableProps): ReactElement {
+}: HoursTableProps) {
   const query = useHoursTableData(queryKey, filters, dateRange, preferences.sorting);
 
   return <Table

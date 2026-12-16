@@ -23,5 +23,3 @@ export default function useSchoolModal() {
 
   return { session, action: session?.action ?? null, open, close };
 }
-
-export type SchoolModalState = ReturnType<typeof useSchoolModal>;

@@ -34,15 +34,15 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
     import ${hookName} from '${context.relativeImport(directory, join(dataDirectory, hookName))}';
 
     /**
      * Displays a placeholder for the ${title} collection until shared Table wiring is implemented.
      * @example <${name} /> displays the table integration prompt.
      */
-    export default function ${name}(): ReactElement {
-      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), and narrowed Pick slices of preferences, selection, and actions.
+    export default function ${name}() {
+      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), a Pick of the table preferences,
+      // and the selection members it reads, declared with domain types (e.g. selectRow: (row: Domain) => void).
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
       const query = ${hookName}();
 

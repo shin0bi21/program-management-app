@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
 import type { SessionNote } from '../../../types';
@@ -16,7 +15,7 @@ interface SessionNoteDetailsProps {
  */
 export default function SessionNoteDetails({
   note,
-}: SessionNoteDetailsProps): ReactElement {
+}: SessionNoteDetailsProps) {
   return (
     <NoteDetails
       categoryLabel={<NoteCategoryLabel category={note.category} label={getSessionNoteCategoryLabel(note.category)} />}
