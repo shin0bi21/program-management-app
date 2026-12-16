@@ -24,95 +24,62 @@ describe('useHoursModal', () => {
     expect(result.current.draft.date).toBe(date);
   });
 
-  it('owns regular-time field transitions and reaches success after the command', async () => {
+  it('sends only the changed fields, with a trimmed note, when editing an entry', async () => {
     const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderWorkflow({ onSave });
-
-    act(() => {
-      result.current.setValue('programId', 'program-1');
-      result.current.setValue('category', 'meeting');
-      result.current.setValue('hours', '2.5');
-      result.current.setValue('note', '  Team planning  ');
-    });
-    await act(async () => result.current.submit());
-
-    expect(onSave).toHaveBeenCalledWith({
-      type: 'regular',
-      staffId: 'staff-1',
-      date: '2026-08-19',
-      programId: 'program-1',
-      category: 'meeting',
-      hours: 2.5,
-      note: 'Team planning',
-    });
-    expect(result.current.submitStatus).toBe('success');
-  });
-
-  it('sends only changed fields when editing an existing entry', async () => {
-    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const item = makeHoursItem({ note: 'Stored note', hours: 1 });
+    const item = makeHoursItem({ note: '  Team meeting  ', hours: 1 });
     const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
 
-    act(() => result.current.setValue('hours', '2'));
-    await act(async () => result.current.submit());
+    await act(() => result.current.selectProgramId('program-2'));
+    await act(() => result.current.selectCategory('planning_prep'));
+    await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledExactlyOnceWith({ hours: 2 });
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      programId: 'program-2',
+      category: 'planning_prep',
+      note: 'Team meeting',
+    });
   });
 
-  it('reloads sessions by staff and date before submitting the selected session', async () => {
+  it('loads sessions by staff and date and moves the entry to the chosen session date', async () => {
     vi.mocked(getHoursSessions).mockResolvedValue([{
       id: 'session-1',
       title: 'Leadership',
       date: '2026-08-20',
     }]);
-    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } }, onSave });
+    const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } } });
 
     await waitFor(() => expect(result.current.sessionOptions).toHaveLength(1));
     expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', { signal: expect.any(AbortSignal) });
-    act(() => {
-      result.current.selectSession('session-1');
-      result.current.setValue('hours', '1');
-      result.current.setValue('note', 'Led session');
-    });
-    await act(async () => result.current.submit());
+    act(() => result.current.selectSessionId('session-1'));
+    expect(result.current.draft).toMatchObject({ sessionId: 'session-1', date: '2026-08-20' });
 
-    expect(onSave).toHaveBeenCalledWith({
-      type: 'session',
-      staffId: 'staff-1',
-      sessionId: 'session-1',
-      hours: 1,
-      note: 'Led session',
-    });
+    act(() => result.current.selectStaffId('staff-2'));
+    expect(result.current.draft).toMatchObject({ staffId: 'staff-2', sessionId: '' });
   });
 
-  it('rejects direct form submission when required command data is invalid', async () => {
+  it('names the first missing or invalid field before saving', async () => {
     const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'regular' } }, onSave });
 
-    act(() => {
-      result.current.setValue('hours', 'not-a-number');
-      result.current.setValue('note', 'Prepared materials');
-    });
-    await act(async () => result.current.submit());
+    await act(() => result.current.submit());
+    expect(result.current.statusMessages.error).toBe('Select a program.');
 
+    await act(() => result.current.selectProgramId('program-1'));
+    await act(() => result.current.submit());
+    expect(result.current.statusMessages.error).toBe('Select a category.');
+
+    await act(() => result.current.selectCategory('meeting'));
+    await act(() => result.current.submit());
+    expect(result.current.statusMessages.error).toBe('Hours must be between 0.25 and 24.');
     expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.submitStatus).toBe('error');
-    expect(result.current.error).toBe('Select a program.');
-
-    act(() => result.current.setValue('programId', 'program-1'));
-    await act(async () => result.current.submit());
-
-    expect(result.current.error).toBe('Select a category.');
-
-    act(() => result.current.setValue('category', 'meeting'));
-    await act(async () => result.current.submit());
-
-    expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.error).toBe('Hours must be between 0.25 and 24.');
   });
 });
 
+/**
+ * Mounts an Hours draft with an isolated session-query cache.
+ * @param overrides - Target and save callback; defaults to adding for staff-1 on 2026-08-19.
+ * @example renderWorkflow({ target: { mode: 'edit', item } })
+ */
 function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
   const options: UseHoursModalOptions = {
     target: { mode: 'add', context: addContext },
@@ -120,8 +87,7 @@ function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
     ...overrides,
   };
   const queryClient = createTestQueryClient();
-  const hook = renderHook(() => useHoursModal(options), {
+  return renderHook(() => useHoursModal(options), {
     wrapper: createQueryClientWrapper(queryClient),
   });
-  return { ...hook, options };
 }

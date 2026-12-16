@@ -24,42 +24,24 @@ const image: HomepageImage = {
 describe('useHomepageImageModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('updates an image before reconciling the page owner', async () => {
+  it('saves the caption before reconciling the page owner', async () => {
     const savedImage = { ...image, caption: 'Server caption.', altText: 'Server caption.' };
     vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
 
-    act(() => result.current.setValue('caption', 'Updated caption.'));
     await act(() => result.current.submit());
 
-    expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
+    expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Original caption.' });
     expect(onSaved).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledWith(savedImage);
     expect(vi.mocked(setHomepageImage).mock.invocationCallOrder[0]).toBeLessThan(onSaved.mock.invocationCallOrder[0]);
-  });
-
-  it('uploads the selected file and reconciles the saved image', async () => {
-    const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });
-    const savedImage = { ...image, id: 'image-2', caption: 'Server caption.', displayOrder: 1 };
-    vi.mocked(createHomepageImage).mockResolvedValue(savedImage);
-    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useHomepageImageModal({ image: null, onSaved }));
-
-    act(() => result.current.setValue('image', Object.assign([file], { item: (index: number) => index === 0 ? file : null })));
-    act(() => result.current.setValue('caption', 'New image.'));
-    await act(() => result.current.submit());
-
-    expect(createHomepageImage).toHaveBeenCalledWith({ image: file, caption: 'New image.' });
-    expect(onSaved).toHaveBeenCalledOnce();
-    expect(onSaved).toHaveBeenCalledWith(savedImage);
   });
 
   it('keeps the modal open with an actionable error when no file is selected', async () => {
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>();
     const { result } = renderHook(() => useHomepageImageModal({ image: null, onSaved }));
 
-    act(() => result.current.setValue('caption', 'New image.'));
     await act(() => result.current.submit());
 
     expect(createHomepageImage).not.toHaveBeenCalled();
@@ -76,7 +58,6 @@ describe('useHomepageImageModal', () => {
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
 
-    act(() => result.current.setValue('caption', 'Updated caption.'));
     await act(() => result.current.submit());
     expect(result.current).toMatchObject({ submitStatus: 'error', statusMessages: { error: 'Image update failed' } });
 

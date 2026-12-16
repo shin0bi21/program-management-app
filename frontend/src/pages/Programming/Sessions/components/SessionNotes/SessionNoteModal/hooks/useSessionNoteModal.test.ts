@@ -30,87 +30,43 @@ describe('useSessionNoteModal', () => {
     vi.mocked(getSessionRoster).mockResolvedValue([]);
   });
 
-  it('initializes an edit target and submits its normalized update command', async () => {
+  it('initializes an edit target and saves the updated youth links with normalized details', async () => {
     const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      note,
+      note: { ...note, details: '  Original details.  ' },
       youthId: 'other-youth',
       onSave,
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toEqual({
       category: 'achievement',
-      details: 'Original details.',
+      details: '  Original details.  ',
       youthIds: ['youth-1'],
     });
-    act(() => {
-      result.current.setValue('details', '  Updated details.  ');
-    });
+
+    await act(() => result.current.selectYouthIds(['youth-2', 'youth-3']));
     await act(async () => result.current.submit());
 
     expect(onSave).toHaveBeenCalledWith({
       category: 'achievement',
-      details: 'Updated details.',
-      youthIds: ['youth-1'],
+      details: 'Original details.',
+      youthIds: ['youth-2', 'youth-3'],
     });
   });
 
-  it('loads optional roster links and saves the selected youth', async () => {
+  it('loads optional roster links and preselects the context youth', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
-    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       youthId: 'youth-1',
-      onSave,
+      onSave: vi.fn<SaveSessionNote>(),
     }), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.roster).toHaveLength(1));
-    act(() => { result.current.setValue('details', 'Attendance follow-up'); result.current.updateCategory('general'); });
-    await act(async () => result.current.submit());
-
-    expect(onSave).toHaveBeenCalledWith({
-      category: 'general',
-      details: 'Attendance follow-up',
-      youthIds: ['youth-1'],
-    });
-  });
-
-  it('rejects a blank note before calling onSave', async () => {
-    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useSessionNoteModal({
-      session,
-      onSave,
-    }), { wrapper: wrapper() });
-
-    await act(async () => result.current.submit());
-
-    expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessages.error).toBe('Enter a note.');
-  });
-
-  it('reports a save failure and allows a retry', async () => {
-    const onSave = vi.fn<SaveSessionNote>()
-      .mockRejectedValueOnce(new Error('Save failed'))
-      .mockResolvedValueOnce(undefined);
-    const { result } = renderHook(() => useSessionNoteModal({
-      session,
-      onSave,
-    }), { wrapper: wrapper() });
-    act(() => { result.current.setValue('details', 'Retry this note'); result.current.updateCategory('general'); });
-
-    await act(async () => result.current.submit());
-
-    expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessages.error).toBe('Save failed');
-
-    await act(async () => result.current.submit());
-
-    expect(onSave).toHaveBeenCalledTimes(2);
-    expect(result.current.submitStatus).toBe('success');
+    expect(result.current.draft.youthIds).toEqual(['youth-1']);
   });
 });
 

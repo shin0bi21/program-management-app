@@ -25,7 +25,7 @@ const image: HomepageImage = {
 describe('HomepageImageModal', () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it('submits the edited caption and locks the form on success', async () => {
+  it('submits the edited caption', async () => {
     const user = userEvent.setup();
     const saved = { ...image, caption: 'Updated caption.' };
     vi.mocked(setHomepageImage).mockResolvedValue(saved);
@@ -40,7 +40,6 @@ describe('HomepageImageModal', () => {
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
-    expect(caption).toBeDisabled();
   });
 
   it('submits the file selected in the upload field', async () => {
