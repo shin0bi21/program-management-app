@@ -11,11 +11,29 @@ export function FormAndFilter() {
 
   return <div style={{ padding: 24 }}>
     <FormFieldGroup label="Assigned cycles">
-      <Checklist variant="form" ariaLabel="Assigned cycles" options={options} value={selected}
-        onToggle={value => setSelected(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />
+      <Checklist variant="form" ariaLabel="Assigned cycles" options={options} value={selected} onChange={setSelected} />
     </FormFieldGroup>
     <FilterCard categories={[{ id: 'cycle', label: 'Cycle', options }]} values={{ cycle: filters }}
       onApply={(_, value) => setFilters(value)} />
+  </div>;
+}
+
+const longLabelOptions = Array.from({ length: 20 }, (_, index) => ({
+  id: String(index + 1),
+  label: index === 0 ? 'Alexandria'.repeat(8) : `Person ${index + 1}`,
+}));
+
+export function LongLabels() {
+  const [selected, setSelected] = useState<string[]>([]);
+
+  return <div style={{ padding: 24 }}>
+    <Checklist
+      variant="form"
+      ariaLabel="People"
+      options={longLabelOptions}
+      value={selected}
+      onChange={setSelected}
+    />
   </div>;
 }
 
@@ -28,7 +46,6 @@ export function SearchableDynamic({ variant = 'form', containerHeight }: {
   const [selected, setSelected] = useState<string[]>([]);
 
   return <div style={{ padding: 24, maxWidth: 400, height: containerHeight, display: 'grid' }}>
-    <Checklist options={longOptions} value={selected} ariaLabel="People" variant={variant} dynamicItems search
-      onToggle={value => setSelected(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value])} />
+    <Checklist options={longOptions} value={selected} ariaLabel="People" variant={variant} dynamicItems search onChange={setSelected} />
   </div>;
 }

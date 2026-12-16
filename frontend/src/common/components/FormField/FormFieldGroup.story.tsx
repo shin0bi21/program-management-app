@@ -26,9 +26,7 @@ export function StandardFields() {
         ariaLabel="Assigned cycles"
         options={options}
         value={selected}
-        onToggle={value => setSelected(current => current.includes(value)
-          ? current.filter(id => id !== value)
-          : [...current, value])}
+        onChange={setSelected}
       />
     </FormFieldGroup>
   </form>;
