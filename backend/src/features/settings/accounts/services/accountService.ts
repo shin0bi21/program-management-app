@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetAccountInput } from '../account.schemas.ts';
+import type { SetAccountInput, SetAccountStatusInput } from '../account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
@@ -159,31 +159,34 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
 }
 
 /**
- * Toggles an authorized account between active and inactive.
- * Pending invitations are rejected with 409.
- * @param userId - Required account whose status changes.
- * @param user - User recorded on the change; the route's account guard checks their authority.
+ * Sets an account's login access to the requested status.
+ * Access is checked against the locked account's stored role; pending invitations are rejected with 409,
+ * and requesting the saved status changes nothing.
+ * @param id - Required account whose status changes; unknown IDs are 404.
+ * @param status - Login access to apply.
+ * @param user - Signed-in user whose authority is checked and who is recorded on the change.
  * @returns The complete account row with its committed status.
- * @example toggleAccountStatus(activeYouthId, staffUser) // account row with status: 'inactive'
+ * @example setAccountStatus(activeYouthId, 'inactive', staffUser) // account row with status: 'inactive'
  */
-export async function toggleAccountStatus(userId: string, user: AccessTokenPayload) {
+export async function setAccountStatus(id: string, status: SetAccountStatusInput['status'], user: AccessTokenPayload) {
   return saveData({
     table: 'users',
     userId: user.userId,
-    id: userId,
-    notFound: 'Staff user not found',
+    id,
+    notFound: 'Account not found',
     read: (trx, accountId) => getAccountRows(trx`u.id = ${accountId}`, trx),
     write: async (trx, previous) => {
-      // 1. Reject pending invitations; they must be revoked instead.
+      // 1. Check that the user may manage the account, and reject pending invitations; they must be revoked instead.
+      assertAccountRoleAccess(user, previous.role);
       if (previous.status === 'invited') {
-        throw new ConflictError('Cannot deactivate a pending invite — use revoke invite instead');
+        throw new ConflictError('Cannot change the status of a pending invite — use revoke invite instead');
       }
 
-      // 2. Switch between active and inactive.
+      // 2. Save the requested status.
       return trx<{ id: string }[]>`
         UPDATE user_credentials
-        SET status = ${previous.status === 'active' ? 'inactive' : 'active'}
-        WHERE user_id = ${userId}
+        SET status = ${status}
+        WHERE user_id = ${id}
         RETURNING user_id AS id
       `;
     },
@@ -191,21 +194,23 @@ export async function toggleAccountStatus(userId: string, user: AccessTokenPaylo
 }
 
 /**
- * Revokes an authorized pending invitation and invalidates its reset links.
- * Youth profiles survive credential deletion; employee users are deleted with their dependent records.
- * @param userId - Required invited account; activated accounts are 409.
- * @param user - User recorded on the deletion; the route's account guard checks their authority.
+ * Revokes a pending invitation and invalidates its reset links.
+ * Access is checked against the locked account's stored role. Youth profiles survive credential deletion;
+ * employee users are deleted with their dependent records.
+ * @param id - Required invited account; unknown IDs are 404 and activated accounts are 409.
+ * @param user - Signed-in user whose authority is checked and who is recorded on the deletion.
  * @example revokeAccountInvite(invitedYouthId, staffUser) // removes credentials and preserves the youth profile
  */
-export async function revokeAccountInvite(userId: string, user: AccessTokenPayload) {
+export async function revokeAccountInvite(id: string, user: AccessTokenPayload) {
   await deleteData({
     table: 'users',
     userId: user.userId,
-    id: userId,
-    notFound: 'Staff user not found',
+    id,
+    notFound: 'Account not found',
     read: (trx, accountId) => getAccountRows(trx`u.id = ${accountId}`, trx),
     write: async (trx, previous) => {
-      // 1. Reject accounts that have already activated.
+      // 1. Check that the user may manage the account, and reject accounts that have already activated.
+      assertAccountRoleAccess(user, previous.role);
       if (previous.status !== 'invited') {
         throw new ConflictError('This user has already activated their account — use deactivate instead');
       }
@@ -214,7 +219,7 @@ export async function revokeAccountInvite(userId: string, user: AccessTokenPaylo
       await trx`
         DELETE
         FROM user_password_reset_tokens
-        WHERE user_id = ${userId}
+        WHERE user_id = ${id}
       `;
 
       // 3. Remove youth credentials or the employee user created for the invitation.
@@ -222,13 +227,13 @@ export async function revokeAccountInvite(userId: string, user: AccessTokenPaylo
         await trx`
           DELETE
           FROM user_credentials
-          WHERE user_id = ${userId}
+          WHERE user_id = ${id}
         `;
       } else {
         await trx`
           DELETE
           FROM users
-          WHERE id = ${userId}
+          WHERE id = ${id}
         `;
       }
     },

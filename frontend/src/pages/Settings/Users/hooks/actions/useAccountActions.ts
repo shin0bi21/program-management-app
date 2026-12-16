@@ -4,9 +4,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth, type SetYouthInput } from '../../../../Youth/api/youth.api';
-import type { AccountModalTarget, User } from '../../types';
+import type { AccountModalTarget, EditableUserStatus, User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 
@@ -70,15 +70,15 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     },
   }), [accountTableQueryKey, queryClient]);
 
-  const toggleStatus = useCallback((account: User) => {
-    const activating = account.status === 'inactive';
+  const setStatus = useCallback((account: User, status: EditableUserStatus) => {
+    const activating = status === 'active';
     setConfirmation({
       title: activating ? 'Activate Account' : 'Deactivate Account',
       message: `${activating ? 'Activate' : 'Deactivate'} login access for ${account.firstName} ${account.lastName}?`,
       confirmVariant: activating ? 'primary' : 'danger',
       successMessage: activating ? 'Account activated' : 'Account deactivated',
       onConfirm: async () => {
-        const savedAccount = await toggleAccountStatus(account.id);
+        const savedAccount = await setAccountStatus(account.id, status);
         replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
         void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
         void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
@@ -91,7 +91,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     edit,
     inviteYouth,
     revoke,
-    toggleStatus,
+    setStatus,
     accountModal: { target: accountTarget, close: closeAccountModal, save: saveAccount },
     youthInviteModal: { open: youthInviteOpen, close: closeYouthInvite, save: saveYouthInvitation },
     confirmation: { action: confirmation, close: closeConfirmation },

@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { revokeAccountInvite, setAccount, toggleAccountStatus } from './accounts.api';
+import { revokeAccountInvite, setAccount, setAccountStatus } from './accounts.api';
 import { apiClient } from '../../../../http/client';
 
 vi.mock('../../../../http/client', () => ({
@@ -27,9 +27,9 @@ describe('accounts API', () => {
     expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/accounts/account-1', input);
   });
 
-  it('targets the account endpoint for status toggle and invite revocation', () => {
-    toggleAccountStatus('account-1');
-    expect(apiClient.patch).toHaveBeenCalledWith('/accounts/account-1');
+  it('sends the requested status and revokes invitations on the account endpoint', () => {
+    setAccountStatus('account-1', 'inactive');
+    expect(apiClient.patch).toHaveBeenCalledWith('/accounts/account-1/status', { status: 'inactive' });
 
     revokeAccountInvite('account-1');
     expect(apiClient.delete).toHaveBeenCalledWith('/accounts/account-1');

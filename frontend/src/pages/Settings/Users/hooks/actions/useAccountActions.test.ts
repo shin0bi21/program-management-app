@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { User } from '../../types';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
 import useAccountActions from './useAccountActions';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
@@ -11,7 +11,7 @@ import { referenceDataKeys } from '../../../../../common/features/referenceData/
 vi.mock('../../api/accounts.api', () => ({
   revokeAccountInvite: vi.fn(),
   setAccount: vi.fn(),
-  toggleAccountStatus: vi.fn(),
+  setAccountStatus: vi.fn(),
 }));
 vi.mock('../../../../Youth/api/youth.api', () => ({ setYouth: vi.fn() }));
 
@@ -62,11 +62,11 @@ describe('useAccountActions', () => {
 
   it('confirms status changes and refreshes active staff references', async () => {
     const savedAccount = { ...account, status: 'inactive' as const };
-    vi.mocked(toggleAccountStatus).mockResolvedValue(savedAccount);
+    vi.mocked(setAccountStatus).mockResolvedValue(savedAccount);
     const { result, queryClient } = renderActions();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
 
-    act(() => result.current.toggleStatus(account));
+    act(() => result.current.setStatus(account, 'inactive'));
     expect(result.current.confirmation.action).toMatchObject({
       title: 'Deactivate Account',
       confirmVariant: 'danger',
@@ -74,10 +74,25 @@ describe('useAccountActions', () => {
 
     await act(() => result.current.confirmation.action!.onConfirm());
 
-    expect(toggleAccountStatus).toHaveBeenCalledWith(account.id);
+    expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'inactive');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
+  });
+
+  it('confirms activation and sends the active status', async () => {
+    vi.mocked(setAccountStatus).mockResolvedValue(account);
+    const { result } = renderActions();
+
+    act(() => result.current.setStatus({ ...account, status: 'inactive' }, 'active'));
+    expect(result.current.confirmation.action).toMatchObject({
+      title: 'Activate Account',
+      confirmVariant: 'primary',
+    });
+
+    await act(() => result.current.confirmation.action!.onConfirm());
+
+    expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'active');
   });
 
   it('saves a new staff invitation and invalidates account queries', async () => {

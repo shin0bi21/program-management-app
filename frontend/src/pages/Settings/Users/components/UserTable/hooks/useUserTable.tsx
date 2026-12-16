@@ -4,27 +4,27 @@ import Label, { type LabelTone } from '../../../../../../common/components/Label
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import { USER_ROLE_LABELS, type User, type UserStatus } from '../../../types';
+import { USER_ROLE_LABELS, type EditableUserStatus, type User, type UserStatus } from '../../../types';
 
 interface UseUserTableOptions {
   canWrite: boolean;
   isAdmin: boolean;
   onEdit: (account: User) => void;
   onRevoke: (account: User) => void;
-  onToggleStatus: (account: User) => void;
+  onSetStatus: (account: User, status: EditableUserStatus) => void;
 }
 
 /**
  * Builds account table columns and permitted row actions for the Users table.
  * @param options - Permissions and row action handlers.
- * @example const columns = useUserTable({ canWrite, isAdmin, onEdit, onRevoke, onToggleStatus })
+ * @example const columns = useUserTable({ canWrite, isAdmin, onEdit, onRevoke, onSetStatus })
  */
 export default function useUserTable({
   canWrite,
   isAdmin,
   onEdit,
   onRevoke,
-  onToggleStatus,
+  onSetStatus,
 }: UseUserTableOptions): TableColumnDef<User>[] {
   return useMemo<TableColumnDef<User>[]>(() => {
     const accountColumns: TableColumnDef<User>[] = [
@@ -73,15 +73,15 @@ export default function useUserTable({
             ? [{ id: 'revoke', label: 'Revoke Invite', variant: 'danger' as const, onClick: () => onRevoke(account) }]
             : []),
           ...(account.status === 'active'
-            ? [{ id: 'deactivate', label: 'Deactivate', variant: 'danger' as const, onClick: () => onToggleStatus(account) }]
+            ? [{ id: 'deactivate', label: 'Deactivate', variant: 'danger' as const, onClick: () => onSetStatus(account, 'inactive') }]
             : []),
           ...(account.status === 'inactive'
-            ? [{ id: 'activate', label: 'Activate', onClick: () => onToggleStatus(account) }]
+            ? [{ id: 'activate', label: 'Activate', onClick: () => onSetStatus(account, 'active') }]
             : []),
         ]}
       />,
     }];
-  }, [canWrite, isAdmin, onEdit, onRevoke, onToggleStatus]);
+  }, [canWrite, isAdmin, onEdit, onRevoke, onSetStatus]);
 }
 
 function titleCase(value: string): string {

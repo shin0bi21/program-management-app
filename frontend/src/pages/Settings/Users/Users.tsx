@@ -53,7 +53,7 @@ export default function Users(): ReactElement {
     isAdmin,
     onEdit: actions.edit,
     onRevoke: actions.revoke,
-    onToggleStatus: actions.toggleStatus,
+    onSetStatus: actions.setStatus,
   });
 
   const editedAccount = actions.accountModal.target?.mode === 'edit'

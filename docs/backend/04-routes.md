@@ -42,16 +42,27 @@ authentication deliberately but still apply a limiter.
 
 ## Shape Full-Record Routes
 
-| Route | Purpose |
-|---|---|
-| `POST /` | Create a record through `set<Domain>` |
-| `PUT /:id` | Replace an existing record through `set<Domain>`; unknown IDs are 404 |
-| `PATCH /:id` | Change only the supplied fields, such as a calendar move |
+Name every write `set…`; the HTTP method says what it changes. Adding and editing
+a record differ only by the ID.
 
-Both full-record routes share one `set<Domain>Schema` body and one service call;
+| Route | Service | Purpose |
+|---|---|---|
+| `POST /` | `set<Domain>(body, user)` | Create a record; responds 201 |
+| `PUT /:id` | `set<Domain>(body, user, id)` | Replace an existing record; unknown IDs are 404 |
+| `PUT /:id/<part>` | `set<Domain><Part>` | Replace a complete sub-list, such as `PUT /youth/:id/contacts` |
+| `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record, such as `PATCH /:id/status` or a calendar move to `PATCH /:id/placement` |
+| `DELETE /:id` | `delete<Domain>` | Remove a record |
+
+`POST /` and `PUT /:id` share one `set<Domain>Schema` body and one service call;
 `PUT /:id` combines `<domain>ParamsSchema` with it. Nested paths name the parameter
 after the record, such as `/:programId`. The service follows
 [Save a Full Record](03-services.md#save-a-full-record).
+
+A `PATCH` combines `<domain>ParamsSchema` with a `set<Domain><Change>Schema` body
+that carries the new value, such as `{ status: 'inactive' }`. Never toggle the
+saved value: `PUT` and `PATCH` must leave the record unchanged when a request
+repeats. Keep `POST` for creates and for commands that are not record writes, such
+as signing in or rendering a report.
 
 Write each handler as one service call, and set status codes other than 200 on the
 reply:
