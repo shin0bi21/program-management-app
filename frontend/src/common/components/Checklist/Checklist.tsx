@@ -11,7 +11,6 @@ interface ChecklistProps {
   value: readonly string[];
   onChange: (values: string[]) => void;
   ariaLabel: string;
-  disabled?: boolean;
   inMenu?: boolean;
   selectionMode?: 'single' | 'multiple';
   variant?: 'compact' | 'form';
@@ -42,7 +41,6 @@ export default function Checklist({
   value,
   onChange,
   ariaLabel,
-  disabled = false,
   inMenu = false,
   selectionMode = 'multiple',
   variant = 'compact',
@@ -73,7 +71,6 @@ export default function Checklist({
           className="checklist-search"
           label={`Search ${ariaLabel}`}
           placeholder="Search…"
-          disabled={disabled}
           onChange={setSearch}
         />
       )}
@@ -101,7 +98,6 @@ export default function Checklist({
               role="menuitemcheckbox"
               aria-checked={checked}
               className="checklist-option"
-              disabled={disabled}
               onClick={() => onChange(nextValue)}
               onFocus={isLastItem ? loadMoreItems : undefined}
             >
@@ -113,7 +109,6 @@ export default function Checklist({
                 type="checkbox"
                 value={option.id}
                 checked={checked}
-                disabled={disabled}
                 onChange={() => onChange(nextValue)}
                 onFocus={isLastItem ? loadMoreItems : undefined}
               />

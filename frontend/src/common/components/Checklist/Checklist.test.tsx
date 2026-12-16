@@ -22,21 +22,6 @@ it.each(['compact', 'form'] as const)('renders controlled native checkboxes with
   expect(screen.getByRole('checkbox', { name: 'Fall 2026' })).not.toBeChecked();
 });
 
-it.each([
-  { variant: 'compact', inMenu: false },
-  { variant: 'compact', inMenu: true },
-  { variant: 'form', inMenu: false },
-] as const)('disables every choice when locked ($variant, menu: $inMenu)', async ({ variant, inMenu }) => {
-  const onChange = vi.fn<ComponentProps<typeof Checklist>['onChange']>();
-  render(<Checklist variant={variant} options={options} value={['fall']} onChange={onChange} ariaLabel="Cycles" disabled inMenu={inMenu} />);
-
-  for (const option of screen.getAllByRole(inMenu ? 'menuitemcheckbox' : 'checkbox')) {
-    expect(option).toBeDisabled();
-    await userEvent.click(option);
-  }
-  expect(onChange).not.toHaveBeenCalled();
-});
-
 it('preserves checkbox menu semantics without submitting a surrounding form', async () => {
   const onChange = vi.fn<ComponentProps<typeof Checklist>['onChange']>();
   const onSubmit = vi.fn<NonNullable<ComponentProps<'form'>['onSubmit']>>(event => event.preventDefault());
