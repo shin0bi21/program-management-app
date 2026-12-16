@@ -48,8 +48,6 @@ export default function NoteModal({
   onSubmit,
   onClose,
 }: NoteModalProps) {
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-
   return (
     <Modal
       isOpen={isOpen}
@@ -60,7 +58,7 @@ export default function NoteModal({
       statusMessages={statusMessages}
       action={action}
     >
-      <form id={formId} aria-busy={isFormLocked || undefined} onSubmit={onSubmit}>
+      <form id={formId} onSubmit={onSubmit}>
         <FormField id={`${formId}-category`} label={categoryLabel}>
           <FloatingSelect
             id={`${formId}-category`}
@@ -68,7 +66,7 @@ export default function NoteModal({
             value={category}
             options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
             onChange={onCategoryChange}
-            disabled={categoryDisabled || isFormLocked}
+            disabled={categoryDisabled}
           />
         </FormField>
         <FormField id={`${formId}-details`} label="Note *">
@@ -77,7 +75,6 @@ export default function NoteModal({
             rows={5}
             maxLength={maxLength}
             required
-            disabled={isFormLocked}
             {...detailsField}
           />
         </FormField>

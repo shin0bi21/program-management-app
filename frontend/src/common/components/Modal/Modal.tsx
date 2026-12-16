@@ -12,7 +12,6 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   formId?: string;
-  submitDisabled?: boolean;
   maxWidth?: string;
   status?: SubmitStatus;
   statusMessage?: string;
@@ -28,8 +27,7 @@ interface ModalProps {
  * Displays a dialog that keeps focus inside it and restores focus when it closes.
  * Escape bubbling from content is consumed here; child popups consume their own Escape first.
  * @param props.formId - Renders Cancel and Save actions wired to this form ID when no custom footer is supplied.
- * @param props.submitDisabled - Disables only the built-in Save button, for example while required data loads.
- * @param props.status - Submission feedback; submitting/success block user dismissal and built-in form actions.
+ * @param props.status - Submission feedback; submitting/success lock every field, footer action and dismissal, so forms never lock themselves.
  * @param props.statusMessage - Feedback text shown above the dialog content.
  * @param props.statusMessages - Overrides for specific submission phases.
  * @param props.action - Selects the standard success message when no custom success message is supplied.
@@ -38,7 +36,7 @@ interface ModalProps {
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
  * @param props.ariaDescribedBy - ID of an existing element describing the dialog.
  * @param props.onClose - Requests closing; the caller changes isOpen or unmounts the dialog.
- * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" status={workflow.status}>{form}</Modal>
+ * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" status={form.submitStatus} statusMessages={form.statusMessages}>{fields}</Modal>
  */
 export default function Modal({
   isOpen,
@@ -47,7 +45,6 @@ export default function Modal({
   children,
   footer,
   formId,
-  submitDisabled = false,
   maxWidth = '500px',
   status = 'idle',
   statusMessage,
@@ -60,8 +57,8 @@ export default function Modal({
 }: ModalProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
-  const actionsDisabled = status === 'submitting' || status === 'success';
-  const closeDisabled = !dismissible || disableClose || actionsDisabled;
+  const locked = status === 'submitting' || status === 'success';
+  const closeDisabled = !dismissible || disableClose || locked;
   const standardSuccess = status === 'success' && action ? SUCCESS_MESSAGES[action] : undefined;
   const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] || standardSuccess || statusMessage;
   const modalFooter = footer ?? (formId ? (
@@ -69,7 +66,7 @@ export default function Modal({
       <Button type="button" variant="secondary" onClick={onClose} disabled={closeDisabled}>
         Cancel
       </Button>
-      <Button type="submit" form={formId} disabled={actionsDisabled || submitDisabled}>
+      <Button type="submit" form={formId}>
         Save
       </Button>
     </>
@@ -156,12 +153,14 @@ export default function Modal({
         )}
 
         <div className="modal-body">
-          {children}
+          <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'submitting'}>
+            {children}
+          </fieldset>
         </div>
         {modalFooter && (
-          <div className="modal-footer">
+          <fieldset className="modal-footer" disabled={locked}>
             {modalFooter}
-          </div>
+          </fieldset>
         )}
       </div>
     </div>

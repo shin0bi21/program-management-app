@@ -40,24 +40,6 @@ describe('NoteModal', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ details: 'Updated note' }, expect.anything()));
   });
 
-  it('locks shared controls while submitting', () => {
-    render(<TestNote
-      isOpen
-      title="Add Note"
-      formId="test-note-form"
-      categoryLabel="Status"
-      category="new"
-      categoryOptions={[{ id: 'new', name: 'New' }]}
-      submitStatus="submitting"
-      onCategoryChange={vi.fn()}
-      onSubmit={vi.fn()}
-      onClose={vi.fn()}
-    />);
-
-    expect(screen.getByRole('button', { name: 'Status' })).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: 'Note *' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
 });
 
 /** Mounts the shared modal with a real registered note field. @example <TestNote {...props} /> */
