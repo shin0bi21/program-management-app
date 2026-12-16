@@ -67,10 +67,9 @@ export interface SessionAttachment {
 // Page state and actions.
 export type AddSessionFormContext = Partial<Pick<Session, 'programId' | 'date'>>;
 
-export type SessionModalState =
+export type SessionModalTarget =
   | { mode: 'add'; context: AddSessionFormContext }
-  | { mode: 'edit'; session: Session }
-  | null;
+  | { mode: 'edit'; session: Session };
 
 export interface SessionCalendarCache {
   upsert: (session: Session) => void;

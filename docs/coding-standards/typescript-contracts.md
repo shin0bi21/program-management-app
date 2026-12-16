@@ -30,10 +30,11 @@ Document constraints and behavior that types cannot express using
   Shared components own their props, because many producers feed them.
 - When a component only forwards a prop to its own child or hook, take the type
   from that owner, such as `ComponentProps<typeof TaskActionsMenu>['actions']`,
-  instead of restating it. A component that passes its props to its own hook
-  extends that hook's options (`interface TaskModalProps extends
-  UseTaskModalOptions`). A hook that wraps a component takes the component's
-  props with `ComponentProps<typeof ViewFileModal>`.
+  instead of restating it. A component whose props supply all of its own hook's
+  options extends them (`interface TaskModalProps extends UseTaskModalOptions`)
+  instead of declaring them again; a single shared option may stay declared in
+  both. A hook that wraps a component takes the component's props with
+  `ComponentProps<typeof ViewFileModal>`.
 - Use named interfaces or type aliases for distinct object contracts at API,
   component, and hook boundaries. Reuse the canonical domain or library contract
   instead of repeating its structure. Derive subsets and endpoint shapes directly

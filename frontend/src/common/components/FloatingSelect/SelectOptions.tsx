@@ -1,13 +1,10 @@
 import type { KeyboardEvent } from 'react';
-import { useSelectOptions } from './hooks/useSelectOptions';
+import { useSelectOptions, type UseSelectOptionsOptions } from './hooks/useSelectOptions';
 import SearchInput from '../SearchInput/SearchInput';
-import type { FloatingSelectOption, FloatingSelectOptionAction } from './FloatingSelect';
+import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
 
-interface SelectOptionsProps {
-  id: string;
+interface SelectOptionsProps extends UseSelectOptionsOptions {
   label: string;
-  value: string;
-  options: readonly FloatingSelectOption[];
   onSelect: (value: string) => void;
   onClose: () => void;
   action?: { label: string; onSelect: () => void };

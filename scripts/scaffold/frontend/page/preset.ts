@@ -84,19 +84,15 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
   const hook = context.sourceFile(
     join(directory, `hooks/data/${hookName}.ts`),
     `
-    // TODO: Add shared reference lookups using ReferenceDataQuery<T> from common/features/referenceData.
-    // eslint-disable-next-line @typescript-eslint/no-empty-object-type
-    export interface ${domain}References {
-      // Example: programs: ReferenceDataQuery<ProgramOption[]>;
-    }
-
     /**
      * Supplies shared ${domain} reference lookups used by page preferences and children.
      * Descendants receive reference context; each view owns its query results.
-     * @example const references = ${hookName}()
+     * @example const { cycleData } = ${hookName}()
      */
-    export default function ${hookName}(): ${domain}References {
-      // TODO: Compose the shared reference lookups this page needs.
+    export default function ${hookName}() {
+      // TODO: Compose the shared reference queries from common/features/referenceData and return them by name
+      // (e.g. cycleData: useCycleReferences()); let the hook infer its return.
+      // use${domain}Preferences types each lookup it reads as ReferenceDataQuery<T>.
       return {};
     }
     `,

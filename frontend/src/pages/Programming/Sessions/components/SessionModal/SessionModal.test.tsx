@@ -4,12 +4,13 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import SessionModal, { type SessionModalProps } from './SessionModal';
+import type { SessionType } from '../../types';
+import SessionModal from './SessionModal';
 
 const session = makeProgramSession({
   date: '2026-12-21', startTime: '17:00', endTime: '19:30', description: 'Practice session',
 });
-const sessionTypes: SessionModalProps['sessionTypes'] = [
+const sessionTypes: SessionType[] = [
   { id: 'Regular', name: 'Regular' },
   { id: 'Guest Speaker', name: 'Guest Speaker' },
 ];

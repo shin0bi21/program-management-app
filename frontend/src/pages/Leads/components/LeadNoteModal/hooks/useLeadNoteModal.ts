@@ -6,7 +6,7 @@ import type { LeadNote } from '../../../types';
 
 type LeadNoteDraft = Pick<LeadNote, 'details'>;
 
-interface UseLeadNoteModalOptions {
+export interface UseLeadNoteModalOptions {
   note?: LeadNote;
   onSave: (details: LeadNote['details']) => Promise<void>;
 }

@@ -150,7 +150,7 @@ export function unlinkSessionNoteYouth(sessionId: string, noteId: string, youthI
  * @param filters - Applied page search and selected filter IDs.
  * @example applySessionFilters(params, filters) // empty selections add no restriction
  */
-export function applySessionFilters(params: URLSearchParams, filters: SessionFilters): void {
+export function applySessionFilters(params: URLSearchParams, filters: SessionFilters) {
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
   if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
   if (filters.sessionTypes.length) params.set('sessionTypes', filters.sessionTypes.join(','));

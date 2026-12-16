@@ -1,13 +1,13 @@
 import { useForm } from 'react-hook-form';
 
 import type { SetTaskInput } from '../../../api/tasks.api';
-import type { Task, TaskModalState } from '../../../types';
+import type { Task, TaskModalTarget } from '../../../types';
 import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 
 export interface UseTaskModalOptions {
-  target: NonNullable<TaskModalState>;
+  target: TaskModalTarget;
   onSave: (input: SetTaskInput) => Promise<void>;
 }
 

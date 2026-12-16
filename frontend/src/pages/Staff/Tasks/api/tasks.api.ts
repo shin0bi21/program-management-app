@@ -75,7 +75,7 @@ export function deleteTask(id: Task['id']): Promise<void> {
  * @param filters - Applied page search and selected filter IDs.
  * @example applyTaskFilters(params, filters) // adds selected cycleIds without changing range or cursor
  */
-export function applyTaskFilters(params: URLSearchParams, filters: TaskFilters): void {
+export function applyTaskFilters(params: URLSearchParams, filters: TaskFilters) {
   if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
   if (filters.staffIds.length) params.set('staffIds', filters.staffIds.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));

@@ -19,10 +19,9 @@ import {
 
 const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
-type LeadModalState =
+type LeadModalTarget =
   | { mode: 'add' }
-  | { mode: 'edit'; lead: Lead }
-  | null;
+  | { mode: 'edit'; lead: Lead };
 
 interface UseLeadActionsOptions {
   tableQueryKey: readonly unknown[];
@@ -41,7 +40,7 @@ export default function useLeadActions({
   onLeadSynced,
 }: UseLeadActionsOptions) {
   const queryClient = useQueryClient();
-  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalState>(null);
+  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalTarget | null>(null);
   const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);

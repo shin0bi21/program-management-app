@@ -56,7 +56,6 @@ export interface TaskCalendarCache {
 
 export type AddTaskFormContext = Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>;
 
-export type TaskModalState =
+export type TaskModalTarget =
   | { mode: 'add'; context: AddTaskFormContext }
-  | { mode: 'edit'; task: Task }
-  | null;
+  | { mode: 'edit'; task: Task };

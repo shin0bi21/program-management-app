@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useOptionSearch } from '../../../hooks/useOptionSearch';
-import type { FloatingSelectOption } from '../FloatingSelect';
+import type { FloatingSelectOption } from '../types';
 
-interface UseSelectOptionsArgs {
+export interface UseSelectOptionsOptions {
   id: string;
   value: string;
   options: readonly FloatingSelectOption[];
@@ -10,13 +10,13 @@ interface UseSelectOptionsArgs {
 
 /**
  * Supplies the selector's search results and keyboard-highlighted choice.
- * @param args.options - Available choices, such as programs or staff members.
- * @param args.value - Initial highlight for this mounted popup; unavailable values fall back to the first match.
- * @param args.id - Select control ID used to derive listbox and active-descendant IDs.
+ * @param options.options - Available choices, such as programs or staff members.
+ * @param options.value - Initial highlight for this mounted popup; unavailable values fall back to the first match.
+ * @param options.id - Select control ID used to derive listbox and active-descendant IDs.
  * @returns Search results and controls for searching/highlighting; highlighting does not select.
  * @example With two matches, moving past the second wraps to the first.
  */
-export function useSelectOptions({ id, value, options }: UseSelectOptionsArgs) {
+export function useSelectOptions({ id, value, options }: UseSelectOptionsOptions) {
   const { search, setSearch, matches } = useOptionSearch(options);
   const [activeValue, setActiveValue] = useState<string | null>(value);
   const listRef = useRef<HTMLDivElement>(null);

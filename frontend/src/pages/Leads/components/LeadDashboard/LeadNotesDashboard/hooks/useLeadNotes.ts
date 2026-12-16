@@ -4,10 +4,9 @@ import { deleteLeadNote, getLeadNotes, setLeadNote } from '../api/leadNotes.api'
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import type { Lead, LeadNote } from '../../../../types';
 
-type LeadNoteModalState =
+type LeadNoteModalTarget =
   | { mode: 'add' }
-  | { mode: 'edit'; note: LeadNote }
-  | null;
+  | { mode: 'edit'; note: LeadNote };
 
 /**
  * Builds the query key for a lead's follow-up notes list.
@@ -30,7 +29,7 @@ const leadNotesQueryKey = (queryKey: readonly unknown[], leadId: Lead['id'] | nu
 export default function useLeadNotes(lead: Lead | null, queryKey: readonly unknown[]) {
   const queryClient = useQueryClient();
   const [selectedNote, setSelectedNote] = useState<LeadNote | null>(null);
-  const [noteModalTarget, setNoteModalTarget] = useState<LeadNoteModalState>(null);
+  const [noteModalTarget, setNoteModalTarget] = useState<LeadNoteModalTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const leadId = lead?.id ?? null;
 

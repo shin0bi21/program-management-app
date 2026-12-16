@@ -5,7 +5,7 @@ import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
 import HeroPhoto from './HeroPhoto';
 import type { HeroImage } from './types';
 
-export interface HeroSectionProps {
+interface HeroSectionProps {
   photos: HeroImage[];
   loading?: boolean;
   error?: string | null;
@@ -70,14 +70,10 @@ export default function HeroSection({
   );
 }
 
-interface HeroPhotoStageProps {
+interface HeroPhotoStageProps extends ReturnType<typeof useHeroPhotoCarousel> {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
-  activePhoto: HeroImage | null;
-  hasMultiplePhotos: boolean;
-  goToPreviousPhoto: () => void;
-  goToNextPhoto: () => void;
 }
 
 /**

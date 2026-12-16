@@ -1,13 +1,8 @@
 import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
-import useCellActions, { CELL_MENU_WIDTH } from './hooks/useCellActions/useCellActions';
-import type { CalendarCellAction, CalendarCellContext } from '../../types';
+import useCellActions, { CELL_MENU_WIDTH, type UseCellActionsOptions } from './hooks/useCellActions/useCellActions';
 
-interface CellProps<TRow, TItemData> {
-  context: CalendarCellContext<TRow, TItemData>;
+interface CellProps<TRow, TItemData> extends UseCellActionsOptions<TRow, TItemData> {
   rowId: string;
-
-  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
 }
 
 /**

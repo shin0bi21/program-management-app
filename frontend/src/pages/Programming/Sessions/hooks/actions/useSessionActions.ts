@@ -17,7 +17,7 @@ import type { Session } from '../../../../../common/types/session';
 import type {
   AddSessionFormContext,
   SessionCalendarCache,
-  SessionModalState,
+  SessionModalTarget,
   SessionRosterMember,
 } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
@@ -50,7 +50,7 @@ export default function useSessionActions({
   onSessionSynced,
 }: UseSessionActionsOptions) {
   const queryClient = useQueryClient();
-  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalState>(null);
+  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalTarget | null>(null);
   const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
   const [calendarRevision, setCalendarRevision] = useState(0);

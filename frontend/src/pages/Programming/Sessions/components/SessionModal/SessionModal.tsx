@@ -2,9 +2,9 @@ import type { SessionType } from '../../types';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import useSessionModal, { type SessionModalOptions } from './hooks/useSessionModal';
+import useSessionModal, { type UseSessionModalOptions } from './hooks/useSessionModal';
 
-export interface SessionModalProps extends SessionModalOptions {
+interface SessionModalProps extends UseSessionModalOptions {
   sessionTypes: SessionType[];
   onClose: () => void;
 }

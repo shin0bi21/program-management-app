@@ -1,13 +1,9 @@
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
-import type { LeadNote } from '../../types';
+import useLeadNoteModal, { type UseLeadNoteModalOptions } from './hooks/useLeadNoteModal';
 
-import useLeadNoteModal from './hooks/useLeadNoteModal';
-
-interface LeadNoteModalProps {
-  note?: LeadNote;
+interface LeadNoteModalProps extends UseLeadNoteModalOptions {
   onClose: () => void;
-  onSave: (details: LeadNote['details']) => Promise<void>;
 }
 
 /**

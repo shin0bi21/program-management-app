@@ -54,7 +54,7 @@ export function deleteHours(id: Hours['id']): Promise<DeleteHoursResult> {
  * @param filters - Applied restrictions; empty selections leave that field unrestricted.
  * @example applyHoursFilters(params, filters) // empty selections add no restriction
  */
-export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters): void {
+export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters) {
   if (filters.staffIds.length) params.set('staffIds', filters.staffIds.join(','));
   if (filters.categories.length) params.set('categories', filters.categories.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));

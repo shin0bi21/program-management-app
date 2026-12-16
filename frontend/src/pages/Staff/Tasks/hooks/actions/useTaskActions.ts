@@ -11,7 +11,7 @@ import {
   setTaskPlacement,
   setTaskState,
 } from '../../api/tasks.api';
-import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalState } from '../../types';
+import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalTarget } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -53,18 +53,18 @@ export default function useTaskActions({
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
   // Task modal workflow (add, edit, save).
-  const [taskModalState, setTaskModalState] = useState<TaskModalState>(null);
-  const editedTaskId = taskModalState?.mode === 'edit' ? taskModalState.task.id : undefined;
+  const [taskModalTarget, setTaskModalTarget] = useState<TaskModalTarget | null>(null);
+  const editedTaskId = taskModalTarget?.mode === 'edit' ? taskModalTarget.task.id : undefined;
 
   const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
-    setTaskModalState({ mode: 'add', context });
+    setTaskModalTarget({ mode: 'add', context });
   }, []);
 
   const openEditTaskModal = useCallback((task: Task) => {
-    setTaskModalState({ mode: 'edit', task });
+    setTaskModalTarget({ mode: 'edit', task });
   }, []);
 
-  const closeTaskModal = useCallback(() => setTaskModalState(null), []);
+  const closeTaskModal = useCallback(() => setTaskModalTarget(null), []);
 
   const saveTask = useCallback(async (input: SetTaskInput) => {
     const saved = await setTask(input, editedTaskId);
@@ -119,7 +119,7 @@ export default function useTaskActions({
     await deleteTask(task.id);
 
     removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-    setTaskModalState(current => (
+    setTaskModalTarget(current => (
       current?.mode === 'edit' && current.task.id === task.id ? null : current
     ));
     calendarCacheRef.current?.remove(task.id);
@@ -143,7 +143,7 @@ export default function useTaskActions({
     setState,
     setTaskRange,
     taskModal: {
-      target: taskModalState,
+      target: taskModalTarget,
       save: saveTask,
       close: closeTaskModal,
     },
