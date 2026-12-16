@@ -14,8 +14,8 @@ import {
   getPublicHomepageImages,
   getPublicHomepagePrograms,
   reorderHomepageImages,
+  setHomepageImage,
   submitPublicLead,
-  updateHomepageImage,
 } from './homepageService.ts';
 
 describe('homepageService', () => {
@@ -125,7 +125,7 @@ describe('homepageService', () => {
       });
       expect((await getPublicHomepageImages()).images).toContainEqual(created);
 
-      const updated = await updateHomepageImage(created.id, { caption: 'Youth workshop updated.' }, staffUser);
+      const updated = await setHomepageImage(created.id, { caption: 'Youth workshop updated.' }, staffUser);
       expect(updated).toEqual({
         ...created,
         altText: 'Youth workshop updated.',

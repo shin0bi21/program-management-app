@@ -36,9 +36,9 @@ export function setLead(data: SaveLeadInput, id?: Lead['id']): Promise<Lead> {
  * Updates a lead's lifecycle status and returns the saved record.
  * @param id - Saved lead ID to update.
  * @param status - Editable lifecycle status.
- * @example updateLeadStatus('lead-1', 'contacted')
+ * @example setLeadStatus('lead-1', 'contacted')
  */
-export function updateLeadStatus(id: Lead['id'], status: EditableLeadStatus): Promise<Lead> {
+export function setLeadStatus(id: Lead['id'], status: EditableLeadStatus): Promise<Lead> {
   return apiClient.patch<Lead>(`/leads/${id}/status`, { status });
 }
 

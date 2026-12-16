@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createHomepageImage, updateHomepageImage } from '../../../api/manageHomepage.api';
+import { createHomepageImage, setHomepageImage } from '../../../api/manageHomepage.api';
 import type { HomepageImage } from '../../../../common/homepageImage';
 import useHomepageImageModal from './useHomepageImageModal';
 
 vi.mock('../../../api/manageHomepage.api', () => ({
   createHomepageImage: vi.fn(),
-  updateHomepageImage: vi.fn(),
+  setHomepageImage: vi.fn(),
 }));
 
 const image: HomepageImage = {
@@ -26,17 +26,17 @@ describe('useHomepageImageModal', () => {
 
   it('updates an image before reconciling the page owner', async () => {
     const savedImage = { ...image, caption: 'Server caption.', altText: 'Server caption.' };
-    vi.mocked(updateHomepageImage).mockResolvedValue(savedImage);
+    vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
 
     act(() => result.current.setValue('caption', 'Updated caption.'));
     await act(() => result.current.submit());
 
-    expect(updateHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
+    expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Updated caption.' });
     expect(onSaved).toHaveBeenCalledOnce();
     expect(onSaved).toHaveBeenCalledWith(savedImage);
-    expect(vi.mocked(updateHomepageImage).mock.invocationCallOrder[0]).toBeLessThan(onSaved.mock.invocationCallOrder[0]);
+    expect(vi.mocked(setHomepageImage).mock.invocationCallOrder[0]).toBeLessThan(onSaved.mock.invocationCallOrder[0]);
   });
 
   it('uploads the selected file and reconciles the saved image', async () => {
@@ -70,7 +70,7 @@ describe('useHomepageImageModal', () => {
   });
 
   it('surfaces mutation errors and permits retry', async () => {
-    vi.mocked(updateHomepageImage)
+    vi.mocked(setHomepageImage)
       .mockRejectedValueOnce(new Error('Image update failed'))
       .mockResolvedValueOnce(image);
     const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
@@ -81,7 +81,7 @@ describe('useHomepageImageModal', () => {
     expect(result.current).toMatchObject({ submitStatus: 'error', statusMessages: { error: 'Image update failed' } });
 
     await act(() => result.current.submit());
-    expect(updateHomepageImage).toHaveBeenCalledTimes(2);
+    expect(setHomepageImage).toHaveBeenCalledTimes(2);
     expect(onSaved).toHaveBeenCalledOnce();
     expect(result.current.submitStatus).toBe('success');
   });

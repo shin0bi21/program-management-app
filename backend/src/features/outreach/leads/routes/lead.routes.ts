@@ -1,9 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../services/leadService.ts';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from '../services/leadService.ts';
 import { getLeadTableData } from '../services/table/leadTableService.ts';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../services/notes/leadNoteService.ts';
-import { leadParamsSchema, leadQuerySchema, setLeadSchema, signUpLeadSchema, updateLeadStatusSchema } from '../lead.schemas.ts';
+import { leadParamsSchema, leadQuerySchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema } from '../lead.schemas.ts';
 import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../leadNote.schemas.ts';
 
 /**
@@ -26,8 +26,8 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, schema: { ...leadParamsSchema, ...setLeadSchema } }, request => (
     setLead(request.body, request.user, request.params.id)
   ));
-  app.patch('/:id/status', { preValidation: write, schema: updateLeadStatusSchema }, request => (
-    updateLeadStatus(request.params.id, request.body, request.user.userId)
+  app.patch('/:id/status', { preValidation: write, schema: { ...leadParamsSchema, ...setLeadStatusSchema } }, request => (
+    setLeadStatus(request.params.id, request.body.status, request.user.userId)
   ));
   app.post('/:id/sign-up', { preValidation: signUp, schema: signUpLeadSchema }, async (request, reply) => (
     reply.code(201).send(await signUpLead(request.params.id, request.body, request.user))

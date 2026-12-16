@@ -6,7 +6,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
-import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
+import { createExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
@@ -137,7 +137,7 @@ describe('leadService', () => {
       const created = await setLead(baseInput, staffUser);
       createdLeadIds.push(created.id);
 
-      const updated = await updateLeadStatus(created.id, { status }, staffUser.userId);
+      const updated = await setLeadStatus(created.id, status, staffUser.userId);
       expect(updated).toEqual(expect.objectContaining({
         id: created.id,
         status,
@@ -212,7 +212,7 @@ describe('leadService', () => {
     expect(contact).toEqual({ phoneNumber: baseInput.contactPhoneNumber });
 
     await expect(signUpLead(created.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser)).rejects.toBeInstanceOf(ConflictError);
-    await expect(updateLeadStatus(created.id, { status: 'contacted' }, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
+    await expect(setLeadStatus(created.id, 'contacted', staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
 
     const corrections: SetLeadInput = {

@@ -2,14 +2,14 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteTask, setTask, updateTaskPlacement, updateTaskState } from '../../api/tasks.api';
+import { deleteTask, setTask, setTaskPlacement, setTaskState } from '../../api/tasks.api';
 import type { Task } from '../../types';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useTaskActions from './useTaskActions';
 
 vi.mock('../../api/tasks.api', () => ({
-  deleteTask: vi.fn(), setTask: vi.fn(), updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(),
+  deleteTask: vi.fn(), setTask: vi.fn(), setTaskPlacement: vi.fn(), setTaskState: vi.fn(),
 }));
 
 const task = makeTask();
@@ -19,9 +19,9 @@ describe('useTaskActions', () => {
 
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
-    vi.mocked(updateTaskPlacement).mockResolvedValue(moved);
+    vi.mocked(setTaskPlacement).mockResolvedValue(moved);
     const closed = { ...moved, state: 'closed' as const, status: 'closed' as const, schedule: null, statusLabel: 'Closed' };
-    vi.mocked(updateTaskState).mockResolvedValue(closed);
+    vi.mocked(setTaskState).mockResolvedValue(closed);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
@@ -33,10 +33,10 @@ describe('useTaskActions', () => {
     });
     await act(async () => rendered.result.current.setState(moved, 'closed'));
 
-    expect(updateTaskPlacement).toHaveBeenCalledWith('task-1', {
+    expect(setTaskPlacement).toHaveBeenCalledWith('task-1', {
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
     });
-    expect(updateTaskState).toHaveBeenCalledWith('task-1', 'closed');
+    expect(setTaskState).toHaveBeenCalledWith('task-1', 'closed');
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(closed);
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(closed);
@@ -48,7 +48,7 @@ describe('useTaskActions', () => {
   });
 
   it('reports focused action errors without synchronizing stale data', async () => {
-    vi.mocked(updateTaskPlacement).mockRejectedValue(new Error('offline'));
+    vi.mocked(setTaskPlacement).mockRejectedValue(new Error('offline'));
     const rendered = renderActions();
 
     let returnedTask: Task | null | undefined;
@@ -86,7 +86,7 @@ describe('useTaskActions', () => {
   });
 
   it('does not reconcile failed status or deletion actions', async () => {
-    vi.mocked(updateTaskState).mockRejectedValueOnce(new Error('state failed'));
+    vi.mocked(setTaskState).mockRejectedValueOnce(new Error('state failed'));
     vi.mocked(deleteTask).mockRejectedValueOnce(new Error('delete failed'));
     const rendered = renderActions();
 

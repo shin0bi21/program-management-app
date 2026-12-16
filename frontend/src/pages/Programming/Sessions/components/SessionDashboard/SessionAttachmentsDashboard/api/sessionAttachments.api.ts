@@ -44,9 +44,9 @@ export function createSessionAttachment(
  * @param sessionId - Session owning the attachment.
  * @param attachmentId - Saved attachment ID to update.
  * @param data - Replacement title, description, and linked youth IDs.
- * @example updateSessionAttachment('session-1', 'attachment-1', data)
+ * @example setSessionAttachment('session-1', 'attachment-1', data)
  */
-export function updateSessionAttachment(
+export function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
   data: SessionAttachmentInput,

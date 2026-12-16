@@ -6,9 +6,9 @@ import type { ConfirmAction } from '../../../../../common/components/ConfirmModa
 import {
   deleteTask,
   setTask,
-  updateTaskPlacement,
-  updateTaskState,
   type SetTaskInput,
+  setTaskPlacement,
+  setTaskState,
 } from '../../api/tasks.api';
 import type { AddTaskFormContext, Task, TaskActions, TaskCalendarCache, TaskModalState } from '../../types';
 
@@ -81,7 +81,7 @@ export default function useTaskActions({
     setActionError(null);
 
     try {
-      const updatedTask = await updateTaskPlacement(task.id, {
+      const updatedTask = await setTaskPlacement(task.id, {
         startDate: nextRange.start,
         dueDate: nextRange.end,
         ...(staffId !== task.staffId ? { staffId } : {}),
@@ -100,7 +100,7 @@ export default function useTaskActions({
     setActionError(null);
 
     try {
-      const updatedTask = await updateTaskState(task.id, state);
+      const updatedTask = await setTaskState(task.id, state);
 
       syncTask(updatedTask);
       for (const status of [task.status, updatedTask.status]) {

@@ -4,12 +4,7 @@ const imageFields = z.object({
   caption: z.string().trim().min(1, 'Caption is required').max(500),
 });
 
-export const createHomepageImageSchema = {
-  body: imageFields,
-};
-
-export const updateHomepageImageSchema = {
-  params: z.object({ imageId: z.string().uuid('Invalid image ID') }),
+export const setHomepageImageSchema = {
   body: imageFields,
 };
 
@@ -36,6 +31,5 @@ export const reorderHomepageImagesSchema = {
   }),
 };
 
-export type CreateHomepageImageInput = z.infer<typeof createHomepageImageSchema.body>;
-export type UpdateHomepageImageInput = z.infer<typeof updateHomepageImageSchema.body>;
+export type SetHomepageImageInput = z.infer<typeof setHomepageImageSchema.body>;
 export type ReorderHomepageImagesInput = z.infer<typeof reorderHomepageImagesSchema.body>;

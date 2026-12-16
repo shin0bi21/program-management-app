@@ -69,11 +69,11 @@ export const setTaskSchema = {
   }),
 };
 
-export const updateTaskStateSchema = {
+export const setTaskStateSchema = {
   body: z.object({ state: taskStateSchema }),
 };
 
-export const updateTaskPlacementSchema = {
+export const setTaskPlacementSchema = {
   body: z.object({
     startDate: calendarDateSchema('Start date'),
     dueDate: calendarDateSchema('Due date'),
@@ -89,4 +89,4 @@ export type TaskState = z.infer<typeof taskStateSchema>;
 export type TaskListQuery = z.infer<typeof taskListQuerySchema.querystring>;
 export type TaskCalendarQuery = z.infer<typeof taskCalendarQuerySchema.querystring>;
 export type SetTaskInput = z.infer<typeof setTaskSchema.body>;
-export type TaskPlacementInput = z.infer<typeof updateTaskPlacementSchema.body>;
+export type SetTaskPlacementInput = z.infer<typeof setTaskPlacementSchema.body>;

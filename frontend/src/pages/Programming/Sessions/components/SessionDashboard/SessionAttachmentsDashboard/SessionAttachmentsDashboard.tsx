@@ -11,8 +11,8 @@ import {
   createSessionAttachment,
   deleteSessionAttachment,
   getSessionAttachments,
-  updateSessionAttachment,
   type SaveSessionAttachmentInput,
+  setSessionAttachment,
 } from './api/sessionAttachments.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 
@@ -52,7 +52,7 @@ export default function SessionAttachmentsDashboard({
     load: getSessionAttachments,
     loadErrorMessage: 'Could not load session attachments.',
     saveItem: (sessionId, data: SaveSessionAttachmentInput, attachment) => {
-      if (attachment) return updateSessionAttachment(sessionId, attachment.id, data);
+      if (attachment) return setSessionAttachment(sessionId, attachment.id, data);
       if ('file' in data) return createSessionAttachment(sessionId, data);
       throw new Error('Select a file.');
     },

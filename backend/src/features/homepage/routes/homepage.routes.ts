@@ -10,15 +10,14 @@ import {
   getPublicHomepageImages,
   getPublicHomepagePrograms,
   reorderHomepageImages,
+  setHomepageImage,
   submitPublicLead,
-  updateHomepageImage,
 } from '../services/homepageService.ts';
 import {
-  createHomepageImageSchema,
   homepageImageFileParamsSchema,
   homepageImageParamsSchema,
   reorderHomepageImagesSchema,
-  updateHomepageImageSchema,
+  setHomepageImageSchema,
 } from '../homepage.schemas.ts';
 import { publicLeadSchema } from '../public.schemas.ts';
 
@@ -58,14 +57,14 @@ const homepageRoutes: FastifyPluginAsyncZod = async app => {
 
   app.get('/', { preValidation: read }, () => getManagedHomepage());
   app.post('/images', { preValidation: write }, async (request, reply) => {
-    const { fields, file } = await readUpload(request, createHomepageImageSchema.body);
+    const { fields, file } = await readUpload(request, setHomepageImageSchema.body);
     return reply.code(201).send(await createHomepageImage(fields, file, request.user));
   });
   app.put('/images/order', { preValidation: write, schema: reorderHomepageImagesSchema }, request => (
     reorderHomepageImages(request.body, request.user)
   ));
-  app.put('/images/:imageId', { preValidation: write, schema: updateHomepageImageSchema }, request => (
-    updateHomepageImage(request.params.imageId, request.body, request.user)
+  app.put('/images/:imageId', { preValidation: write, schema: { ...homepageImageParamsSchema, ...setHomepageImageSchema } }, request => (
+    setHomepageImage(request.params.imageId, request.body, request.user)
   ));
   app.delete('/images/:imageId', { preValidation: write, schema: homepageImageParamsSchema }, async request => {
     await deleteHomepageImage(request.params.imageId, request.user.userId);

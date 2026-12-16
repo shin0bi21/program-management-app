@@ -10,8 +10,8 @@ import {
   getTaskReferenceData,
   setTask,
   type SetTaskInput,
-  updateTaskPlacement,
-  updateTaskState,
+  setTaskPlacement,
+  setTaskState,
 } from './tasks.api';
 
 vi.mock('../../../../http/client', () => ({
@@ -68,7 +68,7 @@ describe('tasks API', () => {
   });
 
   it('sends narrow lifecycle and delete commands', () => {
-    updateTaskState('task-1', 'closed');
+    setTaskState('task-1', 'closed');
     deleteTask('task-1');
 
     expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/state', { state: 'closed' });
@@ -80,7 +80,7 @@ describe('tasks API', () => {
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
     };
 
-    updateTaskPlacement('task-1', placement);
+    setTaskPlacement('task-1', placement);
 
     expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/placement', placement);
   });

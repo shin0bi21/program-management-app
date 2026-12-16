@@ -1,7 +1,7 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../common/errors.ts';
-import type { SetLeadInput, SignUpLeadInput, UpdateLeadStatusInput } from '../lead.schemas.ts';
+import type { SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../lead.schemas.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
 import { getYouthRoleId } from '../../../youth/services/youthService.ts';
@@ -76,11 +76,11 @@ export async function createExternalLead(data: SetLeadInput, submittedByRole: 'y
 /**
  * Updates the status of a lead that has not signed up.
  * @param id - Lead ID; missing leads are 404 and signed-up leads are 409.
- * @param data - Validated destination status.
+ * @param status - Validated destination status.
  * @param userId - Staff user recorded on the update.
- * @example await updateLeadStatus(id, data, userId) // the saved lead
+ * @example await setLeadStatus(id, 'contacted', userId) // the saved lead
  */
-export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, userId: string) {
+export async function setLeadStatus(id: string, status: SetLeadStatusInput['status'], userId: string) {
   return saveData({
     table: 'leads',
     userId,
@@ -96,9 +96,9 @@ export async function updateLeadStatus(id: string, data: UpdateLeadStatusInput, 
       // 2. Save the status; its timestamp changes only when the status does.
       return trx<{ id: string }[]>`
         UPDATE leads
-        SET status = ${data.status},
+        SET status = ${status},
           status_updated_at = CASE
-            WHEN status = ${data.status} THEN status_updated_at
+            WHEN status = ${status} THEN status_updated_at
             ELSE NOW()
           END
         WHERE id = ${id}

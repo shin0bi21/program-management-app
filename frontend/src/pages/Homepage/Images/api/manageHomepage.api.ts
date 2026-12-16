@@ -33,9 +33,9 @@ export async function createHomepageImage(data: Pick<HomepageImage, 'caption'> &
  * Saves the caption and returns the complete authoritative image record.
  * @param imageId - Existing image being edited.
  * @param data - Replacement caption from the validated form.
- * @example await updateHomepageImage('image-1', { caption: 'Updated event.' }) // saved image
+ * @example await setHomepageImage('image-1', { caption: 'Updated event.' }) // saved image
  */
-export async function updateHomepageImage(imageId: string, data: Pick<HomepageImage, 'caption'>): Promise<HomepageImage> {
+export async function setHomepageImage(imageId: string, data: Pick<HomepageImage, 'caption'>): Promise<HomepageImage> {
   const saved = await apiClient.put<HomepageImage>(`/homepage/images/${imageId}`, data);
   return normalizeHomepageImage(saved);
 }
