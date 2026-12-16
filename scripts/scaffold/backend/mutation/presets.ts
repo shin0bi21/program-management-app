@@ -1,5 +1,5 @@
-// Service outlines printed by the backend audit scaffold.
-export const auditPresets = new Map<string, (table: string) => string>([
+// Service outlines printed by the backend mutation scaffold.
+export const mutationPresets = new Map<string, (table: string) => string>([
   ['save', renderSave],
   ['update', renderUpdate],
   ['delete', renderDelete],

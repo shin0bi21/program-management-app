@@ -74,7 +74,7 @@ checks do not enforce all architecture conventions or require test files.
 2. Run its [repository test runner](testing.md#choose-a-runner). For migration,
    generated-type, build, image, Compose, or nginx failures, use the exact
    command in the failed workflow step. [Start the Containers](../../local-development/04-containers.md)
-   covers containers and dependencies; [Database](../../backend/database.md#apply-local-migrations)
+   covers containers and dependencies; [Database](../../backend/01-database.md#apply-local-migrations)
    owns migration commands.
 3. Push a fix for a reproducible failure. Use **Re-run failed jobs** for an
    infrastructure or transient failure after confirming the commit has not

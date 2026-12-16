@@ -9,7 +9,8 @@ import {
   seedTestUser,
   sql,
 } from '../../../../common/test/db.ts';
-import { setSession } from './sessionService.ts';
+import { SESSION_TYPES } from '../../../../common/types/programming.ts';
+import { getSessionReferenceData, setSession } from './sessionService.ts';
 
 interface ScheduleDates {
   past: string;
@@ -215,5 +216,33 @@ describe('setSession', () => {
       .rejects.toMatchObject({ code: '23514' });
     await expect(sql`UPDATE program_sessions SET start_time = start_time + INTERVAL '1 second' WHERE id = ${id}`)
       .rejects.toMatchObject({ code: '23514' });
+  });
+});
+
+describe('getSessionReferenceData', () => {
+  it('lists only assigned programs and every session type alphabetically', async () => {
+    const account = await seedTestUser({ role: 'staff' });
+    const staff: AccessTokenPayload = {
+      userId: account.userId, email: account.email, role: account.role,
+      permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+    };
+    const [assigned] = await sql<{ id: string }[]>`
+      INSERT INTO programs (title) VALUES (${`Assigned ${crypto.randomUUID()}`}) RETURNING id
+    `;
+    const [unassigned] = await sql<{ id: string }[]>`
+      INSERT INTO programs (title) VALUES (${`Unassigned ${crypto.randomUUID()}`}) RETURNING id
+    `;
+    await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staff.userId}, ${assigned.id})`;
+
+    try {
+      const { programs, sessionTypes } = await getSessionReferenceData(staff);
+
+      expect(programs.map(program => program.id)).toEqual([assigned.id]);
+      expect(sessionTypes.map(type => type.id)).toEqual([...SESSION_TYPES].sort());
+    } finally {
+      await sql`DELETE FROM user_program_assignments WHERE user_id = ${staff.userId}`;
+      await sql`DELETE FROM programs WHERE id IN ${sql([assigned.id, unassigned.id])}`;
+      await deleteTestUser(staff.userId);
+    }
   });
 });
