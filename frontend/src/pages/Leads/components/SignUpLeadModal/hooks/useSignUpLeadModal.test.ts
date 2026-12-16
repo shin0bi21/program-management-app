@@ -101,6 +101,17 @@ describe('useSignUpLeadModal', () => {
     await act(() => result.current.submit());
     expect(onSave).toHaveBeenCalledWith(null);
   });
+
+  it('refuses to sign up while program cycles are still loading', async () => {
+    vi.mocked(getProgramCycleAssignments).mockReturnValue(new Promise(() => undefined));
+    const onSave = vi.fn<SaveSignUp>();
+    const { result } = renderWorkflow(lead, onSave);
+
+    await act(() => result.current.submit());
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(result.current.statusMessages.error).toBe('Wait for program cycles to load.');
+  });
 });
 
 /**

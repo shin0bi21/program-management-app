@@ -99,9 +99,8 @@ describe('SignUpLeadModal', () => {
     const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
     renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSave={onSave} />);
 
-    const createProfile = screen.getByRole('button', { name: 'Save' });
-    await waitFor(() => expect(createProfile).toBeEnabled());
-    fireEvent.click(createProfile);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Program and cycle enrollment' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(null));
     expect(screen.queryByText('ProgramCycles unavailable')).not.toBeInTheDocument();

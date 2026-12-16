@@ -74,9 +74,15 @@ export default function useSignUpLeadModal({
 
   /**
    * Submits the selected enrollment to the opening owner and reports feedback.
+   * Waits for program cycles so a fast Save cannot skip enrollment by accident.
    * @example await submit() // reports save feedback
    */
   const submit = handleSubmit(async ({ programCycleKey }) => {
+    if (loading) {
+      setError('root.submission', { message: 'Wait for program cycles to load.' });
+      return;
+    }
+
     const selectedProgramCycle = visibleProgramCycles.find(
       programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
     );
