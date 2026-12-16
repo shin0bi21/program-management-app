@@ -59,6 +59,16 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
       // Pass props straight to the hook and read inputs as props.x and form state as form.x; Modal locks every field while saving.
       const form = ${hookName}(props);
 
+      // Choice fields take { id, label } options and the draft's selected IDs.
+      // <FormField id="${name}-program" label="Program" error={form.programsError}>
+      //   <FloatingSelect id="${name}-program" options={form.programOptions} value={form.draft.programId}
+      //     onChange={form.selectProgramId} loading={form.programsLoading} />
+      // </FormField>
+      // <FormFieldGroup label="Cycles">
+      //   <Checklist variant="form" ariaLabel="Cycles" options={form.cycleOptions} value={form.draft.cycleIds}
+      //     onChange={form.selectCycleIds} loading={form.cyclesLoading} error={form.cyclesError} />
+      // </FormFieldGroup>
+
       return (
         <Modal
           isOpen

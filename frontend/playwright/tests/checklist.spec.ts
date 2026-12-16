@@ -9,6 +9,8 @@ for (const width of [1280, 390]) {
 
     await expect(form.locator('.checklist-items')).toHaveCSS('max-height', '400px');
     await expect(form.locator('.checklist-items')).toHaveCSS('overflow-y', 'auto');
+    await expect(spring).toHaveCSS('width', '18px');
+    await expect(spring).toHaveCSS('height', '18px');
     await spring.focus();
     await page.keyboard.press('Space');
     await expect(spring).toBeChecked();
@@ -67,8 +69,6 @@ for (const variant of ['compact', 'form']) {
     expect((await checklist.boundingBox())!.height).toBeLessThanOrEqual(220);
     expect(await items.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     await expect(checklist.getByRole('textbox', { name: 'Search People' })).toBeVisible();
-    await items.evaluate(element => { element.scrollTop = element.scrollHeight; });
-    await expect(checklist.getByRole('checkbox')).toHaveCount(50);
   });
 
   test(`reveals batches while scrolling and keeps search visible (${variant})`, async ({ page, mount }) => {

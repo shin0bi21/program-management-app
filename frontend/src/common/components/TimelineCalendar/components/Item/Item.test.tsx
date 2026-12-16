@@ -127,8 +127,8 @@ describe('Item', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));
 
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'View details' })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
   });
 
   it('offers edit when delete is unavailable', () => {

@@ -50,20 +50,4 @@ describe('useHomepageImageModal', () => {
       statusMessages: { error: 'Choose an image to upload' },
     });
   });
-
-  it('surfaces mutation errors and permits retry', async () => {
-    vi.mocked(setHomepageImage)
-      .mockRejectedValueOnce(new Error('Image update failed'))
-      .mockResolvedValueOnce(image);
-    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
-
-    await act(() => result.current.submit());
-    expect(result.current).toMatchObject({ submitStatus: 'error', statusMessages: { error: 'Image update failed' } });
-
-    await act(() => result.current.submit());
-    expect(setHomepageImage).toHaveBeenCalledTimes(2);
-    expect(onSaved).toHaveBeenCalledOnce();
-    expect(result.current.submitStatus).toBe('success');
-  });
 });

@@ -68,14 +68,19 @@ describe('PageMessageOverlay', () => {
     expect(refresh).toHaveBeenCalledOnce();
   });
 
-  it('flattens grouped messages and deduplicates by severity and message', () => {
+  it('groups errors and warnings with their own actions and removes duplicates of the same severity', () => {
     render(<PageMessageOverlay messages={[
-      'Unable to load records.',
-      [{ message: 'Unable to load records.' }, { message: 'Unable to load records.', severity: 'warning' }],
+      { message: 'Unable to load records.', action: { label: 'Retry', onClick: vi.fn() } },
+      [
+        { message: 'Unable to load records.' },
+        { message: 'Unable to load records.', severity: 'warning', action: { label: 'Refresh', onClick: vi.fn() } },
+      ],
     ]} />);
 
     const items = within(screen.getByRole('alert')).getAllByRole('listitem');
     expect(items).toHaveLength(2);
+    expect(within(items[0]).getByRole('button', { name: 'Retry' })).toBeVisible();
+    expect(within(items[1]).getByRole('button', { name: 'Refresh' })).toBeVisible();
   });
 
   it('keeps equivalent messages dismissed and resets dismissal when severity changes or messages clear', () => {

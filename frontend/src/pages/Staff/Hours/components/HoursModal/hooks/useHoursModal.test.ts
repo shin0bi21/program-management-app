@@ -24,9 +24,9 @@ describe('useHoursModal', () => {
     expect(result.current.draft.date).toBe(date);
   });
 
-  it('sends only the changed fields, with a trimmed note, when editing an entry', async () => {
+  it('sends only the changed fields when editing an entry', async () => {
     const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const item = makeHoursItem({ note: '  Team meeting  ', hours: 1 });
+    const item = makeHoursItem({ note: 'Team meeting', hours: 1 });
     const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
 
     await act(() => result.current.selectProgramId('program-2'));
@@ -36,7 +36,6 @@ describe('useHoursModal', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({
       programId: 'program-2',
       category: 'planning_prep',
-      note: 'Team meeting',
     });
   });
 

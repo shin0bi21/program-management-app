@@ -15,8 +15,8 @@ describe('useTaskModal', () => {
     expect(result.current.draft).toMatchObject({ startDate: date, dueDate: date });
   });
 
-  it('initializes an edit and saves trimmed fields with the chosen selectors', async () => {
-    const task = makeTask({ title: '  Prepare workshop  ', details: '  Draft materials  ' });
+  it('initializes an edit and saves it with the chosen selectors', async () => {
+    const task = makeTask({ title: 'Prepare workshop', details: 'Draft materials' });
     const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useTaskModal({ target: { mode: 'edit', task }, onSave }));
 

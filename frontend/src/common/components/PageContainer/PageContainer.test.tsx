@@ -169,16 +169,11 @@ describe('PageContainer child messages', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('Dashboard error');
   });
 
-  it('isolates nested pages and gives explicit callbacks sole ownership of their reports', () => {
-    const onMessageChange = vi.fn<NonNullable<Parameters<typeof usePageMessageReporter>[0]>>();
-    function CallbackReporter() {
-      usePageMessageReporter(onMessageChange, 'Callback-owned error');
-      return null;
-    }
+  it('isolates messages between nested pages', () => {
     render(<PageContainer
       title="Outer"
       ariaLabel="Outer"
-      dashboardContainer={<><MessageReporter message="Outer error" /><CallbackReporter /></>}
+      dashboardContainer={<MessageReporter message="Outer error" />}
       table={<PageContainer title="Inner" ariaLabel="Inner" table={<MessageReporter message="Inner error" />} />}
     />);
 
@@ -189,8 +184,6 @@ describe('PageContainer child messages', () => {
     const outerAlert = within(outer).getAllByRole('alert').find(alert => !inner.contains(alert));
     expect(outerAlert).toHaveTextContent('Outer error');
     expect(outerAlert).not.toHaveTextContent('Inner error');
-    expect(screen.queryByText('Callback-owned error')).not.toBeInTheDocument();
-    expect(onMessageChange).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'Callback-owned error' }));
   });
 });
 

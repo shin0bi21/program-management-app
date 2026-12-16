@@ -29,7 +29,9 @@ export function dashboardPlan(context: ScaffoldContext, ownerPath: string, name:
     export default function ${name}() {
       // TODO: Accept page-owned queryKey and selected record/ID props as needed.
       // Add colocated api/ and hooks/use${summary}Data.ts when this dashboard fetches its own data.
-      // Render UnavailableState (compact) and report errors via usePageMessageReporter(undefined, error, retryAction).
+      // Report this dashboard's own query error to the enclosing PageContainer:
+      // usePageMessageReporter(undefined, error, { label: 'Retry', onClick: query.refetch });
+      // Render UnavailableState (compact) for the local failure and use the same refetch callback.
       return <Dashboard title="TODO: Dashboard title">TODO: Dashboard content</Dashboard>;
     }
   `);

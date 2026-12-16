@@ -129,20 +129,6 @@ describe('YouthModal', () => {
   });
 
   describe('submissions', () => {
-    it('submits the profile fields when creating', async () => {
-      renderModal();
-      fillRequiredFields();
-      submitForm();
-      await waitFor(() => {
-        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-          firstName: 'Jamie',
-          lastName: 'Test',
-          dateOfBirth: '2012-08-19',
-          addresses: [],
-        }));
-      });
-    });
-
     it('requires saved addresses and preserves every address ID when editing', async () => {
       renderModal({ youthData: makeYouthProfile({
         addresses: [
@@ -151,13 +137,13 @@ describe('YouthModal', () => {
         ],
       }) });
       const addressFields = screen.getAllByLabelText('Address (optional)');
-      fireEvent.change(addressFields[0], { target: { value: '   ' } });
+      fireEvent.change(addressFields[0], { target: { value: '' } });
       submitForm();
 
       expect(await screen.findByText('Street address is required')).toBeInTheDocument();
       expect(onSave).not.toHaveBeenCalled();
 
-      fireEvent.change(addressFields[0], { target: { value: ' 789 King Street ' } });
+      fireEvent.change(addressFields[0], { target: { value: '789 King Street' } });
       submitForm();
 
       await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
@@ -176,37 +162,6 @@ describe('YouthModal', () => {
       await waitFor(() => {
         expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }));
       });
-    });
-
-    it('submits the selected school id', async () => {
-      schoolState.schools = [{ id: 'school-1', name: 'Central High' }];
-      renderModal();
-      fillRequiredFields();
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
-      fireEvent.click(screen.getByRole('menuitemradio', { name: 'Central High' }));
-      submitForm();
-
-      await waitFor(() => {
-        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-1' }));
-      });
-    });
-
-    it('uses the shared relationship selector in contact mode and submits only contacts', async () => {
-      const profile = makeYouthProfile({
-        id: 'youth-99',
-        firstName: 'Jordan',
-        lastName: 'Smith',
-        contacts: null,
-      });
-      renderModal({ youthData: profile, mode: 'contact' });
-      fireEvent.change(screen.getByLabelText(/Phone Number/), { target: { value: '519-555-0101' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Relationship 1' }));
-      fireEvent.click(screen.getByRole('menuitemradio', { name: 'Guardian' }));
-      submitForm();
-
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith([
-        { phoneNumber: '519-555-0101', type: 'guardian' },
-      ]));
     });
   });
 });

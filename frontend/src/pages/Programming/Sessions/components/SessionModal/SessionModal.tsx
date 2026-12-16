@@ -28,33 +28,40 @@ export default function SessionModal(props: SessionModalProps) {
     action={form.action}
   >
     <form id="session-form" onSubmit={form.submit}>
+
       {!isEdit && <FormField id="session-program" label="Program">
         <FloatingSelect id="session-program" value={form.draft.programId} onChange={form.selectProgramId}
           options={props.programs.map(({ id, title }) => ({ id, label: title }))} />
       </FormField>}
+
       <FormField id="session-type" label="Type">
         <FloatingSelect id="session-type" value={form.draft.sessionType}
           onChange={form.selectSessionType}
           options={props.sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
       </FormField>
+
       <FormField id="session-title" label="Title">
         <input id="session-title" required maxLength={160}
           {...form.register('title')} />
       </FormField>
+
       <FormField id="session-date" label="Session Date">
         <input id="session-date" type="date" required
           {...form.register('date')} />
       </FormField>
+
       <div className="form-row session-time-row">
         <FormField id="session-start-time" label="Start Time">
           <input id="session-start-time" type="time" required
           {...form.register('startTime')} />
         </FormField>
+
         <FormField id="session-end-time" label="End Time">
           <input id="session-end-time" type="time" required
           {...form.register('endTime')} />
         </FormField>
       </div>
+
       <FormField id="session-description" label="Description">
         <textarea id="session-description" maxLength={5000}
           {...form.register('description')} />

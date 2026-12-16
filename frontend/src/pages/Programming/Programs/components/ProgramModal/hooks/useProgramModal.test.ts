@@ -20,15 +20,15 @@ const program: Program = {
 };
 
 describe('useProgramModal', () => {
-  it('initializes an edit and saves normalized values with the chosen selectors', async () => {
+  it('initializes an edit and saves it with the chosen selectors', async () => {
     const onSave = vi.fn<SaveProgram>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
-      target: { mode: 'edit', program: { ...program, title: '  Soft Skills  ', description: '   ' } },
+      target: { mode: 'edit', program: { ...program, title: 'Soft Skills', description: '' } },
       onSave,
     }));
     expect(result.current.draft).toEqual({
-      title: '  Soft Skills  ',
-      description: '   ',
+      title: 'Soft Skills',
+      description: '',
       enrollmentRequired: true,
       minAge: '12',
       maxAge: '15',

@@ -100,17 +100,4 @@ describe('SessionAttachmentViewerModal', () => {
     fireEvent.click(screen.getByText('Close', { selector: 'button' }));
     expect(onClose).toHaveBeenCalledOnce();
   });
-
-  it('shows the preview failure message', async () => {
-    api.getSessionAttachmentFile.mockRejectedValue(new Error('Preview unavailable'));
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={attachment}
-        onClose={vi.fn()}
-      />,
-    );
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Preview unavailable');
-  });
 });

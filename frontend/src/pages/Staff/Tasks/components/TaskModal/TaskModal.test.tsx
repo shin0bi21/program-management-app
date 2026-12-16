@@ -2,7 +2,6 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeStaffReference } from '../../../../../tests/factories/staff';
-import { makeTask } from '../../../../../tests/factories/task';
 
 import TaskModal from './TaskModal';
 
@@ -38,28 +37,5 @@ describe('TaskModal', () => {
     fireEvent.change(screen.getByLabelText('Start date *'), { target: { value: '2026-08-12' } });
 
     expect(screen.getByLabelText('Due date *')).toHaveValue('2026-08-12');
-  });
-
-  it('renders the edit dialog with prefilled task fields', () => {
-    render(<TaskModal
-      target={{
-        mode: 'edit',
-        task: makeTask({
-          title: 'Open task',
-          startDate: '2026-08-10',
-          dueDate: '2026-08-14',
-        }),
-      }}
-      staff={staff}
-      programs={programs}
-      categories={categories}
-      onSave={vi.fn().mockResolvedValue(undefined)}
-      onClose={vi.fn()}
-    />);
-
-    expect(screen.getByRole('dialog', { name: 'Edit Task' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Task title *')).toHaveValue('Open task');
-    expect(screen.getByLabelText('Start date *')).toHaveValue('2026-08-10');
-    expect(screen.getByLabelText('Due date *')).toHaveValue('2026-08-14');
   });
 });

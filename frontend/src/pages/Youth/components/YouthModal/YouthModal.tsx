@@ -97,8 +97,8 @@ export default function YouthModal(props: YouthModalProps) {
                 value={form.draft.schoolId}
                 options={form.schools.map(({ id, name }) => ({ id, label: name }))}
                 onChange={form.selectSchoolId}
-                placeholder={form.schoolsLoading ? 'Loading schools...' : 'Select a school'}
-                disabled={form.schoolsLoading}
+                placeholder="Select a school"
+                loading={form.schoolsLoading}
                 action={canManageSchools ? { label: '+ Add school', onSelect: () => manageSchool({ type: 'add' }) } : undefined}
                 optionActions={canManageSchools ? option => {
                   const school = form.schools.find(item => item.id === option.id)!;

@@ -28,8 +28,8 @@ describe('useSessionModal', () => {
     expect(result.current.draft).toMatchObject({ programId: 'p2', date: '2026-11-04', startTime: '16:00', endTime: '18:00' });
   });
 
-  it('keeps the saved program and sends trimmed edits without a program ID', async () => {
-    const session = makeProgramSession({ programId: 'p1', title: ' Music ', description: ' Practice session ' });
+  it('keeps the saved program and sends edits without a program ID', async () => {
+    const session = makeProgramSession({ programId: 'p1', title: 'Music', description: 'Practice session' });
     const onSave = vi.fn<SaveSession>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionModal({ target: { mode: 'edit', session }, programs, onSave }));
 

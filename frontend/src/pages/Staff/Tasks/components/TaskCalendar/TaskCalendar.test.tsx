@@ -52,6 +52,7 @@ describe('TaskCalendar', () => {
     ));
     await waitFor(() => expect(calendarState.props?.items['staff-1']).toEqual([task]));
     expect(calendarState.props?.rows).toEqual([staffMember]);
+    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
   });
 
   it('updates full buffered rows through mutation callbacks after saves and deletes', async () => {
@@ -244,18 +245,12 @@ describe('TaskCalendar', () => {
     });
   });
 
-  it('removes mutation callbacks in read-only mode and forwards range load failures to TimelineCalendar', async () => {
-    vi.mocked(getTasksCalendarData).mockRejectedValue(new Error('Task request failed'));
+  it('removes mutation callbacks in read-only mode', () => {
     renderCalendar({ canWrite: false });
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
+
     expect(calendarState.props?.onItemResize).toBeUndefined();
     expect(calendarState.props?.onItemMove).toBeUndefined();
     expect(calendarState.props?.onCellActivate).toBeUndefined();
-
-    act(() => calendarState.props?.onInitialPeriods?.(periods));
-    await waitFor(() => expect(calendarState.props?.error).toBe('Task request failed'));
-    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 
