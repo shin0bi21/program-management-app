@@ -17,7 +17,7 @@ export const setYouthContactsSchema = {
   ...youthParamsSchema,
   body: z.object({
     contacts: z.array(youthContactSchema).refine(contacts => {
-      const ids = contacts.flatMap(contact => contact.id ? [contact.id.toLowerCase()] : []);
+      const ids = contacts.flatMap(contact => contact.id ? [contact.id] : []);
       return new Set(ids).size === ids.length;
     }, { message: 'Contacts cannot contain duplicate IDs' }),
   }).strict(),
