@@ -22,15 +22,15 @@
 - Respect the requested stopping point. Implementation or review does not authorize shipping; deployment requires separate authorization.
 - Start application work at the routing overview in `README.md`.
 - Before developing or changing a frontend feature, start at [Frontend](docs/frontend/README.md#find-the-right-guide), follow its architecture guides, then read the affected components' source contracts and colocated tests.
-- Read `docs/backend/README.md` before changing backend behavior, then follow the narrowest focused guide under `docs/backend/` for middleware, authentication, authorization, services, policies, database, errors, testing, API, or integrations.
-- Choose the workflow category from `README.md`; use `docs/local-development/04-containers.md` for Docker, dependency, and restart procedures; use `docs/backend/database.md` for migrations and `docs/local-development/06-troubleshooting.md` for local diagnostics.
+- Read `docs/backend/README.md` before changing backend behavior, then follow its numbered development flow: database, access (authentication, roles, permissions, and policies), services, routes, errors, and testing, plus the reference-data and integrations guides.
+- Choose the workflow category from `README.md`; use `docs/local-development/04-containers.md` for Docker, dependency, and restart procedures; use `docs/backend/01-database.md` for migrations and `docs/local-development/06-troubleshooting.md` for local diagnostics.
 - Read `docs/workflows/delivery/ci.md` for GitHub Actions, test-runner composition, required checks, sharding, caching, CI architecture, and workflow-speed investigations.
 
 ## Stable invariants
 
 - Do not change pinned runtime, database, framework, or TypeScript versions unless the user explicitly requests it.
 - Never edit a committed migration or one applied to a shared environment. Retire applied files only through the explicitly authorized, verified [reset migrations workflow](docs/workflows/delivery/reset-migrations.md). An uncommitted migration used only in confirmed-disposable local databases may be folded before shipping, but reset every affected database so checksums and generated types match.
-- Preserve the hook ordering, permission checks, and route guards defined in `docs/backend/middleware.md`.
+- Preserve the hook ordering, permission checks, and route guards defined in `docs/backend/04-routes.md`.
 - Use parameterized database queries and join existing transactions rather than opening nested transactions.
 - Use `requireEnv()` for required backend environment variables.
 - Escape user-controlled values interpolated into email HTML.

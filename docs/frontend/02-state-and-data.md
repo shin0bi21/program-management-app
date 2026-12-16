@@ -21,14 +21,35 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 
 ### Share Reference Lookups
 
-- Put shared filter and selector lookups in `common/features/referenceData`.
-- Give each shared lookup one projection, API adapter, and query key.
+- Put shared filter and selector lookups in `common/features/referenceData`:
+  `api/referenceData.api.ts` owns projection types and serialization, and
+  `hooks/useReferenceData.ts` owns query keys and forwards cancellation. The
+  backend [reference-data contract](../backend/reference-data.md) owns each
+  lookup's projection and permissions.
+- Give each shared lookup one projection, API adapter, and query key. Keys include
+  `assignedOnly` for programs and `feature` for staff, and internal-inclusive
+  program lookups keep their own entries; these results never share a cache entry.
 - Map reference rows to `{ id, label }` once when supplying option controls, using
-  Program/Cycle `title` or Staff/School `name`. Keep domain fields in reference
-  data. Persist selections as IDs, then look up records when other fields are needed.
-- Compose shared lookups and feature-owned choices, such as Task statuses, in page reference-data hooks (`use<Domain>ReferenceData`).
+  Program/Cycle `title` or Staff/School `name`. Keep reference rows intact in the
+  cache, including cycle date bounds. Persist and submit selections as IDs, then
+  look up records when other fields are needed.
+- Compose shared lookups and feature-owned choices, such as Task statuses, in page
+  reference-data hooks (`use<Domain>ReferenceData`), with loading and error state
+  per source. Do not fetch shared data through another page's API adapter.
 - Keep full workflow records with their feature instead of expanding shared label projections.
-- Follow the [reference-data contract](../backend/reference-data.md) for permissions, cache scope, reconciliation, and failures.
+- Reconcile shared lookups after mutations: use a response that contains the
+  complete projection, and otherwise invalidate the shared query. Cycle create and
+  edit responses include the canonical `state`, so Programs updates both the cycle
+  table and loaded cycle choices from them. Program edits invalidate shared program
+  labels and Sessions scheduling references, and school edits reconcile the school
+  cache. Account identity and status edits invalidate staff references; assignment
+  edits also invalidate assigned program labels and Sessions scheduling references.
+- Keep a failed lookup distinct from a successful empty one, and do not erase saved
+  filter IDs because a source failed. Sessions, Tasks, and Hours require cycle
+  bounds before querying their table or calendar; a failed source, even with cached
+  rows, must not trigger an unbounded collection request. An empty cycle selection
+  means all available cycles; a successful empty cycle lookup means no calendar
+  range is available.
 
 ## Fetch Remote Data
 
@@ -59,7 +80,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 - Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-, modal-, and dashboard-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
 - Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.
-- Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/services.md#save-a-full-record).
+- Use the domain's `set<Domain>` adapter for ordinary create and edit flows when its API supports an ID-based upsert: omit the ID to create, and supply the existing ID to update. A focused calendar change can send only its changed fields through that same adapter; preserve separate command endpoints when they enforce distinct lifecycle rules. Follow the backend [save contract](../backend/03-services.md#save-a-full-record).
 - Detach a departing caller from shared re-login without cancelling authentication for other callers.
 
 ### Cursor Tables
@@ -177,12 +198,39 @@ query results and targeted invalidation to refresh their server data.
 
 ## Handle Request Failures
 
-- Follow the [error-handling policy](../backend/errors.md#error-semantics-and-user-messages) for contextual messages and recovery using typed HTTP status and validation details.
-- Descendant views and dashboards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
-- Keep rejected requests distinct from successful empty results.
+The backend returns [statuses and safe messages](../backend/05-errors.md#return-the-right-status);
+the owning workflow chooses the user-facing wording and recovery.
+
+- Choose wording from the HTTP status and typed details, never from backend message
+  text. A status alone does not prove which related record is missing, so use
+  specific wording only when the endpoint contract establishes it.
+- Choose recovery by failure: validation errors identify fields to correct,
+  authentication errors follow the sign-in flow, conflicts explain what needs
+  refreshing or changing, and temporary service failures offer retry when safe.
 - For a missing selected record, use `This <record name> is no longer available.`
+  with a way back, such as “Back to leads”. For a direct link to a record whose
+  prior existence is unknown, use `We couldn't find this <record name>.` See the
+  [GOV.UK page-not-found pattern](https://design-system.service.gov.uk/patterns/page-not-found-pages/)
+  for plain-language recovery.
 - For an existing record with no children, show its normal empty state.
+- Keep rejected requests distinct from successful empty results.
 - Keep internal diagnostics out of user-facing copy.
+- Descendant views and dashboards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
+
+All HTTP calls go through `apiClient`, which throws these typed errors from
+`frontend/src/http/errors.ts` and `frontend/src/auth/accessToken.ts`:
+
+| Class | When |
+|---|---|
+| `ApiError(status, message, details?, requestId?)` | Server returned 4xx/5xx |
+| `SessionError` | A protected call cannot obtain a valid session |
+| `NetworkError` | `fetch` threw — no connection |
+| `RequestTimeoutError` | AbortController timeout fired |
+
+Use `ApiError.status` for contextual presentation and
+`err instanceof ApiError && err.details` for field-level validation errors.
+`getErrorMessage(err, fallback)` extracts a message; it does not sanitize developer
+diagnostics or translate statuses into user-facing wording.
 
 ## Validate Uncertain Inputs
 

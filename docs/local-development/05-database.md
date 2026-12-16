@@ -36,7 +36,7 @@ setup has completed, the local administrator should appear in `users`.
 This connection is to your development database. The test database uses port
 `5433`; leave it separate from the database you use to run the application.
 To change the database structure, add a project migration rather than editing
-tables manually in DBeaver. See [Create a Migration](../backend/database.md#create-a-migration).
+tables manually in DBeaver. See [Create a Migration](../backend/01-database.md#create-a-migration).
 
 ## If the Connection Fails
 

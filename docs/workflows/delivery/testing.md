@@ -151,9 +151,8 @@ Choose the narrowest owner for each assertion.
 
 ### Backend and Scripts
 
-- Follow [Backend Testing](../../backend/testing.md) for backend suite placement
-  and shared fixtures. Register new route plugins in `backend/src/app.ts`;
-  route tests build the same app with `buildApp()`.
+- Follow [Test the Change](../../backend/06-testing.md) for backend suite
+  placement and shared fixtures.
 - Cover SQL semantics with backend query or service tests and representative
   API checks. Test database preservation and recovery with workers against
   disposable databases.

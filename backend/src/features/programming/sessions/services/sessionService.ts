@@ -1,11 +1,11 @@
-import { SESSION_TYPES } from '../../../../common/types/programming.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
+import { getPrograms } from '../../programs/services/programService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
-import { getSessionRows, type SessionRow } from './sessionRowQuery.ts';
-import { buildSessionFilters } from './sessionRowQuery.ts';
+import { buildSessionFilters, getSessionRows, type SessionRow } from './sessionRowQuery.ts';
+import { SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
 import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetSessionInput } from '../session.schemas.ts';
@@ -25,11 +25,15 @@ interface ProgramSchedule {
 }
 
 /**
- * Lists fixed session type values and labels alphabetically.
- * @example await getSessionTypes() // [{ id: 'Field Trip', name: 'Field Trip' }, ...]
+ * Lists the programs the user can schedule and the supported session types.
+ * @param user - User whose program assignments and role scope the program choices.
+ * @example await getSessionReferenceData(staffUser) // assigned programs and all session types
  */
-export function getSessionTypes() {
-  return [...SESSION_TYPES].sort().map(value => ({ id: value, name: value }));
+export async function getSessionReferenceData(user: AccessTokenPayload) {
+  // 1. Return the scoped programs and supported choices.
+  const assignedOnly = true;
+  const programs = await getPrograms(user, assignedOnly);
+  return { programs, sessionTypes: SESSION_TYPE_OPTIONS };
 }
 
 type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
