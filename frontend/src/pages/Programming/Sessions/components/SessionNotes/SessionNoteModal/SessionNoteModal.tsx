@@ -1,5 +1,4 @@
 import NoteModal from '../../../../../../common/features/Notes/NoteModal/NoteModal';
-import type { SessionNoteCategory } from '../../../types';
 import { sessionNoteCategoryOptions } from '../utils/sessionNoteCategories';
 import useSessionNoteModal, { type UseSessionNoteModalOptions } from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
@@ -15,46 +14,32 @@ interface SessionNoteModalProps extends UseSessionNoteModalOptions {
  * @param props - Supplied draft values, selector visibility, and save/close callbacks.
  * @example <SessionNoteModal session={session} note={note} onSave={save} onClose={close} />
  */
-export default function SessionNoteModal({
-  session,
-  note = null,
-  youthId,
-  hideYouthSelection = false,
-  onSave,
-  onClose,
-}: SessionNoteModalProps) {
-  const workflow = useSessionNoteModal({
-    session,
-    note,
-    youthId,
-    hideYouthSelection,
-    onSave,
-  });
+export default function SessionNoteModal(props: SessionNoteModalProps) {
+  const form = useSessionNoteModal(props);
 
   return (
     <NoteModal
       isOpen
-      title={note ? 'Edit Note' : 'Add Note'}
+      title={props.note ? 'Edit Note' : 'Add Note'}
       formId="session-note-form"
       categoryLabel="Category"
-      category={workflow.draft.category}
+      category={form.draft.category}
       categoryOptions={sessionNoteCategoryOptions}
-      detailsField={workflow.detailsField}
-      submitStatus={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
-      onCategoryChange={value => workflow.updateCategory(value as SessionNoteCategory)}
-      onSubmit={workflow.submit}
-      onClose={onClose}
+      detailsField={form.register('details')}
+      submitStatus={form.submitStatus}
+      statusMessages={form.statusMessages}
+      action={form.action}
+      onCategoryChange={form.selectCategory}
+      onSubmit={form.submit}
+      onClose={props.onClose}
     >
-      {!hideYouthSelection && <SessionYouthChecklist
-        enrollmentRequired={session.enrollmentRequired}
-        roster={workflow.roster}
-        selectedYouthIds={workflow.draft.youthIds}
-        loading={workflow.rosterLoading}
-        error={workflow.rosterError}
-        disabled={workflow.isFormLocked}
-        onToggle={workflow.toggleYouth}
+      {!props.hideYouthSelection && <SessionYouthChecklist
+        enrollmentRequired={props.session.enrollmentRequired}
+        roster={form.roster}
+        selectedYouthIds={form.draft.youthIds}
+        loading={form.rosterLoading}
+        error={form.rosterError}
+        onChange={form.selectYouthIds}
       />}
     </NoteModal>
   );

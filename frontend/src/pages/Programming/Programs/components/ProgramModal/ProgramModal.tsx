@@ -1,7 +1,7 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import { PROGRAM_WEEKDAYS, type ProgramWeekday } from '../../types';
+import { PROGRAM_WEEKDAYS } from '../../types';
 import useProgramModal, { type UseProgramModalOptions } from './hooks/useProgramModal';
 
 interface ProgramModalProps extends UseProgramModalOptions {
@@ -14,32 +14,29 @@ interface ProgramModalProps extends UseProgramModalOptions {
  * @param props - Active add/edit target and save/close callbacks.
  * @example <ProgramModal target={{ mode: 'add' }} onClose={close} onSave={save} />
  */
-export default function ProgramModal({ target, onClose, onSave }: ProgramModalProps) {
-  const workflow = useProgramModal({ target, onSave });
-  const isEdit = target.mode === 'edit';
+export default function ProgramModal(props: ProgramModalProps) {
+  const form = useProgramModal(props);
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
-      title={isEdit ? 'Edit Program' : 'Add Program'}
+      onClose={props.onClose}
+      title={props.target.mode === 'edit' ? 'Edit Program' : 'Add Program'}
       formId="program-form"
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
+      status={form.submitStatus}
+      statusMessages={form.statusMessages}
+      action={form.action}
     >
       <form
         id="program-form"
-        aria-busy={workflow.isFormLocked}
-        onSubmit={workflow.submit}
+        onSubmit={form.submit}
       >
         <FormField id="program-title" label="Program Title">
           <input
             id="program-title"
             required
             maxLength={120}
-            disabled={workflow.isFormLocked}
-            {...workflow.register('title')}
+            {...form.register('title')}
           />
         </FormField>
         <FormField id="program-description" label="Description">
@@ -47,8 +44,7 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             id="program-description"
             rows={4}
             maxLength={2000}
-            disabled={workflow.isFormLocked}
-            {...workflow.register('description')}
+            {...form.register('description')}
           />
         </FormField>
         <div className="form-row">
@@ -58,8 +54,7 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
               type="number"
               min={0}
               max={30}
-              disabled={workflow.isFormLocked}
-              {...workflow.register('minAge')}
+              {...form.register('minAge')}
             />
           </FormField>
           <FormField id="program-max-age" label="Maximum Age">
@@ -68,26 +63,19 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
               type="number"
               min={0}
               max={30}
-              disabled={workflow.isFormLocked}
-              {...workflow.register('maxAge')}
+              {...form.register('maxAge')}
             />
           </FormField>
         </div>
         <FormField id="program-default-weekday" label="Default Session Day">
           <FloatingSelect
             id="program-default-weekday"
-            value={workflow.draft.defaultDayOfWeek}
-            disabled={workflow.isFormLocked}
+            value={form.draft.defaultDayOfWeek}
             placeholder="Select a day"
-            action={workflow.draft.defaultDayOfWeek ? {
-              label: 'Clear schedule defaults',
-              onSelect: () => {
-                workflow.setValue('defaultDayOfWeek', '');
-                workflow.setValue('defaultStartTime', '');
-                workflow.setValue('defaultEndTime', '');
-              },
-            } : undefined}
-            onChange={value => workflow.setValue('defaultDayOfWeek', value as ProgramWeekday)}
+            action={form.draft.defaultDayOfWeek
+              ? { label: 'Clear schedule defaults', onSelect: form.clearScheduleDefaults }
+              : undefined}
+            onChange={form.selectDefaultDayOfWeek}
             options={PROGRAM_WEEKDAYS.map(day => ({
               id: day,
               label: day[0].toUpperCase() + day.slice(1),
@@ -99,25 +87,22 @@ export default function ProgramModal({ target, onClose, onSave }: ProgramModalPr
             <input
               id="program-default-start"
               type="time"
-              disabled={workflow.isFormLocked}
-              {...workflow.register('defaultStartTime')}
+              {...form.register('defaultStartTime')}
             />
           </FormField>
           <FormField id="program-default-end" label="Default End Time">
             <input
               id="program-default-end"
               type="time"
-              disabled={workflow.isFormLocked}
-              {...workflow.register('defaultEndTime')}
+              {...form.register('defaultEndTime')}
             />
           </FormField>
         </div>
         <FormField id="program-enrollment-required" label="Enrollment Required">
           <FloatingSelect
             id="program-enrollment-required"
-            value={workflow.draft.enrollmentRequired ? 'yes' : 'no'}
-            disabled={workflow.isFormLocked}
-            onChange={value => workflow.setValue('enrollmentRequired', value === 'yes')}
+            value={form.draft.enrollmentRequired ? 'yes' : 'no'}
+            onChange={value => form.selectEnrollmentRequired(value === 'yes')}
             options={[
               { id: 'yes', label: 'Yes' },
               { id: 'no', label: 'No' },

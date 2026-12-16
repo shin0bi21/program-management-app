@@ -6,7 +6,7 @@ import FloatingSelect from '../../../../common/components/FloatingSelect/Floatin
 import Modal from '../../../../common/components/Modal/Modal';
 import { useAuth } from '../../../../auth/authContext';
 import type { SchoolAction, SchoolSelection } from '../../../../common/features/SchoolModal/types';
-import { useYouthModal, type UseYouthModalOptions } from './hooks/useYouthModal';
+import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';
 import { getDate } from '../../../../common/utils/date';
 import './YouthModal.css';
 
@@ -24,61 +24,40 @@ type YouthModalProps = UseYouthModalOptions & {
  * @example <YouthModal youthData={profile} onClose={close} onSave={save} />
  */
 export default function YouthModal(props: YouthModalProps) {
-  const { onClose, youthData, suspended = false, onManageSchool } = props;
   const contactOnly = props.mode === 'contact';
   const inviteYouth = props.mode !== 'contact' && props.inviteYouth === true;
   const { permissions } = useAuth();
-  const canManageSchools = permissions.includes('write:schools') && !!onManageSchool;
-  const {
-    control,
-    register,
-    errors,
-    rhfHandleSubmit,
-    onValid,
-    schools,
-    schoolsLoading,
-    schoolsError,
-    schoolId,
-    setSchoolId,
-    addresses,
-    contacts,
-    submitStatus,
-    error,
-  } = useYouthModal(props);
+  const canManageSchools = permissions.includes('write:schools') && !!props.onManageSchool;
+  const form = useYouthModal(props);
 
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
   let title = 'Add Youth Profile';
 
   if (inviteYouth) {
     title = 'Invite Youth';
   }
-  if (youthData) {
+  if (props.youthData) {
     title = 'Update Youth Profile';
   }
   if (contactOnly) {
     title = 'Primary Contact';
   }
 
-  const submitting = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
   /** Opens school management while preserving the current selection. @example manageSchool({ type: 'add' }) */
-  const manageSchool = (action: SchoolAction) => {
-    onManageSchool?.(action, { schoolId, onChange: setSchoolId });
+  const manageSchool = (schoolAction: SchoolAction) => {
+    props.onManageSchool?.(schoolAction, { schoolId: form.draft.schoolId, onChange: form.selectSchoolId });
   };
 
   return (
     <Modal
-      isOpen={!suspended}
-      onClose={onClose}
+      isOpen={!props.suspended}
+      onClose={props.onClose}
       title={title}
       formId="youth-form"
-      status={submitStatus}
-      action={youthData || contactOnly ? 'update' : 'add'}
-      statusMessages={{
-        submitting: contactOnly ? 'Saving primary contact...' : submitting,
-        error,
-      }}
+      status={form.submitStatus}
+      action={form.action}
+      statusMessages={form.statusMessages}
     >
-      <form id="youth-form" onSubmit={rhfHandleSubmit(onValid)}>
+      <form id="youth-form" onSubmit={form.submit}>
         {!contactOnly && (
           <>
             {/* General Information */}
@@ -86,43 +65,43 @@ export default function YouthModal(props: YouthModalProps) {
               <h3>General Information</h3>
             </div>
             <div className="form-row">
-              <FormField id="firstName" label="First Name *" error={errors.firstName?.message}>
-                <input id="firstName" type="text" disabled={isFormLocked} {...register('firstName')} />
+              <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
+                <input id="firstName" type="text" {...form.register('firstName')} />
               </FormField>
-              <FormField id="lastName" label="Last Name *" error={errors.lastName?.message}>
-                <input id="lastName" type="text" disabled={isFormLocked} {...register('lastName')} />
+              <FormField id="lastName" label="Last Name *" error={form.errors.lastName?.message}>
+                <input id="lastName" type="text" {...form.register('lastName')} />
               </FormField>
             </div>
 
             <div className="form-row">
-              <FormField id="dateOfBirth" label="Date of Birth (optional)" error={errors.dateOfBirth?.message}>
-                <input id="dateOfBirth" type="date" max={getDate(-1)} disabled={isFormLocked} {...register('dateOfBirth')} />
+              <FormField id="dateOfBirth" label="Date of Birth (optional)" error={form.errors.dateOfBirth?.message}>
+                <input id="dateOfBirth" type="date" max={getDate(-1)} {...form.register('dateOfBirth')} />
               </FormField>
             </div>
 
             {inviteYouth && (
-              <FormField id="email" label="Login Email" error={errors.email?.message}>
+              <FormField id="email" label="Login Email" error={form.errors.email?.message}>
                 <input
                   id="email"
                   type="email"
                   placeholder="youth@example.com"
-                  disabled={isFormLocked || !!youthData?.account}
-                  {...register('email')}
+                  disabled={!!props.youthData?.account}
+                  {...form.register('email')}
                 />
               </FormField>
             )}
 
-            <FormField id="school" label="School" error={schoolsError || undefined}>
+            <FormField id="school" label="School" error={form.schoolsError || undefined}>
               <FloatingSelect
                 id="school"
-                value={schoolId}
-                options={schools.map(({ id, name }) => ({ id, label: name }))}
-                onChange={setSchoolId}
-                placeholder={schoolsLoading ? 'Loading schools...' : 'Select a school'}
-                disabled={isFormLocked || schoolsLoading}
+                value={form.draft.schoolId}
+                options={form.schools.map(({ id, name }) => ({ id, label: name }))}
+                onChange={form.selectSchoolId}
+                placeholder={form.schoolsLoading ? 'Loading schools...' : 'Select a school'}
+                disabled={form.schoolsLoading}
                 action={canManageSchools ? { label: '+ Add school', onSelect: () => manageSchool({ type: 'add' }) } : undefined}
                 optionActions={canManageSchools ? option => {
-                  const school = schools.find(item => item.id === option.id)!;
+                  const school = form.schools.find(item => item.id === option.id)!;
                   return [
                     { label: 'Edit', icon: <FontAwesomeIcon icon={faPen} />, onSelect: () => manageSchool({ type: 'edit', school }) },
                     { label: 'Delete', icon: <FontAwesomeIcon icon={faTrash} />, variant: 'danger', onSelect: () => manageSchool({ type: 'delete', school }) },
@@ -131,19 +110,18 @@ export default function YouthModal(props: YouthModalProps) {
               />
             </FormField>
 
-            {addresses.map((_, index) => (
+            {form.draft.addresses.map((_, index) => (
               <FormField
                 key={index}
                 id={`address-${index}`}
                 label="Address (optional)"
-                error={errors.addresses?.[index]?.address?.message}
+                error={form.errors.addresses?.[index]?.address?.message}
               >
                 <input
                   id={`address-${index}`}
                   type="text"
                   placeholder="123 Main Street"
-                  disabled={isFormLocked}
-                  {...register(`addresses.${index}.address`)}
+                  {...form.register(`addresses.${index}.address`)}
                 />
               </FormField>
             ))}
@@ -157,20 +135,19 @@ export default function YouthModal(props: YouthModalProps) {
           </div>
 
           <div className="section-content">
-            {contacts.map((contact, index) => (
+            {form.contacts.map((contact, index) => (
               <div key={contact.id} className="form-row">
                 <FormField id={`phoneNumber-${index}`} label="Phone Number *">
                   <input
                     id={`phoneNumber-${index}`}
                     type="tel"
-                    {...register(`contacts.${index}.phoneNumber`)}
+                    {...form.register(`contacts.${index}.phoneNumber`)}
                     placeholder="(416) 555-1234"
-                    disabled={isFormLocked}
                   />
                 </FormField>
                 <FormField id={`type-${index}`} label="Relationship *">
                   <Controller
-                    control={control}
+                    control={form.control}
                     name={`contacts.${index}.type`}
                     render={({ field }) => (
                       <FloatingSelect
@@ -183,7 +160,6 @@ export default function YouthModal(props: YouthModalProps) {
                           { id: 'sibling', label: 'Sibling' },
                         ]}
                         onChange={field.onChange}
-                        disabled={isFormLocked}
                       />
                     )}
                   />

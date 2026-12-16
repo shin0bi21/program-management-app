@@ -2,11 +2,7 @@ import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
 import useProfileNoteModal, { type UseProfileNoteModalOptions } from './hooks/useProfileNoteModal';
 
-import {
-  YOUTH_PROFILE_NOTE_CATEGORIES,
-  YOUTH_PROFILE_NOTE_CATEGORY_LABELS,
-  type YouthProfileNoteCategory,
-} from '../../types';
+import { YOUTH_PROFILE_NOTE_CATEGORIES, YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
 
 const categoryOptions = YOUTH_PROFILE_NOTE_CATEGORIES.map(id => ({ id, name: YOUTH_PROFILE_NOTE_CATEGORY_LABELS[id] }));
 
@@ -20,28 +16,24 @@ interface ProfileNoteModalProps extends UseProfileNoteModalOptions {
  * @param props - Optional saved note, save action and close action.
  * @example <ProfileNoteModal note={note} onClose={close} onSave={saveNote} />
  */
-export default function ProfileNoteModal({
-  note,
-  onClose,
-  onSave,
-}: ProfileNoteModalProps) {
-  const workflow = useProfileNoteModal({ note, onSave });
+export default function ProfileNoteModal(props: ProfileNoteModalProps) {
+  const form = useProfileNoteModal(props);
 
   return (
     <NoteModal
       isOpen
-      title={note ? 'Edit Profile Note' : 'Add Profile Note'}
+      title={props.note ? 'Edit Profile Note' : 'Add Profile Note'}
       formId="profile-note-form"
       categoryLabel="Category"
-      category={workflow.draft.category}
+      category={form.draft.category}
       categoryOptions={categoryOptions}
-      detailsField={workflow.detailsField}
-      submitStatus={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
-      onCategoryChange={value => workflow.selectCategory(value as YouthProfileNoteCategory)}
-      onSubmit={workflow.submit}
-      onClose={onClose}
+      detailsField={form.register('details')}
+      submitStatus={form.submitStatus}
+      statusMessages={form.statusMessages}
+      action={form.action}
+      onCategoryChange={form.selectCategory}
+      onSubmit={form.submit}
+      onClose={props.onClose}
     />
   );
 }

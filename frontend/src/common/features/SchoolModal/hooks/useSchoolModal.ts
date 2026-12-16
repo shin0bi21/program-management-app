@@ -10,7 +10,7 @@ interface SchoolSession {
 /**
  * Keeps the active school action and the selector to update after saving.
  * Draft and submission state belong to the mounted SchoolModal form.
- * @example const workflow = useSchoolModal(); workflow.open({ type: 'add' }, selection)
+ * @example const schoolModal = useSchoolModal(); schoolModal.open({ type: 'add' }, selection)
  */
 export default function useSchoolModal() {
   const [session, setSession] = useState<SchoolSession | null>(null);
@@ -21,5 +21,5 @@ export default function useSchoolModal() {
   /** Closes the school interaction and unmounts its draft. @example close() */
   const close = () => setSession(null);
 
-  return { session, action: session?.action ?? null, open, close };
+  return { session, open, close };
 }

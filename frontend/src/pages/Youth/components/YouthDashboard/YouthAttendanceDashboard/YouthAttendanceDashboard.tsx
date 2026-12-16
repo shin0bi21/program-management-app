@@ -5,7 +5,7 @@ import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import YouthAttendanceModal from '../../YouthAttendanceModal/YouthAttendanceModal';
-import type { UseYouthAttendanceOptions } from '../../YouthAttendanceModal/hooks/useYouthAttendance';
+import type { UseYouthAttendanceModalOptions } from '../../YouthAttendanceModal/hooks/useYouthAttendanceModal';
 import type { YouthProfile } from '../../../types';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
 import './YouthAttendanceDashboard.css';
@@ -17,7 +17,7 @@ interface YouthAttendanceDashboardProps {
   canManageAttendance: boolean;
   canManageSessionNotes: boolean;
   canViewReport: boolean;
-  onSave: UseYouthAttendanceOptions['onSave'];
+  onSave: UseYouthAttendanceModalOptions['onSave'];
 }
 
 /**

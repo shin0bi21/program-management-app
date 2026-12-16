@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
@@ -25,52 +25,49 @@ export default function useProfileNoteModal({
   note,
   onSave,
 }: UseProfileNoteModalOptions) {
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
+  const { control, register, watch, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
     category: note?.category ?? '',
     details: note?.details ?? '',
   } });
+  const { field: categoryField } = useController({ control, name: 'category' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const draft = watch();
-  const statusMessages = {
-    submitting: 'Saving note...',
-    error,
-  };
-  // Draft events.
-  const selectCategory = (category: YouthProfileNoteCategory) => {
-    setValue('category', category);
-  };
 
-  // Submission boundary.
-  /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote(draft: ProfileNoteDraft) {
-    const details = draft.details.trim();
-    if (!details) {
+  /**
+   * Saves the trimmed note with its category through the opening owner.
+   * @example await submit() // saves { category: 'general', details: 'Met with family' }
+   */
+  const submit = handleSubmit(async ({ category, details }) => {
+    const trimmedDetails = details.trim();
+    if (!trimmedDetails) {
       setError('root.submission', { message: 'Enter a note.' });
       return;
     }
 
-    if (!draft.category) {
+    if (!category) {
       setError('root.submission', { message: 'Choose a category.' });
       return;
     }
 
     try {
-      await onSave({ category: draft.category, details });
+      await onSave({ category, details: trimmedDetails });
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, 'Failed to save profile note') });
     }
-  }
+  });
 
   const action: ModalAction = note ? 'update' : 'add';
   return {
     draft,
+    register,
     submitStatus,
     action,
-    statusMessages,
-    selectCategory,
-    detailsField: register('details'),
-    setValue,
-    submit: handleSubmit(saveNote),
+    statusMessages: {
+      submitting: 'Saving note...',
+      error,
+    },
+    selectCategory: categoryField.onChange,
+    submit,
   };
 }

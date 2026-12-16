@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 
 import type { SessionAttendanceRecord } from '../../../api/sessions.api';
 import type { YouthReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
@@ -10,8 +10,8 @@ import type { SessionRosterMember } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface SessionAttendanceDraft {
-  selectedYouthIds: string[];
-  selections: Record<string, AttendanceStatus | ''>;
+  youthIds: string[];
+  statuses: Record<string, AttendanceStatus | ''>;
 }
 
 export interface UseSessionAttendanceModalOptions {
@@ -33,24 +33,24 @@ export default function useSessionAttendanceModal({
   roster,
   onSave,
 }: UseSessionAttendanceModalOptions) {
-  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttendanceDraft>({
+  const { control, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttendanceDraft>({
     defaultValues: {
-      selectedYouthIds: roster.map(member => member.youthId),
-      selections: Object.fromEntries(roster.map(member => [member.youthId, member.status ?? ''])),
+      youthIds: roster.map(member => member.youthId),
+      statuses: Object.fromEntries(roster.map(member => [member.youthId, member.status ?? ''])),
     },
   });
+  const { field: youthIdsField } = useController({ control, name: 'youthIds' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
   const sessionTitle = session.title || `${session.program} session`;
-  const { selectedYouthIds, selections } = watch();
+  const draft = watch();
 
   const isOpenRoster = !session.enrollmentRequired;
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-
   const youthQuery = useYouthReferences({ enabled: isOpenRoster });
-  const attendanceUnavailable = isOpenRoster && Boolean(youthQuery.error);
-  const attendanceLoading = isOpenRoster && youthQuery.isLoading;
-  const controlsDisabled = isFormLocked || attendanceLoading || attendanceUnavailable;
+  const youthLoading = isOpenRoster && youthQuery.isLoading;
+  const youthError = isOpenRoster && youthQuery.error
+    ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
+    : undefined;
 
   let youth: YouthReference[] = [];
   if (isOpenRoster) {
@@ -65,59 +65,25 @@ export default function useSessionAttendanceModal({
     youth.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
   }
 
-  let hasAttendanceChanges = false;
-  if (isOpenRoster) {
-    const savedYouthIds = new Set(roster.map(member => member.youthId));
-    hasAttendanceChanges = selectedYouthIds.length !== savedYouthIds.size
-      || selectedYouthIds.some(youthId => !savedYouthIds.has(youthId));
-  }
-  const noOpenAttendanceChanges = isOpenRoster && !hasAttendanceChanges;
-  const emptyEnrolledRoster = !isOpenRoster && roster.length === 0;
-  const submitDisabled = controlsDisabled || noOpenAttendanceChanges || emptyEnrolledRoster;
-
   /**
-   * Checks or unchecks an available youth in an editable open-session draft.
-   * @param youthId - ID from the available youth list, including saved attendees.
-   * @example Toggling a saved attendee off removes their ID from the next replacement.
-   */
-  const toggleOpenAttendee = (youthId: string) => {
-    if (!isOpenRoster || controlsDisabled) return;
-
-    if (!youth.some(profile => profile.id === youthId)) return;
-
-    const ids = getValues('selectedYouthIds');
-    setValue('selectedYouthIds', ids.includes(youthId)
-      ? ids.filter(id => id !== youthId)
-      : [...ids, youthId]);
-  };
-
-  /**
-   * Changes a roster member's draft status while editing is available.
+   * Chooses one enrolled member's attendance status.
    * @param youthId - ID of the enrolled roster member being edited.
    * @param status - Attendance choice; an empty choice omits the member from the saved records.
-   * @example Setting a member to 'absent' leaves the loaded roster record untouched.
+   * @example selectStatus('youth-1', 'absent') // draft.statuses['youth-1'] becomes 'absent'
    */
-  const updateAttendanceStatus = (youthId: string, status: AttendanceStatus | '') => {
-    if (controlsDisabled) return;
-
-    setValue('selections', { ...getValues('selections'), [youthId]: status });
+  const selectStatus = (youthId: string, status: AttendanceStatus | '') => {
+    setValue('statuses', { ...getValues('statuses'), [youthId]: status });
   };
 
   /**
-   * Saves an eligible draft, then awaits page reconciliation before showing success.
-   * Failed writes stay retryable; unchanged open rosters cannot submit.
+   * Saves the draft, then awaits page reconciliation before showing success; failed writes stay retryable.
    * @returns Resolves after saving and page reconciliation, or after recording a write failure.
-   * @example An unchecked open roster saves [] only when it differs from saved attendance.
+   * @example An unchecked open roster saves [], replacing its saved check-ins.
    */
-  const submit = handleSubmit(async ({ selectedYouthIds, selections }) => {
-    if (submitDisabled) {
-      setError('root.submission', { type: 'blocked' });
-      return;
-    }
-
+  const submit = handleSubmit(async ({ youthIds, statuses }) => {
     const attendance: SessionAttendanceRecord[] = [];
     if (isOpenRoster) {
-      for (const youthId of selectedYouthIds) {
+      for (const youthId of youthIds) {
         const savedMember = roster.find(member => member.youthId === youthId);
         attendance.push({
           youthId,
@@ -127,7 +93,7 @@ export default function useSessionAttendanceModal({
       }
     } else {
       for (const member of roster) {
-        const status = selections[member.youthId];
+        const status = statuses[member.youthId];
         if (!status) continue;
 
         attendance.push({ youthId: member.youthId, status, notes: member.notes });
@@ -142,28 +108,19 @@ export default function useSessionAttendanceModal({
   });
 
   return {
-    roster,
-    selectedYouthIds,
-    hasAttendanceChanges,
-    selections,
+    draft,
     youth,
+    youthLoading,
+    youthError,
     isOpenRoster,
-    attendanceLoading,
-    attendanceUnavailable,
-    controlsDisabled,
-    submitDisabled,
-    youthUnavailable: attendanceUnavailable,
-    youthError: isOpenRoster && youthQuery.error
-      ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
-      : null,
     submitStatus,
     statusMessages: {
       submitting: `Saving attendance for ${sessionTitle}...`,
       success: `Attendance successfully saved for ${sessionTitle}.`,
       error,
     },
-    toggleOpenAttendee,
-    updateAttendanceStatus,
+    selectYouthIds: youthIdsField.onChange,
+    selectStatus,
     submit,
   };
 }

@@ -12,39 +12,25 @@ interface LeadModalProps extends UseLeadModalOptions {
  * @param props - Initial saved values and completion actions.
  * @example <LeadModal lead={lead} onClose={close} onSave={save} />
  */
-export default function LeadModal({ onClose, onSave, lead }: LeadModalProps) {
-  const isEdit = lead !== undefined;
-  const {
-    register,
-    control,
-    errors,
-    handleSubmit,
-    onValid,
-    submitStatus,
-    error,
-  } = useLeadModal({ onSave, lead });
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
+export default function LeadModal(props: LeadModalProps) {
+  const form = useLeadModal(props);
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
-      title={isEdit ? 'Edit Lead' : 'Create Lead'}
+      onClose={props.onClose}
+      title={props.lead ? 'Edit Lead' : 'Create Lead'}
       formId="lead-form"
-      status={submitStatus}
-      action={isEdit ? 'update' : 'add'}
-      statusMessages={{
-        submitting: isEdit ? 'Updating lead...' : 'Creating lead...',
-        error,
-      }}
+      status={form.submitStatus}
+      action={form.action}
+      statusMessages={form.statusMessages}
     >
-      <form id="lead-form" onSubmit={handleSubmit(onValid)}>
+      <form id="lead-form" onSubmit={form.submit}>
         <OutreachFormFields
           idPrefix="lead"
-          register={register}
-          control={control}
-          errors={errors}
-          disabled={isFormLocked}
+          register={form.register}
+          control={form.control}
+          errors={form.errors}
         />
       </form>
     </Modal>

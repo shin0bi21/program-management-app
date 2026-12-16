@@ -5,7 +5,7 @@ import {
   outreachFormSchema,
   type OutreachFormValues,
 } from '../../../../../common/features/OutreachForm/outreachFormSchema';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
+import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../http/errors';
 import type { SaveLeadInput } from '../../../api/leads.api';
 import type { Lead } from '../../../types';
@@ -38,7 +38,11 @@ export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
   const error = errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  const onValid = async (data: OutreachFormValues) => {
+  /**
+   * Saves trimmed lead fields once the outreach schema accepts the draft.
+   * @example await submit() // onSave({ youthFirstName: 'Avery', ..., notes: undefined })
+   */
+  const submit = handleSubmit(async data => {
     try {
       const payload: SaveLeadInput = {
         youthFirstName: data.youthFirstName.trim(),
@@ -54,7 +58,19 @@ export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
     } catch (err) {
       setError('root.submission', { message: getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead') });
     }
-  };
+  });
 
-  return { register, control, errors, handleSubmit, onValid, submitStatus, error };
+  const action: ModalAction = lead ? 'update' : 'add';
+  return {
+    register,
+    control,
+    errors,
+    submitStatus,
+    action,
+    statusMessages: {
+      submitting: lead ? 'Updating lead...' : 'Creating lead...',
+      error,
+    },
+    submit,
+  };
 }

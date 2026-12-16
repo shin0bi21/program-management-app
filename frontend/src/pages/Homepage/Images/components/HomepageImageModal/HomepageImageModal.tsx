@@ -1,4 +1,3 @@
-
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 import useHomepageImageModal, { type UseHomepageImageModalOptions } from './hooks/useHomepageImageModal';
@@ -22,28 +21,27 @@ export default function HomepageImageModal({ isOpen, ...props }: HomepageImageMo
  * @param props - Saved image, if editing, and close/reconciliation callbacks.
  * @example <ImageForm image={image} onClose={close} onSaved={saveImage} />
  */
-function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'isOpen'>) {
-  const workflow = useHomepageImageModal({ image, onSaved });
+function ImageForm(props: Omit<HomepageImageModalProps, 'isOpen'>) {
+  const form = useHomepageImageModal(props);
 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={props.onClose}
       title="Manage Images"
       formId="homepage-image-form"
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
+      status={form.submitStatus}
+      statusMessages={form.statusMessages}
+      action={form.action}
     >
-      <form id="homepage-image-form" onSubmit={workflow.submit}>
-        {!image && (
+      <form id="homepage-image-form" onSubmit={form.submit}>
+        {!props.image && (
           <FormField id="homepage-image-file" label="Image">
             <input
               id="homepage-image-file"
-              {...workflow.register('image')}
+              {...form.register('image')}
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={workflow.isFormLocked}
               required
             />
           </FormField>
@@ -51,11 +49,10 @@ function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'i
         <FormField id="homepage-image-caption" label="Caption">
           <textarea
             id="homepage-image-caption"
-            {...workflow.register('caption')}
+            {...form.register('caption')}
             rows={3}
             maxLength={500}
             required
-            disabled={workflow.isFormLocked}
           />
         </FormField>
       </form>

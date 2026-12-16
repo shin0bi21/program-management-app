@@ -1,4 +1,4 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
@@ -10,7 +10,7 @@ interface SessionAttachmentDraft {
   title: string;
   file?: FileList;
   description: string;
-  selectedYouthIds: string[];
+  youthIds: string[];
 }
 
 export interface UseSessionAttachmentModalOptions {
@@ -32,23 +32,24 @@ export default function useSessionAttachmentModal({
   attachment,
   onSave,
 }: UseSessionAttachmentModalOptions) {
-  const { register, watch, getValues, setValue, handleSubmit, setError, formState } = useForm<SessionAttachmentDraft>({
+  const { control, register, watch, handleSubmit, setError, formState } = useForm<SessionAttachmentDraft>({
     defaultValues: {
       title: attachment?.title ?? '',
       description: attachment?.description ?? '',
-      selectedYouthIds: attachment?.youth.map(youth => youth.youthId) ?? [],
+      youthIds: attachment?.youth.map(youth => youth.youthId) ?? [],
     },
   });
+  const { field: youthIdsField } = useController({ control, name: 'youthIds' });
   const error = formState.errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const selectedYouthIds = watch('selectedYouthIds');
+  const draft = watch();
   const rosterQuery = useSessionRoster(session.id, queryKey);
 
-  const toggleYouth = (youthId: string) => {
-    const ids = getValues('selectedYouthIds');
-    setValue('selectedYouthIds', ids.includes(youthId) ? ids.filter(id => id !== youthId) : [...ids, youthId]);
-  };
-
+  /**
+   * Saves trimmed metadata and linked youth, adding the chosen file for a new attachment.
+   * A new attachment without a nonempty file is blocked before onSave.
+   * @example await submit() // onSave({ title: 'Workshop photo', description: null, youthIds: ['youth-1'], file })
+   */
   const submit = handleSubmit(async draft => {
     const file = draft.file?.[0];
     if (!attachment && !file?.size) {
@@ -58,7 +59,7 @@ export default function useSessionAttachmentModal({
 
     try {
       const description = draft.description.trim();
-      const data = { title: draft.title.trim(), description: description || null, youthIds: draft.selectedYouthIds };
+      const data = { title: draft.title.trim(), description: description || null, youthIds: draft.youthIds };
       await onSave(attachment ? data : { ...data, file: file! });
     } catch (cause) {
       setError('root.submission', { message: getErrorMessage(cause, `Could not ${attachment ? 'update' : 'add'} attachment`) });
@@ -67,14 +68,18 @@ export default function useSessionAttachmentModal({
 
   const action: ModalAction = attachment ? 'update' : 'add';
   return {
-    roster: rosterQuery.data ?? [], rosterQuery, selectedYouthIds, register, setValue,
+    draft,
+    register,
+    roster: rosterQuery.data ?? [],
+    rosterLoading: rosterQuery.isLoading,
+    rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,
     submitStatus,
     action,
     statusMessages: {
       submitting: attachment ? 'Saving attachment...' : 'Uploading attachment...',
       error,
     },
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-    toggleYouth, submit,
+    selectYouthIds: youthIdsField.onChange,
+    submit,
   };
 }

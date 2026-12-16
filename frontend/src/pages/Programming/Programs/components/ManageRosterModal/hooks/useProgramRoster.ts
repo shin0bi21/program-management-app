@@ -1,52 +1,33 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
-import type { ProgramRosterYouth } from '../../../api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../types';
 import { getErrorMessage } from '../../../../../../http/errors';
-
-const noYouth: ProgramRosterYouth[] = [];
 
 /**
  * Loads selectable youth for one mounted roster and filters by its applied search.
  * @param assignment - Loaded program-cycle assignment being managed.
- * @example useProgramRoster(assignment).youth // eligible roster choices
+ * Searching filters only the visible choices; it never changes the roster draft.
+ * @example useProgramRoster(assignment).visibleYouth // an applied search of 'central' keeps youth at Central School
  */
 export function useProgramRoster(assignment: ProgramCycleAssignment) {
   const [appliedSearch, setAppliedSearch] = useState('');
-  const programId = assignment.programId;
-  const cycleId = assignment.cycleId;
+  const { programId, cycleId } = assignment;
   const query = useQuery({
     queryKey: ['programs', 'roster-youth', programId, cycleId],
     queryFn: ({ signal }) => getProgramRosterYouth({ programId, cycleId }, { signal }),
   });
-  const youth = query.data ?? noYouth;
-
-  /**
-   * Filters supplied roster candidates by the applied name or school search.
-   * @param profiles - Loaded candidates; filtering does not change the selected roster draft.
-   * @example An applied search of 'central' includes youth attending Central School.
-   */
-  const filterYouth = useCallback(
-    (profiles: ProgramRosterYouth[]) => {
-      const query = appliedSearch.toLowerCase();
-
-      return profiles.filter((profile) => {
-        const matchesSearch = !query
-          || `${profile.firstName} ${profile.lastName}`.toLowerCase().includes(query)
-          || profile.schoolName?.toLowerCase().includes(query);
-        return matchesSearch;
-      });
-    },
-    [appliedSearch],
-  );
+  const youth = query.data ?? [];
+  const search = appliedSearch.toLowerCase();
 
   return {
     youth,
+    visibleYouth: youth.filter(profile => !search
+      || `${profile.firstName} ${profile.lastName}`.toLowerCase().includes(search)
+      || profile.schoolName?.toLowerCase().includes(search)),
     ready: query.data !== undefined,
     appliedSearch,
     setAppliedSearch,
-    filterYouth,
     error: query.error ? getErrorMessage(query.error, 'Could not load youth') : null,
     refresh: async () => { await query.refetch({ throwOnError: true }); },
   };

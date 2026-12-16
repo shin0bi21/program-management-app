@@ -11,30 +11,26 @@ interface LeadNoteModalProps extends UseLeadNoteModalOptions {
  * @param props - Optional saved note and close/save callbacks.
  * @example <LeadNoteModal note={note} onClose={close} onSave={save} />
  */
-export default function LeadNoteModal({
-  note,
-  onClose,
-  onSave,
-}: LeadNoteModalProps) {
-  const workflow = useLeadNoteModal({ note, onSave });
+export default function LeadNoteModal(props: LeadNoteModalProps) {
+  const form = useLeadNoteModal(props);
 
   return (
     <NoteModal
       isOpen
-      title={note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
+      title={props.note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
       formId="lead-note-form"
       categoryLabel="Category"
       category="follow_up"
       categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
       categoryDisabled
-      detailsField={workflow.detailsField}
-      submitStatus={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
+      detailsField={form.register('details')}
+      submitStatus={form.submitStatus}
+      statusMessages={form.statusMessages}
+      action={form.action}
       maxLength={500}
       onCategoryChange={() => undefined}
-      onSubmit={workflow.submit}
-      onClose={onClose}
+      onSubmit={form.submit}
+      onClose={props.onClose}
     />
   );
 }
