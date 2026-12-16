@@ -13,9 +13,11 @@ interface UseItemMenuOptions {
 }
 
 /**
- * Owns item action-menu opening, action completion, and touch detail access.
- * Requires: triggerRef identifies the item button.
- * Example: activating an item opens actions after any selection-driven layout change.
+ * Opens the item's action menu at the clicked part of the item, runs the chosen action, and lets
+ * touch devices, which cannot hover, open details from the menu.
+ * @param options.triggerRef - The item button.
+ * @param options.hasActions - Whether the item has menu actions; without them a click only hides details.
+ * @example useItemMenu({ triggerRef, hasActions: true, hideDetails, showDetails }) // a click opens actions after the selection update
  */
 export default function useItemMenu({ triggerRef, hasActions, hideDetails, showDetails }: UseItemMenuOptions) {
   const [pendingAnchorX, setPendingAnchorX] = useState<number | null>(null);
@@ -29,7 +31,10 @@ export default function useItemMenu({ triggerRef, hasActions, hideDetails, showD
     && window.matchMedia(PRECISE_HOVER_QUERY).matches;
   const showTouchDetails = isOpen && !supportsPreciseHover;
 
-  /** Closes an open menu or queues opening after the item selection update. */
+  /**
+   * Closes an open menu or queues opening after the item selection update.
+   * @example A click on a closed item queues the menu at event.clientX; a second click closes it.
+   */
   function toggleMenu(event: MouseEvent<HTMLButtonElement>) {
     hideDetails();
 
@@ -43,14 +48,20 @@ export default function useItemMenu({ triggerRef, hasActions, hideDetails, showD
     setPendingAnchorX(event.clientX);
   }
 
-  /** Closes the menu before invoking an action without activating the containing item. */
+  /**
+   * Closes the menu before invoking an action without activating the containing item.
+   * @example runAction(event, () => edit(task)) // the menu closes, then the edit opens
+   */
   function runAction(event: MouseEvent<HTMLButtonElement>, action: () => void) {
     event.stopPropagation();
     close();
     action();
   }
 
-  /** Replaces the touch action menu with item details. */
+  /**
+   * Replaces the touch action menu with item details.
+   * @example Tapping View details closes the menu and shows the item's details.
+   */
   function viewDetails(event: MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
     close();

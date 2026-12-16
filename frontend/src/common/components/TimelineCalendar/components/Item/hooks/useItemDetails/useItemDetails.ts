@@ -6,9 +6,10 @@ import { getVisibleItemAnchor } from '../../utils/getVisibleItemAnchor';
 const HOVER_DETAILS_DELAY_MS = 120;
 
 /**
- * Owns delayed hover and focus details, their visible anchor, and dismissal cleanup.
- * Requires: the trigger ref points to the item button while it is mounted.
- * Example: hovering an item opens details after 120 ms; leaving cancels pending details.
+ * Shows item details 120 ms after hover, or at once on keyboard focus, anchored to the visible part
+ * of the item. Scrolling or resizing the viewport closes them.
+ * @param triggerRef - The item button, set while the item is mounted.
+ * @example const details = useItemDetails(buttonRef) // hovering opens details after 120 ms; leaving first cancels them
  */
 export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement | null>) {
   const detailRef = useRef<HTMLDivElement>(null);
@@ -19,7 +20,10 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
   const [position, setPosition] = useState<FloatingPosition | null>(null);
   const isOpen = position !== null;
 
-  /** Schedules hover details, replacing any earlier pending hover. */
+  /**
+   * Schedules hover details, replacing any earlier pending hover.
+   * @example scheduleDetails(event) // details open 120 ms later at event.clientX
+   */
   function scheduleDetails(event: MouseEvent<HTMLButtonElement>) {
     cancelPendingDetails();
 
@@ -31,7 +35,11 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
     }, HOVER_DETAILS_DELAY_MS);
   }
 
-  /** Opens details against the visible part of the item under the pointer. */
+  /**
+   * Opens details against the visible part of the item under the pointer.
+   * @param clientX - Pointer position in viewport coordinates; omit to anchor to the whole item.
+   * @example showDetails(event.clientX) // a multi-day item shows details under the hovered day
+   */
   function showDetails(clientX?: number) {
     cancelPendingDetails();
     setPending(false);
@@ -56,12 +64,18 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
     setPosition(current => current?.top === next.top && current.left === next.left ? current : next);
   }
 
-  /** Opens immediate details only for a keyboard-visible focus state. */
+  /**
+   * Opens details at once, but only when the item has keyboard-visible focus.
+   * @example Tabbing to an item opens its details; focus from a mouse click does not.
+   */
   function showFocusedDetails() {
     if (triggerRef.current?.matches(':focus-visible')) showDetails();
   }
 
-  /** Closes visible details and cancels pending hover work. */
+  /**
+   * Closes visible details and cancels pending hover work.
+   * @example hideDetails() // on mouse leave, blur, or pointer down nothing stays open or pending
+   */
   function hideDetails() {
     cancelPendingDetails();
 
@@ -70,7 +84,10 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
     setPosition(null);
   }
 
-  /** Cancels a pending timer without changing already-visible details. */
+  /**
+   * Cancels a pending timer without changing already-visible details.
+   * @example cancelPendingDetails() // a pending hover never opens; open details stay
+   */
   function cancelPendingDetails() {
     if (openTimerRef.current === null) return;
 
@@ -93,7 +110,10 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
 
     const observedDetail = detail;
 
-    /** Repositions after the portal has been measured or resized. */
+    /**
+     * Repositions after the portal has been measured or resized.
+     * @example Details that grow taller are repositioned against the same anchor.
+     */
     function repositionDetails() {
       const anchor = anchorRef.current;
 

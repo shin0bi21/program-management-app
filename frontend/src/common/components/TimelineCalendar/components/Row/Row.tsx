@@ -20,7 +20,7 @@ import type {
   ItemResizeContext,
 } from '../../types';
 
-import { getItemDensity, positionItems, type PositionedItem } from '../../utils/itemPosition';
+import { getItemDensity, positionItems, type PositionedItem } from './utils/itemPosition';
 
 const HIDE_ITEM_SUMMARIES_AT = 8;
 const ITEM_SPACING = {

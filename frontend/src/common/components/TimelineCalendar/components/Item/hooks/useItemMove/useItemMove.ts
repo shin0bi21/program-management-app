@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ItemRange, ItemCalendarProps, ItemEnvironment } from '../../../../types';
-import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../../../utils/edgeAutoScroll';
-import { createItemPreview } from '../../../../utils/itemPreview';
+import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
+import { createItemPreview } from '../../utils/itemPreview';
 
 interface ActiveMove {
   // Source element and initial pointer position
@@ -28,9 +28,12 @@ interface ActiveMove {
 }
 
 /**
- * Owns item movement from pointer initiation through preview, autoscroll, commit, or cancellation.
- * Requires: the calendar retains the pointer service and supplies current periods through getPeriods.
- * Example: moving a two-day item one period preserves its duration and reports its destination row.
+ * Moves an item by mouse or pen drag: a preview copy follows the pointer, the viewport scrolls near
+ * its edges, and release reports the snapped range and destination row when they changed and are allowed.
+ * A cancelled pointer session drops the move without reporting it.
+ * @param calendar - The item's calendar wiring and current periods; without it, or when it is not movable, presses do nothing.
+ * @param hideDetails - Closes the item's details when a press starts a move.
+ * @example const move = useItemMove(calendar, hideDetails) // dragging a two-day item one period keeps it two days long
  */
 export default function useItemMove<TRow, TItemData>(
   calendar: ItemCalendarProps<TRow, TItemData> | undefined,
@@ -38,7 +41,10 @@ export default function useItemMove<TRow, TItemData>(
 ) {
   const activeRef = useRef<ActiveMove | null>(null);
 
-  /** Validates pointer input and claims a pending session without starting the preview. */
+  /**
+   * Validates pointer input and claims a pending session without starting the preview.
+   * @example A left-button mouse press on a movable item claims the pointer; touch presses are ignored.
+   */
   function startMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!calendar?.movable || event.pointerType === 'touch' || event.button !== 0) return;
 
@@ -83,7 +89,10 @@ export default function useItemMove<TRow, TItemData>(
     if (claimed) activeRef.current = pending;
   }
 
-  /** Creates the ghost and marks the source as moving after the drag threshold is crossed. */
+  /**
+   * Creates the preview copy and marks the source as moving once the drag threshold is crossed.
+   * @example startMovePreview() // the copy appears and the source gets the moving class
+   */
   function startMovePreview() {
     const current = activeRef.current;
     const viewport = calendar?.environment.viewportRef.current;
@@ -95,7 +104,10 @@ export default function useItemMove<TRow, TItemData>(
     current.moving = true;
   }
 
-  /** Updates the snapped destination and positions the preview beneath the pointer. */
+  /**
+   * Updates the snapped destination and positions the preview beneath the pointer.
+   * @example Moving the pointer 30 pixels right moves the preview 30 pixels right.
+   */
   function updateMove(event: PointerEvent) {
     const current = activeRef.current;
     const environment = calendar?.environment;
@@ -113,7 +125,10 @@ export default function useItemMove<TRow, TItemData>(
     );
   }
 
-  /** Performs one edge-scroll frame and updates the destination for the new scroll position. */
+  /**
+   * Performs one edge-scroll frame and updates the destination for the new scroll position.
+   * @example Holding the pointer near the right edge scrolls right every frame and moves the destination with it.
+   */
   function updateMoveAutoScroll() {
     const current = activeRef.current;
     const environment = calendar?.environment;
@@ -132,7 +147,10 @@ export default function useItemMove<TRow, TItemData>(
     updateMoveDestination(current, environment, viewport);
   }
 
-  /** Cleans up the interaction, then reports a changed destination allowed by current props. */
+  /**
+   * Cleans up the interaction, then reports a changed destination allowed by current props.
+   * @example Releasing one period later on the same row calls onMove with the shifted range; releasing in place calls nothing.
+   */
   function endMove(event: PointerEvent) {
     const current = activeRef.current;
 
@@ -166,7 +184,10 @@ export default function useItemMove<TRow, TItemData>(
     calendar.onMove(context);
   }
 
-  /** Removes pending/active move state and visuals without reporting a record update. */
+  /**
+   * Removes pending or active move state and visuals without reporting a record update.
+   * @example cancelMove() // the preview and moving class are removed; onMove is not called
+   */
   function cancelMove() {
     const current = activeRef.current;
     activeRef.current = null;
@@ -178,7 +199,11 @@ export default function useItemMove<TRow, TItemData>(
   return { onPointerDown: startMove };
 }
 
-/** Updates the supplied session's snapped range and row from pointer and scroll coordinates. */
+/**
+ * Updates the supplied session's snapped range and row from pointer and scroll coordinates,
+ * keeping the range inside the loaded periods.
+ * @example With 100-pixel periods, a 140-pixel drag shifts the range one period.
+ */
 function updateMoveDestination(current: ActiveMove, environment: ItemEnvironment, viewport: HTMLElement) {
   if (current.x === undefined || current.y === undefined) return;
 

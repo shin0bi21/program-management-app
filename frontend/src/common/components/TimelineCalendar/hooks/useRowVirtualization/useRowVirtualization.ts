@@ -2,9 +2,12 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { useMemo, type RefObject } from 'react';
 
 /**
- * Produces the visible row slice and spacer indices for a fixed-height calendar viewport.
- * Requires: rowHeight matches the rendered row height and headerHeight matches the sticky header.
- * Example: rows outside the window contribute scroll space while their components remain unmounted.
+ * Produces the rows to mount and their first and last indices for a fixed-height calendar viewport.
+ * Rows outside the window still take up scroll space but are not mounted.
+ * @param rowHeight - Rendered height of every row, in pixels.
+ * @param headerHeight - Height of the sticky header above the first row, in pixels.
+ * @param overscanRows - Extra rows mounted beyond each edge of the visible window.
+ * @example useRowVirtualization(staff, viewportRef, 48, 40, 5) // mounts the visible rows plus 5 on each side
  */
 export function useRowVirtualization<TRow>(
   rows: readonly TRow[],
