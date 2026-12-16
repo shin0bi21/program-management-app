@@ -54,7 +54,7 @@ export const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
  */
 const homepageRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:homepage'), app.limits.general];
-  const write = [...read, requirePermission('write:homepage')];
+  const write = [authenticate, requirePermission('write:homepage'), app.limits.general];
 
   app.get('/', { preValidation: read }, () => getManagedHomepage());
   app.post('/images', { preValidation: write }, async (request, reply) => {

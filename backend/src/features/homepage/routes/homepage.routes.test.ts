@@ -12,6 +12,7 @@ describe('Homepage & public HTTP boundary', () => {
   let staffId: string;
   let staffToken: string;
   let readOnlyToken: string;
+  let writeOnlyToken: string;
   let youthId: string;
   let youthToken: string;
   let uploadedImageId: string | undefined;
@@ -25,6 +26,7 @@ describe('Homepage & public HTTP boundary', () => {
     staffId = staff.userId;
     staffToken = generateToken(staff.userId, 'staff', staff.email);
     readOnlyToken = generateToken(staff.userId, 'staff', staff.email, ['read:homepage']);
+    writeOnlyToken = generateToken(staff.userId, 'staff', staff.email, ['write:homepage']);
 
     const youth = await seedTestUser({ role: 'youth' });
     youthId = youth.userId;
@@ -63,6 +65,15 @@ describe('Homepage & public HTTP boundary', () => {
     expect(Array.isArray(readAllowed.json().images)).toBe(true);
 
     expect((await app.inject({ method: 'POST', url: '/api/homepage/images', headers: { authorization: `Bearer ${readOnlyToken}` } })).statusCode).toBe(403);
+
+    // Writes need only write:homepage, so this request reaches the unknown-image check.
+    const writeWithoutRead = await app.inject({
+      method: 'PUT',
+      url: '/api/homepage/images/00000000-0000-0000-0000-000000000000',
+      headers: { authorization: `Bearer ${writeOnlyToken}` },
+      payload: { caption: 'Unknown image.' },
+    });
+    expect(writeWithoutRead.statusCode).toBe(404);
   });
 
   it('wires multipart upload, variant headers, caption edit, and deletion with 404 cleanup', async () => {
