@@ -68,11 +68,11 @@ describe('Accounts API', () => {
         expect(employeeResults.statusCode).toBe(200);
         expect(employeeResults.json().rows).toEqual([]);
 
-        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}`, headers: { authorization: `Bearer ${managerToken}` } });
+        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}/status`, headers: { authorization: `Bearer ${managerToken}` }, payload: { status: 'inactive' } });
         expect(youthStatus.statusCode).toBe(200);
         expect(youthStatus.json().status).toBe('inactive');
 
-        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${manager.userId}`, headers: { authorization: `Bearer ${managerToken}` } });
+        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${manager.userId}/status`, headers: { authorization: `Bearer ${managerToken}` }, payload: { status: 'inactive' } });
         expect(employeeStatus.statusCode).toBe(403);
 
         for (const role of ['staff', 'project_manager', 'admin']) {
@@ -464,74 +464,84 @@ describe('Accounts API', () => {
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // PATCH /api/accounts/:id  (toggle active for real accounts)
+  // PATCH /api/accounts/:id/status  (set login access for real accounts)
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  describe('PATCH /api/accounts/:id', () => {
+  describe('PATCH /api/accounts/:id/status', () => {
+    const setStatus = (id: string, payload: object, token = adminToken) => app.inject({
+      method: 'PATCH',
+      url: `/api/accounts/${id}/status`,
+      headers: { authorization: `Bearer ${token}` },
+      payload,
+    });
+
     it('should require authentication', async () => {
-      const res = await app.inject({ method: 'PATCH', url: '/api/accounts/00000000-0000-0000-0000-000000000000' });
+      const res = await app.inject({ method: 'PATCH', url: '/api/accounts/00000000-0000-0000-0000-000000000000/status', payload: { status: 'inactive' } });
       expect(res.statusCode).toBe(401);
     });
 
-    it('should deactivate an active staff user', async () => {
-      const activeUser = await seedTestUser({ email: `toggle-${Date.now()}@test.local`, role: 'staff' });
+    it('should apply the requested status and leave a repeated request unchanged', async () => {
+      const staff = await seedTestUser({ email: `status-${Date.now()}@test.local`, role: 'staff' });
 
-      const res = await app.inject({ method: 'PATCH', url: `/api/accounts/${activeUser.userId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      try {
+        const deactivated = await setStatus(staff.userId, { status: 'inactive' });
+        expect(deactivated.statusCode).toBe(200);
+        expect(deactivated.json()).toMatchObject({ id: staff.userId, status: 'inactive' });
 
-      expect(res.statusCode).toBe(200);
-      expect(res.json().status).toBe('inactive');
-      expect(res.json().id).toBe(activeUser.userId);
+        const repeated = await setStatus(staff.userId, { status: 'inactive' });
+        expect(repeated.statusCode).toBe(200);
+        expect(repeated.json().status).toBe('inactive');
 
-      await deleteTestUser(activeUser.userId);
+        const reactivated = await setStatus(staff.userId, { status: 'active' });
+        expect(reactivated.statusCode).toBe(200);
+        expect(reactivated.json().status).toBe('active');
+      } finally {
+        await deleteTestUser(staff.userId);
+      }
     });
 
-    it('should reactivate an inactive staff user', async () => {
-      const activeUser = await seedTestUser({ email: `toggle2-${Date.now()}@test.local`, role: 'staff' });
+    it('should reject a missing or invited status', async () => {
+      const staff = await seedTestUser({ email: `status-body-${Date.now()}@test.local`, role: 'staff' });
 
-      // First deactivate
-      await app.inject({ method: 'PATCH', url: `/api/accounts/${activeUser.userId}`, headers: { authorization: `Bearer ${adminToken}` } });
-
-      // Then reactivate
-      const res = await app.inject({ method: 'PATCH', url: `/api/accounts/${activeUser.userId}`, headers: { authorization: `Bearer ${adminToken}` } });
-
-      expect(res.statusCode).toBe(200);
-      expect(res.json().status).toBe('active');
-
-      await deleteTestUser(activeUser.userId);
+      try {
+        expect((await setStatus(staff.userId, {})).statusCode).toBe(400);
+        expect((await setStatus(staff.userId, { status: 'invited' })).statusCode).toBe(400);
+      } finally {
+        await deleteTestUser(staff.userId);
+      }
     });
 
-    it('should reject PATCH on a pending-invite user', async () => {
+    it('should reject a status change on a pending-invite user', async () => {
       const uniqueEmail = `patch-invite-${Date.now()}@test.local`;
       const createRes = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Pending', lastName: 'User', email: uniqueEmail, role: 'staff' } });
-
       const staffId = createRes.json().id;
 
-      const res = await app.inject({ method: 'PATCH', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
-
-      expect(res.statusCode).toBe(409);
-      expect(res.json().error).toMatch(/pending invite/i);
-
-      // Clean up
-      await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      try {
+        const res = await setStatus(staffId, { status: 'active' });
+        expect(res.statusCode).toBe(409);
+        expect(res.json().error).toMatch(/pending invite/i);
+      } finally {
+        await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      }
     });
 
-    it('should reject invalid id', async () => {
-      const res = await app.inject({ method: 'PATCH', url: '/api/accounts/00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` } });
-
+    it('should return 404 for an unknown account', async () => {
+      const res = await setStatus('00000000-0000-0000-0000-000000000000', { status: 'inactive' });
       expect(res.statusCode).toBe(404);
     });
 
-    it('should reject unauthorized staff from toggling active', async () => {
+    it('should reject unauthorized staff from changing an employee status', async () => {
       const targetUser = await seedTestUser({ email: `patch-target-${Date.now()}@test.local`, role: 'staff' });
       const staffUser = await seedTestUser({ email: `patch-user-${Date.now()}@test.local`, role: 'staff' });
       const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
 
-      const res = await app.inject({ method: 'PATCH', url: `/api/accounts/${targetUser.userId}`, headers: { authorization: `Bearer ${staffToken}` } });
-
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(targetUser.userId);
-      await deleteTestUser(staffUser.userId);
+      try {
+        const res = await setStatus(targetUser.userId, { status: 'inactive' }, staffToken);
+        expect(res.statusCode).toBe(403);
+      } finally {
+        await deleteTestUser(targetUser.userId);
+        await deleteTestUser(staffUser.userId);
+      }
     });
   });
 });

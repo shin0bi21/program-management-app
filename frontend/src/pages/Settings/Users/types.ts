@@ -12,6 +12,7 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
 
 export const USER_STATUSES = ['invited', 'active', 'inactive'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
+export type EditableUserStatus = Exclude<UserStatus, 'invited'>;
 
 export interface User {
   id: string;

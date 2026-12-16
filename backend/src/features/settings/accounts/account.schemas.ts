@@ -46,3 +46,9 @@ export type AccountQuery = z.infer<typeof accountQuerySchema.querystring>;
 export const accountParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid account ID') }),
 };
+
+export const setAccountStatusSchema = {
+  body: z.object({ status: accountStatusSchema.exclude(['invited']) }).strict(),
+};
+
+export type SetAccountStatusInput = z.infer<typeof setAccountStatusSchema.body>;
