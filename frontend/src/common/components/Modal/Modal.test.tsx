@@ -225,10 +225,6 @@ describe('Modal Escape ownership', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
 
-    rerender(<Modal isOpen title="Editor" onClose={onClose} disableClose>Content</Modal>);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-
     rerender(<Modal isOpen title="Editor" onClose={onClose} dismissible={false}>Content</Modal>);
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();

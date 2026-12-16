@@ -21,19 +21,6 @@ export function Interactive() {
   );
 }
 
-export function CloseDisabled() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <div style={{ padding: 24 }}>
-      <button type="button" onClick={() => setIsOpen(true)}>Open submitting modal</button>
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Submitting" disableClose>
-        Please wait.
-      </Modal>
-    </div>
-  );
-}
-
 export function Submitting() {
   const [isOpen, setIsOpen] = useState(false);
 

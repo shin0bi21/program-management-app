@@ -28,11 +28,7 @@ export default function SessionAttendanceModal(props: SessionAttendanceModalProp
       status={form.submitStatus}
       statusMessages={form.statusMessages}
     >
-      <form
-        id="attendance-form"
-        aria-busy={form.submitStatus === 'submitting'}
-        onSubmit={form.submit}
-      >
+      <form id="attendance-form" onSubmit={form.submit}>
         <p className="attendance-modal__context">
           {formatShortDate(props.session.date)}
           {props.session.title ? ` · ${props.session.title}` : ''}

@@ -18,7 +18,6 @@ interface ModalProps {
   statusMessages?: SubmitStatusMessages;
   action?: ModalAction;
   successDelay?: number;
-  disableClose?: boolean;
   dismissible?: boolean;
   ariaDescribedBy?: string;
 }
@@ -32,7 +31,6 @@ interface ModalProps {
  * @param props.statusMessages - Overrides for specific submission phases.
  * @param props.action - Selects the standard success message when no custom success message is supplied.
  * @param props.successDelay - Milliseconds before closing after success (1000); 0 disables it.
- * @param props.disableClose - Blocks the close button, built-in Cancel action, and Escape; callers must also lock custom footers.
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
  * @param props.ariaDescribedBy - ID of an existing element describing the dialog.
  * @param props.onClose - Requests closing; the caller changes isOpen or unmounts the dialog.
@@ -51,14 +49,13 @@ export default function Modal({
   statusMessages,
   action,
   successDelay = 1000,
-  disableClose = false,
   dismissible = true,
   ariaDescribedBy,
 }: ModalProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
   const locked = status === 'submitting' || status === 'success';
-  const closeDisabled = !dismissible || disableClose || locked;
+  const closeDisabled = !dismissible || locked;
   const standardSuccess = status === 'success' && action ? SUCCESS_MESSAGES[action] : undefined;
   const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] || standardSuccess || statusMessage;
   const modalFooter = footer ?? (formId ? (
