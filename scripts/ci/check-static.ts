@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
 /**
- * CHECK STATIC — validate shell syntax and ShellCheck, then lint and typecheck scripts.
+ * CHECK STATIC — validate shell scripts, lint, typecheck scripts, and verify scaffold output.
  *
  * Flow (see main()):
  *   1. Validate CLI arguments and handle help
  *   2. Discover shell scripts under scripts/
  *   3. Run bash -n and ShellCheck on discovered shell scripts
  *   4. Run ESLint and repository script typechecking
+ *   5. Verify generated frontend components
  *
  * Requires bash, shellcheck, and npm. No files are modified.
  * See usage() for CLI options.
@@ -28,7 +29,7 @@ interface CliOptions {
 class CliUsageError extends Error {}
 
 /**
- * Validates CLI options, checks all shell scripts, and runs ESLint and script typechecking.
+ * Validates CLI options, then runs shell, lint, type, and scaffold checks.
  * @returns Nothing; prints help instead when requested without running checks.
  * @throws CliUsageError for unknown flags or Error when a check or prerequisite fails.
  * @example // With process.argv ending in ['--help'], main() prints usage without running checks.
@@ -60,6 +61,9 @@ function main(): void {
 
   console.log('Type-checking repository scripts...');
   runCommand('npm', ['run', 'typecheck']);
+
+  console.log('Checking generated frontend components...');
+  runCommand(process.execPath, ['--test', 'scripts/scaffold/frontend/page-message-shape.test.ts']);
 
   console.log('Static checks passed!');
 }
@@ -93,6 +97,7 @@ Run repository static checks from the project root:
   2. shellcheck analysis on scripts/**/*.sh
   3. npm run lint (ESLint across frontend, backend, and scripts)
   4. npm run typecheck (TypeScript check for scripts)
+  5. Verify generated frontend components
 
   -h, --help  Show this help without running checks.
 

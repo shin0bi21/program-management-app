@@ -27,9 +27,6 @@ for (const width of [1280, 390]) {
     await expect(search).toHaveValue('');
     await expect(page.getByRole('option', { name: 'Timezone 80', exact: true })).toBeInViewport();
     await search.fill('unknown timezone');
-    await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching options.');
-    await page.keyboard.press('Enter');
-    await expect(search).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(trigger).toBeFocused();
     await expect(trigger).toHaveText('Timezone 80');

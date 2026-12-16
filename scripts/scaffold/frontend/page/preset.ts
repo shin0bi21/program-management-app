@@ -56,7 +56,9 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
       // TODO: Define page-owned *_QUERY_KEY / *_TABLE_QUERY_KEY constants and pass them to actions, table, and dashboards.
       // TODO: Keep page-shared endpoints and filter serializers in api/${camelName}.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
       // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
-      // Define page messages and dashboardContainer before the body when the route needs them.
+      // Pass route-owned lookup errors to PageContainer with messages={[lookupError]}.
+      // Child views report their query errors through usePageMessageReporter.
+      // Define dashboardContainer before the body when the route needs it.
       const body = <p>TODO: Add the ${name} table.</p>;
       // Gate cycle-bounded views and define actions and dialogs before the final return.
       return <PageContainer

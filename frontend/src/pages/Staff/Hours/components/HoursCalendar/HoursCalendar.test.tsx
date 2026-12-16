@@ -113,6 +113,7 @@ describe('HoursCalendar', () => {
     await initializeCalendar(periods);
 
     expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
+    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
     expect(getHoursCalendarData).toHaveBeenCalledWith({
       filters: {
         staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
@@ -168,17 +169,6 @@ describe('HoursCalendar', () => {
     render(<>{item}</>);
     fireEvent.click(screen.getByRole('button', { name: /Session, 2 hours/ }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  });
-
-  it('forwards calendar load failures and retry to TimelineCalendar with the Hours title', async () => {
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
-    renderCalendar();
-    vi.mocked(getHoursCalendarData).mockRejectedValueOnce(new Error('offline'));
-
-    act(() => calendarState.props?.onInitialPeriods?.(periods));
-    await waitFor(() => expect(calendarState.props?.error).toBe('offline'));
-    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 

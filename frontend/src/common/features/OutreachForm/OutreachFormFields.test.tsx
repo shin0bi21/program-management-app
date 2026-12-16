@@ -21,14 +21,13 @@ describe('OutreachFormFields', () => {
     expect(input).toHaveAttribute('max', '2026-10-27');
   });
 
-  it('associates controlled select errors with the visible trigger', async () => {
+  it('shows the relationship validation message on the relationship field', async () => {
     render(<TestForm showRelationshipError />);
 
-    const error = await screen.findByRole('alert');
-    const relationship = screen.getByRole('button', { name: 'Relationship' });
-
-    expect(relationship).toHaveAttribute('aria-invalid', 'true');
-    expect(relationship).toHaveAttribute('aria-describedby', error.id);
+    expect(await screen.findByRole('button', {
+      name: 'Relationship',
+      description: 'Relationship is required',
+    })).toBeInTheDocument();
   });
 });
 

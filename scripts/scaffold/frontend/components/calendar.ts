@@ -70,9 +70,10 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
     `
     import { describe, it } from 'vitest';
 
-    // Shared TimelineCalendar tests retain generic rendering, geometry, pointer, focus, and cleanup mechanics.
+    // Shared TimelineCalendar tests own rendering, geometry, pointer, focus, cleanup, and the Retry interaction.
+    // Shared useDataBuffer tests own failed requests and retrying them.
     // Shared page-message suites own aggregation, cleanup, dismissal, severity, and action state.
-    // Test only domain message choices and recovery actions here; omit generic reporter callback assertions.
+    // Assert any error title or recovery action specific to this calendar here.
 
     describe('${name}', () => {
       it.todo('allows domain actions only for writable records');

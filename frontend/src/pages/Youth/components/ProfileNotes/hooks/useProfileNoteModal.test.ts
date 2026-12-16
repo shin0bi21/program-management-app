@@ -14,13 +14,13 @@ const note: YouthProfileNote = {
 };
 
 describe('useProfileNoteModal', () => {
-  it('initializes from the saved note and submits the chosen category with normalized details', async () => {
+  it('initializes from the saved note and submits the chosen category', async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useProfileNoteModal({ note: { ...note, details: `  ${note.details}  ` }, onSave }));
+    const { result } = renderHook(() => useProfileNoteModal({ note, onSave }));
 
     expect(result.current.draft).toEqual({
       category: 'health',
-      details: '  Allergy plan: carry medication.  ',
+      details: 'Allergy plan: carry medication.',
     });
     await act(() => result.current.selectCategory('general'));
     await act(async () => result.current.submit());

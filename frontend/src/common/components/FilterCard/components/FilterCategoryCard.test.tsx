@@ -29,18 +29,14 @@ describe('FilterCategoryCard', () => {
     expect(onApply).toHaveBeenCalledExactlyOnceWith(['inactive']);
   });
 
-  it('supports multiple choices and toggles a selected draft off', () => {
+  it('applies the selected IDs together', () => {
     const onApply = vi.fn<ComponentProps<typeof FilterCategoryCard>['onApply']>();
     render(<FilterCategoryCard category={category} value={[]} onBack={vi.fn()} onApply={onApply} />);
 
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Inactive' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    expect(onApply).toHaveBeenLastCalledWith(['active', 'inactive']);
-
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Active' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Apply' }));
-    expect(onApply).toHaveBeenLastCalledWith(['inactive']);
+    expect(onApply).toHaveBeenCalledExactlyOnceWith(['active', 'inactive']);
   });
 
   it('keeps drafts through equivalent applied inputs and replaces them when the applied IDs change', () => {

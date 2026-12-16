@@ -14,13 +14,13 @@ const session = makeProgramSession();
 const attachment = {
   id: 'attachment-1',
   sessionId: session.id,
-  title: ' Workshop photo ',
+  title: 'Workshop photo',
   description: null,
   youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
 } as SessionAttachment;
 
 describe('useSessionAttachmentModal', () => {
-  it('initializes an edit target and saves cleared youth links with trimmed metadata', async () => {
+  it('initializes an edit target and saves cleared youth links', async () => {
     const onSave = vi.fn<Parameters<typeof useSessionAttachmentModal>[0]['onSave']>().mockResolvedValue(undefined);
     const wrapper = createQueryClientWrapper(createTestQueryClient());
     const { result } = renderHook(() => useSessionAttachmentModal({

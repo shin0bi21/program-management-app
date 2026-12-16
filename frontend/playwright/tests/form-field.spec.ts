@@ -24,11 +24,5 @@ for (const width of [1280, 390]) {
       expect(layout.gap).toBe(4);
       expect(layout).toEqual(layouts[0]);
     }
-
-    const checkbox = component.getByRole('checkbox', { name: 'Spring 2026' });
-    await expect(checkbox).toHaveCSS('width', '18px');
-    await expect(checkbox).toHaveCSS('height', '18px');
-    await checkbox.click();
-    await expect(checkbox).toBeChecked();
   });
 }

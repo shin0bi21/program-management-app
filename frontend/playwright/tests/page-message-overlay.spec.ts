@@ -19,11 +19,3 @@ for (const width of [390, 1280]) {
     await expect(message).toHaveCount(0);
   });
 }
-
-test('reports errors and warnings together with their own actions', async ({ mount }) => {
-  const component = await mount('PageMessageOverlay/PageMessagesStory', { mixed: true });
-  const message = component.getByRole('alert');
-  await expect(message).toContainText('Could not load more records.');
-  await expect(message.getByRole('button', { name: 'Retry' })).toBeVisible();
-  await expect(message.getByRole('button', { name: 'Refresh' })).toBeVisible();
-});

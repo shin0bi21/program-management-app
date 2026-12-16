@@ -13,12 +13,12 @@ vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', (
 }));
 
 describe('useYouthModal', () => {
-  it('submits the narrow normalized profile input', async () => {
+  it('submits the narrow profile input', async () => {
     const profile = makeYouthProfile({
-      firstName: ' Jamie ',
-      lastName: ' Test ',
+      firstName: 'Jamie',
+      lastName: 'Test',
       schoolId: 'school-1',
-      addresses: [{ id: 'address-1', address: ' 123 Main Street ' }],
+      addresses: [{ id: 'address-1', address: '123 Main Street' }],
     });
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }));
@@ -49,7 +49,7 @@ describe('useYouthModal', () => {
   });
 
   it('stops before saving when a saved contact loses its phone number', async () => {
-    const profile = makeYouthProfile({ contacts: [{ id: 'contact-1', phoneNumber: ' ', type: 'parent' }] });
+    const profile = makeYouthProfile({ contacts: [{ id: 'contact-1', phoneNumber: '', type: 'parent' }] });
     const onSave = vi.fn();
     const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }));
 

@@ -2,12 +2,18 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
+import { PageMessageContext } from './pageMessageContext';
 import usePageMessageReporter, { type PageMessageChangeHandler } from './usePageMessageReporter';
 
 describe('usePageMessageReporter', () => {
-  it('reports the current error and clears it when the owner unmounts', () => {
+  it('gives the explicit callback sole ownership of reporting and cleanup', () => {
     const onMessageChange = vi.fn<PageMessageChangeHandler>();
-    const view = render(<Reporter message="Could not load records." onMessageChange={onMessageChange} />);
+    const reportToPage = vi.fn();
+    const view = render(
+      <PageMessageContext.Provider value={reportToPage}>
+        <Reporter message="Could not load records." onMessageChange={onMessageChange} />
+      </PageMessageContext.Provider>,
+    );
 
     expect(onMessageChange).toHaveBeenLastCalledWith({
       message: 'Could not load records.',
@@ -16,6 +22,7 @@ describe('usePageMessageReporter', () => {
 
     view.unmount();
     expect(onMessageChange).toHaveBeenLastCalledWith(null);
+    expect(reportToPage).not.toHaveBeenCalled();
   });
 
   it('retains failures alongside a refresh warning and updates pending action state', () => {

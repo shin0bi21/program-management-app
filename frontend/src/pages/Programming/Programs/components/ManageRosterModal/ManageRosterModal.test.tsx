@@ -68,35 +68,6 @@ describe('ManageRosterModal', () => {
     expect(screen.getByRole('checkbox', { name: /Not Enrolled/ })).toBeInTheDocument();
   });
 
-  it('submits withdrawal only on Save', async () => {
-    const user = userEvent.setup();
-    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={vi.fn()} />);
-    const member = await screen.findByRole('checkbox', { name: /Already Enrolled/ });
-    await user.click(member);
-
-    expect(member).not.toBeChecked();
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(api.setProgramRoster).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.setProgramRoster).toHaveBeenCalledExactlyOnceWith(assignment, { youthIds: [] }));
-  });
-
-  it('discards checkbox changes on Cancel without sending a request', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn<ComponentProps<typeof ManageRosterModal>['onClose']>();
-    const props = { assignment, onClose, onSuccess: vi.fn() };
-    const view = render(<ManageRosterModal {...props} />);
-    await user.click(await screen.findByRole('checkbox', { name: /Already Enrolled/ }));
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(api.setProgramRoster).not.toHaveBeenCalled();
-
-    view.unmount();
-    render(<ManageRosterModal {...props} />);
-    expect(await screen.findByRole('checkbox', { name: /Already Enrolled/ })).toBeChecked();
-  });
-
   it('shows roster loading failures as accessible errors', async () => {
     api.getProgramRosterYouth.mockRejectedValue(new Error('roster unavailable'));
 

@@ -57,6 +57,7 @@ describe('SessionCalendar', () => {
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
     expect(calendarState.props?.dateRange).toEqual(dateRange);
+    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
     await waitFor(() => expect(getSessionsCalendarData).toHaveBeenCalledWith(
       { filters, dateRange },
       { start: expect.any(String), end: expect.any(String) },
@@ -135,16 +136,6 @@ describe('SessionCalendar', () => {
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
-  });
-
-  it('forwards range load failures and retry to TimelineCalendar with the Sessions title', async () => {
-    vi.mocked(getSessionsCalendarData).mockRejectedValueOnce(new Error('Could not load sessions'));
-    renderCalendar();
-    act(() => calendarState.props!.onInitialPeriods!([period]));
-
-    await waitFor(() => expect(calendarState.props?.error).toBe('Could not load sessions'));
-    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 

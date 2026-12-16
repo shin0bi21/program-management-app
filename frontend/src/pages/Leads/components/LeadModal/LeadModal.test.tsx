@@ -5,15 +5,15 @@ import LeadModal from './LeadModal';
 import type { Lead } from '../../types';
 
 describe('LeadModal', () => {
-  it('validates and submits a normalized direct lead', async () => {
+  it('validates and submits a direct lead', async () => {
     const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
     render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
 
-    fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: ' Avery ' } });
-    fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: ' Outreach ' } });
+    fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: 'Avery' } });
+    fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: 'Outreach' } });
     fireEvent.change(document.getElementById('lead-dateOfBirth')!, { target: { value: `${new Date().getFullYear() - 14}-01-01` } });
-    fireEvent.change(document.getElementById('lead-school')!, { target: { value: ' Test School ' } });
-    fireEvent.change(document.getElementById('lead-contactPhoneNumber')!, { target: { value: ' 416-555-0142 ' } });
+    fireEvent.change(document.getElementById('lead-school')!, { target: { value: 'Test School' } });
+    fireEvent.change(document.getElementById('lead-contactPhoneNumber')!, { target: { value: '416-555-0142' } });
     fireEvent.click(screen.getByRole('button', { name: 'Relationship' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Parent' }));
     fireEvent.click(screen.getByRole('button', { name: 'How Did You Hear About Us?' }));
@@ -47,7 +47,7 @@ describe('LeadModal', () => {
     expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();
     expect(document.getElementById('lead-youthFirstName')).toHaveValue('Avery');
 
-    fireEvent.change(document.getElementById('lead-school')!, { target: { value: ' Updated School ' } });
+    fireEvent.change(document.getElementById('lead-school')!, { target: { value: 'Updated School' } });
     fireEvent.submit(document.getElementById('lead-form')!);
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({

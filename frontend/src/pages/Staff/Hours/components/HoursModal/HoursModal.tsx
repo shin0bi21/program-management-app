@@ -28,8 +28,6 @@ export default function HoursModal(props: HoursModalProps) {
   const addContext = props.target.mode === 'add' ? props.target.context : undefined;
   const staffLocked = props.target.mode !== 'add' || Boolean(addContext?.staffId);
   const sessionDateLocked = isSessionEntry && (isEdit || Boolean(addContext?.date));
-  let sessionPlaceholder = form.sessions.length ? 'Select session' : 'No sessions on this date';
-  if (form.sessionsLoading) sessionPlaceholder = 'Loading sessions…';
 
   return (
     <Modal
@@ -65,9 +63,9 @@ export default function HoursModal(props: HoursModalProps) {
                 value={form.draft.sessionId}
                 options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
                 onChange={form.selectSessionId}
-                placeholder={sessionPlaceholder}
+                placeholder={form.sessions.length ? 'Select session' : 'No sessions on this date'}
                 ariaLabel="Session"
-                disabled={form.sessionsLoading}
+                loading={form.sessionsLoading}
               />
             </FormField>
           </div>

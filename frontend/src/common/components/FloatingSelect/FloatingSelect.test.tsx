@@ -75,6 +75,12 @@ describe('FloatingSelect', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('shows Loading… over any selection and disables the field while choices load', () => {
+    render(<FloatingSelect id="school" value="one" options={options} onChange={vi.fn()} loading />);
+
+    expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+  });
+
   it('shows a fixed choice when no onChange is given', () => {
     render(<FloatingSelect id="school" value="one" options={options} />);
 

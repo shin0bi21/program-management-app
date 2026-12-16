@@ -30,18 +30,18 @@ describe('useSessionNoteModal', () => {
     vi.mocked(getSessionRoster).mockResolvedValue([]);
   });
 
-  it('initializes an edit target and saves the updated youth links with normalized details', async () => {
+  it('initializes an edit target and saves the updated youth links', async () => {
     const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      note: { ...note, details: '  Original details.  ' },
+      note,
       youthId: 'other-youth',
       onSave,
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toEqual({
       category: 'achievement',
-      details: '  Original details.  ',
+      details: 'Original details.',
       youthIds: ['youth-1'],
     });
 

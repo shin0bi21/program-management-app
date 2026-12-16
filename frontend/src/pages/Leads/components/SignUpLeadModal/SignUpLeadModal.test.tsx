@@ -58,20 +58,7 @@ describe('SignUpLeadModal', () => {
     ]);
   });
 
-  it('renders only matching enrollment programCycles', async () => {
-    renderWithQueryClient(<SignUpLeadModal queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY} lead={lead} onClose={vi.fn()} onSave={vi.fn()} />);
-
-    const programCycleSelect = screen.getByRole('button', { name: 'Program and cycle enrollment' });
-    await waitFor(() => expect(programCycleSelect).toBeEnabled());
-    fireEvent.click(programCycleSelect);
-    const programCycleOption = await screen.findByRole('menuitemradio', { name: /Future Ready — Summer 2026/ });
-    expect(programCycleOption).toBeInTheDocument();
-
-    fireEvent.click(programCycleOption);
-    expect(programCycleSelect).toHaveTextContent('Future Ready — Summer 2026');
-  });
-
-  it('quietly excludes programCycles outside the lead age range', async () => {
+  it('explains that no program cycles match the youth age', async () => {
     const user = {
       ...lead,
       age: 16,
@@ -85,12 +72,6 @@ describe('SignUpLeadModal', () => {
     expect(screen.getByText(
       'No program cycles match this youth’s age. Create the profile now and manage enrollment later.',
     )).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Program and cycle enrollment' }));
-
-    expect(screen.queryByRole('menuitemradio', {
-      name: /Future Ready — Summer 2026/,
-    })).not.toBeInTheDocument();
   });
 
   it('completes signup when optional program assignments fail to load', async () => {

@@ -21,12 +21,6 @@ export function InteractiveSessionItem() {
   </div>;
 }
 
-export function EdgeSessionItem() {
-  return <div style={{ position: 'fixed', right: 8, bottom: 8, width: 145, height: 32 }}>
-    <SessionItem session={session} onEdit={() => undefined} onDelete={() => undefined} />
-  </div>;
-}
-
 export function SelectingSessionItem() {
   const [selected, setSelected] = useState(false);
   return <div>

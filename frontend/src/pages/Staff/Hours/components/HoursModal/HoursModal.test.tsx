@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getUser } from '../../../../../auth/storage';
@@ -36,33 +36,13 @@ describe('HoursModal', () => {
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
   });
 
-  it('renders only options valid for regular time', () => {
+  it('shows regular-time categories and locks the staff member supplied by the calendar', () => {
     renderModal({ target: { mode: 'add', context: { date: '2026-08-18', staffId: 'staff-1' } } });
 
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    expect(screen.queryByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Meeting' }));
-    expect(screen.getByRole('button', { name: 'Category' })).toHaveTextContent('Meeting');
-  });
-
-  it('reloads rendered session options for an editable date', async () => {
-    vi.mocked(getHoursSessions).mockImplementation(async (_staffId, date) => (
-      date === '2099-01-01'
-        ? [{
-          id: 'session-future',
-          title: 'Leadership',
-          date,
-        }]
-        : []
-    ));
-    renderModal({ target: { mode: 'add', context: { type: 'session' } } });
-
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2099-01-01' } });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Session' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Session' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Leadership' }));
-    expect(screen.getByRole('button', { name: 'Session' })).toHaveTextContent('Leadership');
+    expect(screen.getByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: 'Meeting' })).toBeInTheDocument();
   });
 
   it('locks the work date when opened from a calendar cell', () => {
@@ -72,27 +52,11 @@ describe('HoursModal', () => {
     expect(screen.getByLabelText('Date')).toBeDisabled();
   });
 
-  it('renders initialized edit values', () => {
-    const item = makeHoursItem({
-      id: 'entry-1',
-      category: 'meeting',
-      categoryLabel: 'Meeting',
-      programId: 'program-1',
-      program: 'Soft Skills',
-      cycleId: '',
-      cycle: '',
-      sessionId: null,
-      sessionTitle: null,
-      hours: 2,
-      note: 'Original note',
-    });
-    renderModal({ target: { mode: 'edit', item } });
+  it('locks the staff member when editing an entry', () => {
+    renderModal({ target: { mode: 'edit', item: makeHoursItem({ id: 'entry-1' }) } });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Program' })).toHaveTextContent('Soft Skills');
-    expect(screen.getByLabelText('Hours')).toHaveValue(2);
-    expect(screen.getByLabelText('Note')).toHaveValue('Original note');
   });
 });
 

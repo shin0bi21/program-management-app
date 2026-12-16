@@ -70,8 +70,7 @@ export default function SignUpLeadModal(props: SignUpLeadModalProps) {
             value={form.draft.programCycleKey}
             onChange={form.selectProgramCycleKey}
             options={programCycleOptions}
-            placeholder={form.programCyclesLoading ? 'Loading program cycles...' : 'Do not enroll yet'}
-            disabled={form.programCyclesLoading}
+            loading={form.programCyclesLoading}
           />
           <Button type="button" size="sm" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
             {form.showAllPrograms ? 'Show eligible program' : 'View all programs'}

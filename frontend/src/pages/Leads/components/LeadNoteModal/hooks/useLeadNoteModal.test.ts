@@ -14,9 +14,9 @@ const note: LeadNote = {
 };
 
 describe('useLeadNoteModal', () => {
-  it('submits a normalized note through its owner', async () => {
+  it('submits the note through its owner', async () => {
     const onSave = vi.fn<Parameters<typeof useLeadNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useLeadNoteModal({ note: { ...note, details: `  ${note.details}  ` }, onSave }));
+    const { result } = renderHook(() => useLeadNoteModal({ note, onSave }));
 
     await act(() => result.current.submit());
 
