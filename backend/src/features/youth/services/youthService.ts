@@ -89,11 +89,7 @@ export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id
  * @example setYouthContacts(youthId, data, currentUserId)
  */
 export async function setYouthContacts(id: string, data: SetYouthContactsInput, currentUserId: string) {
-  // 1. Normalize the submitted contact IDs.
-  const contacts = data.contacts.map(contact => ({
-    ...contact,
-    ...(contact.id ? { id: contact.id.toLowerCase() } : {}),
-  }));
+  const { contacts } = data;
 
   return saveData({
     table: 'users',
