@@ -1,13 +1,10 @@
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { Task } from '../../types';
+import type useTaskActions from '../../hooks/actions/useTaskActions';
 
 interface TaskActionsMenuProps {
   task: Task;
-  actions: {
-    setState: (task: Task, state: Task['state']) => Promise<void>;
-    edit: (task: Task) => void;
-    delete: (task: Task) => void;
-  };
+  actions: Pick<ReturnType<typeof useTaskActions>, 'setState' | 'edit' | 'delete'>;
 }
 
 /**

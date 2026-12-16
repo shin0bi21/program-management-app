@@ -196,7 +196,7 @@ function createInfiniteListQueryOptions<T extends { id: string }>(
  * @param data - Loaded cursor pages, or undefined before data is available.
  * @example Pages [A, B] and [updated A, C] produce [updated A, B, C].
  */
-function getLoadedRows<T extends { id: string }>(data: InfiniteData<CursorPage<T>> | undefined): T[] {
+function getLoadedRows<T extends { id: string }>(data: InfiniteData<CursorPage<T>> | undefined) {
   const rows = data?.pages.flatMap(page => page.rows) ?? [];
   return [...new Map(rows.map(row => [row.id, row])).values()];
 }

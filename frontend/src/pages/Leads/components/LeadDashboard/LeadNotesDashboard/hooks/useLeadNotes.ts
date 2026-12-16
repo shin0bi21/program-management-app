@@ -62,7 +62,7 @@ export default function useLeadNotes(lead: Lead | null, queryKey: readonly unkno
   }, []);
   const closeNoteModal = useCallback(() => setNoteModalTarget(null), []);
 
-  const saveNote = useCallback(async (details: LeadNote['details']): Promise<void> => {
+  const saveNote = useCallback(async (details: LeadNote['details']) => {
     if (!leadId || !noteModalTarget) return;
 
     if (noteModalTarget.mode === 'edit') {

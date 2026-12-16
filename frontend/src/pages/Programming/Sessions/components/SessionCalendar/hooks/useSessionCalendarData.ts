@@ -7,7 +7,7 @@ import type { SessionCalendarCache, SessionFilters } from '../../../types';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
 
 /** Returns a session's stable calendar key. @example getSessionId(session) // session.id */
-export function getSessionId(session: Pick<Session, 'id'>): string {
+export function getSessionId(session: Pick<Session, 'id'>) {
   return session.id;
 }
 
@@ -16,7 +16,7 @@ export function getSessionId(session: Pick<Session, 'id'>): string {
  * @param session - Canonical session with a validated date.
  * @example getSessionRange(session) // { start: session.date, end: session.date }
  */
-export function getSessionRange(session: Session): DateRange {
+export function getSessionRange(session: Session) {
   return { start: session.date, end: session.date };
 }
 

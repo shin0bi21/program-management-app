@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
-import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/types/session';
 import {
@@ -9,24 +9,16 @@ import {
   type SessionSortKey,
 } from '../../types';
 import useSessionTableData from './hooks/useSessionTableData';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
 interface SessionTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Session>[];
   filters: SessionFilters;
   dateRange: DateRange;
-  preferences: {
-    hiddenColumns: string[];
-    sorting: ListSort<SessionSortKey>;
-    setSorting: (sorting: ListSort<SessionSortKey>) => void;
-    columnWidths: Record<string, number>;
-    setColumnWidths: (widths: Record<string, number>) => void;
-  };
-  selection: {
-    selectedSessionId: Session['id'] | null;
-    selectSession: (session: Session) => void;
-    syncSelectedSession: (session: Session) => void;
-  };
+  preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
 }
 
 /**

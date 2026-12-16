@@ -8,13 +8,11 @@ import type { Session } from '../../../../../../common/types/session';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
+import type useSessionActions from '../../../hooks/actions/useSessionActions';
 
 interface UseSessionTableOptions {
   canWrite: boolean;
-  actions: {
-    edit: (session: Session) => void;
-    delete: (session: Session) => void;
-  };
+  actions: Pick<ReturnType<typeof useSessionActions>, 'edit' | 'delete'>;
 }
 
 /**
@@ -25,10 +23,10 @@ interface UseSessionTableOptions {
 export default function useSessionTable({
   canWrite,
   actions,
-}: UseSessionTableOptions): TableColumnDef<Session>[] {
+}: UseSessionTableOptions) {
   const { edit, delete: remove } = actions;
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Session>[]>(() => [
     { id: 'program', header: 'Program', accessorFn: session => session.program },
     { id: 'cycle', header: 'Cycle', accessorFn: session => session.cycle },
     { id: 'title', header: 'Title', accessorFn: session => session.title },

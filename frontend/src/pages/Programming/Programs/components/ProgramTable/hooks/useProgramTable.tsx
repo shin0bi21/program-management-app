@@ -3,21 +3,14 @@ import { useMemo } from 'react';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { Program, ProgramCycleAssignment, ProgramTableRow } from '../../../types';
-
-interface ProgramCycleStatus {
-  assignments: readonly Pick<ProgramCycleAssignment, 'programId' | 'state'>[];
-  loading: boolean;
-  error: string | null;
-}
+import type { ProgramTableRow } from '../../../types';
+import type useProgramsActions from '../../../hooks/actions/useProgramsActions';
+import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
 
 export interface UseProgramTableOptions {
-  actions: {
-    editProgram: (program: Program) => void;
-    manageProgramCycles: (program: Program) => void;
-  };
+  actions: Pick<ReturnType<typeof useProgramsActions>, 'editProgram' | 'manageProgramCycles'>;
   canWrite: boolean;
-  status: ProgramCycleStatus;
+  status: Pick<ReturnType<typeof useProgramCycleAssignments>, 'assignments' | 'loading' | 'error'>;
 }
 
 /**
@@ -29,7 +22,7 @@ export default function useProgramTable({
   actions: { editProgram, manageProgramCycles },
   canWrite,
   status: { assignments, loading, error },
-}: UseProgramTableOptions): TableColumnDef<ProgramTableRow>[] {
+}: UseProgramTableOptions) {
   const statusColumn = useMemo<TableColumnDef<ProgramTableRow>>(() => {
     const activeProgramIds = new Set(
       assignments.filter(programCycle => programCycle.state === 'active').map(programCycle => programCycle.programId),

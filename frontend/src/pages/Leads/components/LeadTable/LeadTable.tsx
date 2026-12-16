@@ -1,23 +1,16 @@
 import Table from '../../../../common/components/Table/Table';
-import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
 import useLeadTableData from './hooks/useLeadTableData';
+import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useLeadSelection from '../../hooks/selection/useLeadSelection';
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Lead>[];
   filters: LeadFilters;
-  selection: {
-    selectedLeadId: Lead['id'] | null;
-    selectLead: (lead: Lead) => void;
-  };
-  preferences: {
-    hiddenColumns: string[];
-    sorting: ListSort<LeadSortKey>;
-    setSorting: (sorting: ListSort<LeadSortKey>) => void;
-    columnWidths: Record<string, number>;
-    setColumnWidths: (widths: Record<string, number>) => void;
-  };
+  selection: Pick<ReturnType<typeof useLeadSelection>, 'selectedLeadId' | 'selectLead'>;
+  preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
 }
 
 /**

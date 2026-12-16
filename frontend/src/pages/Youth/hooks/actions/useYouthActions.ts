@@ -7,9 +7,15 @@ import {
   type SetYouthInput,
 } from '../../api/youth.api';
 import { setAttendance, type YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { YouthModalTarget, YouthProfile } from '../../types';
+import type { YouthProfile } from '../../types';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
+
+/** Open youth editor: a new profile, a saved profile, or a saved profile's primary contact. */
+type YouthModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; youth: YouthProfile }
+  | { mode: 'contact'; youth: YouthProfile };
 
 interface UseYouthActionsOptions {
   youthQueryKey: readonly unknown[];
@@ -55,7 +61,7 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
   const openContact = useCallback((youth: YouthProfile) => setYouthModalTarget({ mode: 'contact', youth }), []);
   const closeYouthModal = useCallback(() => setYouthModalTarget(null), []);
 
-  const saveYouth = useCallback(async (input: SetYouthInput): Promise<void> => {
+  const saveYouth = useCallback(async (input: SetYouthInput) => {
     const saved = await setYouth(input, editedYouth?.id);
     if (editedYouth) {
       syncSavedYouth(saved);
@@ -65,14 +71,14 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     void queryClient.invalidateQueries({ queryKey: youthTableQueryKey });
   }, [editedYouth, queryClient, syncSavedYouth, youthTableQueryKey]);
 
-  const saveContacts = useCallback(async (contacts: SetYouthContactInput[]): Promise<void> => {
+  const saveContacts = useCallback(async (contacts: SetYouthContactInput[]) => {
     if (!editedYouth) throw new Error('Select a youth profile to update contacts.');
 
     syncSavedYouth(await setYouthContacts(editedYouth.id, contacts));
   }, [editedYouth, syncSavedYouth]);
 
   // Attendance workflow.
-  const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>): Promise<void> => {
+  const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>) => {
     syncAttendance(await setAttendance(...args));
   }, [syncAttendance]);
 

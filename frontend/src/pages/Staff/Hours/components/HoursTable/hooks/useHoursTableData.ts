@@ -36,7 +36,7 @@ export default function useHoursTableData(
  * @param key - Column selected for ordering.
  * @example getHoursSortValue(item, 'hours') // numeric hours
  */
-function getHoursSortValue(item: Hours, key: HoursSortKey): Hours[HoursSortKey] {
+function getHoursSortValue(item: Hours, key: HoursSortKey) {
   const value = item[key];
   return typeof value === 'string' ? value.toLowerCase() : value;
 }

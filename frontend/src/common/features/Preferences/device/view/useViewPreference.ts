@@ -1,4 +1,4 @@
-import type { PageView } from '../../../../components/PageContainer/PageContainer.types';
+import type { PageView } from '../../../../components/PageContainer/PageContainer';
 import type { PreferenceKey } from '../../account/api/preferences.api';
 import { preferenceOption } from '../../preferences';
 import useDevicePreferences from '../useDevicePreferences';

@@ -47,7 +47,7 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 - **API adapters:** Follow [API Adapters](02-state-and-data.md#api-adapters) for placement and contracts. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and dashboards.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
 - **Page hooks** infer their returns and export no result types. `Saved<Domain>Preferences` describes persisted DB JSON when its shape differs from the live preferences.
-- **Downstream props:** Pass `references`, `preferences`, `selection`, and `actions` directly. Each view or hook declares the members it reads with domain types, following [TypeScript Contracts](../coding-standards/typescript-contracts.md#type-declarations).
+- **Downstream props:** Pass `references`, `preferences`, `selection`, and `actions` directly. Each view or hook derives the prop's type from the hook that produces it, following [TypeScript Contracts](../coding-standards/typescript-contracts.md#type-declarations).
 - **Stable hook deps:** Destructure received callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
 
 See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.

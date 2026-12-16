@@ -173,7 +173,7 @@ export class DataBuffer<TItemData> {
    * Existing callers must handle rejection; no empty snapshot is published.
    * @example Disposing before a response arrives prevents that response from reaching onData.
    */
-  dispose(): void {
+  dispose() {
     this.controller.abort();
     this.data = {};
     this.itemOverrides.clear();
@@ -190,7 +190,7 @@ export class DataBuffer<TItemData> {
    * @returns Completion after loading and pruning, or immediately if initialized or disposed.
    * @example With default options, three rendered days request 87 days in one load.
    */
-  initialize(renderedPeriods: readonly CalendarPeriod[]): Promise<void> {
+  initialize(renderedPeriods: readonly CalendarPeriod[]) {
     if (this.controller.signal.aborted || this.initialized || !renderedPeriods.length) return Promise.resolve();
     if (this.initializing) return this.initializing;
 
@@ -209,7 +209,7 @@ export class DataBuffer<TItemData> {
    * @param renderedPeriods - Chronologically ordered contiguous replacement periods; empty input is a no-op.
    * @example Jumping from August to January replaces the August cache with January's range.
    */
-  reset(renderedPeriods: readonly CalendarPeriod[]): Promise<void> {
+  reset(renderedPeriods: readonly CalendarPeriod[]) {
     if (this.controller.signal.aborted || !renderedPeriods.length) return Promise.resolve();
 
     this.resetQueue = this.resetQueue.catch(() => undefined).then(async () => {
@@ -239,7 +239,7 @@ export class DataBuffer<TItemData> {
    * @param direction - Which edge changed; same-edge requests run sequentially and failures reject.
    * @example Scrolling right until 21 cached days remain requests another 21 future days by default.
    */
-  periodsBuilt(periods: readonly CalendarPeriod[], direction: 'left' | 'right'): Promise<void> {
+  periodsBuilt(periods: readonly CalendarPeriod[], direction: 'left' | 'right') {
     if (this.controller.signal.aborted || !periods.length) return Promise.resolve();
 
     if (direction === 'left') this.renderedStart = periods[0];
@@ -267,7 +267,7 @@ export class DataBuffer<TItemData> {
    * @param item - Updated record; getItemId must be configured or this throws.
    * @example Moving task-1 to another staff row removes its old placement and publishes the new one.
    */
-  upsertItem(rowId: string, periodKey: string, item: TItemData): void {
+  upsertItem(rowId: string, periodKey: string, item: TItemData) {
     if (this.controller.signal.aborted) return;
 
     const getItemId = this.getItemId;
@@ -305,7 +305,7 @@ export class DataBuffer<TItemData> {
    * @param itemId - ID of the removed record; getItemId must be configured or this throws.
    * @example Removing task-1 during a load keeps task-1 absent when that response arrives.
    */
-  removeItem(itemId: string): void {
+  removeItem(itemId: string) {
     if (this.controller.signal.aborted) return;
 
     if (!this.getItemId) throw new Error('getItemId is required for item mutations');
@@ -335,7 +335,7 @@ export class DataBuffer<TItemData> {
    * @param renderedPeriods - Nonempty, chronologically ordered contiguous displayed periods.
    * @example Three displayed days plus 42 on each side require a retention limit of at least 87.
    */
-  private async runInitialization(renderedPeriods: readonly CalendarPeriod[]): Promise<void> {
+  private async runInitialization(renderedPeriods: readonly CalendarPeriod[]) {
     const renderedStart = renderedPeriods[0];
     const renderedEnd = renderedPeriods[renderedPeriods.length - 1];
 
@@ -369,7 +369,7 @@ export class DataBuffer<TItemData> {
    * @returns Completion after a successful load and retention pass; load or cancellation failures reject.
    * @example Jumping a year ahead loads around the new edge instead of every intervening day.
    */
-  private async replenishIfNeeded(direction: 'left' | 'right'): Promise<void> {
+  private async replenishIfNeeded(direction: 'left' | 'right') {
     if (!this.loadedStart || !this.loadedEnd || !this.renderedStart || !this.renderedEnd) return;
 
     if (direction === 'left') {
@@ -445,7 +445,7 @@ export class DataBuffer<TItemData> {
    * @param range - Inclusive requested periods and the edge or initialization that requested them.
    * @example A response for September cannot clear an outstanding edit in June.
    */
-  private async loadAndMerge(range: PeriodRange): Promise<void> {
+  private async loadAndMerge(range: PeriodRange) {
     const signal = this.controller.signal;
     signal.throwIfAborted();
 
@@ -492,7 +492,7 @@ export class DataBuffer<TItemData> {
    * @param range - Inclusive requested range used to identify replaced items.
    * @example An empty response removes previously cached items in that range, not disjoint dates.
    */
-  private mergeData(incoming: RowPeriodData<TItemData>, range: PeriodRange): void {
+  private mergeData(incoming: RowPeriodData<TItemData>, range: PeriodRange) {
     const getItemId = this.getItemId;
 
     Object.entries(this.data).forEach(([rowId, periods]) => {
@@ -550,7 +550,7 @@ export class DataBuffer<TItemData> {
    * Restores local edits/deletes whose overrides have not been acknowledged by a covered later request.
    * @example A saved two-hour entry wins over a one-hour value from an older response.
    */
-  private applyItemOverrides(): void {
+  private applyItemOverrides() {
     if (!this.getItemId) return;
 
     this.itemOverrides.forEach((override, itemId) => {
@@ -569,7 +569,7 @@ export class DataBuffer<TItemData> {
    * @param item - Record with a stable globally unique ID; no-op without getItemId.
    * @example Assigning task-1 to staff-2 moves it out of staff-1's cached items.
    */
-  private placeIndexedItem(rowId: string, periodKey: string, item: TItemData): void {
+  private placeIndexedItem(rowId: string, periodKey: string, item: TItemData) {
     const getItemId = this.getItemId;
 
     if (!getItemId) return;
@@ -596,7 +596,7 @@ export class DataBuffer<TItemData> {
    * @param itemId - Stable record ID; unknown IDs or absent getItemId leave data unchanged.
    * @example Removing an unknown item ID leaves cached rows unchanged.
    */
-  private removeIndexedItem(itemId: string): void {
+  private removeIndexedItem(itemId: string) {
     const getItemId = this.getItemId;
 
     if (!getItemId) return;
@@ -622,7 +622,7 @@ export class DataBuffer<TItemData> {
    * Rebuilds the lookup from each item ID to its resource, date bucket, and occupied range.
    * @example After trimming August, retained September items still have lookup locations.
    */
-  private rebuildItemIndex(): void {
+  private rebuildItemIndex() {
     this.itemLocations.clear();
 
     const getItemId = this.getItemId;
@@ -658,7 +658,7 @@ export class DataBuffer<TItemData> {
    * @param direction - Newly extended edge to keep while dropping periods from the other side.
    * @example Loading future days past a 100-period limit drops the oldest cached days.
    */
-  private trimRetainedData(direction: 'left' | 'right'): void {
+  private trimRetainedData(direction: 'left' | 'right') {
     if (!this.loadedStart || !this.loadedEnd) return;
 
     const retainedCount = this.adapter.distance(this.loadedStart, this.loadedEnd) + 1;
@@ -687,7 +687,7 @@ export class DataBuffer<TItemData> {
    * Drops items outside the loaded dates while preserving overlapping items and pending edits.
    * @example A jump to January removes disjoint August records.
    */
-  private pruneToLoadedRange(): void {
+  private pruneToLoadedRange() {
     if (!this.loadedStart || !this.loadedEnd) return;
 
     const loadedStart = this.loadedStart;

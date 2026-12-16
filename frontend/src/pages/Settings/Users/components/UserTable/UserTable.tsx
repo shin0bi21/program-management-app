@@ -1,19 +1,14 @@
 import Table from '../../../../../common/components/Table/Table';
-import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
 import useUserTableData from './hooks/useUserTableData';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
   filters: UserFilters;
   columns: TableColumnDef<User>[];
-  preferences: {
-    hiddenColumns: string[];
-    sorting: ListSort<UserSortKey>;
-    setSorting: (sorting: ListSort<UserSortKey>) => void;
-    columnWidths: Record<string, number>;
-    setColumnWidths: (widths: Record<string, number>) => void;
-  };
+  preferences: ReturnType<typeof useTablePreferences<UserSortKey>>;
 }
 
 /**

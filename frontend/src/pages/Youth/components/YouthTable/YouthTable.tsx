@@ -1,7 +1,8 @@
 import Table from '../../../../common/components/Table/Table';
-import type { ListSort, TableColumnDef } from '../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
 import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../types';
 import useYouthTableData from './hooks/useYouthTableData';
+import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 
 interface YouthTableProps {
   queryKey: readonly unknown[];
@@ -9,13 +10,7 @@ interface YouthTableProps {
   filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
-  preferences: {
-    hiddenColumns: string[];
-    sorting: ListSort<YouthSortKey>;
-    setSorting: (sorting: ListSort<YouthSortKey>) => void;
-    columnWidths: Record<string, number>;
-    setColumnWidths: (widths: Record<string, number>) => void;
-  };
+  preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
 }
 
 /**

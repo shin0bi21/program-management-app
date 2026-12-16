@@ -22,6 +22,6 @@ export const sessionNoteCategoryOptions: SessionNoteCategoryOption[] = SESSION_N
  * @param category - Stored session note category identifier.
  * @example getSessionNoteCategoryLabel('achievement') // 'Achievement'
  */
-export function getSessionNoteCategoryLabel(category: SessionNoteCategory): string {
+export function getSessionNoteCategoryLabel(category: SessionNoteCategory) {
   return sessionNoteCategoryLabels[category];
 }

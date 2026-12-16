@@ -31,7 +31,7 @@ export default function useCellActions<TRow, TItemData>({
   );
 
   /** Invokes the primary action or opens the available cell-action menu. */
-  function activateCell(point?: { x: number; y: number }): void {
+  function activateCell(point?: { x: number; y: number }) {
     if (!hasCellActions) {
       onCellClick?.(context);
       return;
@@ -42,12 +42,12 @@ export default function useCellActions<TRow, TItemData>({
   }
 
   /** Activates the cell at the clicked pointer position. */
-  function handleClick(event: MouseEvent<HTMLDivElement>): void {
+  function handleClick(event: MouseEvent<HTMLDivElement>) {
     activateCell({ x: event.clientX, y: event.clientY });
   }
 
   /** Activates the cell for Enter/Space while ignoring events from nested controls. */
-  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
@@ -56,7 +56,7 @@ export default function useCellActions<TRow, TItemData>({
   }
 
   /** Closes the menu before reporting the selected action without bubbling the click. */
-  function selectAction(event: MouseEvent<HTMLButtonElement>, action: CalendarCellAction): void {
+  function selectAction(event: MouseEvent<HTMLButtonElement>, action: CalendarCellAction) {
     event.stopPropagation();
     cellMenu.close();
     action.onSelect();

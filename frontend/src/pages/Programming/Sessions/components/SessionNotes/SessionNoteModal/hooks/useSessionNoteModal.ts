@@ -59,7 +59,7 @@ export default function useSessionNoteModal({
   };
 
   /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote(draft: SessionNoteDraft): Promise<void> {
+  async function saveNote(draft: SessionNoteDraft) {
     const details = draft.details.trim();
     if (!details) {
       setError('root.submission', { message: 'Enter a note.' });

@@ -72,11 +72,6 @@ export type SessionModalState =
   | { mode: 'edit'; session: Session }
   | null;
 
-export interface SessionAttendanceTarget {
-  session: Session;
-  roster: SessionRosterMember[];
-}
-
 export interface SessionCalendarCache {
   upsert: (session: Session) => void;
   remove: (sessionId: string) => void;

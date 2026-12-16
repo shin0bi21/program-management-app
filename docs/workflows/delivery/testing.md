@@ -127,10 +127,12 @@ Choose the narrowest owner for each assertion.
 
 - API adapters own methods, paths, serialized inputs, cancellation, response
   shaping, and normalization. Mock the centralized client.
-- Domain query hooks own query keys, enabled conditions, adapter inputs,
-  cursors, and domain shaping. Mock the shared query owner and invoke its
-  request callback when that exercises the contract. Use an isolated
-  QueryClient when the test needs a real query lifecycle.
+- Domain query hooks test the decisions they add: enabled conditions, derived
+  keys or adapter inputs, and domain shaping. Mock the shared query owner and
+  invoke its request callback when that exercises the contract. Use an isolated
+  QueryClient when the test needs a real query lifecycle. A hook that only
+  spreads its inputs into the key and forwards them unchanged to its adapter
+  needs no test.
 - Shared query and UI owners cover sorting, pagination, accumulation,
   deduplication, ordering, stale responses, mapped errors, refresh, and retry
   where implemented. Feature tests cover their own filters, projections, and

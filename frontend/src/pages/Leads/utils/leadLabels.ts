@@ -3,7 +3,7 @@
  * @param value - Nonempty underscore-separated identifier.
  * @example formatLeadLabel('signed_up') // 'Signed Up'
  */
-export function formatLeadLabel(value: string): string {
+export function formatLeadLabel(value: string) {
   return value
     .split('_')
     .map(part => part[0].toUpperCase() + part.slice(1))

@@ -1,14 +1,11 @@
 
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { HomepageImage } from '../../../common/homepageImage';
-import useHomepageImageModal from './hooks/useHomepageImageModal';
+import useHomepageImageModal, { type UseHomepageImageModalOptions } from './hooks/useHomepageImageModal';
 
-interface HomepageImageModalProps {
-  image: HomepageImage | null;
+interface HomepageImageModalProps extends UseHomepageImageModalOptions {
   isOpen: boolean;
   onClose: () => void;
-  onSaved: (image: HomepageImage) => Promise<void>;
 }
 
 /**

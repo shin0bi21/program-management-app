@@ -39,7 +39,7 @@ export default function useItemMove<TRow, TItemData>(
   const activeRef = useRef<ActiveMove | null>(null);
 
   /** Validates pointer input and claims a pending session without starting the preview. */
-  function startMove(event: ReactPointerEvent<HTMLDivElement>): void {
+  function startMove(event: ReactPointerEvent<HTMLDivElement>) {
     if (!calendar?.movable || event.pointerType === 'touch' || event.button !== 0) return;
 
     const { environment, layout } = calendar;
@@ -84,7 +84,7 @@ export default function useItemMove<TRow, TItemData>(
   }
 
   /** Creates the ghost and marks the source as moving after the drag threshold is crossed. */
-  function startMovePreview(): void {
+  function startMovePreview() {
     const current = activeRef.current;
     const viewport = calendar?.environment.viewportRef.current;
 
@@ -96,7 +96,7 @@ export default function useItemMove<TRow, TItemData>(
   }
 
   /** Updates the snapped destination and positions the preview beneath the pointer. */
-  function updateMove(event: PointerEvent): void {
+  function updateMove(event: PointerEvent) {
     const current = activeRef.current;
     const environment = calendar?.environment;
     const viewport = environment?.viewportRef.current;
@@ -114,7 +114,7 @@ export default function useItemMove<TRow, TItemData>(
   }
 
   /** Performs one edge-scroll frame and updates the destination for the new scroll position. */
-  function updateMoveAutoScroll(): void {
+  function updateMoveAutoScroll() {
     const current = activeRef.current;
     const environment = calendar?.environment;
     const viewport = environment?.viewportRef.current;
@@ -133,7 +133,7 @@ export default function useItemMove<TRow, TItemData>(
   }
 
   /** Cleans up the interaction, then reports a changed destination allowed by current props. */
-  function endMove(event: PointerEvent): void {
+  function endMove(event: PointerEvent) {
     const current = activeRef.current;
 
     // Release visuals before validation or upstream callbacks, including rejected drops.
@@ -167,7 +167,7 @@ export default function useItemMove<TRow, TItemData>(
   }
 
   /** Removes pending/active move state and visuals without reporting a record update. */
-  function cancelMove(): void {
+  function cancelMove() {
     const current = activeRef.current;
     activeRef.current = null;
 
@@ -179,7 +179,7 @@ export default function useItemMove<TRow, TItemData>(
 }
 
 /** Updates the supplied session's snapped range and row from pointer and scroll coordinates. */
-function updateMoveDestination(current: ActiveMove, environment: ItemEnvironment, viewport: HTMLElement): void {
+function updateMoveDestination(current: ActiveMove, environment: ItemEnvironment, viewport: HTMLElement) {
   if (current.x === undefined || current.y === undefined) return;
 
   const periods = environment.getPeriods();

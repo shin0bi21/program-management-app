@@ -6,9 +6,13 @@ import { referenceDataKeys } from '../../../../../common/features/referenceData/
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth, type SetYouthInput } from '../../../../Youth/api/youth.api';
-import type { AccountModalTarget, EditableUserStatus, User } from '../../types';
+import type { EditableUserStatus, User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
+
+type AccountModalTarget =
+  | { mode: 'add' }
+  | { mode: 'edit'; account: User };
 
 interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
@@ -53,7 +57,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
   }, [accountTableQueryKey, accountTarget, queryClient]);
 
   // Youth invitations affect both the account list and youth-profile data.
-  const saveYouthInvitation = useCallback(async (input: SetYouthInput): Promise<void> => {
+  const saveYouthInvitation = useCallback(async (input: SetYouthInput) => {
     await setYouth(input);
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
     void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });

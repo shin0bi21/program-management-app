@@ -15,7 +15,7 @@ interface UseSectionRoutingOptions {
  * @param sectionId - DOM id of a homepage section; an id missing from the page does nothing.
  * @example scrollToHomepageSection('signup') // signup heading settles under the top bar
  */
-export function scrollToHomepageSection(sectionId: string): void {
+export function scrollToHomepageSection(sectionId: string) {
   const el = document.getElementById(sectionId);
   if (!el) return;
 

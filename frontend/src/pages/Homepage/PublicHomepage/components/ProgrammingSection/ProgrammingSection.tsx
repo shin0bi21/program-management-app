@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import Button from '../../../../../common/components/Button/Button';
 import ProgramCard from './ProgramCard/ProgramCard';
 import type { HomepageProgram } from '../../types';
@@ -59,7 +57,7 @@ function renderProgramGrid({
   programs,
   loading,
   error,
-}: Required<Omit<ProgrammingSectionProps, 'onRetry'>>): ReactNode {
+}: Required<Omit<ProgrammingSectionProps, 'onRetry'>>) {
   if (loading) return <p className="program-empty" role="status">Loading programs…</p>;
   if (programs.length) return programs.map((program) => <ProgramCard key={program.id} program={program} />);
   if (error) return null;

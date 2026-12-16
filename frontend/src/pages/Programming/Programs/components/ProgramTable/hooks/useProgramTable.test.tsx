@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { Program, ProgramTableRow } from '../../../types';
+import type { Program, ProgramCycleAssignment, ProgramTableRow } from '../../../types';
 import useProgramTable from './useProgramTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
@@ -15,6 +15,12 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
   },
 }));
 
+const assignment = (programId: string, state: ProgramCycleAssignment['state']): ProgramCycleAssignment => ({
+  programId, cycleId: `${programId}-${state}`, program: 'Soft Skills', cycle: 'Fall',
+  enrollmentRequired: true, minAge: null, maxAge: null, startsOn: '2026-09-01', endsOn: '2026-12-01',
+  state, enrolledCount: 0, uniqueAttendeeCount: 0,
+});
+
 it('routes program management actions to the selected row', () => {
   const program = {
     id: 'program-1', title: 'Soft Skills', description: null, enrollmentRequired: true, minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday' as const, defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
@@ -23,7 +29,7 @@ it('routes program management actions to the selected row', () => {
   const { result } = renderHook(() => useProgramTable({
     actions,
     canWrite: true,
-    status: { assignments: [], loading: false, error: null },
+    status: { assignments: [], loading: false, error: '' },
   }));
 
   const actionColumn = result.current.find(column => column.id === 'actions')!;
@@ -38,7 +44,7 @@ it('omits program management actions for read-only viewers', () => {
   const { result } = renderHook(() => useProgramTable({
     actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
     canWrite: false,
-    status: { assignments: [], loading: false, error: null },
+    status: { assignments: [], loading: false, error: '' },
   }));
 
   expect(result.current.some(column => column.id === 'actions')).toBe(false);
@@ -48,7 +54,7 @@ it('shows program type before ages and enrollment for youth and internal program
   const { result } = renderHook(() => useProgramTable({
     actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
     canWrite: true,
-    status: { assignments: [], loading: false, error: null },
+    status: { assignments: [], loading: false, error: '' },
   }));
   expect(result.current.slice(0, 4).map(column => column.header))
     .toEqual(['Program', 'Type', 'Ages', 'Enrollment Required']);
@@ -68,15 +74,15 @@ it('shows program type before ages and enrollment for youth and internal program
 });
 
 it.each([
-  { states: ['active', 'completed'] as const, loading: false, error: null, expected: 'Active' },
-  { states: ['upcoming', 'completed'] as const, loading: false, error: null, expected: 'Inactive' },
-  { states: [] as const, loading: false, error: null, expected: 'Inactive' },
-  { states: [] as const, loading: true, error: null, expected: 'Loading…' },
+  { states: ['active', 'completed'] as const, loading: false, error: '', expected: 'Active' },
+  { states: ['upcoming', 'completed'] as const, loading: false, error: '', expected: 'Inactive' },
+  { states: [] as const, loading: false, error: '', expected: 'Inactive' },
+  { states: [] as const, loading: true, error: '', expected: 'Loading…' },
   { states: ['active'] as const, loading: false, error: 'Failed', expected: 'Unavailable' },
 ])('shows $expected from assigned cycle state without treating unknown data as inactive', ({ states, loading, error, expected }) => {
   const assignments = [
-    ...states.map(state => ({ programId: 'program-1', state })),
-    { programId: 'another-program', state: 'active' as const },
+    ...states.map(state => assignment('program-1', state)),
+    assignment('another-program', 'active'),
   ];
   const { result } = renderHook(() => useProgramTable({
     actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },

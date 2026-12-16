@@ -21,14 +21,14 @@ interface UseTaskTableOptions {
 export default function useTaskTable({
   canWrite,
   actions,
-}: UseTaskTableOptions): TableColumnDef<Task>[] {
+}: UseTaskTableOptions) {
   const { setState, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
     () => ({ setState, edit, delete: deleteTask }),
     [deleteTask, edit, setState],
   );
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Task>[]>(() => [
     {
       id: 'firstName',
       header: 'First Name',

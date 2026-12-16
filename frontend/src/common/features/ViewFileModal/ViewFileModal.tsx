@@ -4,7 +4,7 @@ import Modal from '../../components/Modal/Modal';
 import useFilePreview from './hooks/useFilePreview';
 import './ViewFileModal.css';
 
-export interface ViewFileModalProps {
+interface ViewFileModalProps {
   isOpen: boolean;
   title: string;
   file: Blob | null;

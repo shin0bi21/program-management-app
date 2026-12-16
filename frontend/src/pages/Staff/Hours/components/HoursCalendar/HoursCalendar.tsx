@@ -10,11 +10,13 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { AddHoursFormContext, Hours, HoursCalendarCache, HoursFilters } from '../../types';
+import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 
 import './HoursCalendar.css';
+import type useHoursActions from '../../hooks/actions/useHoursActions';
+import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
@@ -24,16 +26,8 @@ interface HoursCalendarProps {
   dateRange: DateRange;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-  actions: {
-    add: (context: Partial<AddHoursFormContext>) => void;
-    edit: (item: Hours) => void;
-    move: (item: Hours, date: Hours['date']) => Promise<void>;
-    delete: (item: Hours) => void;
-  };
-  selection: {
-    selectedStaff: StaffReference | null;
-    selectStaff: (staffId: Hours['staffId']) => void;
-  };
+  actions: Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit' | 'move' | 'delete'>;
+  selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedStaff' | 'selectStaff'>;
 }
 
 /**

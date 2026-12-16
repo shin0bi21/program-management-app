@@ -33,7 +33,3 @@ export interface UserFilters {
 
 export const USER_TABLE_KEYS = ['name', 'email', 'role', 'status', 'createdAt'] as const;
 export type UserSortKey = (typeof USER_TABLE_KEYS)[number];
-
-export type AccountModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; account: User };

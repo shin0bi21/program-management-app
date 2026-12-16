@@ -9,10 +9,12 @@ import type {
 import type { Program } from '../../../Programs/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session } from '../../../../../common/types/session';
-import type { AddSessionFormContext, SessionCalendarCache, SessionFilters } from '../../types';
+import type { SessionCalendarCache, SessionFilters } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';
+import type useSessionActions from '../../hooks/actions/useSessionActions';
+import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
 const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
@@ -21,19 +23,8 @@ interface SessionCalendarProps {
   dateRange: DateRange;
   programs: Program[];
   canWrite: boolean;
-  actions: {
-    add: (context: AddSessionFormContext) => void;
-    edit: (session: Session) => void;
-    delete: (session: Session) => void;
-    move: (session: Session, date: Session['date']) => Promise<unknown>;
-  };
-  selection: {
-    selectedProgramId: Program['id'] | null;
-    selectedSessionId: Session['id'] | null;
-    selectProgram: (program: Program) => void;
-    selectSession: (session: Session) => void;
-    syncSelectedSession: (session: Session) => void;
-  };
+  actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
 

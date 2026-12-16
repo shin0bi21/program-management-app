@@ -33,7 +33,7 @@ export default function useTaskTableData(
  * @param key - Selected table column.
  * @example getTaskSortValue(task, 'title') // lower-case title
  */
-function getTaskSortValue(task: Task, key: TaskSortKey): string | null {
+function getTaskSortValue(task: Task, key: TaskSortKey) {
   return {
     firstName: task.firstName.toLowerCase(),
     lastName: task.lastName.toLowerCase(),

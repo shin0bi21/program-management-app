@@ -3,13 +3,10 @@ import Button from '../../components/Button/Button';
 import FormField from '../../components/FormField/FormField';
 import Modal from '../../components/Modal/Modal';
 import useSchoolForm, { type UseSchoolFormOptions } from './hooks/useSchoolForm';
-import type { SchoolAction, SchoolSelection } from './types';
+import type useSchoolModal from './hooks/useSchoolModal';
 
 interface SchoolModalProps {
-  workflow: {
-    session: { action: SchoolAction; selection: SchoolSelection } | null;
-    close: () => void;
-  };
+  workflow: Pick<ReturnType<typeof useSchoolModal>, 'session' | 'close'>;
 }
 
 /**

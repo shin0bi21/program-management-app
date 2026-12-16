@@ -27,7 +27,7 @@ export default function useLeadNoteModal({
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
   /** Saves validated note values for this editor. @example await saveNote(draft) */
-  async function saveNote({ details }: LeadNoteDraft): Promise<void> {
+  async function saveNote({ details }: LeadNoteDraft) {
     const normalizedDetails = details.trim();
     if (!normalizedDetails) {
       setError('root.submission', { message: 'Enter a follow-up note.' });

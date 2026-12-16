@@ -1,16 +1,12 @@
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramCycleAssignment, ProgramFilters, ProgramTableRow } from '../../types';
+import type { ProgramFilters, ProgramTableRow } from '../../types';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
+import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 
 interface ProgramTableProps {
-  assignments: {
-    assignments: readonly Pick<ProgramCycleAssignment, 'programId' | 'state'>[];
-    loading: boolean;
-    error: string;
-    refresh: () => void;
-  };
+  assignments: ReturnType<typeof useProgramCycleAssignments>;
   queryKey: readonly unknown[];
   filters: ProgramFilters;
   canWrite: boolean;

@@ -5,13 +5,6 @@ interface ItemPreviewBounds {
   height: number;
 }
 
-interface ItemPreview {
-  host: HTMLElement;
-  element: HTMLElement;
-  bounds: ItemPreviewBounds;
-  itemBounds: DOMRect;
-}
-
 /**
  * Produces a non-interactive item ghost clipped to the calendar viewport.
  * Requires: the caller removes the returned host on completion or cancellation.
@@ -21,7 +14,7 @@ export function createItemPreview(
   viewport: HTMLElement,
   sourceElement: HTMLElement,
   variant: 'move' | 'resize',
-): ItemPreview {
+) {
   const bounds = getPreviewBounds(viewport);
   const itemBounds = sourceElement.getBoundingClientRect();
   const host = document.createElement('div');
@@ -47,7 +40,7 @@ export function createItemPreview(
 }
 
 /** Measures the clipping rectangle shared by the preview host and item ghost. */
-function getPreviewBounds(viewport: HTMLElement): ItemPreviewBounds {
+function getPreviewBounds(viewport: HTMLElement) {
   const bounds = viewport.getBoundingClientRect();
   return { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
 }

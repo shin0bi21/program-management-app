@@ -57,9 +57,3 @@ export interface YouthFilters {
 
 export const YOUTH_TABLE_KEYS = ['firstName', 'lastName', 'dateOfBirth', 'school', 'activeProgram'] as const;
 export type YouthSortKey = typeof YOUTH_TABLE_KEYS[number];
-
-/** Open youth editor: a new profile, a saved profile, or a saved profile's primary contact. */
-export type YouthModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; youth: YouthProfile }
-  | { mode: 'contact'; youth: YouthProfile };

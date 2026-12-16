@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ViewFileModalProps } from '../ViewFileModal';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import type ViewFileModal from '../ViewFileModal';
 
 interface UseViewFileModalOptions extends Omit<
-  ViewFileModalProps,
+  ComponentProps<typeof ViewFileModal>,
   'file' | 'loading' | 'error' | 'isOpen'
 > {
   requestKey: string;

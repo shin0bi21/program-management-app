@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../../../../http/errors';
 import type { SaveLeadInput } from '../../../api/leads.api';
 import type { Lead } from '../../../types';
 
-interface UseLeadModalOptions {
+export interface UseLeadModalOptions {
   onSave: (input: SaveLeadInput) => Promise<void>;
   lead?: Lead;
 }
@@ -38,7 +38,7 @@ export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
   const error = errors.root?.submission?.message;
   const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  const onValid = async (data: OutreachFormValues): Promise<void> => {
+  const onValid = async (data: OutreachFormValues) => {
     try {
       const payload: SaveLeadInput = {
         youthFirstName: data.youthFirstName.trim(),

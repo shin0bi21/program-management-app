@@ -22,7 +22,7 @@ function tableSorting<T extends string>(keys: readonly T[], fallback: ListSort<T
  * @example tableColumnWidths(['name', 'status'])({ name: 180, status: -1 }) // { name: 180 }
  */
 function tableColumnWidths(keys: readonly string[]) {
-  return (value: unknown): Record<string, number> => {
+  return (value: unknown) => {
     if (!isPreferenceObject(value)) return {};
     return Object.fromEntries(Object.entries(value).filter(
       (entry): entry is [string, number] => keys.includes(entry[0])

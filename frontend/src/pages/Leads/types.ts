@@ -73,9 +73,3 @@ export interface LeadFilters {
 
 export const LEAD_TABLE_KEYS = ['firstName', 'lastName', 'school', 'program', 'status', 'created'] as const;
 export type LeadSortKey = typeof LEAD_TABLE_KEYS[number];
-
-// Page state and actions.
-export type LeadModalState =
-  | { mode: 'add' }
-  | { mode: 'edit'; lead: Lead }
-  | null;

@@ -19,7 +19,7 @@ interface UseYouthTableOptions {
  * @param options.onAddNote - Receives the youth ID whose Add Note action was selected.
  * @example useYouthTable({ canWrite: false, onEdit, onAddNote }) // read-only columns
  */
-export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthTableOptions): TableColumnDef<YouthProfile>[] {
+export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthTableOptions) {
   return useMemo<TableColumnDef<YouthProfile>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: profile => profile.firstName },
     { id: 'lastName', header: 'Last Name', accessorFn: profile => profile.lastName },

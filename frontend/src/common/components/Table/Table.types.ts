@@ -42,7 +42,7 @@ export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
  * @returns The nonempty explicit ID, otherwise the accessor key without rewriting dotted paths.
  * @example getTableColumnId({ id: 'name', header: 'Name' }) returns 'name'.
  */
-export function getTableColumnId<T>(column: ColumnDef<T, unknown>): string {
+export function getTableColumnId<T>(column: ColumnDef<T, unknown>) {
   if ('columns' in column && column.columns !== undefined) {
     throw new Error('Table columns must be flat; grouped columns are not supported');
   }
@@ -56,7 +56,7 @@ export function getTableColumnId<T>(column: ColumnDef<T, unknown>): string {
  * Throws for a non-string header (or an invalid column ID while constructing that error).
  * @example getTableColumnHeader({ id: 'actions', header: '' }) returns ''.
  */
-export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>): string {
+export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>) {
   if (typeof column.header === 'string') return column.header;
   throw new Error(`Table column ${getTableColumnId(column)} must define a string header`);
 }
@@ -65,7 +65,7 @@ export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>): string {
  * Allows column hiding unless explicitly disabled by its owner.
  * @example getTableColumnCanHide({ id: 'actions', enableHiding: false }) returns false.
  */
-export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>): boolean {
+export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>) {
   return column.enableHiding !== false;
 }
 

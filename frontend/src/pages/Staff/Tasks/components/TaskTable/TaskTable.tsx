@@ -1,24 +1,17 @@
 import Table from '../../../../../common/components/Table/Table';
-import type { ListSort, TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Task>[];
   filters: TaskFilters;
   today: string;
-  preferences: {
-    hiddenColumns: string[];
-    sorting: ListSort<TaskSortKey>;
-    setSorting: (sorting: ListSort<TaskSortKey>) => void;
-    columnWidths: Record<string, number>;
-    setColumnWidths: (widths: Record<string, number>) => void;
-  };
-  selection: {
-    selectedTaskId: Task['id'] | null;
-    selectTask: (task: Task) => void;
-  };
+  preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
+  selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedTaskId' | 'selectTask'>;
 }
 
 /**

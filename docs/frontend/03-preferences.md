@@ -102,7 +102,7 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
 - Pass the hook result as `preferences` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
-- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`; each table declares the preference members it reads.
+- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`; each table types it as `ReturnType<typeof useTablePreferences<SortKey>>`.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
 - Persist submitted search through `useAccountPreferences` (normalized automatically).

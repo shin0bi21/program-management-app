@@ -20,7 +20,7 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
   const isOpen = position !== null;
 
   /** Schedules hover details, replacing any earlier pending hover. */
-  function scheduleDetails(event: MouseEvent<HTMLButtonElement>): void {
+  function scheduleDetails(event: MouseEvent<HTMLButtonElement>) {
     cancelPendingDetails();
 
     const clientX = event.clientX;
@@ -32,7 +32,7 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
   }
 
   /** Opens details against the visible part of the item under the pointer. */
-  function showDetails(clientX?: number): void {
+  function showDetails(clientX?: number) {
     cancelPendingDetails();
     setPending(false);
 
@@ -57,12 +57,12 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
   }
 
   /** Opens immediate details only for a keyboard-visible focus state. */
-  function showFocusedDetails(): void {
+  function showFocusedDetails() {
     if (triggerRef.current?.matches(':focus-visible')) showDetails();
   }
 
   /** Closes visible details and cancels pending hover work. */
-  function hideDetails(): void {
+  function hideDetails() {
     cancelPendingDetails();
 
     anchorRef.current = null;
@@ -71,7 +71,7 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
   }
 
   /** Cancels a pending timer without changing already-visible details. */
-  function cancelPendingDetails(): void {
+  function cancelPendingDetails() {
     if (openTimerRef.current === null) return;
 
     window.clearTimeout(openTimerRef.current);
@@ -94,7 +94,7 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
     const observedDetail = detail;
 
     /** Repositions after the portal has been measured or resized. */
-    function repositionDetails(): void {
+    function repositionDetails() {
       const anchor = anchorRef.current;
 
       if (!anchor) return;

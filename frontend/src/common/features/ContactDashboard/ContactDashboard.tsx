@@ -17,7 +17,7 @@ interface ContactDashboardProps {
  * @param value - Stored relationship value, or empty/null when unrecorded.
  * @example formatRelationship('guardian') // 'Guardian'
  */
-function formatRelationship(value?: ContactRelationship | null): string {
+function formatRelationship(value?: ContactRelationship | null) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ') : '—';
 }
 

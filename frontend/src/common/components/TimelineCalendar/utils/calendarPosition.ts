@@ -1,15 +1,10 @@
 import { isDateKey } from '../../../utils/date';
 
-interface CalendarPosition {
-  date: string;
-  offset: number;
-}
-
 /**
  * Restores a saved date/offset and removes malformed stored values.
  * Example: an absent or invalid saved value returns fallbackDate with offset zero.
  */
-export function loadCalendarPosition(storageKey: string | undefined, fallbackDate: string): CalendarPosition {
+export function loadCalendarPosition(storageKey: string | undefined, fallbackDate: string) {
   if (!storageKey) return { date: fallbackDate, offset: 0 };
 
   const stored = localStorage.getItem(storageKey);

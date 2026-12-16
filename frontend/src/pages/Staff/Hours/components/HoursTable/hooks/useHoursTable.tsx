@@ -6,14 +6,12 @@ import type { TableColumnDef } from '../../../../../../common/components/Table/T
 import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import type { Hours } from '../../../types';
 import { formatShortDate } from '../../../../../../common/utils/date';
+import type useHoursActions from '../../../hooks/actions/useHoursActions';
 
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  actions: {
-    edit: (item: Hours) => void;
-    delete: (item: Hours) => void;
-  };
+  actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete'>;
 }
 
 /**
@@ -25,7 +23,7 @@ export default function useHoursTable({
   canWrite,
   staff,
   actions,
-}: UseHoursTableOptions): TableColumnDef<Hours>[] {
+}: UseHoursTableOptions) {
   const { edit, delete: deleteHours } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 

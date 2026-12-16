@@ -33,7 +33,7 @@ export default function useUserTableData(
  * @param key - Active table sort column.
  * @example getUserSortValue(account, 'email') // lowercase account email
  */
-function getUserSortValue(account: User, key: UserSortKey): string {
+function getUserSortValue(account: User, key: UserSortKey) {
   return {
     name: `${account.firstName} ${account.lastName}`.toLowerCase(),
     email: account.email.toLowerCase(),

@@ -1,6 +1,6 @@
 const DEVICE_ID_KEY = 'device_id';
 
-function getDeviceId(): string {
+function getDeviceId() {
   let deviceId = localStorage.getItem(DEVICE_ID_KEY);
   if (!deviceId) {
     deviceId = crypto.randomUUID();
@@ -9,11 +9,11 @@ function getDeviceId(): string {
   return deviceId;
 }
 
-export function getDeviceFingerprint(): string {
+export function getDeviceFingerprint() {
   return `${getDeviceId()}|${navigator.userAgent}`;
 }
 
-export function getDeviceName(): string {
+export function getDeviceName() {
   const userAgent = navigator.userAgent;
 
   let browser = 'Unknown Browser';

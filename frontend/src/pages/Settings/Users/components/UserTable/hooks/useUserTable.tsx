@@ -4,16 +4,13 @@ import Label, { type LabelTone } from '../../../../../../common/components/Label
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import { USER_ROLE_LABELS, type EditableUserStatus, type User, type UserStatus } from '../../../types';
+import { USER_ROLE_LABELS, type User, type UserStatus } from '../../../types';
+import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
 interface UseUserTableOptions {
   canWrite: boolean;
   isAdmin: boolean;
-  actions: {
-    edit: (account: User) => void;
-    revoke: (account: User) => void;
-    setStatus: (account: User, status: EditableUserStatus) => void;
-  };
+  actions: Pick<ReturnType<typeof useAccountActions>, 'edit' | 'revoke' | 'setStatus'>;
 }
 
 /**
@@ -25,7 +22,7 @@ export default function useUserTable({
   canWrite,
   isAdmin,
   actions,
-}: UseUserTableOptions): TableColumnDef<User>[] {
+}: UseUserTableOptions) {
   const { edit, revoke, setStatus } = actions;
 
   return useMemo<TableColumnDef<User>[]>(() => {
@@ -86,7 +83,7 @@ export default function useUserTable({
   }, [canWrite, edit, isAdmin, revoke, setStatus]);
 }
 
-function titleCase(value: string): string {
+function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 

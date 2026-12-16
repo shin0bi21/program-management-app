@@ -166,7 +166,7 @@ export function usePeriodVirtualization({
     let lastScrollLeft = observedViewport.scrollLeft;
 
     /** Persists the first visible period and the offset within it. */
-    function savePosition(): void {
+    function savePosition() {
       const periodIndex = Math.min(
         allPeriods.length - 1,
         Math.max(0, Math.floor(observedViewport.scrollLeft / periodWidth)),
@@ -179,7 +179,7 @@ export function usePeriodVirtualization({
     }
 
     /** Debounces horizontal changes while ignoring vertical-only scrolling. */
-    function schedulePositionSave(): void {
+    function schedulePositionSave() {
       if (observedViewport.scrollLeft === lastScrollLeft) return;
 
       lastScrollLeft = observedViewport.scrollLeft;
@@ -224,7 +224,7 @@ function buildCalendarPeriods(
   initialDate: string,
   periodCount: number,
   dateRange?: DateRange,
-): CalendarPeriod[] {
+) {
   if (!dateRange) return periodDefinition.buildInitial(initialDate, periodCount);
   if (!isDateRange(dateRange)) throw new Error('Calendar date range must contain valid ordered dates');
 
