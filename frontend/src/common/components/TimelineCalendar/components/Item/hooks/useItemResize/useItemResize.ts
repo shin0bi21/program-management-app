@@ -1,7 +1,7 @@
 import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ItemRange, ItemCalendarProps, ItemEnvironment, ResizeEdge } from '../../../../types';
-import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../../../utils/edgeAutoScroll';
-import { createItemPreview } from '../../../../utils/itemPreview';
+import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
+import { createItemPreview } from '../../utils/itemPreview';
 
 interface ActiveResize {
   // Resize target
@@ -19,9 +19,13 @@ interface ActiveResize {
 }
 
 /**
- * Owns item resizing: visible handles, pointer and keyboard guards, preview, autoscroll, and completion.
- * Requires: the calendar retains the pointer service and supplies current periods through getPeriods.
- * Example: dragging the end handle changes only the end; cancellation removes the preview without committing.
+ * Resizes an item from its start or end handle by mouse or pen drag, or one period per arrow key.
+ * A preview follows the pointer and the viewport scrolls near its horizontal edges; release reports the
+ * new range when it changed and resizing is still enabled. A cancelled pointer session reports nothing.
+ * @param calendar - The item's calendar wiring and current periods; without it, or when it is not resizable, there are no handles.
+ * @param hideDetails - Closes the item's details when a press starts a resize.
+ * @returns Props for the start and end handles; a handle is undefined while that edge is outside the rendered periods.
+ * @example const { endHandle } = useItemResize(calendar, hideDetails) // dragging the end handle changes only the end
  */
 export default function useItemResize<TRow, TItemData>(
   calendar: ItemCalendarProps<TRow, TItemData> | undefined,
@@ -29,7 +33,10 @@ export default function useItemResize<TRow, TItemData>(
 ) {
   const activeRef = useRef<ActiveResize | null>(null);
 
-  /** Validates pointer input and claims a pending resize without starting the preview. */
+  /**
+   * Validates pointer input and claims a pending resize without starting the preview.
+   * @example A left-button mouse press on the end handle claims the pointer for a horizontal session; touch presses are ignored.
+   */
   function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: ResizeEdge) {
     event.stopPropagation();
     if (!calendar?.resizable || event.pointerType === 'touch' || event.button !== 0) return;
@@ -70,7 +77,10 @@ export default function useItemResize<TRow, TItemData>(
     if (claimed) activeRef.current = pending;
   }
 
-  /** Creates the resize ghost after the drag threshold is crossed. */
+  /**
+   * Creates the resize preview once the drag threshold is crossed.
+   * @example startResizePreview() // the copy appears and records the scroll position it started at
+   */
   function startResizePreview() {
     const current = activeRef.current;
     const viewport = calendar?.environment.viewportRef.current;
@@ -84,7 +94,10 @@ export default function useItemResize<TRow, TItemData>(
     current.resizing = true;
   }
 
-  /** Updates the dragged endpoint and preview from the latest pointer position. */
+  /**
+   * Updates the dragged endpoint and preview from the latest pointer position.
+   * @example Dragging the end handle two periods right extends the preview by two periods.
+   */
   function updateResize(event: PointerEvent) {
     const current = activeRef.current;
     const environment = calendar?.environment;
@@ -96,7 +109,10 @@ export default function useItemResize<TRow, TItemData>(
     updateResizePreview(current, environment, viewport);
   }
 
-  /** Performs one horizontal edge-scroll frame and updates the endpoint for the new scroll position. */
+  /**
+   * Performs one horizontal edge-scroll frame and updates the endpoint for the new scroll position.
+   * @example Holding the end handle near the right edge scrolls right every frame and extends the end with it.
+   */
   function updateResizeAutoScroll() {
     const current = activeRef.current;
     const environment = calendar?.environment;
@@ -113,7 +129,10 @@ export default function useItemResize<TRow, TItemData>(
     updateResizePreview(current, environment, viewport);
   }
 
-  /** Cleans up the interaction, then reports the resized range when resizing is still enabled. */
+  /**
+   * Cleans up the interaction, then reports the resized range when resizing is still enabled.
+   * @example Releasing the end handle one period later calls onResize with the new end; releasing on the original period calls nothing.
+   */
   function endResize(event: PointerEvent) {
     const current = activeRef.current;
 
@@ -134,7 +153,10 @@ export default function useItemResize<TRow, TItemData>(
     calendar.onResize({ row, item, originalRange, nextRange, edge: current.edge });
   }
 
-  /** Removes pending/active resize state and its preview without reporting a record update. */
+  /**
+   * Removes pending or active resize state and its preview without reporting a record update.
+   * @example cancelResize() // the preview is removed; onResize is not called
+   */
   function cancelResize() {
     const current = activeRef.current;
     activeRef.current = null;
@@ -142,7 +164,10 @@ export default function useItemResize<TRow, TItemData>(
     current?.preview?.host.remove();
   }
 
-  /** Moves one endpoint by one period for an arrow key, preserving its opposite endpoint. */
+  /**
+   * Moves one endpoint by one period for an arrow key, never past its opposite endpoint or the loaded periods.
+   * @example ArrowRight on the end handle of a Mon–Tue item calls onResize with Mon–Wed.
+   */
   function resizeByKeyboard(event: KeyboardEvent<HTMLButtonElement>, edge: ResizeEdge) {
     if (!calendar?.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     if (!calendar.stateRef.current.resizeEnabled) return;
@@ -180,7 +205,10 @@ export default function useItemResize<TRow, TItemData>(
   return { startHandle, endHandle };
 }
 
-/** Updates the snapped endpoint and ghost geometry while preserving the opposite endpoint. */
+/**
+ * Updates the snapped endpoint and preview geometry while keeping the opposite endpoint in place.
+ * @example Dragging the start handle past the end stops the start at the end period.
+ */
 function updateResizePreview(current: ActiveResize, environment: ItemEnvironment, viewport: HTMLElement) {
   if (current.x === undefined) return;
 
@@ -220,7 +248,10 @@ function updateResizePreview(current: ActiveResize, environment: ItemEnvironment
   }
 }
 
-/** Produces an accessible handle that routes pointer and keyboard events for one resize edge. */
+/**
+ * Produces an accessible handle that routes pointer and keyboard events for one resize edge.
+ * @example buildResizeHandleProps('end', 'task-1', startResize, resizeByKeyboard) // aria-label 'Resize end of task-1'
+ */
 function buildResizeHandleProps(
   edge: ResizeEdge,
   id: string,
@@ -235,7 +266,10 @@ function buildResizeHandleProps(
   };
 }
 
-/** Stops handle-click bubbling after row selection, preventing item activation. */
+/**
+ * Stops a handle click from bubbling to the item, so it does not activate the item.
+ * @example Clicking a resize handle never opens the item menu.
+ */
 function stopResizeClickPropagation(event: MouseEvent<HTMLButtonElement>) {
   event.stopPropagation();
 }

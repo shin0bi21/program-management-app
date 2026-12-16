@@ -6,9 +6,11 @@ interface ItemPreviewBounds {
 }
 
 /**
- * Produces a non-interactive item ghost clipped to the calendar viewport.
- * Requires: the caller removes the returned host on completion or cancellation.
- * Example: a move uses the returned element for pointer feedback without duplicating live controls.
+ * Produces a non-interactive copy of an item, clipped to the calendar viewport, for drag feedback.
+ * The caller owns the returned host and removes it when the move or resize completes or cancels.
+ * @param sourceElement - The item element to copy at its current position.
+ * @param variant - Adds the move or resize preview class.
+ * @example const { host, element } = createItemPreview(viewport, item, 'move') // later: host.remove()
  */
 export function createItemPreview(
   viewport: HTMLElement,
@@ -39,13 +41,19 @@ export function createItemPreview(
   return { host, element, bounds, itemBounds };
 }
 
-/** Measures the clipping rectangle shared by the preview host and item ghost. */
+/**
+ * Measures the clipping rectangle shared by the preview host and item copy.
+ * @example getPreviewBounds(viewport) // { left: 0, top: 120, width: 960, height: 480 }
+ */
 function getPreviewBounds(viewport: HTMLElement) {
   const bounds = viewport.getBoundingClientRect();
   return { left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height };
 }
 
-/** Converts viewport bounds into fixed portal coordinates. */
+/**
+ * Converts viewport bounds into fixed portal coordinates.
+ * @example getPreviewHostStyle({ left: 0, top: 120, width: 960, height: 480 }) // { left: '0px', top: '120px', ... }
+ */
 function getPreviewHostStyle(bounds: ItemPreviewBounds) {
   return {
     left: `${bounds.left}px`,

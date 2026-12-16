@@ -1,4 +1,4 @@
-import { SESSION_NOTE_CATEGORIES, type SessionNoteCategory } from '../types';
+import { SESSION_NOTE_CATEGORIES, type SessionNoteCategory } from '../../../types';
 
 interface SessionNoteCategoryOption {
   id: SessionNoteCategory;

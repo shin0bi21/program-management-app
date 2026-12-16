@@ -27,9 +27,14 @@ interface UsePeriodVirtualizationOptions {
 }
 
 /**
- * Builds the period range, renders its virtual window, and restores/persists horizontal position.
- * Requires: periodDefinition produces chronological periods; an applied dateRange contains valid chronological dates.
- * Example: scrolling right exposes a new period and reports it without rendering the entire range.
+ * Builds the calendar's periods, mounts only the window around the viewport, and restores and saves
+ * the horizontal position. Reports the first window once, then the new edge period whenever the window moves.
+ * @param options.periodDefinition - Builds chronological periods for the initial window when there is no dateRange.
+ * @param options.dateRange - Applied range of valid, ordered dates; its days replace the initial window.
+ * @param options.initialOffset - Saved pixel offset into the initial period; ignored when initialDate is out of range.
+ * @param options.coveredLeftWidth - Width of the sticky row header covering the start of the viewport, in pixels.
+ * @param options.positionStorageKey - localStorage key for the saved position; omit to skip saving.
+ * @example usePeriodVirtualization({ ...options, dateRange: { start: '2026-08-01', end: '2026-08-31' } }) // 31 day periods; scrolling right reports the newly mounted last day
  */
 export function usePeriodVirtualization({
   periodDefinition,
@@ -106,7 +111,11 @@ export function usePeriodVirtualization({
   const didInitialize = useRef(false);
   const previousRange = useRef<{ first: number; last: number } | null>(null);
 
-  /** Scrolls to a known date and reports the replacement buffered window. */
+  /**
+   * Scrolls to a date, saves it as the position, and reports the replacement window around it.
+   * Within an applied range, a date outside it goes to the nearest end.
+   * @example goToDate('2026-08-19') // scrolls to Aug 19 and reports the periods around it
+   */
   const goToDate = useCallback((date: string) => {
     const boundedDate = dateRange
       ? [allPeriods[0].start, date, allPeriods[allPeriods.length - 1].start].sort()[1]
@@ -165,7 +174,10 @@ export function usePeriodVirtualization({
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
     let lastScrollLeft = observedViewport.scrollLeft;
 
-    /** Persists the first visible period and the offset within it. */
+    /**
+     * Persists the first visible period and the offset within it.
+     * @example At scrollLeft 350 with 100-pixel periods, saves the fourth period with offset 50.
+     */
     function savePosition() {
       const periodIndex = Math.min(
         allPeriods.length - 1,
@@ -178,7 +190,10 @@ export function usePeriodVirtualization({
       saveCalendarPosition(positionStorageKey, period.key, observedViewport.scrollLeft - periodIndex * periodWidth);
     }
 
-    /** Debounces horizontal changes while ignoring vertical-only scrolling. */
+    /**
+     * Debounces horizontal changes while ignoring vertical-only scrolling.
+     * @example Horizontal scrolling saves 100 ms after it stops; vertical scrolling saves nothing.
+     */
     function schedulePositionSave() {
       if (observedViewport.scrollLeft === lastScrollLeft) return;
 
@@ -206,7 +221,10 @@ export function usePeriodVirtualization({
   };
 }
 
-/** Produces integral counts with at least one period and nonnegative overscan; e.g. (3.8, -2) becomes (3, 0). */
+/**
+ * Produces whole counts with at least one period and nonnegative overscan.
+ * @example normalizePeriodVirtualizationOptions(3.8, -2) // { periodCount: 3, overscan: 0 }
+ */
 function normalizePeriodVirtualizationOptions(periodCount: number, overscan: number) {
   return {
     periodCount: Math.max(1, Math.floor(periodCount) || 1),
@@ -217,7 +235,7 @@ function normalizePeriodVirtualizationOptions(periodCount: number, overscan: num
 /**
  * Builds daily periods for an applied range or uses the configured initial window.
  * Throws when an applied range contains invalid or reversed dates.
- * Example: Feb 28–Mar 1 in a leap year produces three daily periods.
+ * @example buildCalendarPeriods(definition, '2028-02-28', 7, { start: '2028-02-28', end: '2028-03-01' }) // three day periods, Feb 29 included
  */
 function buildCalendarPeriods(
   periodDefinition: PeriodDefinition,

@@ -1,7 +1,7 @@
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
 import type { SessionNote } from '../../../types';
-import { getSessionNoteCategoryLabel } from '../../../utils/sessionNoteCategories';
+import { getSessionNoteCategoryLabel } from '../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 
 interface SessionNoteDetailsProps {

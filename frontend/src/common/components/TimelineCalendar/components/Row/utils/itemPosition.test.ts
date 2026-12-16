@@ -1,7 +1,7 @@
 // @vitest-environment node
 // This suite owns inclusive range clipping, overlap lanes, and density positioning.
 import { describe, expect, it } from 'vitest';
-import { addDays, buildDayPeriod } from './periods';
+import { addDays, buildDayPeriod } from '../../../utils/periods';
 import { positionItems } from './itemPosition';
 
 const periods = Array.from(
