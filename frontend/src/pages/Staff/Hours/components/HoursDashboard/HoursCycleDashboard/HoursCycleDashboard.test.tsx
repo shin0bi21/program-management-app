@@ -10,7 +10,7 @@ vi.mock('./api/hoursCycleSummary.api', () => ({ getHoursCycleSummaryData: vi.fn(
 
 const staff = makeStaffReference();
 const cycle = {
-  id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+  id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
 } as const;
 const baseProps = { queryKey: ['hours'], staff, cycles: [cycle] };
 const cycleSummary = { periodCount: 2, averageHours: 9, breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 9 }] };
@@ -24,7 +24,7 @@ describe('HoursCycleDashboard', () => {
   it('uses the current cycle even when a completed cycle appears first', async () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
-      cycles={[{ ...cycle, id: 'completed-cycle', state: 'completed' }, cycle]}
+      cycles={[{ ...cycle, id: 'completed-cycle', status: 'completed' }, cycle]}
     />);
 
     await screen.findByText('9.00');
@@ -34,7 +34,7 @@ describe('HoursCycleDashboard', () => {
   it('does not substitute a historical or upcoming cycle when none is active', () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
-      cycles={[{ ...cycle, state: 'completed' }, { ...cycle, id: 'next-cycle', state: 'upcoming' }]}
+      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
     />);
 
     expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('HoursCycleDashboard', () => {
 
     rerender(<HoursCycleDashboard
       {...baseProps}
-      cycles={[{ ...cycle, state: 'completed' }, { ...cycle, id: 'cycle-2', title: 'Fall 2026' }]}
+      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'cycle-2', title: 'Fall 2026' }]}
     />);
 
     expect(await screen.findByText('6.00')).toBeInTheDocument();

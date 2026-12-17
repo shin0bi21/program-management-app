@@ -25,7 +25,7 @@ export default function useProgramTable({
 }: UseProgramTableOptions) {
   const statusColumn = useMemo<TableColumnDef<ProgramTableRow>>(() => {
     const activeProgramIds = new Set(
-      assignments.filter(programCycle => programCycle.state === 'active').map(programCycle => programCycle.programId),
+      assignments.filter(programCycle => programCycle.status === 'active').map(programCycle => programCycle.programId),
     );
     const getStatus = (program: ProgramTableRow) => {
       if (program.type === 'internal') return '—';

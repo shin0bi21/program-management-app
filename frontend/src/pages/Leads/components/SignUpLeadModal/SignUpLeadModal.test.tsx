@@ -43,7 +43,7 @@ const programCycle = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active' as const,
+  status: 'active' as const,
   enrolledCount: 10,
   uniqueAttendeeCount: 0,
 };
@@ -53,7 +53,7 @@ describe('SignUpLeadModal', () => {
     vi.clearAllMocks();
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       programCycle,
-      { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', state: 'completed' },
+      { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', status: 'completed' },
       { ...programCycle, cycleId: 'programCycle-open', cycle: 'Drop In', enrollmentRequired: false },
     ]);
   });

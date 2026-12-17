@@ -70,7 +70,7 @@ export default function ProgramOverviewDashboard({
   const loading = Boolean(youthProgram) && query.loading;
   const assignments = youthProgram ? query.assignments : [];
   const currentAssignment = assignments
-    .filter(assignment => assignment.state === 'active')
+    .filter(assignment => assignment.status === 'active')
     .sort((left, right) => right.startsOn.localeCompare(left.startsOn) || left.cycleId.localeCompare(right.cycleId))[0];
 
   const assignment = youthProgram && !error && !loading ? currentAssignment : undefined;

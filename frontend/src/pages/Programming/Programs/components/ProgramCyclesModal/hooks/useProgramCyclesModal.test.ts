@@ -12,7 +12,7 @@ const assignment: ProgramCycleAssignment = {
   program: 'Skills',
   cycleId: 'cycle-1',
   cycle: 'Fall',
-  state: 'upcoming',
+  status: 'upcoming',
   startsOn: '2026-09-01',
   endsOn: '2026-12-01',
   enrollmentRequired: true,

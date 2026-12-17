@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cycleStateSchema } from '../../referenceData/referenceData.schemas.ts';
+import { cycleStatusSchema } from '../../referenceData/referenceData.schemas.ts';
 import { youthProfileSchema } from '../../youth/youth.schemas.ts';
 
 export const programCycleParams = z.object({
@@ -24,7 +24,7 @@ export const programCycleAssignmentSchema = programCycleKeySchema.extend({
   endsOn: z.string(),
   enrolledCount: z.number(),
   uniqueAttendeeCount: z.number(),
-  state: cycleStateSchema,
+  status: cycleStatusSchema,
 });
 
 /** A youth eligible for, or already on, one assignment's roster. */

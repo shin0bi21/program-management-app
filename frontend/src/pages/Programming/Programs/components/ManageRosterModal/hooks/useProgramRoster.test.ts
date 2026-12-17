@@ -19,7 +19,7 @@ const assignment: ProgramCycleAssignment = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active',
+  status: 'active',
   enrolledCount: 1,
   uniqueAttendeeCount: 0,
 };

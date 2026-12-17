@@ -18,7 +18,7 @@ it('offers to retry a failed assignment load before a save is available', () => 
       description: null,
       type: 'youth',
     },
-    cycles: [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' }],
+    cycles: [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' }],
     assignments: [],
     assignmentsReady: false,
     assignmentsError: 'Assignments unavailable',

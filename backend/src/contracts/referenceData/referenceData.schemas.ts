@@ -9,7 +9,7 @@ export function optionSchema<T extends z.ZodType>(idSchema: T) {
   return z.object({ id: idSchema, name: z.string() });
 }
 
-export const cycleStateSchema = z.enum(['upcoming', 'active', 'completed']);
+export const cycleStatusSchema = z.enum(['upcoming', 'active', 'completed']);
 
 /** A cycle with its inclusive date bounds and where today falls in them. */
 export const cycleReferenceSchema = z.object({
@@ -17,7 +17,7 @@ export const cycleReferenceSchema = z.object({
   title: z.string(),
   startsOn: z.string(),
   endsOn: z.string(),
-  state: cycleStateSchema,
+  status: cycleStatusSchema,
 });
 
 export const programReferenceSchema = z.object({

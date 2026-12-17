@@ -16,10 +16,10 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
   },
 }));
 
-const assignment = (programId: string, state: ProgramCycleAssignment['state']): ProgramCycleAssignment => ({
-  programId, cycleId: `${programId}-${state}`, program: 'Soft Skills', cycle: 'Fall',
+const assignment = (programId: string, status: ProgramCycleAssignment['status']): ProgramCycleAssignment => ({
+  programId, cycleId: `${programId}-${status}`, program: 'Soft Skills', cycle: 'Fall',
   enrollmentRequired: true, minAge: null, maxAge: null, startsOn: '2026-09-01', endsOn: '2026-12-01',
-  state, enrolledCount: 0, uniqueAttendeeCount: 0,
+  status, enrolledCount: 0, uniqueAttendeeCount: 0,
 });
 
 it('routes program management actions to the selected row', () => {
@@ -78,14 +78,14 @@ it('shows program type before ages and enrollment for youth and internal program
 });
 
 it.each([
-  { states: ['active', 'completed'] as const, loading: false, error: '', expected: 'Active' },
-  { states: ['upcoming', 'completed'] as const, loading: false, error: '', expected: 'Inactive' },
-  { states: [] as const, loading: false, error: '', expected: 'Inactive' },
-  { states: [] as const, loading: true, error: '', expected: 'Loading…' },
-  { states: ['active'] as const, loading: false, error: 'Failed', expected: 'Unavailable' },
-])('shows $expected from assigned cycle state without treating unknown data as inactive', ({ states, loading, error, expected }) => {
+  { statuses: ['active', 'completed'] as const, loading: false, error: '', expected: 'Active' },
+  { statuses: ['upcoming', 'completed'] as const, loading: false, error: '', expected: 'Inactive' },
+  { statuses: [] as const, loading: false, error: '', expected: 'Inactive' },
+  { statuses: [] as const, loading: true, error: '', expected: 'Loading…' },
+  { statuses: ['active'] as const, loading: false, error: 'Failed', expected: 'Unavailable' },
+])('shows $expected from assigned cycle status without treating unknown data as inactive', ({ statuses, loading, error, expected }) => {
   const assignments = [
-    ...states.map(state => assignment('program-1', state)),
+    ...statuses.map(status => assignment('program-1', status)),
     assignment('another-program', 'active'),
   ];
   const { result } = renderHook(() => useProgramTable({

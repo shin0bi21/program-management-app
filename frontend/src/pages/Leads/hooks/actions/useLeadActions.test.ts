@@ -77,7 +77,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   const { client, wrapper } = setup();
   const programCycle: ProgramCycleAssignment = {
     programId: 'program-1', program: 'Future Ready', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', state: 'active', enrolledCount: 1,
+    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', status: 'active', enrolledCount: 1,
     uniqueAttendeeCount: 0,
   };
   const invalidate = vi.spyOn(client, 'invalidateQueries');

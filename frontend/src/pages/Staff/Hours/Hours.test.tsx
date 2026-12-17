@@ -117,7 +117,7 @@ describe('Hours', () => {
       types: [{ id: 'regular', name: 'Regular' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
   });
 

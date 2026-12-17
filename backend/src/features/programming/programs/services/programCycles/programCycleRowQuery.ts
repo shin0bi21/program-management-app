@@ -6,7 +6,7 @@ import type {
   ProgramCycleKey,
   ProgramCycleQuery,
 } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
-import { cycleState } from '../cycles/cycleRowQuery.ts';
+import { cycleStatus } from '../cycles/cycleRowQuery.ts';
 
 const programCycleRowColumns = sql`
   pc.program_id,
@@ -33,7 +33,7 @@ const programCycleRowColumns = sql`
     INNER JOIN attendance_records ar ON ar.session_id = cs.id
     WHERE cs.program_id = pc.program_id AND cs.cycle_id = pc.cycle_id AND ar.status IN ('present', 'late')
   ) AS unique_attendee_count,
-  ${cycleState} AS state
+  ${cycleStatus} AS status
 `;
 
 const programCycleRowFrom = sql`

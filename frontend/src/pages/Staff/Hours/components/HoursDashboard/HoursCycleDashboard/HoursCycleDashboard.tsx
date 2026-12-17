@@ -26,7 +26,7 @@ export default function HoursCycleDashboard({
   staff,
   cycles,
 }: HoursCycleDashboardProps) {
-  const cycle = cycles.find(candidate => candidate.state === 'active') ?? null;
+  const cycle = cycles.find(candidate => candidate.status === 'active') ?? null;
 
   const staffId = staff?.id ?? null;
   const cycleId = cycle?.id ?? null;

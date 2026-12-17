@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 
-export const cycleState = sql`
+export const cycleStatus = sql`
   CASE
     WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'
     WHEN CURRENT_DATE > cycle.ends_on THEN 'completed'
@@ -13,5 +13,5 @@ export const cycleRowColumns = sql`
   cycle.starts_on,
   cycle.ends_on,
 
-  ${cycleState} AS state
+  ${cycleStatus} AS status
 `;

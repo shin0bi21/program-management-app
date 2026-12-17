@@ -56,7 +56,7 @@ const references = {
   },
   cycleData: {
     data: [{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
     }],
     isLoading: false,
     error: null,

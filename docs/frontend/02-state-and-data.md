@@ -39,7 +39,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 - Keep full workflow records with their feature instead of expanding shared label projections.
 - Reconcile shared lookups after mutations: use a response that contains the
   complete projection, and otherwise invalidate the shared query. Cycle create and
-  edit responses include the canonical `state`, so Programs updates both the cycle
+  edit responses include the canonical `status`, so Programs updates both the cycle
   table and loaded cycle choices from them. Program edits invalidate shared program
   labels and Sessions scheduling references, and school edits reconcile the school
   cache. Account identity and status edits invalidate staff references; assignment

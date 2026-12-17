@@ -12,7 +12,7 @@ import type {
 /**
  * Loads every cycle with its date bounds and state for filters and selectors.
  * @param opts - Request cancellation options.
- * @example getCycleReferences({ signal }) // [{ id, title: 'Fall 2026', startsOn, endsOn, state: 'active' }]
+ * @example getCycleReferences({ signal }) // [{ id, title: 'Fall 2026', startsOn, endsOn, status: 'active' }]
  */
 export function getCycleReferences(opts?: RequestOptions) {
   return apiClient.get<CycleReference[]>('/reference-data/cycles', opts);

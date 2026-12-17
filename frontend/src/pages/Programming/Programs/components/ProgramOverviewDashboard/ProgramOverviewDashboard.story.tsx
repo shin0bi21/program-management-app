@@ -26,7 +26,7 @@ export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
       queryClient.setQueryData<ProgramCycleAssignment[]>(queryKey, [{
         programId: program.id, program: program.title,
         enrollmentRequired: true, minAge: null, maxAge: null,
-        cycleId: 'cycle-1', cycle: 'Current Cycle', startsOn: '2020-01-01', endsOn: '2099-12-31', state: 'active',
+        cycleId: 'cycle-1', cycle: 'Current Cycle', startsOn: '2020-01-01', endsOn: '2099-12-31', status: 'active',
         enrolledCount: 12,
         uniqueAttendeeCount: 10,
       }]);

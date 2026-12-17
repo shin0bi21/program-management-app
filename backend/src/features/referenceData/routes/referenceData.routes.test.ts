@@ -90,9 +90,9 @@ describe('Page-authorized reference data', () => {
     const cycles = await get('/reference-data/cycles', [permission]);
     expect(cycles.statusCode).toBe(200);
     expect(cycles.json()).toContainEqual({
-      id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), state: 'active',
+      id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), status: 'active',
     });
-    for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'state', 'title']);
+    for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'status', 'title']);
   });
 
   it('validates assignedOnly and scopes assigned labels through program policy', async () => {

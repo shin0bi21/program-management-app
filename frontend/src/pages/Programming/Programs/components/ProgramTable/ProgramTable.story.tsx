@@ -18,7 +18,7 @@ const operations: ProgramTableRow = {
 const activeCycle: ProgramCycleAssignment = {
   programId: program.id, cycleId: 'cycle-1', program: program.title, cycle: 'Fall',
   enrollmentRequired: true, minAge: null, maxAge: null, startsOn: '2026-09-01', endsOn: '2026-12-01',
-  state: 'active', enrolledCount: 12, uniqueAttendeeCount: 10,
+  status: 'active', enrolledCount: 12, uniqueAttendeeCount: 10,
 };
 
 /**
