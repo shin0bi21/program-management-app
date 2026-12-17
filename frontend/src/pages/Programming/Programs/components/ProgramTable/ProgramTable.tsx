@@ -1,7 +1,8 @@
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ProgramFilters } from '../../types';
-import type { ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { programSortKeySchema, type ProgramSortKey, type ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
 import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
@@ -10,6 +11,7 @@ interface ProgramTableProps {
   assignments: ReturnType<typeof useProgramCycleAssignments>;
   queryKey: readonly unknown[];
   filters: ProgramFilters;
+  preferences: ReturnType<typeof useTablePreferences<ProgramSortKey>>;
   canWrite: boolean;
   actions: UseProgramTableOptions['actions'];
   selectedProgramId: string | undefined;
@@ -18,19 +20,20 @@ interface ProgramTableProps {
 
 /**
  * Displays component-owned program rows with page-supplied assignment statuses.
- * @param props - Applied scope, selection, edit actions, and assignment status state.
+ * @param props - Applied scope, table preferences, selection, edit actions, and assignment status state.
  * @example <ProgramTable {...tableProps} />
  */
 export default function ProgramTable({
   assignments,
   queryKey,
   filters,
+  preferences,
   canWrite,
   actions,
   selectedProgramId,
   onProgramSelect,
 }: ProgramTableProps) {
-  const query = useProgramTableData(queryKey, filters);
+  const query = useProgramTableData(queryKey, filters, preferences.sorting);
   const columns = useProgramTable({ actions, canWrite, status: assignments });
 
   usePageMessageReporter(
@@ -40,10 +43,17 @@ export default function ProgramTable({
   );
 
   return <Table
+    enableColumnResizing
     label="Programs"
     columns={columns}
+    hiddenColumnKeys={preferences.hiddenColumns}
     query={query}
     selectedKey={selectedProgramId}
     onRowSelect={onProgramSelect}
+    sorting={preferences.sorting}
+    sortableColumns={programSortKeySchema.options}
+    onSortingChange={preferences.setSorting}
+    columnWidths={preferences.columnWidths}
+    onColumnWidthsChange={preferences.setColumnWidths}
   />;
 }

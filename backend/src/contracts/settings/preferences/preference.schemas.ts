@@ -5,6 +5,7 @@ const preferenceKeys = [
   'youth-profile-filters',
   'session-filters',
   'hours-filters',
+  'program-filters',
   'task-preferences',
   'outreach-external-leads-filters',
   'outreach-internal-leads-filters',

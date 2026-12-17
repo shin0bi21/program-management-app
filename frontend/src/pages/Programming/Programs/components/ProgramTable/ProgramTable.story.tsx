@@ -2,8 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import PageContainer from '../../../../../common/components/PageContainer/PageContainer';
+import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
-import type { Program, ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
@@ -27,9 +28,14 @@ const activeCycle: ProgramCycleAssignment = {
  */
 export function ProgramManagementTable() {
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
+  const preferences = useTablePreferences({
+    key: 'program-filters',
+    tableKeys: programSortKeySchema.options,
+    defaultSorting: { key: 'title', direction: 'asc' },
+  });
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, { assignedOnly: true }], {
+    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, { assignedOnly: true }, preferences.sorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -46,6 +52,7 @@ export function ProgramManagementTable() {
         }}
         queryKey={PROGRAM_TABLE_QUERY_KEY}
         filters={{ assignedOnly: true }}
+        preferences={preferences}
         selectedProgramId={selectedProgram?.id}
         onProgramSelect={setSelectedProgram}
         canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}

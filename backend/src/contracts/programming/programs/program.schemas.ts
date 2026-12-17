@@ -46,15 +46,18 @@ const programCycleChangesSchema = z.object({
   updatedYouth: z.array(youthProfileSchema),
 });
 
+export const programSortKeySchema = z.enum(['title']);
+
 export const programListQuerySchema = {
   querystring: z.object({
     scope: z.enum(['assigned']).optional(),
-    ...cursorListFields(['title'], 'title', 'asc'),
+    ...cursorListFields(programSortKeySchema.options, 'title', 'asc'),
   }),
   response: { 200: cursorPageSchema(programTableRowSchema) },
 };
 
 export type ProgramListQuery = z.infer<typeof programListQuerySchema.querystring>;
+export type ProgramSortKey = z.infer<typeof programSortKeySchema>;
 
 const programBodySchema = z.object({
     title: z.string().trim().min(1, 'Program title is required').max(120),
