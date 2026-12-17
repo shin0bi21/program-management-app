@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { clockTimeSchema } from '../../common/validation/dateRange.ts';
 import { youthProfileSchema } from '../../youth/youth.schemas.ts';
-import { programCycleAssignmentSchema } from './programCycle.schemas.ts';
+import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 
 export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
 
@@ -39,14 +39,10 @@ const programTableRowSchema = z.discriminatedUnion('type', [
   }),
 ]);
 
-/** A changed program-cycle assignment row, as created or removed. */
-const programCycleRowSchema = z.object({ id: z.string(), programId: z.string(), cycleId: z.string() });
-
 /** Assignment rows and youth a program save changed, for the page to reconcile. */
 const programCycleChangesSchema = z.object({
   updatedProgramCycles: z.array(programCycleAssignmentSchema),
-  createdProgramCycles: z.array(programCycleRowSchema),
-  removedProgramCycles: z.array(programCycleRowSchema),
+  removedProgramCycles: z.array(programCycleKeySchema),
   updatedYouth: z.array(youthProfileSchema),
 });
 
@@ -126,9 +122,5 @@ export const setProgramCyclesSchema = {
       'Cycle IDs must be unique',
     ),
   }).strict(),
-  response: {
-    200: programCycleChangesSchema.extend({ programId: z.string(), cycleIds: z.array(z.string()) }),
-  },
+  response: { 200: programCycleChangesSchema },
 };
-
-export type SetProgramCyclesResult = z.infer<typeof setProgramCyclesSchema.response[200]>;

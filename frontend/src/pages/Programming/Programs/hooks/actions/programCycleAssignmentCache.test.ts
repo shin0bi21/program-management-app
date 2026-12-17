@@ -25,7 +25,7 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
 
   syncProgramCycleAssignmentChanges(client, {
     updatedProgramCycles: [saved],
-    removedProgramCycles: [{ id: 'assignment-removed', programId: removed.programId, cycleId: removed.cycleId }],
+    removedProgramCycles: [{ programId: removed.programId, cycleId: removed.cycleId }],
     updatedYouth: [],
   });
 

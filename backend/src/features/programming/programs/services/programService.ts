@@ -93,5 +93,5 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);
   }
 
-  return { program, updatedProgramCycles, removedProgramCycles: [], createdProgramCycles: [], updatedYouth };
+  return { program, updatedProgramCycles, removedProgramCycles: [], updatedYouth };
 }

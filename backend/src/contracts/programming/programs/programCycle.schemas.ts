@@ -8,7 +8,7 @@ export const programCycleParams = z.object({
 });
 
 /** The program and cycle pair that names one assignment. */
-const programCycleKeySchema = z.object({
+export const programCycleKeySchema = z.object({
   programId: z.string(),
   cycleId: z.string(),
 });

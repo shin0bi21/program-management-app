@@ -35,7 +35,7 @@ export function updateProgramCycleAssignments(
  */
 export function syncProgramCycleAssignmentChanges(
   queryClient: QueryClient,
-  changes: Pick<ProgramCycleChanges, 'updatedProgramCycles' | 'removedProgramCycles' | 'updatedYouth'>,
+  changes: ProgramCycleChanges,
 ) {
   updateProgramCycleAssignments(queryClient, changes.updatedProgramCycles, changes.removedProgramCycles);
 

@@ -147,7 +147,7 @@ describe('Program cycle assignments', () => {
 
     const assigned = await setCycles([cycleIds[0]], writer);
     expect(assigned.statusCode).toBe(200);
-    expect(assigned.json().createdProgramCycles).toHaveLength(1);
+    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}`).toHaveLength(1);
     expect(assigned.json().updatedProgramCycles).toEqual([]);
     expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${writer}` } })).statusCode).toBe(403);
 
@@ -163,9 +163,8 @@ describe('Program cycle assignments', () => {
 
     const response = await setCycles(cycleIds);
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual(expect.objectContaining({ programId, cycleIds: [...cycleIds].sort() }));
     expect(response.json().updatedProgramCycles).toEqual(expect.arrayContaining([expect.objectContaining(pair)]));
-    expect(response.json().createdProgramCycles).toHaveLength(1);
+    expect(await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(cycleIds.length);
     expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}`).toHaveLength(1);
     expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0].description).toBe('Unrelated edit');
     expect((await setCycles([])).statusCode).toBe(200);

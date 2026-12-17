@@ -2,7 +2,7 @@ import { apiClient } from '../../../../http/client';
 import type { CycleReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import type {
   Program,
-  SetProgramCyclesResult,
+  ProgramCycleChanges,
   SetProgramInput,
   SetProgramResult,
 } from '../../../../../../backend/src/contracts/programming/programs/program.schemas';
@@ -21,6 +21,6 @@ export function setProgram(
 export function setProgramCycles(
   programId: Program['id'],
   cycleIds: CycleReference['id'][],
-): Promise<SetProgramCyclesResult> {
-  return apiClient.put<SetProgramCyclesResult>(`/programs/${programId}/cycles`, { cycleIds });
+): Promise<ProgramCycleChanges> {
+  return apiClient.put<ProgramCycleChanges>(`/programs/${programId}/cycles`, { cycleIds });
 }

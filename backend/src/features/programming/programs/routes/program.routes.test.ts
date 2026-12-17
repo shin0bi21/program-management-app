@@ -67,7 +67,7 @@ describe('Programs API', () => {
       defaultEndTime: '19:30',
     }));
     expect(res.json()).toEqual({
-      program: res.json().program, updatedProgramCycles: [], removedProgramCycles: [], createdProgramCycles: [], updatedYouth: [],
+      program: res.json().program, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [],
     });
     createdProgramId = res.json().program.id;
   });
@@ -121,7 +121,6 @@ describe('Programs API', () => {
       expect(saved.json().updatedYouth).toEqual(youthRows.json().rows);
       expect(saved.json().updatedYouth[0].activeProgram).toEqual(expect.objectContaining({ programId: program.id, program: title }));
       expect(saved.json().removedProgramCycles).toEqual([]);
-      expect(saved.json().createdProgramCycles).toEqual([]);
 
       const writer = generateToken(adminUserId, 'admin', undefined, ['write:programs']);
       const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${writer}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18 } });
