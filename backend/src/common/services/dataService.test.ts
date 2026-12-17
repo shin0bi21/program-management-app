@@ -46,7 +46,7 @@ describe('dataService', () => {
       OR changes @> ${sql.json([{ old: { id: recordId } }])}
     ORDER BY created_at
   `;
-  const stamps = async (id: string) => (await sql<{ createdBy: string; createdAt: Date }[]>`
+  const stamps = async (id: string) => (await sql<{ createdBy: string; createdAt: string }[]>`
     SELECT created_by, created_at FROM schools WHERE id = ${id}
   `)[0];
 
@@ -389,7 +389,7 @@ describe('upsertRecord and creation audit columns', () => {
 
     const [created] = await save({ title: `Upsert ${crypto.randomUUID()}` }, creatorId);
     programId = created.id;
-    const [before] = await sql<{ createdAt: Date; createdBy: string }[]>`
+    const [before] = await sql<{ createdAt: string; createdBy: string }[]>`
       SELECT created_at, created_by FROM programs WHERE id = ${programId}
     `;
     const title = `Upsert edited ${crypto.randomUUID()}`;

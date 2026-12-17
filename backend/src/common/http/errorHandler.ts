@@ -6,8 +6,8 @@ import {
   createValidationError,
   UNEXPECTED_ERROR_MESSAGE,
   errorDiagnostic,
-  type ErrorResponse,
 } from '../errors.ts';
+import type { ErrorResponse } from '../../contracts/common/errorResponse.schemas.ts';
 
 const REQUEST_PARTS: Record<string, string> = { body: 'body', querystring: 'query', params: 'params' };
 

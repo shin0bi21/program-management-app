@@ -5,7 +5,7 @@ import { sql } from './db.ts';
 import { deleteTestDefaults, seedTestDefaults } from './fixtures/defaultFixtures.ts';
 
 let testDefaults: Awaited<ReturnType<typeof seedTestDefaults>> | undefined;
-let suiteStartedAt: Date | undefined;
+let suiteStartedAt: string | undefined;
 
 // Suppress console noise in test output. Tests that need to assert on log
 // calls should re-spy locally with a mock implementation in their own file.
@@ -19,7 +19,7 @@ beforeAll(async () => {
     }
   }
   // Suites run one at a time, so every audit row written after this belongs to this suite.
-  [{ suiteStartedAt }] = await sql<{ suiteStartedAt: Date }[]>`SELECT now() AS suite_started_at`;
+  [{ suiteStartedAt }] = await sql<{ suiteStartedAt: string }[]>`SELECT now() AS suite_started_at`;
 
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});

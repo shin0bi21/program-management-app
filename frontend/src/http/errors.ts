@@ -1,16 +1,12 @@
-/** Field-level validation metadata returned by the API. */
-interface ValidationDetail {
-  field: string;
-  message: string;
-}
+import type { ErrorResponse } from '../../../backend/src/contracts/common/errorResponse.schemas';
 
-/** Mirrors the backend ErrorResponse shape. */
+/** A failed API response, carrying the error contract's details and request ID. */
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
-    public readonly details?: ValidationDetail[],
-    public readonly requestId?: string,
+    public readonly details?: ErrorResponse['details'],
+    public readonly requestId?: ErrorResponse['requestId'],
   ) {
     super(message);
     this.name = 'ApiError';
