@@ -1,14 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import type { HomepageImages } from '../../../common/types/database.ts';
-import type { DbRow } from '../../../common/types/db.ts';
-
-export type HomepageImageRow = DbRow<Pick<HomepageImages,
-  'id' | 'alt_text' | 'caption' | 'display_order' | 'created_at'
->> & {
-  imageUrl: string;
-  mobileUrl: string;
-  thumbnailUrl: string;
-};
+import type { HomepageImage } from '../../../contracts/homepage/homepage.schemas.ts';
 
 /**
  * Builds complete homepage image rows for public lists, management, and save responses.
@@ -17,7 +8,7 @@ export type HomepageImageRow = DbRow<Pick<HomepageImages,
  * @example getHomepageImageRows(sql`image.id = ${imageId}`) // complete saved image
  */
 export function getHomepageImageRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<HomepageImageRow[]>`
+  return query<HomepageImage[]>`
     SELECT
       image.id,
       image.alt_text,

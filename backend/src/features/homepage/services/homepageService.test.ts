@@ -118,7 +118,7 @@ describe('homepageService', () => {
         altText: 'Youth workshop.',
         caption: 'Youth workshop.',
         displayOrder: expect.any(Number),
-        createdAt: expect.any(Date),
+        createdAt: expect.any(String),
         imageUrl: `/public/homepage/images/${created.id}/display`,
         mobileUrl: `/public/homepage/images/${created.id}/mobile`,
         thumbnailUrl: `/public/homepage/images/${created.id}/thumbnail`,

@@ -1,19 +1,5 @@
 import { apiUrl } from '../../../http/transport';
-
-export interface HomepageImage {
-  id: string;
-  imageUrl: string;
-  mobileUrl: string;
-  thumbnailUrl: string;
-  altText: string;
-  caption: string;
-  displayOrder: number;
-  createdAt: string;
-}
-
-export interface HomepageImagesResponse {
-  images: HomepageImage[];
-}
+import type { HomepageImage } from '../../../../../backend/src/contracts/homepage/homepage.schemas';
 
 /**
  * Resolves API-hosted image paths for rendering while retaining the saved record fields.

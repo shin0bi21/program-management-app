@@ -104,7 +104,8 @@ describe('Homepage & public HTTP boundary', () => {
     expect(display.headers['cross-origin-resource-policy']).toBe('cross-origin');
 
     const deleted = await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, headers: { authorization: `Bearer ${staffToken}` } });
-    expect(deleted.statusCode).toBe(200);
+    expect(deleted.statusCode).toBe(204);
+    expect(deleted.body).toBe('');
     uploadedImageId = undefined;
 
     const afterDelete = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${created.json().id}/file` });

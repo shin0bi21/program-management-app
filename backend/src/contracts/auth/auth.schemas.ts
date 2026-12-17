@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** A plain confirmation the auth routes send when nothing else is returned. */
-const messageSchema = z.object({ message: z.string() });
+export const messageSchema = z.object({ message: z.string() });
 
 /** The signed-in account the client keeps beside its access token. */
 const authUserSchema = z.object({

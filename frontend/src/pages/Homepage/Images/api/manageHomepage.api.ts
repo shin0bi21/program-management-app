@@ -1,19 +1,15 @@
-import type { SetHomepageImageInput } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { SetHomepageImageInput, HomepageImage, HomepageImageList } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
-import {
-  normalizeHomepageImage,
-  type HomepageImage,
-  type HomepageImagesResponse,
-} from '../../common/homepageImage';
+import { normalizeHomepageImage } from '../../common/homepageImage';
 
 /**
  * Loads the managed image collection with renderable image URLs.
  * @param opts - Request cancellation and HTTP options supplied by the query owner.
  * @example await getManagedHomepage({ signal }) // complete images with resolved asset URLs
  */
-export async function getManagedHomepage(opts?: RequestOptions): Promise<HomepageImagesResponse> {
-  const content = await apiClient.get<HomepageImagesResponse>('/homepage', opts);
+export async function getManagedHomepage(opts?: RequestOptions): Promise<HomepageImageList> {
+  const content = await apiClient.get<HomepageImageList>('/homepage', opts);
   return { images: content.images.map(normalizeHomepageImage) };
 }
 

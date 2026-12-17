@@ -1,8 +1,8 @@
-import type { PublicLeadInput } from '../../../../../../backend/src/contracts/homepage/public.schemas';
+import type { PublicLeadInput, PublicLeadResult, HomepageProgram } from '../../../../../../backend/src/contracts/homepage/public.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
-import { normalizeHomepageImage, type HomepageImagesResponse } from '../../common/homepageImage';
-import type { HomepageProgram } from '../types';
+import { normalizeHomepageImage } from '../../common/homepageImage';
+import type { HomepageImageList } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
 
 /**
  * Submits an expression of interest from the public signup form.
@@ -11,8 +11,8 @@ import type { HomepageProgram } from '../types';
  */
 export function submitPublicLead(
   payload: PublicLeadInput,
-): Promise<{ message: string }> {
-  return apiClient.post<{ message: string }>('/public/leads', payload, { auth: false });
+): Promise<PublicLeadResult> {
+  return apiClient.post<PublicLeadResult>('/public/leads', payload, { auth: false });
 }
 
 /**
@@ -20,8 +20,8 @@ export function submitPublicLead(
  * @param opts - HTTP options and cancellation signal supplied by the query owner.
  * @example await getPublicHomepageImages({ signal }) // complete images for the public carousel
  */
-export async function getPublicHomepageImages(opts: RequestOptions = {}): Promise<HomepageImagesResponse> {
-  const content = await apiClient.get<HomepageImagesResponse>('/public/homepage/images', {
+export async function getPublicHomepageImages(opts: RequestOptions = {}): Promise<HomepageImageList> {
+  const content = await apiClient.get<HomepageImageList>('/public/homepage/images', {
     ...opts,
     auth: false,
   });

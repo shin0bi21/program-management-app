@@ -6,11 +6,12 @@ import { sql } from '../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
+  HomepageImage,
   ReorderHomepageImagesInput,
   SetHomepageImageInput,
 } from '../../../contracts/homepage/homepage.schemas.ts';
-import type { PublicLeadInput } from '../../../contracts/homepage/public.schemas.ts';
-import { getHomepageImageRows, type HomepageImageRow } from './homepageImageRowQuery.ts';
+import type { HomepageProgram, PublicLeadInput } from '../../../contracts/homepage/public.schemas.ts';
+import { getHomepageImageRows } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
 import { deleteData, saveData, transaction } from '../../../common/services/dataService.ts';
 import {
@@ -302,7 +303,7 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
  * @example await readHomepageImages() // includes variant URLs and saved captions
  */
 function readHomepageImages() {
-  return sql<HomepageImageRow[]>`
+  return sql<HomepageImage[]>`
     ${getHomepageImageRows()}
     ORDER BY image.display_order, image.created_at
   `;
@@ -355,15 +356,7 @@ async function readHomepagePrograms() {
   `;
 
   // 2. Group session rows under each program, retaining empty programs.
-  const programs = new Map<string, {
-    id: string;
-    title: string;
-    description: string | null;
-    enrollmentRequired: boolean;
-    minAge: number | null;
-    maxAge: number | null;
-    sessions: Array<{ id: string; title: string; date: string }>;
-  }>();
+  const programs = new Map<string, HomepageProgram>();
 
   for (const row of rows) {
     let program = programs.get(row.programId);
