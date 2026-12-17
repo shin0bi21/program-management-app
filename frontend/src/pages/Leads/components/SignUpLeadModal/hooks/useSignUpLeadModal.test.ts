@@ -7,7 +7,7 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 
-import type { Lead } from '../../../types';
+import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import useSignUpLeadModal from './useSignUpLeadModal';
 
 vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () => ({
@@ -45,7 +45,7 @@ const programCycle = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active' as const,
+  status: 'active' as const,
   enrolledCount: 10,
   uniqueAttendeeCount: 0,
 };
@@ -59,7 +59,7 @@ describe('useSignUpLeadModal', () => {
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       programCycle,
       { ...programCycle, cycleId: 'programCycle-too-old', minAge: 16, maxAge: 18 },
-      { ...programCycle, cycleId: 'programCycle-completed', state: 'completed' },
+      { ...programCycle, cycleId: 'programCycle-completed', status: 'completed' },
       { ...programCycle, cycleId: 'programCycle-open', enrollmentRequired: false },
     ]);
   });

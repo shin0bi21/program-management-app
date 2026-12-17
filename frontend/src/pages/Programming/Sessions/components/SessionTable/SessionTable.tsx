@@ -2,12 +2,7 @@ import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../common/types/session';
-import {
-  SESSION_TABLE_KEYS,
-  type SessionFilters,
-  type SessionSortKey,
-} from '../../types';
+import { type Session, sessionSortKeySchema, type SessionFilters, type SessionSortKey } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import useSessionTableData from './hooks/useSessionTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
@@ -57,7 +52,7 @@ export default function SessionTable({
     scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
     sorting={preferences.sorting}
-    sortableColumns={SESSION_TABLE_KEYS}
+    sortableColumns={sessionSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

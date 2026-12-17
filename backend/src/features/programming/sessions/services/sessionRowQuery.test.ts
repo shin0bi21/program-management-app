@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { sql } from '../../../../common/test/db.ts';
-import { buildSessionFilters, type SessionRow } from './sessionRowQuery.ts';
+import type { Session } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import { buildSessionFilters } from './sessionRowQuery.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000011';
 const secondId = '00000000-0000-4000-8000-000000000012';
@@ -38,7 +39,7 @@ it('intersects IDs with other filters and cannot introduce rows absent from the 
  * @example await sessionRows() // Alpha (Regular) and Beta (Guest Speaker)
  */
 function sessionRows() {
-  return sql<SessionRow[]>`
+  return sql<Session[]>`
     SELECT
       fixture.id,
       fixture.title,
@@ -53,7 +54,7 @@ function sessionRows() {
       '00000000-0000-4000-8000-000000000002'::uuid AS program_id,
       'Program'::text AS program,
       TRUE AS enrollment_required,
-      'upcoming'::text AS state,
+      'upcoming'::text AS status,
       TRUE AS movable
     FROM (VALUES
       (${firstId}::uuid, 'Alpha', 'Regular'::session_type),

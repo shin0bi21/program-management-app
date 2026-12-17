@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
-import type { Task } from '../../../types';
 import TaskOverviewDashboard from './TaskOverviewDashboard';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
+import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };
@@ -31,7 +31,7 @@ describe('TaskOverviewDashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
 
-    const dialog = screen.getByRole('dialog', { name: staff.name });
+    const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
     const summary = within(dialog).getByLabelText('Task summary');
     expect(within(summary).getByText('Open').nextSibling).toHaveTextContent('3');
     for (const [task, name] of [[overdueTask, 'Overdue'], [baseTask, 'In Progress'], [upcomingTask, 'Upcoming']] as const) {

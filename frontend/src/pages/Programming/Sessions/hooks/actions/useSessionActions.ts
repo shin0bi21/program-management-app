@@ -7,18 +7,11 @@ import {
   deleteSession,
   setSession,
   setSessionAttendance,
-  type SessionAttendanceResult,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceInput, SetSessionInput } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { ProgramCycleAssignment } from '../../../Programs/types';
+import type { SetSessionAttendanceInput, SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
-import type { Session } from '../../../../../common/types/session';
-import type {
-  AddSessionFormContext,
-  SessionCalendarCache,
-  SessionModalTarget,
-  SessionRosterMember,
-} from '../../types';
+import type { AddSessionFormContext, SessionCalendarCache, SessionModalTarget } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -125,7 +118,7 @@ export default function useSessionActions({
     setAttendanceTarget(null);
   }, []);
 
-  const syncAttendance = useCallback((result: SessionAttendanceResult) => {
+  const syncAttendance = useCallback((result: SetSessionAttendanceResult) => {
     syncSession(result.session);
     queryClient.setQueryData([...sessionQueryKey, result.session.id, 'roster'], result.roster);
     for (const youth of result.updatedYouth ?? []) {

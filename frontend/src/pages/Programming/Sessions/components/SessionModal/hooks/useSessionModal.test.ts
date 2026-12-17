@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../Programs/types';
+import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useSessionModal from './useSessionModal';
 
 type SaveSession = Parameters<typeof useSessionModal>[0]['onSave'];
@@ -12,9 +12,9 @@ const artProgramId = '00000000-0000-4000-8000-000000000001';
 const musicProgramId = '00000000-0000-4000-8000-000000000002';
 const programs: Program[] = [
   { id: artProgramId, title: 'Art', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', type: 'youth' },
+    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', description: null, type: 'youth' },
   { id: musicProgramId, title: 'Music', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', type: 'youth' },
+    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', description: null, type: 'youth' },
 ];
 
 describe('useSessionModal', () => {

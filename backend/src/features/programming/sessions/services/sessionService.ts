@@ -4,11 +4,12 @@ import { deleteData, saveData, upsertRecord } from '../../../../common/services/
 import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
 import { getPrograms } from '../../programs/services/programService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
-import { buildSessionFilters, getSessionRows, type SessionRow } from './sessionRowQuery.ts';
+import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
 import { SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
-import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../programs/services/programCycles/programCycleRowQuery.ts';
+import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import type { Session, SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
   uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',
@@ -36,7 +37,7 @@ export async function getSessionReferenceData(user: AccessTokenPayload) {
   return { programs, sessionTypes: SESSION_TYPE_OPTIONS };
 }
 
-type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
+type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
 /**
  * Creates a session or saves changes to an existing session, including the work date of linked hours.
@@ -45,7 +46,7 @@ type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime'
  * @returns The saved session in the same shape as the session list.
  * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // updates the date and resolves the cycle
  */
-export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<SessionRow> {
+export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<Session> {
   const { id } = input;
 
   return saveData({

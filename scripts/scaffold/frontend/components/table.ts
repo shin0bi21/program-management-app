@@ -2,7 +2,7 @@
  * Builds table and component-owned data outlines in memory without writing files.
  * Flow:
  * 1. Validate the page component owner and table name.
- * 2. Format component, table data hook, API adapter, and adapter test outlines.
+ * 2. Format component, table data hook, API adapter, and adapter test outlines around the contract sort-key schema.
  * 3. Return component, hook, and adapter destinations for shared publication.
  */
 import { join } from 'node:path';
@@ -28,7 +28,9 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const apiDirectory = join(directory, 'api');
   const camelName = `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
   const loaderName = `get${name}Data`;
+  const sortKeySchema = `${title.charAt(0).toLowerCase()}${title.slice(1)}SortKeySchema`;
   const clientImport = context.relativeImport(apiDirectory, join(context.frontendRoot, 'http/client'));
+  const contractsImport = (fromDirectory: string) => context.relativeImport(fromDirectory, join(context.repoRoot, 'backend/src/contracts'));
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
@@ -42,7 +44,9 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      */
     export default function ${name}() {
       // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), preferences typed as
-      // ReturnType<typeof useTablePreferences<SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
+      // ReturnType<typeof useTablePreferences<${title}SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
+      // The page creates preferences with useTablePreferences({ key, tableKeys: ${sortKeySchema}.options, defaultSorting }),
+      // and the Table receives sortableColumns={${sortKeySchema}.options}, so the contract owns the only sort-key list.
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
       const query = ${hookName}();
 
@@ -59,7 +63,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const hook = context.sourceFile(
     join(dataDirectory, `${hookName}.ts`),
     `
-    import type { ${title}Row } from '${context.relativeImport(dataDirectory, join(apiDirectory, `${camelName}.api`))}';
+    import type { ${title} } from '${contractsImport(dataDirectory)}/<feature>/<item>.schemas';
 
     /**
      * Supplies complete ${title} rows for the table's applied filters and sorting.
@@ -67,12 +71,13 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example ${hookName}() returns { rows: [], loading: false }.
      */
     export default function ${hookName}() {
-      // TODO: Return useInfiniteListQuery<${title}Row> directly under the page-owned table-only queryKey prefix.
-      // Receive applied filters, sorting, and enabled gate as arguments; load pages through ${loaderName}.
+      // TODO: Return useInfiniteListQuery<${title}> directly under the page-owned table-only queryKey prefix.
+      // Receive applied filters, sorting typed ListSort<${title}SortKey>, and enabled gate as arguments; key the query
+      // by [...queryKey, filters, sorting] and load pages through ${loaderName}.
       // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
-      // Keep a pure get${title}SortValue helper and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
-      // Keep column definitions in hooks/use${name}.tsx (typing the column array once inside the hook as useMemo<TableColumnDef<${title}Row>[]>, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
-      const rows: ${title}Row[] = [];
+      // Keep a pure get${title}SortValue helper, a { [key]: value }[key] map over ${title}SortKey, and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
+      // Keep column definitions in hooks/use${name}.tsx (typing the column array once inside the hook as useMemo<TableColumnDef<${title}>[]>, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
+      const rows: ${title}[] = [];
       return { rows, loading: false };
     }
     `,
@@ -81,10 +86,11 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
     join(apiDirectory, `${camelName}.api.ts`),
     `
     import { apiClient, type RequestOptions } from '${clientImport}';
-    import type { CursorPage, CursorRequest } from '${context.relativeImport(apiDirectory, join(context.frontendRoot, 'query/types'))}';
-
-    // TODO: Replace this outline with the complete domain API row type from the page's types.ts.
-    export interface ${title}Row { id: string }
+    import type { CursorRequest } from '${context.relativeImport(apiDirectory, join(context.frontendRoot, 'query/types'))}';
+    import type { CursorPage } from '${contractsImport(apiDirectory)}/common/validation/queryParams';
+    // TODO: Point at the domain contract. It declares ${sortKeySchema} = z.enum([...]), feeds its .options to
+    // cursorListFields on the list route, and exports the ${title} row and ${title}SortKey types.
+    import type { ${title}, ${title}SortKey } from '${contractsImport(apiDirectory)}/<feature>/<item>.schemas';
 
     /**
      * Loads one ${title} page in the requested table order.
@@ -94,16 +100,16 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      */
     export function ${loaderName}(
       opts: RequestOptions | undefined,
-      pagination: CursorRequest,
-    ): Promise<CursorPage<${title}Row>> {
-      // TODO: Accept applied filters first, serialize them with the page's apply<Domain>Filters, and type pagination with the domain sort keys.
+      pagination: CursorRequest<${title}SortKey>,
+    ): Promise<CursorPage<${title}>> {
+      // TODO: Accept applied filters first and serialize them with the page's apply<Domain>Filters.
       const params = new URLSearchParams();
       params.set('sort', pagination.key);
       params.set('direction', pagination.direction);
       if (pagination.cursor) params.set('cursor', pagination.cursor);
 
       // TODO: Replace the placeholder path with the domain list endpoint.
-      return apiClient.get<CursorPage<${title}Row>>(\`/TODO?\${params}\`, opts);
+      return apiClient.get<CursorPage<${title}>>(\`/TODO?\${params}\`, opts);
     }
     `,
   );

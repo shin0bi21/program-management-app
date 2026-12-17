@@ -7,7 +7,7 @@ import { type PageMessageValue } from '../../common/components/PageMessageOverla
 import SchoolModal from '../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from './components/YouthModal/YouthModal';
-import { YOUTH_TABLE_KEYS } from './types';
+import { youthSortKeySchema } from '../../../../backend/src/contracts/youth/youth.schemas';
 import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
@@ -44,7 +44,7 @@ export default function Youth() {
   const preferences = useYouthPreferences({ programData, cycleData, schoolData });
   const tablePreferences = useTablePreferences({
     key: 'youth-profile-filters',
-    tableKeys: YOUTH_TABLE_KEYS,
+    tableKeys: youthSortKeySchema.options,
     defaultSorting: { key: 'firstName', direction: 'asc' },
   });
 

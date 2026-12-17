@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { YouthProfile } from '../../types';
+import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 
 /**
  * Keeps the selected Youth profile across table changes.

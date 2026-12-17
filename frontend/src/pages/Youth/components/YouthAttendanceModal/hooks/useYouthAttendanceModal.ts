@@ -2,7 +2,7 @@ import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
 import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
-import type { AttendanceGroup, AttendanceYouth } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { AttendanceGroup, AttendanceYouth } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import type { setAttendance } from '../api/youthAttendance.api';
 
 type AttendanceDraft = { statuses: Record<string, AttendanceStatus | ''> };

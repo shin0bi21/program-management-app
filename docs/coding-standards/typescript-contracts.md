@@ -84,23 +84,35 @@ the boundaries where timezone conversion is required.
 ## Shared Contracts
 
 [`backend/src/contracts/`](../../backend/src/contracts) is the one source of request
-validation. The backend owns it as the input its API accepts, and the frontend runs the
-same checks by importing it. It mirrors the backend feature layout:
+validation and response shapes. The backend owns it as the input its API accepts and the
+output it sends; the frontend runs the same checks and reads the same types by importing it. It mirrors the backend feature layout:
 `backend/src/contracts/<product-area>/<feature>/<name>.schemas.ts`, with cross-feature
 rules in `backend/src/contracts/common/validation/`.
 
-- A schema file exports its route schemas (`params`, `querystring`, `body`), the
-  enum schemas for its domain values, and their inferred types, such as
-  `SetTaskInput` and `TaskState`. Display labels stay with the application that
-  shows them.
+- A schema file exports its route schemas (`params`, `querystring`, `body`,
+  `response`), the enum schemas for its domain values, and their inferred types,
+  such as `SetTaskInput`, `Task`, and `TaskStatus`. Display labels stay with the
+  application that shows them.
+- Every route that returns JSON declares `response` schemas by status code, such
+  as `{ 200: taskSchema, 201: taskSchema }`; Fastify serializes through them,
+  checking values and dropping undeclared keys. A response schema describes what
+  the query returns: `z.string()` for IDs, dates, and timestamps, domain enums for
+  domain values, and `.nullable()` where the column allows null. Cursor lists
+  respond with `cursorPageSchema(rowSchema)`; their sort keys come only from the
+  contract's `<domain>SortKeySchema`, which `local/cursor-sort-keys` enforces.
+- Services type query rows with the contract record (`sql<Task[]>`), and frontend
+  adapters, state, fixtures, and factories use the same type. Select only the
+  columns the response sends; when a schema still drops or reshapes a field, a
+  route test covers the serialized body.
 - Backend routes pass the contract to Fastify, and services take its inferred
   types. Frontend API adapters take the same types, and forms validate with the
   contract body: `useForm({ resolver: zodResolver(setTaskSchema.body), defaultValues })`.
   When a default leaves a required choice unset and TypeScript takes the form type
   from the defaults, name the contract's inferred type instead of restating it:
   `useForm<SetYouthProfileNoteInput>({ ... })`.
-- Neither application declares a request schema. A form-only composition, such as
-  a password confirmation, sits in the contract file beside the body it extends.
+- Neither application declares a request or response schema, or a type for API
+  data. A form-only composition, such as a password confirmation, sits in the
+  contract file beside the body it extends.
 - Normalization such as trimming and blank-to-null belongs in the contract, so
   both sides save the same value. Keep each rule in step with the database check or
   column length it guards; a constraint failure reaches users as a server error,

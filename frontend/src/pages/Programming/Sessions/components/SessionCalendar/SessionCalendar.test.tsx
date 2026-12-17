@@ -7,9 +7,9 @@ import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Program } from '../../../Programs/types';
-import type { Session } from '../../../../../common/types/session';
-import type { SessionCalendarCache, SessionFilters } from '../../types';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
 import SessionItem from './SessionItem/SessionItem';
@@ -25,8 +25,8 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
 vi.mock('./api/sessionCalendar.api', () => ({ getSessionsCalendarData: vi.fn() }));
 
 const programs: Program[] = [
-  { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth' },
-  { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth' },
+  { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth' },
+  { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth' },
 ];
 const session = makeProgramSession();
 const period = buildDayPeriod('2026-08-10');

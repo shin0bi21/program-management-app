@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SessionNote } from '../../../types';
+import type { SessionNote } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import SessionNotesDashboard from './SessionNotesDashboard';

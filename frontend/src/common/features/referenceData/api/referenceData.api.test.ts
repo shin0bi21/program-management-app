@@ -10,7 +10,7 @@ describe('reference data API', () => {
 
   it('loads shared cycle, school, and youth projections with cancellation', async () => {
     const options = { signal: new AbortController().signal };
-    const cycles = [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-31', state: 'active' }];
+    const cycles = [{ id: 'cycle-1', title: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-31', status: 'active' }];
     const youth = [{ id: 'youth-1', firstName: 'Avery', lastName: 'Lee' }];
     vi.mocked(apiClient.get).mockResolvedValueOnce(cycles).mockResolvedValueOnce([]).mockResolvedValueOnce(youth);
 

@@ -2,10 +2,12 @@ import { sql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetProgramInput } from '../../../../contracts/programming/programs/program.schemas.ts';
-import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery.ts';
-import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
-import { getProgramRows, type YouthProgramRow } from './programRowQuery.ts';
+import type { Program, SetProgramInput } from '../../../../contracts/programming/programs/program.schemas.ts';
+import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
+import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycles/programCycleRowQuery.ts';
+import { getYouthRows } from '../../../youth/services/youthRowQuery.ts';
+import type { YouthProfile } from '../../../../contracts/youth/youth.schemas.ts';
+import { getProgramRows } from './programRowQuery.ts';
 import { saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 
 const PROGRAM_CONSTRAINTS: ConstraintErrors = {
@@ -22,7 +24,7 @@ const PROGRAM_CONSTRAINTS: ConstraintErrors = {
 export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
   // 1. Load matching programs.
   const scope = assignedOnly ? programAccessScope(user, sql`p.id`) : sql`TRUE`;
-  return sql<YouthProgramRow[]>`
+  return sql<Program[]>`
     ${getProgramRows(sql`p.type = 'youth' AND (${scope})`)}
     ORDER BY title ASC
   `;
@@ -45,7 +47,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     id,
     notFound: 'Program not found',
     constraints: PROGRAM_CONSTRAINTS,
-    read: async (trx, programId) => await getProgramRows(trx`p.id = ${programId} AND p.type = 'youth'`, trx) as YouthProgramRow[],
+    read: (trx, programId) => trx<Program[]>`${getProgramRows(trx`p.id = ${programId} AND p.type = 'youth'`, trx)}`,
     write: async (trx, previous) => {
       // 1. Before switching whether enrollment is required, lock the cycles holding this program's enrollments, in ID order.
       if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
@@ -85,11 +87,11 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
   `;
   const updatedProgramCycles = user.permissions.includes('read:programs')
     ? await getProgramCycleRowsByKeys(sql, user, keys) : [];
-  let updatedYouth: YouthRow[] = [];
+  let updatedYouth: YouthProfile[] = [];
   if (user.permissions.includes('read:youth_profiles')) {
     const youthIds = await getProgramCycleYouthIds(sql, keys);
     updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);
   }
 
-  return { program, updatedProgramCycles, removedProgramCycles: [], createdProgramCycles: [], updatedYouth };
+  return { program, updatedProgramCycles, removedProgramCycles: [], updatedYouth };
 }

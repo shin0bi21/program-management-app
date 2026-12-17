@@ -1,38 +1,22 @@
-import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Session } from '../../../../common/types/session';
-import type { DateRange } from '../../../../common/utils/dateRange';
-import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { YouthProfile } from '../../../Youth/types';
-import type { Program, ProgramCycleAssignment } from '../../Programs/types';
 import type {
+  DeleteSessionResult,
+  Session,
   SessionFilters,
   SessionNote,
+  SessionReferenceData,
   SessionRosterMember,
-  SessionType,
-} from '../types';
-
-interface DeletedSessionResult {
-  id: string;
-  updatedProgramCycles?: ProgramCycleAssignment[];
-}
-
-export interface SessionReferenceData {
-  programs: Program[];
-  sessionTypes: SessionType[];
-}
+  SetSessionAttendanceInput,
+  SetSessionAttendanceResult,
+  SetSessionInput,
+  SetSessionNoteInput,
+} from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { DateRange } from '../../../../common/utils/dateRange';
+import { apiClient, type RequestOptions } from '../../../../http/client';
 
 export interface SessionQueryInput {
   filters: SessionFilters;
   dateRange: DateRange;
 }
-
-export interface SessionAttendanceResult {
-  roster: SessionRosterMember[];
-  session: Session;
-  updatedYouth?: YouthProfile[];
-  updatedProgramCycle?: ProgramCycleAssignment;
-}
-
 
 /**
  * Loads shared session scheduling programs and types.
@@ -60,8 +44,8 @@ export function setSession(data: SetSessionInput, id?: Session['id']): Promise<S
  * @param sessionId - Saved session ID to delete.
  * @example deleteSession('session-1')
  */
-export function deleteSession(sessionId: string): Promise<DeletedSessionResult> {
-  return apiClient.delete<DeletedSessionResult>(`/sessions/${sessionId}`);
+export function deleteSession(sessionId: string): Promise<DeleteSessionResult> {
+  return apiClient.delete<DeleteSessionResult>(`/sessions/${sessionId}`);
 }
 
 /**
@@ -83,8 +67,8 @@ export function getSessionRoster(sessionId: string, opts?: RequestOptions): Prom
 export function setSessionAttendance(
   sessionId: string,
   records: SetSessionAttendanceInput['records'],
-): Promise<SessionAttendanceResult> {
-  return apiClient.put<SessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+): Promise<SetSessionAttendanceResult> {
+  return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
 }
 
 /**

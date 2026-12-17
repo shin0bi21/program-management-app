@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import type { Program } from '../../Programs/types';
+import type { Program } from '../../../../../../backend/src/contracts/programming/programs/program.schemas';
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 

@@ -1,7 +1,7 @@
 import { getTaskTableData } from '../api/taskTable.api';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Task, TaskFilters, TaskSortKey } from '../../../types';
+import type { Task, TaskFilters, TaskSortKey } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 /**
  * Loads complete task rows in the selected server order.

@@ -1,11 +1,9 @@
-import type { SchoolReference } from '../referenceData/api/referenceData.api';
-
-export type School = SchoolReference;
+import type { SchoolReference } from '../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export type SchoolAction =
   | { type: 'add' }
-  | { type: 'edit'; school: School }
-  | { type: 'delete'; school: School };
+  | { type: 'edit'; school: SchoolReference }
+  | { type: 'delete'; school: SchoolReference };
 
 export interface SchoolSelection {
   schoolId: string;

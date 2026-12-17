@@ -1,6 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { SessionRow } from '../../../../programming/sessions/services/sessionRowQuery.ts';
-import type { HoursSessionQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursSessionOption, HoursSessionQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 
 /**
@@ -13,7 +12,7 @@ export async function getHoursSessions(query: HoursSessionQuery) {
   await assertStaffActive(query.staffId);
 
   // 2. Load assigned sessions for the work date.
-  return sql<Pick<SessionRow, 'id' | 'title' | 'date'>[]>`
+  return sql<HoursSessionOption[]>`
     SELECT
       session.id,
       session.title,

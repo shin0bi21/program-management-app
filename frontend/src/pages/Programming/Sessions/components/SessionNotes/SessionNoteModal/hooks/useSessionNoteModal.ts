@@ -3,11 +3,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
 import type { ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
-import type { Session } from '../../../../../../../common/types/session';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
-import type { SessionNote } from '../../../../types';
-import { setSessionNoteSchema, type SetSessionNoteInput } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { setSessionNoteSchema, type SetSessionNoteInput, type Session, type SessionNote } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 export interface UseSessionNoteModalOptions {
   session: Pick<Session, 'id' | 'enrollmentRequired'>;

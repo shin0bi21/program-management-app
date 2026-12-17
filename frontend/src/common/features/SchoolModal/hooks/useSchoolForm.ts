@@ -4,11 +4,11 @@ import { useMutation } from '@tanstack/react-query';
 
 import type { ModalAction } from '../../../components/Modal/submitStatus';
 import { setSchoolSchema, type SetSchoolInput } from '../../../../../../backend/src/contracts/youth/school.schemas';
-import type { School } from '../types';
+import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export interface UseSchoolFormOptions {
-  school?: School;
-  onSave: (name: School['name']) => Promise<void>;
+  school?: SchoolReference;
+  onSave: (name: SchoolReference['name']) => Promise<void>;
 }
 
 /**

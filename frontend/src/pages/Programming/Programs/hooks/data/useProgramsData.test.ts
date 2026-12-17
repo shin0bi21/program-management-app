@@ -17,7 +17,7 @@ const cycle = {
   title: 'Fall 2026',
   startsOn: '2026-09-01',
   endsOn: '2027-01-31',
-  state: 'upcoming' as const,
+  status: 'upcoming' as const,
 };
 
 describe('useProgramsData', () => {

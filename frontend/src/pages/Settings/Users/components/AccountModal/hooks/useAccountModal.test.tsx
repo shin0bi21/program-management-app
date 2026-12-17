@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getProgramReferences } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { User } from '../../../types';
+import type { Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import useAccountModal from './useAccountModal';
 
 vi.mock('../../../../../../common/features/referenceData/api/referenceData.api', () => ({
@@ -14,7 +14,7 @@ type AccountModalOptions = Parameters<typeof useAccountModal>[0];
 
 const softSkillsId = '00000000-0000-4000-8000-000000000001';
 const dropInId = '00000000-0000-4000-8000-000000000002';
-const account: User = {
+const account: Account = {
   id: 'account-1',
   firstName: 'Sam',
   lastName: 'Staff',

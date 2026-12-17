@@ -4,8 +4,8 @@ import Label, { type LabelTone } from '../../../../../../common/components/Label
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { AccountStatus } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
-import { USER_ROLE_LABELS, type User } from '../../../types';
+import type { AccountStatus, Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS } from '../../../types';
 import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
 interface UseUserTableOptions {
@@ -26,8 +26,8 @@ export default function useUserTable({
 }: UseUserTableOptions) {
   const { edit, revoke, setStatus } = actions;
 
-  return useMemo<TableColumnDef<User>[]>(() => {
-    const accountColumns: TableColumnDef<User>[] = [
+  return useMemo<TableColumnDef<Account>[]>(() => {
+    const accountColumns: TableColumnDef<Account>[] = [
       {
         id: 'name',
         header: 'Name',

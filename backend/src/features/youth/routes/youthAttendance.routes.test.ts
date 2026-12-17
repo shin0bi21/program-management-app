@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { AttendanceGroup } from '../services/attendanceModal/youthAttendanceService.ts';
-import type { ProgramCycleKey } from '../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import type { AttendanceGroup, AttendanceYouth } from '../../../contracts/programming/attendance/attendance.schemas.ts';
+import type { ProgramCycleKey } from '../../../contracts/programming/programs/programCycle.schemas.ts';
 import { buildApp } from '../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db.ts';
 import { generateToken } from '../../../common/test/fixtures/authFixtures.ts';
@@ -147,7 +147,7 @@ describe('Grouped attendance', () => {
       expect(filtered.json()).toEqual({ groups: [group] });
       const cohort = await app.inject({ method: 'GET', url: `/api/programs/${cycle.programId}/cycles/${cycle.cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(cohort.statusCode).toBe(200);
-      expect(cohort.json().groups[0].youth.find((person: AttendanceGroup['youth'][number]) => person.id === youthId)).toEqual(group.youth[0]);
+      expect(cohort.json().groups[0].youth.find((person: AttendanceYouth) => person.id === youthId)).toEqual(group.youth[0]);
     }
     const enrolled = groups.find(item => item.programCycle.enrollmentRequired)!;
     expect(enrolled.youth[0]).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));

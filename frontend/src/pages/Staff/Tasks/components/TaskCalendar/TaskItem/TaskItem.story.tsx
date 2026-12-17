@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import type { Task } from '../../../types';
 import TaskItem from './TaskItem';
+import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 const staffMember = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson' };
 const initialTask = {
   id: 'task-1', title: 'Prepare workshop', details: 'Prepare activities and materials.', category: 'planning_prep',
-  categoryLabel: 'Planning / Prep', programId: 'program-1', program: 'Soft Skills', state: 'open',
-  status: 'open', schedule: 'in_progress', statusLabel: 'Open',
+  categoryLabel: 'Planning / Prep', programId: 'program-1', program: 'Soft Skills', status: 'open',
+  schedule: 'in_progress', statusLabel: 'Open',
   startDate: '2026-08-09', dueDate: '2026-08-11',
   staffId: staffMember.id, firstName: staffMember.firstName, lastName: staffMember.lastName,
   writable: true,

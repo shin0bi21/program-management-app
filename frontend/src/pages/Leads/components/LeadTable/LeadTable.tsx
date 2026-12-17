@@ -1,6 +1,6 @@
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { LEAD_TABLE_KEYS, type Lead, type LeadFilters, type LeadSortKey } from '../../types';
+import { leadSortKeySchema, type Lead, type LeadFilters, type LeadSortKey } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import useLeadTableData from './hooks/useLeadTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useLeadSelection from '../../hooks/selection/useLeadSelection';
@@ -39,7 +39,7 @@ export default function LeadTable({
     selectedKey={selection.selectedLeadId}
     onRowSelect={selection.selectLead}
     sorting={preferences.sorting}
-    sortableColumns={LEAD_TABLE_KEYS}
+    sortableColumns={leadSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

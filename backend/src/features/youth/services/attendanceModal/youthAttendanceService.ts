@@ -1,6 +1,6 @@
 import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
-import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { getSessionRows } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import { buildSessionFilters } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
@@ -8,52 +8,14 @@ import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AttendanceReportInput } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
-import type { SetYouthAttendanceInput } from '../../../../contracts/youth/youth.schemas.ts';
-
-type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
-type YouthRow = { id: string; firstName: string; lastName: string };
-interface AttendanceSessionRow {
-  id: string;
-  title: string;
-  date: string;
-  startTime: string;
-  completed: boolean;
-  cancelledAt: string | null;
-  sessionType: string;
-
-  youthId: string;
-
-  status: AttendanceStatus | null;
-  notes: string | null;
-}
-interface SessionNoteRow {
-  id: string;
-  sessionId: string;
-  category: 'general' | 'attendance' | 'behaviour' | 'achievement';
-  details: string;
-  createdAt: string;
-  createdBy: string | null;
-  youth: Array<{ youthId: string; firstName: string; lastName: string }>;
-}
-
-export interface AttendanceFilters {
-  youthIds?: string[];
-  sessionId?: string;
-  programId?: string;
-  cycleId?: string;
-}
-
-export interface AttendanceGroup {
-  programCycle: AttendanceReportInput['programCycle'];
-  averageAttendance: number | null;
-  youth: Array<YouthRow & {
-    presentCount: number;
-    lateCount: number;
-    absentCount: number;
-    sessions: Array<Omit<AttendanceSessionRow, 'youthId'> & { sessionNotes: SessionNoteRow[] }>;
-  }>;
-}
+import type {
+  Attendance,
+  AttendanceGroup,
+  AttendanceQuery,
+  SetYouthAttendanceInput,
+  SetYouthAttendanceResult,
+} from '../../../../contracts/programming/attendance/attendance.schemas.ts';
+import type { Session } from '../../../../contracts/programming/sessions/session.schemas.ts';
 
 /**
  * Loads saved attendance grouped by program/cycle, with the same records for every filter.
@@ -65,9 +27,9 @@ export interface AttendanceGroup {
  */
 export async function getAttendance(
   user: AccessTokenPayload,
-  filterValues: AttendanceFilters = {},
+  filterValues: AttendanceQuery = {},
   query = sql,
-): Promise<{ groups: AttendanceGroup[] }> {
+): Promise<Attendance> {
   const { youthIds, sessionId, programId, cycleId } = filterValues;
 
   // 1. Read saved attendance with its session, program, cycle and youth details.
@@ -170,7 +132,7 @@ export async function setAttendance(
   cycleId: string,
   data: SetYouthAttendanceInput,
   user: AccessTokenPayload,
-) {
+): Promise<SetYouthAttendanceResult> {
   return transaction(user.userId, async trx => {
     // 1. Lock the program assignment.
     await lockAssignmentProgram(trx, programId, user);
@@ -245,7 +207,7 @@ export async function setAttendance(
     const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
     if (!youth) throw new NotFoundError('Youth profile not found');
     const updatedSessions = user.permissions.includes('read:sessions')
-      ? await trx<SessionRow[]>`
+      ? await trx<Session[]>`
           SELECT session.*
           FROM (${buildSessionFilters(getSessionRows(user, trx), { ids: [...sessionIds] }, trx)}) session
           ORDER BY session.id

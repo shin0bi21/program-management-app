@@ -1,11 +1,10 @@
-import type { SetSessionNoteInput } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SetSessionNoteInput, SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { YouthProfile } from '../../../types';
+import type { YouthProfile } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
 import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteDetails/SessionNoteDetails';
-import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
 
 interface YouthSessionNoteDialogsProps {

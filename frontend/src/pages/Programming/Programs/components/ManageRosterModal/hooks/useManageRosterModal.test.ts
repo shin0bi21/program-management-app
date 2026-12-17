@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { ProgramCycleAssignment } from '../../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import useManageRosterModal from './useManageRosterModal';
@@ -8,7 +8,7 @@ import useManageRosterModal from './useManageRosterModal';
 const assignment: ProgramCycleAssignment = {
   programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
   cycleId: 'cycle-1', cycle: 'Summer 2026', startsOn: '2026-07-01',
-  endsOn: '2026-08-31', state: 'active', minAge: 12, maxAge: 15, enrolledCount: 5,
+  endsOn: '2026-08-31', status: 'active', minAge: 12, maxAge: 15, enrolledCount: 5,
   uniqueAttendeeCount: 0,
 };
 const youth = [

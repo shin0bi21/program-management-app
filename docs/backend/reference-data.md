@@ -14,7 +14,7 @@ validation where applicable, and the global error handler still apply.
 
 | Endpoint | Projection | Access |
 |---|---|---|
-| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `state` | Any consuming capability listed below |
+| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any consuming capability listed below |
 | `GET /reference-data/programs` | `id`, `title` | Any consuming capability below, or `write:accounts` |
 | `GET /reference-data/programs?includeInternal=true` | Youth and internal program IDs and titles | `read:hours` or `read:tasks` |
 | `GET /reference-data/programs?assignedOnly=true` | Assigned program IDs and titles | Any authenticated user; the program-access policy determines assignments |

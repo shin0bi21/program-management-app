@@ -39,7 +39,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 - Keep full workflow records with their feature instead of expanding shared label projections.
 - Reconcile shared lookups after mutations: use a response that contains the
   complete projection, and otherwise invalidate the shared query. Cycle create and
-  edit responses include the canonical `state`, so Programs updates both the cycle
+  edit responses include the canonical `status`, so Programs updates both the cycle
   table and loaded cycle choices from them. Program edits invalidate shared program
   labels and Sessions scheduling references, and school edits reconcile the school
   cache. Account identity and status edits invalidate staff references; assignment
@@ -76,7 +76,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 
 ### API Adapters
 
-- Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
+- Own endpoint paths, HTTP methods, and query serialization; request and response types and normalization come from the [shared contracts](../coding-standards/typescript-contracts.md#shared-contracts).
 - Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-, modal-, and dashboard-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
 - Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.

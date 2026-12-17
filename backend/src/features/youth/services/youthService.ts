@@ -5,17 +5,17 @@ import { saveData, upsertRecord } from '../../../common/services/dataService.ts'
 import { inviteYouthAccount } from '../../settings/accounts/services/accountService.ts';
 import { setAddresses } from './youthAddressService.ts';
 import { setContacts } from './youthContactService.ts';
-import type { SetYouthContactsInput, SetYouthInput } from '../../../contracts/youth/youth.schemas.ts';
-import { getYouthRows, type YouthRow } from './youthRowQuery.ts';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../contracts/youth/youth.schemas.ts';
+import { getYouthRows } from './youthRowQuery.ts';
 
 /**
  * Loads one youth profile, including participation, addresses, and contacts.
  * @param id - Youth ID to look up; a missing profile produces a 404 error.
  * @example getYouthProfile(youthId) // returns the profile or throws NotFoundError
  */
-export async function getYouthProfile(id: string): Promise<YouthRow> {
+export async function getYouthProfile(id: string): Promise<YouthProfile> {
   // 1. Load the youth profile.
-  const [profile] = await sql<YouthRow[]>`
+  const [profile] = await sql<YouthProfile[]>`
     ${getYouthRows(sql`youth.id = ${id}`)}
     LIMIT 1
   `;
@@ -45,7 +45,7 @@ export async function getYouthRoleId(trx: typeof sql) {
  * @returns The saved profile with its participation, addresses, and contacts.
  * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // the saved youth
  */
-export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id?: string): Promise<YouthRow> {
+export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id?: string): Promise<YouthProfile> {
   const youth = await saveData({
     table: 'users',
     userId: user.userId,

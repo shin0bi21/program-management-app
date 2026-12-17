@@ -1,6 +1,6 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { User, UserFilters, UserSortKey } from '../../../types';
+import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import { getUserTableData } from '../api/userTable.api';
 
 /**
@@ -12,10 +12,10 @@ import { getUserTableData } from '../api/userTable.api';
  */
 export default function useUserTableData(
   queryKey: readonly unknown[],
-  filters: UserFilters,
-  sorting: ListSort<UserSortKey>,
+  filters: AccountFilters,
+  sorting: ListSort<AccountSortKey>,
 ) {
-  return useInfiniteListQuery<User>({
+  return useInfiniteListQuery<Account>({
     ordering: {
       direction: sorting.direction,
       getValue: account => getUserSortValue(account, sorting.key),
@@ -33,7 +33,7 @@ export default function useUserTableData(
  * @param key - Active table sort column.
  * @example getUserSortValue(account, 'email') // lowercase account email
  */
-function getUserSortValue(account: User, key: UserSortKey) {
+function getUserSortValue(account: Account, key: AccountSortKey) {
   return {
     name: `${account.firstName} ${account.lastName}`.toLowerCase(),
     email: account.email.toLowerCase(),

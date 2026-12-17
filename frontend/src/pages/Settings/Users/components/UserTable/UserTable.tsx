@@ -1,14 +1,14 @@
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
+import { accountSortKeySchema, type Account, type AccountFilters, type AccountSortKey } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import useUserTableData from './hooks/useUserTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
-  filters: UserFilters;
-  columns: TableColumnDef<User>[];
-  preferences: ReturnType<typeof useTablePreferences<UserSortKey>>;
+  filters: AccountFilters;
+  columns: TableColumnDef<Account>[];
+  preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
 }
 
 /**
@@ -33,7 +33,7 @@ export default function UserTable({
     query={query}
     filtered={hasFilters}
     sorting={preferences.sorting}
-    sortableColumns={USER_TABLE_KEYS}
+    sortableColumns={accountSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

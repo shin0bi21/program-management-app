@@ -16,9 +16,9 @@ const schoolRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, schema: { ...schoolParamsSchema, ...setSchoolSchema } }, request => (
     setSchool(request.body, request.user.userId, request.params.id)
   ));
-  app.delete('/:id', { preValidation: write, schema: schoolParamsSchema }, async request => {
+  app.delete('/:id', { preValidation: write, schema: schoolParamsSchema }, async (request, reply) => {
     await deleteSchool(request.params.id, request.user.userId);
-    return { success: true };
+    return reply.code(204).send();
   });
 };
 

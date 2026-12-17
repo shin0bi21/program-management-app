@@ -73,7 +73,7 @@ describe('Youth', () => {
     authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'];
     mockUseYouthTableData.mockClear();
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
     vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central School' }]);
     youthApi.getYouthProfileNotes.mockResolvedValue([]);

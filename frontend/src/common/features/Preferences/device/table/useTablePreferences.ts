@@ -1,5 +1,5 @@
 import type { ListSort } from '../../../../components/Table/Table.types';
-import type { PreferenceKey } from '../../account/api/preferences.api';
+import type { PreferenceKey } from '../../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 import { isPreferenceObject, preferenceIds } from '../../preferences';
 import useDevicePreferences from '../useDevicePreferences';
 

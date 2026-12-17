@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
 import { deleteSchool, setSchool } from '../api/schoolModal.api';
-import type { School, SchoolAction, SchoolSelection } from '../types';
+import type { SchoolAction, SchoolSelection } from '../types';
+import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 interface SchoolSession {
   action: SchoolAction;
@@ -30,11 +31,11 @@ export default function useSchoolModal() {
    * @param name - Validated school name.
    * @example await save('Central High') // adds the school and selects it
    */
-  const save = async (name: School['name']) => {
+  const save = async (name: SchoolReference['name']) => {
     if (!session || session.action.type === 'delete') return;
     const { action, selection } = session;
     const savedSchool = await setSchool({ name }, action.type === 'edit' ? action.school.id : undefined);
-    queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => {
+    queryClient.setQueryData<SchoolReference[]>(referenceDataKeys.schools, current => {
       const schools = current ?? [];
       return schools.some(school => school.id === savedSchool.id)
         ? schools.map(school => school.id === savedSchool.id ? savedSchool : school)
@@ -52,7 +53,7 @@ export default function useSchoolModal() {
     if (session?.action.type !== 'delete') return;
     const { action: { school: deleted }, selection } = session;
     await deleteSchool(deleted.id);
-    queryClient.setQueryData<School[]>(referenceDataKeys.schools, current => (
+    queryClient.setQueryData<SchoolReference[]>(referenceDataKeys.schools, current => (
       (current ?? []).filter(school => school.id !== deleted.id)
     ));
     if (selection.schoolId === deleted.id) selection.onChange('');

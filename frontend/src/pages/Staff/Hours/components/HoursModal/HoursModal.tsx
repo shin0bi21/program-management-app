@@ -1,8 +1,8 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { HoursReferenceData } from '../../api/hours.api';
+import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { HoursReferenceData } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
@@ -46,7 +46,7 @@ export default function HoursModal(props: HoursModalProps) {
             <FloatingSelect
               id="hours-staff"
               value={form.draft.staffId ?? ''}
-              options={props.staff.map(({ id, name }) => ({ id, label: name }))}
+              options={props.staff.map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` }))}
               onChange={form.selectStaffId}
               placeholder="Select staff member"
               ariaLabel="Staff member"

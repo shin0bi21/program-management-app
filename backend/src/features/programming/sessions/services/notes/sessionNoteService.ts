@@ -1,19 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
-import type { SetSessionNoteInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
+import type { SessionNote, SetSessionNoteInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
-
-/** Session note with its author's display name and linked youth. */
-export interface SessionNoteRow {
-  id: string;
-  sessionId: string;
-  category: SetSessionNoteInput['category'];
-  details: string;
-  createdAt: Date;
-  createdBy: string;
-  youth: { youthId: string; firstName: string; lastName: string }[];
-}
 
 /**
  * Lists notes and linked youth for an accessible session, newest first.
@@ -21,7 +10,7 @@ export interface SessionNoteRow {
  * @example await getSessionNotes(sessionId) // notes ordered newest first
  */
 export function getSessionNotes(sessionId: string) {
-  return sql<SessionNoteRow[]>`
+  return sql<SessionNote[]>`
     ${getSessionNoteRows(sql`note.session_id = ${sessionId}`)}
     ORDER BY note.created_at DESC
   `;
@@ -136,7 +125,7 @@ export async function unlinkYouthFromSessionNote(
  * @example getSessionNoteRows(trx`note.id = ${noteId}`, trx)
  */
 function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<SessionNoteRow[]>`
+  return query<SessionNote[]>`
     SELECT
       note.id,
       note.session_id,

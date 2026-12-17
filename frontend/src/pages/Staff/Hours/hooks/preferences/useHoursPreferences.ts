@@ -9,11 +9,9 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
-import { hoursCategorySchema, hoursTypeSchema } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
-import type { HoursFilters } from '../../types';
+import { hoursCategorySchema, hoursTypeSchema, type HoursFilters, type HoursReferenceData } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { HoursReferenceData } from '../../api/hours.api';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export interface SavedHoursPreferences {
   search: string;

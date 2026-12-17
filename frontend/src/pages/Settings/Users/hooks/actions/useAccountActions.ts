@@ -6,15 +6,14 @@ import { referenceDataKeys } from '../../../../../common/features/referenceData/
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
-import type { SetAccountInput, SetAccountStatusInput } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import type { SetYouthInput } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
-import type { User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 
 type AccountModalTarget =
   | { mode: 'add' }
-  | { mode: 'edit'; account: User };
+  | { mode: 'edit'; account: Account };
 
 interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
@@ -32,7 +31,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
   const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
 
   const add = useCallback(() => setAccountTarget({ mode: 'add' }), []);
-  const edit = useCallback((account: User) => setAccountTarget({ mode: 'edit', account }), []);
+  const edit = useCallback((account: Account) => setAccountTarget({ mode: 'edit', account }), []);
   const closeAccountModal = useCallback(() => setAccountTarget(null), []);
   const inviteYouth = useCallback(() => setYouthInviteOpen(true), []);
   const closeYouthInvite = useCallback(() => setYouthInviteOpen(false), []);
@@ -65,7 +64,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
 
-  const revoke = useCallback((account: User) => setConfirmation({
+  const revoke = useCallback((account: Account) => setConfirmation({
     title: 'Revoke Invitation',
     message: `Revoke the invitation for ${account.firstName} ${account.lastName}?`,
     confirmVariant: 'danger',
@@ -76,7 +75,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     },
   }), [accountTableQueryKey, queryClient]);
 
-  const setStatus = useCallback((account: User, status: SetAccountStatusInput['status']) => {
+  const setStatus = useCallback((account: Account, status: SetAccountStatusInput['status']) => {
     const activating = status === 'active';
     setConfirmation({
       title: activating ? 'Activate Account' : 'Deactivate Account',

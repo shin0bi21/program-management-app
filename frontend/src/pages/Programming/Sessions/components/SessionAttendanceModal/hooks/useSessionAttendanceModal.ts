@@ -1,12 +1,10 @@
 import { useController, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
-import type { YouthReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import type { YouthReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/contracts/common/validation/programming';
-import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Session } from '../../../../../../common/types/session';
-import type { SessionRosterMember } from '../../../types';
+import type { SetSessionAttendanceInput, Session, SessionRosterMember } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface SessionAttendanceDraft {

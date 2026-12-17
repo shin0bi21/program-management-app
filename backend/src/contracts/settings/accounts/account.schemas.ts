@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { emailSchema } from '../../common/validation/contact.ts';
 
 export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
@@ -14,13 +14,29 @@ function commaSeparatedValues<T extends z.ZodType>(schema: T) {
   }, z.array(schema).max(10));
 }
 
+export const accountSortKeySchema = z.enum(['name', 'email', 'role', 'status', 'createdAt']);
+
+const accountFiltersSchema = z.object({
+  search: z.string().trim().max(120).optional().default(''),
+  roles: commaSeparatedValues(accountRoleSchema),
+  statuses: commaSeparatedValues(accountStatusSchema),
+});
+
+/** An account with its login email, role, status and program assignments. */
+const accountSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  createdAt: z.string(),
+  email: z.string(),
+  status: accountStatusSchema,
+  role: accountRoleSchema,
+  programIds: z.array(z.string()),
+});
+
 export const accountQuerySchema = {
-  querystring: z.object({
-    search: z.string().trim().max(120).optional().default(''),
-    roles: commaSeparatedValues(accountRoleSchema),
-    statuses: commaSeparatedValues(accountStatusSchema),
-    ...cursorListFields(['name', 'email', 'role', 'status', 'createdAt'], 'name', 'asc'),
-  }),
+  querystring: accountFiltersSchema.extend(cursorListFields(accountSortKeySchema.options, 'name', 'asc')),
+  response: { 200: cursorPageSchema(accountSchema) },
 };
 
 export const setAccountSchema = {
@@ -44,10 +60,14 @@ export const setAccountSchema = {
     message: 'Program assignments must be unique',
     path: ['programIds'],
   }),
+  response: { 200: accountSchema, 201: accountSchema },
 };
 
 export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
+export type Account = z.infer<typeof accountSchema>;
+export type AccountFilters = z.infer<typeof accountFiltersSchema>;
+export type AccountSortKey = z.infer<typeof accountSortKeySchema>;
 export type SetAccountInput = z.infer<typeof setAccountSchema.body>;
 export type AccountQuery = z.infer<typeof accountQuerySchema.querystring>;
 
@@ -57,6 +77,7 @@ export const accountParamsSchema = {
 
 export const setAccountStatusSchema = {
   body: z.object({ status: accountStatusSchema.exclude(['invited']) }).strict(),
+  response: { 200: accountSchema },
 };
 
 export type SetAccountStatusInput = z.infer<typeof setAccountStatusSchema.body>;

@@ -1,14 +1,13 @@
-import type { ProgramCycleAssignment } from '../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { apiClient } from '../../../http/client';
-import type { EditableLeadStatus, SetLeadInput } from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import type { Lead } from '../types';
+import type {
+  EditableLeadStatus,
+  Lead,
+  SetLeadInput,
+  SignUpLeadResult,
+} from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
-
-interface LeadSignUpResult {
-  lead: Lead;
-  updatedProgramCycle?: ProgramCycleAssignment;
-}
 
 /**
  * Creates a new internal lead or updates an existing lead and returns the saved record.
@@ -35,8 +34,8 @@ export function setLeadStatus(id: Lead['id'], status: EditableLeadStatus): Promi
  * @param id - Saved lead ID to delete.
  * @example deleteLead('lead-1')
  */
-export function deleteLead(id: Lead['id']): Promise<Pick<Lead, 'id'>> {
-  return apiClient.delete<Pick<Lead, 'id'>>(`/leads/${id}`);
+export function deleteLead(id: Lead['id']) {
+  return apiClient.delete<void>(`/leads/${id}`);
 }
 
 /**
@@ -48,8 +47,8 @@ export function deleteLead(id: Lead['id']): Promise<Pick<Lead, 'id'>> {
 export function signUpLead(
   id: Lead['id'],
   programCycle: LeadEnrollmentTarget | null,
-): Promise<LeadSignUpResult> {
-  return apiClient.post<LeadSignUpResult>(`/leads/${id}/sign-up`, {
+): Promise<SignUpLeadResult> {
+  return apiClient.post<SignUpLeadResult>(`/leads/${id}/sign-up`, {
     programId: programCycle?.programId ?? null,
     cycleId: programCycle?.cycleId ?? null,
   });

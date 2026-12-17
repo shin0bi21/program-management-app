@@ -1,14 +1,6 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { HoursCategory, SetHoursInput } from '../../../../../../backend/src/contracts/staff/hours/hours.schemas';
-import type { Hours, HoursFilters } from '../types';
-
-type DeleteHoursResult = { message: string };
-
-export interface HoursReferenceData {
-  categories: Array<{ id: HoursCategory; name: string }>;
-  types: Array<{ id: Hours['type']; name: string }>;
-}
+import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 export interface HoursQueryInput {
   filters: HoursFilters;
@@ -41,8 +33,8 @@ export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours>
  * @param id - Saved entry ID to delete.
  * @example deleteHours(itemId)
  */
-export function deleteHours(id: Hours['id']): Promise<DeleteHoursResult> {
-  return apiClient.delete<DeleteHoursResult>(`/hours/${id}`);
+export function deleteHours(id: Hours['id']): Promise<void> {
+  return apiClient.delete<void>(`/hours/${id}`);
 }
 
 /**

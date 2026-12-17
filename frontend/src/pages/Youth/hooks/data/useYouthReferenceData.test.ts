@@ -15,7 +15,7 @@ describe('useYouthReferenceData', () => {
 
   it('loads policy-scoped programs alongside cycles and schools', async () => {
     const cycles = [{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' as const,
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' as const,
     }];
     vi.mocked(getCycleReferences).mockResolvedValue(cycles);
     const { result } = renderHook(() => useYouthReferenceData(), {

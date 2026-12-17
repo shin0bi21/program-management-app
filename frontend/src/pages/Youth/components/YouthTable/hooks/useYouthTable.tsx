@@ -4,7 +4,7 @@ import type { CellContext } from '@tanstack/react-table';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import { formatShortDate } from '../../../../../common/utils/date';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { YouthProfile } from '../../../types';
+import type { YouthProfile } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
 
 interface UseYouthTableOptions {
   canWrite: boolean;

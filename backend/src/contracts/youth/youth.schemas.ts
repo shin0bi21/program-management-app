@@ -1,14 +1,32 @@
 import { z } from 'zod';
-import { cursorListFields } from '../common/validation/queryParams.ts';
+import { cursorListFields, cursorPageSchema } from '../common/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../common/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, emailSchema, phoneNumberSchema } from '../common/validation/contact.ts';
-import { attendanceStatusSchema } from '../common/validation/programming.ts';
-import { attendanceQuerySchema, attendanceYouthIdsSchema } from '../programming/programs/programCycle.schemas.ts';
+import { accountStatusSchema } from '../settings/accounts/account.schemas.ts';
 
 const youthContactSchema = z.object({
   id: z.string().uuid('Invalid contact ID').optional(),
   phoneNumber: phoneNumberSchema,
   type: contactRelationshipSchema.default('parent'),
+});
+
+/** A youth profile with its account, active program, addresses and contacts, as every youth read returns it. */
+export const youthProfileSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  createdAt: z.string(),
+  dateOfBirth: z.string().nullable(),
+  schoolId: z.string().nullable(),
+  schoolName: z.string().nullable(),
+  account: z.object({ email: z.string(), status: accountStatusSchema }).nullable(),
+  activeProgram: z.object({ programId: z.string(), program: z.string() }).nullable(),
+  addresses: z.array(z.object({ id: z.string(), address: z.string() })).nullable(),
+  contacts: z.array(z.object({
+    id: z.string(),
+    phoneNumber: z.string().nullable(),
+    type: contactRelationshipSchema,
+  })).nullable(),
 });
 
 export const youthParamsSchema = {
@@ -23,6 +41,7 @@ export const setYouthContactsSchema = {
       return new Set(ids).size === ids.length;
     }, { message: 'Contacts cannot contain duplicate IDs' }),
   }).strict(),
+  response: { 200: youthProfileSchema },
 };
 
 export type SetYouthContactsInput = z.infer<typeof setYouthContactsSchema.body>;
@@ -39,41 +58,27 @@ const commaSeparated = (schema: z.ZodType<string>) => z.preprocess(value => {
   return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
 }, z.array(schema).max(20));
 
+export const youthSortKeySchema = z.enum(['firstName', 'lastName', 'dateOfBirth', 'school', 'activeProgram']);
+
+const youthFiltersSchema = z.object({
+  search: z.string().trim().max(120).optional().default(''),
+  programIds: commaSeparated(z.string().uuid('Invalid program ID')),
+  cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
+  schoolIds: commaSeparated(z.string().uuid('Invalid school ID')),
+});
+
 export const youthQuerySchema = {
-  querystring: z.object({
+  querystring: youthFiltersSchema.extend({
     id: z.string().uuid('Invalid youth ID').optional(),
-    search: z.string().trim().max(120).optional().default(''),
-    programIds: commaSeparated(z.string().uuid('Invalid program ID')),
-    cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
-    schoolIds: commaSeparated(z.string().uuid('Invalid school ID')),
-    ...cursorListFields(['firstName', 'lastName', 'dateOfBirth', 'school', 'activeProgram'], 'firstName', 'asc'),
+    ...cursorListFields(youthSortKeySchema.options, 'firstName', 'asc'),
   }),
+  // A selected ID returns that profile; otherwise the filtered page.
+  response: { 200: z.union([youthProfileSchema, cursorPageSchema(youthProfileSchema)]) },
 };
 
-export const youthAttendanceSchema = {
-  querystring: attendanceQuerySchema.extend({ youthIds: attendanceYouthIdsSchema }),
-};
-
-export const setAttendanceSchema = {
-  params: z.object({
-    id: z.string().uuid('Invalid youth ID'),
-    programId: z.string().uuid('Invalid program ID'),
-    cycleId: z.string().uuid('Invalid cycle ID'),
-  }),
-  body: z.object({
-    records: z.array(z.object({
-      sessionId: z.string().uuid('Invalid session ID'),
-      status: attendanceStatusSchema.nullable(),
-      notes: z.string().trim().max(5000).nullable().optional(),
-    })).max(250).refine(
-      records => new Set(records.map(record => record.sessionId)).size === records.length,
-      { message: 'Attendance records must contain unique sessions' },
-    ),
-  }),
-};
-
-export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
-
+export type YouthProfile = z.infer<typeof youthProfileSchema>;
+export type YouthFilters = z.infer<typeof youthFiltersSchema>;
+export type YouthSortKey = z.infer<typeof youthSortKeySchema>;
 export type YouthQuery = z.infer<typeof youthQuerySchema.querystring>;
 
 export const setYouthSchema = {
@@ -93,6 +98,7 @@ export const setYouthSchema = {
       .optional(),
     contacts: z.array(youthContactSchema).optional(),
   }).strict(),
+  response: { 200: youthProfileSchema, 201: youthProfileSchema },
 };
 
 export type SetYouthInput = z.infer<typeof setYouthSchema.body>;

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { HomepageProgram } from '../../types';
+import type { HomepageProgram } from '../../../../../../../backend/src/contracts/homepage/public.schemas';
 import ProgrammingSection from './ProgrammingSection';
 
 const programs = [

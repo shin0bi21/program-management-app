@@ -1,17 +1,8 @@
 import { sql } from '../../../../common/db/client.ts';
 import { accountRoleScope } from '../policies/account.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Users, UserCredentials } from '../../../../common/types/database.ts';
-import type { DbRow } from '../../../../common/types/db.ts';
-import type { AccountQuery } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import type { Account, AccountQuery } from '../../../../contracts/settings/accounts/account.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
-
-export type AccountRow =
-  DbRow<Pick<Users, 'id' | 'first_name' | 'last_name' | 'created_at'>> &
-  DbRow<Pick<UserCredentials, 'email' | 'status'>> & {
-    role: string;
-    programIds: string[];
-  };
 
 const accountRowColumns = sql`
   u.id,
@@ -45,7 +36,7 @@ const accountRowFrom = sql`
  * @example getAccountRows(appliedFilters, trx)
  */
 export function getAccountRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<AccountRow[]>`
+  return query<Account[]>`
     SELECT ${accountRowColumns}
     ${accountRowFrom}
     WHERE ${appliedFilters}

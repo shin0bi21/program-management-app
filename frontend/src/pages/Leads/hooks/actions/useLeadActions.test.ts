@@ -3,8 +3,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
-import type { Lead } from '../../types';
-import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
+import type { Lead } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import useLeadActions from './useLeadActions';
 
 type LeadActionsOptions = Parameters<typeof useLeadActions>[0];
@@ -77,7 +77,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   const { client, wrapper } = setup();
   const programCycle: ProgramCycleAssignment = {
     programId: 'program-1', program: 'Future Ready', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', state: 'active', enrolledCount: 1,
+    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', status: 'active', enrolledCount: 1,
     uniqueAttendeeCount: 0,
   };
   const invalidate = vi.spyOn(client, 'invalidateQueries');

@@ -45,7 +45,7 @@ describe('leadNoteService', () => {
       category: 'follow_up',
       details: 'Called and left a message.',
       createdBy: expect.any(String),
-      createdAt: expect.any(Date),
+      createdAt: expect.any(String),
     }));
 
     const edited = await setLeadNote(lead.id, { details: 'Corrected call details.' }, staffUser.userId, created.id);
@@ -66,7 +66,7 @@ describe('leadNoteService', () => {
     const [unchangedLead] = await sql<{ status: string }[]>`SELECT status FROM leads WHERE id = ${lead.id}`;
     expect(unchangedLead.status).toBe('new');
 
-    expect(await deleteLeadNote(lead.id, created.id, staffUser.userId)).toEqual({ id: created.id });
+    await deleteLeadNote(lead.id, created.id, staffUser.userId);
     expect(await getLeadNotes(lead.id)).toEqual([]);
 
     await expect(deleteLeadNote(lead.id, '00000000-0000-4000-8000-000000000000', staffUser.userId))

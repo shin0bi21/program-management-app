@@ -21,7 +21,8 @@ Date-range start and end bounds are inclusive.
 - Keep business dates and clock times unchanged across requests, saved rows,
   frontend drafts, and responses. Native date/time inputs use those same strings.
 - The PostgreSQL client reads and writes `DATE` as `YYYY-MM-DD` strings; generated
-  database types use strings too. Queries return date columns directly, without
+  database types use strings too. It reads `TIMESTAMPTZ` as ISO strings, so rows,
+  responses, and test assertions carry strings, never `Date` objects. Queries return date columns directly, without
   text/timestamp adapters. Serialize clock times as `HH:mm` at the query boundary;
   frontend adapters do not turn dates or clock values into timestamps.
 - Use PostgreSQL date arithmetic in backend queries and `Temporal.PlainDate` /

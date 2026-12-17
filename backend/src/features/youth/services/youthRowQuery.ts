@@ -1,21 +1,6 @@
 import { sql } from '../../../common/db/client.ts';
-import type { Contacts, Users, YouthProfiles } from '../../../common/types/database.ts';
-import type { DbRow } from '../../../common/types/db.ts';
-import type { YouthQuery } from '../../../contracts/youth/youth.schemas.ts';
+import type { YouthFilters, YouthProfile } from '../../../contracts/youth/youth.schemas.ts';
 import { normalizeSearch } from '../../../common/utils/normalizeSearch.ts';
-
-export type YouthRow =
-  DbRow<Pick<Users, 'id' | 'first_name' | 'last_name' | 'created_at'>> &
-  {
-    /** Calendar date in YYYY-MM-DD format, or null when unknown. */
-    dateOfBirth: string | null;
-    schoolId: YouthProfiles['school_id'];
-    schoolName: string | null;
-    account: { email: string; status: 'invited' | 'active' | 'inactive' } | null;
-    activeProgram: { programId: string; program: string } | null;
-    addresses: Array<{ id: string; address: string }> | null;
-    contacts: Array<DbRow<Pick<Contacts, 'id' | 'phone_number' | 'type'>>> | null;
-  };
 
 /**
  * Builds youth profiles for table lists, direct reads, and save responses.
@@ -25,7 +10,7 @@ export type YouthRow =
  * @example getYouthRows(sql`youth.id = ${youthId}`) // query for one youth
  */
 export function getYouthRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<YouthRow[]>`
+  return query<YouthProfile[]>`
     SELECT
       youth.id,
       youth.first_name,
@@ -98,7 +83,7 @@ export function getYouthRows(appliedFilters = sql`TRUE`, query = sql) {
  * @param filterValues - Selected program, cycle, and school IDs and search text after request validation.
  * @example buildYouthFilters(filterValues) // SQL conditions for canonical youth rows
  */
-export function buildYouthFilters(filterValues: YouthQuery) {
+export function buildYouthFilters(filterValues: YouthFilters) {
   // 1. Collect the selected filters.
   const filters = [];
 

@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { Program, ProgramCycleAssignment } from '../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import { setProgramRoster } from '../../api/programCycleAssignments.api';
@@ -34,13 +35,13 @@ const program: Program = {
 const programCycle: ProgramCycleAssignment = {
   programId: program.id, program: program.title,
   enrollmentRequired: true, minAge: null, maxAge: null,
-  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'active',
+  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'active',
   enrolledCount: 12,
   uniqueAttendeeCount: 10,
 };
 const openProgramCycle: ProgramCycleAssignment = {
   ...programCycle, cycleId: 'cycle-2', cycle: 'Winter',
-  enrollmentRequired: false, startsOn: '2027-01-01', endsOn: '2027-04-01', state: 'upcoming',
+  enrollmentRequired: false, startsOn: '2027-01-01', endsOn: '2027-04-01', status: 'upcoming',
 };
 /** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
 const makeProps = () => ({
@@ -91,7 +92,10 @@ describe('ProgramOverviewDashboard', () => {
   it('shows the internal program overview without requesting youth cycle assignments', () => {
     render(<ProgramOverviewDashboard
       {...makeProps()}
-      program={{ id: 'operations', title: 'Operations', type: 'internal' }}
+      program={{
+        id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
+        minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+      }}
     />);
 
     expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
@@ -136,7 +140,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('shows an empty state when only past and upcoming programCycles exist', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [
-      { ...programCycle, startsOn: '2026-01-01', endsOn: '2026-06-30', state: 'completed' }, openProgramCycle,
+      { ...programCycle, startsOn: '2026-01-01', endsOn: '2026-06-30', status: 'completed' }, openProgramCycle,
     ], loading: false, ready: true, error: '', refresh: vi.fn() });
     render(<ProgramOverviewDashboard {...makeProps()} />);
     expect(screen.getByText('No current cycle for this program.')).toBeInTheDocument();
@@ -145,7 +149,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('keeps the current drop-in report disabled', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [
-      { ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, state: 'active' },
+      { ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, status: 'active' },
     ], loading: false, ready: true, error: '', refresh: vi.fn() });
     render(<ProgramOverviewDashboard {...makeProps()} />);
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();

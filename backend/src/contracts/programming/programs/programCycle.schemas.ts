@@ -1,13 +1,42 @@
 import { z } from 'zod';
-import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
-import { calendarDateSchema, clockTimeSchema } from '../../common/validation/dateRange.ts';
-import { sessionNoteCategorySchema } from '../sessions/session.schemas.ts';
+import { cycleStatusSchema } from '../../referenceData/referenceData.schemas.ts';
+import { youthProfileSchema } from '../../youth/youth.schemas.ts';
 
-const dateSchema = calendarDateSchema();
-
-const programCycleParams = z.object({
+export const programCycleParams = z.object({
   programId: z.string().uuid('Invalid program ID'),
   cycleId: z.string().uuid('Invalid cycle ID'),
+});
+
+/** The program and cycle pair that names one assignment. */
+export const programCycleKeySchema = z.object({
+  programId: z.string(),
+  cycleId: z.string(),
+});
+
+/** A program's assignment to a cycle, with its enrollment and attendance counts. */
+export const programCycleAssignmentSchema = programCycleKeySchema.extend({
+  program: z.string(),
+  enrollmentRequired: z.boolean(),
+  minAge: z.number().nullable(),
+  maxAge: z.number().nullable(),
+  cycle: z.string(),
+  startsOn: z.string(),
+  endsOn: z.string(),
+  enrolledCount: z.number(),
+  uniqueAttendeeCount: z.number(),
+  status: cycleStatusSchema,
+});
+
+/** A youth eligible for, or already on, one assignment's roster. */
+const programRosterYouthSchema = youthProfileSchema.pick({
+  id: true,
+  firstName: true,
+  lastName: true,
+  dateOfBirth: true,
+  schoolName: true,
+}).extend({
+  age: z.number().nullable(),
+  programCycles: z.array(programCycleKeySchema.extend({ withdrawnOn: z.string().nullable() })),
 });
 
 export const programCycleQuerySchema = {
@@ -16,61 +45,12 @@ export const programCycleQuerySchema = {
     cycleId: z.string().uuid('Invalid cycle ID').optional(),
     scope: z.enum(['all']).optional(),
   }),
-};
-
-export const attendanceYouthIdsSchema = z.preprocess(value => {
-  if (value === '') return [];
-  if (typeof value === 'string') return value.split(',');
-  return value;
-}, z.array(z.string().uuid('Invalid youth ID')).max(250));
-
-export const attendanceQuerySchema = z.object({
-  youthIds: attendanceYouthIdsSchema.optional(),
-  programId: z.string().uuid('Invalid program ID').optional(),
-  cycleId: z.string().uuid('Invalid cycle ID').optional(),
-  sessionId: z.string().uuid('Invalid session ID').optional(),
-}).strict();
-
-export const programCycleAttendanceSchema = {
-  params: programCycleParams,
-  querystring: attendanceQuerySchema.omit({ programId: true, cycleId: true }),
-};
-
-export const attendanceReportSchema = {
-  params: programCycleParams,
-  body: z.object({
-    programCycle: z.object({
-      ...programCycleParams.shape,
-      program: z.string().min(1),
-      cycle: z.string().min(1),
-      enrollmentRequired: z.boolean(),
-    }),
-    youth: z.array(z.object({
-      id: z.string().uuid('Invalid youth ID'),
-      firstName: z.string().min(1),
-      lastName: z.string().min(1),
-      sessions: z.array(z.object({
-        id: z.string().uuid('Invalid session ID'),
-        sessionType: sessionTypeSchema,
-        title: z.string(),
-        date: dateSchema,
-        startTime: clockTimeSchema,
-        completed: z.boolean(),
-        cancelledAt: z.string().datetime({ offset: true }).nullable(),
-        status: attendanceStatusSchema.nullable(),
-        sessionNotes: z.array(z.object({
-          id: z.string().uuid('Invalid note ID'),
-          category: sessionNoteCategorySchema,
-          details: z.string().max(5000),
-          createdAt: z.string().datetime({ offset: true }),
-        })),
-      })),
-    })),
-  }),
+  response: { 200: z.array(programCycleAssignmentSchema) },
 };
 
 export const programRosterSchema = {
   params: programCycleParams,
+  response: { 200: z.array(programRosterYouthSchema) },
 };
 
 export const setProgramRosterSchema = {
@@ -80,8 +60,17 @@ export const setProgramRosterSchema = {
       values => new Set(values).size === values.length, 'Youth selections must be unique',
     ),
   }).strict(),
+  response: {
+    200: z.object({
+      programCycle: programCycleAssignmentSchema,
+      updatedYouth: z.array(youthProfileSchema),
+    }),
+  },
 };
 
+export type ProgramCycleKey = z.infer<typeof programCycleKeySchema>;
+export type ProgramCycleAssignment = z.infer<typeof programCycleAssignmentSchema>;
+export type ProgramRosterYouth = z.infer<typeof programRosterYouthSchema>;
 export type SetProgramRosterInput = z.infer<typeof setProgramRosterSchema.body>;
+export type SetProgramRosterResult = z.infer<typeof setProgramRosterSchema.response[200]>;
 export type ProgramCycleQuery = z.infer<typeof programCycleQuerySchema.querystring>;
-export type AttendanceReportInput = z.infer<typeof attendanceReportSchema.body>;

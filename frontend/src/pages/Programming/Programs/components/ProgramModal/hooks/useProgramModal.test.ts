@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../types';
+import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useProgramModal from './useProgramModal';
 
 type SaveProgram = Parameters<typeof useProgramModal>[0]['onSave'];

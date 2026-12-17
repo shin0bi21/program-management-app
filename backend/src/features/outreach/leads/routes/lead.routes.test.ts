@@ -98,7 +98,9 @@ describe('Lead routes HTTP boundary', () => {
     const note = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/notes`, headers: { authorization: `Bearer ${staffToken}` }, payload: { details: 'Called family.' } });
     expect(note.statusCode).toBe(201);
     expect((await app.inject({ method: 'PUT', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, headers: { authorization: `Bearer ${staffToken}` }, payload: { details: 'Updated note.' } })).statusCode).toBe(200);
-    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, headers: { authorization: `Bearer ${staffToken}` } })).statusCode).toBe(200);
+    const deletedNote = await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, headers: { authorization: `Bearer ${staffToken}` } });
+    expect(deletedNote.statusCode).toBe(204);
+    expect(deletedNote.body).toBe('');
 
     const signedUp = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/sign-up`, headers: { authorization: `Bearer ${staffToken}` }, payload: { programId: null, cycleId: null } });
     expect(signedUp.statusCode).toBe(201);
@@ -106,6 +108,8 @@ describe('Lead routes HTTP boundary', () => {
     expect(signedUp.json().lead.status).toBe('signed_up');
 
     const removable = await app.inject({ method: 'POST', url: '/api/leads', headers: { authorization: `Bearer ${staffToken}` }, payload: { ...payload, youthFirstName: 'Removable' } });
-    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${removable.json().id}`, headers: { authorization: `Bearer ${staffToken}` } })).statusCode).toBe(200);
+    const deletedLead = await app.inject({ method: 'DELETE', url: `/api/leads/${removable.json().id}`, headers: { authorization: `Bearer ${staffToken}` } });
+    expect(deletedLead.statusCode).toBe(204);
+    expect(deletedLead.body).toBe('');
   });
 });

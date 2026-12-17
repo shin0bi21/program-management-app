@@ -7,7 +7,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { getSessionRows } from '../sessionRowQuery.ts';
 import { buildSessionFilters } from '../sessionRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SetSessionAttendanceInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 
 /**
  * Saves a session roster and returns affected records.
@@ -126,7 +126,7 @@ export async function getSessionRoster(sessionId: string, query = sql) {
 
   // 2. Load the saved roster for open sessions.
   if (!sessions[0].enrollmentRequired) {
-    return query`
+    return query<SessionRosterMember[]>`
       SELECT
         youth.id AS youth_id,
         youth.first_name,
@@ -142,7 +142,7 @@ export async function getSessionRoster(sessionId: string, query = sql) {
   }
 
   // 3. Include eligible youth and previously recorded attendees.
-  return query`
+  return query<SessionRosterMember[]>`
     SELECT
       youth.id AS youth_id,
       youth.first_name,

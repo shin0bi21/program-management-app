@@ -10,7 +10,7 @@ import {
   getTaskReferenceData,
   setTask,
   setTaskPlacement,
-  setTaskState,
+  setTaskStatus,
 } from './tasks.api';
 import type { SetTaskInput } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
@@ -68,10 +68,10 @@ describe('tasks API', () => {
   });
 
   it('sends narrow lifecycle and delete commands', () => {
-    setTaskState('task-1', 'closed');
+    setTaskStatus('task-1', 'closed');
     deleteTask('task-1');
 
-    expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/state', { state: 'closed' });
+    expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/status', { status: 'closed' });
     expect(apiClient.delete).toHaveBeenCalledWith('/tasks/task-1');
   });
 

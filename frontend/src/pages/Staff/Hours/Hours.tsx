@@ -19,7 +19,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { HOURS_TABLE_KEYS } from './types';
+import { hoursSortKeySchema } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 // Page-owned cache contracts.
 const HOURS_QUERY_KEY = ['hours'] as const;
@@ -45,7 +45,7 @@ export default function Hours() {
   const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'hours-filters',
-    tableKeys: HOURS_TABLE_KEYS,
+    tableKeys: hoursSortKeySchema.options,
     defaultSorting: { key: 'date', direction: 'desc' },
   });
 

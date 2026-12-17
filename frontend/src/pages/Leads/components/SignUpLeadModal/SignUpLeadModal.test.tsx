@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import type { Lead } from '../../types';
+import type { Lead } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
 
@@ -43,7 +43,7 @@ const programCycle = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active' as const,
+  status: 'active' as const,
   enrolledCount: 10,
   uniqueAttendeeCount: 0,
 };
@@ -53,7 +53,7 @@ describe('SignUpLeadModal', () => {
     vi.clearAllMocks();
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       programCycle,
-      { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', state: 'completed' },
+      { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', status: 'completed' },
       { ...programCycle, cycleId: 'programCycle-open', cycle: 'Drop In', enrollmentRequired: false },
     ]);
   });

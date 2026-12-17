@@ -7,14 +7,9 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import type { SetHoursInput } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { SetHoursInput, Hours } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
-import type {
-  AddHoursFormContext,
-  Hours,
-  HoursCalendarCache,
-  HoursFormTarget,
-} from '../../types';
+import type { AddHoursFormContext, HoursCalendarCache, HoursFormTarget } from '../../types';
 
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];

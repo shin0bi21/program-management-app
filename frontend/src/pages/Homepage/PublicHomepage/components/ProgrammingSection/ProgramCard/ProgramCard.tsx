@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
-import type { HomepageProgram } from '../../../types';
+import type { HomepageProgram } from '../../../../../../../../backend/src/contracts/homepage/public.schemas';
 import ProgramIllustration from './ProgramIllustration';
 
 interface ProgramCardProps {

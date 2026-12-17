@@ -2,9 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
-import { setLeadSchema, type SetLeadInput } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import { setLeadSchema, type SetLeadInput, type Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { Lead } from '../../../types';
 
 export interface UseLeadModalOptions {
   onSave: (input: SetLeadInput) => Promise<void>;

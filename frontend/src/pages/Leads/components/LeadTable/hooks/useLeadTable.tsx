@@ -5,8 +5,7 @@ import Label, { type LabelTone } from '../../../../../common/components/Label/La
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../common/utils/date';
-import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import type { Lead } from '../../../types';
+import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
 import type useLeadActions from '../../../hooks/actions/useLeadActions';
 

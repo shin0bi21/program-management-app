@@ -1,6 +1,6 @@
 import type { SetSchoolInput } from '../../../../../../backend/src/contracts/youth/school.schemas';
 import { apiClient } from '../../../../http/client';
-import type { School } from '../types';
+import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 /**
  * Creates a school or renames an existing one and returns the saved record.
@@ -8,13 +8,13 @@ import type { School } from '../types';
  * @param id - Existing school ID; omit to create.
  * @example setSchool({ name: 'Central High' }) // creates a school
  */
-export function setSchool(input: SetSchoolInput, id?: School['id']): Promise<School> {
-  return id ? apiClient.put<School>(`/schools/${id}`, input) : apiClient.post<School>('/schools', input);
+export function setSchool(input: SetSchoolInput, id?: SchoolReference['id']): Promise<SchoolReference> {
+  return id ? apiClient.put<SchoolReference>(`/schools/${id}`, input) : apiClient.post<SchoolReference>('/schools', input);
 }
 
 /**
  * Deletes a school.
- * @param id - School to delete.
+ * @param id - SchoolReference to delete.
  * @example deleteSchool('school-1')
  */
 export function deleteSchool(id: string): Promise<void> {

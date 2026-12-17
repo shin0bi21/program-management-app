@@ -1,4 +1,5 @@
 import createError from 'http-errors';
+import type { ValidationDetail } from '../contracts/common/errorResponse.schemas.ts';
 
 export const {
   BadRequest: BadRequestError,
@@ -12,24 +13,6 @@ export const {
   TooManyRequests: TooManyRequestsError,
   Unauthorized: UnauthorizedError,
 } = createError;
-
-/** A single field-level validation failure, returned in `ErrorResponse.details`. */
-export interface ValidationDetail {
-  /** The request field that failed (dot-notation for nested fields, e.g. `body.address.city`). */
-  field: string;
-  /** Human-readable description of why the field failed validation. */
-  message: string;
-}
-
-/** Stable JSON shape of every error response returned by this API. */
-export interface ErrorResponse {
-  /** Top-level human-readable error string. */
-  error: string;
-  /** Field-level validation failures, when supplied by the error. */
-  details?: ValidationDetail[];
-  /** Incoming `X-Request-ID` or the identifier generated for the request. */
-  requestId: string;
-}
 
 /** Client-facing 409 messages keyed by the PostgreSQL constraint that rejected the write. */
 export type ConstraintErrors = Record<string, string>;

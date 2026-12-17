@@ -16,10 +16,11 @@ import {
 import {
   homepageImageFileParamsSchema,
   homepageImageParamsSchema,
+  homepageImagesSchema,
   reorderHomepageImagesSchema,
   setHomepageImageSchema,
 } from '../../../contracts/homepage/homepage.schemas.ts';
-import { publicLeadSchema } from '../../../contracts/homepage/public.schemas.ts';
+import { homepageProgramsSchema, publicLeadSchema } from '../../../contracts/homepage/public.schemas.ts';
 
 const IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, immutable',
@@ -33,8 +34,8 @@ const IMAGE_CACHE_HEADERS = {
 export const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
   const limited = [app.limits.general];
 
-  app.get('/homepage/images', { preValidation: limited }, () => getPublicHomepageImages());
-  app.get('/homepage/programs', { preValidation: limited }, () => getPublicHomepagePrograms());
+  app.get('/homepage/images', { preValidation: limited, schema: homepageImagesSchema }, () => getPublicHomepageImages());
+  app.get('/homepage/programs', { preValidation: limited, schema: homepageProgramsSchema }, () => getPublicHomepagePrograms());
   app.get('/homepage/images/:imageId/file', { preValidation: limited, schema: homepageImageParamsSchema }, async (request, reply) => (
     sendStoredFile(reply, await getHomepageImageFile(request.params.imageId), { headers: IMAGE_CACHE_HEADERS })
   ));
@@ -55,8 +56,8 @@ const homepageRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:homepage'), app.limits.general];
   const write = [authenticate, requirePermission('write:homepage'), app.limits.general];
 
-  app.get('/', { preValidation: read }, () => getManagedHomepage());
-  app.post('/images', { preValidation: write }, async (request, reply) => {
+  app.get('/', { preValidation: read, schema: homepageImagesSchema }, () => getManagedHomepage());
+  app.post('/images', { preValidation: write, schema: { response: setHomepageImageSchema.response } }, async (request, reply) => {
     const { fields, file } = await readUpload(request, setHomepageImageSchema.body);
     return reply.code(201).send(await createHomepageImage(fields, file, request.user));
   });
@@ -66,9 +67,9 @@ const homepageRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/images/:imageId', { preValidation: write, schema: { ...homepageImageParamsSchema, ...setHomepageImageSchema } }, request => (
     setHomepageImage(request.params.imageId, request.body, request.user)
   ));
-  app.delete('/images/:imageId', { preValidation: write, schema: homepageImageParamsSchema }, async request => {
+  app.delete('/images/:imageId', { preValidation: write, schema: homepageImageParamsSchema }, async (request, reply) => {
     await deleteHomepageImage(request.params.imageId, request.user.userId);
-    return { id: request.params.imageId };
+    return reply.code(204).send();
   });
 };
 

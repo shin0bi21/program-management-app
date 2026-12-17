@@ -4,11 +4,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
 import type { LeadEnrollmentTarget } from '../../../api/leads.api';
-import type { Lead } from '../../../types';
+import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 const noProgramCycles: ProgramCycleAssignment[] = [];
 
@@ -48,7 +48,7 @@ export default function useSignUpLeadModal({
     queryKey: [...queryKey, 'all-programs'],
     queryFn: ({ signal }) => getProgramCycleAssignments(undefined, {}, { signal }),
     select: rows => rows.filter(programCycle => (
-      programCycle.state !== 'completed' && programCycle.enrollmentRequired
+      programCycle.status !== 'completed' && programCycle.enrollmentRequired
     )),
   });
   const programCycles = programCyclesQuery.data ?? noProgramCycles;

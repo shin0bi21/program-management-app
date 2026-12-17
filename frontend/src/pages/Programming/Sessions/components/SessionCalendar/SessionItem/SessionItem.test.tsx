@@ -7,7 +7,7 @@ describe('SessionItem', () => {
   it('shows only the title on the bar and gives type, saved times, cycle, status and description in its details', async () => {
     const session = makeProgramSession({
       date: '2026-12-21', startTime: '17:00', endTime: '19:30',
-      sessionType: 'Guest Speaker', state: 'cancelled',
+      sessionType: 'Guest Speaker', status: 'cancelled',
       cancelledAt: '2026-08-09T12:00:00Z', description: 'Meet a local employer.',
     });
     render(<SessionItem session={session} selected />);

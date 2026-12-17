@@ -16,8 +16,7 @@ import { useProgramReferences } from '../../common/features/referenceData/hooks/
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import type { LeadOrigin } from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import { LEAD_TABLE_KEYS } from './types';
+import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 const LEADS_QUERY_KEY = ['leads'] as const;
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
@@ -50,7 +49,7 @@ export default function Leads({ origin }: LeadsProps) {
   );
   const tablePreferences = useTablePreferences({
     key: preferenceKey,
-    tableKeys: LEAD_TABLE_KEYS,
+    tableKeys: leadSortKeySchema.options,
     defaultSorting: { key: 'created', direction: 'desc' },
   });
 

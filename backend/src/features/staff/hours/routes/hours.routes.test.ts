@@ -40,8 +40,8 @@ describe('Hours HTTP boundary', () => {
     expect(moved.statusCode).toBe(200);
     expect(moved.json()).toEqual(expect.objectContaining({ id, date: fixture.placementDate }));
     const deleted = await app.inject({ method: 'DELETE', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` } });
-    expect(deleted.statusCode).toBe(200);
-    expect(deleted.json().message).toBe('Logged hours deleted');
+    expect(deleted.statusCode).toBe(204);
+    expect(deleted.body).toBe('');
   });
 
   it('rejects empty edits and fields outside the save contract', async () => {

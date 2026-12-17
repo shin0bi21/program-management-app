@@ -23,7 +23,7 @@ export function getSessionTableData(user: AccessTokenPayload, filterValues: Sess
     date: sql`"row".date`,
     time: sql`"row".start_time`,
     type: sql`LOWER("row".session_type::text)`,
-    status: sql`"row".state`,
+    status: sql`"row".status`,
   }[filterValues.sort]!;
 
   // 3. Return the requested page.

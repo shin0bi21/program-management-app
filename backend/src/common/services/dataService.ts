@@ -98,7 +98,7 @@ export function deleteData<Row extends { id: string }>(options: DataTarget<Row> 
  * @param values - Editable fields written on insert and on update.
  * @param options.id - Existing record to replace; omit to let the database generate a new ID.
  * @param options.createOnly - Fields written only when the record is created, such as an initial lifecycle state.
- * @example const [written] = await upsertRecord(trx, 'tasks', values, { id, createOnly: { state: 'open' } });
+ * @example const [written] = await upsertRecord(trx, 'tasks', values, { id, createOnly: { status: 'open' } });
  */
 export function upsertRecord(
   trx: typeof sql,

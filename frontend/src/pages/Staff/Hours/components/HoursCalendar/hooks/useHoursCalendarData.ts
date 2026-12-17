@@ -3,7 +3,8 @@ import { useDataBuffer } from '../../../../../../common/components/TimelineCalen
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
-import type { HoursCalendarCache, HoursFilters, Hours } from '../../../types';
+import type { HoursCalendarCache } from '../../../types';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 /** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
 const getHoursItemId = (item: Hours) => item.id;

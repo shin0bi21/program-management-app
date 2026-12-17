@@ -1,11 +1,10 @@
-import type { SetSessionNoteInput } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { SetSessionNoteInput, SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import { useState } from 'react';
 import {
   setSessionNote,
   unlinkSessionNoteYouth,
 } from '../../../../Programming/Sessions/api/sessions.api';
-import type { SessionNote } from '../../../../Programming/Sessions/types';
 import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
 
 /**

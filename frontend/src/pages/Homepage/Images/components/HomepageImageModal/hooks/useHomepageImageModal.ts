@@ -2,10 +2,9 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { setHomepageImageSchema, type SetHomepageImageInput } from '../../../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import { setHomepageImageSchema, type SetHomepageImageInput, type HomepageImage } from '../../../../../../../../backend/src/contracts/homepage/homepage.schemas';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { SaveHomepageImageInput } from '../../../api/manageHomepage.api';
-import type { HomepageImage } from '../../../../common/homepageImage';
 
 export interface UseHomepageImageModalOptions {
   image: HomepageImage | null;

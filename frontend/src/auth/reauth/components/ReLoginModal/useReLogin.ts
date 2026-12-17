@@ -41,11 +41,11 @@ export function useReLogin({ onReAuthenticated }: UseReLoginOptions) {
 
     try {
       const response = await login(email, password, getDeviceFingerprint());
-      if (response.requiresVerification) {
+      if ('token' in response) {
+        complete(response.token, response.user);
+      } else {
         setUserId(response.userId);
         setStep('verify');
-      } else {
-        complete(response.token, response.user);
       }
     } catch (err) {
       setError(getErrorMessage(err, 'Incorrect password. Please try again.'));

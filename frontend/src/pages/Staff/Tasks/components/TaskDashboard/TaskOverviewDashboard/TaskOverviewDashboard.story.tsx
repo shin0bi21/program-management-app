@@ -16,7 +16,7 @@ export function TaskSummary() {
     <div style={{ width: 'min(100%, 360px)' }}>
       <TaskOverviewDashboard
         queryKey={['gallery-tasks']}
-        staff={{ id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson', role: 'staff', writable: true }}
+        staff={{ id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', role: 'staff', writable: true }}
       />
     </div>
   </QueryClientProvider>;

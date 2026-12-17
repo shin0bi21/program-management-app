@@ -5,7 +5,8 @@ import { getErrorMessage } from '../../../../../http/errors';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard, DashboardLoading } from '../../../../../common/components/Dashboard/Dashboard';
-import type { ProgramCycleAssignment, ProgramCycleKey, ProgramTableRow } from '../../types';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import { syncProgramCycleAssignmentChanges } from '../../hooks/actions/programCycleAssignmentCache';
 import { setProgramRoster } from '../../api/programCycleAssignments.api';
@@ -69,7 +70,7 @@ export default function ProgramOverviewDashboard({
   const loading = Boolean(youthProgram) && query.loading;
   const assignments = youthProgram ? query.assignments : [];
   const currentAssignment = assignments
-    .filter(assignment => assignment.state === 'active')
+    .filter(assignment => assignment.status === 'active')
     .sort((left, right) => right.startsOn.localeCompare(left.startsOn) || left.cycleId.localeCompare(right.cycleId))[0];
 
   const assignment = youthProgram && !error && !loading ? currentAssignment : undefined;

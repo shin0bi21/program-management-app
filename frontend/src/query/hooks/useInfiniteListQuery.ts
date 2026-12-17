@@ -8,7 +8,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useLayoutEffect } from 'react';
-import type { CursorPage } from '../types';
+import type { CursorPage } from '../../../../backend/src/contracts/common/validation/queryParams';
 import type { ListOrdering } from '../listOrdering';
 import {
   registerInfiniteListQuery,

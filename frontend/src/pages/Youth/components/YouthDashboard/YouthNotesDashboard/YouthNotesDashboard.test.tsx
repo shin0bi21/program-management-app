@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getYouthProfileNotes } from '../../../api/youth.api';
-import type { YouthProfileNote } from '../../../types';
+import type { YouthProfileNote } from '../../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 import YouthNotesDashboard from './YouthNotesDashboard';
 
 vi.mock('../../../api/youth.api', () => ({ getYouthProfileNotes: vi.fn() }));

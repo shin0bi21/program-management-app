@@ -2,15 +2,14 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { setAccountSchema, staffRoleSchema, type SetAccountInput } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { useProgramReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { User } from '../../../types';
 
 export interface UseAccountModalOptions {
   onSave: (data: SetAccountInput) => Promise<void>;
-  account?: User;
+  account?: Account;
 }
 
 /**

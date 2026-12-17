@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { ProgramTableRow } from '../../../types';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type useProgramsActions from '../../../hooks/actions/useProgramsActions';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
 
@@ -25,7 +25,7 @@ export default function useProgramTable({
 }: UseProgramTableOptions) {
   const statusColumn = useMemo<TableColumnDef<ProgramTableRow>>(() => {
     const activeProgramIds = new Set(
-      assignments.filter(programCycle => programCycle.state === 'active').map(programCycle => programCycle.programId),
+      assignments.filter(programCycle => programCycle.status === 'active').map(programCycle => programCycle.programId),
     );
     const getStatus = (program: ProgramTableRow) => {
       if (program.type === 'internal') return '—';

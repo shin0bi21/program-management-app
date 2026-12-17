@@ -1,9 +1,4 @@
-export interface AuthUser {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-}
+import type { AuthUser } from '../../../backend/src/contracts/auth/auth.schemas';
 
 export const STORAGE_KEYS = {
   TOKEN: 'token',

@@ -1,9 +1,9 @@
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
+import { taskSortKeySchema, type Task, type TaskFilters, type TaskSortKey } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
@@ -40,7 +40,7 @@ export default function TaskTable({
     selectedKey={selection.selectedTaskId}
     onRowSelect={selection.selectTask}
     sorting={preferences.sorting}
-    sortableColumns={TASK_TABLE_KEYS}
+    sortableColumns={taskSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

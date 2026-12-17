@@ -13,6 +13,8 @@ const CONTRACTS = 'backend/src/contracts/';
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
+const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
+const SORT_KEY_MESSAGE = 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.';
 const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
 /**
@@ -145,7 +147,41 @@ const formModalView = {
   },
 };
 
-export default tseslint.config(
+/**
+ * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route,
+ * table preferences, sortable columns, and request types share one key list.
+ */
+const cursorSortKeys = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Take cursor-list sort keys from the contract <domain>SortKeySchema.' },
+    schema: [],
+  },
+  create(context) {
+    const isSortKeyOptions = node => node?.type === 'MemberExpression'
+      && node.property.name === 'options'
+      && SORT_KEY_SCHEMA.test(node.object.name ?? '');
+    const check = (node, reportNode = node) => {
+      if (!isSortKeyOptions(node)) context.report({ node: reportNode, message: SORT_KEY_MESSAGE });
+    };
+    const reportUntypedSort = reference => context.report({
+      node: reference,
+      message: `Type cursor-list sorting with the contract key: ${reference.typeName.name}<<Domain>SortKey>.`,
+    });
+
+    return {
+      'CallExpression[callee.name="cursorListFields"]': call => check(call.arguments[0], call),
+      'CallExpression[callee.name="useTablePreferences"] > ObjectExpression > Property[key.name="tableKeys"]':
+        property => check(property.value),
+      'JSXAttribute[name.name="sortableColumns"]': attribute => check(attribute.value?.expression, attribute),
+      'TSTypeReference[typeName.name="CursorRequest"]:not([typeArguments])': reportUntypedSort,
+      'TSTypeReference[typeName.name="ListSort"]:not([typeArguments])': reportUntypedSort,
+    };
+  },
+};
+
+/** Every linted file: ignores, recommended presets, the local plugin, and naming rules. */
+const sharedConfig = [
   {
     ignores: [
       '**/dist/**',
@@ -158,123 +194,15 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: [
-      'frontend/src/**/*.{ts,tsx}',
-      'frontend/vite.config.ts',
-      'frontend/playwright.config.ts',
-      'frontend/playwright/**/*.{ts,tsx}',
-    ],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-    },
-    plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-    },
-    rules: {
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-    },
-  },
-  {
-    files: ['frontend/src/**/*.{ts,tsx}', `${CONTRACTS}**/*.ts`],
     plugins: {
       local: {
         rules: {
           'import-direction': importDirection,
           'form-modal-hook': formModalHook,
           'form-modal-view': formModalView,
+          'cursor-sort-keys': cursorSortKeys,
         },
       },
-    },
-    rules: {
-      'local/import-direction': 'error',
-    },
-  },
-  {
-    files: ['frontend/src/**/*.{ts,tsx}'],
-    rules: {
-      'local/form-modal-hook': 'error',
-      'local/form-modal-view': 'error',
-    },
-  },
-  {
-    files: ['frontend/src/**/*.{ts,tsx}'],
-    ignores: ['frontend/src/http/transport.ts', '**/*.{test,spec}.{ts,tsx}'],
-    rules: {
-      'no-restricted-globals': ['error', { name: 'fetch', message: FETCH_MESSAGE }],
-      'no-restricted-properties': [
-        'error',
-        ...['window', 'globalThis'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
-      ],
-    },
-  },
-  {
-    files: [
-      'backend/src/**/*.ts',
-      'backend/db/scripts/**/*.ts',
-      'backend/integrations/**/*.ts',
-      'backend/vitest.config.mts',
-    ],
-    languageOptions: {
-      globals: globals.node,
-    },
-  },
-  {
-    files: ['backend/src/**/*.ts'],
-    ignores: [
-      'backend/src/common/services/dataService.ts',
-      'backend/src/common/test/**',
-      '**/*.{test,spec}.ts',
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='sql'][callee.property.name='begin']",
-          message: 'Open transactions with transaction() from common/services/dataService so the write is tagged for the audit.',
-        },
-      ],
-    },
-  },
-  {
-    files: [
-      '**/*.{test,spec}.{js,jsx,ts,tsx}',
-      'frontend/playwright/**/*.{js,jsx,ts,tsx}',
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='only']",
-          message: 'Focused test markers must not be committed.',
-        },
-        {
-          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='skip']",
-          message: 'Skipped test markers must not be committed.',
-        },
-        ...['fdescribe', 'fit'].map(name => ({
-          selector: `CallExpression[callee.type='Identifier'][callee.name='${name}']`,
-          message: 'Focused test markers must not be committed.',
-        })),
-        ...['xdescribe', 'xit', 'xtest'].map(name => ({
-          selector: `CallExpression[callee.type='Identifier'][callee.name='${name}']`,
-          message: 'Skipped test markers must not be committed.',
-        })),
-      ],
-    },
-  },
-  {
-    files: ['scripts/**/*.ts'],
-    languageOptions: {
-      globals: globals.node,
-    },
-    rules: {
-      '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
   {
@@ -322,4 +250,150 @@ export default tseslint.config(
       ],
     },
   },
+];
+
+/** Frontend app, Vite, and Playwright: browser globals, React hooks, form modals, and the API client. */
+const frontendConfig = [
+  {
+    files: [
+      'frontend/src/**/*.{ts,tsx}',
+      'frontend/vite.config.ts',
+      'frontend/playwright.config.ts',
+      'frontend/playwright/**/*.{ts,tsx}',
+    ],
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+    },
+    plugins: {
+      'react-hooks': reactHooks,
+      'react-refresh': reactRefresh,
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    rules: {
+      'local/form-modal-hook': 'error',
+      'local/form-modal-view': 'error',
+    },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['frontend/src/http/transport.ts', '**/*.{test,spec}.{ts,tsx}'],
+    rules: {
+      'no-restricted-globals': ['error', { name: 'fetch', message: FETCH_MESSAGE }],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
+      ],
+    },
+  },
+];
+
+/** Code on both sides of the contracts: import direction and contract-owned cursor sort keys. */
+const contractsBoundaryConfig = [
+  {
+    files: ['frontend/src/**/*.{ts,tsx}', `${CONTRACTS}**/*.ts`],
+    rules: {
+      'local/import-direction': 'error',
+    },
+  },
+  {
+    files: [`${PAGES}**/*.{ts,tsx}`, `${CONTRACTS}**/*.ts`],
+    rules: {
+      'local/cursor-sort-keys': 'error',
+    },
+  },
+];
+
+/** Backend runtime, scripts, and integrations: Node globals and audited transactions. */
+const backendConfig = [
+  {
+    files: [
+      'backend/src/**/*.ts',
+      'backend/db/scripts/**/*.ts',
+      'backend/integrations/**/*.ts',
+      'backend/vitest.config.mts',
+    ],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    files: ['backend/src/**/*.ts'],
+    ignores: [
+      'backend/src/common/services/dataService.ts',
+      'backend/src/common/test/**',
+      '**/*.{test,spec}.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='sql'][callee.property.name='begin']",
+          message: 'Open transactions with transaction() from common/services/dataService so the write is tagged for the audit.',
+        },
+      ],
+    },
+  },
+];
+
+/** Repository tooling scripts. */
+const scriptsConfig = [
+  {
+    files: ['scripts/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
+    },
+  },
+];
+
+/** Test files on either side; listed last so its no-restricted-syntax replaces any earlier one. */
+const testConfig = [
+  {
+    files: [
+      '**/*.{test,spec}.{js,jsx,ts,tsx}',
+      'frontend/playwright/**/*.{js,jsx,ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='only']",
+          message: 'Focused test markers must not be committed.',
+        },
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='skip']",
+          message: 'Skipped test markers must not be committed.',
+        },
+        ...['fdescribe', 'fit'].map(name => ({
+          selector: `CallExpression[callee.type='Identifier'][callee.name='${name}']`,
+          message: 'Focused test markers must not be committed.',
+        })),
+        ...['xdescribe', 'xit', 'xtest'].map(name => ({
+          selector: `CallExpression[callee.type='Identifier'][callee.name='${name}']`,
+          message: 'Skipped test markers must not be committed.',
+        })),
+      ],
+    },
+  },
+];
+
+export default tseslint.config(
+  ...sharedConfig,
+  ...frontendConfig,
+  ...contractsBoundaryConfig,
+  ...backendConfig,
+  ...scriptsConfig,
+  ...testConfig,
 );

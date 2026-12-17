@@ -68,7 +68,7 @@ describe('useHoursActions', () => {
   });
 
   it('notifies the calendar after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
-    vi.mocked(deleteHours).mockResolvedValue({ message: 'deleted' });
+    vi.mocked(deleteHours).mockResolvedValue(undefined);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 

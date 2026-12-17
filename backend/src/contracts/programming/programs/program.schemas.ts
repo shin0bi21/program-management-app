@@ -1,17 +1,63 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { clockTimeSchema } from '../../common/validation/dateRange.ts';
+import { youthProfileSchema } from '../../youth/youth.schemas.ts';
+import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
+
+export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
+
+const programFields = {
+  id: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+};
+
+/** A youth program with its enrollment rule, age range and default schedule. */
+export const programSchema = z.object({
+  ...programFields,
+  type: z.literal('youth'),
+  enrollmentRequired: z.boolean(),
+  minAge: z.number().nullable(),
+  maxAge: z.number().nullable(),
+  defaultDayOfWeek: programWeekdaySchema.nullable(),
+  defaultStartTime: z.string().nullable(),
+  defaultEndTime: z.string().nullable(),
+});
+
+/** Internal programs have no enrollment rule, age range or schedule; the database keeps those null. */
+const programTableRowSchema = z.discriminatedUnion('type', [
+  programSchema,
+  z.object({
+    ...programFields,
+    type: z.literal('internal'),
+    enrollmentRequired: z.null(),
+    minAge: z.null(),
+    maxAge: z.null(),
+    defaultDayOfWeek: z.null(),
+    defaultStartTime: z.null(),
+    defaultEndTime: z.null(),
+  }),
+]);
+
+/** Assignment rows and youth a program save changed, for the page to reconcile. */
+const programCycleChangesSchema = z.object({
+  updatedProgramCycles: z.array(programCycleAssignmentSchema),
+  removedProgramCycles: z.array(programCycleKeySchema),
+  updatedYouth: z.array(youthProfileSchema),
+});
+
+export const programSortKeySchema = z.enum(['title']);
 
 export const programListQuerySchema = {
   querystring: z.object({
     scope: z.enum(['assigned']).optional(),
-    ...cursorListFields(['title'], 'title', 'asc'),
+    ...cursorListFields(programSortKeySchema.options, 'title', 'asc'),
   }),
+  response: { 200: cursorPageSchema(programTableRowSchema) },
 };
 
 export type ProgramListQuery = z.infer<typeof programListQuerySchema.querystring>;
-
-export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
+export type ProgramSortKey = z.infer<typeof programSortKeySchema>;
 
 const programBodySchema = z.object({
     title: z.string().trim().min(1, 'Program title is required').max(120),
@@ -58,10 +104,18 @@ export const programParamsSchema = {
 
 export const setProgramSchema = {
   body: programBodySchema,
+  response: {
+    200: programCycleChangesSchema.extend({ program: programSchema }),
+    201: programCycleChangesSchema.extend({ program: programSchema }),
+  },
 };
 
+export type Program = z.infer<typeof programSchema>;
+export type ProgramTableRow = z.infer<typeof programTableRowSchema>;
+export type ProgramCycleChanges = z.infer<typeof programCycleChangesSchema>;
 export type ProgramWeekday = z.infer<typeof programWeekdaySchema>;
 export type SetProgramInput = z.infer<typeof setProgramSchema.body>;
+export type SetProgramResult = z.infer<typeof setProgramSchema.response[200]>;
 
 export const setProgramCyclesSchema = {
   params: z.object({ programId: z.string().uuid() }),
@@ -71,4 +125,5 @@ export const setProgramCyclesSchema = {
       'Cycle IDs must be unique',
     ),
   }).strict(),
+  response: { 200: programCycleChangesSchema },
 };

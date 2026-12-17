@@ -4,7 +4,7 @@ import type { CellContext } from '@tanstack/react-table';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
@@ -51,8 +51,8 @@ export default function useSessionTable({
       id: 'status',
       header: 'Status',
       size: 110,
-      accessorFn: session => session.state,
-      cell: ({ row: { original: session } }) => <StatusLabel status={session.state} label={session.state.charAt(0).toUpperCase() + session.state.slice(1)} />,
+      accessorFn: session => session.status,
+      cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.status.charAt(0).toUpperCase() + session.status.slice(1)} />,
     },
     ...(canWrite ? [{
       id: 'actions',

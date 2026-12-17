@@ -4,14 +4,8 @@ import { getAttendance, setAttendance } from '../services/attendanceModal/youthA
 import { getYouthTableData } from '../services/table/youthTableService.ts';
 import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/profileNotes/youthProfileNoteService.ts';
 import { getYouthProfile, setYouth, setYouthContacts } from '../services/youthService.ts';
-import {
-  setAttendanceSchema,
-  setYouthContactsSchema,
-  setYouthSchema,
-  youthAttendanceSchema,
-  youthParamsSchema,
-  youthQuerySchema,
-} from '../../../contracts/youth/youth.schemas.ts';
+import { setYouthContactsSchema, setYouthSchema, youthParamsSchema, youthQuerySchema } from '../../../contracts/youth/youth.schemas.ts';
+import { setAttendanceSchema, youthAttendanceSchema } from '../../../contracts/programming/attendance/attendance.schemas.ts';
 import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../../../contracts/youth/youthProfileNote.schemas.ts';
 import { programCycleGuard } from '../../../common/policies/program.policies.ts';
 import { attendanceTargetGuard } from '../policies/youth.policies.ts';
@@ -60,9 +54,9 @@ const youthRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id/notes/:noteId', { preValidation: write, schema: { ...youthProfileNoteParamsSchema, ...setYouthProfileNoteSchema } }, request => (
     setYouthProfileNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:id/notes/:noteId', { preValidation: write, schema: youthProfileNoteParamsSchema }, async request => {
+  app.delete('/:id/notes/:noteId', { preValidation: write, schema: youthProfileNoteParamsSchema }, async (request, reply) => {
     await deleteYouthProfileNote(request.params.id, request.params.noteId, request.user.userId);
-    return { success: true };
+    return reply.code(204).send();
   });
 };
 

@@ -90,9 +90,9 @@ describe('Page-authorized reference data', () => {
     const cycles = await get('/reference-data/cycles', [permission]);
     expect(cycles.statusCode).toBe(200);
     expect(cycles.json()).toContainEqual({
-      id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), state: 'active',
+      id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), status: 'active',
     });
-    for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'state', 'title']);
+    for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'status', 'title']);
   });
 
   it('validates assignedOnly and scopes assigned labels through program policy', async () => {
@@ -152,8 +152,8 @@ describe('Page-authorized reference data', () => {
     const scoped = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`]);
     expect(scoped.statusCode).toBe(200);
     expect(scoped.json()).toEqual(expect.arrayContaining([
-      { id: staffId, firstName: 'Reference', lastName: 'Owner', name: 'Reference Owner', role: 'staff', writable: true },
-      { id: sharedId, firstName: 'Reference', lastName: 'Coworker', name: 'Reference Coworker', role: 'staff', writable: false },
+      { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: true },
+      { id: sharedId, firstName: 'Reference', lastName: 'Coworker', role: 'staff', writable: false },
     ]));
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(unrelatedId);
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage } from '../../../../http/errors';
-import type { HomepageImage, HomepageImagesResponse } from '../../common/homepageImage';
+import type { HomepageImage, HomepageImageList } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
 
 import {
   createHomepageImage,
@@ -57,14 +57,14 @@ export function useManagedHomepage() {
     else throw new Error('Choose an image to upload');
 
     await queryClient.cancelQueries({ queryKey, exact: true });
-    const cached = queryClient.getQueryData<HomepageImagesResponse>(queryKey);
+    const cached = queryClient.getQueryData<HomepageImageList>(queryKey);
     if (!cached) {
       // A saved row cannot establish membership for a collection that has never loaded.
       await queryClient.invalidateQueries({ queryKey, exact: true });
       return;
     }
 
-    queryClient.setQueryData<HomepageImagesResponse>(queryKey, current => {
+    queryClient.setQueryData<HomepageImageList>(queryKey, current => {
       const currentImages = current ? current.images : cached.images;
       const exists = currentImages.some(image => image.id === savedImage.id);
       return {
@@ -99,13 +99,13 @@ export function useManagedHomepage() {
 
     reorderInFlight.current = true;
     setReordering(true);
-    const previousImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
+    const previousImages = queryClient.getQueryData<HomepageImageList>(queryKey)?.images ?? images;
 
     try {
       // Stop a read started before the optimistic update from restoring its older order.
       await queryClient.cancelQueries({ queryKey, exact: true });
 
-      const currentImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
+      const currentImages = queryClient.getQueryData<HomepageImageList>(queryKey)?.images ?? images;
       const reordered = [...currentImages];
       const fromIndex = reordered.findIndex((image) => image.id === sourceImageId);
       const targetIndex = reordered.findIndex((image) => image.id === targetImageId);

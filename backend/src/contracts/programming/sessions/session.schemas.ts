@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { calendarDateSchema, clockTimeSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
+import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
+import { youthProfileSchema } from '../../youth/youth.schemas.ts';
+import { programSchema } from '../programs/program.schemas.ts';
+import { programCycleAssignmentSchema } from '../programs/programCycle.schemas.ts';
 
 const dateSchema = calendarDateSchema();
 
@@ -15,6 +19,76 @@ const commaSeparated = <T extends z.ZodType>(schema: T) => z.preprocess(value =>
   const values = Array.isArray(value) ? value : [value];
   return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
 }, z.array(schema).max(20));
+
+export const sessionStatusSchema = z.enum(['upcoming', 'completed', 'cancelled']);
+
+/** Session details shared by table, calendar, and save responses. */
+export const sessionSchema = z.object({
+  id: z.string(),
+  cycleId: z.string(),
+  title: z.string(),
+  date: z.string(),
+  startTime: z.string(),
+  endTime: z.string(),
+  sessionType: sessionTypeSchema,
+  cancelledAt: z.string().nullable(),
+  description: z.string().nullable(),
+  cycle: z.string(),
+  programId: z.string(),
+  program: z.string(),
+  enrollmentRequired: z.boolean(),
+  status: sessionStatusSchema,
+  movable: z.boolean(),
+});
+
+/** A youth linked to a session note or attachment. */
+const sessionLinkedYouthSchema = z.object({
+  youthId: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+});
+
+/** A youth on a session's roster with their saved attendance, if any. */
+const sessionRosterMemberSchema = sessionLinkedYouthSchema.extend({
+  status: attendanceStatusSchema.nullable(),
+  notes: z.string().nullable(),
+});
+
+export const sessionNoteCategorySchema = z.enum(['general', 'attendance', 'behaviour', 'achievement'], { error: 'Choose a category' });
+
+/** A session note with its author's display name and linked youth. */
+export const sessionNoteSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  category: sessionNoteCategorySchema,
+  details: z.string(),
+  createdAt: z.string(),
+  createdBy: z.string(),
+  youth: z.array(sessionLinkedYouthSchema),
+});
+
+/** Attachment metadata with its uploader's display name and linked youth; file sizes are bytes. */
+const sessionAttachmentSchema = z.object({
+  id: z.string(),
+  sessionId: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  originalFilename: z.string(),
+  mimeType: z.string(),
+  fileSize: z.number(),
+  createdAt: z.string(),
+  createdBy: z.string(),
+  youth: z.array(sessionLinkedYouthSchema),
+});
+
+export const sessionReferenceDataSchema = {
+  response: {
+    200: z.object({
+      programs: z.array(programSchema),
+      sessionTypes: z.array(optionSchema(sessionTypeSchema)),
+    }),
+  },
+};
 
 const sessionFields = z.strictObject({
   sessionType: sessionTypeSchema,
@@ -40,25 +114,26 @@ const editSessionBody = sessionFields.partial()
   .refine(data => Object.keys(data).length > 0, { message: 'At least one session field is required' })
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
-export const createSessionSchema = { body: createSessionBody };
-export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody };
+export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
+export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody, response: { 200: sessionSchema } };
 
 export const sessionStatusFilterSchema = z.enum(['upcoming', 'completed']);
 
-const sessionFilterFields = {
+export const sessionSortKeySchema = z.enum(['program', 'cycle', 'title', 'date', 'time', 'type', 'status']);
+
+const sessionFiltersSchema = z.object({
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   sessionTypes: commaSeparated(sessionTypeSchema),
   statuses: commaSeparated(sessionStatusFilterSchema),
   search: z.string().trim().max(120).optional().default(''),
-};
+});
 
 export const sessionTableQuerySchema = {
-  querystring: z.object({
-    ...sessionFilterFields,
+  querystring: sessionFiltersSchema.extend({
     start: dateSchema.optional(),
     end: dateSchema.optional(),
-    ...cursorListFields(['program', 'cycle', 'title', 'date', 'time', 'type', 'status'], 'date', 'desc'),
+    ...cursorListFields(sessionSortKeySchema.options, 'date', 'desc'),
   }).refine(hasPairedCalendarBounds, {
     message: 'Session range requires both start and end',
     path: ['end'],
@@ -66,21 +141,23 @@ export const sessionTableQuerySchema = {
     message: 'Session range end must be on or after start',
     path: ['end'],
   }),
+  response: { 200: cursorPageSchema(sessionSchema) },
 };
 
 export const sessionCalendarQuerySchema = {
-  querystring: z.object({
-    ...sessionFilterFields,
+  querystring: sessionFiltersSchema.extend({
     start: calendarDateSchema('Start date'),
     end: calendarDateSchema('End date'),
   }).refine(hasOrderedCalendarBounds, {
     message: 'Session range end must be on or after start',
     path: ['end'],
   }),
+  response: { 200: z.array(sessionSchema) },
 };
 
 export const sessionRosterSchema = {
   params: z.object({ sessionId: z.string() }),
+  response: { 200: z.array(sessionRosterMemberSchema) },
 };
 
 export const saveAttendanceSchema = {
@@ -95,13 +172,30 @@ export const saveAttendanceSchema = {
       { message: 'Attendance records must contain unique youth' },
     ),
   }),
+  // Youth and cycle rows are left out when the user cannot read them.
+  response: {
+    200: z.object({
+      roster: z.array(sessionRosterMemberSchema),
+      session: sessionSchema,
+      updatedYouth: z.array(youthProfileSchema).optional(),
+      updatedProgramCycle: programCycleAssignmentSchema.optional(),
+    }),
+  },
 };
 
 export const deleteSessionSchema = {
   params: z.object({ sessionId: z.string().uuid() }),
+  // Cycle rows are left out when the user cannot read programs.
+  response: {
+    200: z.object({
+      id: z.string(),
+      updatedProgramCycles: z.array(programCycleAssignmentSchema).optional(),
+    }),
+  },
 };
 export const sessionNotesSchema = {
   params: z.object({ sessionId: z.string().uuid('Invalid session ID') }),
+  response: { 200: z.array(sessionNoteSchema) },
 };
 export const sessionNoteParamsSchema = {
   params: z.object({
@@ -109,8 +203,6 @@ export const sessionNoteParamsSchema = {
     noteId: z.string().uuid('Invalid note ID'),
   }),
 };
-export const sessionNoteCategorySchema = z.enum(['general', 'attendance', 'behaviour', 'achievement'], { error: 'Choose a category' });
-
 export const setSessionNoteSchema = {
   body: z.object({
     category: sessionNoteCategorySchema,
@@ -120,6 +212,7 @@ export const setSessionNoteSchema = {
     data => new Set(data.youthIds).size === data.youthIds.length,
     { message: 'Youth attachments must be unique', path: ['youthIds'] },
   ),
+  response: { 200: sessionNoteSchema, 201: sessionNoteSchema },
 };
 export const unlinkSessionNoteYouthSchema = {
   params: z.object({
@@ -140,8 +233,10 @@ const multipartYouthIds = z.preprocess(value => {
   }
 }, z.array(z.string().uuid('Invalid youth ID')).max(50));
 
+// Serves the attachment list (200) and the multipart upload (201), whose fields are read with createSessionAttachmentSchema.
 export const sessionAttachmentsSchema = {
   params: z.object({ sessionId: z.string().uuid('Invalid session ID') }),
+  response: { 200: z.array(sessionAttachmentSchema), 201: sessionAttachmentSchema },
 };
 export const createSessionAttachmentSchema = {
   body: z.object({
@@ -162,6 +257,7 @@ export const setSessionAttachmentSchema = {
     message: 'Youth attachments must be unique',
     path: ['youthIds'],
   }),
+  response: { 200: sessionAttachmentSchema },
 };
 export const sessionAttachmentParamsSchema = {
   params: z.object({
@@ -170,6 +266,15 @@ export const sessionAttachmentParamsSchema = {
   }),
 };
 
+export type Session = z.infer<typeof sessionSchema>;
+export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
+export type SessionSortKey = z.infer<typeof sessionSortKeySchema>;
+export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.response[200]>;
+export type SessionRosterMember = z.infer<typeof sessionRosterMemberSchema>;
+export type SessionNote = z.infer<typeof sessionNoteSchema>;
+export type SessionAttachment = z.infer<typeof sessionAttachmentSchema>;
+export type SetSessionAttendanceResult = z.infer<typeof saveAttendanceSchema.response[200]>;
+export type DeleteSessionResult = z.infer<typeof deleteSessionSchema.response[200]>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
 export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;

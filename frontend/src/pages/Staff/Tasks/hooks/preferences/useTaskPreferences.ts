@@ -1,8 +1,7 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { TaskReferenceData } from '../../api/tasks.api';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
@@ -13,8 +12,7 @@ import {
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
 import { hoursCategorySchema } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
-import { taskStateSchema } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
-import type { TaskFilters } from '../../types';
+import { taskStatusSchema, type TaskFilters, type TaskReferenceData } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 export interface SavedTaskPreferences {
   search: string;
@@ -56,7 +54,7 @@ export default function useTaskPreferences(
         options?.categories.map(category => category.id) ?? null,
       ),
       statuses: preferenceOptions(
-        taskStateSchema.options,
+        taskStatusSchema.options,
         [],
         options?.statuses.map(status => status.id) ?? null,
       ),

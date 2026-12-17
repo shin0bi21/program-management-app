@@ -22,7 +22,7 @@ import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import { deleteHours, getHoursReferenceData } from './api/hours.api';
-import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
+import type { PreferenceValue } from '../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -83,7 +83,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
 
-const preferenceState: { value: Partial<SavedHoursPreferences> } = { value: {} };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const auth: AuthContextValue = {
   isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
   loading: false, login: vi.fn(), logout: vi.fn(),
@@ -117,7 +117,7 @@ describe('Hours', () => {
       types: [{ id: 'regular', name: 'Regular' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
   });
 
@@ -212,7 +212,7 @@ describe('Hours', () => {
   });
 
   it('wires the delete confirmation modal', async () => {
-    vi.mocked(deleteHours).mockResolvedValue({ message: 'Deleted' });
+    vi.mocked(deleteHours).mockResolvedValue(undefined);
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;

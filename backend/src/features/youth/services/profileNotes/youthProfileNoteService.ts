@@ -1,16 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { SetYouthProfileNoteInput } from '../../../../contracts/youth/youthProfileNote.schemas.ts';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../contracts/youth/youthProfileNote.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
-
-/** A youth's profile note with its author's display name. */
-interface YouthProfileNoteRow {
-  id: string;
-  youthId: string;
-  category: SetYouthProfileNoteInput['category'];
-  details: string;
-  createdAt: Date;
-  createdBy: string;
-}
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -19,7 +9,7 @@ interface YouthProfileNoteRow {
  * @example await getYouthProfileNotes(youthId) // [{ id, youthId, category, details, createdBy, ... }]
  */
 export function getYouthProfileNotes(youthId: string, query = sql) {
-  return query<YouthProfileNoteRow[]>`
+  return query<YouthProfileNote[]>`
     SELECT note.id, note.youth_id, note.category, note.details,
       note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by

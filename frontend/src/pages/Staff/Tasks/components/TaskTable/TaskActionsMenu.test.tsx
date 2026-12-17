@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
-import type { Task } from '../../types';
 import TaskActionsMenu from './TaskActionsMenu';
+import type { Task } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 const menu = vi.hoisted<Pick<ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>, 'items'>>(() => ({ items: [] }));
 
@@ -26,20 +26,20 @@ describe('TaskActionsMenu', () => {
     expect(screen.queryByTestId('task-actions-menu')).not.toBeInTheDocument();
   });
 
-  it('emits the exact state, edit, and delete commands for their task', () => {
+  it('emits the exact status, edit, and delete commands for their task', () => {
     const openTask = makeTask();
     const { actions, rerender } = renderMenu(openTask);
 
     action('close').onClick();
     action('edit').onClick();
-    expect(actions.setState).toHaveBeenNthCalledWith(1, openTask, 'closed');
+    expect(actions.setStatus).toHaveBeenNthCalledWith(1, openTask, 'closed');
     expect(actions.edit).toHaveBeenCalledWith(openTask);
 
-    const closedTask = makeTask({ state: 'closed' });
+    const closedTask = makeTask({ status: 'closed' });
     rerender(<TaskActionsMenu task={closedTask} actions={actions} />);
     action('reopen').onClick();
     action('edit').onClick();
-    expect(actions.setState).toHaveBeenNthCalledWith(2, closedTask, 'open');
+    expect(actions.setStatus).toHaveBeenNthCalledWith(2, closedTask, 'open');
     expect(actions.edit).toHaveBeenNthCalledWith(2, closedTask);
 
     const untouchedTask = makeTask();
@@ -51,7 +51,7 @@ describe('TaskActionsMenu', () => {
 
 function renderMenu(task: Task) {
   const actions = {
-    setState: vi.fn().mockResolvedValue(undefined),
+    setStatus: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),
   };

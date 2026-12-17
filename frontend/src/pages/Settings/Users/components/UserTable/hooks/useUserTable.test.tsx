@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { User } from '../../../types';
+import type { Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import useUserTable from './useUserTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
@@ -16,7 +16,7 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
   },
 }));
 
-const account: User = {
+const account: Account = {
   id: 'account-1', firstName: 'Alice', lastName: 'Admin', email: 'alice@example.com',
   role: 'admin', status: 'active', createdAt: '2026-01-01T00:00:00.000Z',
   programIds: [],

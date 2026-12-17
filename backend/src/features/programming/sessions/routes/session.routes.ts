@@ -28,6 +28,7 @@ import {
   sessionRosterSchema,
   sessionTableQuerySchema,
   setSessionAttachmentSchema,
+  sessionReferenceDataSchema,
   setSessionNoteSchema,
   unlinkSessionNoteYouthSchema,
 } from '../../../../contracts/programming/sessions/session.schemas.ts';
@@ -46,7 +47,7 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/calendar', { preValidation: read, schema: sessionCalendarQuerySchema }, request => (
     getSessionCalendarData(request.user, request.query)
   ));
-  app.get('/reference-data', { preValidation: read }, request => getSessionReferenceData(request.user));
+  app.get('/reference-data', { preValidation: read, schema: sessionReferenceDataSchema }, request => getSessionReferenceData(request.user));
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
   ));
@@ -77,14 +78,14 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: { ...sessionNoteParamsSchema, ...setSessionNoteSchema } }, request => (
     setSessionNote(request.params.sessionId, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionGuard, schema: unlinkSessionNoteYouthSchema }, async request => {
+  app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionGuard, schema: unlinkSessionNoteYouthSchema }, async (request, reply) => {
     const { sessionId, noteId, youthId } = request.params;
     await unlinkYouthFromSessionNote(sessionId, noteId, youthId, request.user.userId);
-    return { noteId, youthId };
+    return reply.code(204).send();
   });
-  app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: sessionNoteParamsSchema }, async request => {
+  app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionGuard, schema: sessionNoteParamsSchema }, async (request, reply) => {
     await deleteSessionNote(request.params.sessionId, request.params.noteId, request.user.userId);
-    return { id: request.params.noteId };
+    return reply.code(204).send();
   });
 
   app.get('/:sessionId/attachments', { preValidation: read, preHandler: sessionGuard, schema: sessionAttachmentsSchema }, request => (
@@ -105,9 +106,9 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: { ...sessionAttachmentParamsSchema, ...setSessionAttachmentSchema } }, request => (
     setSessionAttachment(request.params.sessionId, request.params.attachmentId, request.body, request.user)
   ));
-  app.delete('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: sessionAttachmentParamsSchema }, async request => {
+  app.delete('/:sessionId/attachments/:attachmentId', { preValidation: write, preHandler: sessionGuard, schema: sessionAttachmentParamsSchema }, async (request, reply) => {
     await deleteSessionAttachment(request.params.sessionId, request.params.attachmentId, request.user);
-    return { id: request.params.attachmentId };
+    return reply.code(204).send();
   });
 };
 

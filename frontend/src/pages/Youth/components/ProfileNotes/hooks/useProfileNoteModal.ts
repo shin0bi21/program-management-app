@@ -3,8 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
 import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { YouthProfileNote } from '../../../types';
-import { setYouthProfileNoteSchema, type SetYouthProfileNoteInput } from '../../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import { setYouthProfileNoteSchema, type SetYouthProfileNoteInput, type YouthProfileNote } from '../../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 
 export interface UseProfileNoteModalOptions {
   note?: YouthProfileNote;

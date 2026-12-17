@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { getCycleDateRange } from './cycleDateRange';
-import type { CycleReference } from '../features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 const cycles: CycleReference[] = [
-  { id: 'recent', title: 'Recent', startsOn: '2026-09-01', endsOn: '2026-12-31', state: 'active' },
-  { id: 'old', title: 'Old', startsOn: '2024-01-01', endsOn: '2024-06-30', state: 'completed' },
-  { id: 'next', title: 'Next', startsOn: '2027-01-01', endsOn: '2027-06-30', state: 'upcoming' },
+  { id: 'recent', title: 'Recent', startsOn: '2026-09-01', endsOn: '2026-12-31', status: 'active' },
+  { id: 'old', title: 'Old', startsOn: '2024-01-01', endsOn: '2024-06-30', status: 'completed' },
+  { id: 'next', title: 'Next', startsOn: '2027-01-01', endsOn: '2027-06-30', status: 'upcoming' },
 ];
 
 describe('getCycleDateRange', () => {

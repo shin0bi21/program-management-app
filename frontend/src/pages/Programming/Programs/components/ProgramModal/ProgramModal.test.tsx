@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../types';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import ProgramModal from './ProgramModal';
 
 const program: Program = {

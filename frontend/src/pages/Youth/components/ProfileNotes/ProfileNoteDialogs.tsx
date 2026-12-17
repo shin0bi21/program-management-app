@@ -1,9 +1,8 @@
-import type { SetYouthProfileNoteInput } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
 import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
-import type { YouthProfileNote } from '../../types';
 import ProfileNoteDetails from './ProfileNoteDetails';
 import ProfileNoteModal from './ProfileNoteModal';
 import type { ProfileNoteEditorTarget } from './useProfileNotes';

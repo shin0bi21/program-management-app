@@ -1,23 +1,12 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { ProgramCycleQuery } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
-import { cycleState } from '../cycles/cycleRowQuery.ts';
-
-export interface ProgramCycleRow {
-  programId: string;
-  program: string;
-  enrollmentRequired: boolean;
-  minAge: number | null;
-  maxAge: number | null;
-  cycleId: string;
-  cycle: string;
-  startsOn: string;
-  endsOn: string;
-  enrolledCount: number;
-  uniqueAttendeeCount: number;
-  state: 'upcoming' | 'active' | 'completed';
-}
+import type {
+  ProgramCycleAssignment,
+  ProgramCycleKey,
+  ProgramCycleQuery,
+} from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import { cycleStatus } from '../cycles/cycleRowQuery.ts';
 
 const programCycleRowColumns = sql`
   pc.program_id,
@@ -44,7 +33,7 @@ const programCycleRowColumns = sql`
     INNER JOIN attendance_records ar ON ar.session_id = cs.id
     WHERE cs.program_id = pc.program_id AND cs.cycle_id = pc.cycle_id AND ar.status IN ('present', 'late')
   ) AS unique_attendee_count,
-  ${cycleState} AS state
+  ${cycleStatus} AS status
 `;
 
 const programCycleRowFrom = sql`
@@ -53,11 +42,6 @@ const programCycleRowFrom = sql`
   INNER JOIN program_cycles cycle ON cycle.id = pc.cycle_id
 `;
 
-export interface ProgramCycleKey {
-  programId: string;
-  cycleId: string;
-}
-
 /**
  * Builds rows for table and calendar items.
  * @param appliedFilters - SQL filters supplied by the service.
@@ -65,7 +49,7 @@ export interface ProgramCycleKey {
  * @example getProgramCycleRows(appliedFilters, trx)
  */
 export function getProgramCycleRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<ProgramCycleRow[]>`
+  return query<ProgramCycleAssignment[]>`
     SELECT ${programCycleRowColumns}
     ${programCycleRowFrom}
     WHERE p.type = 'youth' AND (${appliedFilters})
@@ -121,9 +105,9 @@ function programCycleKeysPredicate(keys: readonly ProgramCycleKey[]) {
  * @example getProgramCycleRowsByKeys(trx, user, keys)
  */
 export function getProgramCycleRowsByKeys(database: typeof sql, user: AccessTokenPayload, keys: readonly ProgramCycleKey[]) {
-  if (!keys.length) return Promise.resolve([] as ProgramCycleRow[]);
+  if (!keys.length) return Promise.resolve([] as ProgramCycleAssignment[]);
 
-  return database<ProgramCycleRow[]>`
+  return database<ProgramCycleAssignment[]>`
     ${getProgramCycleRows(database`
       ${programCycleKeysPredicate(keys)}
       AND ${programAccessScope(user, database`pc.program_id`)}

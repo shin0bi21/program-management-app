@@ -1,8 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { TaskCalendarQuery } from '../../../../../contracts/staff/tasks/task.schemas.ts';
+import type { Task, TaskCalendarQuery } from '../../../../../contracts/staff/tasks/task.schemas.ts';
 import { buildTaskFilters, resolveTaskDateRange } from '../taskRowQuery.ts';
-import { getTaskRows, type TaskRow } from '../taskRowQuery.ts';
+import { getTaskRows } from '../taskRowQuery.ts';
 
 /**
  * Loads accessible tasks overlapping the requested calendar range.
@@ -20,7 +20,7 @@ export async function getTaskCalendarData(
 
   // 2. Load matching tasks.
   const appliedFilters = buildTaskFilters(query);
-  return sql<TaskRow[]>`
+  return sql<Task[]>`
     ${getTaskRows(user, sql`
       task.start_date <= ${range.end}::date
       AND task.due_date >= ${range.start}::date

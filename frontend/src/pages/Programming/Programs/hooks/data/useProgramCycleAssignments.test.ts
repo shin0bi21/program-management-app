@@ -17,7 +17,7 @@ describe('useProgramCycleAssignments', () => {
       cycle: 'Summer 2026',
       startsOn: '2026-07-01',
       endsOn: '2026-08-31',
-      state: 'active',
+      status: 'active',
       enrollmentRequired: true,
       minAge: 12,
       maxAge: 15,

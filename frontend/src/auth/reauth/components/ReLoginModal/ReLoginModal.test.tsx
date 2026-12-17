@@ -42,7 +42,7 @@ describe('ReLoginModal', () => {
     });
     vi.mocked(resend2FA).mockResolvedValue({});
     vi.mocked(verify2FA).mockResolvedValue({
-      token: 'verified-token', user: storedUser,
+      message: 'Login successful', token: 'verified-token', user: storedUser,
     });
     const onReAuthenticated = vi.fn<ComponentProps<typeof ReLoginModal>['onReAuthenticated']>();
 

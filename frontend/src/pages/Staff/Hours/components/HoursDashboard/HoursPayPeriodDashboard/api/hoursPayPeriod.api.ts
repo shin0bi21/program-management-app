@@ -1,12 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
-import type { Hours, HoursBreakdownItem } from '../../../../types';
-
-export interface HoursPayPeriodData {
-  periodStart: string;
-  periodEnd: string;
-  totalHours: number;
-  breakdown: HoursBreakdownItem[];
-}
+import type { Hours, HoursPayPeriod } from '../../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 /**
  * Loads one staff member's current pay-period totals independently of the selected cycle.
@@ -17,8 +10,8 @@ export interface HoursPayPeriodData {
 export function getHoursPayPeriodData(
   staffId: Hours['staffId'],
   opts?: RequestOptions,
-): Promise<HoursPayPeriodData> {
+): Promise<HoursPayPeriod> {
   const params = new URLSearchParams({ staffId });
 
-  return apiClient.get<HoursPayPeriodData>(`/hours/pay-period?${params}`, opts);
+  return apiClient.get<HoursPayPeriod>(`/hours/pay-period?${params}`, opts);
 }

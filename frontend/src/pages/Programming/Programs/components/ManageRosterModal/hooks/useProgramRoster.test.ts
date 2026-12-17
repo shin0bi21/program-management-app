@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
 import { useProgramRoster } from './useProgramRoster';
 
@@ -19,7 +19,7 @@ const assignment: ProgramCycleAssignment = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active',
+  status: 'active',
   enrolledCount: 1,
   uniqueAttendeeCount: 0,
 };

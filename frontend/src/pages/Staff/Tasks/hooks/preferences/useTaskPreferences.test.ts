@@ -6,6 +6,7 @@ import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferen
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
+import type { PreferenceValue } from '../../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
@@ -22,7 +23,7 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<SavedTaskPreferences> | null } = {
+const savedPreference: { preference: PreferenceValue | null } = {
   preference: null,
 };
 const defaultFilters: SavedTaskPreferences['filters'] = {
@@ -56,7 +57,7 @@ const references = {
   },
   cycleData: {
     data: [{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
     }],
     isLoading: false,
     error: null,
@@ -107,6 +108,7 @@ describe('useTaskPreferences', () => {
 
   it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {
     savedPreference.preference = {
+      search: '',
       filters: {
         ...defaultFilters,
         cycleIds: ['cycle-1', 'removed-cycle'],

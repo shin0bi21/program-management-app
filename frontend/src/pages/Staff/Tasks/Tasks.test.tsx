@@ -19,7 +19,7 @@ import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
-import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
+import type { PreferenceValue } from '../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -64,14 +64,14 @@ vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
 }));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  setTaskPlacement: vi.fn(), setTaskState: vi.fn(), deleteTask: vi.fn(),
+  setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 
-const preferenceState: { value: Partial<SavedTaskPreferences> } = { value: {} };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
@@ -87,13 +87,13 @@ describe('Tasks', () => {
     Object.assign(children, {
       calendar: null, table: null, taskModal: null, overview: null,
     });
-    preferenceState.value = {};
+    preferenceState.value = null;
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
     localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
     }]);
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember]);
     vi.mocked(getProgramReferences).mockResolvedValue([]);

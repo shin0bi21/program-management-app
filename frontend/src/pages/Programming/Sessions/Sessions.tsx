@@ -4,7 +4,7 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { SESSION_TABLE_KEYS } from './types';
+import { sessionSortKeySchema } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import SessionModal from './components/SessionModal/SessionModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
@@ -40,7 +40,7 @@ export default function Sessions() {
   const preferences = useSessionPreferences({ sessionData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'session-filters',
-    tableKeys: SESSION_TABLE_KEYS,
+    tableKeys: sessionSortKeySchema.options,
     defaultSorting: { key: 'date', direction: 'desc' },
   });
 

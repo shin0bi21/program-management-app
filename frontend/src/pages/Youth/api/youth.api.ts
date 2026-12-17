@@ -1,11 +1,7 @@
-import type { SetYouthProfileNoteInput } from '../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
-import type { SetYouthContactsInput, SetYouthInput } from '../../../../../backend/src/contracts/youth/youth.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../backend/src/contracts/youth/youth.schemas';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
-import type {
-  YouthProfile,
-  YouthProfileNote,
-} from '../types';
 
 /**
  * Creates or replaces a Youth profile with its addresses and contacts and returns the saved profile.
