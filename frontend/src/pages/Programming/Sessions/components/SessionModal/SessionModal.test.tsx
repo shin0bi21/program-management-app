@@ -9,6 +9,7 @@ import type { SessionType } from '../../types';
 import SessionModal from './SessionModal';
 
 const session = makeProgramSession({
+  programId: '00000000-0000-4000-8000-000000000001',
   date: '2026-12-21', startTime: '17:00', endTime: '19:30', description: 'Practice session',
 });
 const sessionTypes: SessionType[] = [

@@ -21,7 +21,7 @@ export default function useProfileNoteModal({
   note,
   onSave,
 }: UseProfileNoteModalOptions) {
-  const form = useForm({
+  const form = useForm<SetYouthProfileNoteInput>({
     resolver: zodResolver(setYouthProfileNoteSchema.body),
     defaultValues: {
       category: note?.category,

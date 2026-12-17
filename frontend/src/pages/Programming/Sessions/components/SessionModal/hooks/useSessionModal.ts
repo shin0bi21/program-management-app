@@ -1,9 +1,8 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import type { z } from 'zod';
 
-import { createSessionSchema, type SetSessionInput } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { createSessionSchema, type CreateSessionInput, type SetSessionInput } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { Program } from '../../../../Programs/types';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../common/types/session';
@@ -30,12 +29,12 @@ export default function useSessionModal({
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
 
-  const form = useForm({
+  const form = useForm<CreateSessionInput>({
     resolver: zodResolver(createSessionSchema.body),
     defaultValues: createSessionDraft(target, programs),
   });
   const save = useMutation({
-    mutationFn: ({ programId, description, ...fields }: z.output<typeof createSessionSchema.body>) => (
+    mutationFn: ({ programId, description, ...fields }: CreateSessionInput) => (
       onSave({ ...fields, description: description || null, ...(!session && { programId }) }, session?.id)
     ),
   });

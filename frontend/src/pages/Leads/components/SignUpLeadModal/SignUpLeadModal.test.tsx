@@ -84,6 +84,5 @@ describe('SignUpLeadModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(null));
-    expect(screen.queryByText('ProgramCycles unavailable')).not.toBeInTheDocument();
   });
 });

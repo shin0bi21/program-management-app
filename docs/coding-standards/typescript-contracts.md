@@ -96,6 +96,9 @@ rules in `backend/src/contracts/common/validation/`.
 - Backend routes pass the contract to Fastify, and services take its inferred
   types. Frontend API adapters take the same types, and forms validate with the
   contract body: `useForm({ resolver: zodResolver(setTaskSchema.body), defaultValues })`.
+  When a default leaves a required choice unset and TypeScript takes the form type
+  from the defaults, name the contract's inferred type instead of restating it:
+  `useForm<SetYouthProfileNoteInput>({ ... })`.
 - Neither application declares a request schema. A form-only composition, such as
   a password confirmation, sits in the contract file beside the body it extends.
 - Normalization such as trimming and blank-to-null belongs in the contract, so

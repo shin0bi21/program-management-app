@@ -170,7 +170,8 @@ export const sessionAttachmentParamsSchema = {
   }),
 };
 
-export type SetSessionInput = z.infer<typeof createSessionBody> | z.infer<typeof editSessionBody>;
+export type CreateSessionInput = z.infer<typeof createSessionBody>;
+export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;
 export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.querystring>;
 export type SetSessionAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
