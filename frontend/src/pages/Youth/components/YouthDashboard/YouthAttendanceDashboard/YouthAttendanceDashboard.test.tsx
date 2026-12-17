@@ -3,7 +3,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
-import type { AttendanceGroup } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { AttendanceGroup } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
 import YouthAttendanceDashboard from './YouthAttendanceDashboard';
 

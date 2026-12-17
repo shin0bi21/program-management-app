@@ -5,7 +5,8 @@ import {
   setYouth,
   setYouthContacts,
 } from '../../api/youth.api';
-import { setAttendance, type YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
+import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
+import type { SetYouthAttendanceResult } from '../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
@@ -39,7 +40,7 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     onYouthSynced(savedYouth);
   }, [queryClient, youthTableQueryKey, onYouthSynced]);
 
-  const syncAttendance = useCallback((saved: YouthAttendanceResult) => {
+  const syncAttendance = useCallback((saved: SetYouthAttendanceResult) => {
     syncSavedYouth(saved.updatedYouth);
     void queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', saved.updatedYouth.id] });
     for (const session of saved.updatedSessions ?? []) {

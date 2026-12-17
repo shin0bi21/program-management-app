@@ -1,9 +1,8 @@
 import PDFDocument from 'pdfkit';
-import type { AttendanceReportInput } from '../../../../../contracts/programming/attendance/attendance.schemas.ts';
+import type { AttendanceGroup, AttendanceYouth } from '../../../../../contracts/programming/attendance/attendance.schemas.ts';
 import { sessionTypeSchema } from '../../../../../contracts/common/validation/programming.ts';
 
-type ReportYouth = AttendanceReportInput['youth'][number];
-type Sessions = ReportYouth['sessions'];
+type Sessions = AttendanceYouth['sessions'];
 type Breakdown = Record<'present' | 'late' | 'absent' | 'excused' | 'unmarked', number>;
 
 const pageWidth = 612;
@@ -35,7 +34,7 @@ const noteStyles = {
  * @param report - Validated attendance already loaded by the opening dashboard.
  * @example renderAttendanceReportPdf(attendance) // no timeline or note-record mapping
  */
-export async function renderAttendanceReportPdf(report: AttendanceReportInput) {
+export async function renderAttendanceReportPdf(report: AttendanceGroup) {
   const title = `${report.programCycle.program} - ${report.programCycle.cycle} Attendance Report`;
   const doc = new PDFDocument({ size: 'LETTER', margin, autoFirstPage: true, info: { Title: title } });
   const chunks: Buffer[] = [];
@@ -267,7 +266,7 @@ function drawNotes(doc: PDFKit.PDFDocument, sessions: Sessions) {
  * @param enrollmentRequired - Whether unmarked eligible sessions count as missed attendance.
  * @example drawYouth(doc, report.youth[0], report.programCycle.enrollmentRequired) // breakdown, timeline and notes from the same records
  */
-function drawYouth(doc: PDFKit.PDFDocument, youth: ReportYouth, enrollmentRequired: boolean) {
+function drawYouth(doc: PDFKit.PDFDocument, youth: AttendanceYouth, enrollmentRequired: boolean) {
   const sessions = youth.sessions
     .filter(session => session.cancelledAt === null && session.completed)
     .sort((first, second) => first.date.localeCompare(second.date) || first.startTime.localeCompare(second.startTime));

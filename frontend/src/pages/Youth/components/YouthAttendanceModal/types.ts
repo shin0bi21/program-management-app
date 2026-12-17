@@ -1,4 +1,4 @@
-import type { SessionAttendance } from '../../../../common/features/Attendance/api/attendance.api';
+import type { SessionAttendance } from '../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import type { SessionNote } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 export interface SessionNoteTarget {

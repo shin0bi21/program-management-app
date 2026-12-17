@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSessionNote, unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { SessionAttendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
 vi.mock('../../../../Programming/Sessions/api/sessions.api', () => ({

@@ -1,10 +1,9 @@
 import { z } from 'zod';
-import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
+import { attendanceStatusSchema } from '../../common/validation/programming.ts';
 import { calendarDateSchema, clockTimeSchema } from '../../common/validation/dateRange.ts';
-import { programCycleParams } from '../programs/programCycle.schemas.ts';
-import { sessionNoteCategorySchema } from '../sessions/session.schemas.ts';
-
-const dateSchema = calendarDateSchema();
+import { youthProfileSchema } from '../../youth/youth.schemas.ts';
+import { programCycleAssignmentSchema, programCycleParams } from '../programs/programCycle.schemas.ts';
+import { sessionNoteSchema, sessionSchema } from '../sessions/session.schemas.ts';
 
 export const attendanceYouthIdsSchema = z.preprocess(value => {
   if (value === '') return [];
@@ -19,46 +18,49 @@ export const attendanceQuerySchema = z.object({
   sessionId: z.string().uuid('Invalid session ID').optional(),
 }).strict();
 
+/** One youth's saved mark and linked notes for a session; the PDF report parses its date and orders by start time. */
+const sessionAttendanceSchema = sessionSchema.pick({ id: true, sessionType: true, title: true, cancelledAt: true }).extend({
+  date: calendarDateSchema(),
+  startTime: clockTimeSchema,
+  completed: z.boolean(),
+  status: attendanceStatusSchema.nullable(),
+  notes: z.string().nullable(),
+  sessionNotes: z.array(sessionNoteSchema),
+});
+
+const attendanceYouthSchema = youthProfileSchema.pick({ id: true, firstName: true, lastName: true }).extend({
+  presentCount: z.number(),
+  lateCount: z.number(),
+  /** Completed sessions explicitly marked absent or excused. */
+  absentCount: z.number(),
+  sessions: z.array(sessionAttendanceSchema),
+});
+
+/** Saved attendance for one program cycle, shared unchanged by dashboards, editors and the PDF report. */
+const attendanceGroupSchema = z.object({
+  programCycle: programCycleAssignmentSchema.pick({
+    programId: true, cycleId: true, program: true, cycle: true, enrollmentRequired: true,
+  }),
+  averageAttendance: z.number().nullable(),
+  youth: z.array(attendanceYouthSchema),
+});
+
+const attendanceSchema = z.object({ groups: z.array(attendanceGroupSchema) });
+
 export const programCycleAttendanceSchema = {
   params: programCycleParams,
   querystring: attendanceQuerySchema.omit({ programId: true, cycleId: true }),
+  response: { 200: attendanceSchema },
 };
 
 export const attendanceReportSchema = {
   params: programCycleParams,
-  body: z.object({
-    programCycle: z.object({
-      ...programCycleParams.shape,
-      program: z.string().min(1),
-      cycle: z.string().min(1),
-      enrollmentRequired: z.boolean(),
-    }),
-    youth: z.array(z.object({
-      id: z.string().uuid('Invalid youth ID'),
-      firstName: z.string().min(1),
-      lastName: z.string().min(1),
-      sessions: z.array(z.object({
-        id: z.string().uuid('Invalid session ID'),
-        sessionType: sessionTypeSchema,
-        title: z.string(),
-        date: dateSchema,
-        startTime: clockTimeSchema,
-        completed: z.boolean(),
-        cancelledAt: z.string().datetime({ offset: true }).nullable(),
-        status: attendanceStatusSchema.nullable(),
-        sessionNotes: z.array(z.object({
-          id: z.string().uuid('Invalid note ID'),
-          category: sessionNoteCategorySchema,
-          details: z.string().max(5000),
-          createdAt: z.string().datetime({ offset: true }),
-        })),
-      })),
-    })),
-  }),
+  body: attendanceGroupSchema,
 };
 
 export const youthAttendanceSchema = {
   querystring: attendanceQuerySchema.extend({ youthIds: attendanceYouthIdsSchema }),
+  response: { 200: attendanceSchema },
 };
 
 export const setAttendanceSchema = {
@@ -77,8 +79,20 @@ export const setAttendanceSchema = {
       { message: 'Attendance records must contain unique sessions' },
     ),
   }),
+  response: {
+    200: z.object({
+      attendance: attendanceSchema,
+      updatedYouth: youthProfileSchema,
+      updatedSessions: z.array(sessionSchema).optional(),
+      updatedProgramCycle: programCycleAssignmentSchema.optional(),
+    }),
+  },
 };
 
+export type AttendanceQuery = z.infer<typeof attendanceQuerySchema>;
+export type Attendance = z.infer<typeof attendanceSchema>;
+export type AttendanceGroup = z.infer<typeof attendanceGroupSchema>;
+export type AttendanceYouth = z.infer<typeof attendanceYouthSchema>;
+export type SessionAttendance = z.infer<typeof sessionAttendanceSchema>;
 export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
-
-export type AttendanceReportInput = z.infer<typeof attendanceReportSchema.body>;
+export type SetYouthAttendanceResult = z.infer<typeof setAttendanceSchema.response[200]>;

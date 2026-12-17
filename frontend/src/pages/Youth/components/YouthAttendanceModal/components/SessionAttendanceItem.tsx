@@ -6,7 +6,7 @@ import type { AttendanceStatus } from '../../../../../../../backend/src/contract
 import type { SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { formatShortDate } from '../../../../../common/utils/date';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { SessionAttendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import SessionNoteCard from './SessionNoteCard';
 
 interface SessionAttendanceItemProps {

@@ -1,5 +1,5 @@
 import type { SetSessionNoteInput, SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { SessionAttendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import { useState } from 'react';
 import {
   setSessionNote,

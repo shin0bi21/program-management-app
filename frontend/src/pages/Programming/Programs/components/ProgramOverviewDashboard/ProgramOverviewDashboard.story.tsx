@@ -4,7 +4,7 @@ import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../../hooks/actions/programCycleAssignmentCache';
-import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { Attendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
@@ -30,7 +30,7 @@ export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
         enrolledCount: 12,
         uniqueAttendeeCount: 10,
       }]);
-      queryClient.setQueryData<AttendanceData>(['programs', 'cycle-attendance', program.id, 'cycle-1'], { groups: [{
+      queryClient.setQueryData<Attendance>(['programs', 'cycle-attendance', program.id, 'cycle-1'], { groups: [{
         programCycle: {
           programId: program.id, program: program.title, cycleId: 'cycle-1', cycle: 'Current Cycle', enrollmentRequired: true,
         },
