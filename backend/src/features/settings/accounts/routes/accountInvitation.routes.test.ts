@@ -84,7 +84,7 @@ it.each(['activation', 'revocation'] as const)('preserves the result when %s win
     const responses = await runQueuedRequests(fixture.youthId, operations);
     const [activation, revocation] = winner === 'activation' ? responses : [...responses].reverse();
     expect(activation.statusCode).toBe(winner === 'activation' ? 200 : 400);
-    expect(revocation.statusCode).toBe(winner === 'activation' ? 409 : 200);
+    expect(revocation.statusCode).toBe(winner === 'activation' ? 409 : 204);
 
     const credentials = await sql<{ status: string; passwordHash: string }[]>`
       SELECT status, password_hash FROM user_credentials WHERE user_id = ${fixture.youthId}
@@ -112,7 +112,7 @@ it('does not issue a password-reset link when revocation wins before issuance', 
         () => app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email } }),
       ]);
 
-      expect(revocation.statusCode).toBe(200);
+      expect(revocation.statusCode).toBe(204);
       expect(forgotten.statusCode).toBe(200);
       expect(resetEmail).not.toHaveBeenCalled();
       const tokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${fixture.youthId}`;
