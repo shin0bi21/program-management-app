@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CycleReference, StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
@@ -40,7 +40,7 @@ export default function HoursCycleDashboard({
   const loading = hasScope && !queryError && !summary;
   const breakdownData = staff && cycle && summary ? {
     total: summary.averageHours,
-    title: staff.name,
+    title: `${staff.firstName} ${staff.lastName}`,
     subtitle: `${cycle.title} · Biweekly Average`,
     breakdown: summary.breakdown,
   } : null;

@@ -1,4 +1,4 @@
-import type { HoursCategory } from '../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursCategory, HoursReferenceData } from '../../../../contracts/staff/hours/hours.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },
@@ -9,12 +9,12 @@ export const HOURS_CATEGORY_OPTIONS = [
   { id: 'outreach', name: 'Outreach' },
   { id: 'maintenance', name: 'Maintenance' },
   { id: 'other', name: 'Other' },
-] as const satisfies ReadonlyArray<{ id: HoursCategory; name: string }>;
+] satisfies HoursReferenceData['categories'];
 
 export const HOURS_ITEM_TYPE_OPTIONS = [
   { id: 'session', name: 'Session' },
   { id: 'regular', name: 'Regular' },
-] as const;
+] satisfies HoursReferenceData['types'];
 
 const categoryLabels = new Map<HoursCategory, string>(
   HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]),

@@ -2,43 +2,9 @@ import { sql } from '../../../../common/db/client.ts';
 import { staffReadScope } from '../../../../common/policies/staff.policies.ts';
 import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { HoursTableQuery } from '../../../../contracts/staff/hours/hours.schemas.ts';
+import type { Hours, HoursFilters } from '../../../../contracts/staff/hours/hours.schemas.ts';
 import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
-
-export interface HoursRow {
-  id: string;
-  staffId: string;
-  date: string;
-  programId: string;
-  category:
-    | 'session'
-    | 'planning_prep'
-    | 'meeting'
-    | 'accounting'
-    | 'marketing'
-    | 'outreach'
-    | 'maintenance'
-    | 'other';
-  hours: number;
-  note: string;
-  sessionId: string | null;
-
-  firstName: string;
-  lastName: string;
-
-  program: string;
-
-  cycleId: string;
-  cycle: string;
-  cycleStartsOn: string;
-  cycleEndsOn: string;
-
-  sessionTitle: string | null;
-
-  categoryLabel: string;
-  type: 'session' | 'regular';
-}
 
 const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
 
@@ -52,7 +18,7 @@ const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [
  */
 export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
   // 1. Build complete hours rows within the user’s staff scope.
-  return query<HoursRow[]>`
+  return query<Hours[]>`
     SELECT
       entry.id,
       entry.staff_id,
@@ -96,7 +62,7 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
  * @returns Combined SQL restrictions against the canonical hours relationships.
  * @example buildHoursFilters(filterValues) // TRUE when no filters are selected
  */
-export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds' | 'categories' | 'programIds' | 'types' | 'cycleIds' | 'search'>) {
+export function buildHoursFilters(filterValues: HoursFilters) {
   // 1. Collect only the selected restrictions.
   const filters = [];
   if (filterValues.staffIds.length) {

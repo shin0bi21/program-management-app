@@ -13,7 +13,7 @@ import { sessionStatusFilterSchema } from '../../../../../../../backend/src/cont
 import { sessionTypeSchema } from '../../../../../../../backend/src/contracts/common/validation/programming';
 import type { SessionFilters } from '../../types';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import type { SessionReferenceData } from '../../api/sessions.api';
 
 export interface SavedSessionPreferences {

@@ -9,10 +9,9 @@ import {
   setSessionAttendance,
   type SessionAttendanceResult,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceInput, SetSessionInput } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SetSessionAttendanceInput, SetSessionInput, Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { ProgramCycleAssignment } from '../../../Programs/types';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
-import type { Session } from '../../../../../common/types/session';
 import type {
   AddSessionFormContext,
   SessionCalendarCache,

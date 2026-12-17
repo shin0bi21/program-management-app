@@ -64,7 +64,7 @@ vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
 }));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  setTaskPlacement: vi.fn(), setTaskState: vi.fn(), deleteTask: vi.fn(),
+  setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({

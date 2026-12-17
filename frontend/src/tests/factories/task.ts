@@ -1,9 +1,9 @@
-import type { Task } from '../../pages/Staff/Tasks/types';
+import type { Task } from '../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 /**
- * Builds a complete task with scenario overrides and matching closed-state labels.
+ * Builds a complete task with scenario overrides and matching closed fields.
  * @param overrides - Task fields supplied by the test scenario.
- * @example makeTask({ state: 'closed' }) // a closed task with its matching status
+ * @example makeTask({ status: 'closed' }) // a closed task with no schedule and a Closed label
  */
 export function makeTask(overrides: Partial<Task> = {}): Task {
   const task: Task = {
@@ -14,7 +14,6 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     categoryLabel: 'Planning / Prep',
     programId: 'program-1',
     program: 'Operations',
-    state: 'open',
     status: 'open',
     schedule: 'in_progress',
     statusLabel: 'Open',
@@ -27,8 +26,7 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     ...overrides,
   };
 
-  if (task.state === 'closed') {
-    task.status = 'closed';
+  if (task.status === 'closed') {
     task.schedule = null;
     task.statusLabel = 'Closed';
   }

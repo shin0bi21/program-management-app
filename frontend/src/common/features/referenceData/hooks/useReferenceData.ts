@@ -5,9 +5,8 @@ import {
   getSchoolReferences,
   getStaffReferences,
   getYouthReferences,
-  type ProgramReferenceOptions,
-  type StaffReferenceFeature,
 } from '../api/referenceData.api';
+import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 
@@ -42,7 +41,7 @@ export function useCycleReferences() {
  * @param scope - `assignedOnly` limits titles to the user's assigned programs; `includeInternal` adds internal staff-work programs.
  * @example const { data: programs = [] } = useProgramReferences({ assignedOnly: true });
  */
-export function useProgramReferences({ assignedOnly = false, includeInternal = false }: ProgramReferenceOptions = {}) {
+export function useProgramReferences({ assignedOnly = false, includeInternal = false }: Partial<ProgramReferenceQuery> = {}) {
   return useQuery({
     queryKey: referenceDataKeys.programs(assignedOnly, includeInternal),
     queryFn: ({ signal }) => getProgramReferences({ assignedOnly, ...(includeInternal ? { includeInternal } : {}) }, { signal }),

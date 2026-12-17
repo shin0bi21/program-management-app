@@ -1,7 +1,7 @@
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import type { Hours } from '../../../types';
+import type { Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import HoursCalendarItem from './HoursItem';
 
 interface StoryStaff {

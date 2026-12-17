@@ -2,11 +2,11 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 
-import type { TaskReferenceData } from '../../api/tasks.api';
-import type { ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
+import type { TaskReferenceData } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 import './TaskModal.css';
 
 interface TaskModalProps extends UseTaskModalOptions {
@@ -51,7 +51,7 @@ export default function TaskModal(props: TaskModalProps) {
           <FloatingSelect
             id="task-staff"
             value={form.draft.staffId}
-            options={props.staff.map(({ id, name }) => ({ id, label: name }))}
+            options={props.staff.map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` }))}
             onChange={form.selectStaffId}
             placeholder="Select staff"
             ariaLabel="Task staff"

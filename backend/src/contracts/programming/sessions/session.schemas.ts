@@ -16,6 +16,27 @@ const commaSeparated = <T extends z.ZodType>(schema: T) => z.preprocess(value =>
   return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
 }, z.array(schema).max(20));
 
+export const sessionStateSchema = z.enum(['upcoming', 'completed', 'cancelled']);
+
+/** Session details shared by table, calendar, and save responses. */
+export const sessionSchema = z.object({
+  id: z.string(),
+  cycleId: z.string(),
+  title: z.string(),
+  date: z.string(),
+  startTime: z.string(),
+  endTime: z.string(),
+  sessionType: sessionTypeSchema,
+  cancelledAt: z.string().nullable(),
+  description: z.string().nullable(),
+  cycle: z.string(),
+  programId: z.string(),
+  program: z.string(),
+  enrollmentRequired: z.boolean(),
+  state: sessionStateSchema,
+  movable: z.boolean(),
+});
+
 const sessionFields = z.strictObject({
   sessionType: sessionTypeSchema,
   title: z.string().trim().min(1, 'Title is required').max(160),
@@ -170,6 +191,7 @@ export const sessionAttachmentParamsSchema = {
   }),
 };
 
+export type Session = z.infer<typeof sessionSchema>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
 export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;

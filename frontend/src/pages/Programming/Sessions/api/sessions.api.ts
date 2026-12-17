@@ -1,5 +1,4 @@
-import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Session } from '../../../../common/types/session';
+import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput, Session } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { YouthProfile } from '../../../Youth/types';

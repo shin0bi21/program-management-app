@@ -265,7 +265,7 @@ export interface Tasks {
   program_id: string;
   staff_id: string;
   start_date: string;
-  state: Generated<string>;
+  status: Generated<string>;
   title: string;
 }
 

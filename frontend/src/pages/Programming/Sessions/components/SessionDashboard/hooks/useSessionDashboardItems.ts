@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { RequestOptions } from '../../../../../../http/client';
-import type { Session } from '../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 interface SessionDashboardItem {
   id: string;

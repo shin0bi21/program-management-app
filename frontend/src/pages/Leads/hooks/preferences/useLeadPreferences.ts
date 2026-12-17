@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { ProgramReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
 import {

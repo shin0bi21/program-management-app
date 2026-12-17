@@ -1,7 +1,6 @@
 import crypto from 'crypto';
-import type { TaskRow } from '../../../features/staff/tasks/services/taskRowQuery.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { SetTaskInput, TaskListQuery } from '../../../contracts/staff/tasks/task.schemas.ts';
+import type { SetTaskInput, Task, TaskFilters } from '../../../contracts/staff/tasks/task.schemas.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../db.ts';
 
 type TaskTestUser = Awaited<ReturnType<typeof seedTestUser>> & { auth: AccessTokenPayload };
@@ -19,10 +18,7 @@ export interface TaskFixture {
   nextDate: string;
 }
 
-export const emptyTaskFilters: Pick<
-  TaskListQuery,
-  'cycleIds' | 'staffIds' | 'programIds' | 'categories' | 'statuses' | 'search'
-> = {
+export const emptyTaskFilters: TaskFilters = {
   cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [], search: '',
 };
 
@@ -95,18 +91,18 @@ export function taskInput(fixture: TaskFixture, overrides: Partial<SetTaskInput>
 
 /**
  * Seeds a task for a read or focused mutation without exercising the create workflow.
- * @example await seedTask(fixture, { title: 'Draft poster', state: 'closed' }) // returns the task ID
+ * @example await seedTask(fixture, { title: 'Draft poster', status: 'closed' }) // returns the task ID
  */
 export async function seedTask(
   fixture: TaskFixture,
-  overrides: Partial<SetTaskInput & Pick<TaskRow, 'state'>> = {},
+  overrides: Partial<SetTaskInput & Pick<Task, 'status'>> = {},
 ): Promise<string> {
   const { title, details, category, programId, staffId, startDate, dueDate } = taskInput(fixture, overrides);
-  const state = overrides.state ?? 'open';
+  const status = overrides.status ?? 'open';
   const [task] = await sql<Array<{ id: string }>>`
-    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, state, completed_at, created_by)
-    VALUES (${title}, ${details}, ${category}, ${programId}, ${staffId}, ${startDate}, ${dueDate}, ${state},
-      CASE WHEN ${state} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId})
+    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, status, completed_at, created_by)
+    VALUES (${title}, ${details}, ${category}, ${programId}, ${staffId}, ${startDate}, ${dueDate}, ${status},
+      CASE WHEN ${status} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId})
     RETURNING id
   `;
 

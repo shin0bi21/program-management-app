@@ -13,8 +13,9 @@ import type {
 import {
   getHoursCalendarData,
 } from './api/hoursCalendar.api';
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { HoursCalendarCache } from '../../types';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 

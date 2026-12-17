@@ -1,5 +1,5 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { SessionFilters, SessionSortKey } from '../../../types';

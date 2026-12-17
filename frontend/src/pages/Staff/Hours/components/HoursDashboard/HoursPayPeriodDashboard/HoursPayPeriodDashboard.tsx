@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import type { StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
@@ -34,7 +34,7 @@ export default function HoursPayPeriodDashboard({
   const payPeriodLabel = payPeriod ? formatShortDateRange(payPeriod.periodStart, payPeriod.periodEnd) : null;
   const breakdownData = staff && payPeriod && payPeriodLabel ? {
     total: payPeriod.totalHours,
-    title: staff.name,
+    title: `${staff.firstName} ${staff.lastName}`,
     subtitle: payPeriodLabel,
     breakdown: payPeriod.breakdown,
   } : null;

@@ -1,43 +1,13 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-
-export interface NamedReference {
-  id: string;
-  name: string;
-}
-
-export interface ProgramReference {
-  id: string;
-  title: string;
-}
-
-export interface ProgramReferenceOptions {
-  assignedOnly?: boolean;
-  includeInternal?: boolean;
-}
-export type SchoolReference = NamedReference;
-
-export interface CycleReference {
-  id: string;
-  title: string;
-  startsOn: string;
-  endsOn: string;
-  state: 'upcoming' | 'active' | 'completed';
-}
-
-export type StaffReferenceFeature = 'tasks' | 'hours';
-
-export interface StaffReference extends NamedReference {
-  firstName: string;
-  lastName: string;
-  role: string;
-  writable: boolean;
-}
-
-export interface YouthReference {
-  id: string;
-  firstName: string;
-  lastName: string;
-}
+import type {
+  CycleReference,
+  ProgramReference,
+  ProgramReferenceQuery,
+  SchoolReference,
+  StaffReference,
+  StaffReferenceFeature,
+  YouthReference,
+} from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 /**
  * Loads every cycle with its date bounds and state for filters and selectors.
@@ -54,7 +24,7 @@ export function getCycleReferences(opts?: RequestOptions) {
  * @param opts - Request cancellation options.
  * @example getProgramReferences({ assignedOnly: true }, { signal }) // the user's assigned program titles
  */
-export function getProgramReferences({ assignedOnly = false, includeInternal = false }: ProgramReferenceOptions = {}, opts?: RequestOptions) {
+export function getProgramReferences({ assignedOnly = false, includeInternal = false }: Partial<ProgramReferenceQuery> = {}, opts?: RequestOptions) {
   const params = new URLSearchParams();
   if (assignedOnly) params.set('assignedOnly', 'true');
   if (includeInternal) params.set('includeInternal', 'true');
@@ -66,7 +36,7 @@ export function getProgramReferences({ assignedOnly = false, includeInternal = f
  * Loads active staff the user can see, marking those whose records the user can change in the feature.
  * @param feature - Tasks or Hours, which decides both read access and `writable`.
  * @param opts - Request cancellation options.
- * @example getStaffReferences('hours', { signal }) // [{ id, name: 'Avery Lee', role: 'staff', writable: true, ... }]
+ * @example getStaffReferences('hours', { signal }) // [{ id, firstName: 'Avery', lastName: 'Lee', role: 'staff', writable: true }]
  */
 export function getStaffReferences(feature: StaffReferenceFeature, opts?: RequestOptions) {
   return apiClient.get<StaffReference[]>(`/reference-data/staff?feature=${feature}`, opts);

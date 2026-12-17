@@ -1,7 +1,7 @@
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import { formatHours } from '../../../../../../common/utils/date';
-import type { Hours } from '../../../types';
+import type { Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import './HoursItem.css';
 

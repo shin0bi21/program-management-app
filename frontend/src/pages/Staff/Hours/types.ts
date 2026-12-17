@@ -1,34 +1,4 @@
-import type { HoursCategory, HoursType } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
-
-export interface Hours {
-  id: string;
-  staffId: string;
-  programId: string;
-  category: HoursCategory;
-  date: string;
-  hours: number;
-  note: string;
-  sessionId: string | null;
-
-  firstName: string;
-  lastName: string;
-
-  program: string;
-
-  cycleId: string;
-  cycle: string;
-  cycleStartsOn: string;
-  cycleEndsOn: string;
-
-  sessionTitle: string | null;
-
-  categoryLabel: string;
-  type: HoursType;
-}
-
-// Table and filter values.
-export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note'] as const;
-export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
+import type { Hours } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
@@ -36,22 +6,7 @@ export type HoursFormTarget =
   | { mode: 'add'; context: Partial<AddHoursFormContext> }
   | { mode: 'edit'; item: Hours };
 
-export interface HoursFilters {
-  staffIds: Hours['staffId'][];
-  categories: HoursCategory[];
-  programIds: Hours['programId'][];
-  types: Hours['type'][];
-  cycleIds: Hours['cycleId'][];
-  search: string;
-}
-
 export interface HoursCalendarCache {
   upsert: (item: Hours) => void;
   remove: (itemId: Hours['id']) => void;
-}
-
-export interface HoursBreakdownItem {
-  category: Hours['category'];
-  label: string;
-  hours: number;
 }

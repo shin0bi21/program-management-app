@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
-import type { HoursBreakdownItem } from '../../../types';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import '../../../utils/hoursCategoryColors.css';
 import './HoursBreakdownAction.css';
 
@@ -10,7 +10,7 @@ interface HoursBreakdownData {
   total: number;
   title: string;
   subtitle: string;
-  breakdown: HoursBreakdownItem[];
+  breakdown: HoursPayPeriod['breakdown'];
 }
 
 type HoursBreakdownActionProps = {

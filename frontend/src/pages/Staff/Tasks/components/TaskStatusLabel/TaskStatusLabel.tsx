@@ -1,5 +1,5 @@
 import StatusLabel from '../../../../../common/components/StatusLabel/StatusLabel';
-import type { Task } from '../../types';
+import type { Task } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 interface TaskStatusLabelProps {
   task: Task;

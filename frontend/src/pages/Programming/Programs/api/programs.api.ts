@@ -1,5 +1,5 @@
 import { apiClient } from '../../../../http/client';
-import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import type { SetProgramInput } from '../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { Program } from '../types';
 import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';

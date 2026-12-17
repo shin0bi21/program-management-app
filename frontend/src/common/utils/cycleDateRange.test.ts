@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { getCycleDateRange } from './cycleDateRange';
-import type { CycleReference } from '../features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 const cycles: CycleReference[] = [
   { id: 'recent', title: 'Recent', startsOn: '2026-09-01', endsOn: '2026-12-31', state: 'active' },

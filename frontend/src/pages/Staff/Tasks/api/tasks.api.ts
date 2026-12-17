@@ -1,6 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { SetTaskInput, SetTaskPlacementInput, TaskState } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
-import type { Task, TaskFilters } from '../types';
+import type { SetTaskInput, SetTaskPlacementInput, Task, TaskFilters, TaskReferenceData } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 /**
  * Loads open tasks assigned to accessible staff.
@@ -11,11 +10,6 @@ import type { Task, TaskFilters } from '../types';
 export function getAssignedTasks(staffId: Task['staffId'], opts?: RequestOptions): Promise<Task[]> {
   const params = new URLSearchParams({ staffId });
   return apiClient.get<Task[]>(`/tasks?${params}`, opts);
-}
-
-export interface TaskReferenceData {
-  categories: Array<{ id: Task['category']; name: string }>;
-  statuses: Array<{ id: TaskState; name: string }>;
 }
 
 /**
@@ -48,13 +42,13 @@ export function setTaskPlacement(id: Task['id'], input: SetTaskPlacementInput): 
 }
 
 /**
- * Changes task lifecycle state and returns the complete saved task.
+ * Opens or closes a task and returns the complete saved task.
  * @param id - Task to reopen or close.
- * @param state - Requested lifecycle state, validated by the backend.
- * @example setTaskState('task-1', 'closed')
+ * @param status - Requested status, validated by the backend.
+ * @example setTaskStatus('task-1', 'closed')
  */
-export function setTaskState(id: Task['id'], state: Task['state']): Promise<Task> {
-  return apiClient.patch<Task>(`/tasks/${id}/state`, { state });
+export function setTaskStatus(id: Task['id'], status: Task['status']): Promise<Task> {
+  return apiClient.patch<Task>(`/tasks/${id}/status`, { status });
 }
 
 /**

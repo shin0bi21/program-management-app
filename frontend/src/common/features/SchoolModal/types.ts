@@ -1,4 +1,4 @@
-import type { SchoolReference } from '../referenceData/api/referenceData.api';
+import type { SchoolReference } from '../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export type School = SchoolReference;
 

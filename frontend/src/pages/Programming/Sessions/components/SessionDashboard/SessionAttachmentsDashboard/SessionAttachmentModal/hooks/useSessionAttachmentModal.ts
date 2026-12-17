@@ -3,12 +3,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { setSessionAttachmentSchema, type SetSessionAttachmentInput } from '../../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { setSessionAttachmentSchema, type SetSessionAttachmentInput, type Session } from '../../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
 import type { ModalAction } from '../../../../../../../../common/components/Modal/submitStatus';
-import type { Session } from '../../../../../../../../common/types/session';
 import type { SessionAttachment } from '../../../../../types';
 
 export interface UseSessionAttachmentModalOptions {

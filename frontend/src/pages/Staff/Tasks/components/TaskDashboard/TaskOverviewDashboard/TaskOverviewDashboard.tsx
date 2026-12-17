@@ -4,11 +4,11 @@ import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal from '../../../../../../common/components/Modal/Modal';
-import type { StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import type { StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import type { Task } from '../../../types';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
+import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 import './TaskOverviewDashboard.css';
 
 interface TaskOverviewDashboardProps {
@@ -73,7 +73,7 @@ export default function TaskOverviewDashboard({
     </Dashboard>
     {staff && !unavailable && openStaffId === staff.id && <Modal
       isOpen
-      title={staff.name}
+      title={`${staff.firstName} ${staff.lastName}`}
       onClose={() => setOpenStaffId(null)}
       maxWidth="560px"
     >

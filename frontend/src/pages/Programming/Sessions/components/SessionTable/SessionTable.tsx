@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../common/types/session';
+import type { Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import {
   SESSION_TABLE_KEYS,
   type SessionFilters,

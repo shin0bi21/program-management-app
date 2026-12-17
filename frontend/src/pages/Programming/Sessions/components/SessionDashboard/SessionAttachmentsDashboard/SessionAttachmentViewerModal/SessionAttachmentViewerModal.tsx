@@ -3,7 +3,7 @@ import useViewFileModal from '../../../../../../../common/features/ViewFileModal
 import { getErrorMessage } from '../../../../../../../http/errors';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from '../utils/sessionAttachmentDownload';
-import type { Session } from '../../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { SessionAttachment } from '../../../../types';
 
 interface SessionAttachmentViewerModalProps {

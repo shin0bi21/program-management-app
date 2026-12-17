@@ -1,7 +1,7 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { HOURS_TABLE_KEYS, type Hours, type HoursFilters, type HoursSortKey } from '../../types';
+import { hoursSortKeySchema, type Hours, type HoursFilters, type HoursSortKey } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import useHoursTableData from './hooks/useHoursTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
@@ -40,7 +40,7 @@ export default function HoursTable({
     selectedKey={selection.selectedRowId}
     onRowSelect={selection.selectRow}
     sorting={preferences.sorting}
-    sortableColumns={HOURS_TABLE_KEYS}
+    sortableColumns={hoursSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

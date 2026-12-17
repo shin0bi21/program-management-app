@@ -4,14 +4,9 @@ import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../qu
 
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import {
-  deleteTask,
-  setTask,
-  setTaskPlacement,
-  setTaskState,
-} from '../../api/tasks.api';
-import type { SetTaskInput } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
-import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalTarget } from '../../types';
+import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
+import type { Task, SetTaskInput } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { AddTaskFormContext, TaskCalendarCache, TaskModalTarget } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -23,7 +18,7 @@ interface UseTaskActionsOptions {
 /**
  * Coordinates task modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes, selected task context, and callbacks that notify the page of saved and deleted tasks.
- * @example actions.setState(task, 'closed')
+ * @example actions.setStatus(task, 'closed')
  */
 export default function useTaskActions({
   taskQueryKey,
@@ -97,15 +92,15 @@ export default function useTaskActions({
     }
   }, [syncTask]);
 
-  const setState = useCallback(async (task: Task, state: Task['state']) => {
+  const setStatus = useCallback(async (task: Task, status: Task['status']) => {
     setActionError(null);
 
     try {
-      const updatedTask = await setTaskState(task.id, state);
+      const updatedTask = await setTaskStatus(task.id, status);
 
       syncTask(updatedTask);
-      for (const status of [task.status, updatedTask.status]) {
-        void queryClient.invalidateQueries({ queryKey: [...taskTableQueryKey, { statuses: [status] }] });
+      for (const taskStatus of [task.status, updatedTask.status]) {
+        void queryClient.invalidateQueries({ queryKey: [...taskTableQueryKey, { statuses: [taskStatus] }] });
       }
     } catch {
       setActionError('Unable to update task status.');
@@ -140,7 +135,7 @@ export default function useTaskActions({
     add: openAddTaskModal,
     edit: openEditTaskModal,
     delete: requestDelete,
-    setState,
+    setStatus,
     setTaskRange,
     taskModal: {
       target: taskModalTarget,

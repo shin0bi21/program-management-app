@@ -1,4 +1,4 @@
-import type { SetSessionNoteInput } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SetSessionNoteInput, Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
@@ -9,7 +9,6 @@ import Modal from '../../../../../../common/components/Modal/Modal';
 import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
-import type { Session } from '../../../../../../common/types/session';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import {
   deleteSessionNote,

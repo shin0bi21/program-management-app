@@ -9,8 +9,9 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { HoursCalendarCache } from '../../types';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 
@@ -148,7 +149,7 @@ function getStaffId(staffMember: StaffReference) {
  */
 function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   return (
-    <span className="hours-calendar-staff-name" aria-label={row.name}>
+    <span className="hours-calendar-staff-name" aria-label={`${row.firstName} ${row.lastName}`}>
       {formatCompactPersonName(row.firstName, row.lastName)}
     </span>
   );

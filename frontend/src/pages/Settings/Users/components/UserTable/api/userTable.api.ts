@@ -1,5 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
+import type { CursorRequest } from '../../../../../../query/types';
+import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
 import type { User, UserFilters, UserSortKey } from '../../../types';
 
 /**

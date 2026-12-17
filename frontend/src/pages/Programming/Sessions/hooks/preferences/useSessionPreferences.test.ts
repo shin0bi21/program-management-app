@@ -1,7 +1,7 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../Programs/types';
 import type { SessionType } from '../../types';

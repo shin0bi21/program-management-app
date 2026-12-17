@@ -8,7 +8,7 @@ import {
 import type { YouthFilters } from '../../types';
 
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, SchoolReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 interface YouthReferences {
   programData: ReferenceDataQuery<ProgramReference[]>;

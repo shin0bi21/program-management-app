@@ -3,10 +3,10 @@ import { useMemo, type ComponentProps } from 'react';
 import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { Task } from '../../../types';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
+import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
@@ -22,10 +22,10 @@ export default function useTaskTable({
   canWrite,
   actions,
 }: UseTaskTableOptions) {
-  const { setState, edit, delete: deleteTask } = actions;
+  const { setStatus, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
-    () => ({ setState, edit, delete: deleteTask }),
-    [deleteTask, edit, setState],
+    () => ({ setStatus, edit, delete: deleteTask }),
+    [deleteTask, edit, setStatus],
   );
 
   return useMemo<TableColumnDef<Task>[]>(() => [

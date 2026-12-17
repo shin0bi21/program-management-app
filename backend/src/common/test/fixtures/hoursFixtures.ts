@@ -1,8 +1,7 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { HoursCalendarQuery } from '../../../contracts/staff/hours/hours.schemas.ts';
-import type { HoursRow } from '../../../features/staff/hours/services/hoursRowQuery.ts';
+import type { Hours, HoursFilters } from '../../../contracts/staff/hours/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;
@@ -25,9 +24,9 @@ export interface HoursFixture {
   upcomingDate: string;
 }
 
-type RegularHoursInput = Pick<HoursRow, 'type' | 'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note'>;
+type RegularHoursInput = Pick<Hours, 'type' | 'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note'>;
 
-export const emptyHoursFilters: HoursCalendarQuery = {
+export const emptyHoursFilters: HoursFilters = {
   staffIds: [], categories: [], programIds: [], types: [], cycleIds: [], search: '',
 };
 

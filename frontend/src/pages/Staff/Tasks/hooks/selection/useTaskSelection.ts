@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Task } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { Task } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 interface UseTaskSelectionOptions {
   staff: StaffReference[];

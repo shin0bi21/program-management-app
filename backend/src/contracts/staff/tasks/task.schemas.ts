@@ -1,9 +1,31 @@
 import { z } from 'zod';
 import { hoursCategorySchema } from '../hours/hours.schemas.ts';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
-export const taskStateSchema = z.enum(['open', 'closed']);
+export const taskStatusSchema = z.enum(['open', 'closed']);
+export const taskSortKeySchema = z.enum(['firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status']);
+
+/** A complete task as every task read and save returns it. */
+export const taskSchema = z.object({
+  id: z.string(),
+  staffId: z.string(),
+  title: z.string(),
+  programId: z.string(),
+  category: hoursCategorySchema,
+  startDate: z.string(),
+  dueDate: z.string(),
+  status: taskStatusSchema,
+  details: z.string().nullable(),
+  firstName: z.string(),
+  lastName: z.string(),
+  program: z.string(),
+  categoryLabel: z.string(),
+  schedule: z.enum(['upcoming', 'in_progress', 'overdue']).nullable(),
+  statusLabel: z.string(),
+  writable: z.boolean(),
+});
 
 export const taskParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid task ID') }),
@@ -13,27 +35,36 @@ export const assignedTaskQuerySchema = {
   querystring: z.object({
     staffId: z.string().uuid('Invalid staff ID').optional(),
   }),
+  response: { 200: z.array(taskSchema) },
+};
+
+export const taskReferenceDataSchema = {
+  response: {
+    200: z.object({
+      categories: z.array(optionSchema(hoursCategorySchema)),
+      statuses: z.array(optionSchema(taskStatusSchema)),
+    }),
+  },
 };
 
 const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value => (
   typeof value === 'string' && value ? value.split(',') : []
 ), z.array(schema));
 
-const taskFilterFields = {
+const taskFiltersSchema = z.object({
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   categories: commaSeparated(hoursCategorySchema),
-  statuses: commaSeparated(taskStateSchema),
+  statuses: commaSeparated(taskStatusSchema),
   search: z.string().trim().max(120).optional().default(''),
-};
+});
 
 export const taskListQuerySchema = {
-  querystring: z.object({
-    ...taskFilterFields,
+  querystring: taskFiltersSchema.extend({
     start: calendarDateSchema('Start date').optional(),
     end: calendarDateSchema('End date').optional(),
-    ...cursorListFields(['firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status'], 'startDate', 'asc'),
+    ...cursorListFields(taskSortKeySchema.options, 'startDate', 'asc'),
   }).refine(hasPairedCalendarBounds, {
     message: 'Start and end dates must be provided together',
     path: ['end'],
@@ -41,17 +72,18 @@ export const taskListQuerySchema = {
     message: 'End date must be on or after start date',
     path: ['end'],
   }),
+  response: { 200: cursorPageSchema(taskSchema) },
 };
 
 export const taskCalendarQuerySchema = {
-  querystring: z.object({
-    ...taskFilterFields,
+  querystring: taskFiltersSchema.extend({
     start: calendarDateSchema('Start date'),
     end: calendarDateSchema('End date'),
   }).refine(hasOrderedCalendarBounds, {
     message: 'End date must be on or after start date',
     path: ['end'],
   }),
+  response: { 200: z.array(taskSchema) },
 };
 
 export const setTaskSchema = {
@@ -67,10 +99,12 @@ export const setTaskSchema = {
     path: ['dueDate'],
     message: 'Due date must be on or after start date',
   }),
+  response: { 200: taskSchema, 201: taskSchema },
 };
 
-export const setTaskStateSchema = {
-  body: z.object({ state: taskStateSchema }),
+export const setTaskStatusSchema = {
+  body: z.object({ status: taskStatusSchema }),
+  response: { 200: taskSchema },
 };
 
 export const setTaskPlacementSchema = {
@@ -82,10 +116,15 @@ export const setTaskPlacementSchema = {
     path: ['dueDate'],
     message: 'Due date must be on or after start date',
   }),
+  response: { 200: taskSchema },
 };
 
+export type Task = z.infer<typeof taskSchema>;
+export type TaskReferenceData = z.infer<typeof taskReferenceDataSchema.response[200]>;
+export type TaskFilters = z.infer<typeof taskFiltersSchema>;
+export type TaskSortKey = z.infer<typeof taskSortKeySchema>;
 export type AssignedTaskQuery = z.infer<typeof assignedTaskQuerySchema.querystring>;
-export type TaskState = z.infer<typeof taskStateSchema>;
+export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type TaskListQuery = z.infer<typeof taskListQuerySchema.querystring>;
 export type TaskCalendarQuery = z.infer<typeof taskCalendarQuerySchema.querystring>;
 export type SetTaskInput = z.infer<typeof setTaskSchema.body>;

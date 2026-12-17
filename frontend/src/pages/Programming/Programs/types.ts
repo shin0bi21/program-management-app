@@ -1,5 +1,5 @@
 import type { ProgramWeekday } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
-import type { CycleReference, ProgramReference } from '../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference, ProgramReference } from '../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 
 export interface Program extends ProgramReference {
   type: 'youth';

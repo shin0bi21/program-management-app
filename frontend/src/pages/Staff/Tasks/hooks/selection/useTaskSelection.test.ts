@@ -60,7 +60,7 @@ describe('useTaskSelection', () => {
     rerender({ currentStaff: [staff[0]] });
 
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-read'));
-    expect(result.current.selectedStaff?.name).toBe('Read Only');
+    expect(result.current.selectedStaff?.firstName).toBe('Read');
     expect(result.current.selectedTask).toBeNull();
   });
 

@@ -1,7 +1,8 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
+import type { CursorRequest } from '../../../../../../query/types';
+import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
 import { applyHoursFilters, type HoursQueryInput } from '../../../api/hours.api';
-import type { Hours } from '../../../types';
+import type { Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 /**
  * Loads one filtered, sorted Hours page.

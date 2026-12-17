@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
+import { sessionSchema } from '../../programming/sessions/session.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
 export const hoursCategorySchema = z.enum([
@@ -14,7 +16,33 @@ export const hoursCategorySchema = z.enum([
 ], { error: 'Select a category' });
 
 export const hoursTypeSchema = z.enum(['session', 'regular']);
+export const hoursSortKeySchema = z.enum(['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note']);
 const dateSchema = calendarDateSchema();
+
+/** A complete hours entry as every hours read and save returns it. */
+export const hoursSchema = z.object({
+  id: z.string(),
+  staffId: z.string(),
+  date: z.string(),
+  programId: z.string(),
+  category: hoursCategorySchema,
+  hours: z.number(),
+  note: z.string(),
+  sessionId: z.string().nullable(),
+  firstName: z.string(),
+  lastName: z.string(),
+  program: z.string(),
+  cycleId: z.string(),
+  cycle: z.string(),
+  cycleStartsOn: z.string(),
+  cycleEndsOn: z.string(),
+  sessionTitle: z.string().nullable(),
+  categoryLabel: z.string(),
+  type: hoursTypeSchema,
+});
+
+/** Category totals, largest first. */
+const hoursBreakdownSchema = z.array(z.object({ category: hoursCategorySchema, label: z.string(), hours: z.number() }));
 
 const hoursId = z.string().uuid('Invalid time entry ID');
 export const hoursParamsSchema = {
@@ -30,18 +58,26 @@ const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value
   typeof value === 'string' && value ? value.split(',') : []
 ), z.array(schema));
 
-const hoursFilterFields = {
+const hoursFiltersSchema = z.object({
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   categories: commaSeparated(hoursCategorySchema),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   types: commaSeparated(hoursTypeSchema),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   search: z.string().trim().max(120).optional().default(''),
+});
+
+export const hoursReferenceDataSchema = {
+  response: {
+    200: z.object({
+      categories: z.array(optionSchema(hoursCategorySchema)),
+      types: z.array(optionSchema(hoursTypeSchema)),
+    }),
+  },
 };
 
 export const hoursCalendarQuerySchema = {
-  querystring: z.object({
-    ...hoursFilterFields,
+  querystring: hoursFiltersSchema.extend({
     start: dateSchema.optional(),
     end: dateSchema.optional(),
   }).refine(hasPairedCalendarBounds, {
@@ -51,14 +87,14 @@ export const hoursCalendarQuerySchema = {
     message: 'Start date must be on or before end date',
     path: ['end'],
   }),
+  response: { 200: z.array(hoursSchema) },
 };
 
 export const hoursTableQuerySchema = {
-  querystring: z.object({
-    ...hoursFilterFields,
+  querystring: hoursFiltersSchema.extend({
     start: dateSchema.optional(),
     end: dateSchema.optional(),
-    ...cursorListFields(['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note', 'type'], 'date', 'desc'),
+    ...cursorListFields(hoursSortKeySchema.options, 'date', 'desc'),
   }).refine(hasPairedCalendarBounds, {
     message: 'Start and end dates must be provided together',
     path: ['end'],
@@ -66,6 +102,7 @@ export const hoursTableQuerySchema = {
     message: 'Start date must be on or before end date',
     path: ['end'],
   }),
+  response: { 200: cursorPageSchema(hoursSchema) },
 };
 
 export const hoursSessionQuerySchema = {
@@ -73,6 +110,7 @@ export const hoursSessionQuerySchema = {
     staffId: z.string().uuid('Invalid staff ID'),
     date: dateSchema,
   }),
+  response: { 200: z.array(sessionSchema.pick({ id: true, title: true, date: true })) },
 };
 
 export const hoursCycleSummaryQuerySchema = {
@@ -80,6 +118,9 @@ export const hoursCycleSummaryQuerySchema = {
     staffId: z.string().uuid('Invalid staff ID'),
     cycleId: z.string().uuid('Invalid cycle ID'),
   }),
+  response: {
+    200: z.object({ periodCount: z.number(), averageHours: z.number(), breakdown: hoursBreakdownSchema }),
+  },
 };
 
 export const hoursPayPeriodQuerySchema = {
@@ -87,6 +128,9 @@ export const hoursPayPeriodQuerySchema = {
     staffId: z.string().uuid('Invalid staff ID'),
     date: dateSchema.optional(),
   }),
+  response: {
+    200: z.object({ periodStart: z.string(), periodEnd: z.string(), totalHours: z.number(), breakdown: hoursBreakdownSchema }),
+  },
 };
 
 const hoursFields = z.strictObject({
@@ -128,8 +172,8 @@ const hoursWriteBody = z.discriminatedUnion('type', [
   sessionHours.extend({ note: submittedHoursNote }),
 ]);
 
-export const createHoursSchema = { body: hoursWriteBody };
-export const editHoursSchema = { ...hoursParamsSchema, body: hoursEditBody };
+export const createHoursSchema = { body: hoursWriteBody, response: { 201: hoursSchema } };
+export const editHoursSchema = { ...hoursParamsSchema, body: hoursEditBody, response: { 200: hoursSchema } };
 
 // The session picker's date is a lookup value. The saved session supplies the work date.
 export const hoursFormSchema = z.preprocess((draft: z.input<typeof hoursEditFields>) => {
@@ -139,6 +183,13 @@ export const hoursFormSchema = z.preprocess((draft: z.input<typeof hoursEditFiel
     : { ...fields, type, date, programId, category };
 }, hoursWriteBody);
 
+export type Hours = z.infer<typeof hoursSchema>;
+export type HoursFilters = z.infer<typeof hoursFiltersSchema>;
+export type HoursSortKey = z.infer<typeof hoursSortKeySchema>;
+export type HoursReferenceData = z.infer<typeof hoursReferenceDataSchema.response[200]>;
+export type HoursSessionOption = z.infer<typeof hoursSessionQuerySchema.response[200]>[number];
+export type HoursCycleSummary = z.infer<typeof hoursCycleSummaryQuerySchema.response[200]>;
+export type HoursPayPeriod = z.infer<typeof hoursPayPeriodQuerySchema.response[200]>;
 export type HoursCalendarQuery = z.infer<typeof hoursCalendarQuerySchema.querystring>;
 export type HoursTableQuery = z.infer<typeof hoursTableQuerySchema.querystring>;
 export type HoursCycleSummaryQuery = z.infer<typeof hoursCycleSummaryQuerySchema.querystring>;

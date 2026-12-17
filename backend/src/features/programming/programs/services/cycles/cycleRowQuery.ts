@@ -1,13 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
 
-export interface CycleRow {
-  id: string;
-  title: string;
-  startsOn: string;
-  endsOn: string;
-  state: 'active' | 'upcoming' | 'completed';
-}
-
 export const cycleState = sql`
   CASE
     WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'

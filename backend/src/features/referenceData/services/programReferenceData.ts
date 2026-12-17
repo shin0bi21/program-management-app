@@ -2,6 +2,7 @@ import { sql } from '../../../common/db/client.ts';
 import { ForbiddenError } from '../../../common/errors.ts';
 import { programAccessScope } from '../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload, Permission } from '../../../common/types/auth.ts';
+import type { ProgramReference } from '../../../contracts/referenceData/referenceData.schemas.ts';
 
 const programLabelPermissions: readonly Permission[] = [
   'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',
@@ -16,7 +17,7 @@ export function getProgramReferenceData(user: AccessTokenPayload, assignedOnly =
     throw new ForbiddenError('Insufficient permissions');
   }
 
-  return sql<Array<{ id: string; title: string }>>`
+  return sql<ProgramReference[]>`
     SELECT program.id, program.title
     FROM programs program
     WHERE ${includeInternal ? sql`TRUE` : sql`program.type = 'youth'`}

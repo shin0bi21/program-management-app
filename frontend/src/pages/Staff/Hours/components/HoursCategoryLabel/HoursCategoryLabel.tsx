@@ -1,5 +1,5 @@
 import Label from '../../../../../common/components/Label/Label';
-import type { Hours } from '../../types';
+import type { Hours } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 import '../../utils/hoursCategoryColors.css';
 import './HoursCategoryLabel.css';
 

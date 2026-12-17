@@ -1,6 +1,5 @@
-import type { SessionNoteCategory, SessionStatusFilter } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionNoteCategory, SessionStatusFilter, Session } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { AttendanceStatus } from '../../../../../backend/src/contracts/common/validation/programming';
-import type { Session } from '../../../common/types/session';
 
 // Applied controls shared by session collection views.
 export interface SessionFilters {

@@ -1,4 +1,4 @@
-import type { Hours } from '../../pages/Staff/Hours/types';
+import type { Hours } from '../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 /**
  * Builds a complete Hours entry with scenario overrides.

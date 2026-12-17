@@ -3,7 +3,7 @@ import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Button from '../../../../../common/components/Button/Button';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import useProgramCyclesModal, { type UseProgramCyclesModalOptions } from './hooks/useProgramCyclesModal';
 
 interface ProgramCyclesModalProps extends UseProgramCyclesModalOptions {

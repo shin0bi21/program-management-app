@@ -152,8 +152,8 @@ describe('Page-authorized reference data', () => {
     const scoped = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`]);
     expect(scoped.statusCode).toBe(200);
     expect(scoped.json()).toEqual(expect.arrayContaining([
-      { id: staffId, firstName: 'Reference', lastName: 'Owner', name: 'Reference Owner', role: 'staff', writable: true },
-      { id: sharedId, firstName: 'Reference', lastName: 'Coworker', name: 'Reference Coworker', role: 'staff', writable: false },
+      { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: true },
+      { id: sharedId, firstName: 'Reference', lastName: 'Coworker', role: 'staff', writable: false },
     ]));
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(unrelatedId);
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Session } from '../../../../../common/types/session';
+import type { Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { Program } from '../../../Programs/types';
 
 interface UseSessionSelectionOptions {
