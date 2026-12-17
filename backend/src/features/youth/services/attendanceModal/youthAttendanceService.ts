@@ -8,8 +8,7 @@ import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AttendanceReportInput } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
-import type { SetYouthAttendanceInput } from '../../../../contracts/youth/youth.schemas.ts';
+import type { AttendanceReportInput, SetYouthAttendanceInput } from '../../../../contracts/programming/attendance/attendance.schemas.ts';
 
 type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
 type YouthRow = { id: string; firstName: string; lastName: string };

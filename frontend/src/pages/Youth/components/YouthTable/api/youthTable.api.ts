@@ -1,7 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../http/client';
 import type { CursorRequest } from '../../../../../query/types';
 import type { CursorPage } from '../../../../../../../backend/src/contracts/common/validation/queryParams';
-import type { YouthFilters, YouthProfile, YouthSortKey } from '../../../types';
+import type { YouthFilters, YouthProfile, YouthSortKey } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
 
 /**
  * Loads one filtered Youth profile page in the requested table order.

@@ -4,7 +4,8 @@ import { programAccessScope } from '../../../../common/policies/program.policies
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetProgramInput } from '../../../../contracts/programming/programs/program.schemas.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery.ts';
-import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
+import { getYouthRows } from '../../../youth/services/youthRowQuery.ts';
+import type { YouthProfile } from '../../../../contracts/youth/youth.schemas.ts';
 import { getProgramRows, type YouthProgramRow } from './programRowQuery.ts';
 import { saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 
@@ -85,7 +86,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
   `;
   const updatedProgramCycles = user.permissions.includes('read:programs')
     ? await getProgramCycleRowsByKeys(sql, user, keys) : [];
-  let updatedYouth: YouthRow[] = [];
+  let updatedYouth: YouthProfile[] = [];
   if (user.permissions.includes('read:youth_profiles')) {
     const youthIds = await getProgramCycleYouthIds(sql, keys);
     updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);

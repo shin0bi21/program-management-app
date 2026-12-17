@@ -1,7 +1,7 @@
 import type { SetProgramRosterInput } from '../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { Program, ProgramCycleAssignment, ProgramCycleKey } from '../types';
-import type { YouthProfile } from '../../../Youth/types';
+import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 
 export interface ProgramRosterYouth
   extends Pick<YouthProfile, 'id' | 'firstName' | 'lastName' | 'dateOfBirth' | 'schoolName'> {

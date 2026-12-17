@@ -1,6 +1,6 @@
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { YOUTH_TABLE_KEYS, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../types';
+import { youthSortKeySchema, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 import useYouthTableData from './hooks/useYouthTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 
@@ -36,7 +36,7 @@ export default function YouthTable({
     selectedKey={selectedProfileId}
     onRowSelect={onRowSelect}
     sorting={preferences.sorting}
-    sortableColumns={YOUTH_TABLE_KEYS}
+    sortableColumns={youthSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

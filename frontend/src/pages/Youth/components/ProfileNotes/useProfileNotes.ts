@@ -1,11 +1,11 @@
-import type { SetYouthProfileNoteInput } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   deleteYouthProfileNote,
   setYouthProfileNote,
 } from '../../api/youth.api';
-import type { YouthProfile, YouthProfileNote } from '../../types';
+import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 
 /**

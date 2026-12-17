@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { YouthProfileNote } from '../../types';
+import type { YouthProfileNote } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 import ProfileNoteDialogs from './ProfileNoteDialogs';
 
 const note: YouthProfileNote = {

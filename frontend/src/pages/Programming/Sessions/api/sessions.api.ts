@@ -1,7 +1,7 @@
 import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput, Session } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { YouthProfile } from '../../../Youth/types';
+import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 import type { Program, ProgramCycleAssignment } from '../../Programs/types';
 import type {
   SessionFilters,
@@ -31,7 +31,6 @@ export interface SessionAttendanceResult {
   updatedYouth?: YouthProfile[];
   updatedProgramCycle?: ProgramCycleAssignment;
 }
-
 
 /**
  * Loads shared session scheduling programs and types.

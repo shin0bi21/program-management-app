@@ -1,4 +1,5 @@
-import { getYouthRows, type YouthRow } from '../../../../youth/services/youthRowQuery.ts';
+import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
+import type { YouthProfile } from '../../../../../contracts/youth/youth.schemas.ts';
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
@@ -55,7 +56,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
     const keys = [...retained, ...created];
 
     // 4. Return the affected rows.
-    let updatedYouth: YouthRow[] = [];
+    let updatedYouth: YouthProfile[] = [];
     if (user.permissions.includes('read:youth_profiles')) {
       const youthIds = await getProgramCycleYouthIds(trx, keys);
       updatedYouth = await getYouthRows(trx`youth.id = ANY(${trx.array(youthIds)}::uuid[])`, trx);

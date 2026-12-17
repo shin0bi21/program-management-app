@@ -306,7 +306,8 @@ describe('Youth API', () => {
       expect(updated.json()).toEqual(expect.objectContaining({ category: 'preference', details: 'Prefers apples' }));
 
       const deleted = await app.inject({ method: 'DELETE', url: `/api/youth/${youthId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(deleted.statusCode).toBe(200);
+      expect(deleted.statusCode).toBe(204);
+      expect(deleted.body).toBe('');
       const empty = await app.inject({ method: 'GET', url: `/api/youth/${youthId}/notes`, headers: { authorization: `Bearer ${adminToken}` } });
       expect(empty.json()).toEqual([]);
     });

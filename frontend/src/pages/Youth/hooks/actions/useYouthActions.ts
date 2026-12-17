@@ -1,4 +1,4 @@
-import type { SetYouthContactsInput, SetYouthInput } from '../../../../../../backend/src/contracts/youth/youth.schemas';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,7 +6,6 @@ import {
   setYouthContacts,
 } from '../../api/youth.api';
 import { setAttendance, type YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { YouthProfile } from '../../types';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
