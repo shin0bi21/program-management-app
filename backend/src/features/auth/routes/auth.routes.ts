@@ -11,7 +11,15 @@ import {
   rotateRefreshToken,
   verify2FACode,
 } from '../services/authService.ts';
-import { forgotPasswordSchema, loginSchema, resend2FASchema, resetPasswordSchema, verify2FASchema } from '../../../contracts/auth/auth.schemas.ts';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  logoutSchema,
+  refreshTokenSchema,
+  resend2FASchema,
+  resetPasswordSchema,
+  verify2FASchema,
+} from '../../../contracts/auth/auth.schemas.ts';
 
 const REFRESH_COOKIE = 'refreshToken';
 
@@ -44,7 +52,7 @@ const authRoutes: FastifyPluginAsyncZod = async app => {
     return { message: 'New verification code sent to your email' };
   });
 
-  app.post('/refresh', { preValidation: [app.limits.auth] }, async (request, reply) => {
+  app.post('/refresh', { preValidation: [app.limits.auth], schema: refreshTokenSchema }, async (request, reply) => {
     const refreshToken = request.cookies[REFRESH_COOKIE];
     if (!refreshToken) throw new UnauthorizedError('Refresh token not found');
 
@@ -53,7 +61,7 @@ const authRoutes: FastifyPluginAsyncZod = async app => {
     return { token: newAccessToken };
   });
 
-  app.post('/logout', { preValidation: [app.limits.auth] }, async (request, reply) => {
+  app.post('/logout', { preValidation: [app.limits.auth], schema: logoutSchema }, async (request, reply) => {
     const accessToken = request.headers.authorization?.split(' ')[1];
     try {
       await logoutUser(request.cookies[REFRESH_COOKIE], accessToken, request.ip);

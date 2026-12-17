@@ -1,4 +1,6 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { verify2FASchema } from '../../../../../../../backend/src/contracts/auth/auth.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 interface VerificationStepProps {
@@ -16,7 +18,8 @@ export default function VerificationStep({
   onSubmit,
   onResend,
 }: VerificationStepProps) {
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(verify2FASchema.body.pick({ code: true })),
     defaultValues: { code: '' },
   });
 
@@ -38,6 +41,7 @@ export default function VerificationStep({
           autoFocus
           required
         />
+        {errors.code && <span className="field-error">{errors.code.message}</span>}
       </div>
 
       {error && <p className="relogin-error" role="alert">{error}</p>}

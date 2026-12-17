@@ -1,5 +1,22 @@
 import { z } from 'zod';
 
+/** A plain confirmation the auth routes send when nothing else is returned. */
+const messageSchema = z.object({ message: z.string() });
+
+/** The signed-in account the client keeps beside its access token. */
+const authUserSchema = z.object({
+  id: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  email: z.string(),
+});
+
+/** A completed sign-in: the access token and its account. */
+const authSessionSchema = messageSchema.extend({
+  token: z.string(),
+  user: authUserSchema,
+});
+
 // Login
 export const loginSchema = {
   body: z.object({
@@ -7,6 +24,13 @@ export const loginSchema = {
     password: z.string().min(8, 'Password must be at least 8 characters'),
     deviceFingerprint: z.string().optional(),
   }),
+  // A trusted device signs in at once; any other device gets a verification challenge.
+  response: {
+    200: z.union([
+      authSessionSchema,
+      messageSchema.extend({ requiresVerification: z.literal(true), userId: z.string() }),
+    ]),
+  },
 };
 
 // Verify 2FA
@@ -18,6 +42,15 @@ export const verify2FASchema = {
     deviceFingerprint: z.string().optional(),
     deviceName: z.string().optional(),
   }),
+  response: { 200: authSessionSchema },
+};
+
+export const refreshTokenSchema = {
+  response: { 200: z.object({ token: z.string() }) },
+};
+
+export const logoutSchema = {
+  response: { 200: messageSchema },
 };
 
 // Forgot Password
@@ -25,6 +58,7 @@ export const forgotPasswordSchema = {
   body: z.object({
     email: z.string().email('Invalid email address'),
   }),
+  response: { 200: messageSchema },
 };
 
 // Reset Password
@@ -33,6 +67,7 @@ export const resetPasswordSchema = {
     token: z.string().min(1, 'Token is required'),
     newPassword: z.string().min(8, 'Password must be at least 8 characters'),
   }),
+  response: { 200: messageSchema },
 };
 
 export const resetPasswordFormSchema = resetPasswordSchema.body.extend({
@@ -47,4 +82,9 @@ export const resend2FASchema = {
   body: z.object({
     userId: z.string().uuid('Invalid user ID'),
   }),
+  response: { 200: messageSchema },
 };
+
+export type AuthUser = z.infer<typeof authUserSchema>;
+export type AuthSession = z.infer<typeof authSessionSchema>;
+export type LoginResponse = z.infer<typeof loginSchema.response[200]>;

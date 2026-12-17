@@ -41,6 +41,7 @@ describe('VerifyPassword', () => {
 
   it('submits a valid rendered code through the verification workflow', async () => {
     vi.mocked(verify2FA).mockResolvedValue({
+      message: 'Login successful',
       token: 'token',
       user: { id: userId, firstName: 'Test', lastName: 'User', email: 'test@example.com' },
     });

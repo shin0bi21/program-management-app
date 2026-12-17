@@ -55,7 +55,7 @@ describe('useVerifyPassword', () => {
   );
 
   it('verifies a trusted device, stores auth, and restores the saved route', async () => {
-    vi.mocked(verify2FA).mockResolvedValue({ token: 'token', user });
+    vi.mocked(verify2FA).mockResolvedValue({ message: 'Login successful', token: 'token', user });
     const { result } = renderVerification({ userId });
 
     await act(() => result.current.save.mutateAsync({ userId, code: '123456', trustDevice: true }));

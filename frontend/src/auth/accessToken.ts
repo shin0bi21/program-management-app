@@ -1,3 +1,4 @@
+import { refreshTokenSchema } from '../../../backend/src/contracts/auth/auth.schemas';
 import { apiUrl, request } from '../http/transport';
 import { getTimeUntilExpiry, isTokenExpired } from './jwt';
 import { reAuthCoordinator } from './reauth/reAuthCoordinator';
@@ -84,17 +85,16 @@ async function requestAccessTokenRefresh(): Promise<string> {
     try {
       if (!response.ok) throw new Error('Token refresh failed');
 
-      const data: unknown = await response.json();
-      if (!data || typeof data !== 'object' || !('token' in data) || typeof data.token !== 'string') {
-        throw new Error('Token refresh returned an invalid response');
-      }
+      const refreshed = refreshTokenSchema.response[200].safeParse(await response.json());
+      if (!refreshed.success) throw new Error('Token refresh returned an invalid response');
+      const { token } = refreshed.data;
       const existingUser = getUser();
       if (existingUser) {
-        setAuthData(data.token, existingUser);
+        setAuthData(token, existingUser);
       } else {
-        localStorage.setItem(STORAGE_KEYS.TOKEN, data.token);
+        localStorage.setItem(STORAGE_KEYS.TOKEN, token);
       }
-      return data.token;
+      return token;
     } catch (error) {
       clearAuthData();
       window.location.href = '/login';

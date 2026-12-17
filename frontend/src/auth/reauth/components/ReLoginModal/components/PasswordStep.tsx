@@ -1,4 +1,6 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { loginSchema } from '../../../../../../../backend/src/contracts/auth/auth.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 interface PasswordStepProps {
@@ -12,7 +14,8 @@ export default function PasswordStep({
   error,
   onSubmit,
 }: PasswordStepProps) {
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm({
+  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(loginSchema.body.pick({ password: true })),
     defaultValues: { password: '' },
   });
 
@@ -40,6 +43,7 @@ export default function PasswordStep({
           autoFocus
           required
         />
+        {errors.password && <span className="field-error">{errors.password.message}</span>}
       </div>
 
       {error && <p className="relogin-error" role="alert">{error}</p>}

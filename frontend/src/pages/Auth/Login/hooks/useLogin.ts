@@ -24,11 +24,11 @@ export const useLogin = () => {
   const save = useMutation({
     mutationFn: async ({ email, password }: z.output<typeof loginSchema.body>) => {
       const response = await login(email, password, getDeviceFingerprint());
-      if (response.token) {
+      if ('token' in response) {
         setAuthData(response.token, response.user);
         updateAuthState();
         navigate(getLastAuthPath(response.user.id));
-      } else if (response.requiresVerification) {
+      } else {
         navigate('/verify-password', { state: { userId: response.userId } });
       }
     },
