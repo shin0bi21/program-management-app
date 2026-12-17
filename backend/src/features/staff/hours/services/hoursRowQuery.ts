@@ -1,12 +1,12 @@
 import { sql } from '../../../../common/db/client.ts';
 import { staffReadScope } from '../../../../common/policies/staff.policies.ts';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Hours, HoursFilters } from '../../../../contracts/staff/hours/hours.schemas.ts';
 import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
-const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
+const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`entry.category`);
 
 /**
  * Builds canonical hours rows within the user's readable staff scope.
@@ -41,7 +41,7 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
 
       session.title AS session_title,
 
-      ${query.json(categoryLabels)}::jsonb ->> entry.category AS category_label,
+      ${categoryLabel} AS category_label,
       CASE
         WHEN entry.session_id IS NOT NULL THEN 'session'
         ELSE 'regular'
@@ -75,11 +75,7 @@ export function buildHoursFilters(filterValues: HoursFilters) {
     filters.push(sql`entry.cycle_id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])`);
   }
   if (filterValues.search) {
-    const matchingCategories = getMatchingReferenceIds(HOURS_CATEGORY_OPTIONS, filterValues.search);
-    filters.push(sql`(
-      ${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'
-      OR entry.category = ANY(${sql.array(matchingCategories)}::text[])
-    )`);
+    filters.push(sql`${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);
   }
 
   // 2. Filter by selected program IDs.
@@ -116,6 +112,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
   program.title,
   cycle.title,
   entry.category::text,
+  ${categoryLabel},
   session.title,
   entry.note,
   entry.date

@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies.ts';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange.ts';
 import type { Task, TaskFilters, TaskListQuery } from '../../../../contracts/staff/tasks/task.schemas.ts';
@@ -10,8 +10,18 @@ import {
 } from './taskReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
-const categoryLabels = Object.fromEntries(TASK_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
-const statusLabels = Object.fromEntries(TASK_STATUS_OPTIONS.map(option => [option.id, option.name]));
+const categoryLabel = referenceLabel(TASK_CATEGORY_OPTIONS, sql`task.category`);
+const statusLabel = referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`);
+
+/** Text a task search matches against, including the displayed category label. */
+const taskSearchValue = sql`CONCAT_WS(' ',
+  task.title,
+  task.details,
+  program.title,
+  staff.first_name,
+  staff.last_name,
+  ${categoryLabel}
+)`;
 
 /** Groups open tasks by their start and due dates. */
 const taskSchedule = sql`
@@ -50,9 +60,9 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
 
       program.title AS program,
 
-      ${query.json(categoryLabels)}::jsonb ->> task.category AS category_label,
+      ${categoryLabel} AS category_label,
       ${taskSchedule} AS schedule,
-      ${query.json(statusLabels)}::jsonb ->> task.status AS status_label,
+      ${statusLabel} AS status_label,
       ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id
@@ -84,12 +94,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.status = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
-    const search = normalizeSearch(filterValues.search);
-    const matchingCategories = getMatchingReferenceIds(TASK_CATEGORY_OPTIONS, filterValues.search);
-    filters.push(sql`(
-      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search} ESCAPE '\\'
-      OR task.category::text = ANY(${sql.array(matchingCategories)}::text[])
-    )`);
+    filters.push(sql`${taskSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);
   }
 
   // 2. Apply the selected filters.

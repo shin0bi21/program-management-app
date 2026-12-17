@@ -49,7 +49,7 @@ describe('Task row filters', () => {
     await seedTask(fixture, { title: 'General outreach' });
 
     const titleMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'workshop' }));
-    const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'Planning / Prep' }));
+    const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'planning / prep' }));
     const staffMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({
       ...emptyTaskFilters, search: 'workshop', staffIds: [secondStaff.userId, unrelatedStaff.userId],
     }));
