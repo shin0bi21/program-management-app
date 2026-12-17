@@ -1,10 +1,10 @@
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 
-import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../http/errors';
+import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import type { LeadNote } from '../../../types';
-
-type LeadNoteDraft = Pick<LeadNote, 'details'>;
+import { setLeadNoteSchema } from '../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
 
 export interface UseLeadNoteModalOptions {
   note?: LeadNote;
@@ -12,51 +12,30 @@ export interface UseLeadNoteModalOptions {
 }
 
 /**
- * Initializes one follow-up note draft and delegates validated saves to its opening owner.
+ * Initializes one follow-up note draft and hands the validated note to its opening owner.
  * @param options - Optional saved note to edit and the owner save callback.
- * @example useLeadNoteModal({ note, onSave }) // starts with the saved note's details
+ * @example useLeadNoteModal({ note, onSave }) // submit() calls onSave('Called back; left voicemail')
  */
 export default function useLeadNoteModal({
   note,
   onSave,
 }: UseLeadNoteModalOptions) {
-  const { register, handleSubmit, setError, formState } = useForm<LeadNoteDraft>({
+  const form = useForm({
+    resolver: zodResolver(setLeadNoteSchema.body),
     defaultValues: { details: note?.details ?? '' },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-
-  /**
-   * Saves the trimmed follow-up note through the opening owner.
-   * @example await submit() // saves 'Called back; left voicemail'
-   */
-  const submit = handleSubmit(async ({ details }) => {
-    const trimmedDetails = details.trim();
-    if (!trimmedDetails) {
-      setError('root.submission', { message: 'Enter a follow-up note.' });
-      return;
-    }
-    if (trimmedDetails.length > 500) {
-      setError('root.submission', { message: 'Follow-up note must be 500 characters or fewer.' });
-      return;
-    }
-
-    try {
-      await onSave(trimmedDetails);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Could not save the follow-up note') });
-    }
-  });
+  const save = useMutation({ mutationFn: (details: LeadNote['details']) => onSave(details) });
 
   const action: ModalAction = note ? 'update' : 'add';
   return {
-    register,
-    submitStatus,
+    register: form.register,
+    errors: form.formState.errors,
+    save,
     action,
     statusMessages: {
-      submitting: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
-      error,
+      pending: note ? 'Saving follow-up note...' : 'Adding follow-up note...',
+      error: 'Could not save the follow-up note',
     },
-    submit,
+    submit: form.handleSubmit(({ details }) => save.mutate(details)),
   };
 }

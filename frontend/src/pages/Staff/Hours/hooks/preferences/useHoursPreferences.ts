@@ -9,11 +9,8 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
-import {
-  HOURS_CATEGORIES,
-  HOURS_TYPES,
-  type HoursFilters,
-} from '../../types';
+import { hoursCategorySchema, hoursTypeSchema } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { HoursFilters } from '../../types';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference, ProgramReference, StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { HoursReferenceData } from '../../api/hours.api';
@@ -61,8 +58,8 @@ export default function useHoursPreferences(
     filters: {
       staffIds: preferenceIds(availableStaffIds),
       programIds: preferenceIds(availableProgramIds),
-      categories: preferenceOptions(HOURS_CATEGORIES, [], availableCategories),
-      types: preferenceOptions(HOURS_TYPES, [], availableTypes),
+      categories: preferenceOptions(hoursCategorySchema.options, [], availableCategories),
+      types: preferenceOptions(hoursTypeSchema.options, [], availableTypes),
       cycleIds: preferenceIds(availableCycleIds),
     },
   });

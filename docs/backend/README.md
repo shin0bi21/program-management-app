@@ -40,7 +40,6 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 | `backend/src/common/http/` | Auth hooks, rate limiters, multipart uploads, file replies, and the error handler |
 | `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and shared route guards |
 | `backend/src/common/services/` | The data service (transactions and record saves), cursor pagination, uploads, and reference options |
-| `backend/src/common/validation/` | Cross-feature Zod helpers for dates and query parameters |
 | `backend/src/common/db/` | The shared PostgreSQL client |
 | `backend/src/common/errors.ts` | Typed errors, failure classification, and safe diagnostics |
 | `backend/src/common/types/` | Runtime-independent contracts and generated database types |
@@ -52,12 +51,13 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 ## Feature Structure
 
 Each feature folder matches a frontend page, grouped under a stable product area
-such as `staff`, `programming`, `youth`, `outreach`, or `settings`. Its services
-break down by the page's components, matching the frontend's `components/` folders:
+such as `staff`, `programming`, `youth`, `outreach`, or `settings`. Its route
+schemas live in the matching [shared contract](../coding-standards/typescript-contracts.md#shared-contracts)
+folder, `backend/src/contracts/<product-area>/<feature>/`. Its services break down by the
+page's components, matching the frontend's `components/` folders:
 
 ```text
 backend/src/features/<product-area>/<feature>/
-├── example.schemas.ts          # Zod route schemas and their inferred request types
 ├── example.permissions.ts      # the feature's permission names
 ├── routes/
 │   ├── example.routes.ts       # endpoints: hooks, schema, handler

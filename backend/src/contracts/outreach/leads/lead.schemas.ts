@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams.ts';
-import { dateOfBirthSchema } from '../../../common/validation/dateOfBirth.ts';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
+import { contactRelationshipSchema, phoneNumberSchema } from '../../common/validation/contact.ts';
+import { youthProfileNoteCategorySchema } from '../../youth/youthProfileNote.schemas.ts';
 
-const leadStatusSchema = z.enum([
+export const leadStatusSchema = z.enum([
   'new',
   'contacted',
   'eligible',
@@ -11,8 +13,13 @@ const leadStatusSchema = z.enum([
   'closed',
   'signed_up',
 ]);
-const leadOriginSchema = z.enum(['external', 'internal']);
-const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian', 'staff']);
+export const editableLeadStatusSchema = leadStatusSchema.exclude(['new', 'signed_up']);
+export const leadOriginSchema = z.enum(['external', 'internal']);
+export const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian', 'staff']);
+export const externalLeadSubmitterRoleSchema = leadSubmitterRoleSchema.exclude(['staff'], { error: 'Submitter is required' });
+export const discoverySourceSchema = z.enum(['online', 'friend_family', 'school', 'community_outreach', 'other'], {
+  error: 'Discovery source is required',
+});
 
 const commaSeparatedStatuses = z.preprocess(value => {
   if (value === undefined) return [];
@@ -49,15 +56,17 @@ export const leadQuerySchema = {
   }),
 };
 
-const leadDataSchema = z.object({
-    youthFirstName: z.string().trim().min(1, 'Youth first name is required').max(120),
-    youthLastName: z.string().trim().min(1, 'Youth last name is required').max(120),
-    dateOfBirth: dateOfBirthSchema,
-    school: z.string().trim().min(1, 'School is required').max(255),
-    contactPhoneNumber: z.string().trim().min(1, 'Contact phone number is required').max(40),
-    contactRelationship: z.enum(['parent', 'sibling', 'guardian']),
-    discoverySource: z.enum(['online', 'friend_family', 'school', 'community_outreach', 'other']),
-    notes: z.string().trim().max(500, 'Intake information must be 500 characters or fewer').nullable().optional(),
+/** Lead intake fields shared by staff entry and the public signup form. */
+export const leadDataSchema = z.object({
+  youthFirstName: z.string().trim().min(1, 'Youth first name is required').max(120, 'Youth first name is too long'),
+  youthLastName: z.string().trim().min(1, 'Youth last name is required').max(120, 'Youth last name is too long'),
+  dateOfBirth: dateOfBirthSchema,
+  school: z.string().trim().min(1, 'School is required').max(255, 'School is too long'),
+  contactPhoneNumber: phoneNumberSchema,
+  contactRelationship: contactRelationshipSchema,
+  discoverySource: discoverySourceSchema,
+  notes: z.string().trim().max(500, 'Intake information must be 500 characters or fewer').nullable().optional()
+    .transform(notes => notes || null),
 }).strict();
 
 export const setLeadSchema = {
@@ -70,7 +79,7 @@ export const signUpLeadSchema = {
     programId: z.string().uuid('Invalid program ID').nullable().optional(),
     cycleId: z.string().uuid('Invalid cycle ID').nullable().optional(),
     dateOfBirth: dateOfBirthSchema.optional(),
-    noteCategory: z.enum(['general', 'health', 'preference']).optional().default('general'),
+    noteCategory: youthProfileNoteCategorySchema.optional().default('general'),
   }).strict().refine(data => Boolean(data.programId) === Boolean(data.cycleId), {
     message: 'Select both a program and a cycle',
     path: ['cycleId'],
@@ -83,10 +92,15 @@ export const leadParamsSchema = {
 
 export const setLeadStatusSchema = {
   body: z.object({
-    status: z.enum(['contacted', 'eligible', 'ineligible', 'deferred', 'closed']),
+    status: editableLeadStatusSchema,
   }).strict(),
 };
 
+export type LeadStatus = z.infer<typeof leadStatusSchema>;
+export type EditableLeadStatus = z.infer<typeof editableLeadStatusSchema>;
+export type LeadOrigin = z.infer<typeof leadOriginSchema>;
+export type LeadSubmitterRole = z.infer<typeof leadSubmitterRoleSchema>;
+export type DiscoverySource = z.infer<typeof discoverySourceSchema>;
 export type SetLeadInput = z.infer<typeof setLeadSchema.body>;
 export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;

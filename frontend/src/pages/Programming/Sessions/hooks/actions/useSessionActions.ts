@@ -7,10 +7,9 @@ import {
   deleteSession,
   setSession,
   setSessionAttendance,
-  type SessionAttendanceRecord,
   type SessionAttendanceResult,
-  type SetSessionInput,
 } from '../../api/sessions.api';
+import type { SetSessionAttendanceInput, SetSessionInput } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { ProgramCycleAssignment } from '../../../Programs/types';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { Session } from '../../../../../common/types/session';
@@ -137,7 +136,7 @@ export default function useSessionActions({
     }
   }, [queryClient, sessionQueryKey, syncAssignments, syncSession]);
 
-  const saveAttendance = useCallback(async (records: SessionAttendanceRecord[]) => {
+  const saveAttendance = useCallback(async (records: SetSessionAttendanceInput['records']) => {
     if (!attendanceTarget) return;
 
     const saved = await setSessionAttendance(attendanceTarget.session.id, records);

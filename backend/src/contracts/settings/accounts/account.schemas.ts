@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams.ts';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { emailSchema } from '../../common/validation/contact.ts';
 
-const accountRoleSchema = z.enum(['admin', 'project_manager', 'staff', 'youth']);
-const accountStatusSchema = z.enum(['active', 'invited', 'inactive']);
+export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
+export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);
+export const accountStatusSchema = z.enum(['invited', 'active', 'inactive']);
 
 function commaSeparatedValues<T extends z.ZodType>(schema: T) {
   return z.preprocess(value => {
@@ -25,14 +27,18 @@ export const setAccountSchema = {
   body: z.object({
     firstName: z
       .string()
+      .trim()
       .min(1, 'First name is required')
+      .max(120, 'First name is too long')
       .regex(/^[a-zA-Z\s'-]+$/, 'First name can only contain letters, spaces, hyphens, and apostrophes'),
     lastName: z
       .string()
+      .trim()
       .min(1, 'Last name is required')
+      .max(120, 'Last name is too long')
       .regex(/^[a-zA-Z\s'-]+$/, 'Last name can only contain letters, spaces, hyphens, and apostrophes'),
-    email: z.string().email('Invalid email format'),
-    role: z.enum(['staff', 'project_manager', 'admin']).optional(),
+    email: emailSchema,
+    role: staffRoleSchema.optional(),
     programIds: z.array(z.string().uuid('Invalid program ID')).max(100).optional(),
   }).strict().refine(body => !body.programIds || new Set(body.programIds).size === body.programIds.length, {
     message: 'Program assignments must be unique',
@@ -40,6 +46,8 @@ export const setAccountSchema = {
   }),
 };
 
+export type AccountRole = z.infer<typeof accountRoleSchema>;
+export type AccountStatus = z.infer<typeof accountStatusSchema>;
 export type SetAccountInput = z.infer<typeof setAccountSchema.body>;
 export type AccountQuery = z.infer<typeof accountQuerySchema.querystring>;
 

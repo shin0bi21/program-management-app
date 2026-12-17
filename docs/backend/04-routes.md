@@ -11,7 +11,9 @@ routes need it; extract it to a service.
 2. Open the feature's `routes/<feature>.routes.ts` under
    [backend/src/features/](../../backend/src/features/) for the HTTP method,
    relative path, hooks, and guards. The prefix and relative path form the URL.
-3. Read the route's schema in `<feature>.schemas.ts` for accepted input, then follow
+3. Read the route's schema in `backend/src/contracts/<product-area>/<feature>/<name>.schemas.ts`
+   ([shared contracts](../coding-standards/typescript-contracts.md#shared-contracts))
+   for accepted input, then follow
    the handler to the service for business rules and the response.
 
 Frontend callers follow [API Adapters](../frontend/02-state-and-data.md#api-adapters).

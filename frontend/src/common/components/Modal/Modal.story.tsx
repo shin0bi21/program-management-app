@@ -27,7 +27,7 @@ export function Submitting() {
   return (
     <div style={{ padding: 24 }}>
       <button type="button" onClick={() => setIsOpen(true)}>Open active submission</button>
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Active submission" status="submitting">
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Active submission" save={{ status: 'pending', error: null }}>
         Please wait.
       </Modal>
     </div>
@@ -44,7 +44,7 @@ export function SuccessDelay() {
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         title="Success delay"
-        status="success"
+        save={{ status: 'success', error: null }}
         successDelay={10_000}
       >
         Saved.
@@ -59,7 +59,7 @@ export function Success() {
   return (
     <div style={{ padding: 24 }}>
       <button type="button" onClick={() => setIsOpen(true)}>Open completed submission</button>
-      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Completed submission" status="success">
+      <Modal isOpen={isOpen} onClose={() => setIsOpen(false)} title="Completed submission" save={{ status: 'success', error: null }}>
         Saved.
       </Modal>
     </div>

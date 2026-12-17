@@ -9,7 +9,7 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
   SetSessionAttachmentInput,
-} from '../../session.schemas.ts';
+} from '../../../../../contracts/programming/sessions/session.schemas.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,

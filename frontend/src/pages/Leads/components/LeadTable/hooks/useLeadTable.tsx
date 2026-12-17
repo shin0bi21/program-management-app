@@ -5,12 +5,8 @@ import Label, { type LabelTone } from '../../../../../common/components/Label/La
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../common/utils/date';
-import {
-  EDITABLE_LEAD_STATUSES,
-  type Lead,
-  type LeadOrigin,
-  type LeadStatus,
-} from '../../../types';
+import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../../types';
 import { formatLeadLabel } from '../../../utils/leadLabels';
 import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
@@ -77,7 +73,7 @@ export default function useLeadTable({
           items.push(
             { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => deleteLead(lead) },
             { id: 'sign-up', label: 'Sign Up', groupStart: true, onClick: () => signUp(lead) },
-            ...EDITABLE_LEAD_STATUSES.filter(status => status !== lead.status).map((status, index) => ({
+            ...editableLeadStatusSchema.options.filter(status => status !== lead.status).map((status, index) => ({
               id: status,
               label: `Mark ${formatLeadLabel(status)}`,
               groupStart: index === 0,

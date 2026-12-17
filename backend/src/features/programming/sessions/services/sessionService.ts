@@ -8,7 +8,7 @@ import { buildSessionFilters, getSessionRows, type SessionRow } from './sessionR
 import { SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
 import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetSessionInput } from '../session.schemas.ts';
+import type { SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
   uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',
@@ -45,8 +45,8 @@ type SessionFields = Pick<SessionRow, 'title' | 'date' | 'startTime' | 'endTime'
  * @returns The saved session in the same shape as the session list.
  * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // updates the date and resolves the cycle
  */
-export async function setSession(input: SetSessionInput, user: AccessTokenPayload): Promise<SessionRow> {
-  const id = 'id' in input ? input.id : undefined;
+export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<SessionRow> {
+  const { id } = input;
 
   return saveData({
     table: 'program_sessions',

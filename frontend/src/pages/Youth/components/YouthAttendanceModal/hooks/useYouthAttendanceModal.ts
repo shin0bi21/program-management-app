@@ -1,9 +1,11 @@
 import { useForm } from 'react-hook-form';
-import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../http/errors';
+import { useMutation } from '@tanstack/react-query';
+
+import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
 import type { AttendanceGroup, AttendanceYouth } from '../../../../../common/features/Attendance/api/attendance.api';
 import type { setAttendance } from '../api/youthAttendance.api';
+
+type AttendanceDraft = { statuses: Record<string, AttendanceStatus | ''> };
 
 export interface UseYouthAttendanceModalOptions {
   attendance: Pick<AttendanceGroup, 'programCycle'>;
@@ -19,32 +21,17 @@ export interface UseYouthAttendanceModalOptions {
  * @example useYouthAttendanceModal({ attendance, participant, onSave }) // starts with saved statuses
  */
 export default function useYouthAttendanceModal({ attendance, participant, onSave }: UseYouthAttendanceModalOptions) {
-  const { watch, getValues, setValue, handleSubmit, setError, formState } = useForm<{ statuses: Record<string, AttendanceStatus | ''> }>({
+  const form = useForm<AttendanceDraft>({
     defaultValues: {
       statuses: Object.fromEntries(participant.sessions.map(session => [session.id, session.status ?? ''])),
     },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
 
-  /**
-   * Chooses one session's attendance status.
-   * @param sessionId - ID of the session being edited.
-   * @param status - Attendance choice; an empty choice saves the session without a status.
-   * @example selectStatus('session-1', 'late') // draft.statuses['session-1'] becomes 'late'
-   */
-  const selectStatus = (sessionId: string, status: AttendanceStatus | '') => {
-    setValue('statuses', { ...getValues('statuses'), [sessionId]: status });
-  };
-
-  /**
-   * Saves the complete draft, preserving failures for retry and successful feedback until close.
-   * @example await submit() // replaces the youth's attendance for this program cycle
-   */
-  const submit = handleSubmit(async ({ statuses }) => {
-    const { programId, cycleId } = attendance.programCycle;
-    try {
-      await onSave(
+  /** Saves the complete replacement; a session without a status saves as unrecorded. */
+  const save = useMutation({
+    mutationFn: ({ statuses }: AttendanceDraft) => {
+      const { programId, cycleId } = attendance.programCycle;
+      return onSave(
         participant.id,
         { programId, cycleId },
         participant.sessions.map(session => ({
@@ -53,20 +40,28 @@ export default function useYouthAttendanceModal({ attendance, participant, onSav
           notes: session.notes,
         })),
       );
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Could not save youth attendance') });
-    }
+    },
   });
 
+  /**
+   * Chooses one session's attendance status.
+   * @param sessionId - ID of the session being edited.
+   * @param status - Attendance choice; an empty choice saves the session without a status.
+   * @example selectStatus('session-1', 'late') // draft.statuses['session-1'] becomes 'late'
+   */
+  const selectStatus = (sessionId: string, status: AttendanceStatus | '') => {
+    form.setValue('statuses', { ...form.getValues('statuses'), [sessionId]: status });
+  };
+
   return {
-    draft: watch(),
-    submitStatus,
+    draft: form.watch(),
+    save,
     statusMessages: {
-      submitting: 'Saving youth attendance...',
+      pending: 'Saving youth attendance...',
       success: 'Youth attendance saved.',
-      error,
+      error: 'Could not save youth attendance',
     },
     selectStatus,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

@@ -5,8 +5,10 @@ import type { ConfirmAction } from '../../../../../common/components/ConfirmModa
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
-import { setYouth, type SetYouthInput } from '../../../../Youth/api/youth.api';
-import type { EditableUserStatus, User } from '../../types';
+import { setYouth } from '../../../../Youth/api/youth.api';
+import type { SetAccountInput, SetAccountStatusInput } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import type { SetYouthInput } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
+import type { User } from '../../types';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 
@@ -36,7 +38,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
   const closeYouthInvite = useCallback(() => setYouthInviteOpen(false), []);
   const closeConfirmation = useCallback(() => setConfirmation(null), []);
 
-  const saveAccount = useCallback(async (data: Partial<User>) => {
+  const saveAccount = useCallback(async (data: SetAccountInput) => {
     const isEdit = accountTarget?.mode === 'edit';
     const savedAccount = isEdit
       ? await setAccount(data, accountTarget.account.id)
@@ -74,7 +76,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     },
   }), [accountTableQueryKey, queryClient]);
 
-  const setStatus = useCallback((account: User, status: EditableUserStatus) => {
+  const setStatus = useCallback((account: User, status: SetAccountStatusInput['status']) => {
     const activating = status === 'active';
     setConfirmation({
       title: activating ? 'Activate Account' : 'Deactivate Account',

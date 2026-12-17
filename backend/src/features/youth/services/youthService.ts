@@ -5,7 +5,7 @@ import { saveData, upsertRecord } from '../../../common/services/dataService.ts'
 import { inviteYouthAccount } from '../../settings/accounts/services/accountService.ts';
 import { setAddresses } from './youthAddressService.ts';
 import { setContacts } from './youthContactService.ts';
-import type { SetYouthContactsInput, SetYouthInput } from '../youth.schemas.ts';
+import type { SetYouthContactsInput, SetYouthInput } from '../../../contracts/youth/youth.schemas.ts';
 import { getYouthRows, type YouthRow } from './youthRowQuery.ts';
 
 /**

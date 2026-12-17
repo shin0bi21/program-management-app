@@ -9,7 +9,10 @@ import { getDate } from '../../../../../../common/utils/date';
 
 vi.mock('../api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 
-const addContext = { staffId: 'staff-1', date: '2026-08-19' };
+const staffId = '00000000-0000-4000-8000-000000000001';
+const programId = '00000000-0000-4000-8000-000000000002';
+const nextProgramId = '00000000-0000-4000-8000-000000000003';
+const addContext = { staffId, date: '2026-08-19' };
 
 describe('useHoursModal', () => {
   beforeEach(() => {
@@ -19,24 +22,24 @@ describe('useHoursModal', () => {
 
   it('defaults the work date to today when no date is supplied', () => {
     const date = getDate();
-    const { result } = renderWorkflow({ target: { mode: 'add', context: { staffId: 'staff-1' } } });
+    const { result } = renderWorkflow({ target: { mode: 'add', context: { staffId } } });
 
     expect(result.current.draft.date).toBe(date);
   });
 
   it('sends only the changed fields when editing an entry', async () => {
     const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const item = makeHoursItem({ note: 'Team meeting', hours: 1 });
+    const item = makeHoursItem({ staffId, programId });
     const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
 
-    await act(() => result.current.selectProgramId('program-2'));
+    await act(() => result.current.selectProgramId(nextProgramId));
     await act(() => result.current.selectCategory('planning_prep'));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledExactlyOnceWith({
-      programId: 'program-2',
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      programId: nextProgramId,
       category: 'planning_prep',
-    });
+    }));
   });
 
   it('loads sessions by staff and date and moves the entry to the chosen session date', async () => {
@@ -48,7 +51,7 @@ describe('useHoursModal', () => {
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } } });
 
     await waitFor(() => expect(result.current.sessions).toHaveLength(1));
-    expect(getHoursSessions).toHaveBeenCalledWith('staff-1', '2026-08-19', { signal: expect.any(AbortSignal) });
+    expect(getHoursSessions).toHaveBeenCalledWith(staffId, addContext.date, { signal: expect.any(AbortSignal) });
     act(() => result.current.selectSessionId('session-1'));
     expect(result.current.draft).toMatchObject({ sessionId: 'session-1', date: '2026-08-20' });
 
@@ -56,27 +59,19 @@ describe('useHoursModal', () => {
     expect(result.current.draft).toMatchObject({ staffId: 'staff-2', sessionId: '' });
   });
 
-  it('names the first missing or invalid field before saving', async () => {
+  it('shows the shared validation error on the program field', async () => {
     const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'regular' } }, onSave });
 
     await act(() => result.current.submit());
-    expect(result.current.statusMessages.error).toBe('Select a program.');
-
-    await act(() => result.current.selectProgramId('program-1'));
-    await act(() => result.current.submit());
-    expect(result.current.statusMessages.error).toBe('Select a category.');
-
-    await act(() => result.current.selectCategory('meeting'));
-    await act(() => result.current.submit());
-    expect(result.current.statusMessages.error).toBe('Hours must be between 0.25 and 24.');
+    expect(result.current.errors.programId?.message).toBe('Select a program');
     expect(onSave).not.toHaveBeenCalled();
   });
 });
 
 /**
  * Mounts an Hours draft with an isolated session-query cache.
- * @param overrides - Target and save callback; defaults to adding for staff-1 on 2026-08-19.
+ * @param overrides - Target and save callback. Defaults to adding for the fixture staff member on 2026-08-19.
  * @example renderWorkflow({ target: { mode: 'edit', item } })
  */
 function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {

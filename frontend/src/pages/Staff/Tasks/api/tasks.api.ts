@@ -1,9 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Task, TaskFilters, TaskStatus } from '../types';
-
-export type SetTaskInput = Pick<Task, 'title' | 'details' | 'category' | 'programId' | 'startDate' | 'dueDate' | 'staffId'>;
-
-type SetTaskPlacementInput = Pick<Task, 'startDate' | 'dueDate'> & Partial<Pick<Task, 'staffId'>>;
+import type { SetTaskInput, SetTaskPlacementInput, TaskState } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskFilters } from '../types';
 
 /**
  * Loads open tasks assigned to accessible staff.
@@ -18,7 +15,7 @@ export function getAssignedTasks(staffId: Task['staffId'], opts?: RequestOptions
 
 export interface TaskReferenceData {
   categories: Array<{ id: Task['category']; name: string }>;
-  statuses: Array<{ id: TaskStatus; name: string }>;
+  statuses: Array<{ id: TaskState; name: string }>;
 }
 
 /**

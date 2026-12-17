@@ -1,15 +1,10 @@
+import type { SetSessionAttachmentInput } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
 import type { SessionAttachment } from '../../../../types';
 
-type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
-  youthIds: string[];
-};
+type CreateSessionAttachmentInput = SetSessionAttachmentInput & { file: File };
 
-type CreateSessionAttachmentInput = SessionAttachmentInput & {
-  file: File;
-};
-
-export type SaveSessionAttachmentInput = CreateSessionAttachmentInput | SessionAttachmentInput;
+export type SaveSessionAttachmentInput = CreateSessionAttachmentInput | SetSessionAttachmentInput;
 
 /**
  * Loads attachments linked to a saved session.
@@ -49,7 +44,7 @@ export function createSessionAttachment(
 export function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
-  data: SessionAttachmentInput,
+  data: SetSessionAttachmentInput,
 ): Promise<SessionAttachment> {
   return apiClient.put<SessionAttachment>(
     `/sessions/${sessionId}/attachments/${attachmentId}`,

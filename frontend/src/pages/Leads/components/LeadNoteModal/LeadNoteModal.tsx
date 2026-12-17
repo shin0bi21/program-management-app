@@ -22,7 +22,8 @@ export default function LeadNoteModal(props: LeadNoteModalProps) {
       category="follow_up"
       categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
       detailsField={form.register('details')}
-      submitStatus={form.submitStatus}
+      save={form.save}
+      errors={form.errors}
       statusMessages={form.statusMessages}
       action={form.action}
       maxLength={500}

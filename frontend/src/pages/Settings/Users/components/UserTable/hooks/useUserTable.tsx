@@ -4,7 +4,8 @@ import Label, { type LabelTone } from '../../../../../../common/components/Label
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import { USER_ROLE_LABELS, type User, type UserStatus } from '../../../types';
+import type { AccountStatus } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS, type User } from '../../../types';
 import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
 interface UseUserTableOptions {
@@ -87,8 +88,8 @@ function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function statusLabel(status: UserStatus) {
-  const tones: Record<UserStatus, LabelTone> = {
+function statusLabel(status: AccountStatus) {
+  const tones: Record<AccountStatus, LabelTone> = {
     active: 'positive',
     inactive: 'negative',
     invited: 'attention',

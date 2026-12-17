@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { hoursCategorySchema } from '../hours/hours.schemas.ts';
-import { cursorListFields } from '../../../common/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
-const taskStateSchema = z.enum(['open', 'closed']);
+export const taskStateSchema = z.enum(['open', 'closed']);
 
 export const taskParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid task ID') }),
@@ -59,10 +59,10 @@ export const setTaskSchema = {
     title: z.string().trim().min(1, 'Title is required').max(255, 'Title cannot exceed 255 characters'),
     details: z.string().trim().max(2000, 'Details cannot exceed 2000 characters').nullable().optional().transform(value => value || null),
     category: hoursCategorySchema,
-    programId: z.string().uuid('Invalid program ID'),
+    programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
     startDate: calendarDateSchema('Start date'),
     dueDate: calendarDateSchema('Due date'),
-    staffId: z.string().uuid('Invalid staff ID'),
+    staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
   }).refine(input => input.startDate <= input.dueDate, {
     path: ['dueDate'],
     message: 'Due date must be on or after start date',

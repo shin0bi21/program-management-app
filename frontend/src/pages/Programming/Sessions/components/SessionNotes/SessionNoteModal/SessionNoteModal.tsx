@@ -22,10 +22,11 @@ export default function SessionNoteModal(props: SessionNoteModalProps) {
       title={props.note ? 'Edit Note' : 'Add Note'}
       formId="session-note-form"
       categoryLabel="Category"
-      category={form.draft.category}
+      category={form.draft.category ?? ''}
       categoryOptions={sessionNoteCategoryOptions}
       detailsField={form.register('details')}
-      submitStatus={form.submitStatus}
+      save={form.save}
+      errors={form.errors}
       statusMessages={form.statusMessages}
       action={form.action}
       onCategoryChange={form.selectCategory}
@@ -35,7 +36,7 @@ export default function SessionNoteModal(props: SessionNoteModalProps) {
       {!props.hideYouthSelection && <SessionYouthChecklist
         enrollmentRequired={props.session.enrollmentRequired}
         roster={form.roster}
-        selectedYouthIds={form.draft.youthIds}
+        selectedYouthIds={form.draft.youthIds ?? []}
         loading={form.rosterLoading}
         error={form.rosterError}
         onChange={form.selectYouthIds}

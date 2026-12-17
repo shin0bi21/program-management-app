@@ -1,5 +1,6 @@
-import type { ContactRelationship } from '../../common/types/contact';
-import type { UserStatus } from '../Settings/Users/types';
+import type { YouthProfileNoteCategory } from '../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { ContactRelationship } from '../../../../backend/src/contracts/common/validation/contact';
+import type { AccountStatus } from '../../../../backend/src/contracts/settings/accounts/account.schemas';
 
 export interface YouthAddress {
   id: string;
@@ -18,7 +19,7 @@ export interface YouthProfile {
   lastName: string;
   account: {
     email: string;
-    status: UserStatus;
+    status: AccountStatus;
   } | null;
   /** Calendar date in YYYY-MM-DD format, or null when unknown. */
   dateOfBirth: string | null;
@@ -29,9 +30,6 @@ export interface YouthProfile {
   addresses: YouthAddress[] | null;
   contacts: YouthContact[] | null;
 }
-
-export const YOUTH_PROFILE_NOTE_CATEGORIES = ['general', 'health', 'preference'] as const;
-export type YouthProfileNoteCategory = typeof YOUTH_PROFILE_NOTE_CATEGORIES[number];
 
 export const YOUTH_PROFILE_NOTE_CATEGORY_LABELS: Record<YouthProfileNoteCategory, string> = {
   general: 'General',

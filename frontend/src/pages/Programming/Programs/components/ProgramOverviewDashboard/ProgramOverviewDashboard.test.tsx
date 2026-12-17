@@ -1,17 +1,26 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { Program, ProgramCycleAssignment } from '../../types';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import { setProgramRoster } from '../../api/programCycleAssignments.api';
+import { syncProgramCycleAssignmentChanges } from '../../hooks/actions/programCycleAssignmentCache';
 
 vi.mock('@tanstack/react-query', async importOriginal => ({
   ...await importOriginal<typeof import('@tanstack/react-query')>(),
   useQuery: () => ({ data: { groups: [{ programCycle, youth: [], averageAttendance: 75 }] }, error: null, refetch: vi.fn() }),
 }));
 vi.mock('../../hooks/data/useProgramCycleAssignments', () => ({ useProgramCycleAssignments: vi.fn() }));
+vi.mock('../../api/programCycleAssignments.api', () => ({ setProgramRoster: vi.fn() }));
+vi.mock('../../hooks/actions/programCycleAssignmentCache', () => ({ syncProgramCycleAssignmentChanges: vi.fn() }));
 vi.mock('../ManageRosterModal/ManageRosterModal', () => ({
-  default: ({ assignment }: ComponentProps<typeof import('../ManageRosterModal/ManageRosterModal').default>) => assignment ? <div role="dialog" aria-label={`Roster for ${assignment.cycle}`} /> : null,
+  default: ({ assignment, onSave }: ComponentProps<typeof import('../ManageRosterModal/ManageRosterModal').default>) => (
+    <div role="dialog" aria-label={`Roster for ${assignment.cycle}`}>
+      <button type="button" onClick={() => void onSave(['youth-2'])}>Save roster</button>
+    </div>
+  ),
 }));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
   default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label={`Report for ${data.programCycle.cycle}`} />,
@@ -107,6 +116,22 @@ describe('ProgramOverviewDashboard', () => {
     fireEvent.click(within(header).getByRole('button', { name: 'Attendance Report' }));
     expect(screen.getByRole('dialog', { name: 'Roster for Fall' })).toBeInTheDocument();
     expect(screen.getByRole('dialog', { name: 'Report for Fall' })).toBeInTheDocument();
+  });
+
+  it('saves the current cycle roster and reconciles the saved enrollments', async () => {
+    const saved = { programCycle: { ...programCycle, enrolledCount: 13 }, updatedYouth: [] };
+    vi.mocked(setProgramRoster).mockResolvedValue(saved);
+    render(<ProgramOverviewDashboard {...makeProps()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Manage Roster' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save roster' }));
+
+    expect(setProgramRoster).toHaveBeenCalledExactlyOnceWith(programCycle, { youthIds: ['youth-2'] });
+    await waitFor(() => expect(syncProgramCycleAssignmentChanges).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      updatedProgramCycles: [saved.programCycle],
+      updatedYouth: [],
+      removedProgramCycles: [],
+    }));
   });
 
   it('shows an empty state when only past and upcoming programCycles exist', () => {

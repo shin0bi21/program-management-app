@@ -3,14 +3,8 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import {
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import {
-  USER_ROLE_LABELS,
-  USER_ROLES,
-  USER_STATUSES,
-  type UserFilters,
-  type UserRole,
-  type UserStatus,
-} from '../../types';
+import { accountRoleSchema, accountStatusSchema } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS, type UserFilters } from '../../types';
 
 /**
  * Restores saved account search and filters and supplies applied request filters.
@@ -23,8 +17,8 @@ export default function useUserPreferences(
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'account-filters',
     filters: {
-      statuses: preferenceOptions<UserStatus>(USER_STATUSES),
-      roles: preferenceOptions<UserRole>(isAdmin ? USER_ROLES : []),
+      statuses: preferenceOptions(accountStatusSchema.options),
+      roles: preferenceOptions(isAdmin ? accountRoleSchema.options : []),
     },
   });
 
@@ -37,7 +31,7 @@ export default function useUserPreferences(
     ...(isAdmin ? [{
       id: 'roles' as const,
       label: 'Role',
-      options: USER_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
+      options: accountRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
     }] : []),
   ], [isAdmin]);
 

@@ -1,28 +1,11 @@
+import type { SetYouthProfileNoteInput } from '../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { SetYouthContactsInput, SetYouthInput } from '../../../../../backend/src/contracts/youth/youth.schemas';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
 import type {
-  YouthAddress,
-  YouthContact,
   YouthProfile,
   YouthProfileNote,
 } from '../types';
-
-/** Saved address to keep (with its ID) or new address to add. */
-type SetYouthAddressInput = Pick<YouthAddress, 'address'> & Partial<Pick<YouthAddress, 'id'>>;
-
-/** Saved contact to keep (with its ID) or new contact to add; saved contacts require a phone number. */
-export type SetYouthContactInput = Pick<YouthContact, 'type'> & Partial<Pick<YouthContact, 'id'>> & {
-  phoneNumber: NonNullable<YouthContact['phoneNumber']>;
-};
-
-export type SetYouthInput = Pick<YouthProfile, 'firstName' | 'lastName' | 'dateOfBirth'> & {
-  email?: NonNullable<YouthProfile['account']>['email'];
-  schoolId?: NonNullable<YouthProfile['schoolId']>;
-  addresses: SetYouthAddressInput[];
-  contacts: SetYouthContactInput[];
-};
-
-export type SetYouthProfileNoteInput = Pick<YouthProfileNote, 'category' | 'details'>;
 
 /**
  * Creates or replaces a Youth profile with its addresses and contacts and returns the saved profile.
@@ -41,7 +24,7 @@ export function setYouth(input: SetYouthInput, id?: YouthProfile['id']): Promise
  * @param contacts - Complete contact list; omitted saved contacts are removed.
  * @example setYouthContacts('youth-1', [{ phoneNumber: '4165550100', type: 'parent' }])
  */
-export function setYouthContacts(id: YouthProfile['id'], contacts: SetYouthContactInput[]): Promise<YouthProfile> {
+export function setYouthContacts(id: YouthProfile['id'], contacts: SetYouthContactsInput['contacts']): Promise<YouthProfile> {
   return apiClient.put<YouthProfile>(`/youth/${id}/contacts`, { contacts });
 }
 

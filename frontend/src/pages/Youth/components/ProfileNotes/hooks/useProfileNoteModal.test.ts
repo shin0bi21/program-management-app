@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { YouthProfileNote } from '../../../types';
 import useProfileNoteModal from './useProfileNoteModal';
 
@@ -15,16 +16,18 @@ const note: YouthProfileNote = {
 
 describe('useProfileNoteModal', () => {
   it('initializes from the saved note and submits the chosen category', async () => {
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useProfileNoteModal({ note, onSave }));
+    const onSave = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useProfileNoteModal({ note, onSave }), {
+      wrapper: createQueryClientWrapper(createTestQueryClient()),
+    });
 
     expect(result.current.draft).toEqual({
       category: 'health',
       details: 'Allergy plan: carry medication.',
     });
     await act(() => result.current.selectCategory('general'));
-    await act(async () => result.current.submit());
+    await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({ category: 'general', details: 'Allergy plan: carry medication.' });
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ category: 'general', details: 'Allergy plan: carry medication.' }));
   });
 });

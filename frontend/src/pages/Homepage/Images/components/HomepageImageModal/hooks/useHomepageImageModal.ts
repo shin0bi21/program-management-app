@@ -1,71 +1,44 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../../http/errors';
-import { createHomepageImage, setHomepageImage } from '../../../api/manageHomepage.api';
+import { setHomepageImageSchema, type SetHomepageImageInput } from '../../../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
+import type { SaveHomepageImageInput } from '../../../api/manageHomepage.api';
 import type { HomepageImage } from '../../../../common/homepageImage';
 
 export interface UseHomepageImageModalOptions {
   image: HomepageImage | null;
-  onSaved: (image: HomepageImage) => Promise<void>;
+  onSave: (input: SaveHomepageImageInput, imageId?: HomepageImage['id']) => Promise<void>;
 }
 
 /**
- * Saves an image upload or caption and waits for the owner to reconcile the returned record.
- * @param options - Saved edit snapshot and authoritative save callback for the mounted form.
- * @example useHomepageImageModal({ image, onSaved }) // caption-edit workflow
+ * Owns one image upload or caption-edit draft and hands the validated image to the owner's save.
+ * @param options - Saved image when editing, and the owner's save.
+ * @example useHomepageImageModal({ image, onSave }) // caption-edit workflow
  */
-export default function useHomepageImageModal({
-  image,
-  onSaved,
-}: UseHomepageImageModalOptions) {
-  const [successMessage, setSuccessMessage] = useState('');
-  const { register, handleSubmit, setError, formState } = useForm<{ image?: FileList; caption: string }>({
+export default function useHomepageImageModal({ image, onSave }: UseHomepageImageModalOptions) {
+  const form = useForm<SetHomepageImageInput & { image?: FileList }, unknown, SetHomepageImageInput>({
+    resolver: zodResolver(setHomepageImageSchema.body),
     defaultValues: { caption: image?.caption ?? '' },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-
-  /**
-   * Saves the caption and optional upload, forwarding the server's complete image.
-   * @example await submit() // saves and reconciles before reporting success
-   */
-  const submit = handleSubmit(async draft => {
-    const caption = draft.caption.trim();
-    const selectedFile = draft.image?.[0];
-    let savedImage: HomepageImage;
-    try {
-      if (image) {
-        savedImage = await setHomepageImage(image.id, { caption });
-      } else {
-        if (!selectedFile?.size) throw new Error('Choose an image to upload');
-        savedImage = await createHomepageImage({ image: selectedFile, caption });
-      }
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Could not save homepage image') });
-      return;
-    }
-
-    let message = '';
-    try {
-      await onSaved(savedImage);
-    } catch {
-      message = 'Homepage image was saved, but the page could not refresh. Reload to see it.';
-    }
-    setSuccessMessage(message);
+  const save = useMutation({
+    mutationFn: (input: SaveHomepageImageInput) => onSave(input, image?.id),
   });
 
   const action: ModalAction = image ? 'update' : 'add';
   return {
-    register,
-    submitStatus,
+    register: form.register,
+    errors: form.formState.errors,
+    save,
     action,
     statusMessages: {
-      submitting: image ? 'Saving homepage image...' : 'Uploading homepage image...',
-      success: successMessage,
-      error,
+      pending: image ? 'Saving homepage image...' : 'Uploading homepage image...',
+      error: 'Could not save homepage image',
     },
-    submit,
+    submit: form.handleSubmit(input => {
+      const file = form.getValues('image')?.[0];
+      save.mutate(file ? { ...input, image: file } : input);
+    }),
   };
 }

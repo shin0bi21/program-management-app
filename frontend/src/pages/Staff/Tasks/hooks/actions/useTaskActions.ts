@@ -7,10 +7,10 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import {
   deleteTask,
   setTask,
-  type SetTaskInput,
   setTaskPlacement,
   setTaskState,
 } from '../../api/tasks.api';
+import type { SetTaskInput } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 import type { AddTaskFormContext, Task, TaskCalendarCache, TaskModalTarget } from '../../types';
 
 interface UseTaskActionsOptions {

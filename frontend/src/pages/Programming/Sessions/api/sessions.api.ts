@@ -1,4 +1,4 @@
-import type { AttendanceStatus } from '../../../../common/features/AttendanceStatusSelect/types';
+import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { Session } from '../../../../common/types/session';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
@@ -10,11 +10,6 @@ import type {
   SessionRosterMember,
   SessionType,
 } from '../types';
-
-type SessionFields = Pick<Session, 'sessionType' | 'title' | 'date' | 'startTime' | 'endTime' | 'description'>;
-type CreateSessionInput = Pick<Session, 'programId' | 'sessionType' | 'title'> & Partial<SessionFields>;
-
-export type SetSessionInput = CreateSessionInput | Partial<SessionFields>;
 
 interface DeletedSessionResult {
   id: string;
@@ -38,14 +33,6 @@ export interface SessionAttendanceResult {
   updatedProgramCycle?: ProgramCycleAssignment;
 }
 
-export type SessionAttendanceRecord = Pick<SessionRosterMember, 'youthId'> & {
-  status: AttendanceStatus;
-  notes?: SessionRosterMember['notes'];
-};
-
-export type SetSessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
-  youthIds: string[];
-};
 
 /**
  * Loads shared session scheduling programs and types.
@@ -95,7 +82,7 @@ export function getSessionRoster(sessionId: string, opts?: RequestOptions): Prom
  */
 export function setSessionAttendance(
   sessionId: string,
-  records: SessionAttendanceRecord[],
+  records: SetSessionAttendanceInput['records'],
 ): Promise<SessionAttendanceResult> {
   return apiClient.put<SessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
 }

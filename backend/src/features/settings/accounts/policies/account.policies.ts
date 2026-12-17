@@ -1,6 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
 import { ForbiddenError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
+import { staffRoleSchema } from '../../../../contracts/settings/accounts/account.schemas.ts';
 
 /**
  * Rejects saving an employee account with a role outside administrator authority.
@@ -9,7 +10,7 @@ import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth
  * @example assertAccountCreationAccess(admin, 'staff')
  */
 export function assertAccountCreationAccess(user: AccessTokenPayload, role: UserRole) {
-  if (user.role !== 'admin' || !['admin', 'project_manager', 'staff'].includes(role)) {
+  if (user.role !== 'admin' || !staffRoleSchema.safeParse(role).success) {
     throw new ForbiddenError('Insufficient permissions for this account');
   }
 }

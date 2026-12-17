@@ -3,7 +3,8 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import { STAFF_ROLES, USER_ROLE_LABELS } from '../../types';
+import { staffRoleSchema } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS } from '../../types';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 
 interface AccountModalProps extends UseAccountModalOptions {
@@ -25,7 +26,7 @@ export default function AccountModal(props: AccountModalProps) {
       onClose={props.onClose}
       title={props.account ? 'Edit Account' : 'Invite Staff Account'}
       formId="account-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
       action={form.action}
     >
@@ -47,7 +48,7 @@ export default function AccountModal(props: AccountModalProps) {
               id="role"
               ariaLabel="Role"
               value={form.draft.role ?? ''}
-              options={STAFF_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
+              options={staffRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
               onChange={form.selectRole}
             />
           </FormField>
@@ -57,7 +58,7 @@ export default function AccountModal(props: AccountModalProps) {
             variant="form"
             ariaLabel="Programs"
             options={form.programs.map(({ id, title }) => ({ id, label: title }))}
-            value={form.draft.programIds}
+            value={form.draft.programIds ?? []}
             onChange={form.selectProgramIds}
             loading={form.programsLoading}
             error={form.programsError}

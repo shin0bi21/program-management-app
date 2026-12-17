@@ -1,4 +1,5 @@
-import type { AttendanceStatus } from '../../../common/features/AttendanceStatusSelect/types';
+import type { SessionNoteCategory, SessionStatusFilter } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { AttendanceStatus } from '../../../../../backend/src/contracts/common/validation/programming';
 import type { Session } from '../../../common/types/session';
 
 // Applied controls shared by session collection views.
@@ -9,9 +10,6 @@ export interface SessionFilters {
   statuses: SessionStatusFilter[];
   search: string;
 }
-
-export const SESSION_STATUS_FILTERS = ['upcoming', 'completed'] as const;
-type SessionStatusFilter = typeof SESSION_STATUS_FILTERS[number];
 
 // Shared table contracts.
 export const SESSION_TABLE_KEYS = ['program', 'cycle', 'title', 'date', 'time', 'type', 'status'] as const;
@@ -32,14 +30,6 @@ export interface SessionRosterMember extends SessionLinkedYouth {
   status: AttendanceStatus | null;
   notes: string | null;
 }
-
-export const SESSION_NOTE_CATEGORIES = [
-  'general',
-  'attendance',
-  'behaviour',
-  'achievement',
-] as const;
-export type SessionNoteCategory = typeof SESSION_NOTE_CATEGORIES[number];
 
 export interface SessionNote {
   id: string;

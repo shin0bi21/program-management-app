@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { SessionType } from '../../types';
 import SessionModal from './SessionModal';
 

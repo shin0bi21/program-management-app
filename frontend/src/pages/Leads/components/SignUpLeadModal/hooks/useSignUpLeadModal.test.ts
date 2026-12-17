@@ -89,7 +89,7 @@ describe('useSignUpLeadModal', () => {
     await act(() => result.current.selectProgramCycleKey(`${programCycle.programId}:${programCycle.cycleId}`));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({ programId: 'program-1', cycleId: 'cycle-summer-2026' });
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ programId: 'program-1', cycleId: 'cycle-summer-2026' }));
     expect(result.current.statusMessages.success).toBe('Youth profile successfully created and added to Future Ready - Summer 2026.');
   });
 
@@ -99,7 +99,7 @@ describe('useSignUpLeadModal', () => {
     await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
     expect(result.current.visibleProgramCycles).toEqual([]);
     await act(() => result.current.submit());
-    expect(onSave).toHaveBeenCalledWith(null);
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 
   it('refuses to sign up while program cycles are still loading', async () => {
@@ -109,8 +109,8 @@ describe('useSignUpLeadModal', () => {
 
     await act(() => result.current.submit());
 
+    await waitFor(() => expect(result.current.save.error?.message).toBe('Wait for program cycles to load.'));
     expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.statusMessages.error).toBe('Wait for program cycles to load.');
   });
 });
 

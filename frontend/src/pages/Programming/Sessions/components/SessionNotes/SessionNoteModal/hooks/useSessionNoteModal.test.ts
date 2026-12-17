@@ -14,6 +14,9 @@ vi.mock('../../../../api/sessions.api', () => ({
 type SaveSessionNote = Parameters<typeof useSessionNoteModal>[0]['onSave'];
 
 const session = makeProgramSession();
+const firstYouthId = '00000000-0000-4000-8000-000000000001';
+const secondYouthId = '00000000-0000-4000-8000-000000000002';
+const thirdYouthId = '00000000-0000-4000-8000-000000000003';
 const note: SessionNote = {
   id: 'note-1',
   sessionId: session.id,
@@ -21,7 +24,7 @@ const note: SessionNote = {
   details: 'Original details.',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',
-  youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
+  youth: [{ youthId: firstYouthId, firstName: 'Maya', lastName: 'Thompson' }],
 };
 
 describe('useSessionNoteModal', () => {
@@ -42,31 +45,31 @@ describe('useSessionNoteModal', () => {
     expect(result.current.draft).toEqual({
       category: 'achievement',
       details: 'Original details.',
-      youthIds: ['youth-1'],
+      youthIds: [firstYouthId],
     });
 
-    await act(() => result.current.selectYouthIds(['youth-2', 'youth-3']));
+    await act(() => result.current.selectYouthIds([secondYouthId, thirdYouthId]));
     await act(async () => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       category: 'achievement',
       details: 'Original details.',
-      youthIds: ['youth-2', 'youth-3'],
-    });
+      youthIds: [secondYouthId, thirdYouthId],
+    }));
   });
 
   it('loads optional roster links and preselects the context youth', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
-      { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
+      { youthId: firstYouthId, firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      youthId: 'youth-1',
+      youthId: firstYouthId,
       onSave: vi.fn<SaveSessionNote>(),
     }), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.roster).toHaveLength(1));
-    expect(result.current.draft.youthIds).toEqual(['youth-1']);
+    expect(result.current.draft.youthIds).toEqual([firstYouthId]);
   });
 });
 

@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { AttendanceReportInput } from '../../programCycle.schemas.ts';
-import { SESSION_TYPES } from '../../../../../common/types/programming.ts';
+import type { AttendanceReportInput } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import { sessionTypeSchema } from '../../../../../contracts/common/validation/programming.ts';
 
 type ReportYouth = AttendanceReportInput['youth'][number];
 type Sessions = ReportYouth['sessions'];
@@ -91,7 +91,7 @@ function resetTextFlow(doc: PDFKit.PDFDocument) {
 function createSessionTypeColorMap() {
   const colors = new Map<string, string>();
   let additionalColorIndex = 0;
-  SESSION_TYPES.forEach(name => {
+  sessionTypeSchema.options.forEach(name => {
     const presetColor = sessionTypeColors[name as keyof typeof sessionTypeColors];
     colors.set(name, presetColor ?? additionalSessionTypeColors[additionalColorIndex++ % additionalSessionTypeColors.length]!);
   });
@@ -105,7 +105,7 @@ function createSessionTypeColorMap() {
  */
 function drawBreakdown(doc: PDFKit.PDFDocument, sessions: Sessions, colors: Map<string, string>) {
   const summary: Breakdown = { present: 0, late: 0, absent: 0, excused: 0, unmarked: 0 };
-  const counts = new Map<string, Breakdown>(SESSION_TYPES.map(name => [
+  const counts = new Map<string, Breakdown>(sessionTypeSchema.options.map(name => [
     name, { present: 0, late: 0, absent: 0, excused: 0, unmarked: 0 },
   ]));
   for (const session of sessions) {

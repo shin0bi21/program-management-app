@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import { SESSION_TYPES } from '../../../../../common/types/session';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
@@ -10,7 +9,9 @@ import {
   preferenceIds,
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import { SESSION_STATUS_FILTERS, type SessionFilters } from '../../types';
+import { sessionStatusFilterSchema } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { sessionTypeSchema } from '../../../../../../../backend/src/contracts/common/validation/programming';
+import type { SessionFilters } from '../../types';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference } from '../../../../../common/features/referenceData/api/referenceData.api';
 import type { SessionReferenceData } from '../../api/sessions.api';
@@ -52,8 +53,8 @@ export default function useSessionPreferences(
     filters: {
       programIds: preferenceIds(availableProgramIds),
       cycleIds: preferenceIds(availableCycleIds),
-      sessionTypes: preferenceOptions(SESSION_TYPES, [], availableSessionTypes),
-      statuses: preferenceOptions(SESSION_STATUS_FILTERS),
+      sessionTypes: preferenceOptions(sessionTypeSchema.options, [], availableSessionTypes),
+      statuses: preferenceOptions(sessionStatusFilterSchema.options),
     },
   });
 

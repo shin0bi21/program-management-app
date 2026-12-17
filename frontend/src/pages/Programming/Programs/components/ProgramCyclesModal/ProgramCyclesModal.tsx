@@ -45,7 +45,7 @@ function ProgramCyclesForm(props: ProgramCyclesModalProps) {
     title={`Assigned Cycles — ${props.program.title}`}
     onClose={props.onClose}
     formId="program-cycles-form"
-    status={form.submitStatus}
+    save={form.save}
     statusMessages={form.statusMessages}
   >
     <form id="program-cycles-form" onSubmit={form.submit}>

@@ -9,16 +9,20 @@ const PAGES = 'frontend/src/pages/';
 const COMMON_FEATURES = 'frontend/src/common/features/';
 const COMMON_COMPONENTS = 'frontend/src/common/components/';
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
+const CONTRACTS = 'backend/src/contracts/';
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
 const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
-/** Reports relative frontend imports that run against pages → common/features → common/components. */
+/**
+ * Reports relative imports that run against pages → common/features → common/components,
+ * reach the backend other than through its contracts, or leave the contracts.
+ */
 const importDirection = {
   meta: {
     type: 'problem',
-    docs: { description: 'Enforce the frontend ownership import direction.' },
+    docs: { description: 'Enforce the frontend and contract ownership import direction.' },
     schema: [],
   },
   create(context) {
@@ -54,6 +58,14 @@ function repositoryPath(absolutePath) {
  * @example importDirectionViolation('frontend/src/common/features/a.ts', 'frontend/src/pages/Leads/Leads.tsx') // 'Common features cannot import pages'
  */
 function importDirectionViolation(importer, target) {
+  if (importer.startsWith(CONTRACTS)) {
+    return target.startsWith(CONTRACTS) ? undefined : 'Contracts can import only zod and other contracts';
+  }
+
+  if (target.startsWith('backend/') && !target.startsWith(CONTRACTS)) {
+    return 'The frontend can import the backend only through backend/src/contracts';
+  }
+
   if (importer.startsWith(COMMON_COMPONENTS)) {
     return target.startsWith(PAGES) || target.startsWith(COMMON_FEATURES)
       ? 'Common components cannot import features or pages'
@@ -169,7 +181,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['frontend/src/**/*.{ts,tsx}'],
+    files: ['frontend/src/**/*.{ts,tsx}', `${CONTRACTS}**/*.ts`],
     plugins: {
       local: {
         rules: {
@@ -181,6 +193,11 @@ export default tseslint.config(
     },
     rules: {
       'local/import-direction': 'error',
+    },
+  },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    rules: {
       'local/form-modal-hook': 'error',
       'local/form-modal-view': 'error',
     },

@@ -1,43 +1,22 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHomepageImage } from '../../api/manageHomepage.api';
-import type { HomepageImage } from '../../../common/homepageImage';
+import { describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import HomepageImageModal from './HomepageImageModal';
 
-vi.mock('../../api/manageHomepage.api', () => ({
-  createHomepageImage: vi.fn(),
-  setHomepageImage: vi.fn(),
-}));
-
-const image: HomepageImage = {
-  id: 'image-1',
-  imageUrl: '/image.webp',
-  mobileUrl: '/image-mobile.webp',
-  thumbnailUrl: '/image-thumbnail.webp',
-  altText: 'Youth event',
-  caption: 'Original caption.',
-  displayOrder: 0,
-  createdAt: '2026-01-01T00:00:00.000Z',
-};
-
 describe('HomepageImageModal', () => {
-  beforeEach(() => vi.resetAllMocks());
-
   it('submits the file selected in the upload field', async () => {
     const user = userEvent.setup();
-    vi.mocked(createHomepageImage).mockResolvedValue(image);
-    const onSaved = vi.fn<ComponentProps<typeof HomepageImageModal>['onSaved']>();
-    render(<HomepageImageModal image={null} isOpen onClose={vi.fn()} onSaved={onSaved} />);
+    const onSave = vi.fn<ComponentProps<typeof HomepageImageModal>['onSave']>().mockResolvedValue(undefined);
+    renderWithQueryClient(<HomepageImageModal image={null} isOpen onClose={vi.fn()} onSave={onSave} />);
 
     const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });
     await user.upload(screen.getByLabelText('Image'), file);
     const caption = screen.getByLabelText('Caption');
-    await user.type(caption, image.caption);
+    await user.type(caption, 'Youth event');
     fireEvent.submit(caption.closest('form')!);
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(image));
-    expect(createHomepageImage).toHaveBeenCalledWith({ image: file, caption: image.caption });
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({ image: file, caption: 'Youth event' }, undefined));
   });
 });

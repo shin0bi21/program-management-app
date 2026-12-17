@@ -1,9 +1,10 @@
 import { useController, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 
-import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { YouthProfileNote, YouthProfileNoteCategory } from '../../../types';
-import { getErrorMessage } from '../../../../../http/errors';
-import type { SetYouthProfileNoteInput } from '../../../api/youth.api';
+import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
+import type { YouthProfileNote } from '../../../types';
+import { setYouthProfileNoteSchema, type SetYouthProfileNoteInput } from '../../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 
 export interface UseProfileNoteModalOptions {
   note?: YouthProfileNote;
@@ -11,63 +12,37 @@ export interface UseProfileNoteModalOptions {
   onSave: (input: SetYouthProfileNoteInput) => Promise<void>;
 }
 
-interface ProfileNoteDraft {
-  category: YouthProfileNoteCategory | '';
-  details: string;
-}
-
 /**
- * Owns one mounted profile-note draft and submits it through the opening owner.
+ * Owns one mounted profile-note draft and hands the validated note to the opening owner.
  * @param options - Optional saved note and save action.
- * @example useProfileNoteModal({ note, onSave }) // edits supplied note values
+ * @example useProfileNoteModal({ note, onSave }) // submit() calls onSave({ category: 'general', details: 'Met with family' })
  */
 export default function useProfileNoteModal({
   note,
   onSave,
 }: UseProfileNoteModalOptions) {
-  const { control, register, watch, handleSubmit, setError, formState } = useForm<ProfileNoteDraft>({ defaultValues: {
-    category: note?.category ?? '',
-    details: note?.details ?? '',
-  } });
-  const { field: categoryField } = useController({ control, name: 'category' });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
-
-  /**
-   * Saves the trimmed note with its category through the opening owner.
-   * @example await submit() // saves { category: 'general', details: 'Met with family' }
-   */
-  const submit = handleSubmit(async ({ category, details }) => {
-    const trimmedDetails = details.trim();
-    if (!trimmedDetails) {
-      setError('root.submission', { message: 'Enter a note.' });
-      return;
-    }
-
-    if (!category) {
-      setError('root.submission', { message: 'Choose a category.' });
-      return;
-    }
-
-    try {
-      await onSave({ category, details: trimmedDetails });
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Failed to save profile note') });
-    }
+  const form = useForm({
+    resolver: zodResolver(setYouthProfileNoteSchema.body),
+    defaultValues: {
+      category: note?.category,
+      details: note?.details ?? '',
+    },
   });
+  const save = useMutation({ mutationFn: (input: SetYouthProfileNoteInput) => onSave(input) });
+  const { field: categoryField } = useController({ control: form.control, name: 'category' });
 
   const action: ModalAction = note ? 'update' : 'add';
   return {
-    draft,
-    register,
-    submitStatus,
+    draft: form.watch(),
+    register: form.register,
+    errors: form.formState.errors,
+    save,
     action,
     statusMessages: {
-      submitting: 'Saving note...',
-      error,
+      pending: 'Saving note...',
+      error: 'Failed to save profile note',
     },
     selectCategory: categoryField.onChange,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

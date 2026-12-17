@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { SessionRow } from '../../../../programming/sessions/services/sessionRowQuery.ts';
-import type { HoursSessionQuery } from '../../hours.schemas.ts';
+import type { HoursSessionQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 
 /**

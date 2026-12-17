@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import type { HoursRow } from './services/hoursRowQuery.ts';
-import { cursorListFields } from '../../../common/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
 export const hoursCategorySchema = z.enum([
   'session',
@@ -12,9 +11,9 @@ export const hoursCategorySchema = z.enum([
   'outreach',
   'maintenance',
   'other',
-] satisfies HoursRow['category'][]);
+], { error: 'Select a category' });
 
-const hoursTypeSchema = z.enum(['regular', 'session'] satisfies HoursRow['type'][]);
+export const hoursTypeSchema = z.enum(['session', 'regular']);
 const dateSchema = calendarDateSchema();
 
 const hoursId = z.string().uuid('Invalid time entry ID');
@@ -91,14 +90,14 @@ export const hoursPayPeriodQuerySchema = {
 };
 
 const hoursFields = z.strictObject({
-  staffId: z.string().uuid('Invalid staff ID'),
+  staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
   hours: z.number().positive('Hours must be greater than zero').max(24, 'Hours cannot exceed 24'),
   note: z.string(),
   type: hoursTypeSchema,
   date: dateSchema,
-  programId: z.string().uuid('Invalid program ID'),
+  programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
   category: hoursCategorySchema,
-  sessionId: z.string().uuid('Invalid session ID'),
+  sessionId: z.string().min(1, 'Select a session').uuid('Invalid session ID'),
 });
 
 const submittedHoursNote = z.string().trim().min(1, 'Note is required').max(2000, 'Note cannot exceed 2000 characters');
@@ -124,15 +123,27 @@ const hoursEditBody = hoursEditFields.refine(
   { message: 'At least one hours field is required' },
 );
 
-// Normalize the submitted note before validation.
-const hoursWriteBody = z.looseObject({ note: submittedHoursNote }).pipe(hoursRecordSchema);
+const hoursWriteBody = z.discriminatedUnion('type', [
+  regularHours.extend({ note: submittedHoursNote }),
+  sessionHours.extend({ note: submittedHoursNote }),
+]);
 
 export const createHoursSchema = { body: hoursWriteBody };
 export const editHoursSchema = { ...hoursParamsSchema, body: hoursEditBody };
+
+// The session picker's date is a lookup value. The saved session supplies the work date.
+export const hoursFormSchema = z.preprocess((draft: z.input<typeof hoursEditFields>) => {
+  const { type, date, sessionId, programId, category, ...fields } = draft;
+  return type === 'session'
+    ? { ...fields, type, sessionId }
+    : { ...fields, type, date, programId, category };
+}, hoursWriteBody);
 
 export type HoursCalendarQuery = z.infer<typeof hoursCalendarQuerySchema.querystring>;
 export type HoursTableQuery = z.infer<typeof hoursTableQuerySchema.querystring>;
 export type HoursCycleSummaryQuery = z.infer<typeof hoursCycleSummaryQuerySchema.querystring>;
 export type HoursPayPeriodQuery = z.infer<typeof hoursPayPeriodQuerySchema.querystring>;
 export type HoursSessionQuery = z.infer<typeof hoursSessionQuerySchema.querystring>;
-export type HoursCategory = HoursRow['category'];
+export type HoursCategory = z.infer<typeof hoursCategorySchema>;
+export type HoursType = z.infer<typeof hoursTypeSchema>;
+export type SetHoursInput = z.infer<typeof createHoursSchema.body> | z.infer<typeof editHoursSchema.body>;

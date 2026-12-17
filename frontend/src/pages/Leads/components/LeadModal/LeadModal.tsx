@@ -21,7 +21,7 @@ export default function LeadModal(props: LeadModalProps) {
       onClose={props.onClose}
       title={props.lead ? 'Edit Lead' : 'Create Lead'}
       formId="lead-form"
-      status={form.submitStatus}
+      save={form.save}
       action={form.action}
       statusMessages={form.statusMessages}
     >

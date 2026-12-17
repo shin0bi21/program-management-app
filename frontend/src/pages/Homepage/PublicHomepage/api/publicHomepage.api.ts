@@ -1,4 +1,4 @@
-import type { PublicOutreachFormValues } from '../../../../common/features/OutreachForm/outreachFormSchema';
+import type { PublicLeadInput } from '../../../../../../backend/src/contracts/homepage/public.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage, type HomepageImagesResponse } from '../../common/homepageImage';
@@ -6,11 +6,11 @@ import type { HomepageProgram } from '../types';
 
 /**
  * Submits an expression of interest from the public signup form.
- * @param payload - Validated youth and contact details supplied by the visitor; blank notes are omitted.
+ * @param payload - Validated youth and contact details supplied by the visitor.
  * @example await submitPublicLead(payload) // submits interest without signing in
  */
 export function submitPublicLead(
-  payload: Omit<PublicOutreachFormValues, 'notes'> & Partial<Pick<PublicOutreachFormValues, 'notes'>>,
+  payload: PublicLeadInput,
 ): Promise<{ message: string }> {
   return apiClient.post<{ message: string }>('/public/leads', payload, { auth: false });
 }

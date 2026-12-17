@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../types';
@@ -31,10 +31,10 @@ describe('useSessionAttachmentModal', () => {
     await act(() => result.current.selectYouthIds([]));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       title: 'Workshop photo',
       description: null,
       youthIds: [],
-    });
+    }));
   });
 });

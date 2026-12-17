@@ -9,10 +9,10 @@ import {
   getAssignedTasks,
   getTaskReferenceData,
   setTask,
-  type SetTaskInput,
   setTaskPlacement,
   setTaskState,
 } from './tasks.api';
+import type { SetTaskInput } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 vi.mock('../../../../http/client', () => ({
   apiClient: {

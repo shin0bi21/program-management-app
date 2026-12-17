@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
 import LeadModal from './LeadModal';
 import type { Lead } from '../../types';
 
 describe('LeadModal', () => {
-  it('validates and submits a direct lead', async () => {
+  it('submits a direct lead', async () => {
     const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
     render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
 
@@ -28,7 +29,7 @@ describe('LeadModal', () => {
       contactPhoneNumber: '416-555-0142',
       contactRelationship: 'parent',
       discoverySource: 'online',
-      notes: undefined,
+      notes: null,
     }));
   });
 

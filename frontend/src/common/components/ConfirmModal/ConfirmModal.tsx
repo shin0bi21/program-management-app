@@ -30,8 +30,9 @@ function Confirmation({ action, onClose }: UseConfirmModalOptions) {
     isOpen
     onClose={onClose}
     title={action.title}
-    status={confirmation.status}
-    statusMessage={confirmation.statusMessage}
+    save={confirmation.confirm}
+    statusMessages={{ success: action.successMessage, error: 'Action failed' }}
+    action={action.action}
     footer={confirmation.footer}
   >
     <p>{action.message}</p>

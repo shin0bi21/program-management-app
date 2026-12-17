@@ -25,7 +25,7 @@ export default function SessionAttendanceModal(props: SessionAttendanceModalProp
       title="Attendance"
       maxWidth="720px"
       formId="attendance-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
     >
       <form id="attendance-form" onSubmit={form.submit}>

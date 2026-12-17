@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { SetLeadNoteInput } from '../../leadNote.schemas.ts';
+import type { SetLeadNoteInput } from '../../../../../contracts/outreach/leads/leadNote.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 
 /** A lead's note with its author's display name. */

@@ -1,8 +1,10 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from 'react';
+import type { MutationStatus } from '@tanstack/react-query';
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
-import { SUCCESS_MESSAGES, type ModalAction, type SubmitStatus, type SubmitStatusMessages } from './submitStatus';
+import { getErrorMessage } from '../../../http/errors';
+import { SUCCESS_MESSAGES, type ModalAction, type SubmitStatusMessages } from './submitStatus';
 import './Modal.css';
 
 interface ModalProps {
@@ -13,7 +15,7 @@ interface ModalProps {
   footer?: ReactNode;
   formId?: string;
   maxWidth?: string;
-  status?: SubmitStatus;
+  save?: { status: MutationStatus; error: unknown };
   statusMessage?: string;
   statusMessages?: SubmitStatusMessages;
   action?: ModalAction;
@@ -26,7 +28,7 @@ interface ModalProps {
  * Displays a dialog that keeps focus inside it and restores focus when it closes.
  * Escape bubbling from content is consumed here; child popups consume their own Escape first.
  * @param props.formId - Renders Cancel and Save actions wired to this form ID when no custom footer is supplied.
- * @param props.status - Submission feedback; submitting/success lock every field, footer action and dismissal, so forms never lock themselves.
+ * @param props.save - The dialog's save mutation (its useMutation result); pending/success lock every field, footer action and dismissal, and its error shows with statusMessages.error as the fallback.
  * @param props.statusMessage - Feedback text shown above the dialog content.
  * @param props.statusMessages - Overrides for specific submission phases.
  * @param props.action - Selects the standard success message when no custom success message is supplied.
@@ -34,7 +36,7 @@ interface ModalProps {
  * @param props.dismissible - Whether the close button and Escape dismissal are available.
  * @param props.ariaDescribedBy - ID of an existing element describing the dialog.
  * @param props.onClose - Requests closing; the caller changes isOpen or unmounts the dialog.
- * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" status={form.submitStatus} statusMessages={form.statusMessages}>{fields}</Modal>
+ * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" save={form.save} statusMessages={form.statusMessages}>{fields}</Modal>
  */
 export default function Modal({
   isOpen,
@@ -44,7 +46,7 @@ export default function Modal({
   footer,
   formId,
   maxWidth = '500px',
-  status = 'idle',
+  save,
   statusMessage,
   statusMessages,
   action,
@@ -54,10 +56,13 @@ export default function Modal({
 }: ModalProps) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
   const titleId = useId();
-  const locked = status === 'submitting' || status === 'success';
+  const status = save?.status ?? 'idle';
+  const locked = status === 'pending' || status === 'success';
   const closeDisabled = !dismissible || locked;
   const standardSuccess = status === 'success' && action ? SUCCESS_MESSAGES[action] : undefined;
-  const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] || standardSuccess || statusMessage;
+  let feedbackMessage: string | undefined;
+  if (status === 'error' && save?.error) feedbackMessage = getErrorMessage(save.error, statusMessages?.error);
+  else if (status !== 'idle') feedbackMessage = statusMessages?.[status] || standardSuccess || statusMessage;
   const modalFooter = footer ?? (formId ? (
     <>
       <Button type="button" variant="secondary" onClick={onClose} disabled={closeDisabled}>
@@ -128,7 +133,7 @@ export default function Modal({
 
         {status !== 'idle' && (
           <div className={`modal-status modal-status-${status}`} role={status === 'error' ? 'alert' : 'status'}>
-            {status === 'submitting' && (
+            {status === 'pending' && (
               <div className="modal-status-content">
                 <LoadingSpinner size="sm" />
                 <span>{feedbackMessage || 'Submitting...'}</span>
@@ -150,7 +155,7 @@ export default function Modal({
         )}
 
         <div className="modal-body">
-          <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'submitting'}>
+          <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'pending'}>
             {children}
           </fieldset>
         </div>

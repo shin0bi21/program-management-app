@@ -3,8 +3,8 @@ import { authenticate, requirePermission } from '../../../../common/http/authHoo
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../services/leadService.ts';
 import { getLeadTableData } from '../services/table/leadTableService.ts';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../services/notes/leadNoteService.ts';
-import { leadParamsSchema, leadQuerySchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema } from '../lead.schemas.ts';
-import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../leadNote.schemas.ts';
+import { leadParamsSchema, leadQuerySchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema } from '../../../../contracts/outreach/leads/lead.schemas.ts';
+import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../../../../contracts/outreach/leads/leadNote.schemas.ts';
 
 /**
  * Internal lead intake, follow-up status, notes, sign-up conversion, and deletion under `/api/leads`.

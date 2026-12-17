@@ -11,7 +11,7 @@ import {
   taskCalendarQuerySchema,
   taskListQuerySchema,
   taskParamsSchema,
-} from '../task.schemas.ts';
+} from '../../../../contracts/staff/tasks/task.schemas.ts';
 import { taskAssigneeGuard } from '../policies/task.policies.ts';
 
 /**

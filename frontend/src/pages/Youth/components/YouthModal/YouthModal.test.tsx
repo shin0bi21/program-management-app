@@ -1,9 +1,14 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../tests/factories/youth';
+import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
 import YouthModal from './YouthModal';
+
+const newSchoolId = '00000000-0000-4000-8000-000000000001';
+const firstAddressId = '00000000-0000-4000-8000-000000000002';
+const secondAddressId = '00000000-0000-4000-8000-000000000003';
 
 const schoolState = vi.hoisted(() => ({
   schools: [] as Array<{ id: string; name: string }>,
@@ -94,10 +99,10 @@ describe('YouthModal', () => {
       });
       expect(screen.queryByRole('dialog', { name: 'Add School' })).not.toBeInTheDocument();
 
-      await act(() => onManageSchool.mock.calls[0][1].onChange('school-new'));
+      await act(() => onManageSchool.mock.calls[0][1].onChange(newSchoolId));
       submitForm();
 
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 'school-new' })));
+      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: newSchoolId })));
     });
 
     it('preserves an edited profile draft while its dialog is suspended', () => {
@@ -129,27 +134,20 @@ describe('YouthModal', () => {
   });
 
   describe('submissions', () => {
-    it('requires saved addresses and preserves every address ID when editing', async () => {
+    it('preserves every address ID when editing', async () => {
       renderModal({ youthData: makeYouthProfile({
         addresses: [
-          { id: 'address-1', address: '123 Main Street' },
-          { id: 'address-2', address: '456 Queen Street' },
+          { id: firstAddressId, address: '123 Main Street' },
+          { id: secondAddressId, address: '456 Queen Street' },
         ],
       }) });
-      const addressFields = screen.getAllByLabelText('Address (optional)');
-      fireEvent.change(addressFields[0], { target: { value: '' } });
-      submitForm();
-
-      expect(await screen.findByText('Street address is required')).toBeInTheDocument();
-      expect(onSave).not.toHaveBeenCalled();
-
-      fireEvent.change(addressFields[0], { target: { value: '789 King Street' } });
+      fireEvent.change(screen.getAllByLabelText('Address (optional)')[0], { target: { value: '789 King Street' } });
       submitForm();
 
       await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
         addresses: [
-          { id: 'address-1', address: '789 King Street' },
-          { id: 'address-2', address: '456 Queen Street' },
+          { id: firstAddressId, address: '789 King Street' },
+          { id: secondAddressId, address: '456 Queen Street' },
         ],
       })));
     });

@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
 import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -35,17 +34,14 @@ export default function useSignUpLeadModal({
   lead,
   onSave,
 }: UseSignUpLeadModalOptions) {
-  const { control, watch, handleSubmit, setError, formState } = useForm<SignUpLeadFormValues>({
+  const form = useForm<SignUpLeadFormValues>({
     defaultValues: {
       programCycleKey: '',
     },
   });
-  const { field: programCycleKeyField } = useController({ control, name: 'programCycleKey' });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
+  const { field: programCycleKeyField } = useController({ control: form.control, name: 'programCycleKey' });
+  const draft = form.watch();
   const age = getAge(lead.dateOfBirth);
-  const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
 
   const programCyclesQuery = useQuery({
@@ -69,38 +65,21 @@ export default function useSignUpLeadModal({
       : ageEligible.filter(programCycle => programCycle.programId === lead.recommendedProgramId);
   }, [programCycles, lead.recommendedProgramId, showAllPrograms, age]);
 
-  /**
-   * Submits the selected enrollment to the opening owner and reports feedback.
-   * Waits for program cycles so a fast Save cannot skip enrollment by accident.
-   * @example await submit() // reports save feedback
-   */
-  const submit = handleSubmit(async ({ programCycleKey }) => {
-    if (programCyclesQuery.isLoading) {
-      setError('root.submission', { message: 'Wait for program cycles to load.' });
-      return;
-    }
+  /** Finds a visible program cycle by its option key; a hidden or unset key enrolls nowhere. */
+  const findProgramCycle = (programCycleKey: string) => visibleProgramCycles.find(
+    programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
+  );
+  const selectedProgramCycle = findProgramCycle(draft.programCycleKey);
+  const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
 
-    const selectedProgramCycle = visibleProgramCycles.find(
-      programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
-    );
-    const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
-    setSuccessMessage('');
+  /** Creates the profile with the chosen enrollment; waits for program cycles so a fast Save cannot skip enrollment by accident. */
+  const save = useMutation({
+    mutationFn: async ({ programCycleKey }: SignUpLeadFormValues) => {
+      if (programCyclesQuery.isLoading) throw new Error('Wait for program cycles to load.');
 
-    try {
-      const enrollment: LeadEnrollmentTarget | null = selectedProgramCycle
-        ? { programId: selectedProgramCycle.programId, cycleId: selectedProgramCycle.cycleId }
-        : null;
-      await onSave(enrollment);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Unable to create youth profile') });
-      return;
-    }
-
-    setSuccessMessage(
-      selectedProgramCycle
-        ? `Youth profile successfully created and added to ${selectedProgramCycle.program} - ${selectedProgramCycle.cycle}.`
-        : `Youth profile successfully created for ${youthName}.`,
-    );
+      const programCycle = findProgramCycle(programCycleKey);
+      await onSave(programCycle ? { programId: programCycle.programId, cycleId: programCycle.cycleId } : null);
+    },
   });
 
   return {
@@ -112,14 +91,16 @@ export default function useSignUpLeadModal({
     programCyclesError: programCyclesQuery.error
       ? getErrorMessage(programCyclesQuery.error, 'Could not load program cycles')
       : undefined,
-    submitStatus,
+    save,
     statusMessages: {
-      submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
-      success: successMessage,
-      error,
+      pending: `Creating youth profile for ${youthName}...`,
+      success: selectedProgramCycle
+        ? `Youth profile successfully created and added to ${selectedProgramCycle.program} - ${selectedProgramCycle.cycle}.`
+        : `Youth profile successfully created for ${youthName}.`,
+      error: 'Unable to create youth profile',
     },
     selectProgramCycleKey: programCycleKeyField.onChange,
     selectShowAllPrograms: setShowAllPrograms,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import type { ProgramCycleAssignment } from '../../../types';
 import useProgramCyclesModal from './useProgramCyclesModal';
 
@@ -27,12 +28,12 @@ describe('useProgramCyclesModal', () => {
     const onSave = vi.fn<SaveCycles>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramCyclesModal({
       program: { id: 'program-1' }, assignments, onSave,
-    }));
+    }), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
     expect(result.current.draft.cycleIds).toEqual(['cycle-1']);
 
     await act(() => result.current.selectCycleIds(['cycle-2']));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledExactlyOnceWith(['cycle-2']);
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(['cycle-2']));
   });
 });

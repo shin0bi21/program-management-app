@@ -1,9 +1,10 @@
 import { useController, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 
-import type { SetTaskInput } from '../../../api/tasks.api';
-import type { Task, TaskModalTarget } from '../../../types';
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../../http/errors';
+import { setTaskSchema, type SetTaskInput } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { TaskModalTarget } from '../../../types';
+import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getDate } from '../../../../../../common/utils/date';
 
 export interface UseTaskModalOptions {
@@ -11,16 +12,10 @@ export interface UseTaskModalOptions {
   onSave: (input: SetTaskInput) => Promise<void>;
 }
 
-type TaskDraft = Pick<Task, 'title' | 'staffId' | 'startDate' | 'dueDate'> & {
-  programId: string;
-  category: Task['category'] | '';
-  details: string;
-};
-
 /**
- * Owns one mounted task draft and its submission feedback.
+ * Owns one mounted task draft and hands the validated task to the owner's save.
  * Missing add dates default to today for the start and the start date for the due date.
- * @example useTaskModal({ target, onSave }) // saved record updates preserve the draft
+ * @example useTaskModal({ target, onSave }) // submit() calls onSave({ title: 'Prepare workshop', details: null, ... })
  */
 export default function useTaskModal({
   target,
@@ -29,95 +24,47 @@ export default function useTaskModal({
   const task = target.mode === 'edit' ? target.task : undefined;
   const addContext = target.mode === 'add' ? target.context : undefined;
   const startDate = task?.startDate ?? addContext?.startDate ?? getDate();
-  const { control, register, watch, setValue, handleSubmit, setError, formState } = useForm<TaskDraft>({
+  const form = useForm({
+    resolver: zodResolver(setTaskSchema.body),
     defaultValues: {
       title: task?.title ?? '',
       staffId: task?.staffId ?? addContext?.staffId ?? '',
       programId: task?.programId ?? '',
-      category: task?.category ?? '',
+      category: task?.category,
       startDate,
       dueDate: task?.dueDate ?? addContext?.dueDate ?? startDate,
       details: task?.details ?? '',
     },
   });
-  const { field: staffIdField } = useController({ control, name: 'staffId' });
-  const { field: programIdField } = useController({ control, name: 'programId' });
-  const { field: categoryField } = useController({ control, name: 'category' });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
+  const save = useMutation({ mutationFn: (input: SetTaskInput) => onSave(input) });
+  const { field: staffIdField } = useController({ control: form.control, name: 'staffId' });
+  const { field: programIdField } = useController({ control: form.control, name: 'programId' });
+  const { field: categoryField } = useController({ control: form.control, name: 'category' });
 
   /**
    * Chooses the start date and moves the due date to match it; a cleared start keeps the due date.
    * @example selectStartDate('2026-09-20') // draft.dueDate becomes '2026-09-20'
    */
   const selectStartDate = (startDate: string) => {
-    setValue('startDate', startDate);
-    if (startDate) setValue('dueDate', startDate);
+    form.setValue('startDate', startDate);
+    if (startDate) form.setValue('dueDate', startDate);
   };
-
-  /**
-   * Saves trimmed task fields once the title, category, program, and date order are valid.
-   * @example await submit() // onSave({ title: 'Prepare workshop', details: null, ... })
-   */
-  const submit = handleSubmit(async draft => {
-    const title = draft.title.trim();
-    if (!title) {
-      setError('root.submission', { message: 'Enter a task title.' });
-      return;
-    }
-    if (!draft.staffId) {
-      setError('root.submission', { message: 'Select a staff member.' });
-      return;
-    }
-    if (!draft.category) {
-      setError('root.submission', { message: 'Select a category.' });
-      return;
-    }
-    if (!draft.programId) {
-      setError('root.submission', { message: 'Select a program.' });
-      return;
-    }
-    if (!draft.startDate || !draft.dueDate) {
-      setError('root.submission', { message: 'Enter a start date and due date.' });
-      return;
-    }
-    if (draft.dueDate < draft.startDate) {
-      setError('root.submission', { message: 'Due date must be on or after start date.' });
-      return;
-    }
-
-    try {
-      const input: SetTaskInput = {
-        title,
-        details: draft.details.trim() || null,
-        category: draft.category,
-        programId: draft.programId,
-        startDate: draft.startDate,
-        dueDate: draft.dueDate,
-        staffId: draft.staffId,
-      };
-
-      await onSave(input);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, task ? 'Unable to update task' : 'Unable to create task') });
-    }
-  });
 
   const action: ModalAction = task ? 'update' : 'add';
   return {
-    draft,
-    register,
-    submitStatus,
+    draft: form.watch(),
+    register: form.register,
+    errors: form.formState.errors,
+    save,
     action,
     statusMessages: {
-      submitting: task ? 'Updating task…' : 'Creating task…',
-      error,
+      pending: task ? 'Updating task…' : 'Creating task…',
+      error: task ? 'Unable to update task' : 'Unable to create task',
     },
     selectStaffId: staffIdField.onChange,
     selectProgramId: programIdField.onChange,
     selectCategory: categoryField.onChange,
     selectStartDate,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

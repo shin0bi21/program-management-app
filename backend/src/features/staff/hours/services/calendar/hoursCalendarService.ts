@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { HoursCalendarQuery } from '../../hours.schemas.ts';
+import type { HoursCalendarQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
 import { buildHoursFilters, getHoursRows, type HoursRow } from '../hoursRowQuery.ts';
 
 /**

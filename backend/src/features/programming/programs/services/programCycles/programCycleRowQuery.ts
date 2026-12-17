@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { ProgramCycleQuery } from '../../programCycle.schemas.ts';
+import type { ProgramCycleQuery } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
 import { cycleState } from '../cycles/cycleRowQuery.ts';
 
 export interface ProgramCycleRow {

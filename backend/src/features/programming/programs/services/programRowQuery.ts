@@ -3,7 +3,7 @@ import { programAccessScope } from '../../../../common/policies/program.policies
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Programs } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
-import type { ProgramListQuery } from '../program.schemas.ts';
+import type { ProgramListQuery } from '../../../../contracts/programming/programs/program.schemas.ts';
 
 export type ProgramRow = DbRow<Pick<Programs,
   'id' | 'title' | 'min_age' | 'max_age' | 'enrollment_required' | 'description'

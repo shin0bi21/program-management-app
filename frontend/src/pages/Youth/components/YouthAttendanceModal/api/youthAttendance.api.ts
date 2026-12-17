@@ -1,14 +1,11 @@
+import type { SetYouthAttendanceInput } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
 import type { YouthProfile } from '../../../types';
 import type { Session } from '../../../../../common/types/session';
 import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
 import { apiClient } from '../../../../../http/client';
-import type { AttendanceData, SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
+import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
 
 type YouthAttendanceTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
-
-type SetYouthAttendanceRecord = Pick<SessionAttendance, 'status' | 'notes'> & {
-  sessionId: SessionAttendance['id'];
-};
 
 export interface YouthAttendanceResult {
   attendance: AttendanceData;
@@ -27,7 +24,7 @@ export interface YouthAttendanceResult {
 export function setAttendance(
   youthId: YouthProfile['id'],
   programCycle: YouthAttendanceTarget,
-  records: SetYouthAttendanceRecord[],
+  records: SetYouthAttendanceInput['records'],
 ): Promise<YouthAttendanceResult> {
   return apiClient.put<YouthAttendanceResult>(
     `/youth/${youthId}/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/attendance`,

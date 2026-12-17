@@ -1,4 +1,4 @@
-// Scope: verifies Modal-owned dismissal, submission feedback messages, built-in form footer, nested-dialog coordination, and delayed-success closure.
+// Scope: verifies Modal-owned dismissal, save-mutation feedback messages, built-in form footer, nested-dialog coordination, and delayed-success closure.
 import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -8,16 +8,17 @@ import Modal from './Modal';
 
 describe('Modal submission feedback', () => {
   it.each([
-    ['submitting', 'Saving task…', 'status'],
-    ['error', 'Could not save task.', 'alert'],
-  ] as const)('shows the message for %s', (status, message, role) => {
+    ['pending', 'Saving task…', null, 'status'],
+    ['error', 'Task name is taken.', new Error('Task name is taken.'), 'alert'],
+    ['error', 'Could not save task.', {}, 'alert'],
+  ] as const)('shows %s feedback "%s"', (status, message, error, role) => {
     render(
       <Modal
         isOpen
         onClose={vi.fn()}
         title="Task"
-        status={status}
-        statusMessages={{ submitting: 'Saving task…', error: 'Could not save task.' }}
+        save={{ status, error }}
+        statusMessages={{ pending: 'Saving task…', error: 'Could not save task.' }}
         successDelay={0}
       >
         Content
@@ -32,7 +33,7 @@ describe('Modal submission feedback', () => {
     ['update', 'Updated successfully.'],
     ['delete', 'Deleted successfully.'],
   ] as const)('shows the standard success message for %s', (action, message) => {
-    render(<Modal isOpen onClose={vi.fn()} title="Task" status="success" action={action} successDelay={0}>Content</Modal>);
+    render(<Modal isOpen onClose={vi.fn()} title="Task" save={{ status: 'success', error: null }} action={action} successDelay={0}>Content</Modal>);
 
     expect(screen.getByRole('status')).toHaveTextContent(message);
   });
@@ -43,7 +44,7 @@ describe('Modal submission feedback', () => {
         isOpen
         onClose={vi.fn()}
         title="Account"
-        status="success"
+        save={{ status: 'success', error: null }}
         action="add"
         statusMessages={{ success: 'Invitation sent!' }}
         successDelay={0}
@@ -56,7 +57,6 @@ describe('Modal submission feedback', () => {
   });
 });
 
-
 describe('Modal success lifecycle', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -64,7 +64,7 @@ describe('Modal success lifecycle', () => {
   it('closes 1000 ms after success by default', () => {
     const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
-      <Modal isOpen onClose={onClose} title="Save" status="submitting">
+      <Modal isOpen onClose={onClose} title="Save" save={{ status: 'pending', error: null }}>
         Content
       </Modal>,
     );
@@ -74,7 +74,7 @@ describe('Modal success lifecycle', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(
-      <Modal isOpen onClose={onClose} title="Save" status="success">
+      <Modal isOpen onClose={onClose} title="Save" save={{ status: 'success', error: null }}>
         Content
       </Modal>,
     );
@@ -89,7 +89,7 @@ describe('Modal success lifecycle', () => {
   it('allows disabling automatic closure with a zero delay', () => {
     const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     render(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={0}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={0}>
         Content
       </Modal>,
     );
@@ -102,7 +102,7 @@ describe('Modal success lifecycle', () => {
   it('starts a fresh success delay on each opening and cancels it while closed', () => {
     const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
-      <Modal isOpen={false} onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen={false} onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -111,7 +111,7 @@ describe('Modal success lifecycle', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -119,7 +119,7 @@ describe('Modal success lifecycle', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(
-      <Modal isOpen={false} onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen={false} onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -127,7 +127,7 @@ describe('Modal success lifecycle', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -145,13 +145,13 @@ describe('Modal success lifecycle', () => {
     const firstClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const latestClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender } = render(
-      <Modal isOpen onClose={firstClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={firstClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
 
     rerender(
-      <Modal isOpen onClose={latestClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={latestClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -168,13 +168,13 @@ describe('Modal success lifecycle', () => {
   it('cancels delayed closure when success ends or the modal unmounts', () => {
     const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const { rerender, unmount } = render(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
 
     rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="idle" successDelay={500}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'idle', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -182,7 +182,7 @@ describe('Modal success lifecycle', () => {
     expect(onClose).not.toHaveBeenCalled();
 
     rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
+      <Modal isOpen onClose={onClose} title="Saved" save={{ status: 'success', error: null }} successDelay={500}>
         Content
       </Modal>,
     );
@@ -204,11 +204,11 @@ describe('Modal success lifecycle', () => {
 });
 
 describe('Modal Escape ownership', () => {
-  it.each(['idle', 'submitting'] as const)('contains child-modal Escape during %s', status => {
+  it.each(['idle', 'pending'] as const)('contains child-modal Escape during %s', status => {
     const onParentClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     const onChildClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
     render(<Modal isOpen title="Parent" onClose={onParentClose}>
-      <Modal isOpen title="Child" onClose={onChildClose} status={status} successDelay={0}>
+      <Modal isOpen title="Child" onClose={onChildClose} save={{ status, error: null }} successDelay={0}>
         <input aria-label="Child name" />
       </Modal>
     </Modal>);
@@ -247,10 +247,10 @@ describe('Modal form footer', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it.each(['submitting', 'success'] as const)('locks every field and footer action while %s', status => {
+  it.each(['pending', 'success'] as const)('locks every field and footer action while %s', status => {
     const custom = <button type="button">Confirm</button>;
     const { rerender } = render(
-      <Modal isOpen title="Edit item" formId="example-form" status={status} successDelay={0} onClose={vi.fn()}>
+      <Modal isOpen title="Edit item" formId="example-form" save={{ status, error: null }} successDelay={0} onClose={vi.fn()}>
         <form id="example-form"><input aria-label="Name" /><button type="button">Choose</button></form>
       </Modal>,
     );
@@ -262,7 +262,7 @@ describe('Modal form footer', () => {
       screen.getByRole('button', { name: 'Save' }),
     ]) expect(control).toBeDisabled();
 
-    rerender(<Modal isOpen title="Edit item" footer={custom} status={status} successDelay={0} onClose={vi.fn()}>Body</Modal>);
+    rerender(<Modal isOpen title="Edit item" footer={custom} save={{ status, error: null }} successDelay={0} onClose={vi.fn()}>Body</Modal>);
     expect(screen.getByRole('button', { name: 'Confirm' })).toBeDisabled();
   });
 });

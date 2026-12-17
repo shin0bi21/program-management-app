@@ -1,19 +1,7 @@
 import type { ProgramCycleAssignment } from '../../Programming/Programs/types';
 import { apiClient } from '../../../http/client';
-import type { EditableLeadStatus, Lead } from '../types';
-
-export type SaveLeadInput = Pick<
-  Lead,
-  | 'youthFirstName'
-  | 'youthLastName'
-  | 'school'
-  | 'contactPhoneNumber'
-  | 'contactRelationship'
-  | 'discoverySource'
-> & {
-  dateOfBirth: NonNullable<Lead['dateOfBirth']>;
-  notes?: string;
-};
+import type { EditableLeadStatus, SetLeadInput } from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../types';
 
 export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 
@@ -28,7 +16,7 @@ interface LeadSignUpResult {
  * @param id - Existing lead ID; omit to create a new lead.
  * @example setLead(input, 'lead-1') // updates an existing lead
  */
-export function setLead(data: SaveLeadInput, id?: Lead['id']): Promise<Lead> {
+export function setLead(data: SetLeadInput, id?: Lead['id']): Promise<Lead> {
   return id ? apiClient.put<Lead>(`/leads/${id}`, data) : apiClient.post<Lead>('/leads', data);
 }
 

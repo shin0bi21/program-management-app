@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import Images from './Images';
 import type HomepageImageList from './components/HomepageImageList/HomepageImageList';
 import type HomepageImageModal from './components/HomepageImageModal/HomepageImageModal';

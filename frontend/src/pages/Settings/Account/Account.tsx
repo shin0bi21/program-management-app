@@ -2,7 +2,8 @@ import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
 import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
-import { USER_ROLE_LABELS, USER_ROLES, type UserRole } from '../Users/types';
+import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS } from '../Users/types';
 import './Account.css';
 
 /**
@@ -57,6 +58,6 @@ export default function Account() {
  * @example isUserRole('project_manager') // true
  * @example isUserRole('—') // false
  */
-function isUserRole(role: string): role is UserRole {
-  return (USER_ROLES as readonly string[]).includes(role);
+function isUserRole(role: string): role is AccountRole {
+  return accountRoleSchema.safeParse(role).success;
 }

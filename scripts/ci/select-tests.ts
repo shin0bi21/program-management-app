@@ -221,6 +221,14 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
+    // The frontend also builds and validates with the backend's contracts; the backend
+    // rules below still route the change through the backend dependency graph.
+    if (file.startsWith('backend/src/contracts/')) {
+      plan.frontend = true;
+      plan.frontendMode = 'full';
+      plan.frontendImage = true;
+    }
+
     // Application sources and test files go directly to Vitest's dependency graph.
     // Database, configuration, and shared test setup changes require every suite.
     if (file.startsWith('backend/')) {

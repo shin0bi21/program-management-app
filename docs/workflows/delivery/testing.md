@@ -30,8 +30,6 @@ backend tests (`docker compose up -d backend db_test` and
 `docker compose exec -T backend npm run db:migrate:test`). For targeted
 dependency-graph runs matching CI, use `npm run test:related -- <paths...>`
 inside the backend container or `npm --prefix frontend test -- --changed origin/develop`.
-You can also invoke domain npm scripts directly inside the container (such as
-`npm run test:auth` or `npm run test:hours`).
 
 ### Verification Expectations
 
@@ -118,10 +116,11 @@ Choose the narrowest owner for each assertion.
 - Test remote modal options in the modal hook suite. Test rendered controls
   and status in the modal component suite. Give independently interactive
   subcomponents colocated coverage for their own behavior.
-- `Modal`, `Checklist`, `NoteModal`, `FloatingSelect`, and
-  `getFormSubmitStatus` each test locking, feedback, dismissal, and list states
-  once. A form modal suite tests only its own payload mapping, domain rules,
-  and remote options.
+- `Modal`, `Checklist`, `NoteModal`, and `FloatingSelect` each test locking,
+  feedback, dismissal, and list states once, and each
+  [shared contract](../../coding-standards/typescript-contracts.md#shared-contracts)
+  tests its own validation rules. A form modal suite tests only its own payload
+  mapping and remote options.
 - Keep standard DOB and date validity, formatting, input bounds, date
   arithmetic, cycle-range calculations, and calendar interactions with the
   shared owners. Page and form suites cover domain context, eligibility,

@@ -3,7 +3,7 @@ import { accountRoleScope } from '../policies/account.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Users, UserCredentials } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
-import type { AccountQuery } from '../account.schemas.ts';
+import type { AccountQuery } from '../../../../contracts/settings/accounts/account.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export type AccountRow =

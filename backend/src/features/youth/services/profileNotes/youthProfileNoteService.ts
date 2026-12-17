@@ -1,5 +1,5 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { SetYouthProfileNoteInput } from '../../youthProfileNote.schemas.ts';
+import type { SetYouthProfileNoteInput } from '../../../../contracts/youth/youthProfileNote.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 
 /** A youth's profile note with its author's display name. */

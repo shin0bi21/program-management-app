@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useForgotPassword } from './hooks/useForgotPassword';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
 import Button from '../../../common/components/Button/Button';
+import { getErrorMessage } from '../../../http/errors';
 
 /**
  * Requests a password reset, replacing the completed editor with confirmation.
@@ -36,16 +37,16 @@ export default function ForgotPassword() {
  * @example <ForgotPasswordForm onSuccess={showConfirmation} />
  */
 function ForgotPasswordForm({ onSuccess }: { onSuccess: () => void }) {
-  const { form, error, onSubmit } = useForgotPassword(onSuccess);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = form;
+  const form = useForgotPassword(onSuccess);
+  const isSubmitting = form.save.isPending;
 
   return <>
-    {error && <div className="auth-error" role="alert">{error}</div>}
-    <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+    {form.save.error && <div className="auth-error" role="alert">{getErrorMessage(form.save.error, 'Failed to send reset email')}</div>}
+    <form onSubmit={form.submit} className="auth-form">
       <div className="form-group">
         <label htmlFor="email">Email address</label>
-        <input id="email" type="email" autoComplete="email" autoFocus disabled={isSubmitting} {...register('email')} />
-        {errors.email && <span className="field-error">{errors.email.message}</span>}
+        <input id="email" type="email" autoComplete="email" autoFocus disabled={isSubmitting} {...form.register('email')} />
+        {form.errors.email && <span className="field-error">{form.errors.email.message}</span>}
       </div>
       <Button type="submit" fullWidth disabled={isSubmitting}>
         {isSubmitting ? 'Sending…' : 'Send reset link'}

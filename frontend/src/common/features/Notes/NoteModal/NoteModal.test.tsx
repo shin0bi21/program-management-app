@@ -22,7 +22,7 @@ describe('NoteModal', () => {
         { id: 'general', name: 'General' },
         { id: 'health', name: 'Health' },
       ]}
-      submitStatus="idle"
+      save={{ status: 'idle', error: null }}
       onCategoryChange={onCategoryChange}
       onSubmit={onSubmit}
       onClose={vi.fn()}
@@ -38,7 +38,6 @@ describe('NoteModal', () => {
     expect(onCategoryChange).toHaveBeenCalledWith('health');
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ details: 'Updated note' }, expect.anything()));
   });
-
 });
 
 /** Mounts the shared modal with a real registered note field. @example <TestNote {...props} /> */

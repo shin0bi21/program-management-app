@@ -1,5 +1,5 @@
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
+import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
 import type { SessionRosterMember } from '../../types';
 
 interface SessionAttendanceRosterProps {

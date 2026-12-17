@@ -295,7 +295,7 @@ jobs:
           persist-credentials: false
 
       - name: Build frontend/nginx production image
-        run: docker build --tag be-original-frontend-ci frontend
+        run: docker build --tag be-original-frontend-ci --build-context contracts=backend/src/contracts frontend
 
       - name: Validate production nginx configuration
         run: |

@@ -5,7 +5,7 @@ import { getProgramReferenceData } from '../services/programReferenceData.ts';
 import { getSchoolReferenceData } from '../services/schoolReferenceData.ts';
 import { getStaffReferenceData } from '../services/staffReferenceData.ts';
 import { getYouthReferenceData } from '../services/youthReferenceData.ts';
-import { programReferenceDataSchema, staffReferenceDataSchema } from '../referenceData.schemas.ts';
+import { programReferenceDataSchema, staffReferenceDataSchema } from '../../../contracts/referenceData/referenceData.schemas.ts';
 
 /**
  * Shared filter and selector lookups under `/api/reference-data`.

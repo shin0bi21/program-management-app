@@ -9,8 +9,8 @@ interface HomepageImageModalProps extends UseHomepageImageModalOptions {
 
 /**
  * Mounts a supplied caption editor or empty upload form while the dialog is open.
- * @param props - Saved edit snapshot, dialog visibility, and close/reconciliation callbacks.
- * @example <HomepageImageModal image={image} isOpen onClose={close} onSaved={saveImage} />
+ * @param props - Saved edit snapshot, dialog visibility, and the owner's close and save actions.
+ * @example <HomepageImageModal image={image} isOpen onClose={close} onSave={saveImage} />
  */
 export default function HomepageImageModal({ isOpen, ...props }: HomepageImageModalProps) {
   return isOpen ? <ImageForm key={props.image?.id ?? 'new'} {...props} /> : null;
@@ -18,8 +18,8 @@ export default function HomepageImageModal({ isOpen, ...props }: HomepageImageMo
 
 /**
  * Owns one supplied caption or empty upload until close or completed save feedback.
- * @param props - Saved image, if editing, and close/reconciliation callbacks.
- * @example <ImageForm image={image} onClose={close} onSaved={saveImage} />
+ * @param props - Saved image, if editing, and the owner's close and save actions.
+ * @example <ImageForm image={image} onClose={close} onSave={saveImage} />
  */
 function ImageForm(props: Omit<HomepageImageModalProps, 'isOpen'>) {
   const form = useHomepageImageModal(props);
@@ -30,13 +30,13 @@ function ImageForm(props: Omit<HomepageImageModalProps, 'isOpen'>) {
       onClose={props.onClose}
       title="Manage Images"
       formId="homepage-image-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
       action={form.action}
     >
       <form id="homepage-image-form" onSubmit={form.submit}>
         {!props.image && (
-          <FormField id="homepage-image-file" label="Image">
+          <FormField id="homepage-image-file" label="Image" error={form.errors.image?.message}>
             <input
               id="homepage-image-file"
               {...form.register('image')}
@@ -46,12 +46,12 @@ function ImageForm(props: Omit<HomepageImageModalProps, 'isOpen'>) {
             />
           </FormField>
         )}
-        <FormField id="homepage-image-caption" label="Caption">
+        <FormField id="homepage-image-caption" label="Caption" error={form.errors.caption?.message}>
           <textarea
             id="homepage-image-caption"
             {...form.register('caption')}
             rows={3}
-            maxLength={500}
+            maxLength={300}
             required
           />
         </FormField>

@@ -1,8 +1,5 @@
-import type { HoursCategory } from '../Hours/types';
-
-// Domain values and types.
-export const TASK_STATUSES = ['open', 'closed'] as const;
-export type TaskStatus = typeof TASK_STATUSES[number];
+import type { HoursCategory } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { TaskState } from '../../../../../backend/src/contracts/staff/tasks/task.schemas';
 
 export interface Task {
   id: string;
@@ -12,8 +9,8 @@ export interface Task {
   categoryLabel: string;
   programId: string;
   program: string;
-  state: TaskStatus;
-  status: TaskStatus;
+  state: TaskState;
+  status: TaskState;
   schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
   statusLabel: string;
   startDate: string;
@@ -31,7 +28,7 @@ export interface TaskFilters {
   staffIds: Task['staffId'][];
   programIds: Task['programId'][];
   categories: Task['category'][];
-  statuses: TaskStatus[];
+  statuses: TaskState[];
 }
 
 // Shared table contracts.

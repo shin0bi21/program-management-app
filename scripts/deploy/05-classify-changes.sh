@@ -9,7 +9,7 @@ classify_changes() {
   if revision_changed "$FRONTEND_REVISION" \
     frontend/src frontend/public frontend/index.html frontend/package.json \
     frontend/package-lock.json frontend/vite.config.ts frontend/tsconfig.json \
-    frontend/tsconfig.node.json; then
+    frontend/tsconfig.node.json backend/src/contracts; then
     FRONTEND_CHANGED=true
   fi
 
