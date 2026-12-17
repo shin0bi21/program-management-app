@@ -53,7 +53,7 @@ a record differ only by the ID.
 | `PUT /:id` | `set<Domain>(body, user, id)` | Replace an existing record; unknown IDs are 404 |
 | `PUT /:id/<part>` | `set<Domain><Part>` | Replace a complete sub-list, such as `PUT /youth/:id/contacts` |
 | `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record, such as `PATCH /:id/status` or a calendar move to `PATCH /:id/placement` |
-| `DELETE /:id` | `delete<Domain>` | Remove a record |
+| `DELETE /:id` | `delete<Domain>` | Remove a record; responds 204 with no body |
 
 `POST /` and `PUT /:id` share one `set<Domain>Schema` body and one service call;
 `PUT /:id` combines `<domain>ParamsSchema` with it. Nested paths name the parameter
@@ -79,8 +79,15 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
+  app.delete('/:id', { preValidation: write, schema: taskParamsSchema }, async (request, reply) => {
+    await deleteTask(request.params.id, request.user);
+    return reply.code(204).send();
+  });
 };
 ```
+
+A delete returns a body only when the frontend reads one, such as the program
+cycles a session delete changes.
 
 `request.body`, `request.query`, and `request.params` are typed from the route
 schema, and `request.user` from the auth hooks. Handlers need no casts, wrappers,
@@ -91,7 +98,8 @@ or controllers.
 Single-file endpoints call `readUpload(request, schema.body)` from
 [fileUpload.ts](../../backend/src/common/http/fileUpload.ts) in the handler. It
 accepts the multipart field `file`, enforces the 15 MB limit, and validates the
-remaining fields with the same field-detail errors as schema validation. Services
+remaining fields with the same field-detail errors as schema validation. The route
+schema still declares the response, such as `schema: { response: setHomepageImageSchema.response }`. Services
 own allowed file types and other domain rules.
 
 ## Add a Route Plugin or Hook
