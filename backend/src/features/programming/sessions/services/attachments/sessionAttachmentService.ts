@@ -8,6 +8,7 @@ import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
+  SessionAttachment,
   SetSessionAttachmentInput,
 } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 import {
@@ -29,20 +30,6 @@ const supportedTypes = new Map([
   ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
 ]);
 
-/** Attachment metadata shared by list, upload, and metadata-update responses. */
-export interface SessionAttachmentRow {
-  id: string;
-  sessionId: string;
-  title: string;
-  description: string | null;
-  originalFilename: string;
-  mimeType: string;
-  fileSize: number;
-  createdAt: Date;
-  createdBy: string | null;
-  youth: { youthId: string; firstName: string; lastName: string }[];
-}
-
 /**
  * Lists attachments and linked youth for an accessible session.
  * File sizes are numeric bytes; the upload boundary limits files to 15 MB,
@@ -51,7 +38,7 @@ export interface SessionAttachmentRow {
  * @example getSessionAttachments(sessionId) // newest attachments first
  */
 export async function getSessionAttachments(sessionId: string) {
-  return sql<SessionAttachmentRow[]>`
+  return sql<SessionAttachment[]>`
     ${getSessionAttachmentRows(sql`sa.session_id = ${sessionId}`)}
     ORDER BY sa.created_at DESC
   `;
@@ -64,7 +51,7 @@ export async function getSessionAttachments(sessionId: string) {
  * @example getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx)
  */
 function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<SessionAttachmentRow[]>`
+  return query<SessionAttachment[]>`
     SELECT
       sa.id,
       sa.session_id,

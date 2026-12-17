@@ -8,8 +8,8 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionCalendarCache, SessionFilters } from '../../types';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionCalendarCache } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import './SessionCalendar.css';

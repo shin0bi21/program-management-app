@@ -77,8 +77,8 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
  */
 export async function syncSessionHoursDate(
   trx: typeof sql,
-  sessionId: SessionRow['id'],
-  date: SessionRow['date'],
+  sessionId: Session['id'],
+  date: Session['date'],
 ): Promise<void> {
   await trx`
     UPDATE time_entries

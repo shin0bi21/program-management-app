@@ -1,6 +1,6 @@
 import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
-import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { getSessionRows } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import { buildSessionFilters } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
@@ -9,6 +9,7 @@ import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AttendanceReportInput, SetYouthAttendanceInput } from '../../../../contracts/programming/attendance/attendance.schemas.ts';
+import type { Session } from '../../../../contracts/programming/sessions/session.schemas.ts';
 
 type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
 type YouthRow = { id: string; firstName: string; lastName: string };
@@ -244,7 +245,7 @@ export async function setAttendance(
     const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
     if (!youth) throw new NotFoundError('Youth profile not found');
     const updatedSessions = user.permissions.includes('read:sessions')
-      ? await trx<SessionRow[]>`
+      ? await trx<Session[]>`
           SELECT session.*
           FROM (${buildSessionFilters(getSessionRows(user, trx), { ids: [...sessionIds] }, trx)}) session
           ORDER BY session.id

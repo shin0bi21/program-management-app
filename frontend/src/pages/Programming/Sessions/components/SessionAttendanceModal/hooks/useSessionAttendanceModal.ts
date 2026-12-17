@@ -4,8 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { YouthReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/contracts/common/validation/programming';
-import type { SetSessionAttendanceInput, Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionRosterMember } from '../../../types';
+import type { SetSessionAttendanceInput, Session, SessionRosterMember } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface SessionAttendanceDraft {

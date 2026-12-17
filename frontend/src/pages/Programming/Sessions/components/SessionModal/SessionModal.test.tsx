@@ -5,14 +5,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { SessionType } from '../../types';
+import type { SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import SessionModal from './SessionModal';
 
 const session = makeProgramSession({
   programId: '00000000-0000-4000-8000-000000000001',
   date: '2026-12-21', startTime: '17:00', endTime: '19:30', description: 'Practice session',
 });
-const sessionTypes: SessionType[] = [
+const sessionTypes: SessionReferenceData['sessionTypes'] = [
   { id: 'Regular', name: 'Regular' },
   { id: 'Guest Speaker', name: 'Guest Speaker' },
 ];

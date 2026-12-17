@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
-import type { SessionType } from '../../types';
+import type { SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import useSessionPreferences from './useSessionPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -19,7 +19,7 @@ const cycles: CycleReference[] = [
   { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' },
   { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' },
 ];
-const sessionTypes: SessionType[] = [{ id: 'Regular', name: 'Regular' }];
+const sessionTypes: SessionReferenceData['sessionTypes'] = [{ id: 'Regular', name: 'Regular' }];
 
 const baseReferences: Parameters<typeof useSessionPreferences>[0] = {
   sessionData: { data: { programs, sessionTypes }, isLoading: false, error: null },

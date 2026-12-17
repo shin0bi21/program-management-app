@@ -33,7 +33,7 @@ export default function SessionItem<TRow, TItemData>({
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);
-  const status = statusLabels[session.state];
+  const status = statusLabels[session.status];
 
   return <Item
     calendar={calendar}
@@ -45,7 +45,7 @@ export default function SessionItem<TRow, TItemData>({
       <span>{session.title}</span>
       <span className="session-item__detail-badges">
         <SessionTypeLabel name={session.sessionType} />
-        <StatusLabel status={session.state} label={status} />
+        <StatusLabel status={session.status} label={status} />
       </span>
     </span>}
     details={[
@@ -57,6 +57,6 @@ export default function SessionItem<TRow, TItemData>({
     ]}
     onEdit={onEdit}
     onDelete={onDelete}
-    className={`session-item--${session.state}`}
+    className={`session-item--${session.status}`}
   />;
 }

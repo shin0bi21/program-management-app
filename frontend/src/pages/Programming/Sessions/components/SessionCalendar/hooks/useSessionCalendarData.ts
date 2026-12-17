@@ -1,9 +1,9 @@
 import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
-import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session, SessionFilters } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
-import type { SessionCalendarCache, SessionFilters } from '../../../types';
+import type { SessionCalendarCache } from '../../../types';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
 
 /** Returns a session's stable calendar key. @example getSessionId(session) // session.id */

@@ -6,7 +6,7 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 
 import type { Program } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionRosterMember } from './types';
+import type { SessionRosterMember } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';

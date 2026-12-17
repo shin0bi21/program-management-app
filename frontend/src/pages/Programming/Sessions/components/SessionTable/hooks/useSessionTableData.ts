@@ -1,8 +1,7 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session, SessionFilters, SessionSortKey } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { SessionFilters, SessionSortKey } from '../../../types';
 import { getSessionTableData } from '../api/sessionTable.api';
 
 /**
@@ -52,6 +51,6 @@ function getSessionSortValue(session: Session, key: SessionSortKey) {
     case 'type':
       return session.sessionType.toLowerCase();
     case 'status':
-      return session.state;
+      return session.status;
   }
 }

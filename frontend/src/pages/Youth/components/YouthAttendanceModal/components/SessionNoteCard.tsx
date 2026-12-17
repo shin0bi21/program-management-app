@@ -1,6 +1,6 @@
 import { faLinkSlash } from '@fortawesome/free-solid-svg-icons';
 import SessionNoteRow from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteRow/SessionNoteRow';
-import type { SessionNote } from '../../../../Programming/Sessions/types';
+import type { SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 interface SessionNoteCardProps {
   note: SessionNote;

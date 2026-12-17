@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { SessionRosterMember } from '../../../types';
+import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';

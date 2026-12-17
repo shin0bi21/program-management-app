@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSessionNote, unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
-import type { SessionNote } from '../../../../Programming/Sessions/types';
+import type { SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { SessionAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
