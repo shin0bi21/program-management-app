@@ -33,11 +33,8 @@ export default function SignUpLeadModal(props: SignUpLeadModalProps) {
       isOpen
       onClose={props.onClose}
       title="Sign Up Lead"
-      status={form.submitStatus === 'idle' && form.programCyclesError ? 'error' : form.submitStatus}
-      statusMessages={{
-        ...form.statusMessages,
-        error: form.submitStatus === 'idle' ? form.programCyclesError : form.statusMessages.error,
-      }}
+      save={form.save}
+      statusMessages={form.statusMessages}
       maxWidth="600px"
       formId="sign-up-lead-form"
     >
@@ -72,6 +69,7 @@ export default function SignUpLeadModal(props: SignUpLeadModalProps) {
             options={programCycleOptions}
             loading={form.programCyclesLoading}
           />
+          {form.programCyclesError && <p className="form-error" role="alert">{form.programCyclesError}</p>}
           <Button type="button" size="sm" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
             {form.showAllPrograms ? 'Show eligible program' : 'View all programs'}
           </Button>

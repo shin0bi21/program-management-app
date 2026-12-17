@@ -7,7 +7,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { getSessionRows } from '../sessionRowQuery.ts';
 import { buildSessionFilters } from '../sessionRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SetAttendanceInput } from '../../session.schemas.ts';
+import type { SetSessionAttendanceInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 
 /**
  * Saves a session roster and returns affected records.
@@ -18,7 +18,7 @@ import type { SetAttendanceInput } from '../../session.schemas.ts';
  */
 export async function setSessionAttendance(
   sessionId: string,
-  data: SetAttendanceInput,
+  data: SetSessionAttendanceInput,
   user: AccessTokenPayload,
 ) {
   return transaction(user.userId, async trx => {

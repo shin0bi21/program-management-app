@@ -1,7 +1,6 @@
+import type { SetSchoolInput } from '../../../../../../backend/src/contracts/youth/school.schemas';
 import { apiClient } from '../../../../http/client';
 import type { School } from '../types';
-
-type SetSchoolInput = Pick<School, 'name'>;
 
 /**
  * Creates a school or renames an existing one and returns the saved record.

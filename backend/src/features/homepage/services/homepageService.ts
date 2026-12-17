@@ -8,7 +8,8 @@ import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
   ReorderHomepageImagesInput,
   SetHomepageImageInput,
-} from '../homepage.schemas.ts';
+} from '../../../contracts/homepage/homepage.schemas.ts';
+import type { PublicLeadInput } from '../../../contracts/homepage/public.schemas.ts';
 import { getHomepageImageRows, type HomepageImageRow } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
 import { deleteData, saveData, transaction } from '../../../common/services/dataService.ts';
@@ -42,18 +43,6 @@ interface HomepageProgramRow {
   sessionTitle: string | null;
   sessionDate: string | null;
 }
-
-type PublicLeadInput = {
-  youthFirstName: string;
-  youthLastName: string;
-  dateOfBirth: string;
-  school: string;
-  submittedByRole: 'youth' | 'parent' | 'guardian';
-  discoverySource: 'online' | 'friend_family' | 'school' | 'community_outreach' | 'other';
-  contactPhoneNumber: string;
-  contactRelationship: 'parent' | 'sibling' | 'guardian';
-  notes?: string;
-};
 
 /**
  * Lists homepage photos and their variant URLs in display order.
@@ -115,21 +104,12 @@ export async function getHomepageImageFile(
 }
 
 /**
- * Trims a validated public form submission and saves it as a lead.
+ * Saves a validated public form submission as a lead from its submitter.
  * @param data - Validated youth and contact details, including the submitter relationship.
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
-export async function submitPublicLead(data: PublicLeadInput) {
-  return createExternalLead({
-    youthFirstName: data.youthFirstName.trim(),
-    youthLastName: data.youthLastName.trim(),
-    dateOfBirth: data.dateOfBirth,
-    school: data.school.trim(),
-    discoverySource: data.discoverySource,
-    contactPhoneNumber: data.contactPhoneNumber.trim(),
-    contactRelationship: data.contactRelationship,
-    notes: data.notes?.trim() || null,
-  }, data.submittedByRole);
+export async function submitPublicLead({ submittedByRole, website: _website, ...lead }: PublicLeadInput) {
+  return createExternalLead(lead, submittedByRole);
 }
 
 /**

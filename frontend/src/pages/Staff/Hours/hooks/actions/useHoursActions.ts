@@ -7,6 +7,7 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
+import type { SetHoursInput } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 import type {
   AddHoursFormContext,
@@ -61,7 +62,7 @@ export default function useHoursActions({
 
   const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
 
-  const saveHours = useCallback(async (input: Partial<Hours>) => {
+  const saveHours = useCallback(async (input: SetHoursInput) => {
     const saved = await setHours(input, editedItemId);
     syncHours(saved, editedItemId ? 'update' : 'create');
   }, [editedItemId, syncHours]);

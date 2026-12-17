@@ -1,10 +1,11 @@
+import { youthProfileNoteCategorySchema } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
 import useProfileNoteModal, { type UseProfileNoteModalOptions } from './hooks/useProfileNoteModal';
 
-import { YOUTH_PROFILE_NOTE_CATEGORIES, YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
+import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
 
-const categoryOptions = YOUTH_PROFILE_NOTE_CATEGORIES.map(id => ({ id, name: YOUTH_PROFILE_NOTE_CATEGORY_LABELS[id] }));
+const categoryOptions = youthProfileNoteCategorySchema.options.map(id => ({ id, name: YOUTH_PROFILE_NOTE_CATEGORY_LABELS[id] }));
 
 interface ProfileNoteModalProps extends UseProfileNoteModalOptions {
   onClose: () => void;
@@ -24,10 +25,11 @@ export default function ProfileNoteModal(props: ProfileNoteModalProps) {
       title={props.note ? 'Edit Profile Note' : 'Add Profile Note'}
       formId="profile-note-form"
       categoryLabel="Category"
-      category={form.draft.category}
+      category={form.draft.category ?? ''}
       categoryOptions={categoryOptions}
       detailsField={form.register('details')}
-      submitStatus={form.submitStatus}
+      save={form.save}
+      errors={form.errors}
       statusMessages={form.statusMessages}
       action={form.action}
       onCategoryChange={form.selectCategory}

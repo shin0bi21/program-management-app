@@ -1,3 +1,4 @@
+import type { SetSessionNoteInput } from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +10,6 @@ import {
   setSession,
   setSessionAttendance,
   setSessionNote,
-  type SetSessionNoteInput,
 } from './sessions.api';
 
 vi.mock('../../../../http/client', () => ({

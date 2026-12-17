@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SessionCalendarQuery } from '../../session.schemas.ts';
+import type { SessionCalendarQuery } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 import { buildSessionFilters, getSessionRows, type SessionRow } from '../sessionRowQuery.ts';
 
 /**

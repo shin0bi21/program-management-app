@@ -1,10 +1,9 @@
-import { SESSION_TYPES } from '../../../common/types/programming.ts';
 import { z } from 'zod';
-import { cursorListFields } from '../../../common/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../common/validation/dateRange.ts';
+import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
+import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { calendarDateSchema, clockTimeSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
 const dateSchema = calendarDateSchema();
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:mm');
 
 /**
  * Parses at most 20 filter values from comma-separated strings or repeated query parameters.
@@ -18,11 +17,11 @@ const commaSeparated = <T extends z.ZodType>(schema: T) => z.preprocess(value =>
 }, z.array(schema).max(20));
 
 const sessionFields = z.strictObject({
-  sessionType: z.enum(SESSION_TYPES),
+  sessionType: sessionTypeSchema,
   title: z.string().trim().min(1, 'Title is required').max(160),
   date: dateSchema,
-  startTime: timeSchema,
-  endTime: timeSchema,
+  startTime: clockTimeSchema,
+  endTime: clockTimeSchema,
   description: z.string().trim().max(5000).nullable().optional(),
 });
 
@@ -34,7 +33,7 @@ const sessionTimeOrder = {
 };
 
 const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true })
-  .extend({ programId: z.string().uuid('Invalid program ID') })
+  .extend({ programId: z.string().min(1, 'Select a program').uuid('Invalid program ID') })
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
 const editSessionBody = sessionFields.partial()
@@ -44,11 +43,13 @@ const editSessionBody = sessionFields.partial()
 export const createSessionSchema = { body: createSessionBody };
 export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody };
 
+export const sessionStatusFilterSchema = z.enum(['upcoming', 'completed']);
+
 const sessionFilterFields = {
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
-  sessionTypes: commaSeparated(z.enum(SESSION_TYPES)),
-  statuses: commaSeparated(z.enum(['upcoming', 'completed'])),
+  sessionTypes: commaSeparated(sessionTypeSchema),
+  statuses: commaSeparated(sessionStatusFilterSchema),
   search: z.string().trim().max(120).optional().default(''),
 };
 
@@ -87,7 +88,7 @@ export const saveAttendanceSchema = {
   body: z.object({
     records: z.array(z.object({
       youthId: z.string().uuid('Invalid youth ID'),
-      status: z.enum(['present', 'absent', 'late', 'excused']),
+      status: attendanceStatusSchema,
       notes: z.string().trim().max(5000).nullable().optional(),
     })).max(200).refine(
       records => new Set(records.map(record => record.youthId)).size === records.length,
@@ -108,9 +109,11 @@ export const sessionNoteParamsSchema = {
     noteId: z.string().uuid('Invalid note ID'),
   }),
 };
+export const sessionNoteCategorySchema = z.enum(['general', 'attendance', 'behaviour', 'achievement'], { error: 'Choose a category' });
+
 export const setSessionNoteSchema = {
   body: z.object({
-    category: z.enum(['general', 'attendance', 'behaviour', 'achievement']),
+    category: sessionNoteCategorySchema,
     details: z.string().trim().min(1, 'Note is required').max(5000),
     youthIds: z.array(z.string().uuid('Invalid youth ID')).max(50).default([]),
   }).refine(
@@ -167,10 +170,13 @@ export const sessionAttachmentParamsSchema = {
   }),
 };
 
-export type SetSessionInput = z.infer<typeof createSessionBody> | (z.infer<typeof editSessionBody> & { id: string });
+export type CreateSessionInput = z.infer<typeof createSessionBody>;
+export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;
 export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.querystring>;
-export type SetAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
+export type SetSessionAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
+export type SessionStatusFilter = z.infer<typeof sessionStatusFilterSchema>;
+export type SessionNoteCategory = z.infer<typeof sessionNoteCategorySchema>;
 export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
 export type CreateSessionAttachmentInput = z.infer<typeof createSessionAttachmentSchema.body>;
 export type SetSessionAttachmentInput = z.infer<typeof setSessionAttachmentSchema.body>;

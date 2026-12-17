@@ -1,15 +1,5 @@
+import type { ProgramWeekday } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { CycleReference, ProgramReference } from '../../../common/features/referenceData/api/referenceData.api';
-
-export const PROGRAM_WEEKDAYS = [
-  'monday',
-  'tuesday',
-  'wednesday',
-  'thursday',
-  'friday',
-  'saturday',
-  'sunday',
-] as const;
-export type ProgramWeekday = (typeof PROGRAM_WEEKDAYS)[number];
 
 export interface Program extends ProgramReference {
   type: 'youth';
@@ -23,7 +13,6 @@ export interface Program extends ProgramReference {
 }
 
 export type ProgramTableRow = Program | (ProgramReference & { type: 'internal' });
-export type ProgramSaveInput = Partial<Omit<Program, 'id' | 'type'>>;
 
 export interface ProgramFilters {
   assignedOnly?: boolean;

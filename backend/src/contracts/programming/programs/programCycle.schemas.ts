@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { SESSION_TYPES } from '../../../common/types/programming.ts';
-import { calendarDateSchema } from '../../../common/validation/dateRange.ts';
+import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
+import { calendarDateSchema, clockTimeSchema } from '../../common/validation/dateRange.ts';
+import { sessionNoteCategorySchema } from '../sessions/session.schemas.ts';
 
 const dateSchema = calendarDateSchema();
-const timeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:mm');
 
 const programCycleParams = z.object({
   programId: z.string().uuid('Invalid program ID'),
@@ -51,16 +51,16 @@ export const attendanceReportSchema = {
       lastName: z.string().min(1),
       sessions: z.array(z.object({
         id: z.string().uuid('Invalid session ID'),
-        sessionType: z.enum(SESSION_TYPES),
+        sessionType: sessionTypeSchema,
         title: z.string(),
         date: dateSchema,
-        startTime: timeSchema,
+        startTime: clockTimeSchema,
         completed: z.boolean(),
         cancelledAt: z.string().datetime({ offset: true }).nullable(),
-        status: z.enum(['present', 'late', 'absent', 'excused']).nullable(),
+        status: attendanceStatusSchema.nullable(),
         sessionNotes: z.array(z.object({
           id: z.string().uuid('Invalid note ID'),
-          category: z.enum(['general', 'attendance', 'behaviour', 'achievement']),
+          category: sessionNoteCategorySchema,
           details: z.string().max(5000),
           createdAt: z.string().datetime({ offset: true }),
         })),

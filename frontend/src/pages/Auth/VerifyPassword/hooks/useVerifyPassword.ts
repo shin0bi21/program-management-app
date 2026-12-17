@@ -2,32 +2,20 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
+import type { z } from 'zod';
 
+import { resend2FASchema, verify2FASchema } from '../../../../../../backend/src/contracts/auth/auth.schemas';
 import { verify2FA, resend2FA } from '../../../../auth/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint, getDeviceName } from '../../../../auth/deviceFingerprint';
-import { getErrorMessage } from '../../../../http/errors';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
 
-interface VerifyPasswordFormData {
-  code: string;
-  trustDevice: boolean;
-}
-
-const verifyPasswordSchema = z.object({
-  code: z.string().length(6, 'Code must be 6 digits').regex(/^\d{6}$/, 'Code must be numeric'),
-  trustDevice: z.boolean(),
-}) satisfies z.ZodType<VerifyPasswordFormData, VerifyPasswordFormData>;
-
-const verificationContextSchema = z.object({
-  userId: z.string().trim().min(1),
-});
-
+/**
+ * Verifies the active sign-in's emailed code and resends it on request, with the code's expiry countdown.
+ * @example const verification = useVerifyPassword(); <form onSubmit={verification.submit}>
+ */
 export const useVerifyPassword = () => {
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-  const [isResending, setIsResending] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(300); // 5 minutes in seconds
 
@@ -35,14 +23,12 @@ export const useVerifyPassword = () => {
   const location = useLocation();
   const { login: updateAuthState } = useAuth();
 
-  const context = verificationContextSchema.safeParse(location.state);
+  const context = resend2FASchema.body.safeParse(location.state);
   const userId = context.success ? context.data.userId : undefined;
 
-  const form = useForm<VerifyPasswordFormData>({
-    resolver: zodResolver(verifyPasswordSchema),
-    defaultValues: {
-      trustDevice: false,
-    },
+  const form = useForm({
+    resolver: zodResolver(verify2FASchema.body),
+    defaultValues: { userId, code: '', trustDevice: false },
   });
 
   // Redirect if no userId
@@ -74,21 +60,21 @@ export const useVerifyPassword = () => {
     }
   }, [resendCooldown]);
 
-  const onSubmit = async (data: VerifyPasswordFormData) => {
-    if (!userId) return;
-    setError('');
-    setMessage('');
-
-    try {
-      const deviceFingerprint = data.trustDevice ? getDeviceFingerprint() : undefined;
-      const deviceName = data.trustDevice ? getDeviceName() : undefined;
-
+  const resend = useMutation({
+    mutationFn: (verifiedUserId: string) => resend2FA(verifiedUserId),
+    onSuccess: () => {
+      setResendCooldown(60); // 60 second cooldown
+      setTimeRemaining(300); // Reset to 5 minutes
+    },
+  });
+  const save = useMutation({
+    mutationFn: async ({ userId, code, trustDevice }: z.output<typeof verify2FASchema.body>) => {
       const response = await verify2FA(
         userId,
-        data.code,
-        data.trustDevice,
-        deviceFingerprint,
-        deviceName
+        code,
+        trustDevice === true,
+        trustDevice ? getDeviceFingerprint() : undefined,
+        trustDevice ? getDeviceName() : undefined,
       );
 
       // Store token and user data
@@ -100,38 +86,26 @@ export const useVerifyPassword = () => {
       // Navigate to last visited authenticated page, or settings as default
       // (matches the trusted-device branch in useLogin)
       navigate(getLastAuthPath(response.user.id));
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Verification failed'));
-    }
-  };
+    },
+    onMutate: () => resend.reset(),
+  });
 
-  const handleResendCode = async () => {
-    if (isResending || resendCooldown > 0 || !userId) return;
+  /** Sends a new code unless one was just sent; clears the last verification failure. @example resendCode() */
+  const resendCode = () => {
+    if (resend.isPending || resendCooldown > 0 || !userId) return;
 
-    setIsResending(true);
-    setError('');
-    setMessage('');
-
-    try {
-      await resend2FA(userId);
-      setMessage('New verification code sent to your email');
-      setResendCooldown(60); // 60 second cooldown
-      setTimeRemaining(300); // Reset to 5 minutes
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to resend code'));
-    } finally {
-      setIsResending(false);
-    }
+    save.reset();
+    resend.mutate(userId);
   };
 
   return {
-    form,
-    error,
-    message,
-    isResending,
+    register: form.register,
+    errors: form.formState.errors,
+    save,
+    resend,
     resendCooldown,
     timeRemaining,
-    onSubmit,
-    handleResendCode,
+    resendCode,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 };

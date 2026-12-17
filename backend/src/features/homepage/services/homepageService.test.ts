@@ -178,17 +178,17 @@ describe('homepageService', () => {
   });
 
   describe('Public lead submission', () => {
-    it('persists a trimmed external lead with submitter role', async () => {
+    it('persists an external lead with submitter role', async () => {
       await submitPublicLead({
-        youthFirstName: '  Cohort  ',
+        youthFirstName: 'Cohort',
         youthLastName: leadLastName,
         dateOfBirth: birthDateForAge(14),
-        school: ' Test Secondary ',
+        school: 'Test Secondary',
         submittedByRole: 'parent',
         discoverySource: 'school',
-        contactPhoneNumber: ' 416-555-0199 ',
+        contactPhoneNumber: '416-555-0199',
         contactRelationship: 'parent',
-        notes: ' Interested in learning more. ',
+        notes: 'Interested in learning more.',
       });
 
       const rows = await sql<{

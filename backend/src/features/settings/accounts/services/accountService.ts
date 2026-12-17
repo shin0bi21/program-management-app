@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetAccountInput, SetAccountStatusInput } from '../account.schemas.ts';
+import { staffRoleSchema, type SetAccountInput, type SetAccountStatusInput } from '../../../../contracts/settings/accounts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
@@ -17,7 +17,6 @@ const ACCOUNT_CONSTRAINTS: ConstraintErrors = {
 
 const FRONTEND_URL = requireEnv('FRONTEND_URL');
 const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-const EMPLOYEE_ROLES = ['staff', 'project_manager', 'admin'];
 
 /**
  * Creates an invited employee account or replaces an existing one.
@@ -49,7 +48,7 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
       previous = existing;
       if (previous) assertAccountRoleAccess(user, previous.role);
       assertAccountCreationAccess(user, role);
-      if (previous && !EMPLOYEE_ROLES.includes(previous.role)) throw new NotFoundError('Staff user not found');
+      if (previous && !staffRoleSchema.safeParse(previous.role).success) throw new NotFoundError('Staff user not found');
 
       // 2. Resolve the requested role.
       const [savedRole] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = ${role}`;

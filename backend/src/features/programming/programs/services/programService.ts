@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetProgramInput } from '../program.schemas.ts';
+import type { SetProgramInput } from '../../../../contracts/programming/programs/program.schemas.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds, type ProgramCycleKey } from './programCycles/programCycleRowQuery.ts';
 import { getYouthRows, type YouthRow } from '../../../youth/services/youthRowQuery.ts';
 import { getProgramRows, type YouthProgramRow } from './programRowQuery.ts';

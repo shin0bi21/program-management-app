@@ -11,7 +11,7 @@ import {
   rotateRefreshToken,
   verify2FACode,
 } from '../services/authService.ts';
-import { forgotPasswordSchema, loginSchema, resend2FASchema, resetPasswordSchema, verify2FASchema } from '../auth.schemas.ts';
+import { forgotPasswordSchema, loginSchema, resend2FASchema, resetPasswordSchema, verify2FASchema } from '../../../contracts/auth/auth.schemas.ts';
 
 const REFRESH_COOKIE = 'refreshToken';
 

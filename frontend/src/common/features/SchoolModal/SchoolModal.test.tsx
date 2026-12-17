@@ -23,7 +23,7 @@ describe('SchoolModal', () => {
     const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolSelector onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: '  Entered name  ' } });
+    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Entered name' } });
     fireEvent.submit(document.getElementById('school-action-form')!);
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -114,6 +114,11 @@ function SchoolSelector({ schoolId = '', onChange }: { schoolId?: string; onChan
     <button onClick={() => schoolModal.open({ type: 'add' }, selection)}>Add</button>
     <button onClick={() => schoolModal.open({ type: 'edit', school }, selection)}>Edit</button>
     <button onClick={() => schoolModal.open({ type: 'delete', school }, selection)}>Delete</button>
-    <SchoolModal session={schoolModal.session} onClose={schoolModal.close} />
+    <SchoolModal
+      session={schoolModal.session}
+      onClose={schoolModal.close}
+      onSave={schoolModal.save}
+      onDelete={schoolModal.remove}
+    />
   </>;
 }

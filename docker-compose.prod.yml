@@ -8,6 +8,8 @@ services:
   nginx:
     build:
       context: ./frontend
+      additional_contexts:
+        contracts: ./backend/src/contracts
     container_name: myapp_nginx
     restart: always
     ports:

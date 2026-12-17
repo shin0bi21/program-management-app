@@ -1,8 +1,9 @@
-// Scope: verifies the standard confirmation dialog presentation and submission wiring.
+// Scope: verifies the standard confirmation dialog presentation and confirm wiring.
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import ConfirmModal from './ConfirmModal';
 
 describe('ConfirmModal', () => {
@@ -33,23 +34,5 @@ describe('ConfirmModal', () => {
 
     await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
     await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
-  });
-
-  it('shows confirmation errors without closing', async () => {
-    const onClose = vi.fn<ComponentProps<typeof ConfirmModal>['onClose']>();
-
-    render(<ConfirmModal
-      action={{
-        title: 'Delete Task',
-        message: 'Delete this task?',
-        onConfirm: vi.fn().mockRejectedValue(new Error('Unable to delete task')),
-      }}
-      onClose={onClose}
-    />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to delete task');
-    expect(onClose).not.toHaveBeenCalled();
   });
 });

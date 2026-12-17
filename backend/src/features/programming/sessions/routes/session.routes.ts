@@ -30,7 +30,7 @@ import {
   setSessionAttachmentSchema,
   setSessionNoteSchema,
   unlinkSessionNoteYouthSchema,
-} from '../session.schemas.ts';
+} from '../../../../contracts/programming/sessions/session.schemas.ts';
 import { sessionGuard, sessionProgramGuard } from '../policies/session.policies.ts';
 
 /**

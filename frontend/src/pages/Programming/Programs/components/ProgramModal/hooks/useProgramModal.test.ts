@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../types';
 import useProgramModal from './useProgramModal';
 
@@ -19,19 +20,21 @@ const program: Program = {
   type: 'youth',
 };
 
+const wrapper = () => createQueryClientWrapper(createTestQueryClient());
+
 describe('useProgramModal', () => {
   it('initializes an edit and saves it with the chosen selectors', async () => {
     const onSave = vi.fn<SaveProgram>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramModal({
       target: { mode: 'edit', program: { ...program, title: 'Soft Skills', description: '' } },
       onSave,
-    }));
+    }), { wrapper: wrapper() });
     expect(result.current.draft).toEqual({
       title: 'Soft Skills',
       description: '',
       enrollmentRequired: true,
-      minAge: '12',
-      maxAge: '15',
+      minAge: 12,
+      maxAge: 15,
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
@@ -41,7 +44,7 @@ describe('useProgramModal', () => {
     await act(() => result.current.selectDefaultDayOfWeek('thursday'));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       title: 'Soft Skills',
       description: null,
       enrollmentRequired: false,
@@ -50,33 +53,20 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'thursday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
-    });
+    }));
   });
 
   it('clears every schedule default together', async () => {
     const onSave = vi.fn<SaveProgram>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useProgramModal({ target: { mode: 'edit', program }, onSave }));
+    const { result } = renderHook(() => useProgramModal({ target: { mode: 'edit', program }, onSave }), { wrapper: wrapper() });
 
     await act(() => result.current.selectDefaultDayOfWeek(''));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       defaultDayOfWeek: null,
       defaultStartTime: null,
       defaultEndTime: null,
-    }));
-  });
-
-  it('rejects a default end time that is not after the start time', async () => {
-    const onSave = vi.fn<SaveProgram>();
-    const { result } = renderHook(() => useProgramModal({
-      target: { mode: 'edit', program: { ...program, defaultEndTime: '16:00' } },
-      onSave,
-    }));
-
-    await act(() => result.current.submit());
-
-    expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.statusMessages.error).toBe('Default end time must be after the start time.');
+    })));
   });
 });

@@ -1,4 +1,4 @@
-import type { SessionType } from '../../../../common/types/programming.ts';
+import type { SessionType } from '../../../../contracts/common/validation/programming.ts';
 
 export const SESSION_TYPE_OPTIONS = [
   { id: 'Field Trip', name: 'Field Trip' },

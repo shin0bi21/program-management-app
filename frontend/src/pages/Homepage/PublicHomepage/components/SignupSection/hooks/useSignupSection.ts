@@ -1,7 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { publicOutreachFormSchema, type PublicOutreachFormValues } from '../../../../../../common/features/OutreachForm/outreachFormSchema';
-import { ApiError, getErrorMessage } from '../../../../../../http/errors';
+import { useMutation } from '@tanstack/react-query';
+
+import { publicLeadSchema } from '../../../../../../../../backend/src/contracts/homepage/public.schemas';
+import { ApiError } from '../../../../../../http/errors';
 import { submitPublicLead } from '../../../api/publicHomepage.api';
 
 /**
@@ -10,8 +12,8 @@ import { submitPublicLead } from '../../../api/publicHomepage.api';
  * @example useSignupSection(showFeedback) // starts with blank fields and unselected choices
  */
 export function useSignupSection(onSuccess: () => void) {
-  const { register, control, handleSubmit, setError: setFieldError, formState } = useForm<PublicOutreachFormValues>({
-    resolver: zodResolver(publicOutreachFormSchema),
+  const form = useForm({
+    resolver: zodResolver(publicLeadSchema.body),
     defaultValues: {
       youthFirstName: '',
       youthLastName: '',
@@ -25,41 +27,25 @@ export function useSignupSection(onSuccess: () => void) {
       website: '',
     },
   });
-  const { errors, isSubmitting } = formState;
-  const error = errors.root?.submission?.message;
 
-  /**
-   * Submits validated intake fields, reporting server validation errors for correction.
-   * @param data - Validated signup values; surrounding text spaces are removed for the command.
-   * @example onValid(data) // calls onSuccess after the signup is accepted
-   */
-  const onValid = async (data: PublicOutreachFormValues) => {
-    try {
-      await submitPublicLead({
-        youthFirstName: data.youthFirstName.trim(),
-        youthLastName: data.youthLastName.trim(),
-        dateOfBirth: data.dateOfBirth,
-        school: data.school.trim(),
-        submittedByRole: data.submittedByRole,
-        contactPhoneNumber: data.contactPhoneNumber.trim(),
-        contactRelationship: data.contactRelationship,
-        discoverySource: data.discoverySource,
-        notes: data.notes.trim() || undefined,
-        website: '',
-      });
-    } catch (err) {
-      if (err instanceof ApiError) {
-        for (const detail of err.details ?? []) {
-          const field = publicOutreachFormSchema.keyof().safeParse(detail.field.replace(/^body\./, ''));
-          if (field.success) setFieldError(field.data, { message: detail.message });
-        }
+  /** Submits the validated intake; server field errors return to their fields for correction. */
+  const save = useMutation({
+    mutationFn: submitPublicLead,
+    onSuccess,
+    onError: cause => {
+      if (!(cause instanceof ApiError)) return;
+      for (const detail of cause.details ?? []) {
+        const field = publicLeadSchema.body.keyof().safeParse(detail.field.replace(/^body\./, ''));
+        if (field.success) form.setError(field.data, { message: detail.message });
       }
-      setFieldError('root.submission', { message: getErrorMessage(err, 'Unable to submit the form right now.') });
-      return;
-    }
+    },
+  });
 
-    onSuccess();
+  return {
+    register: form.register,
+    control: form.control,
+    errors: form.formState.errors,
+    save,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
-
-  return { register, control, errors, handleSubmit, onValid, error, isFormLocked: isSubmitting };
 }

@@ -160,7 +160,12 @@ export default function Youth() {
   );
 
   const schoolDialog = (
-    <SchoolModal session={schoolModal.session} onClose={schoolModal.close} />
+    <SchoolModal
+      session={schoolModal.session}
+      onClose={schoolModal.close}
+      onSave={schoolModal.save}
+      onDelete={schoolModal.remove}
+    />
   );
 
   const noteDialogs = (

@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
+import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../types';
 import ProgramModal from './ProgramModal';
 
@@ -22,7 +23,7 @@ const program: Program = {
 it('saves No as enrollmentRequired false', async () => {
   const onSave = vi.fn<ComponentProps<typeof ProgramModal>['onSave']>().mockResolvedValue(undefined);
   const user = userEvent.setup();
-  render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
+  renderWithQueryClient(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 
   await user.click(screen.getByRole('button', { name: 'Enrollment Required' }));
   await user.click(screen.getByRole('menuitemradio', { name: 'No' }));
@@ -34,12 +35,12 @@ it('saves No as enrollmentRequired false', async () => {
 });
 
 it.each([
-  ['12', '', 'Minimum and maximum age must both be provided.'],
-  ['16', '15', 'Minimum age cannot be greater than maximum age.'],
+  ['12', '', 'Minimum and maximum age must both be provided'],
+  ['16', '15', 'Minimum age cannot be greater than maximum age'],
 ])('rejects the age range %s to %s', async (minAge, maxAge, message) => {
   const onSave = vi.fn<ComponentProps<typeof ProgramModal>['onSave']>();
   const user = userEvent.setup();
-  render(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
+  renderWithQueryClient(<ProgramModal target={{ mode: 'edit', program }} onClose={vi.fn()} onSave={onSave} />);
 
   await user.clear(screen.getByRole('spinbutton', { name: 'Minimum Age' }));
   await user.type(screen.getByRole('spinbutton', { name: 'Minimum Age' }), minAge);

@@ -1,8 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
+import { useMutation } from '@tanstack/react-query';
 
-import { getFormSubmitStatus } from '../../../../../../common/components/Modal/submitStatus';
 import type { CycleReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
-import { getErrorMessage } from '../../../../../../http/errors';
 import type { Program, ProgramCycleAssignment } from '../../../types';
 
 export interface UseProgramCyclesModalOptions {
@@ -12,44 +11,30 @@ export interface UseProgramCyclesModalOptions {
 }
 
 /**
- * Edits assigned cycles for one mounted program draft and delegates persistence to the owner.
+ * Edits assigned cycles for one mounted program draft and hands the selection to the owner's save.
  * @param options - Program, loaded assignments, and save callback.
  * @example useProgramCyclesModal({ program, assignments, onSave }) // draft.cycleIds starts with the program's cycles
  */
 export default function useProgramCyclesModal({ program, assignments, onSave }: UseProgramCyclesModalOptions) {
-  const { control, watch, handleSubmit, setError, formState } = useForm({
+  const form = useForm({
     defaultValues: {
       cycleIds: assignments
         .filter(assignment => assignment.programId === program.id)
         .map(assignment => assignment.cycleId),
     },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const { field: cycleIdsField } = useController({ control, name: 'cycleIds' });
-  const draft = watch();
-
-  /**
-   * Saves the replacement cycle IDs.
-   * @example await submit() // onSave(['cycle-2'])
-   */
-  const submit = handleSubmit(async ({ cycleIds }) => {
-    try {
-      await onSave(cycleIds);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Could not save assigned cycles') });
-    }
-  });
+  const save = useMutation({ mutationFn: ({ cycleIds }: { cycleIds: CycleReference['id'][] }) => onSave(cycleIds) });
+  const { field: cycleIdsField } = useController({ control: form.control, name: 'cycleIds' });
 
   return {
-    draft,
-    submitStatus,
+    draft: form.watch(),
+    save,
     statusMessages: {
-      submitting: 'Saving assigned cycles...',
+      pending: 'Saving assigned cycles...',
       success: 'Assigned cycles saved.',
-      error,
+      error: 'Could not save assigned cycles',
     },
     selectCycleIds: cycleIdsField.onChange,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

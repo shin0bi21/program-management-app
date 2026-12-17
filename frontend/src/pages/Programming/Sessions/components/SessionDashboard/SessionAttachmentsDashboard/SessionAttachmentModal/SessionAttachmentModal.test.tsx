@@ -24,7 +24,7 @@ const attachment: SessionAttachment = {
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
   createdBy: 'Programming Demo',
-  youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
+  youth: [{ youthId: '00000000-0000-4000-8000-000000000001', firstName: 'Maya', lastName: 'Thompson' }],
 };
 
 describe('SessionAttachmentModal', () => {

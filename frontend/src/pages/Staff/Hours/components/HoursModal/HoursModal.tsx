@@ -36,16 +36,16 @@ export default function HoursModal(props: HoursModalProps) {
       title={isEdit ? 'Edit Logged Hours' : 'Log Hours'}
       maxWidth="620px"
       formId="hours-form"
-      status={form.submitStatus}
+      save={form.save}
       action={form.action}
       statusMessages={form.statusMessages}
     >
       <form id="hours-form" className="hours-form" onSubmit={form.submit}>
         <div className="hours-form__staff">
-          <FormField id="hours-staff" label="Staff member">
+          <FormField id="hours-staff" label="Staff member" error={form.errors.staffId?.message}>
             <FloatingSelect
               id="hours-staff"
-              value={form.draft.staffId}
+              value={form.draft.staffId ?? ''}
               options={props.staff.map(({ id, name }) => ({ id, label: name }))}
               onChange={form.selectStaffId}
               placeholder="Select staff member"
@@ -57,10 +57,10 @@ export default function HoursModal(props: HoursModalProps) {
 
         {isSessionEntry && (
           <div className="hours-form__source">
-            <FormField id="hours-session" label="Session *" error={form.sessionsError}>
+            <FormField id="hours-session" label="Session *" error={form.errors.sessionId?.message ?? form.sessionsError}>
               <FloatingSelect
                 id="hours-session"
-                value={form.draft.sessionId}
+                value={form.draft.sessionId ?? ''}
                 options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
                 onChange={form.selectSessionId}
                 placeholder={form.sessions.length ? 'Select session' : 'No sessions on this date'}
@@ -72,10 +72,10 @@ export default function HoursModal(props: HoursModalProps) {
         )}
 
         {isRegularEntry && <>
-          <FormField id="hours-program" label="Program *">
+          <FormField id="hours-program" label="Program *" error={form.errors.programId?.message}>
             <FloatingSelect
               id="hours-program"
-              value={form.draft.programId}
+              value={form.draft.programId ?? ''}
               options={props.programs.map(({ id, title }) => ({ id, label: title }))}
               onChange={form.selectProgramId}
               placeholder="Select a program"
@@ -83,10 +83,10 @@ export default function HoursModal(props: HoursModalProps) {
             />
           </FormField>
 
-          <FormField id="hours-category" label="Category *">
+          <FormField id="hours-category" label="Category *" error={form.errors.category?.message}>
             <FloatingSelect
               id="hours-category"
-              value={form.draft.category}
+              value={form.draft.category ?? ''}
               options={props.categories.map(({ id, name }) => ({ id, label: name }))}
               onChange={form.selectCategory}
               ariaLabel="Category"
@@ -94,7 +94,7 @@ export default function HoursModal(props: HoursModalProps) {
           </FormField>
         </>}
 
-        <FormField id="hours-date" label="Date">
+        <FormField id="hours-date" label="Date" error={form.errors.date?.message}>
           <input
             id="hours-date"
             type="date"
@@ -104,20 +104,20 @@ export default function HoursModal(props: HoursModalProps) {
           />
         </FormField>
 
-        <FormField id="hours-duration" label="Hours">
+        <FormField id="hours-duration" label="Hours" error={form.errors.hours?.message}>
           <input
             id="hours-duration"
             type="number"
             min="0.25"
             max="24"
             step="0.25"
-            {...form.register('hours')}
+            {...form.register('hours', { valueAsNumber: true })}
             required
           />
         </FormField>
 
         <div className="hours-form__note">
-          <FormField id="hours-note" label="Note">
+          <FormField id="hours-note" label="Note" error={form.errors.note?.message}>
             <textarea
               id="hours-note"
               {...form.register('note')}

@@ -2,7 +2,7 @@ import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Label from '../../../../../common/components/Label/Label';
 import Button from '../../../../../common/components/Button/Button';
-import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
+import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
 import type { SessionNote } from '../../../../Programming/Sessions/types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';

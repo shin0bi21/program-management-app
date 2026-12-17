@@ -8,13 +8,12 @@ import {
   preferenceIds,
 } from '../../../../common/features/Preferences/preferences';
 import {
-  EXTERNAL_LEAD_SUBMITTER_ROLES,
-  LEAD_STATUSES,
-  type LeadFilters,
+  externalLeadSubmitterRoleSchema,
+  leadStatusSchema,
   type LeadOrigin,
-  type LeadPreferenceKey,
   type LeadSubmitterRole,
-} from '../../types';
+} from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { LeadFilters, LeadPreferenceKey } from '../../types';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
 /**
@@ -39,21 +38,21 @@ export default function useLeadPreferences(
     key: preferenceKey,
     waiting: programsLoading,
     filters: {
-      statuses: preferenceOptions(LEAD_STATUSES),
+      statuses: preferenceOptions(leadStatusSchema.options),
       programIds: preferenceIds(availableProgramIds),
       submitterRoles: preferenceOptions<LeadSubmitterRole>(
-        origin === 'external' ? EXTERNAL_LEAD_SUBMITTER_ROLES : [],
+        origin === 'external' ? externalLeadSubmitterRoleSchema.options : [],
       ),
     },
   });
 
   const filterDefinitions = useMemo(() => [
     programFilter(programs),
-    { id: 'statuses' as const, label: 'Status', options: LEAD_STATUSES.map(status => ({ id: status, label: formatLeadLabel(status) })) },
+    { id: 'statuses' as const, label: 'Status', options: leadStatusSchema.options.map(status => ({ id: status, label: formatLeadLabel(status) })) },
     ...(origin === 'external' ? [{
       id: 'submitterRoles' as const,
       label: 'Filled Out By',
-      options: EXTERNAL_LEAD_SUBMITTER_ROLES.map(role => ({ id: role, label: formatLeadLabel(role) })),
+      options: externalLeadSubmitterRoleSchema.options.map(role => ({ id: role, label: formatLeadLabel(role) })),
     }] : []),
   ], [origin, programs]);
 

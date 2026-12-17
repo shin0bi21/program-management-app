@@ -1,5 +1,4 @@
-export const SESSION_TYPES = ['Regular', 'Guest Speaker', 'Field Trip'] as const;
-type SessionTypeValue = typeof SESSION_TYPES[number];
+import type { SessionType } from '../../../../backend/src/contracts/common/validation/programming';
 
 export interface Session {
   id: string;
@@ -10,7 +9,7 @@ export interface Session {
   cancelledAt: string | null;
   description: string | null;
   cycleId: string;
-  sessionType: SessionTypeValue;
+  sessionType: SessionType;
 
   cycle: string;
 

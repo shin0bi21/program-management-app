@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import { hoursRecordSchema } from '../hours.schemas.ts';
+import { hoursRecordSchema } from '../../../../contracts/staff/hours/hours.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import type { SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import {

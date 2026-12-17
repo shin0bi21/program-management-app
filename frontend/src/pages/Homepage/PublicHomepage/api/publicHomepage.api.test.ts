@@ -62,6 +62,7 @@ describe('publicHomepage API', () => {
       contactPhoneNumber: '519-555-0100',
       contactRelationship: 'guardian' as const,
       discoverySource: 'online' as const,
+      notes: null,
     };
     submitPublicLead(payload);
 

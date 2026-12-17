@@ -31,10 +31,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, 'hooks'),
     join(context.frontendRoot, 'common/components/Modal/submitStatus'),
   );
-  const errorHelperImport = context.relativeImport(
-    join(directory, 'hooks'),
-    join(context.frontendRoot, 'http/errors'),
-  );
+  const contractsImport = context.relativeImport(join(directory, 'hooks'), join(context.repoRoot, 'backend/src/contracts'));
 
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
@@ -75,11 +72,12 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
           onClose={props.onClose}
           title="${title}"
           formId="${name}-form"
-          status={form.submitStatus}
+          save={form.save}
           statusMessages={form.statusMessages}
+          action={form.action}
         >
           <form id="${name}-form" onSubmit={form.submit}>
-            <FormField id="${name}-title" label="Title">
+            <FormField id="${name}-title" label="Title" error={form.errors.title?.message}>
               <input id="${name}-title" required {...form.register('title')} />
             </FormField>
           </form>
@@ -93,67 +91,46 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, `hooks/${hookName}.ts`),
     `
     import { useForm } from 'react-hook-form';
-    import { getFormSubmitStatus } from '${submitStatusImport}';
-    import { getErrorMessage } from '${errorHelperImport}';
+    import { zodResolver } from '@hookform/resolvers/zod';
+    import { useMutation } from '@tanstack/react-query';
 
-    // TODO: Prefer Partial<Domain> (or Pick<Domain, ...>) directly at onSave when saving a canonical domain record; keep a named input type only for distinct shapes.
-    interface ${title}Input {
-      title: string;
-    }
-
-    interface ${name}Draft {
-      title: string;
-    }
+    // TODO: Replace <feature>/<item> with the contract that validates this request body; forms never declare their own schema.
+    import { set${title}Schema, type Set${title}Input } from '${contractsImport}/<feature>/<item>.schemas';
+    import type { ModalAction } from '${submitStatusImport}';
 
     export interface Use${name}Options {
-      onSave: (input: ${title}Input) => Promise<void>;
+      onSave: (input: Set${title}Input) => Promise<void>;
     }
 
     /**
-     * Owns the mounted ${name} draft, validation, feedback, and save handoff.
+     * Owns the mounted ${name} draft and hands the contract-validated input to the owner's save.
      * @param options - Save callback from the opening owner.
-     * @example ${hookName}({ onSave }) // submit() saves the trimmed title
+     * @example ${hookName}({ onSave }) // submit() saves { title: 'Spring kickoff' }
      */
     export default function ${hookName}({ onSave }: Use${name}Options) {
       // TODO: Initialize once from the supplied edit record or add defaults, in the form's DOM order.
       // Bind each custom control with useController and return its field.onChange as select<Field>;
-      // return draft (watch()) only when the view reads values, and action ('add' | 'update') for add/edit forms.
-      const { register, handleSubmit, setError, formState } = useForm<${name}Draft>({
+      // return draft (watch()) only when the view reads values.
+      const form = useForm({
+        resolver: zodResolver(set${title}Schema.body),
         defaultValues: { title: '' },
       });
-      const error = formState.errors.root?.submission?.message;
-      const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
+      const save = useMutation({ mutationFn: (input: Set${title}Input) => onSave(input) });
 
       // TODO: Load selector choices not already supplied here, from a colocated api/ directory, and return them with <choices>Loading and <choices>Error.
 
-      /**
-       * Validates the draft, then saves the trimmed title through the opening owner.
-       * Save is never disabled for readiness: report each missing or invalid value here.
-       * @example await submit() // onSave({ title: 'Spring kickoff' })
-       */
-      const submit = handleSubmit(async draft => {
-        const title = draft.title.trim();
-        if (!title) {
-          setError('root.submission', { message: 'Enter a title.' });
-          return;
-        }
-
-        try {
-          await onSave({ title });
-        } catch (cause) {
-          setError('root.submission', { message: getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.') });
-        }
-      });
-
+      // TODO: Derive 'update' from the supplied edit record for add/edit forms.
+      const action: ModalAction = 'add';
       return {
-        register,
-        submitStatus,
+        register: form.register,
+        errors: form.formState.errors,
+        save,
+        action,
         statusMessages: {
-          submitting: 'Saving ${title.toLowerCase()}…',
-          success: '${title} saved.',
-          error,
+          pending: 'Saving ${title.toLowerCase()}...',
+          error: 'Unable to save ${title.toLowerCase()}',
         },
-        submit,
+        submit: form.handleSubmit(input => save.mutate(input)),
       };
     }
     `,
@@ -180,7 +157,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
 
     describe('${hookName}', () => {
       it.todo('initializes supplied edit data or add defaults');
-      it.todo('saves the exact payload and reports this form\\'s own domain rules');
+      it.todo('saves the exact payload; the contract owns validation and Modal owns save feedback');
     });
     `,
   );

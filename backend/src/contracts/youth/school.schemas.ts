@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const setSchoolSchema = {
   body: z.object({
-    name: z.string().min(1, 'School name is required').max(200, 'School name is too long'),
+    name: z.string().trim().min(1, 'School name is required').max(200, 'School name is too long'),
   }),
 };
 

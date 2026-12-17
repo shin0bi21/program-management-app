@@ -52,6 +52,7 @@ it('saves lead modal edits through setLead and updates selected context', async 
     contactPhoneNumber: '416-555-0142',
     contactRelationship: 'guardian',
     discoverySource: 'online',
+    notes: null,
   }));
 
   expect(setLead).toHaveBeenCalledWith(expect.objectContaining({ school: 'Updated High' }), lead.id);

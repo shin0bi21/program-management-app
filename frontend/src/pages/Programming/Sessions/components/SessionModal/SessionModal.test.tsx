@@ -1,13 +1,15 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { SessionType } from '../../types';
 import SessionModal from './SessionModal';
 
 const session = makeProgramSession({
+  programId: '00000000-0000-4000-8000-000000000001',
   date: '2026-12-21', startTime: '17:00', endTime: '19:30', description: 'Practice session',
 });
 const sessionTypes: SessionType[] = [

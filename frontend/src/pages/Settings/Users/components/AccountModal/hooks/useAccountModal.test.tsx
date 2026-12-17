@@ -39,12 +39,12 @@ describe('useAccountModal', () => {
     await act(() => result.current.selectProgramIds([softSkillsId, dropInId]));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',
       lastName: 'Staff',
       email: 'sam@example.com',
       role: 'admin',
       programIds: [softSkillsId, dropInId],
-    });
+    }));
   });
 });

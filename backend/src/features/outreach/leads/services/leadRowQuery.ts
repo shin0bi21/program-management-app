@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import type { ContactType, DiscoverySource, LeadOrigin, LeadStatus, LeadSubmitterRole } from '../../../../common/types/database.ts';
-import type { LeadQuery } from '../lead.schemas.ts';
+import type { LeadQuery } from '../../../../contracts/outreach/leads/lead.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 export interface LeadRow {

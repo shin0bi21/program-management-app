@@ -44,7 +44,7 @@ export default function YouthModal(props: YouthModalProps) {
 
   /** Opens school management while preserving the current selection. @example manageSchool({ type: 'add' }) */
   const manageSchool = (schoolAction: SchoolAction) => {
-    props.onManageSchool?.(schoolAction, { schoolId: form.draft.schoolId, onChange: form.selectSchoolId });
+    props.onManageSchool?.(schoolAction, { schoolId: form.draft.schoolId ?? '', onChange: form.selectSchoolId });
   };
 
   return (
@@ -53,7 +53,7 @@ export default function YouthModal(props: YouthModalProps) {
       onClose={props.onClose}
       title={title}
       formId="youth-form"
-      status={form.submitStatus}
+      save={form.save}
       action={form.action}
       statusMessages={form.statusMessages}
     >
@@ -94,7 +94,7 @@ export default function YouthModal(props: YouthModalProps) {
             <FormField id="school" label="School" error={form.schoolsError}>
               <FloatingSelect
                 id="school"
-                value={form.draft.schoolId}
+                value={form.draft.schoolId ?? ''}
                 options={form.schools.map(({ id, name }) => ({ id, label: name }))}
                 onChange={form.selectSchoolId}
                 placeholder="Select a school"
@@ -110,7 +110,7 @@ export default function YouthModal(props: YouthModalProps) {
               />
             </FormField>
 
-            {form.draft.addresses.map((_, index) => (
+            {form.draft.addresses?.map((_, index) => (
               <FormField
                 key={index}
                 id={`address-${index}`}
@@ -137,7 +137,7 @@ export default function YouthModal(props: YouthModalProps) {
           <div className="section-content">
             {form.contacts.map((contact, index) => (
               <div key={contact.id} className="form-row">
-                <FormField id={`phoneNumber-${index}`} label="Phone Number *">
+                <FormField id={`phoneNumber-${index}`} label="Phone Number *" error={form.errors.contacts?.[index]?.phoneNumber?.message}>
                   <input
                     id={`phoneNumber-${index}`}
                     type="tel"
@@ -153,7 +153,7 @@ export default function YouthModal(props: YouthModalProps) {
                       <FloatingSelect
                         id={`type-${index}`}
                         ariaLabel={`Relationship ${index + 1}`}
-                        value={field.value}
+                        value={field.value ?? 'parent'}
                         options={[
                           { id: 'parent', label: 'Parent' },
                           { id: 'guardian', label: 'Guardian' },

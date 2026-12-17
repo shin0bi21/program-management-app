@@ -12,12 +12,9 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
-import { HOURS_CATEGORIES } from '../../../Hours/types';
-
-import {
-  TASK_STATUSES,
-  type TaskFilters,
-} from '../../types';
+import { hoursCategorySchema } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import { taskStateSchema } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { TaskFilters } from '../../types';
 
 export interface SavedTaskPreferences {
   search: string;
@@ -54,12 +51,12 @@ export default function useTaskPreferences(
       staffIds: preferenceIds(availableStaffIds),
       programIds: preferenceIds(availableProgramIds),
       categories: preferenceOptions(
-        HOURS_CATEGORIES,
+        hoursCategorySchema.options,
         [],
         options?.categories.map(category => category.id) ?? null,
       ),
       statuses: preferenceOptions(
-        TASK_STATUSES,
+        taskStateSchema.options,
         [],
         options?.statuses.map(status => status.id) ?? null,
       ),

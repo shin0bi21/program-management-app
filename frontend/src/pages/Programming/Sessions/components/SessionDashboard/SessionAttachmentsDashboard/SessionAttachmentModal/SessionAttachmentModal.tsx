@@ -23,15 +23,15 @@ export default function SessionAttachmentModal(props: SessionAttachmentModalProp
       onClose={props.onClose}
       title={props.attachment ? 'Edit Attachment' : 'Add Attachment'}
       formId="session-attachment-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
       action={form.action}
     >
       <form id="session-attachment-form" onSubmit={form.submit}>
-        <FormField id="session-attachment-title" label="Title">
+        <FormField id="session-attachment-title" label="Title" error={form.errors.title?.message}>
           <input id="session-attachment-title" {...form.register('title')} maxLength={160} required />
         </FormField>
-        {!props.attachment && <FormField id="session-attachment-file" label="File">
+        {!props.attachment && <FormField id="session-attachment-file" label="File" error={form.errors.file?.message}>
           <input
             id="session-attachment-file"
             {...form.register('file')}
@@ -40,7 +40,7 @@ export default function SessionAttachmentModal(props: SessionAttachmentModalProp
             required
           />
         </FormField>}
-        <FormField id="session-attachment-description" label="Description (optional)">
+        <FormField id="session-attachment-description" label="Description (optional)" error={form.errors.description?.message}>
           <textarea id="session-attachment-description" {...form.register('description')} rows={4} maxLength={5000} />
         </FormField>
         <SessionYouthChecklist

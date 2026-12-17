@@ -4,6 +4,7 @@ import { useAuth } from '../../../auth/authContext';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
 import Button from '../../../common/components/Button/Button';
 import { getLastAuthPath, getUser } from '../../../auth/storage';
+import { getErrorMessage } from '../../../http/errors';
 
 /**
  * Presents sign-in and redirects authenticated users.
@@ -11,12 +12,8 @@ import { getLastAuthPath, getUser } from '../../../auth/storage';
  */
 export default function Login() {
   const { isAuthenticated, loading } = useAuth();
-  const { form, error, onSubmit } = useLogin();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = form;
+  const form = useLogin();
+  const isSubmitting = form.save.isPending;
   if (!loading && isAuthenticated) {
     return <Navigate to={getLastAuthPath(getUser()?.id)} replace />;
   }
@@ -25,13 +22,13 @@ export default function Login() {
     <div className="auth-card">
       <h1 className="auth-title">Sign in</h1>
 
-      {error && (
+      {form.save.error && (
         <div className="auth-error" role="alert">
-          {error}
+          {getErrorMessage(form.save.error, 'Login failed. Please try again.')}
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+      <form onSubmit={form.submit} className="auth-form">
         <div className="form-group">
           <label htmlFor="email">Email address</label>
           <input
@@ -40,10 +37,10 @@ export default function Login() {
             autoComplete="email"
             autoFocus
             disabled={isSubmitting}
-            {...register('email')}
+            {...form.register('email')}
           />
-          {errors.email && (
-            <span className="field-error">{errors.email.message}</span>
+          {form.errors.email && (
+            <span className="field-error">{form.errors.email.message}</span>
           )}
         </div>
 
@@ -54,10 +51,10 @@ export default function Login() {
             type="password"
             autoComplete="current-password"
             disabled={isSubmitting}
-            {...register('password')}
+            {...form.register('password')}
           />
-          {errors.password && (
-            <span className="field-error">{errors.password.message}</span>
+          {form.errors.password && (
+            <span className="field-error">{form.errors.password.message}</span>
           )}
         </div>
 

@@ -2,7 +2,8 @@ import { Controller, type Control, type FieldErrors, type FieldValues, type Path
 import type { ReactNode } from 'react';
 import FloatingSelect from '../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../components/FormField/FormField';
-import type { OutreachFormValues } from './outreachFormSchema';
+import type { z } from 'zod';
+import type { leadDataSchema } from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import { getDate } from '../../utils/date';
 import './OutreachForm.css';
 
@@ -20,10 +21,12 @@ const discoverySourceOptions = [
   { id: 'other', name: 'Other' },
 ] as const;
 
-interface OutreachFormFieldsProps<T extends OutreachFormValues & FieldValues> {
+type OutreachFormValues = z.input<typeof leadDataSchema>;
+
+interface OutreachFormFieldsProps<T extends OutreachFormValues, TOutput extends FieldValues> {
   idPrefix: string;
   register: UseFormRegister<T>;
-  control: Control<T>;
+  control: Control<T, unknown, TOutput>;
   errors: FieldErrors<T>;
   programField?: ReactNode;
   disabled?: boolean;
@@ -34,7 +37,7 @@ interface OutreachFormFieldsProps<T extends OutreachFormValues & FieldValues> {
  * @param props - Form controls, ID namespace, optional program choice, and locked state.
  * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
  */
-export default function OutreachFormFields<T extends OutreachFormValues & FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: OutreachFormFieldsProps<T>) {
+export default function OutreachFormFields<T extends OutreachFormValues, TOutput extends FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: OutreachFormFieldsProps<T, TOutput>) {
   /** Namespaces a field's DOM ID. @example id('school') // lead-school */
   const id = (field: keyof OutreachFormValues) => `${idPrefix}-${field}`;
   /** Restricts registration to intake fields shared by the supplied form. @example field('school') // school */

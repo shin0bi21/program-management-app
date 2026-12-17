@@ -1,4 +1,4 @@
-import { SESSION_NOTE_CATEGORIES, type SessionNoteCategory } from '../../../types';
+import { sessionNoteCategorySchema, type SessionNoteCategory } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 interface SessionNoteCategoryOption {
   id: SessionNoteCategory;
@@ -12,7 +12,7 @@ const sessionNoteCategoryLabels: Record<SessionNoteCategory, string> = {
   achievement: 'Achievement',
 };
 
-export const sessionNoteCategoryOptions: SessionNoteCategoryOption[] = SESSION_NOTE_CATEGORIES.map(value => ({
+export const sessionNoteCategoryOptions: SessionNoteCategoryOption[] = sessionNoteCategorySchema.options.map(value => ({
   id: value,
   name: sessionNoteCategoryLabels[value],
 }));

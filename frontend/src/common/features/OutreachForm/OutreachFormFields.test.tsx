@@ -3,8 +3,9 @@ import { useEffect } from 'react';
 import { render, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
+import type { leadDataSchema } from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import OutreachFormFields from './OutreachFormFields';
-import type { OutreachFormValues } from './outreachFormSchema';
 
 describe('OutreachFormFields', () => {
   afterEach(() => vi.useRealTimers());
@@ -37,7 +38,7 @@ describe('OutreachFormFields', () => {
  * @example <TestForm showRelationshipError /> // associates the message with its trigger
  */
 function TestForm({ showRelationshipError = false }: { showRelationshipError?: boolean }) {
-  const { control, formState: { errors }, register, setError } = useForm<OutreachFormValues>();
+  const { control, formState: { errors }, register, setError } = useForm<z.input<typeof leadDataSchema>>();
 
   useEffect(() => {
     if (showRelationshipError) {

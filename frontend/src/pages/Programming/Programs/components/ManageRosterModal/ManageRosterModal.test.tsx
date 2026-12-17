@@ -7,11 +7,8 @@ import { makeProgramRosterYouth } from '../../../../../tests/factories/programRo
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import ManageRosterModal from './ManageRosterModal';
 
-const api = vi.hoisted(() => ({ getProgramRosterYouth: vi.fn(), setProgramRoster: vi.fn() }));
-vi.mock('../../api/programCycleAssignments.api', () => ({
-  setProgramRoster: api.setProgramRoster,
-  getProgramRosterYouth: api.getProgramRosterYouth,
-}));
+const api = vi.hoisted(() => ({ getProgramRosterYouth: vi.fn() }));
+vi.mock('../../api/programCycleAssignments.api', () => ({ getProgramRosterYouth: api.getProgramRosterYouth }));
 
 const assignment = {
   programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
@@ -31,13 +28,12 @@ describe('ManageRosterModal', () => {
       }),
       makeProgramRosterYouth({ id: 'youth-2', firstName: 'Not', lastName: 'Enrolled', dateOfBirth: '2010-01-01', age: 15, schoolName: 'Central School' }),
     ]);
-    api.setProgramRoster.mockResolvedValue({ programCycle: assignment, updatedYouth: [] });
   });
 
   it('edits checkbox payloads locally and saves the complete selected roster', async () => {
     const user = userEvent.setup();
-    const onSuccess = vi.fn<ComponentProps<typeof ManageRosterModal>['onSuccess']>().mockResolvedValue(undefined);
-    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={onSuccess} />);
+    const onSave = vi.fn<ComponentProps<typeof ManageRosterModal>['onSave']>().mockResolvedValue(undefined);
+    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSave={onSave} />);
 
     expect(screen.getByRole('heading', { name: 'Soft Skills - Summer 2026 Roster' })).toBeInTheDocument();
     const enrolled = await screen.findByRole('checkbox', { name: /Already Enrolled/ });
@@ -49,16 +45,15 @@ describe('ManageRosterModal', () => {
     await user.click(available);
 
     expect(available).toBeChecked();
-    expect(api.setProgramRoster).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(api.setProgramRoster).toHaveBeenCalledExactlyOnceWith(assignment, { youthIds: ['youth-1', 'youth-2'] }));
-    expect(onSuccess).toHaveBeenCalledOnce();
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(['youth-1', 'youth-2']));
   });
 
   it('searches the eligible youth list', async () => {
     const user = userEvent.setup();
-    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSave={vi.fn()} />);
 
     await screen.findByRole('checkbox', { name: /Already Enrolled/ });
 
@@ -71,7 +66,7 @@ describe('ManageRosterModal', () => {
   it('shows roster loading failures as accessible errors', async () => {
     api.getProgramRosterYouth.mockRejectedValue(new Error('roster unavailable'));
 
-    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSuccess={vi.fn()} />);
+    render(<ManageRosterModal assignment={assignment} onClose={vi.fn()} onSave={vi.fn()} />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('roster unavailable');
     expect(screen.queryByText('No eligible youth found.')).not.toBeInTheDocument();

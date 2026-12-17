@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, sql } from '../../../../common/test/db.ts';
 import type { ProgramCycleKey } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
-import type { YouthQuery } from '../../youth.schemas.ts';
+import type { YouthQuery } from '../../../../contracts/youth/youth.schemas.ts';
 import { getYouthTableData } from './youthTableService.ts';
 
 const baseQuery: YouthQuery = {

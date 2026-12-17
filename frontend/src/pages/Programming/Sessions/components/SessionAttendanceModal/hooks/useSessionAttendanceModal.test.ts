@@ -37,11 +37,11 @@ describe('useSessionAttendanceModal', () => {
     act(() => result.current.selectStatus('youth-1', 'late'));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith([{
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith([{
       youthId: 'youth-1',
       status: 'late',
       notes: null,
-    }]);
+    }]));
     expect(getYouthReferences).not.toHaveBeenCalled();
   });
 
@@ -58,10 +58,10 @@ describe('useSessionAttendanceModal', () => {
     await act(() => result.current.selectYouthIds(['youth-2', 'youth-1']));
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith([
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith([
       { youthId: 'youth-2', status: 'present', notes: null },
       { youthId: 'youth-1', status: 'present', notes: 'Existing attendance note' },
-    ]);
+    ]));
   });
 });
 

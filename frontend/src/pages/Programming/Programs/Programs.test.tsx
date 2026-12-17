@@ -58,6 +58,10 @@ const program: Program = {
   minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00',
   defaultEndTime: '19:30', type: 'youth',
 };
+const programInput = {
+  title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+};
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,
 };
@@ -141,7 +145,7 @@ describe('Programs', () => {
     act(() => children.table!.onProgramSelect!(program));
     act(() => children.table!.actions.editProgram(program));
 
-    await act(() => children.programModal!.onSave({ title: 'Updated Skills' }));
+    await act(() => children.programModal!.onSave(programInput));
     act(() => children.programModal!.onClose());
 
     expect(children.overview?.program).toBe(saved);
@@ -159,7 +163,7 @@ describe('Programs', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
     expect(children.programModal?.target).toEqual({ mode: 'add' });
 
-    await act(() => children.programModal!.onSave({ title: 'Soft Skills' }));
+    await act(() => children.programModal!.onSave(programInput));
     act(() => children.programModal!.onClose());
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] });

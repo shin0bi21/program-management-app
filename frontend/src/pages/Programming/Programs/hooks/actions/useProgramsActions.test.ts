@@ -23,6 +23,10 @@ const program: Program = {
   defaultEndTime: '19:30',
   type: 'youth',
 };
+const programInput = {
+  title: 'Alpha', description: null, enrollmentRequired: true,
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+};
 
 describe('useProgramsActions', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -55,9 +59,9 @@ describe('useProgramsActions', () => {
     }), { wrapper: createQueryClientWrapper(client) });
 
     act(() => result.current.editProgram(program));
-    await act(() => result.current.programModal.save({ title: 'Zulu' }));
+    await act(() => result.current.programModal.save(programInput));
 
-    expect(setProgram).toHaveBeenCalledWith({ title: 'Zulu' }, program.id);
+    expect(setProgram).toHaveBeenCalledWith(programInput, program.id);
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
     derivedKeys.forEach(key => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
@@ -75,9 +79,9 @@ describe('useProgramsActions', () => {
     }), { wrapper: createQueryClientWrapper(client) });
 
     act(() => result.current.addProgram());
-    await act(() => result.current.programModal.save({ title: 'New program' }));
+    await act(() => result.current.programModal.save(programInput));
 
-    expect(setProgram).toHaveBeenCalledWith({ title: 'New program' });
+    expect(setProgram).toHaveBeenCalledWith(programInput);
     expect(client.getQueryData(tableKey)).toBe(rows);
     expect(client.getQueryState(tableKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(['programs', 'unrelated'])?.isInvalidated).toBe(false);

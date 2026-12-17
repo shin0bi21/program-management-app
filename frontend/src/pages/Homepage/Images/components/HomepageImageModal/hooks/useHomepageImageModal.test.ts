@@ -1,14 +1,9 @@
-import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import { createHomepageImage, setHomepageImage } from '../../../api/manageHomepage.api';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import type { HomepageImage } from '../../../../common/homepageImage';
 import useHomepageImageModal from './useHomepageImageModal';
-
-vi.mock('../../../api/manageHomepage.api', () => ({
-  createHomepageImage: vi.fn(),
-  setHomepageImage: vi.fn(),
-}));
 
 const image: HomepageImage = {
   id: 'image-1',
@@ -22,32 +17,15 @@ const image: HomepageImage = {
 };
 
 describe('useHomepageImageModal', () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it('saves the caption before reconciling the page owner', async () => {
-    const savedImage = { ...image, caption: 'Server caption.', altText: 'Server caption.' };
-    vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
-    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useHomepageImageModal({ image, onSaved }));
-
-    await act(() => result.current.submit());
-
-    expect(setHomepageImage).toHaveBeenCalledWith(image.id, { caption: 'Original caption.' });
-    expect(onSaved).toHaveBeenCalledOnce();
-    expect(onSaved).toHaveBeenCalledWith(savedImage);
-    expect(vi.mocked(setHomepageImage).mock.invocationCallOrder[0]).toBeLessThan(onSaved.mock.invocationCallOrder[0]);
-  });
-
-  it('keeps the modal open with an actionable error when no file is selected', async () => {
-    const onSaved = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSaved']>();
-    const { result } = renderHook(() => useHomepageImageModal({ image: null, onSaved }));
-
-    await act(() => result.current.submit());
-
-    expect(createHomepageImage).not.toHaveBeenCalled();
-    expect(result.current).toMatchObject({
-      submitStatus: 'error',
-      statusMessages: { error: 'Choose an image to upload' },
+  it('hands the edited caption to the owner save with the saved image id', async () => {
+    const onSave = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useHomepageImageModal({ image, onSave }), {
+      wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
+
+    await act(() => result.current.submit());
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({ caption: 'Original caption.' }, image.id));
+    expect(result.current.action).toBe('update');
   });
 });

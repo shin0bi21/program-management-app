@@ -61,7 +61,7 @@ function AttendanceForm(props: AttendanceFormProps) {
         title="Manage Attendance"
         maxWidth="720px"
         formId="youth-attendance-form"
-        status={form.submitStatus}
+        save={form.save}
         statusMessages={form.statusMessages}
       >
         <form id="youth-attendance-form" onSubmit={form.submit}>

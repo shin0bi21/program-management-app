@@ -9,7 +9,7 @@ import {
   seedTestUser,
   sql,
 } from '../../../../common/test/db.ts';
-import { SESSION_TYPES } from '../../../../common/types/programming.ts';
+import { sessionTypeSchema } from '../../../../contracts/common/validation/programming.ts';
 import { getSessionReferenceData, setSession } from './sessionService.ts';
 
 interface ScheduleDates {
@@ -238,7 +238,7 @@ describe('getSessionReferenceData', () => {
       const { programs, sessionTypes } = await getSessionReferenceData(staff);
 
       expect(programs.map(program => program.id)).toEqual([assigned.id]);
-      expect(sessionTypes.map(type => type.id)).toEqual([...SESSION_TYPES].sort());
+      expect(sessionTypes.map(type => type.id)).toEqual([...sessionTypeSchema.options].sort());
     } finally {
       await sql`DELETE FROM user_program_assignments WHERE user_id = ${staff.userId}`;
       await sql`DELETE FROM programs WHERE id IN ${sql([assigned.id, unassigned.id])}`;

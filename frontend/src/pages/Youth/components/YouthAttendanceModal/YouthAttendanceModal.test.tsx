@@ -23,7 +23,7 @@ const attendance = {
     enrollmentRequired: true,
   },
   averageAttendance: 50,
-  youth: [{ id: 'youth-1', firstName: 'Jamie', lastName: 'Test', presentCount: 1, lateCount: 0, absentCount: 1, sessions: [
+  youth: [{ id: '00000000-0000-4000-8000-000000000001', firstName: 'Jamie', lastName: 'Test', presentCount: 1, lateCount: 0, absentCount: 1, sessions: [
     {
       id: 'session-2', sessionType: 'Regular', title: 'Teamwork',
       date: '2026-07-21', startTime: '17:00', completed: true,
@@ -38,7 +38,7 @@ const attendance = {
         details: 'Led the opening activity.',
         createdAt: '2026-07-14T22:00:00.000Z',
         createdBy: 'Bilal Khan',
-        youth: [{ youthId: 'youth-1', firstName: 'Jamie', lastName: 'Test' }],
+        youth: [{ youthId: '00000000-0000-4000-8000-000000000001', firstName: 'Jamie', lastName: 'Test' }],
       }],
     },
   ] }],
@@ -53,7 +53,7 @@ describe('YouthAttendanceModal', () => {
   it('opens and closes details for the selected session note', () => {
     render(
       <YouthAttendanceModal
-        youth={makeYouthProfile({ id: 'youth-1' })}
+        youth={makeYouthProfile({ id: '00000000-0000-4000-8000-000000000001' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
@@ -72,7 +72,7 @@ describe('YouthAttendanceModal', () => {
   it('adds a prelinked youth note without showing link controls', async () => {
     render(
       <YouthAttendanceModal
-        youth={makeYouthProfile({ id: 'youth-1' })}
+        youth={makeYouthProfile({ id: '00000000-0000-4000-8000-000000000001' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
@@ -93,7 +93,7 @@ describe('YouthAttendanceModal', () => {
 
     await waitFor(() => expect(sessionNoteApi.setSessionNote).toHaveBeenCalledWith(
       'session-2',
-      expect.objectContaining({ details: 'Good teamwork', youthIds: ['youth-1'] }),
+      expect.objectContaining({ details: 'Good teamwork', youthIds: ['00000000-0000-4000-8000-000000000001'] }),
       undefined,
     ));
   });
@@ -101,7 +101,7 @@ describe('YouthAttendanceModal', () => {
   it('opens the editor for the selected session note', () => {
     render(
       <YouthAttendanceModal
-        youth={makeYouthProfile({ id: 'youth-1' })}
+        youth={makeYouthProfile({ id: '00000000-0000-4000-8000-000000000001' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes
@@ -119,7 +119,7 @@ describe('YouthAttendanceModal', () => {
     const onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined);
     render(
       <YouthAttendanceModal
-        youth={makeYouthProfile({ id: 'youth-1' })}
+        youth={makeYouthProfile({ id: '00000000-0000-4000-8000-000000000001' })}
         attendance={attendance}
         refresh={vi.fn().mockResolvedValue(undefined)}
         canManageSessionNotes={false}
@@ -136,7 +136,7 @@ describe('YouthAttendanceModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(
-      'youth-1',
+      '00000000-0000-4000-8000-000000000001',
       { programId: 'program-1', cycleId: 'cycle-1' },
       [
         { sessionId: 'session-2', status: 'late', notes: null },

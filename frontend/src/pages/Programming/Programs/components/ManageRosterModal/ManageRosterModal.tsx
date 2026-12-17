@@ -16,8 +16,8 @@ interface RosterFormProps extends ManageRosterModalProps {
 /**
  * Loads eligible youth for the selected assignment before mounting its roster draft.
  * Callers mount this modal only while open (e.g. `{roster && <ManageRosterModal key={rosterKey} ... />}`).
- * @param props - Selected assignment and roster completion actions.
- * @example <ManageRosterModal assignment={assignment} onClose={close} onSuccess={sync} />
+ * @param props - Selected assignment and the owner's close and save actions.
+ * @example <ManageRosterModal assignment={assignment} onClose={close} onSave={saveRoster} />
  */
 export default function ManageRosterModal(props: ManageRosterModalProps) {
   const roster = useProgramRoster(props.assignment);
@@ -35,7 +35,7 @@ export default function ManageRosterModal(props: ManageRosterModalProps) {
 
 /**
  * Edits a mounted roster selection and submits it through the modal's Save action.
- * @param props - Assignment, loaded roster with its search, and completion actions.
+ * @param props - Assignment, loaded roster with its search, and the owner's close and save actions.
  * @example <RosterForm {...props} roster={roster} />
  */
 function RosterForm(props: RosterFormProps) {
@@ -47,7 +47,7 @@ function RosterForm(props: RosterFormProps) {
       onClose={props.onClose}
       title={`${props.assignment.program} - ${props.assignment.cycle} Roster`}
       formId="manage-roster-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
     >
       <form id="manage-roster-form" onSubmit={form.submit}>

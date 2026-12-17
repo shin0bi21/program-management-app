@@ -20,9 +20,13 @@ function isCalendarDate(value: string) {
  */
 export function calendarDateSchema(label = 'Date') {
   return z.string()
+    .min(1, `${label} is required`)
     .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} must use YYYY-MM-DD`)
     .refine(isCalendarDate, `${label} must be a valid calendar date`);
 }
+
+/** A 24-hour wall-clock time without seconds or timezone. */
+export const clockTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Time must use HH:mm');
 
 /**
  * Checks that optional range bounds are either both supplied or both omitted.

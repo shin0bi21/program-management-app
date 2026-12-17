@@ -1,10 +1,7 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type {
-  Hours,
-  HoursCategory,
-  HoursFilters,
-} from '../types';
+import type { HoursCategory, SetHoursInput } from '../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursFilters } from '../types';
 
 type DeleteHoursResult = { message: string };
 
@@ -33,7 +30,7 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
  * @param id - Saved entry ID to update; omit it to create an entry.
  * @example setHours(input, itemId) // omit the ID to create
  */
-export function setHours(input: Partial<Hours>, id?: Hours['id']): Promise<Hours> {
+export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours> {
   if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
 
   return apiClient.post<Hours>('/hours', input);

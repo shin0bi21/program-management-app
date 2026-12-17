@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import PublicHomepage from './PublicHomepage';
 
 const homepageState = vi.hoisted(() => ({

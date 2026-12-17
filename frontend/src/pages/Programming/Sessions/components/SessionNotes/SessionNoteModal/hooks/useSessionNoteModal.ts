@@ -1,20 +1,13 @@
 import { useController, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
 
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
+import type { ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
 import type { Session } from '../../../../../../../common/types/session';
 import { getErrorMessage } from '../../../../../../../http/errors';
-import type { SetSessionNoteInput } from '../../../../api/sessions.api';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
-import type {
-  SessionNote,
-  SessionNoteCategory,
-} from '../../../../types';
-
-interface SessionNoteDraft {
-  category: SessionNoteCategory | '';
-  details: string;
-  youthIds: string[];
-}
+import type { SessionNote } from '../../../../types';
+import { setSessionNoteSchema, type SetSessionNoteInput } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 
 export interface UseSessionNoteModalOptions {
   session: Pick<Session, 'id' | 'enrollmentRequired'>;
@@ -36,60 +29,37 @@ export default function useSessionNoteModal({
   hideYouthSelection = false,
   onSave,
 }: UseSessionNoteModalOptions) {
-  const { control, register, watch, handleSubmit, setError, formState } = useForm<SessionNoteDraft>({
+  const form = useForm({
+    resolver: zodResolver(setSessionNoteSchema.body),
     defaultValues: {
-      category: note?.category ?? '',
+      category: note?.category,
       details: note?.details ?? '',
       youthIds: note?.youth.map(youth => youth.youthId) ?? (youthId ? [youthId] : []),
     },
   });
-  const { field: categoryField } = useController({ control, name: 'category' });
-  const { field: youthIdsField } = useController({ control, name: 'youthIds' });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
+  const save = useMutation({ mutationFn: (input: SetSessionNoteInput) => onSave(input) });
+  const { field: categoryField } = useController({ control: form.control, name: 'category' });
+  const { field: youthIdsField } = useController({ control: form.control, name: 'youthIds' });
 
   // Youth links are optional, so roster loading does not block note submission.
   const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
 
-  /**
-   * Saves the trimmed note with its category and linked youth through the opening owner.
-   * @example await submit() // saves { category, details, youthIds: ['youth-1'] }
-   */
-  const submit = handleSubmit(async ({ category, details, youthIds }) => {
-    const trimmedDetails = details.trim();
-    if (!trimmedDetails) {
-      setError('root.submission', { message: 'Enter a note.' });
-      return;
-    }
-
-    if (!category) {
-      setError('root.submission', { message: 'Choose a category.' });
-      return;
-    }
-
-    try {
-      await onSave({ category, details: trimmedDetails, youthIds });
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, `Could not ${note ? 'update' : 'add'} session note`) });
-    }
-  });
-
   const action: ModalAction = note ? 'update' : 'add';
   return {
-    draft,
-    register,
+    draft: form.watch(),
+    register: form.register,
+    errors: form.formState.errors,
     roster: rosterQuery.data ?? [],
     rosterLoading: rosterQuery.isLoading,
     rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,
-    submitStatus,
+    save,
     action,
     statusMessages: {
-      submitting: note ? 'Saving session note...' : 'Adding session note...',
-      error,
+      pending: note ? 'Saving session note...' : 'Adding session note...',
+      error: `Could not ${note ? 'update' : 'add'} session note`,
     },
     selectCategory: categoryField.onChange,
     selectYouthIds: youthIdsField.onChange,
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

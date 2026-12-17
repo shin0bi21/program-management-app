@@ -1,28 +1,24 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { useMutation } from '@tanstack/react-query';
 
-import {
-  outreachFormSchema,
-  type OutreachFormValues,
-} from '../../../../../common/features/OutreachForm/outreachFormSchema';
-import { getFormSubmitStatus, type ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../http/errors';
-import type { SaveLeadInput } from '../../../api/leads.api';
+import { setLeadSchema, type SetLeadInput } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
 import type { Lead } from '../../../types';
 
 export interface UseLeadModalOptions {
-  onSave: (input: SaveLeadInput) => Promise<void>;
+  onSave: (input: SetLeadInput) => Promise<void>;
   lead?: Lead;
 }
 
 /**
- * Initializes one mounted lead editor from supplied values and delegates normalized saves to its owner.
+ * Initializes one mounted lead editor from supplied values and hands the validated lead to its owner.
  * @param options - Saved target, if editing, and owner save callback.
  * @example useLeadModal({ lead, onSave }) // starts from the supplied lead
  */
 export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
-  const { register, handleSubmit, control, setError, formState } = useForm<OutreachFormValues>({
-    resolver: zodResolver(outreachFormSchema),
+  const form = useForm({
+    resolver: zodResolver(setLeadSchema.body),
     defaultValues: {
       youthFirstName: lead?.youthFirstName ?? '',
       youthLastName: lead?.youthLastName ?? '',
@@ -34,43 +30,21 @@ export default function useLeadModal({ onSave, lead }: UseLeadModalOptions) {
       notes: lead?.notes ?? '',
     },
   });
-  const { errors } = formState;
-  const error = errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-
-  /**
-   * Saves trimmed lead fields once the outreach schema accepts the draft.
-   * @example await submit() // onSave({ youthFirstName: 'Avery', ..., notes: undefined })
-   */
-  const submit = handleSubmit(async data => {
-    try {
-      const payload: SaveLeadInput = {
-        youthFirstName: data.youthFirstName.trim(),
-        youthLastName: data.youthLastName.trim(),
-        dateOfBirth: data.dateOfBirth,
-        school: data.school.trim(),
-        contactPhoneNumber: data.contactPhoneNumber.trim(),
-        contactRelationship: data.contactRelationship,
-        discoverySource: data.discoverySource,
-        notes: data.notes.trim() || undefined,
-      };
-      await onSave(payload);
-    } catch (err) {
-      setError('root.submission', { message: getErrorMessage(err, lead ? 'Unable to update lead' : 'Unable to create lead') });
-    }
+  const save = useMutation({
+    mutationFn: (input: SetLeadInput) => onSave(input),
   });
 
   const action: ModalAction = lead ? 'update' : 'add';
   return {
-    register,
-    control,
-    errors,
-    submitStatus,
+    register: form.register,
+    control: form.control,
+    errors: form.formState.errors,
+    save,
     action,
     statusMessages: {
-      submitting: lead ? 'Updating lead...' : 'Creating lead...',
-      error,
+      pending: lead ? 'Updating lead...' : 'Creating lead...',
+      error: lead ? 'Unable to update lead' : 'Unable to create lead',
     },
-    submit,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 }

@@ -1,6 +1,7 @@
-export type SubmitStatus = 'idle' | 'submitting' | 'success' | 'error';
+import type { MutationStatus } from '@tanstack/react-query';
 
-export type SubmitStatusMessages = Partial<Record<Exclude<SubmitStatus, 'idle'>, string>>;
+/** Dialog feedback for each phase of a form's save mutation. */
+export type SubmitStatusMessages = Partial<Record<Exclude<MutationStatus, 'idle'>, string>>;
 
 export type ModalAction = 'add' | 'update' | 'delete';
 
@@ -10,18 +11,3 @@ export const SUCCESS_MESSAGES: Record<ModalAction, string> = {
   update: 'Updated successfully.',
   delete: 'Deleted successfully.',
 };
-
-
-/**
- * Selects the current phase of the mounted form's submission.
- * @param isSubmitting - The form is handling a submission.
- * @param isSubmitSuccessful - The form completed a successful submission.
- * @param error - Message for a submission failure shown in the dialog.
- * @example getFormSubmitStatus(false, false, 'Save failed') // 'error'
- */
-export function getFormSubmitStatus(isSubmitting: boolean, isSubmitSuccessful: boolean, error?: string): SubmitStatus {
-  if (isSubmitting) return 'submitting';
-  if (error) return 'error';
-  if (isSubmitSuccessful) return 'success';
-  return 'idle';
-}

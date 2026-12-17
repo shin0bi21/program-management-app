@@ -49,7 +49,7 @@ export default function Images() {
       image={modals.image.target}
       isOpen={modals.image.open}
       onClose={modals.image.close}
-      onSaved={homepage.saveImage}
+      onSave={homepage.saveImage}
     />
   );
 

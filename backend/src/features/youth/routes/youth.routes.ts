@@ -11,8 +11,8 @@ import {
   youthAttendanceSchema,
   youthParamsSchema,
   youthQuerySchema,
-} from '../youth.schemas.ts';
-import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../youthProfileNote.schemas.ts';
+} from '../../../contracts/youth/youth.schemas.ts';
+import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../../../contracts/youth/youthProfileNote.schemas.ts';
 import { programCycleGuard } from '../../../common/policies/program.policies.ts';
 import { attendanceTargetGuard } from '../policies/youth.policies.ts';
 

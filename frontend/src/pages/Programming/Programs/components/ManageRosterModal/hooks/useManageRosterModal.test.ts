@@ -1,13 +1,9 @@
-import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setProgramRoster } from '../../../api/programCycleAssignments.api';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import type { ProgramCycleAssignment } from '../../../types';
-import { makeYouthProfile } from '../../../../../../tests/factories/youth';
 import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import useManageRosterModal from './useManageRosterModal';
-
-vi.mock('../../../api/programCycleAssignments.api', () => ({ setProgramRoster: vi.fn() }));
 
 const assignment: ProgramCycleAssignment = {
   programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
@@ -27,17 +23,9 @@ const youth = [
 const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 
 describe('useManageRosterModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(setProgramRoster).mockResolvedValue({ programCycle: assignment, updatedYouth: [] });
-  });
-
-  it('keeps checkbox changes local, preserves the draft on refresh, and submits the complete selected set once', async () => {
-    const refresh = vi.fn<Parameters<typeof useManageRosterModal>[0]['roster']['refresh']>().mockResolvedValue(undefined);
-    const onSuccess = vi.fn<Parameters<typeof useManageRosterModal>[0]['onSuccess']>().mockResolvedValue(undefined);
-    const saved = { programCycle: assignment, updatedYouth: [makeYouthProfile({ id: 'youth-2' })] };
-    vi.mocked(setProgramRoster).mockResolvedValue(saved);
-    const { result, rerender } = renderHook(({ rows }) => useManageRosterModal({ assignment, roster: { youth: rows, refresh }, onSuccess }), {
+  it('keeps checkbox changes local, preserves the draft on refresh, and hands the complete selected set to the owner once', async () => {
+    const onSave = vi.fn<Parameters<typeof useManageRosterModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const { result, rerender } = renderHook(({ rows }) => useManageRosterModal({ assignment, roster: { youth: rows }, onSave }), {
       initialProps: { rows: youth }, wrapper: wrapper(),
     });
     expect(result.current.draft.youthIds).toEqual(['youth-1']);
@@ -45,21 +33,9 @@ describe('useManageRosterModal', () => {
     await act(() => result.current.selectYouthIds(['youth-2']));
     rerender({ rows: [...youth] });
     expect(result.current.draft.youthIds).toEqual(['youth-2']);
-    expect(setProgramRoster).not.toHaveBeenCalled();
+    expect(onSave).not.toHaveBeenCalled();
 
     await act(() => result.current.submit());
-    expect(setProgramRoster).toHaveBeenCalledExactlyOnceWith(assignment, { youthIds: ['youth-2'] });
-    expect(refresh).toHaveBeenCalledOnce();
-    expect(onSuccess).toHaveBeenCalledExactlyOnceWith(saved);
-  });
-
-  it('distinguishes a committed save from failed reconciliation', async () => {
-    const { result } = renderHook(() => useManageRosterModal({
-      assignment, roster: { youth, refresh: vi.fn().mockRejectedValue(new Error('Refresh failed')) }, onSuccess: vi.fn(),
-    }), { wrapper: wrapper() });
-
-    await act(() => result.current.submit());
-    expect(result.current.statusMessages.error).toBe('Roster saved, but it could not refresh. Reload to see the changes.');
-    expect(result.current.submitStatus).toBe('error');
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(['youth-2']));
   });
 });

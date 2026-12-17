@@ -1,12 +1,14 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
-import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
+import { cursorListFields } from '../common/validation/queryParams.ts';
+import { dateOfBirthSchema } from '../common/validation/dateOfBirth.ts';
+import { contactRelationshipSchema, emailSchema, phoneNumberSchema } from '../common/validation/contact.ts';
+import { attendanceStatusSchema } from '../common/validation/programming.ts';
 import { attendanceQuerySchema, attendanceYouthIdsSchema } from '../programming/programs/programCycle.schemas.ts';
 
 const youthContactSchema = z.object({
   id: z.string().uuid('Invalid contact ID').optional(),
-  phoneNumber: z.string().trim().min(1, 'Contact phone number is required'),
-  type: z.enum(['parent', 'sibling', 'guardian']).default('parent'),
+  phoneNumber: phoneNumberSchema,
+  type: contactRelationshipSchema.default('parent'),
 });
 
 export const youthParamsSchema = {
@@ -61,7 +63,7 @@ export const setAttendanceSchema = {
   body: z.object({
     records: z.array(z.object({
       sessionId: z.string().uuid('Invalid session ID'),
-      status: z.enum(['present', 'absent', 'late', 'excused']).nullable(),
+      status: attendanceStatusSchema.nullable(),
       notes: z.string().trim().max(5000).nullable().optional(),
     })).max(250).refine(
       records => new Set(records.map(record => record.sessionId)).size === records.length,
@@ -70,7 +72,7 @@ export const setAttendanceSchema = {
   }),
 };
 
-export type SetAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
+export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
 
 export type YouthQuery = z.infer<typeof youthQuerySchema.querystring>;
 
@@ -78,14 +80,14 @@ export const setYouthSchema = {
   body: z.object({
     firstName: z.string().trim().min(1, 'First name is required').max(120, 'First name is too long'),
     lastName: z.string().trim().min(1, 'Last name is required').max(120, 'Last name is too long'),
-    email: z.string().trim().email('Invalid email format').optional(),
+    email: emailSchema.optional(),
     dateOfBirth: dateOfBirthSchema.nullable().optional(),
     schoolId: z.string().uuid('Invalid school ID').optional(),
     addresses: z
       .array(
         z.object({
           id: z.string().uuid('Invalid address ID').optional(),
-          address: z.string().min(1, 'Street address is required'),
+          address: z.string().trim().min(1, 'Street address is required').max(255, 'Street address is too long'),
         }),
       )
       .optional(),

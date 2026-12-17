@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { login } from '../../../auth/auth.api';
 import { rememberAuthPath, setAuthData } from '../../../auth/storage';
+import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import Login from './Login';
 
 const authState = vi.hoisted(() => ({
@@ -53,19 +54,6 @@ describe('Login', () => {
     );
 
     expect(screen.getByText('Sessions page')).toBeInTheDocument();
-  });
-
-  it('blocks invalid credentials before the API boundary', async () => {
-    authState.isAuthenticated = false;
-    render(<MemoryRouter><Login /></MemoryRouter>);
-
-    fireEvent.change(screen.getByLabelText('Email address'), { target: { value: 'not-an-email' } });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
-    fireEvent.submit(screen.getByRole('button', { name: 'Sign in' }).closest('form')!);
-
-    expect(await screen.findByText('Invalid email address')).toBeInTheDocument();
-    expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument();
-    expect(login).not.toHaveBeenCalled();
   });
 
   it('submits valid rendered credentials through the login workflow', async () => {

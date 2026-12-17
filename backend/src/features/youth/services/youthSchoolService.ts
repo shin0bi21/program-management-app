@@ -1,6 +1,6 @@
 import { sql } from '../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../common/errors.ts';
-import type { SetSchoolInput } from '../school.schemas.ts';
+import type { SetSchoolInput } from '../../../contracts/youth/school.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../common/services/dataService.ts';
 
 const SCHOOL_CONSTRAINTS: ConstraintErrors = {

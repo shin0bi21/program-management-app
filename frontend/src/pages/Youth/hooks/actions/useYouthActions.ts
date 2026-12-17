@@ -1,10 +1,9 @@
+import type { SetYouthContactsInput, SetYouthInput } from '../../../../../../backend/src/contracts/youth/youth.schemas';
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   setYouth,
   setYouthContacts,
-  type SetYouthContactInput,
-  type SetYouthInput,
 } from '../../api/youth.api';
 import { setAttendance, type YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
 import type { YouthProfile } from '../../types';
@@ -71,7 +70,7 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     void queryClient.invalidateQueries({ queryKey: youthTableQueryKey });
   }, [editedYouth, queryClient, syncSavedYouth, youthTableQueryKey]);
 
-  const saveContacts = useCallback(async (contacts: SetYouthContactInput[]) => {
+  const saveContacts = useCallback(async (contacts: SetYouthContactsInput['contacts']) => {
     if (!editedYouth) throw new Error('Select a youth profile to update contacts.');
 
     syncSavedYouth(await setYouthContacts(editedYouth.id, contacts));

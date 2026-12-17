@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Dashboard } from '../../components/Dashboard/Dashboard';
-import type { ContactRelationship } from '../../types/contact';
+import type { ContactRelationship } from '../../../../../backend/src/contracts/common/validation/contact';
 import './ContactDashboard.css';
 
 interface ContactDashboardProps {

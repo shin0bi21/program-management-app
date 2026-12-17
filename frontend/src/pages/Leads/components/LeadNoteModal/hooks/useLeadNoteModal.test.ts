@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { LeadNote } from '../../../types';
 import useLeadNoteModal from './useLeadNoteModal';
 
@@ -16,10 +17,12 @@ const note: LeadNote = {
 describe('useLeadNoteModal', () => {
   it('submits the note through its owner', async () => {
     const onSave = vi.fn<Parameters<typeof useLeadNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useLeadNoteModal({ note, onSave }));
+    const { result } = renderHook(() => useLeadNoteModal({ note, onSave }), {
+      wrapper: createQueryClientWrapper(createTestQueryClient()),
+    });
 
     await act(() => result.current.submit());
 
-    expect(onSave).toHaveBeenCalledWith(note.details);
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(note.details));
   });
 });

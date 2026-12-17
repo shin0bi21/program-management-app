@@ -83,5 +83,6 @@ function seedLead(user: AccessTokenPayload) {
     contactPhoneNumber: '416-555-0199',
     contactRelationship: 'guardian',
     discoverySource: 'community_outreach',
+    notes: null,
   }, user);
 }

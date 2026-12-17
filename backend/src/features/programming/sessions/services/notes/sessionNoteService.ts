@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
-import type { SetSessionNoteInput } from '../../session.schemas.ts';
+import type { SetSessionNoteInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
 import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 
 /** Session note with its author's display name and linked youth. */

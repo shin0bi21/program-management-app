@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 const imageFields = z.object({
-  caption: z.string().trim().min(1, 'Caption is required').max(500),
+  // The caption doubles as the image's alt text, whose column holds 300 characters.
+  caption: z.string().trim().min(1, 'Caption is required').max(300, 'Caption must be 300 characters or fewer'),
 });
 
 export const setHomepageImageSchema = {

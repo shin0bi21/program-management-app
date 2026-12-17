@@ -1,3 +1,4 @@
+import type { SetSessionNoteInput } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
@@ -14,7 +15,6 @@ import {
   deleteSessionNote,
   getSessionNotes,
   setSessionNote,
-  type SetSessionNoteInput,
 } from '../../../api/sessions.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 import './SessionNotesDashboard.css';

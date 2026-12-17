@@ -33,12 +33,12 @@ export default function TaskModal(props: TaskModalProps) {
       title={isEdit ? 'Edit Task' : 'Add Task'}
       maxWidth="620px"
       formId="task-form"
-      status={form.submitStatus}
+      save={form.save}
       statusMessages={form.statusMessages}
       action={form.action}
     >
       <form id="task-form" className="task-modal__form" onSubmit={form.submit}>
-        <FormField id="task-title" label="Task title *">
+        <FormField id="task-title" label="Task title *" error={form.errors.title?.message}>
           <input
             id="task-title"
             {...form.register('title')}
@@ -47,7 +47,7 @@ export default function TaskModal(props: TaskModalProps) {
           />
         </FormField>
 
-        {!staffId && <FormField id="task-staff" label="Staff *">
+        {!staffId && <FormField id="task-staff" label="Staff *" error={form.errors.staffId?.message}>
           <FloatingSelect
             id="task-staff"
             value={form.draft.staffId}
@@ -59,7 +59,7 @@ export default function TaskModal(props: TaskModalProps) {
         </FormField>}
 
         <div className="task-modal__field-row">
-          <FormField id="task-program" label="Program *">
+          <FormField id="task-program" label="Program *" error={form.errors.programId?.message}>
             <FloatingSelect
               id="task-program"
               value={form.draft.programId}
@@ -70,10 +70,10 @@ export default function TaskModal(props: TaskModalProps) {
             />
           </FormField>
 
-          <FormField id="task-category" label="Category *">
+          <FormField id="task-category" label="Category *" error={form.errors.category?.message}>
             <FloatingSelect
               id="task-category"
-              value={form.draft.category}
+              value={form.draft.category ?? ''}
               options={props.categories.map(({ id, name }) => ({ id, label: name }))}
               onChange={form.selectCategory}
               ariaLabel="Task category"
@@ -82,7 +82,7 @@ export default function TaskModal(props: TaskModalProps) {
         </div>
 
         <div className="task-modal__field-row">
-          <FormField id="task-start-date" label="Start date *">
+          <FormField id="task-start-date" label="Start date *" error={form.errors.startDate?.message}>
             <input
               id="task-start-date"
               type="date"
@@ -90,7 +90,7 @@ export default function TaskModal(props: TaskModalProps) {
               {...form.register('startDate', { onChange: event => form.selectStartDate(event.target.value) })}
             />
           </FormField>
-          <FormField id="task-due-date" label="Due date *">
+          <FormField id="task-due-date" label="Due date *" error={form.errors.dueDate?.message}>
             <input
               id="task-due-date"
               type="date"
@@ -100,7 +100,7 @@ export default function TaskModal(props: TaskModalProps) {
             />
           </FormField>
         </div>
-        <FormField id="task-details" label="Details (optional)">
+        <FormField id="task-details" label="Details (optional)" error={form.errors.details?.message}>
           <textarea
             id="task-details"
             {...form.register('details')}

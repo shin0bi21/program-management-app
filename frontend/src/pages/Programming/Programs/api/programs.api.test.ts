@@ -19,27 +19,15 @@ describe('programs API', () => {
     expect(apiClient.put).toHaveBeenCalledWith('/programs/program-1/cycles', { cycleIds: ['cycle-2'] });
   });
 
-  it('preserves create and update fields', () => {
-    setProgram({
-      title: 'Future Ready',
-      description: 'Career skills',
-      enrollmentRequired: true,
-      minAge: 12,
-      maxAge: 15,
-    });
-    setProgram({ title: 'Job Readiness', description: 'Career skills', enrollmentRequired: false }, 'program-1');
+  it('creates and updates a program with the full contract input', () => {
+    const input = {
+      title: 'Future Ready', description: 'Career skills', enrollmentRequired: true, minAge: 12, maxAge: 15,
+      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+    };
+    setProgram(input);
+    setProgram(input, 'program-1');
 
-    expect(apiClient.post).toHaveBeenCalledWith('/programs', {
-      title: 'Future Ready',
-      description: 'Career skills',
-      enrollmentRequired: true,
-      minAge: 12,
-      maxAge: 15,
-    });
-    expect(apiClient.put).toHaveBeenCalledWith('/programs/program-1', {
-      title: 'Job Readiness',
-      description: 'Career skills',
-      enrollmentRequired: false,
-    });
+    expect(apiClient.post).toHaveBeenCalledWith('/programs', input);
+    expect(apiClient.put).toHaveBeenCalledWith('/programs/program-1', input);
   });
 });

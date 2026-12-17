@@ -3,18 +3,24 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  createHomepageImage,
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
+  setHomepageImage,
 } from '../api/manageHomepage.api';
 import type { HomepageImagesResponse } from '../../common/homepageImage';
 import { useManagedHomepage } from './useManagedHomepage';
 
 vi.mock('../api/manageHomepage.api', () => ({
+  createHomepageImage: vi.fn(),
   deleteHomepageImage: vi.fn(),
   getManagedHomepage: vi.fn(),
   reorderHomepageImages: vi.fn(),
+  setHomepageImage: vi.fn(),
 }));
+
+const file = new File(['image'], 'homepage.webp', { type: 'image/webp' });
 
 const images = [
   {
@@ -61,7 +67,7 @@ describe('useManagedHomepage', () => {
     expect(getManagedHomepage).toHaveBeenCalledTimes(2);
   });
 
-  it('replaces a saved image, preserves unrelated rows and order, and appends a created image without reads', async () => {
+  it('replaces an edited image, preserves unrelated rows and order, and appends an uploaded image without reads', async () => {
     const { result } = renderHook(useManagedHomepage, { wrapper: createQueryClientWrapper(queryClient) });
     await waitFor(() => expect(result.current.images).toEqual(images));
     const untouched = result.current.images[1];
@@ -71,12 +77,15 @@ describe('useManagedHomepage', () => {
       altText: 'Server alt text',
     };
 
-    await act(() => result.current.saveImage(savedImage));
+    vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
+    await act(() => result.current.saveImage({ caption: savedImage.caption }, savedImage.id));
 
+    expect(setHomepageImage).toHaveBeenCalledExactlyOnceWith(savedImage.id, { caption: savedImage.caption });
     expect(result.current.images).toEqual([savedImage, images[1]]);
     expect(result.current.images[1]).toBe(untouched);
     const createdImage = { ...savedImage, id: 'image-3', displayOrder: 2 };
-    await act(() => result.current.saveImage(createdImage));
+    vi.mocked(createHomepageImage).mockResolvedValue(createdImage);
+    await act(() => result.current.saveImage({ caption: createdImage.caption, image: file }));
 
     expect(result.current.images).toEqual([savedImage, images[1], createdImage]);
     expect(result.current.images[1]).toBe(untouched);
@@ -91,9 +100,10 @@ describe('useManagedHomepage', () => {
     const { result } = renderHook(useManagedHomepage, { wrapper: createQueryClientWrapper(queryClient) });
     await waitFor(() => expect(getManagedHomepage).toHaveBeenCalledTimes(1));
     const savedImage = { ...images[0], id: 'image-3', displayOrder: 2 };
+    vi.mocked(createHomepageImage).mockResolvedValue(savedImage);
     vi.mocked(getManagedHomepage).mockResolvedValueOnce({ images: [...images, savedImage] });
 
-    await act(() => result.current.saveImage(savedImage));
+    await act(() => result.current.saveImage({ caption: savedImage.caption, image: file }));
     expect(queryClient.getQueryData(['homepage', 'managed', 'images'])).toEqual({
       images: [...images, savedImage],
     });
@@ -121,8 +131,9 @@ describe('useManagedHomepage', () => {
     }).catch(() => undefined);
     await waitFor(() => expect(getManagedHomepage).toHaveBeenCalledTimes(2));
     const savedImage = { ...images[0], caption: 'Saved caption.' };
+    vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
 
-    await act(() => result.current.saveImage(savedImage));
+    await act(() => result.current.saveImage({ caption: savedImage.caption }, savedImage.id));
     expect(readSignal?.aborted).toBe(true);
     await act(async () => {
       finishRead({ images });
@@ -131,6 +142,15 @@ describe('useManagedHomepage', () => {
 
     expect(result.current.images).toEqual([savedImage, images[1]]);
     expect(getManagedHomepage).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects an upload without a chosen file before any request', async () => {
+    const { result } = renderHook(useManagedHomepage, { wrapper: createQueryClientWrapper(queryClient) });
+
+    await expect(result.current.saveImage({ caption: 'Youth event.' })).rejects.toThrow('Choose an image to upload');
+
+    expect(createHomepageImage).not.toHaveBeenCalled();
+    expect(setHomepageImage).not.toHaveBeenCalled();
   });
 
   it('uses a fresh server response after reorder even when the cache has a positive stale time', async () => {

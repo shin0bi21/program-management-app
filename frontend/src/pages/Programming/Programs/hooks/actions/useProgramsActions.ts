@@ -5,7 +5,8 @@ import type { CycleReference } from '../../../../../common/features/referenceDat
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
-import type { Program, ProgramModalTarget, ProgramSaveInput } from '../../types';
+import type { SetProgramInput } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Program, ProgramModalTarget } from '../../types';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
 interface UseProgramsActionsOptions {
@@ -32,7 +33,7 @@ export default function useProgramsActions({
   const manageProgramCycles = useCallback((program: Program) => setAssignmentsTarget(program), []);
   const closeAssignmentsModal = useCallback(() => setAssignmentsTarget(null), []);
 
-  const saveProgram = useCallback(async (data: ProgramSaveInput) => {
+  const saveProgram = useCallback(async (data: SetProgramInput) => {
     const isEdit = programTarget?.mode === 'edit';
     const result = isEdit
       ? await setProgram(data, programTarget.program.id)

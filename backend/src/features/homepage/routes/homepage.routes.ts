@@ -18,8 +18,8 @@ import {
   homepageImageParamsSchema,
   reorderHomepageImagesSchema,
   setHomepageImageSchema,
-} from '../homepage.schemas.ts';
-import { publicLeadSchema } from '../public.schemas.ts';
+} from '../../../contracts/homepage/homepage.schemas.ts';
+import { publicLeadSchema } from '../../../contracts/homepage/public.schemas.ts';
 
 const IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, immutable',

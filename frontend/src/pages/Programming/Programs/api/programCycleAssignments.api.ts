@@ -1,3 +1,4 @@
+import type { SetProgramRosterInput } from '../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { Program, ProgramCycleAssignment, ProgramCycleKey } from '../types';
 import type { YouthProfile } from '../../../Youth/types';
@@ -63,7 +64,7 @@ export function getProgramCycleAssignments(
  */
 export function setProgramRoster(
   assignment: ProgramCycleKey,
-  data: { youthIds: YouthProfile['id'][] },
+  data: SetProgramRosterInput,
 ): Promise<RosterMutationResult> {
   return apiClient.put<RosterMutationResult>(
     `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,

@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetLeadInput } from '../lead.schemas.ts';
+import type { SetLeadInput } from '../../../../contracts/outreach/leads/lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
 import { createExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './leadService.ts';

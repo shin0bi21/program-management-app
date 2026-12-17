@@ -9,9 +9,9 @@ import {
   setLeadStatus,
   signUpLead,
   type LeadEnrollmentTarget,
-  type SaveLeadInput,
 } from '../../api/leads.api';
-import type { EditableLeadStatus, Lead } from '../../types';
+import type { EditableLeadStatus, SetLeadInput } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../types';
 import {
   PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
   updateProgramCycleAssignments,
@@ -58,7 +58,7 @@ export default function useLeadActions({
   const addLead = useCallback(() => setLeadModalTarget({ mode: 'add' }), []);
   const editLead = useCallback((lead: Lead) => setLeadModalTarget({ mode: 'edit', lead }), []);
   const closeLeadModal = useCallback(() => setLeadModalTarget(null), []);
-  const saveLead = useCallback(async (input: SaveLeadInput) => {
+  const saveLead = useCallback(async (input: SetLeadInput) => {
     const leadId = leadModalTarget?.mode === 'edit' ? leadModalTarget.lead.id : undefined;
     const saved = await setLead(input, leadId);
     syncLead(saved, leadId ? 'update' : 'create');

@@ -35,6 +35,13 @@ export const resetPasswordSchema = {
   }),
 };
 
+export const resetPasswordFormSchema = resetPasswordSchema.body.extend({
+  confirmPassword: resetPasswordSchema.body.shape.newPassword,
+}).refine(data => data.newPassword === data.confirmPassword, {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+});
+
 // Resend 2FA Code
 export const resend2FASchema = {
   body: z.object({

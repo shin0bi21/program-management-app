@@ -1,18 +1,4 @@
-export const HOURS_CATEGORIES = [
-  'session',
-  'planning_prep',
-  'meeting',
-  'accounting',
-  'marketing',
-  'outreach',
-  'maintenance',
-  'other',
-] as const;
-
-export type HoursCategory = typeof HOURS_CATEGORIES[number];
-
-export const HOURS_TYPES = ['session', 'regular'] as const;
-type HoursType = typeof HOURS_TYPES[number];
+import type { HoursCategory, HoursType } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 export interface Hours {
   id: string;

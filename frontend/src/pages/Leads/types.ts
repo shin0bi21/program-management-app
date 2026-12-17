@@ -1,34 +1,10 @@
-import type { OutreachFormValues } from '../../common/features/OutreachForm/outreachFormSchema';
-import type { ContactRelationship } from '../../common/types/contact';
-
-// Domain values and types.
-export const LEAD_STATUSES = [
-  'new',
-  'contacted',
-  'eligible',
-  'ineligible',
-  'deferred',
-  'closed',
-  'signed_up',
-] as const;
-export type LeadStatus = typeof LEAD_STATUSES[number];
-
-export const EDITABLE_LEAD_STATUSES = [
-  'contacted',
-  'eligible',
-  'ineligible',
-  'deferred',
-  'closed',
-] as const;
-export type EditableLeadStatus = typeof EDITABLE_LEAD_STATUSES[number];
-
-export type LeadOrigin = 'external' | 'internal';
-
-export const EXTERNAL_LEAD_SUBMITTER_ROLES = ['youth', 'parent', 'guardian'] as const;
-type ExternalLeadSubmitterRole = typeof EXTERNAL_LEAD_SUBMITTER_ROLES[number];
-export type LeadSubmitterRole = ExternalLeadSubmitterRole | 'staff';
-
-type DiscoverySource = OutreachFormValues['discoverySource'];
+import type {
+  DiscoverySource,
+  LeadOrigin,
+  LeadStatus,
+  LeadSubmitterRole,
+} from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { ContactRelationship } from '../../../../backend/src/contracts/common/validation/contact';
 
 export interface Lead {
   id: string;

@@ -1,7 +1,7 @@
 import { sql } from '../../../common/db/client.ts';
 import type { Contacts, Users, YouthProfiles } from '../../../common/types/database.ts';
 import type { DbRow } from '../../../common/types/db.ts';
-import type { YouthQuery } from '../youth.schemas.ts';
+import type { YouthQuery } from '../../../contracts/youth/youth.schemas.ts';
 import { normalizeSearch } from '../../../common/utils/normalizeSearch.ts';
 
 export type YouthRow =

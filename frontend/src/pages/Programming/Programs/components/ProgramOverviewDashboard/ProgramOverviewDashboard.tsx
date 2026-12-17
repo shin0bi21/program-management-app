@@ -1,12 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { getErrorMessage } from '../../../../../http/errors';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard, DashboardLoading } from '../../../../../common/components/Dashboard/Dashboard';
-import type { ProgramCycleKey, ProgramTableRow } from '../../types';
+import type { ProgramCycleAssignment, ProgramCycleKey, ProgramTableRow } from '../../types';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import { syncProgramCycleAssignmentChanges } from '../../hooks/actions/programCycleAssignmentCache';
+import { setProgramRoster } from '../../api/programCycleAssignments.api';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import ManageRosterModal from '../ManageRosterModal/ManageRosterModal';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
@@ -28,6 +30,7 @@ export default function ProgramOverviewDashboard({
   canManageRoster,
   canViewYouthReport,
 }: ProgramOverviewDashboardProps) {
+  const queryClient = useQueryClient();
   const youthProgram = program?.type === 'youth' ? program : null;
   const programId = youthProgram?.id;
   const query = useProgramCycleAssignments(programId, Boolean(programId));
@@ -49,6 +52,19 @@ export default function ProgramOverviewDashboard({
     if (rosterTarget && !roster) setRosterTarget(null);
     if (reportTarget && !report) setReportTarget(null);
   }, [report, reportTarget, roster, rosterTarget]);
+
+  /**
+   * Saves a program cycle's complete roster and reconciles the saved enrollments into every affected list.
+   * @example await saveRoster(programCycle, ['youth-1']) // enrolls only youth-1
+   */
+  const saveRoster = async (programCycle: ProgramCycleAssignment, youthIds: string[]) => {
+    const saved = await setProgramRoster(programCycle, { youthIds });
+    syncProgramCycleAssignmentChanges(queryClient, {
+      updatedProgramCycles: [saved.programCycle],
+      updatedYouth: saved.updatedYouth,
+      removedProgramCycles: [],
+    });
+  };
 
   const loading = Boolean(youthProgram) && query.loading;
   const assignments = youthProgram ? query.assignments : [];
@@ -133,7 +149,7 @@ export default function ProgramOverviewDashboard({
         key={`${roster.programId}:${roster.cycleId}`}
         assignment={roster}
         onClose={() => setRosterTarget(null)}
-        onSuccess={query.refresh}
+        onSave={youthIds => saveRoster(roster, youthIds)}
       />
     )}
     {report && attendance
