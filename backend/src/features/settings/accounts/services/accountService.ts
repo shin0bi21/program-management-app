@@ -3,10 +3,10 @@ import bcrypt from 'bcryptjs';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import { staffRoleSchema, type SetAccountInput, type SetAccountStatusInput } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import { staffRoleSchema, type Account, type SetAccountInput, type SetAccountStatusInput } from '../../../../contracts/settings/accounts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
-import { getAccountRows, type AccountRow } from './accountRowQuery.ts';
+import { getAccountRows } from './accountRowQuery.ts';
 import { assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../common/utils/env.ts';
 
@@ -29,11 +29,11 @@ const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
  * @returns The saved account, including its role, status, and ordered program IDs.
  * @example setAccount({ firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org' }, admin) // invited staff account
  */
-export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<AccountRow> {
+export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<Account> {
   const { firstName, lastName, email, role = 'staff', programIds } = data;
 
   // Set during the save; they decide which email to send after commit.
-  let previous: AccountRow | undefined;
+  let previous: Account | undefined;
   let inviteToken: string | undefined;
 
   const saved = await saveData({

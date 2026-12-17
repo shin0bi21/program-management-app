@@ -30,7 +30,7 @@ it('rejects revoked invitation and reset links after reinviting the same youth t
     const originalReset = await insertResetToken(fixture.youthId);
 
     const revoked = await app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, headers: { authorization: fixture.authorization } });
-    expect(revoked.statusCode).toBe(200);
+    expect(revoked.statusCode).toBe(204);
 
     const remainingTokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${fixture.youthId}`;
     const replacementEmail = `replacement-${crypto.randomUUID()}@test.local`;

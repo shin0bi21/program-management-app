@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { User } from '../../types';
+import type { Account } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
@@ -15,7 +15,7 @@ vi.mock('../../api/accounts.api', () => ({
 }));
 vi.mock('../../../../Youth/api/youth.api', () => ({ setYouth: vi.fn() }));
 
-const account: User = {
+const account: Account = {
   id: 'admin-1',
   firstName: 'Alice',
   lastName: 'Admin',

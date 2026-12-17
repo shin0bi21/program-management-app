@@ -426,7 +426,8 @@ describe('Accounts API', () => {
 
       const deleteRes = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
 
-      expect(deleteRes.statusCode).toBe(200);
+      expect(deleteRes.statusCode).toBe(204);
+      expect(deleteRes.body).toBe('');
 
       // User should be completely removed from the database
       const dbCheck = await sql`SELECT id FROM users WHERE id = ${staffId}`;

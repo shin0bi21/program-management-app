@@ -8,7 +8,7 @@ import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from '../../Youth/components/YouthModal/YouthModal';
-import { USER_TABLE_KEYS } from './types';
+import { accountSortKeySchema } from '../../../../../backend/src/contracts/settings/accounts/account.schemas';
 import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
@@ -33,7 +33,7 @@ export default function Users() {
   const preferences = useUserPreferences(isAdmin);
   const tablePreferences = useTablePreferences({
     key: 'account-filters',
-    tableKeys: USER_TABLE_KEYS,
+    tableKeys: accountSortKeySchema.options,
     defaultSorting: { key: 'name', direction: 'asc' },
   });
 

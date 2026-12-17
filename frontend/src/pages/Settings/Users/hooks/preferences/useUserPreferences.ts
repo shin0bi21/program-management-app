@@ -3,8 +3,8 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import {
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import { accountRoleSchema, accountStatusSchema } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
-import { USER_ROLE_LABELS, type UserFilters } from '../../types';
+import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { USER_ROLE_LABELS } from '../../types';
 
 /**
  * Restores saved account search and filters and supplies applied request filters.
@@ -35,7 +35,7 @@ export default function useUserPreferences(
     }] : []),
   ], [isAdmin]);
 
-  const appliedFilters = useMemo<UserFilters>(
+  const appliedFilters = useMemo<AccountFilters>(
     () => ({ search: preferences.search, ...preferences.filters }),
     [preferences.filters, preferences.search],
   );

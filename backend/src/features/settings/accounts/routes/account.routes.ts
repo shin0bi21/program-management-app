@@ -22,9 +22,9 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
   app.patch('/:id/status', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountStatusSchema } }, request => (
     setAccountStatus(request.params.id, request.body.status, request.user)
   ));
-  app.delete('/:id', { preValidation: write, schema: accountParamsSchema }, async request => {
+  app.delete('/:id', { preValidation: write, schema: accountParamsSchema }, async (request, reply) => {
     await revokeAccountInvite(request.params.id, request.user);
-    return { message: 'Account invitation successfully revoked' };
+    return reply.code(204).send();
   });
 };
 
