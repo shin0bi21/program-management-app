@@ -76,7 +76,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 
 ### API Adapters
 
-- Own endpoint paths, HTTP methods, request/response contracts, serialization, and boundary normalization.
+- Own endpoint paths, HTTP methods, and query serialization; request and response types and normalization come from the [shared contracts](../coding-standards/typescript-contracts.md#shared-contracts).
 - Place every `*.api.ts` (and `.api.test.ts`) inside a colocated `api/` directory: page-shared endpoints and filter serializers (`apply<Domain>Filters`) in `api/<page>.api.ts`, view-, modal-, and dashboard-exclusive endpoints in `components/<Owner>/api/<owner>.api.ts`, and shared feature endpoints in `common/features/<Feature>/api/<feature>.api.ts`.
 - Accept `opts?: RequestOptions` on read adapters for cancellation (pass `opts: RequestOptions | undefined` before `pagination` on cursor-list reads; mutations omit `opts`) and keep browser DOM helpers (such as file downloads) in `utils/`.
 - Send all requests through the centralized HTTP client.

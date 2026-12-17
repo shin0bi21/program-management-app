@@ -2,7 +2,7 @@ import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
 import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
 import { applyHoursFilters, type HoursQueryInput } from '../../../api/hours.api';
-import type { Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursSortKey } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
 
 /**
  * Loads one filtered, sorted Hours page.
@@ -14,7 +14,7 @@ import type { Hours } from '../../../../../../../../backend/src/contracts/staff/
 export function getHoursTableData(
   { filters, dateRange }: HoursQueryInput,
   opts: RequestOptions | undefined,
-  pagination: CursorRequest,
+  pagination: CursorRequest<HoursSortKey>,
 ): Promise<CursorPage<Hours>> {
   const params = new URLSearchParams({
     sort: pagination.key, direction: pagination.direction,

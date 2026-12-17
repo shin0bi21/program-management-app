@@ -98,8 +98,8 @@ rules in `backend/src/contracts/common/validation/`.
   checking values and dropping undeclared keys. A response schema describes what
   the query returns: `z.string()` for IDs, dates, and timestamps, domain enums for
   domain values, and `.nullable()` where the column allows null. Cursor lists
-  respond with `cursorPageSchema(rowSchema)`; sort keys are an enum schema whose
-  `.options` feed both `cursorListFields` and the frontend table keys.
+  respond with `cursorPageSchema(rowSchema)`; their sort keys come only from the
+  contract's `<domain>SortKeySchema`, which `local/cursor-sort-keys` enforces.
 - Services type query rows with the contract record (`sql<Task[]>`), and frontend
   adapters, state, fixtures, and factories use the same type. Select only the
   columns the response sends; when a schema still drops or reshapes a field, a
