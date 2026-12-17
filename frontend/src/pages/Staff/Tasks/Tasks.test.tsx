@@ -71,7 +71,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 
-const preferenceState: { value: PreferenceValue } = { value: null };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();

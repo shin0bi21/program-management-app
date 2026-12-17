@@ -83,7 +83,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
 
-const preferenceState: { value: PreferenceValue } = { value: null };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const auth: AuthContextValue = {
   isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
   loading: false, login: vi.fn(), logout: vi.fn(),

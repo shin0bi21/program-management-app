@@ -23,7 +23,7 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: PreferenceValue } = {
+const savedPreference: { preference: PreferenceValue | null } = {
   preference: null,
 };
 const defaultFilters: SavedHoursPreferences['filters'] = {
