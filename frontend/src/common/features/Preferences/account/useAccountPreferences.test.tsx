@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import { getPreference, setPreference, type PreferenceKey } from './api/preferences.api';
+import { getPreference, setPreference } from './api/preferences.api';
+import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 import {
   preferenceIds,
   preferenceOptions,
@@ -40,7 +41,7 @@ describe('useAccountPreferences', () => {
     get.mockResolvedValue({
       ...initial,
       search: ' retained ',
-      filters: { ...initial.filters, statuses: 'malformed' },
+      filters: { ...initial.filters, statuses: ['retired'] },
     });
     const { result } = setup();
     await tick();
@@ -129,7 +130,7 @@ describe('useAccountPreferences', () => {
   });
 
   it('serializes saves while retaining the newest queued update', async () => {
-    let finish!: (value: object) => void;
+    let finish!: (value: PreferenceValue) => void;
     put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
     await tick();
@@ -147,7 +148,7 @@ describe('useAccountPreferences', () => {
   });
 
   it('does not shorten the debounce when an earlier save finishes', async () => {
-    let finish!: (value: object) => void;
+    let finish!: (value: PreferenceValue) => void;
     put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
     await tick();
@@ -180,7 +181,7 @@ describe('useAccountPreferences', () => {
   });
 
   it('cancels an old load before an edit and never replaces that edit with the response', async () => {
-    let finish!: (value: unknown) => void;
+    let finish!: (value: PreferenceValue | null) => void;
     get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
     act(() => result.current.applyPreferences({ search: 'edited' }));

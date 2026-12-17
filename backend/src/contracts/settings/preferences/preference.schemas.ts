@@ -25,9 +25,11 @@ export type PreferenceValue = z.infer<typeof preferenceValueSchema>;
 
 export const getPreferenceSchema = {
   params: z.object({ preferenceKey: preferenceKeySchema }),
+  response: { 200: preferenceValueSchema.nullable() },
 };
 
 export const setPreferenceSchema = {
   params: z.object({ preferenceKey: preferenceKeySchema }),
   body: preferenceValueSchema,
+  response: { 200: preferenceValueSchema },
 };
