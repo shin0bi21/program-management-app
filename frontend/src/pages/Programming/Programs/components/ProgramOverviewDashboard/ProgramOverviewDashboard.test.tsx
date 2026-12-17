@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { Program, ProgramCycleAssignment } from '../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import { setProgramRoster } from '../../api/programCycleAssignments.api';
@@ -91,7 +92,10 @@ describe('ProgramOverviewDashboard', () => {
   it('shows the internal program overview without requesting youth cycle assignments', () => {
     render(<ProgramOverviewDashboard
       {...makeProps()}
-      program={{ id: 'operations', title: 'Operations', type: 'internal' }}
+      program={{
+        id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
+        minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+      }}
     />);
 
     expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();

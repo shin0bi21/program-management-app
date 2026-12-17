@@ -6,7 +6,7 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { setProgram } from './api/programs.api';
-import type { Program } from './types';
+import type { Program } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
@@ -65,7 +65,7 @@ const programInput = {
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,
 };
-const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] };
+const assignmentChanges = { updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [], updatedYouth: [] };
 
 describe('Programs', () => {
   beforeEach(() => {

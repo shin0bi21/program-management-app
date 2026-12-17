@@ -5,8 +5,8 @@ import type { CycleReference } from '../../../../../../../backend/src/contracts/
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
-import type { SetProgramInput } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
-import type { Program, ProgramModalTarget } from '../../types';
+import type { SetProgramInput, Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { ProgramModalTarget } from '../../types';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
 interface UseProgramsActionsOptions {

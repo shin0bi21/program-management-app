@@ -1,4 +1,4 @@
-import type { Program } from '../../types';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Button from '../../../../../common/components/Button/Button';

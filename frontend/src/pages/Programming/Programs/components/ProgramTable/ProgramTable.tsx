@@ -1,6 +1,7 @@
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramFilters, ProgramTableRow } from '../../types';
+import type { ProgramFilters } from '../../types';
+import type { ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
 import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';

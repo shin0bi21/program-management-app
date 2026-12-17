@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { ProgramCycleAssignment } from '../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
 it('reconciles saved assignments and refreshes membership, cross-program roster eligibility, and attendance summaries', () => {
@@ -23,7 +23,11 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
   client.setQueryData(firstRosterKey, []);
   client.setQueryData(otherRosterKey, []);
 
-  syncProgramCycleAssignmentChanges(client, { updatedProgramCycles: [saved], removedProgramCycles: [removed], updatedYouth: [] });
+  syncProgramCycleAssignmentChanges(client, {
+    updatedProgramCycles: [saved],
+    removedProgramCycles: [{ id: 'assignment-removed', programId: removed.programId, cycleId: removed.cycleId }],
+    updatedYouth: [],
+  });
 
   expect(client.getQueryData(key)).toEqual([saved, other]);
   expect(client.getQueryData<ProgramCycleAssignment[]>(key)?.[1]).toBe(other);

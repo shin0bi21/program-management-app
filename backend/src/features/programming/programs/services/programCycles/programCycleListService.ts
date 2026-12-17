@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { ProgramCycleQuery } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
-import { getProgramCycleRows, type ProgramCycleRow } from './programCycleRowQuery.ts';
+import type { ProgramCycleAssignment, ProgramCycleQuery } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import { getProgramCycleRows } from './programCycleRowQuery.ts';
 import { buildProgramCycleFilters } from './programCycleRowQuery.ts';
 
 /**
@@ -12,7 +12,7 @@ import { buildProgramCycleFilters } from './programCycleRowQuery.ts';
  */
 export function listProgramCycles(user: AccessTokenPayload, filterValues: ProgramCycleQuery) {
   // 1. Load matching program-cycle rows.
-  return sql<ProgramCycleRow[]>`
+  return sql<ProgramCycleAssignment[]>`
     ${getProgramCycleRows(buildProgramCycleFilters(user, filterValues))}
     ORDER BY cycle.starts_on DESC, pc.program_id DESC, pc.cycle_id DESC
   `;

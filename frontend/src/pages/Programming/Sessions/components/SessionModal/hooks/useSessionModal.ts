@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
 import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Program } from '../../../../Programs/types';
+import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { SessionModalTarget } from '../../../types';
 import { nextSessionDate } from '../../../utils/sessionSchedule';

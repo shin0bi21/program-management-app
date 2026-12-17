@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
 import type { LeadEnrollmentTarget } from '../../../api/leads.api';

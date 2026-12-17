@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
-import type { ProgramCycleAssignment } from '../../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import type { useProgramRoster } from './useProgramRoster';
 
 export interface UseManageRosterModalOptions {

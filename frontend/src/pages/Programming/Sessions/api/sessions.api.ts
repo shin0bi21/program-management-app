@@ -2,7 +2,8 @@ import type { SetSessionAttendanceInput, SetSessionInput, SetSessionNoteInput, S
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
-import type { Program, ProgramCycleAssignment } from '../../Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { Program } from '../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type {
   SessionFilters,
   SessionNote,

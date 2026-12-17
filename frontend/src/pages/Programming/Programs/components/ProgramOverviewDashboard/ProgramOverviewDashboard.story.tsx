@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
-import type { Program, ProgramCycleAssignment } from '../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../../hooks/actions/programCycleAssignmentCache';
 import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
 
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth',
 };
 
 /**

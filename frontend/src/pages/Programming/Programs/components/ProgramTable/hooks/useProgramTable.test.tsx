@@ -4,7 +4,8 @@ import { expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { Program, ProgramCycleAssignment, ProgramTableRow } from '../../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { Program, ProgramTableRow } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useProgramTable from './useProgramTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
@@ -59,9 +60,12 @@ it('shows program type before ages and enrollment for youth and internal program
   expect(result.current.slice(0, 4).map(column => column.header))
     .toEqual(['Program', 'Type', 'Ages', 'Enrollment Required']);
 
-  const internal: ProgramTableRow = { id: 'operations', title: 'Operations', type: 'internal' };
+  const internal: ProgramTableRow = {
+    id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
+    minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+  };
   const youth: Program = {
-    id: 'youth', title: 'Soft Skills', type: 'youth', enrollmentRequired: true,
+    id: 'youth', title: 'Soft Skills', description: null, type: 'youth', enrollmentRequired: true,
     minAge: 12, maxAge: 15, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
   };
   const columns = result.current.filter(column => ['type', 'ages', 'enrollmentRequired', 'status'].includes(column.id ?? ''));

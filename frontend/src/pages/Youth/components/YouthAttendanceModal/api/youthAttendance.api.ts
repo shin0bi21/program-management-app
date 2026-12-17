@@ -1,7 +1,7 @@
 import type { SetYouthAttendanceInput } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
 import type { YouthProfile } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
 import type { Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { apiClient } from '../../../../../http/client';
 import type { AttendanceData } from '../../../../../common/features/Attendance/api/attendance.api';
 

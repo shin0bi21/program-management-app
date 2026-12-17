@@ -6,7 +6,8 @@ import { getPrograms } from '../../programs/services/programService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
 import { buildSessionFilters, getSessionRows, type SessionRow } from './sessionRowQuery.ts';
 import { SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
-import { getProgramCycleRowsByKeys, type ProgramCycleKey } from '../../programs/services/programCycles/programCycleRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../programs/services/programCycles/programCycleRowQuery.ts';
+import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
 

@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
-import type { Program } from '../Programs/types';
+import type { Program } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
 import type { SessionRosterMember } from './types';
 import Sessions from './Sessions';

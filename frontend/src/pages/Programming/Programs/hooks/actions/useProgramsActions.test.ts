@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../types';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 
@@ -15,6 +15,7 @@ vi.mock('../../api/programs.api', () => ({
 const program: Program = {
   id: 'program-1',
   title: 'Alpha',
+  description: null,
   enrollmentRequired: true,
   minAge: 12,
   maxAge: 15,
@@ -53,7 +54,7 @@ describe('useProgramsActions', () => {
     derivedKeys.forEach(key => client.setQueryData(key, []));
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     const saved = { ...program, title: 'Zulu' };
-    vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -73,7 +74,7 @@ describe('useProgramsActions', () => {
     client.setQueryData(tableKey, rows);
     client.setQueryData(['programs', 'unrelated'], []);
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
-    vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -91,7 +92,7 @@ describe('useProgramsActions', () => {
   it('replaces assigned cycles for the open program and invalidates assignments', async () => {
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
-    vi.mocked(setProgramCycles).mockResolvedValue({ updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgramCycles).mockResolvedValue({ programId: program.id, cycleIds: [], updatedProgramCycles: [], createdProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });

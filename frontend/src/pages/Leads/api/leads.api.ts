@@ -1,4 +1,4 @@
-import type { ProgramCycleAssignment } from '../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { apiClient } from '../../../http/client';
 import type { EditableLeadStatus, SetLeadInput } from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import type { Lead } from '../types';

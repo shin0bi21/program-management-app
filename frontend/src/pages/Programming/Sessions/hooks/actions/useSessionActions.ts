@@ -10,7 +10,7 @@ import {
   type SessionAttendanceResult,
 } from '../../api/sessions.api';
 import type { SetSessionAttendanceInput, SetSessionInput, Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { ProgramCycleAssignment } from '../../../Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type {
   AddSessionFormContext,

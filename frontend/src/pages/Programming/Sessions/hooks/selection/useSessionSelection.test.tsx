@@ -3,7 +3,7 @@ import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import type { Program } from '../../../Programs/types';
+import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useSessionSelection from './useSessionSelection';
 
 const programs: Program[] = [{

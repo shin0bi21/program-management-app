@@ -4,7 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../types';
-import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
 import useLeadActions from './useLeadActions';
 
 type LeadActionsOptions = Parameters<typeof useLeadActions>[0];

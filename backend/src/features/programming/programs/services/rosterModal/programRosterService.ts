@@ -1,11 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
+import type { ProgramRosterYouth } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
 
-export interface ProgramCycleRosterYouthRow {
-  id: string;
-  firstName: string;
-  lastName: string;
-  /** Calendar date in YYYY-MM-DD format, or null when unknown. */
+/** Calendar date in YYYY-MM-DD format, or null when unknown. */
   dateOfBirth: string | null;
   schoolName: string | null;
   age: number | null;
@@ -56,7 +53,7 @@ export async function getProgramRosterYouth(programId: string, cycleId: string, 
   const enrollmentPeriod = query`daterange(CURRENT_DATE, NULL, '[)')
     * daterange(${programCycle.startsOn}::date, ${programCycle.endsOn}::date, '[]')`;
 
-  return query<ProgramCycleRosterYouthRow[]>`
+  return query<ProgramRosterYouth[]>`
     SELECT
       youth.id,
       youth.first_name,
