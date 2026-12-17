@@ -6,6 +6,7 @@ import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPrefe
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
+import type { PreferenceValue } from '../../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
@@ -22,7 +23,7 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<SavedHoursPreferences> | null } = {
+const savedPreference: { preference: PreferenceValue } = {
   preference: null,
 };
 const defaultFilters: SavedHoursPreferences['filters'] = {
@@ -63,6 +64,7 @@ describe('useHoursPreferences', () => {
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     localStorage.setItem('page-view:v1:user-1:hours-filters', JSON.stringify({ view: 'table' }));
     savedPreference.preference = {
+      search: '',
       filters: {
         ...defaultFilters,
         staffIds: ['staff-1'], programIds: ['general', 'program-1'], categories: ['meeting', 'accounting', 'marketing'],
@@ -89,6 +91,7 @@ describe('useHoursPreferences', () => {
 
   it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {
     savedPreference.preference = {
+      search: '',
       filters: {
         ...defaultFilters,
         staffIds: ['removed-staff'],

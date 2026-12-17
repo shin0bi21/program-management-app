@@ -2,17 +2,6 @@ import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import type { ProgramRosterYouth } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
 
-/** Calendar date in YYYY-MM-DD format, or null when unknown. */
-  dateOfBirth: string | null;
-  schoolName: string | null;
-  age: number | null;
-  programCycles: Array<{
-    programId: string;
-    cycleId: string;
-    withdrawnOn: string | null;
-  }>;
-}
-
 /**
  * Lists age-eligible youth available for this enrollment period and retained members.
  * @param programId - Enrollment-based program whose roster is being edited.
