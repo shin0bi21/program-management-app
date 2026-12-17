@@ -3,8 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
-import type { LeadOrigin } from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import type { Lead } from './types';
+import type { LeadOrigin, Lead } from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from './api/leads.api';
@@ -66,7 +65,7 @@ describe('Leads', () => {
     } });
     vi.mocked(setLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
-    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-1' });
+    vi.mocked(deleteLead).mockResolvedValue(undefined);
     vi.mocked(getLeadTableData).mockReset();
     vi.mocked(getLeadNotes).mockResolvedValue([]);
     vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
@@ -182,7 +181,7 @@ describe('Leads', () => {
       contactPhoneNumber: '416-555-0101',
     };
     vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
-    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-2' });
+    vi.mocked(deleteLead).mockResolvedValue(undefined);
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Sam Stable' }));

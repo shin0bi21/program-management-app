@@ -1,6 +1,6 @@
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
 import { getLeadTableData } from '../api/leadTable.api';
-import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
+import type { Lead, LeadFilters, LeadSortKey } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
 
 /**

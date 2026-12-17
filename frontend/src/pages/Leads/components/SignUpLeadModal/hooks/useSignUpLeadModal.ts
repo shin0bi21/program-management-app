@@ -8,7 +8,7 @@ import type { ProgramCycleAssignment } from '../../../../../../../backend/src/co
 import { getErrorMessage } from '../../../../../http/errors';
 
 import type { LeadEnrollmentTarget } from '../../../api/leads.api';
-import type { Lead } from '../../../types';
+import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 const noProgramCycles: ProgramCycleAssignment[] = [];
 

@@ -7,13 +7,8 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../common/features/Preferences/preferences';
-import {
-  externalLeadSubmitterRoleSchema,
-  leadStatusSchema,
-  type LeadOrigin,
-  type LeadSubmitterRole,
-} from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import type { LeadFilters, LeadPreferenceKey } from '../../types';
+import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { PreferenceKey } from '../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
 /**
@@ -27,7 +22,7 @@ import { formatLeadLabel } from '../../utils/leadLabels';
  */
 export default function useLeadPreferences(
   origin: LeadOrigin,
-  preferenceKey: LeadPreferenceKey,
+  preferenceKey: PreferenceKey,
   programs: ProgramReference[],
   programsLoading: boolean,
   programsError: string | null,

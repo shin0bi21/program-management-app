@@ -1,11 +1,11 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../common/errors.ts';
-import type { SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../../../../contracts/outreach/leads/lead.schemas.ts';
+import type { Lead, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../../../../contracts/outreach/leads/lead.schemas.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
 import { getYouthRoleId } from '../../../youth/services/youthService.ts';
-import { getLeadRows, type LeadRow } from './leadRowQuery.ts';
+import { getLeadRows } from './leadRowQuery.ts';
 
 const LEAD_CONSTRAINTS: ConstraintErrors = {
   lead_notes_lead_id_fkey: 'Lead cannot be deleted because it has notes',
@@ -119,7 +119,7 @@ export async function setLeadStatus(id: string, status: SetLeadStatusInput['stat
 export async function signUpLead(id: string, data: SignUpLeadInput, user: AccessTokenPayload) {
   return transaction(user.userId, async trx => {
     // 1. Find and lock the lead.
-    const leads = await trx<LeadRow[]>`
+    const leads = await trx<Lead[]>`
       ${getLeadRows(trx`lead.id = ${id}`, trx)}
       FOR UPDATE OF lead
     `;
@@ -259,7 +259,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
  * Deletes a lead that has not signed up and has no notes.
  * @param id - Lead ID; missing leads are 404, and signed-up leads or leads with notes are 409.
  * @param userId - Staff user recorded on the deletion.
- * @example await deleteLead(id, userId) // { id }
+ * @example await deleteLead(id, userId)
  */
 export async function deleteLead(id: string, userId: string) {
   await deleteData({
@@ -279,5 +279,4 @@ export async function deleteLead(id: string, userId: string) {
       await trx`DELETE FROM leads WHERE id = ${id}`;
     },
   });
-  return { id };
 }

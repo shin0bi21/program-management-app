@@ -1,7 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../http/client';
 import type { CursorRequest } from '../../../../../query/types';
 import type { CursorPage } from '../../../../../../../backend/src/contracts/common/validation/queryParams';
-import type { Lead, LeadFilters, LeadSortKey } from '../../../types';
+import type { Lead, LeadFilters, LeadSortKey } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 /**
  * Loads one filtered lead page in the requested table order.

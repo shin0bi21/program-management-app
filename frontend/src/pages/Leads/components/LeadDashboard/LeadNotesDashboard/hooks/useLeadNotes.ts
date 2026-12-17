@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../api/leadNotes.api';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
-import type { Lead, LeadNote } from '../../../../types';
+import type { Lead } from '../../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
 
 type LeadNoteModalTarget =
   | { mode: 'add' }

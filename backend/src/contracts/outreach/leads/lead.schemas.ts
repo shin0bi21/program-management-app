@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import { cursorListFields } from '../../common/validation/queryParams.ts';
+import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, phoneNumberSchema } from '../../common/validation/contact.ts';
 import { youthProfileNoteCategorySchema } from '../../youth/youthProfileNote.schemas.ts';
+import { programCycleAssignmentSchema } from '../../programming/programs/programCycle.schemas.ts';
 
 export const leadStatusSchema = z.enum([
   'new',
@@ -45,15 +46,41 @@ const commaSeparatedSubmitterRoles = z.preprocess(value => {
   return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
 }, z.array(leadSubmitterRoleSchema).max(4));
 
+/** A lead with the youth's current age and the first age-eligible enrollment program, if any. */
+const leadSchema = z.object({
+  id: z.string(),
+  youthFirstName: z.string(),
+  youthLastName: z.string(),
+  submittedByRole: leadSubmitterRoleSchema,
+  school: z.string(),
+  status: leadStatusSchema,
+  statusUpdatedAt: z.string(),
+  dateOfBirth: z.string().nullable(),
+  contactPhoneNumber: z.string(),
+  contactRelationship: contactRelationshipSchema,
+  discoverySource: discoverySourceSchema,
+  notes: z.string().nullable(),
+  origin: leadOriginSchema,
+  convertedYouthId: z.string().nullable(),
+  createdAt: z.string(),
+  age: z.number().nullable(),
+  recommendedProgramId: z.string().nullable(),
+  recommendedProgram: z.string().nullable(),
+});
+
+export const leadSortKeySchema = z.enum(['firstName', 'lastName', 'school', 'program', 'status', 'created']);
+
+const leadFiltersSchema = z.object({
+  search: z.string().trim().max(120).optional().default(''),
+  statuses: commaSeparatedStatuses,
+  programIds: commaSeparatedProgramIds,
+  origins: commaSeparatedOrigins,
+  submitterRoles: commaSeparatedSubmitterRoles,
+});
+
 export const leadQuerySchema = {
-  querystring: z.object({
-    search: z.string().trim().max(120).optional().default(''),
-    statuses: commaSeparatedStatuses,
-    programIds: commaSeparatedProgramIds,
-    origins: commaSeparatedOrigins,
-    submitterRoles: commaSeparatedSubmitterRoles,
-    ...cursorListFields(['firstName', 'lastName', 'school', 'program', 'status', 'created'], 'created', 'desc'),
-  }),
+  querystring: leadFiltersSchema.extend(cursorListFields(leadSortKeySchema.options, 'created', 'desc')),
+  response: { 200: cursorPageSchema(leadSchema) },
 };
 
 /** Lead intake fields shared by staff entry and the public signup form. */
@@ -71,6 +98,7 @@ export const leadDataSchema = z.object({
 
 export const setLeadSchema = {
   body: leadDataSchema,
+  response: { 200: leadSchema, 201: leadSchema },
 };
 
 export const signUpLeadSchema = {
@@ -84,6 +112,9 @@ export const signUpLeadSchema = {
     message: 'Select both a program and a cycle',
     path: ['cycleId'],
   }),
+  response: {
+    201: z.object({ lead: leadSchema, updatedProgramCycle: programCycleAssignmentSchema.optional() }),
+  },
 };
 
 export const leadParamsSchema = {
@@ -94,6 +125,7 @@ export const setLeadStatusSchema = {
   body: z.object({
     status: editableLeadStatusSchema,
   }).strict(),
+  response: { 200: leadSchema },
 };
 
 export type LeadStatus = z.infer<typeof leadStatusSchema>;
@@ -105,3 +137,7 @@ export type SetLeadInput = z.infer<typeof setLeadSchema.body>;
 export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;
 export type LeadQuery = z.infer<typeof leadQuerySchema.querystring>;
+export type Lead = z.infer<typeof leadSchema>;
+export type LeadFilters = z.infer<typeof leadFiltersSchema>;
+export type LeadSortKey = z.infer<typeof leadSortKeySchema>;
+export type SignUpLeadResult = z.infer<typeof signUpLeadSchema.response[201]>;

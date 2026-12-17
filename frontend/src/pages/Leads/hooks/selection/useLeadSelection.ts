@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { Lead } from '../../types';
+import type { Lead } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
 
 /**
  * Keeps the clicked lead as dashboard context across table filters.

@@ -141,7 +141,7 @@ describe('leadService', () => {
       expect(updated).toEqual(expect.objectContaining({
         id: created.id,
         status,
-        statusUpdatedAt: expect.any(Date),
+        statusUpdatedAt: expect.any(String),
       }));
 
       const [{ count }] = await sql<{ count: number }[]>`
@@ -158,7 +158,7 @@ describe('leadService', () => {
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
 
     await deleteLeadNote(created.id, note.id, staffUser.userId);
-    expect(await deleteLead(created.id, staffUser.userId)).toEqual({ id: created.id });
+    await deleteLead(created.id, staffUser.userId);
     expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(0);
   });
 

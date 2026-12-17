@@ -32,7 +32,10 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/:id/sign-up', { preValidation: signUp, schema: signUpLeadSchema }, async (request, reply) => (
     reply.code(201).send(await signUpLead(request.params.id, request.body, request.user))
   ));
-  app.delete('/:id', { preValidation: write, schema: leadParamsSchema }, request => deleteLead(request.params.id, request.user.userId));
+  app.delete('/:id', { preValidation: write, schema: leadParamsSchema }, async (request, reply) => {
+    await deleteLead(request.params.id, request.user.userId);
+    return reply.code(204).send();
+  });
 
   app.get('/:id/notes', { preValidation: read, schema: leadNotesSchema }, request => getLeadNotes(request.params.id));
   app.post('/:id/notes', { preValidation: write, schema: { ...leadNotesSchema, ...setLeadNoteSchema } }, async (request, reply) => (
@@ -41,9 +44,10 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id/notes/:noteId', { preValidation: write, schema: { ...leadNoteParamsSchema, ...setLeadNoteSchema } }, request => (
     setLeadNote(request.params.id, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:id/notes/:noteId', { preValidation: write, schema: leadNoteParamsSchema }, request => (
-    deleteLeadNote(request.params.id, request.params.noteId, request.user.userId)
-  ));
+  app.delete('/:id/notes/:noteId', { preValidation: write, schema: leadNoteParamsSchema }, async (request, reply) => {
+    await deleteLeadNote(request.params.id, request.params.noteId, request.user.userId);
+    return reply.code(204).send();
+  });
 };
 
 export default leadRoutes;

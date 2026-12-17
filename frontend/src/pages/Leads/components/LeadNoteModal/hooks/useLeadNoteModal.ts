@@ -3,8 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
 import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
-import type { LeadNote } from '../../../types';
-import { setLeadNoteSchema } from '../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
+import { setLeadNoteSchema, type LeadNote } from '../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
 
 export interface UseLeadNoteModalOptions {
   note?: LeadNote;

@@ -1,5 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Lead, LeadNote } from '../../../../types';
+import type { Lead } from '../../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
 
 /**
  * Loads follow-up notes recorded for a saved lead.
@@ -36,6 +37,6 @@ export function setLeadNote(
  * @param noteId - Saved note ID to delete.
  * @example deleteLeadNote('lead-1', 'note-1')
  */
-export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']): Promise<Pick<LeadNote, 'id'>> {
-  return apiClient.delete<Pick<LeadNote, 'id'>>(`/leads/${leadId}/notes/${noteId}`);
+export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']) {
+  return apiClient.delete<void>(`/leads/${leadId}/notes/${noteId}`);
 }
