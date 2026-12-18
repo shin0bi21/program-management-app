@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { resend2FASchema, verify2FASchema } from '../../../../../../backend/src/contracts/auth/auth.schemas';
+import { resend2FASchema, verify2FASchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import { verify2FA, resend2FA } from '../../../../auth/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint, getDeviceName } from '../../../../auth/deviceFingerprint';

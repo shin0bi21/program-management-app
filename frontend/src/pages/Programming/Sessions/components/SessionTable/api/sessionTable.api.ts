@@ -1,7 +1,7 @@
-import type { Session, SessionSortKey } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session, SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
-import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
 import { applySessionFilters, type SessionQueryInput } from '../../../api/sessions.api';
 
 /**

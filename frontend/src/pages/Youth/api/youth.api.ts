@@ -1,5 +1,5 @@
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
-import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../backend/src/contracts/youth/youth.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../backend/src/features/youth/contracts/youth.schemas';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
 

@@ -10,9 +10,9 @@ import { renderAttendanceReportPdf } from '../services/overviewDashboard/attenda
 import { listProgramCycles } from '../services/programCycles/programCycleListService.ts';
 import { setProgramRoster } from '../services/rosterModal/programRosterMutationService.ts';
 import { getProgramRosterYouth } from '../services/rosterModal/programRosterService.ts';
-import { programListQuerySchema, programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../../../../contracts/programming/programs/program.schemas.ts';
-import { programCycleQuerySchema, programRosterSchema, setProgramRosterSchema } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
-import { attendanceReportSchema, programCycleAttendanceSchema } from '../../../../contracts/programming/attendance/attendance.schemas.ts';
+import { programListQuerySchema, programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../contracts/program.schemas.ts';
+import { programCycleQuerySchema, programRosterSchema, setProgramRosterSchema } from '../contracts/programCycle.schemas.ts';
+import { attendanceReportSchema, programCycleAttendanceSchema } from '../../../../common/contracts/attendance.schemas.ts';
 import { reportTargetGuard } from '../policies/program.policies.ts';
 
 /** Full cycle attendance submitted for a report is larger than ordinary command payloads. */

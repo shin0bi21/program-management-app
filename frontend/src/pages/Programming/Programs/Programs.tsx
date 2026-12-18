@@ -6,7 +6,7 @@ import useTablePreferences from '../../../common/features/Preferences/device/tab
 import Button from '../../../common/components/Button/Button';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import type { ProgramFilters } from './types';
-import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from './components/ProgramModal/ProgramModal';

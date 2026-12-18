@@ -9,9 +9,9 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { HoursCalendarCache } from '../../types';
-import type { Hours, HoursFilters } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 

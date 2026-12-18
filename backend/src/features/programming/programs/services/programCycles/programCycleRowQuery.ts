@@ -5,7 +5,7 @@ import type {
   ProgramCycleAssignment,
   ProgramCycleKey,
   ProgramCycleQuery,
-} from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+} from '../../contracts/programCycle.schemas.ts';
 import { cycleStatus } from '../cycles/cycleRowQuery.ts';
 
 const programCycleRowColumns = sql`

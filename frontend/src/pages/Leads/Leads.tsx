@@ -16,7 +16,7 @@ import { useProgramReferences } from '../../common/features/referenceData/hooks/
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 const LEADS_QUERY_KEY = ['leads'] as const;
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;

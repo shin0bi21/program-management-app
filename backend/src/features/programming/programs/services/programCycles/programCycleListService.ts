@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { ProgramCycleAssignment, ProgramCycleQuery } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { ProgramCycleAssignment, ProgramCycleQuery } from '../../contracts/programCycle.schemas.ts';
 import { getProgramCycleRows } from './programCycleRowQuery.ts';
 import { buildProgramCycleFilters } from './programCycleRowQuery.ts';
 

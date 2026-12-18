@@ -1,4 +1,4 @@
-import type { SetSessionAttachmentInput, SessionAttachment } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SetSessionAttachmentInput, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
 
 type CreateSessionAttachmentInput = SetSessionAttachmentInput & { file: File };

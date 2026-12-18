@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { attendanceStatusSchema } from '../../common/validation/programming.ts';
-import { calendarDateSchema, clockTimeSchema } from '../../common/validation/dateRange.ts';
-import { youthProfileSchema } from '../../youth/youth.schemas.ts';
-import { programCycleAssignmentSchema, programCycleParams } from '../programs/programCycle.schemas.ts';
-import { sessionNoteSchema, sessionSchema } from '../sessions/session.schemas.ts';
+import { attendanceStatusSchema } from './validation/programming.ts';
+import { calendarDateSchema, clockTimeSchema } from './validation/dateRange.ts';
+import { youthProfileSchema } from '../../features/youth/contracts/youth.schemas.ts';
+import { programCycleAssignmentSchema, programCycleParams } from '../../features/programming/programs/contracts/programCycle.schemas.ts';
+import { sessionNoteSchema, sessionSchema } from '../../features/programming/sessions/contracts/session.schemas.ts';
 
 export const attendanceYouthIdsSchema = z.preprocess(value => {
   if (value === '') return [];

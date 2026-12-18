@@ -1,6 +1,6 @@
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { youthSortKeySchema, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../../../../../backend/src/contracts/youth/youth.schemas';
+import { youthSortKeySchema, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import useYouthTableData from './hooks/useYouthTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 

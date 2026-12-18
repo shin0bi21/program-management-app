@@ -1,4 +1,4 @@
-import type { SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';

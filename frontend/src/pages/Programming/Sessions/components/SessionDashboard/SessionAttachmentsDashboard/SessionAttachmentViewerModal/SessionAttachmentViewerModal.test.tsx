@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal';
 

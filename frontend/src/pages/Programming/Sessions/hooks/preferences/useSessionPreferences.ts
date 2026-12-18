@@ -9,10 +9,10 @@ import {
   preferenceIds,
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import { sessionTypeSchema } from '../../../../../../../backend/src/contracts/common/validation/programming';
+import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { sessionTypeSchema } from '../../../../../../../backend/src/common/contracts/validation/programming';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 export interface SavedSessionPreferences {
   search: string;

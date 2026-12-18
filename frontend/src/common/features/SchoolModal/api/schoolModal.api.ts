@@ -1,6 +1,6 @@
-import type { SetSchoolInput } from '../../../../../../backend/src/contracts/youth/school.schemas';
+import type { SetSchoolInput } from '../../../../../../backend/src/features/youth/contracts/school.schemas';
 import { apiClient } from '../../../../http/client';
-import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /**
  * Creates a school or renames an existing one and returns the saved record.

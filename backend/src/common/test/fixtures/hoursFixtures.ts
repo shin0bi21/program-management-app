@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { Hours, HoursFilters } from '../../../contracts/staff/hours/hours.schemas.ts';
+import type { Hours, HoursFilters } from '../../../features/staff/hours/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;

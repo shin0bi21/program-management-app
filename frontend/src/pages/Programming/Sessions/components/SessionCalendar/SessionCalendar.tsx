@@ -6,9 +6,9 @@ import type {
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
-import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session, SessionFilters } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SessionCalendarCache } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';

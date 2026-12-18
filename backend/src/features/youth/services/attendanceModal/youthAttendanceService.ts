@@ -14,8 +14,8 @@ import type {
   AttendanceQuery,
   SetYouthAttendanceInput,
   SetYouthAttendanceResult,
-} from '../../../../contracts/programming/attendance/attendance.schemas.ts';
-import type { Session } from '../../../../contracts/programming/sessions/session.schemas.ts';
+} from '../../../../common/contracts/attendance.schemas.ts';
+import type { Session } from '../../../programming/sessions/contracts/session.schemas.ts';
 
 /**
  * Loads saved attendance grouped by program/cycle, with the same records for every filter.

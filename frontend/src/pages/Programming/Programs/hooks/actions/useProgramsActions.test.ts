@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 

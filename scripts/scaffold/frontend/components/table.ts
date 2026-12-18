@@ -30,7 +30,8 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const loaderName = `get${name}Data`;
   const sortKeySchema = `${title.charAt(0).toLowerCase()}${title.slice(1)}SortKeySchema`;
   const clientImport = context.relativeImport(apiDirectory, join(context.frontendRoot, 'http/client'));
-  const contractsImport = (fromDirectory: string) => context.relativeImport(fromDirectory, join(context.repoRoot, 'backend/src/contracts'));
+  const featuresImport = (fromDirectory: string) => context.relativeImport(fromDirectory, join(context.repoRoot, 'backend/src/features'));
+  const cursorPageImport = context.relativeImport(apiDirectory, join(context.repoRoot, 'backend/src/common/contracts/validation/queryParams'));
 
   // 2. Format the component source without writing destination files.
   const component = context.sourceFile(
@@ -63,7 +64,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
   const hook = context.sourceFile(
     join(dataDirectory, `${hookName}.ts`),
     `
-    import type { ${title} } from '${contractsImport(dataDirectory)}/<feature>/<item>.schemas';
+    import type { ${title} } from '${featuresImport(dataDirectory)}/<feature>/contracts/<item>.schemas';
 
     /**
      * Supplies complete ${title} rows for the table's applied filters and sorting.
@@ -87,10 +88,10 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
     `
     import { apiClient, type RequestOptions } from '${clientImport}';
     import type { CursorRequest } from '${context.relativeImport(apiDirectory, join(context.frontendRoot, 'query/types'))}';
-    import type { CursorPage } from '${contractsImport(apiDirectory)}/common/validation/queryParams';
+    import type { CursorPage } from '${cursorPageImport}';
     // TODO: Point at the domain contract. It declares ${sortKeySchema} = z.enum([...]), feeds its .options to
     // cursorListFields on the list route, and exports the ${title} row and ${title}SortKey types.
-    import type { ${title}, ${title}SortKey } from '${contractsImport(apiDirectory)}/<feature>/<item>.schemas';
+    import type { ${title}, ${title}SortKey } from '${featuresImport(apiDirectory)}/<feature>/contracts/<item>.schemas';
 
     /**
      * Loads one ${title} page in the requested table order.

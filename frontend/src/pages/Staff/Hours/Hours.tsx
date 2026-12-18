@@ -19,7 +19,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { hoursSortKeySchema } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import { hoursSortKeySchema } from '../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 // Page-owned cache contracts.
 const HOURS_QUERY_KEY = ['hours'] as const;

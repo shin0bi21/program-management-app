@@ -1,4 +1,4 @@
-import type { Task } from '../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task } from '../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 export interface TaskCalendarCache {
   upsert: (task: Task) => void;

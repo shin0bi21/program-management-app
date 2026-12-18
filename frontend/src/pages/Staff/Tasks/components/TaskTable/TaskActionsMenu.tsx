@@ -1,6 +1,6 @@
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type useTaskActions from '../../hooks/actions/useTaskActions';
-import type { Task } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface TaskActionsMenuProps {
   task: Task;

@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
-import { publicLeadSchema } from '../../../../../../../../backend/src/contracts/homepage/public.schemas';
+import { publicLeadSchema } from '../../../../../../../../backend/src/features/homepage/contracts/public.schemas';
 import { ApiError } from '../../../../../../http/errors';
 import { submitPublicLead } from '../../../api/publicHomepage.api';
 

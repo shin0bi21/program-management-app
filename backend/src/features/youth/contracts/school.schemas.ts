@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { schoolReferenceSchema } from '../referenceData/referenceData.schemas.ts';
+import { schoolReferenceSchema } from '../../referenceData/contracts/referenceData.schemas.ts';
 
 export const setSchoolSchema = {
   body: z.object({

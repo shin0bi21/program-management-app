@@ -7,9 +7,9 @@ import { lockAssignmentProgram } from '../../programs/services/programCycles/ass
 import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
 import { SESSION_STATUS_OPTIONS, SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
 import { getProgramCycleRowsByKeys } from '../../programs/services/programCycles/programCycleRowQuery.ts';
-import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { ProgramCycleKey } from '../../programs/contracts/programCycle.schemas.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Session, SessionReferenceData, SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import type { Session, SessionReferenceData, SetSessionInput } from '../contracts/session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
   uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',

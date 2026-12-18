@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';

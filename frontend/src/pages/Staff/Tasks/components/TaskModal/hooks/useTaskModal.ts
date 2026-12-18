@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { setTaskSchema, type SetTaskInput } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import { setTaskSchema, type SetTaskInput } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import type { TaskModalTarget } from '../../../types';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getDate } from '../../../../../../common/utils/date';

@@ -1,7 +1,7 @@
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ProgramFilters } from '../../types';
-import { programSortKeySchema, type ProgramSortKey, type ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { programSortKeySchema, type ProgramSortKey, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';

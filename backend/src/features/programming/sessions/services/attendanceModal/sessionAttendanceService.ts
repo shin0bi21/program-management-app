@@ -7,7 +7,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { getSessionRows } from '../sessionRowQuery.ts';
 import { buildSessionFilters } from '../sessionRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../contracts/programming/sessions/session.schemas.ts';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../contracts/session.schemas.ts';
 
 /**
  * Saves a session roster and returns affected records.

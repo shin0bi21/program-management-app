@@ -9,7 +9,7 @@ import {
   reorderHomepageImages,
   setHomepageImage,
 } from '../api/manageHomepage.api';
-import type { HomepageImageList } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 import { useManagedHomepage } from './useManagedHomepage';
 
 vi.mock('../api/manageHomepage.api', () => ({

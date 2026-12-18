@@ -2,11 +2,11 @@ import { faChevronDown, faChevronUp } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Label from '../../../../../common/components/Label/Label';
 import Button from '../../../../../common/components/Button/Button';
-import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
-import type { SessionNote } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { AttendanceStatus } from '../../../../../../../backend/src/common/contracts/validation/programming';
+import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { formatShortDate } from '../../../../../common/utils/date';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { SessionAttendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+import type { SessionAttendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 import SessionNoteCard from './SessionNoteCard';
 
 interface SessionAttendanceItemProps {

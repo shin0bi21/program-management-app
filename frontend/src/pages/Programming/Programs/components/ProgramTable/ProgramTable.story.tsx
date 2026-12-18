@@ -3,11 +3,13 @@ import { useState } from 'react';
 
 import PageContainer from '../../../../../common/components/PageContainer/PageContainer';
 import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
-import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
+const filters = { assignedOnly: true };
+const defaultSorting = { key: 'title', direction: 'asc' } as const;
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
   defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth',
@@ -27,15 +29,9 @@ const activeCycle: ProgramCycleAssignment = {
  * @example <ProgramManagementTable />
  */
 export function ProgramManagementTable() {
-  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
-  const preferences = useTablePreferences({
-    key: 'program-filters',
-    tableKeys: programSortKeySchema.options,
-    defaultSorting: { key: 'title', direction: 'asc' },
-  });
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, { assignedOnly: true }, preferences.sorting], {
+    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, filters, defaultSorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -43,20 +39,32 @@ export function ProgramManagementTable() {
   });
 
   return <QueryClientProvider client={client}>
-    <PageContainer
-      title="Programs"
-      ariaLabel="Program management"
-      table={<ProgramTable
-        assignments={{
-          assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
-        }}
-        queryKey={PROGRAM_TABLE_QUERY_KEY}
-        filters={{ assignedOnly: true }}
-        preferences={preferences}
-        selectedProgramId={selectedProgram?.id}
-        onProgramSelect={setSelectedProgram}
-        canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
-      />}
-    />
+    <SeededProgramTable />
   </QueryClientProvider>;
+}
+
+/** Renders the story's table and device preferences inside its query provider. @example <SeededProgramTable /> */
+function SeededProgramTable() {
+  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
+  const preferences = useTablePreferences({
+    key: 'program-filters',
+    tableKeys: programSortKeySchema.options,
+    defaultSorting,
+  });
+
+  return <PageContainer
+    title="Programs"
+    ariaLabel="Program management"
+    table={<ProgramTable
+      assignments={{
+        assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
+      }}
+      queryKey={PROGRAM_TABLE_QUERY_KEY}
+      filters={filters}
+      preferences={preferences}
+      selectedProgramId={selectedProgram?.id}
+      onProgramSelect={setSelectedProgram}
+      canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
+    />}
+  />;
 }

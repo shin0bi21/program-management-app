@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
-import type { Hours, HoursPayPeriod } from '../../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursPayPeriod } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Loads one staff member's current pay-period totals independently of the selected cycle.

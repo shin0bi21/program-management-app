@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import { staffReadScope } from '../../../../common/policies/staff.policies.ts';
 import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Hours, HoursFilters } from '../../../../contracts/staff/hours/hours.schemas.ts';
+import type { Hours, HoursFilters } from '../contracts/hours.schemas.ts';
 import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 

@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { HoursTableQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursTableQuery } from '../../contracts/hours.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildHoursFilters } from '../hoursRowQuery.ts';
 import { getHoursRows } from '../hoursRowQuery.ts';

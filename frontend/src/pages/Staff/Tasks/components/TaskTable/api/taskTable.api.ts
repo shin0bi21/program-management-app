@@ -1,8 +1,8 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
-import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
 import { applyTaskFilters } from '../../../api/tasks.api';
-import type { Task, TaskFilters, TaskSortKey } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskFilters, TaskSortKey } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 /**
  * Loads one cursor page of complete tasks in server filter and sort order.

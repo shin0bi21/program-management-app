@@ -41,8 +41,9 @@ protection a stable required-check identity.
 for GitHub Actions and the local changed-suite runner.
 
 Production images use application-local build contexts (`backend/` and `frontend/`),
-with each application's Dockerfile and `.dockerignore`. The frontend image receives
-`backend/src/contracts/` through a named `contracts` build context.
+with each application's Dockerfile and `.dockerignore`. The frontend build mounts
+`backend/src/` through a named `backend-source` build context so feature and shared
+contract imports resolve.
 
 ### Changed-Path Routing
 
@@ -56,7 +57,7 @@ The shared selector applies these rules locally and in CI:
 - Backend source and test paths select related tests through Vitest's dependency graph (`vitest related`).
 - Shared test setup, database changes, dependencies, configuration, other backend inputs, and deleted graph inputs run the full backend suite.
 - Frontend source changes use Vitest's dependency graph to select changed owners and importing consumers; dependency, configuration, and runner changes run all frontend tests.
-- Contract changes under `backend/src/contracts/` follow the backend rules and also run the full frontend suite and frontend image build.
+- Changes in feature `contracts/` directories and `backend/src/common/contracts/` follow the backend rules and also run the full frontend suite and frontend image build.
 - Changed production inputs select deployment planning, image builds, and Compose validation.
 - Unrecognized paths on pull requests to `develop` fail closed to the full local application plan until deliberately classified.
 

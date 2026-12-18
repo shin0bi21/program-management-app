@@ -1,6 +1,6 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { getUserTableData } from '../api/userTable.api';
 
 /**

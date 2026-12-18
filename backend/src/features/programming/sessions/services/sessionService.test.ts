@@ -9,8 +9,8 @@ import {
   seedTestUser,
   sql,
 } from '../../../../common/test/db.ts';
-import { sessionTypeSchema } from '../../../../contracts/common/validation/programming.ts';
-import { sessionStatusSchema } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import { sessionTypeSchema } from '../../../../common/contracts/validation/programming.ts';
+import { sessionStatusSchema } from '../contracts/session.schemas.ts';
 import { getSessionReferenceData, setSession } from './sessionService.ts';
 
 interface ScheduleDates {

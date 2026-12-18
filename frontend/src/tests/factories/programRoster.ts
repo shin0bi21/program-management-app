@@ -1,4 +1,4 @@
-import type { ProgramRosterYouth } from '../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { ProgramRosterYouth } from '../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 
 export function makeProgramRosterYouth(overrides: Partial<ProgramRosterYouth> = {}): ProgramRosterYouth {
   return {

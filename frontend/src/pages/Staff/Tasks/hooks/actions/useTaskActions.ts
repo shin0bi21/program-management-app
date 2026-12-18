@@ -5,7 +5,7 @@ import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../qu
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
-import type { Task, SetTaskInput } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import type { AddTaskFormContext, TaskCalendarCache, TaskModalTarget } from '../../types';
 
 interface UseTaskActionsOptions {

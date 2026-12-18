@@ -10,7 +10,7 @@ import type {
   CreateSessionAttachmentInput,
   SessionAttachment,
   SetSessionAttachmentInput,
-} from '../../../../../contracts/programming/sessions/session.schemas.ts';
+} from '../../contracts/session.schemas.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,

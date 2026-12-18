@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { attendanceStatusSchema, sessionTypeSchema } from '../../common/validation/programming.ts';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { calendarDateSchema, clockTimeSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
-import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
-import { youthProfileSchema } from '../../youth/youth.schemas.ts';
-import { programSchema } from '../programs/program.schemas.ts';
-import { programCycleAssignmentSchema } from '../programs/programCycle.schemas.ts';
+import { attendanceStatusSchema, sessionTypeSchema } from '../../../../common/contracts/validation/programming.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { calendarDateSchema, clockTimeSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../../common/contracts/validation/dateRange.ts';
+import { optionSchema } from '../../../referenceData/contracts/referenceData.schemas.ts';
+import { youthProfileSchema } from '../../../youth/contracts/youth.schemas.ts';
+import { programSchema } from '../../programs/contracts/program.schemas.ts';
+import { programCycleAssignmentSchema } from '../../programs/contracts/programCycle.schemas.ts';
 
 const dateSchema = calendarDateSchema();
 

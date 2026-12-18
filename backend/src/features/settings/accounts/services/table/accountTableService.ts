@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { AccountQuery } from '../../../../../contracts/settings/accounts/account.schemas.ts';
+import type { AccountQuery } from '../../contracts/account.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildAccountFilters } from '../accountRowQuery.ts';
 import { getAccountRows } from '../accountRowQuery.ts';

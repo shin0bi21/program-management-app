@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 /**

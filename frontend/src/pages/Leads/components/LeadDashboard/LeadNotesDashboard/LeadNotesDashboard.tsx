@@ -5,7 +5,7 @@ import Modal from '../../../../../common/components/Modal/Modal';
 import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';
 import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteRow from '../../../../../common/features/Notes/NoteRow/NoteRow';
-import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import useLeadNotes from './hooks/useLeadNotes';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';

@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { clockTimeSchema } from '../../common/validation/dateRange.ts';
-import { youthProfileSchema } from '../../youth/youth.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { clockTimeSchema } from '../../../../common/contracts/validation/dateRange.ts';
+import { youthProfileSchema } from '../../../youth/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 
 export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);

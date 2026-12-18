@@ -1,5 +1,5 @@
 import { hashKey, replaceEqualDeep, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import type { CursorPage } from '../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../backend/src/common/contracts/validation/queryParams';
 import { compareListSortValues, hasMisplacedListRows, type ListOrdering } from './listOrdering';
 
 type InfiniteListData<T> = InfiniteData<CursorPage<T>>;

@@ -114,7 +114,7 @@ test_repository_bootstrap() {
 # Verify component change classification across frontend, backend, contract, migration, infra, and doc commits.
 # Example: test_change_classification
 test_change_classification() {
-  local frontend_sha backend_sha contracts_sha migration_sha baseline_sha infra_sha
+  local frontend_sha backend_sha contracts_sha shared_contract_sha migration_sha baseline_sha infra_sha
 
   write_test_file frontend/src/app.tsx "export default 'frontend';"
   frontend_sha="$(commit_test_state frontend)"
@@ -124,13 +124,17 @@ test_change_classification() {
   backend_sha="$(commit_test_state backend)"
   assert_plan backend-only "$backend_sha" "$frontend_sha" false true false false
 
-  write_test_file backend/src/contracts/staff/task.schemas.ts "export const contract = true;"
+  write_test_file backend/src/features/staff/tasks/contracts/task.schemas.ts "export const contract = true;"
   contracts_sha="$(commit_test_state contracts)"
   assert_plan contracts "$contracts_sha" "$backend_sha" true true false false
 
+  write_test_file backend/src/common/contracts/validation/queryParams.ts "export const sharedContract = true;"
+  shared_contract_sha="$(commit_test_state shared-contract)"
+  assert_plan shared-contract "$shared_contract_sha" "$contracts_sha" true true false false
+
   write_test_file backend/db/migrations/002_change.sql "SELECT 2;"
   migration_sha="$(commit_test_state migration)"
-  assert_plan migration "$migration_sha" "$contracts_sha" false true true false
+  assert_plan migration "$migration_sha" "$shared_contract_sha" false true true false
 
   write_test_file backend/db/schema/init.sql "CREATE TABLE example (id integer);"
   write_test_file backend/db/data/migrations/003_seed.sql "INSERT INTO example VALUES (1);"

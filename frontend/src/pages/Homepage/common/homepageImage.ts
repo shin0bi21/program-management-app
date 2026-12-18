@@ -1,5 +1,5 @@
 import { apiUrl } from '../../../http/transport';
-import type { HomepageImage } from '../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImage } from '../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 /**
  * Resolves API-hosted image paths for rendering while retaining the saved record fields.

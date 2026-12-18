@@ -1,4 +1,4 @@
-import type { TaskReferenceData } from '../../../../contracts/staff/tasks/task.schemas.ts';
+import type { TaskReferenceData } from '../contracts/task.schemas.ts';
 
 export { HOURS_CATEGORY_OPTIONS as TASK_CATEGORY_OPTIONS } from '../../hours/services/hoursReferenceData.ts';
 

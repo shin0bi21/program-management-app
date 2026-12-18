@@ -10,7 +10,7 @@ services:
     working_dir: /app
     volumes:
       - ./frontend:/app
-      - ./backend/src/contracts:/backend/src/contracts
+      - ./backend/src:/backend/src:ro
       - frontend_node_modules:/app/node_modules
     ports:
       - "5173:5173"

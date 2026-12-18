@@ -1,7 +1,7 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import type { ProgramFilters } from '../../../types';
-import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import { getProgramTableData } from '../api/programTable.api';
 
 /**

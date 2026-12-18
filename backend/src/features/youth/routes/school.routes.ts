@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../common/http/authHooks.ts';
 import { deleteSchool, setSchool } from '../services/youthSchoolService.ts';
-import { schoolParamsSchema, setSchoolSchema } from '../../../contracts/youth/school.schemas.ts';
+import { schoolParamsSchema, setSchoolSchema } from '../contracts/school.schemas.ts';
 
 /**
  * School saves and deletes under `/api/schools`.

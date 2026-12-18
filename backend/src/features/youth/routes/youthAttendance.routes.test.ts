@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { AttendanceGroup, AttendanceYouth } from '../../../contracts/programming/attendance/attendance.schemas.ts';
-import type { ProgramCycleKey } from '../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { AttendanceGroup, AttendanceYouth } from '../../../common/contracts/attendance.schemas.ts';
+import type { ProgramCycleKey } from '../../programming/programs/contracts/programCycle.schemas.ts';
 import { buildApp } from '../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../common/test/db.ts';
 import { generateToken } from '../../../common/test/fixtures/authFixtures.ts';

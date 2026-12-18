@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { hoursFormSchema, type SetHoursInput, type Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import { hoursFormSchema, type SetHoursInput, type Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import { getUser } from '../../../../../../auth/storage';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';

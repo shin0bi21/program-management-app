@@ -4,7 +4,7 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import { sessionSortKeySchema } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionModal from './components/SessionModal/SessionModal';
 import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';

@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentModal from './SessionAttachmentModal';

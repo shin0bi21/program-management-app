@@ -1,6 +1,6 @@
 import Checklist from '../../../../../../common/components/Checklist/Checklist';
 import FormFieldGroup from '../../../../../../common/components/FormField/FormFieldGroup';
-import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 interface SessionYouthChecklistProps {
   enrollmentRequired: Session['enrollmentRequired'];

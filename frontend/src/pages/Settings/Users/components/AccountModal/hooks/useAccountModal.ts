@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { useProgramReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';

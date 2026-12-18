@@ -1,4 +1,4 @@
-import type { Hours } from '../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours } from '../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 

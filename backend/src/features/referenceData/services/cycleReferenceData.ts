@@ -1,5 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import type { CycleReference } from '../../../contracts/referenceData/referenceData.schemas.ts';
+import type { CycleReference } from '../contracts/referenceData.schemas.ts';
 import { cycleRowColumns } from '../../programming/programs/services/cycles/cycleRowQuery.ts';
 
 /**

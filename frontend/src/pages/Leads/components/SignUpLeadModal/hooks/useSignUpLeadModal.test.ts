@@ -7,7 +7,7 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 
-import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import useSignUpLeadModal from './useSignUpLeadModal';
 
 vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () => ({

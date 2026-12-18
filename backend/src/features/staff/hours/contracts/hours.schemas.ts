@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
-import { sessionSchema } from '../../programming/sessions/session.schemas.ts';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
+import { optionSchema } from '../../../referenceData/contracts/referenceData.schemas.ts';
+import { sessionSchema } from '../../../programming/sessions/contracts/session.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../../common/contracts/validation/dateRange.ts';
 
 export const hoursCategorySchema = z.enum([
   'session',

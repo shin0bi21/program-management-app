@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getHoursPayPeriodData } from '../api/hoursPayPeriod.api';
-import type { Hours } from '../../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Queries one staff member's current pay-period totals independently of cycle selection.

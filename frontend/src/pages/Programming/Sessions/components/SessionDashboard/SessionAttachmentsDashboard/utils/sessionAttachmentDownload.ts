@@ -1,4 +1,4 @@
-import type { SessionAttachment } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 
 const ATTACHMENT_EXTENSIONS: Record<string, string> = {

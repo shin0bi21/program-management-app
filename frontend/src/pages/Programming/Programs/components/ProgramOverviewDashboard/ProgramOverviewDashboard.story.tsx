@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
-import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../../hooks/actions/programCycleAssignmentCache';
-import type { Attendance } from '../../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+import type { Attendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,

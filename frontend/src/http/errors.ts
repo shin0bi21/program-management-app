@@ -1,4 +1,4 @@
-import type { ErrorResponse } from '../../../backend/src/contracts/common/errorResponse.schemas';
+import type { ErrorResponse } from '../../../backend/src/common/contracts/errorResponse.schemas';
 
 /** A failed API response, carrying the error contract's details and request ID. */
 export class ApiError extends Error {

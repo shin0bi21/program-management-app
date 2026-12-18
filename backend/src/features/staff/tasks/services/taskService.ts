@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AssignedTaskQuery, SetTaskInput, SetTaskPlacementInput, Task, TaskStatus } from '../../../../contracts/staff/tasks/task.schemas.ts';
+import type { AssignedTaskQuery, SetTaskInput, SetTaskPlacementInput, Task, TaskStatus } from '../contracts/task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import { getTaskRows } from './taskRowQuery.ts';
 import { TASK_CATEGORY_OPTIONS, TASK_SCHEDULE_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';

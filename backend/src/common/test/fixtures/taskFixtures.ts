@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { SetTaskInput, Task, TaskFilters } from '../../../contracts/staff/tasks/task.schemas.ts';
+import type { SetTaskInput, Task, TaskFilters } from '../../../features/staff/tasks/contracts/task.schemas.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../db.ts';
 
 type TaskTestUser = Awaited<ReturnType<typeof seedTestUser>> & { auth: AccessTokenPayload };

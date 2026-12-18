@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { preferenceKeySchema, type PreferenceValue } from '../../../../contracts/settings/preferences/preference.schemas.ts';
+import { preferenceKeySchema, type PreferenceValue } from '../contracts/preference.schemas.ts';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';

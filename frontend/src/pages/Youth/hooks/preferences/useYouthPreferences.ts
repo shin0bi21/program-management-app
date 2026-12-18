@@ -5,10 +5,10 @@ import {
   availableIds,
   preferenceIds,
 } from '../../../../common/features/Preferences/preferences';
-import type { YouthFilters } from '../../../../../../backend/src/contracts/youth/youth.schemas';
+import type { YouthFilters } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
 
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 interface YouthReferences {
   programData: ReferenceDataQuery<ProgramReference[]>;

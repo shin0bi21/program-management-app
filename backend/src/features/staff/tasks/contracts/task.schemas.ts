@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { hoursCategorySchema } from '../hours/hours.schemas.ts';
-import { optionSchema } from '../../referenceData/referenceData.schemas.ts';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
+import { hoursCategorySchema } from '../../hours/contracts/hours.schemas.ts';
+import { optionSchema } from '../../../referenceData/contracts/referenceData.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../../common/contracts/validation/dateRange.ts';
 
 export const taskStatusSchema = z.enum(['open', 'closed']);
 export const taskScheduleSchema = z.enum(['upcoming', 'in_progress', 'overdue']);

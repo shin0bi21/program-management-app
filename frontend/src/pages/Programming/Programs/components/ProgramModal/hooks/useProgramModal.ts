@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { setProgramSchema, type SetProgramInput } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { setProgramSchema, type SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type { ProgramModalTarget } from '../../../types';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 

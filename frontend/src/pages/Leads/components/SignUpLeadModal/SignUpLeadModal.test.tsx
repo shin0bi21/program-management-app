@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import type { Lead } from '../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
 

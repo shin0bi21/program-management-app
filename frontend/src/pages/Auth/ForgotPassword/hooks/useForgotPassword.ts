@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { forgotPasswordSchema } from '../../../../../../backend/src/contracts/auth/auth.schemas';
+import { forgotPasswordSchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import { forgotPassword } from '../../../../auth/auth.api';
 
 /**

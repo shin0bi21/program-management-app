@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { ProgramCycleKey, ProgramRosterYouth } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { ProgramCycleKey, ProgramRosterYouth } from '../contracts/programCycle.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';

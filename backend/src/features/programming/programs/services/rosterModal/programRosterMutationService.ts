@@ -1,6 +1,6 @@
 import { ConflictError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SetProgramRosterInput } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { SetProgramRosterInput } from '../../contracts/programCycle.schemas.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
 import { lockAssignmentProgram } from '../programCycles/assignmentService.ts';

@@ -1,5 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import type { HomepageImage } from '../../../contracts/homepage/homepage.schemas.ts';
+import type { HomepageImage } from '../contracts/homepage.schemas.ts';
 
 /**
  * Builds complete homepage image rows for public lists, management, and save responses.

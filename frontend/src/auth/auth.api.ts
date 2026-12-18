@@ -1,5 +1,5 @@
 import { apiClient } from '../http/client';
-import type { AuthSession, LoginResponse } from '../../../backend/src/contracts/auth/auth.schemas';
+import type { AuthSession, LoginResponse } from '../../../backend/src/features/auth/contracts/auth.schemas';
 
 const NO_AUTH = { auth: false } as const;
 

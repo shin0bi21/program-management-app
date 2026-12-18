@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
-import type { Hours, HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
+import type { Hours, HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../../contracts/hours.schemas.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { HOURS_CATEGORY_OPTIONS } from '../hoursReferenceData.ts';
 

@@ -1,7 +1,7 @@
 import { BadRequestError } from '../errors.ts';
 import { sql } from '../db/client.ts';
 import type { PendingQuery, Row } from 'postgres';
-import type { CursorPage } from '../../contracts/common/validation/queryParams.ts';
+import type { CursorPage } from '../contracts/validation/queryParams.ts';
 
 export const BATCH_SIZE = 50;
 

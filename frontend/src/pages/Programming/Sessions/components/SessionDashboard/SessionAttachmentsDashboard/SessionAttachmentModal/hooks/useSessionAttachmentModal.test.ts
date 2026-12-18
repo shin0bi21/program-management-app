@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../../tests/queryClientTestUtils';
 import useSessionAttachmentModal from './useSessionAttachmentModal';

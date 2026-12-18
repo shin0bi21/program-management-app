@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { dateOfBirthSchema } from '../../common/validation/dateOfBirth.ts';
-import { contactRelationshipSchema, phoneNumberSchema } from '../../common/validation/contact.ts';
-import { youthProfileNoteCategorySchema } from '../../youth/youthProfileNote.schemas.ts';
-import { programCycleAssignmentSchema } from '../../programming/programs/programCycle.schemas.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { dateOfBirthSchema } from '../../../../common/contracts/validation/dateOfBirth.ts';
+import { contactRelationshipSchema, phoneNumberSchema } from '../../../../common/contracts/validation/contact.ts';
+import { youthProfileNoteCategorySchema } from '../../../youth/contracts/youthProfileNote.schemas.ts';
+import { programCycleAssignmentSchema } from '../../../programming/programs/contracts/programCycle.schemas.ts';
 
 export const leadStatusSchema = z.enum([
   'new',

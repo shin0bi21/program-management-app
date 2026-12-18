@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { cursorListFields, cursorPageSchema } from '../../common/validation/queryParams.ts';
-import { emailSchema } from '../../common/validation/contact.ts';
+import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { emailSchema } from '../../../../common/contracts/validation/contact.ts';
 
 export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);

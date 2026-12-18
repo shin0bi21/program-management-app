@@ -1,4 +1,4 @@
-import { sessionNoteCategorySchema, type SessionNoteCategory } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { sessionNoteCategorySchema, type SessionNoteCategory } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 interface SessionNoteCategoryOption {
   id: SessionNoteCategory;

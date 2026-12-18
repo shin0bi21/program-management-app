@@ -1,4 +1,4 @@
-import type { SchoolReference } from '../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { SchoolReference } from '../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 export type SchoolAction =
   | { type: 'add' }

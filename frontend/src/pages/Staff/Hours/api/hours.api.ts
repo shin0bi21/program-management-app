@@ -1,6 +1,6 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 export interface HoursQueryInput {
   filters: HoursFilters;

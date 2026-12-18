@@ -21,7 +21,7 @@
       "zod": ["./node_modules/zod"]
     }
   },
-  "include": ["src", "../backend/src/contracts"],
-  "exclude": ["../backend/src/contracts/**/*.test.ts"],
+  "include": ["src", "../backend/src/features/**/contracts/**/*.ts", "../backend/src/common/contracts/**/*.ts"],
+  "exclude": ["../backend/src/**/*.test.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

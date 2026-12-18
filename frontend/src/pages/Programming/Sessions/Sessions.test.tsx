@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';

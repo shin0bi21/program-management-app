@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
-import type { AttendanceGroup, AttendanceYouth } from '../../../../../contracts/programming/attendance/attendance.schemas.ts';
-import { sessionTypeSchema } from '../../../../../contracts/common/validation/programming.ts';
+import type { AttendanceGroup, AttendanceYouth } from '../../../../../common/contracts/attendance.schemas.ts';
+import { sessionTypeSchema } from '../../../../../common/contracts/validation/programming.ts';
 
 type Sessions = AttendanceYouth['sessions'];
 type Breakdown = Record<'present' | 'late' | 'absent' | 'excused' | 'unmarked', number>;

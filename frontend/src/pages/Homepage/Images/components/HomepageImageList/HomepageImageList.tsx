@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 
-import type { HomepageImage } from '../../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 import './HomepageImageList.css';
 

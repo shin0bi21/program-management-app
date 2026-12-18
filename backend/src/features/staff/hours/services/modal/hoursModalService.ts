@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { HoursSessionOption, HoursSessionQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursSessionOption, HoursSessionQuery } from '../../contracts/hours.schemas.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 
 /**

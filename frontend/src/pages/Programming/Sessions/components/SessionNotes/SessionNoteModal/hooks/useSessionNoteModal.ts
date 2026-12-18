@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { ModalAction } from '../../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
-import { setSessionNoteSchema, type SetSessionNoteInput, type Session, type SessionNote } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { setSessionNoteSchema, type SetSessionNoteInput, type Session, type SessionNote } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 export interface UseSessionNoteModalOptions {
   session: Pick<Session, 'id' | 'enrollmentRequired'>;
