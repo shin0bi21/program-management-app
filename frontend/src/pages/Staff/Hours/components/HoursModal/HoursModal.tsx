@@ -108,9 +108,7 @@ export default function HoursModal(props: HoursModalProps) {
           <input
             id="hours-duration"
             type="number"
-            min="0.25"
-            max="24"
-            step="0.25"
+            step="any"
             {...form.register('hours', { valueAsNumber: true })}
             required
           />

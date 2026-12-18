@@ -1,4 +1,4 @@
-import type { HoursCategory, HoursReferenceData } from '../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursReferenceData } from '../../../../contracts/staff/hours/hours.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },
@@ -15,16 +15,3 @@ export const HOURS_ITEM_TYPE_OPTIONS = [
   { id: 'session', name: 'Session' },
   { id: 'regular', name: 'Regular' },
 ] satisfies HoursReferenceData['types'];
-
-const categoryLabels = new Map<HoursCategory, string>(
-  HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]),
-);
-
-/**
- * Returns the display name for a validated time-entry category.
- * @param category - Category accepted by the hours schema.
- * @example getHoursCategoryLabel('planning_prep') // 'Planning / Prep'
- */
-export function getHoursCategoryLabel(category: HoursCategory) {
-  return categoryLabels.get(category)!;
-}

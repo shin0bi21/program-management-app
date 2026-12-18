@@ -1,9 +1,21 @@
 import type { PendingQuery } from 'postgres';
 import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Session, SessionTableQuery } from '../../../../contracts/programming/sessions/session.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
+import { SESSION_STATUS_OPTIONS } from './sessionReferenceData.ts';
+
+/** Places a session as cancelled, completed before today, or upcoming. */
+const sessionStatus = sql`
+  CASE
+    WHEN session.cancelled_at IS NOT NULL THEN 'cancelled'
+    WHEN session.date < CURRENT_DATE THEN 'completed'
+    ELSE 'upcoming'
+  END
+`;
+const statusLabel = referenceLabel(SESSION_STATUS_OPTIONS, sessionStatus);
 
 /**
  * Builds rows for table and calendar items.
@@ -33,11 +45,8 @@ export function getSessionRows(
       program.title AS program,
       program.enrollment_required,
 
-      CASE
-        WHEN session.cancelled_at IS NOT NULL THEN 'cancelled'
-        WHEN session.date < CURRENT_DATE THEN 'completed'
-        ELSE 'upcoming'
-      END AS status,
+      ${sessionStatus} AS status,
+      ${statusLabel} AS status_label,
       session.cancelled_at IS NULL
         AND session.date > CURRENT_DATE AS movable
     FROM program_sessions session
@@ -85,12 +94,8 @@ export function buildSessionFilters(
   if (filterValues.sessionTypes?.length) {
     filters.push(query`session.session_type = ANY(${query.array(filterValues.sessionTypes)}::session_type[])`);
   }
-  if (filterValues.statuses?.length === 1) {
-    if (filterValues.statuses[0] === 'completed') {
-      filters.push(query`session.date < CURRENT_DATE`);
-    } else {
-      filters.push(query`session.date >= CURRENT_DATE`);
-    }
+  if (filterValues.statuses?.length) {
+    filters.push(query`session.status = ANY(${query.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
     const search = normalizeSearch(filterValues.search);

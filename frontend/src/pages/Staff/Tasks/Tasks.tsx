@@ -77,7 +77,11 @@ export default function Tasks() {
 
   // Dashboard.
   const dashboardContainer = (
-    <TaskOverviewDashboard queryKey={TASK_QUERY_KEY} staff={selection.selectedStaff} />
+    <TaskOverviewDashboard
+      queryKey={TASK_QUERY_KEY}
+      staff={selection.selectedStaff}
+      taskData={taskData}
+    />
   );
 
   // Page body.

@@ -58,11 +58,11 @@ export default function HoursBreakdownAction({ data, scopeKey }: HoursBreakdownA
             />)}
           </div>
           <dl className="hours-breakdown__breakdown">
-            {data.breakdown.map(({ category, label, hours }) => <div
+            {data.breakdown.map(({ category, categoryLabel, hours }) => <div
               key={category}
               className={`hours-breakdown__breakdown-row hours-category--${category}`}
             >
-              <dt>{label}</dt>
+              <dt>{categoryLabel}</dt>
               <dd>{hours.toFixed(2)}</dd>
             </div>)}
           </dl>

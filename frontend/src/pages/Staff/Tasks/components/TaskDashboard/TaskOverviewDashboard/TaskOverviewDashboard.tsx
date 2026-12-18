@@ -7,22 +7,24 @@ import Modal from '../../../../../../common/components/Modal/Modal';
 import type { StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
 import './TaskOverviewDashboard.css';
 
 interface TaskOverviewDashboardProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
+  taskData: ReferenceDataQuery<TaskReferenceData> & { refetch: () => void };
 }
 
 const TASK_BREAKDOWN_SECTIONS = [
-  { schedule: 'upcoming', label: 'Upcoming', emptyMessage: 'No upcoming tasks.' },
-  { schedule: 'in_progress', label: 'In Progress', emptyMessage: 'No tasks in progress.' },
-  { schedule: 'overdue', label: 'Overdue', emptyMessage: 'No overdue tasks.' },
+  { schedule: 'upcoming', emptyMessage: 'No upcoming tasks.' },
+  { schedule: 'in_progress', emptyMessage: 'No tasks in progress.' },
+  { schedule: 'overdue', emptyMessage: 'No overdue tasks.' },
 ] as const;
 
-type TaskBreakdownSection = typeof TASK_BREAKDOWN_SECTIONS[number] & { tasks: readonly Task[] };
+type TaskBreakdownSection = typeof TASK_BREAKDOWN_SECTIONS[number] & { label: string; tasks: readonly Task[] };
 
 interface TaskBreakdownProps {
   openCount: number;
@@ -31,27 +33,39 @@ interface TaskBreakdownProps {
 
 /**
  * Summarizes the selected staff member’s open tasks and groups them by schedule in the breakdown.
- * @param props - Shared staff context and query namespace.
- * @example <TaskOverviewDashboard queryKey={['tasks']} staff={staff} />
+ * @param props - Shared staff context, query namespace, and task reference lookup used for schedule labels.
+ * @example <TaskOverviewDashboard queryKey={['tasks']} staff={staff} taskData={taskData} />
  */
 export default function TaskOverviewDashboard({
-  queryKey, staff,
+  queryKey, staff, taskData,
 }: TaskOverviewDashboardProps) {
   const staffId = staff?.id ?? null;
-  const { tasks, loading, error, retry: onRetry } = useTaskOverviewData(queryKey, staffId);
-  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: onRetry });
+  const { tasks, loading: tasksLoading, error: taskError, retry: retryTasks } = useTaskOverviewData(queryKey, staffId);
+  usePageMessageReporter(undefined, taskError, { label: 'Retry', onClick: retryTasks });
+
+  const schedules = taskData.data?.schedules;
+  const sections = TASK_BREAKDOWN_SECTIONS.flatMap(section => {
+    const option = schedules?.find(schedule => schedule.id === section.schedule);
+    if (!option?.name) return [];
+
+    return [{ ...section, label: option.name, tasks: tasks.filter(task => task.schedule === section.schedule) }];
+  });
+  const hasScheduleOptions = sections.length === TASK_BREAKDOWN_SECTIONS.length;
+  const scheduleUnavailable = Boolean(staffId && !taskData.isLoading && (taskData.error || !hasScheduleOptions));
+  const scheduleErrorTitle = scheduleUnavailable ? 'Task schedule labels unavailable' : null;
+  const errorTitle = taskError ? 'Task overview unavailable' : scheduleErrorTitle;
+  const loading = tasksLoading || Boolean(staffId && taskData.isLoading);
+  const unavailable = !staffId || loading || Boolean(errorTitle);
 
   const [openStaffId, setOpenStaffId] = useState<string | null>(null);
-  const unavailable = !staffId || loading || Boolean(error);
   useEffect(() => setOpenStaffId(null), [staffId, unavailable]);
 
-  const sections = TASK_BREAKDOWN_SECTIONS.map(section => ({
-    ...section,
-    tasks: tasks.filter(task => task.schedule === section.schedule),
-  }));
   const details = [
-    { label: 'Open', value: tasks.length },
-    ...sections.map(({ label, tasks }) => ({ label, value: tasks.length })),
+    { label: 'Open', value: staffId && !taskError ? tasks.length : null },
+    ...(hasScheduleOptions ? sections.map(section => ({
+      label: section.label,
+      value: unavailable ? null : section.tasks.length,
+    })) : []),
   ];
 
   return <>
@@ -59,7 +73,7 @@ export default function TaskOverviewDashboard({
       title="Task Overview"
       className="dashboard--short task-overview-dashboard"
       loading={loading}
-      details={details.map(({ label, value }) => ({ label, value: unavailable ? null : value }))}
+      details={details}
       action={<Button
         size="sm"
         variant="secondary"
@@ -69,7 +83,7 @@ export default function TaskOverviewDashboard({
       >See Breakdown</Button>}
     >
       {!staffId && <p className="dashboard__empty">Select a staff member to view their tasks.</p>}
-      {error && <UnavailableState compact title="Task overview unavailable" onRetry={onRetry} />}
+      {errorTitle && <UnavailableState compact title={errorTitle} onRetry={taskError ? retryTasks : taskData.refetch} />}
     </Dashboard>
     {staff && !unavailable && openStaffId === staff.id && <Modal
       isOpen

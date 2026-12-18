@@ -188,7 +188,7 @@ describe('TaskCalendar', () => {
   it('allows date changes, editing, and reassignment for both open and closed writable tasks', () => {
     const rendered = renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
-    const closed = { ...task, status: 'closed' as const, schedule: null };
+    const closed = { ...task, status: 'closed' as const, schedule: null, scheduleLabel: null };
     const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
 
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({

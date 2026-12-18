@@ -38,6 +38,7 @@ export const sessionSchema = z.object({
   program: z.string(),
   enrollmentRequired: z.boolean(),
   status: sessionStatusSchema,
+  statusLabel: z.string(),
   movable: z.boolean(),
 });
 
@@ -84,8 +85,9 @@ const sessionAttachmentSchema = z.object({
 export const sessionReferenceDataSchema = {
   response: {
     200: z.object({
-      programs: z.array(programSchema),
+      programs: z.array(programSchema.extend({ nextSessionDate: z.string().nullable() })),
       sessionTypes: z.array(optionSchema(sessionTypeSchema)),
+      statuses: z.array(optionSchema(sessionStatusSchema)),
     }),
   },
 };
@@ -117,15 +119,13 @@ const editSessionBody = sessionFields.partial()
 export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
 export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody, response: { 200: sessionSchema } };
 
-export const sessionStatusFilterSchema = z.enum(['upcoming', 'completed']);
-
 export const sessionSortKeySchema = z.enum(['program', 'cycle', 'title', 'date', 'time', 'type', 'status']);
 
 const sessionFiltersSchema = z.object({
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   sessionTypes: commaSeparated(sessionTypeSchema),
-  statuses: commaSeparated(sessionStatusFilterSchema),
+  statuses: commaSeparated(sessionStatusSchema),
   search: z.string().trim().max(120).optional().default(''),
 });
 
@@ -280,7 +280,6 @@ export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBod
 export type SessionTableQuery = z.infer<typeof sessionTableQuerySchema.querystring>;
 export type SessionCalendarQuery = z.infer<typeof sessionCalendarQuerySchema.querystring>;
 export type SetSessionAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
-export type SessionStatusFilter = z.infer<typeof sessionStatusFilterSchema>;
 export type SessionNoteCategory = z.infer<typeof sessionNoteCategorySchema>;
 export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
 export type CreateSessionAttachmentInput = z.infer<typeof createSessionAttachmentSchema.body>;

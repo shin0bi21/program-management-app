@@ -51,6 +51,7 @@ const references = {
         { id: 'open', name: 'Open' },
         { id: 'closed', name: 'Closed' },
       ],
+      schedules: [],
     },
     isLoading: false,
     error: null,

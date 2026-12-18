@@ -20,6 +20,7 @@ describe('useSessionReferenceData', () => {
     vi.mocked(getSessionReferenceData).mockResolvedValue({
       programs: [],
       sessionTypes: [{ id: 'Regular', name: 'Regular' }],
+      statuses: [{ id: 'upcoming', name: 'Upcoming' }],
     });
   });
 

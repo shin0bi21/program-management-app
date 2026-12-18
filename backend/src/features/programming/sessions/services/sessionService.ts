@@ -5,11 +5,11 @@ import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService
 import { getPrograms } from '../../programs/services/programService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
 import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
-import { SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
+import { SESSION_STATUS_OPTIONS, SESSION_TYPE_OPTIONS } from './sessionReferenceData.ts';
 import { getProgramCycleRowsByKeys } from '../../programs/services/programCycles/programCycleRowQuery.ts';
 import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Session, SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import type { Session, SessionReferenceData, SetSessionInput } from '../../../../contracts/programming/sessions/session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
   uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',
@@ -19,22 +19,34 @@ const SESSION_CONSTRAINTS: ConstraintErrors = {
   time_entries_session_id_fkey: 'Session cannot be deleted because hours have been logged',
 };
 
-interface ProgramSchedule {
-  defaultStartTime: string | null;
-  defaultEndTime: string | null;
-  nextDate: string | null;
-}
+type ProgramSchedule = Pick<SessionReferenceData['programs'][number], 'defaultStartTime' | 'defaultEndTime' | 'nextSessionDate'>;
+
+/** Computes the next configured session date using the database's date and clock. */
+const nextSessionDate = sql`(
+  SELECT CURRENT_DATE + days_until_default
+    + CASE WHEN days_until_default = 0 AND LOCALTIME >= program.default_start_time::time THEN 7 ELSE 0 END
+  FROM (
+    SELECT (
+      array_position(ARRAY['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], program.default_day_of_week)
+      - 1 - EXTRACT(DOW FROM CURRENT_DATE)::integer + 7
+    ) % 7 AS days_until_default
+  ) schedule
+)`;
 
 /**
- * Lists the programs the user can schedule and the supported session types.
+ * Lists the programs the user can schedule with their next default dates, session types, and statuses.
  * @param user - User whose program assignments and role scope the program choices.
- * @example await getSessionReferenceData(staffUser) // assigned programs and all session types
+ * @example await getSessionReferenceData(staffUser) // assigned programs, all session types, and statuses
  */
 export async function getSessionReferenceData(user: AccessTokenPayload) {
-  // 1. Return the scoped programs and supported choices.
   const assignedOnly = true;
-  const programs = await getPrograms(user, assignedOnly);
-  return { programs, sessionTypes: SESSION_TYPE_OPTIONS };
+  const programs = await sql<SessionReferenceData['programs']>`
+    SELECT program.*, ${nextSessionDate} AS next_session_date
+    FROM (${getPrograms(user, assignedOnly)}) program
+    ORDER BY program.title ASC
+  `;
+
+  return { programs, sessionTypes: SESSION_TYPE_OPTIONS, statuses: SESSION_STATUS_OPTIONS };
 }
 
 type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
@@ -90,7 +102,7 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
         await lockAssignmentProgram(trx, programId, user);
 
         const schedule = await getProgramSchedule(programId, trx);
-        const date = input.date ?? schedule.nextDate;
+        const date = input.date ?? schedule.nextSessionDate;
         const startTime = input.startTime ?? schedule.defaultStartTime;
         const endTime = input.endTime ?? schedule.defaultEndTime;
         if (!date || !startTime || !endTime) {
@@ -162,34 +174,19 @@ export async function deleteSession(id: string, user: AccessTokenPayload) {
  * Returns program clock defaults and the next default date; missing configuration is 500.
  * @param programId - Program whose defaults and current date/time are needed.
  * @param query - Defaults to the shared client; pass trx to join an existing transaction.
- * @example await getProgramSchedule(programId, trx) // nextDate is next Tuesday if today's default start has passed
+ * @example await getProgramSchedule(programId, trx) // nextSessionDate is next Tuesday if today's default start has passed
  */
 async function getProgramSchedule(programId: string, query = sql): Promise<ProgramSchedule> {
-  // 1. Resolve today's program date, clock time, and weekday offset.
   const [schedule] = await query<ProgramSchedule[]>`
-    WITH schedule AS (
-      SELECT default_start_time, default_end_time,
-        CURRENT_DATE AS today,
-        LOCALTIME AS local_time,
-        (
-          array_position(ARRAY['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], default_day_of_week)
-          - 1 - EXTRACT(DOW FROM CURRENT_DATE)::integer + 7
-        ) % 7 AS days_until_default
-      FROM programs
-      WHERE id = ${programId}
-    )
-    SELECT to_char(default_start_time, 'HH24:MI') AS default_start_time,
-      to_char(default_end_time, 'HH24:MI') AS default_end_time,
-      (
-        today + days_until_default
-          + CASE
-              WHEN days_until_default = 0 AND local_time >= default_start_time THEN 7
-              ELSE 0
-            END
-      ) AS next_date
-    FROM schedule
+    SELECT
+      to_char(program.default_start_time, 'HH24:MI') AS default_start_time,
+      to_char(program.default_end_time, 'HH24:MI') AS default_end_time,
+      ${nextSessionDate} AS next_session_date
+    FROM programs program
+    WHERE program.id = ${programId}
   `;
   if (!schedule) throw new InternalServerError('Required program schedule is unavailable');
+
   return schedule;
 }
 

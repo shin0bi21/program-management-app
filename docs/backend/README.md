@@ -93,8 +93,9 @@ npm run --silent scaffold:backend -- --help
 |---|---|
 | `test <service\|query\|policy\|route>` | Vitest cases for a service, query, policy, or route suite |
 | `mutation <save\|update\|delete> <table>` | A data-service full save, existing-only command, or deletion |
+| `reference <domain> <field>` | A labeled [reference value](reference-data.md#label-reference-values): options, contract fields, row label, and service return |
 
 Each preset prints an outline to adapt in the owning feature. Replace its
-placeholder imports, fixtures, row query, fields, and constraint names with the
+placeholder imports, fixtures, row query, fields, values, and constraint names with the
 feature's own, and keep the cases the owner needs. Mutation outlines assume a
 signed-in actor and a UUID primary key.

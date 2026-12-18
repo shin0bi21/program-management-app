@@ -3,32 +3,31 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
 import useSessionModal from './useSessionModal';
 
 type SaveSession = Parameters<typeof useSessionModal>[0]['onSave'];
 
 const artProgramId = '00000000-0000-4000-8000-000000000001';
 const musicProgramId = '00000000-0000-4000-8000-000000000002';
-const programs: Program[] = [
+const programs: Parameters<typeof useSessionModal>[0]['programs'] = [
   { id: artProgramId, title: 'Art', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', description: null, type: 'youth' },
+    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', nextSessionDate: '2026-11-03', description: null, type: 'youth' },
   { id: musicProgramId, title: 'Music', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', description: null, type: 'youth' },
+    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', nextSessionDate: '2026-11-05', description: null, type: 'youth' },
 ];
 
 describe('useSessionModal', () => {
-  it('applies program times and keeps the calendar date when a new session changes programs', () => {
+  it.each([undefined, '2026-11-04'])('uses the served schedule with calendar date %s', date => {
     const { result } = renderHook(() => useSessionModal({
-      target: { mode: 'add', context: { programId: artProgramId, date: '2026-11-04' } },
+      target: { mode: 'add', context: { programId: artProgramId, date } },
       programs,
       onSave: vi.fn<SaveSession>(),
     }), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
-    expect(result.current.draft).toMatchObject({ programId: artProgramId, date: '2026-11-04', startTime: '17:30', endTime: '19:30' });
+    expect(result.current.draft).toMatchObject({ programId: artProgramId, date: date ?? '2026-11-03', startTime: '17:30', endTime: '19:30' });
 
     act(() => result.current.selectProgramId(musicProgramId));
 
-    expect(result.current.draft).toMatchObject({ programId: musicProgramId, date: '2026-11-04', startTime: '16:00', endTime: '18:00' });
+    expect(result.current.draft).toMatchObject({ programId: musicProgramId, date: date ?? '2026-11-05', startTime: '16:00', endTime: '18:00' });
   });
 
   it('keeps the saved program and sends edits without a program ID', async () => {

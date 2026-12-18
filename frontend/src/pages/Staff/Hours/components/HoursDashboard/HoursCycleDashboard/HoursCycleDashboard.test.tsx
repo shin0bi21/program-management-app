@@ -13,7 +13,7 @@ const cycle = {
   id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
 } as const;
 const baseProps = { queryKey: ['hours'], staff, cycles: [cycle] };
-const cycleSummary = { periodCount: 2, averageHours: 9, breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 9 }] };
+const cycleSummary = { periodCount: 2, averageHours: 9, breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 9 }] };
 
 describe('HoursCycleDashboard', () => {
   beforeEach(() => {

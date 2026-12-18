@@ -15,6 +15,7 @@ const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
 const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
 const SORT_KEY_MESSAGE = 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.';
+const REFERENCE_LABEL_MESSAGE = 'Reference value labels come from the backend: render the row\'s <field>Label or the options served with the feature\'s reference data (docs/backend/reference-data.md).';
 const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
 /**
@@ -180,6 +181,27 @@ const cursorSortKeys = {
   },
 };
 
+/**
+ * Reports frontend label maps and filter options with literal labels, so each reference value's
+ * label has one backend source: a row label field or the options served in reference data.
+ */
+const referenceLabels = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Take reference value labels from the backend instead of frontend maps.' },
+    schema: [],
+  },
+  create(context) {
+    const report = node => context.report({ node, message: REFERENCE_LABEL_MESSAGE });
+
+    return {
+      'VariableDeclarator[id.name=/labels$/i]': declarator => report(declarator.id),
+      'Property[key.name="options"] > ArrayExpression > ObjectExpression > Property[key.name="label"][value.type="Literal"]':
+        label => report(label),
+    };
+  },
+};
+
 /** Every linted file: ignores, recommended presets, the local plugin, and naming rules. */
 const sharedConfig = [
   {
@@ -201,6 +223,7 @@ const sharedConfig = [
           'form-modal-hook': formModalHook,
           'form-modal-view': formModalView,
           'cursor-sort-keys': cursorSortKeys,
+          'reference-labels': referenceLabels,
         },
       },
     },
@@ -295,6 +318,20 @@ const frontendConfig = [
       ],
     },
   },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.{test,spec,story}.{ts,tsx}',
+      // Labels that move to the backend in #2020.
+      'frontend/src/pages/Settings/Users/types.ts',
+      'frontend/src/pages/Settings/Users/hooks/preferences/useUserPreferences.ts',
+      'frontend/src/pages/Youth/types.ts',
+      'frontend/src/pages/Programming/Sessions/components/SessionNotes/utils/sessionNoteCategories.ts',
+    ],
+    rules: {
+      'local/reference-labels': 'error',
+    },
+  },
 ];
 
 /** Code on both sides of the contracts: import direction and contract-owned cursor sort keys. */
@@ -339,6 +376,10 @@ const backendConfig = [
         {
           selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='sql'][callee.property.name='begin']",
           message: 'Open transactions with transaction() from common/services/dataService so the write is tagged for the audit.',
+        },
+        {
+          selector: 'CallExpression[callee.object.name=/_OPTIONS$/]',
+          message: 'Label reference values inside SQL with referenceLabel() from common/services/referenceOptions instead of looking them up in TypeScript.',
         },
       ],
     },

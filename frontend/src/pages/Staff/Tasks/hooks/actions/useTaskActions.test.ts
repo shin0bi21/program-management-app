@@ -20,7 +20,7 @@ describe('useTaskActions', () => {
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
     vi.mocked(setTaskPlacement).mockResolvedValue(moved);
-    const closed = { ...moved, status: 'closed' as const, schedule: null, statusLabel: 'Closed' };
+    const closed = { ...moved, status: 'closed' as const, schedule: null, scheduleLabel: null, statusLabel: 'Closed' };
     vi.mocked(setTaskStatus).mockResolvedValue(closed);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');

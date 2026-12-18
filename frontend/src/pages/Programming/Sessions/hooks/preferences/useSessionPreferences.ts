@@ -9,7 +9,7 @@ import {
   preferenceIds,
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import { sessionStatusFilterSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import { sessionTypeSchema } from '../../../../../../../backend/src/contracts/common/validation/programming';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
@@ -35,14 +35,15 @@ export default function useSessionPreferences(
   const { sessionData, cycleData } = references;
   const programs = sessionData.data?.programs;
   const sessionTypes = sessionData.data?.sessionTypes;
+  const statuses = sessionData.data?.statuses;
   const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
   const availableProgramIds = availableIds(programs, loadingDependencies || Boolean(sessionData.error));
   const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
-  const availableSessionTypes = !loadingDependencies && !sessionData.error
-    ? (sessionTypes ?? []).map(type => type.id)
-    : null;
+  const sessionOptionsReady = !loadingDependencies && !sessionData.error;
+  const availableSessionTypes = sessionOptionsReady ? (sessionTypes ?? []).map(type => type.id) : null;
+  const availableStatuses = sessionOptionsReady ? (statuses ?? []).map(status => status.id) : null;
 
   const { view, setView } = useViewPreference('session-filters', 'calendar');
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
@@ -52,7 +53,7 @@ export default function useSessionPreferences(
       programIds: preferenceIds(availableProgramIds),
       cycleIds: preferenceIds(availableCycleIds),
       sessionTypes: preferenceOptions(sessionTypeSchema.options, [], availableSessionTypes),
-      statuses: preferenceOptions(sessionStatusFilterSchema.options),
+      statuses: preferenceOptions(sessionStatusSchema.options, [], availableStatuses),
     },
   });
 
@@ -60,8 +61,8 @@ export default function useSessionPreferences(
     programFilter(programs),
     cycleFilter(cycleData.data),
     { id: 'sessionTypes' as const, label: 'Type', options: (sessionTypes ?? []).map(({ id, name }) => ({ id, label: name })) },
-    { id: 'statuses' as const, label: 'Status', options: [{ id: 'upcoming', label: 'Upcoming' }, { id: 'completed', label: 'Completed' }] },
-  ], [cycleData.data, programs, sessionTypes]);
+    { id: 'statuses' as const, label: 'Status', options: (statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
+  ], [cycleData.data, programs, sessionTypes, statuses]);
 
   const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),
