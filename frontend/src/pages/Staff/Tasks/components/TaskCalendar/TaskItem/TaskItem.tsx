@@ -2,7 +2,7 @@ import type { ItemCalendarProps } from '../../../../../../common/components/Time
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
-import type { Task } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import './TaskItem.css';
 
 interface TaskItemProps<TRow, TItemData> {

@@ -12,7 +12,7 @@ import {
   taskListQuerySchema,
   taskParamsSchema,
   taskReferenceDataSchema,
-} from '../../../../contracts/staff/tasks/task.schemas.ts';
+} from '../contracts/task.schemas.ts';
 import { taskAssigneeGuard } from '../policies/task.policies.ts';
 
 /**

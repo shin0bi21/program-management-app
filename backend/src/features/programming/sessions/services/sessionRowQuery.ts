@@ -3,7 +3,7 @@ import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Session, SessionTableQuery } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import type { Session, SessionTableQuery } from '../contracts/session.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 import { SESSION_STATUS_OPTIONS } from './sessionReferenceData.ts';
 

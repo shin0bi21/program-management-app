@@ -1,9 +1,9 @@
-import type { AttendanceGroup } from '../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+import type { AttendanceGroup } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
 import Modal from '../../../../common/components/Modal/Modal';
-import type { YouthProfile } from '../../../../../../backend/src/contracts/youth/youth.schemas';
+import type { YouthProfile } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
 import YouthSessionNoteDialogs from './components/YouthSessionNoteDialogs';
 import useYouthAttendanceModal, { type UseYouthAttendanceModalOptions } from './hooks/useYouthAttendanceModal';

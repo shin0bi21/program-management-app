@@ -11,7 +11,7 @@ import {
   schoolReferenceDataSchema,
   staffReferenceDataSchema,
   youthReferenceDataSchema,
-} from '../../../contracts/referenceData/referenceData.schemas.ts';
+} from '../contracts/referenceData.schemas.ts';
 
 /**
  * Shared filter and selector lookups under `/api/reference-data`.

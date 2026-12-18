@@ -1,5 +1,5 @@
 import createError from 'http-errors';
-import type { ValidationDetail } from '../contracts/common/errorResponse.schemas.ts';
+import type { ValidationDetail } from './contracts/errorResponse.schemas.ts';
 
 export const {
   BadRequest: BadRequestError,

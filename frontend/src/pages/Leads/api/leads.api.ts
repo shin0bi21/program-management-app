@@ -1,11 +1,11 @@
-import type { ProgramCycleAssignment } from '../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { apiClient } from '../../../http/client';
 import type {
   EditableLeadStatus,
   Lead,
   SetLeadInput,
   SignUpLeadResult,
-} from '../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+} from '../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 

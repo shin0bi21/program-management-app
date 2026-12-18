@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session, type SessionReferenceData } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { SessionModalTarget } from '../../../types';
 

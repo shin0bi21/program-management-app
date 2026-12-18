@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Hours, HoursSessionOption } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursSessionOption } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Loads assigned sessions available for logging on a date.

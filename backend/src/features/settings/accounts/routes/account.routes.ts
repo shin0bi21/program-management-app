@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../services/accountService.ts';
 import { getAccountTableData } from '../services/table/accountTableService.ts';
-import { accountParamsSchema, accountQuerySchema, setAccountSchema, setAccountStatusSchema } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import { accountParamsSchema, accountQuerySchema, setAccountSchema, setAccountStatusSchema } from '../contracts/account.schemas.ts';
 
 /**
  * Account listing, creates and full saves, active-status changes, and invitation revocation under `/api/accounts`.

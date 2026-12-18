@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from '../../../../../common/test/db.ts';
-import type { HoursCalendarQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursCalendarQuery } from '../../contracts/hours.schemas.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters, type HoursFixture,
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';

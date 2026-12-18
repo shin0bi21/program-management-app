@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursPayPeriodData } from './api/hoursPayPeriod.api';
-import type { HoursPayPeriod } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursPayPeriodDashboard from './HoursPayPeriodDashboard';

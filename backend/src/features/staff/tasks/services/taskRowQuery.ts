@@ -3,7 +3,7 @@ import { staffWriteScope, staffReadScope } from '../../../../common/policies/sta
 import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange.ts';
-import type { Task, TaskFilters, TaskListQuery } from '../../../../contracts/staff/tasks/task.schemas.ts';
+import type { Task, TaskFilters, TaskListQuery } from '../contracts/task.schemas.ts';
 import {
   TASK_CATEGORY_OPTIONS,
   TASK_SCHEDULE_OPTIONS,

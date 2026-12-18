@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
-import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';

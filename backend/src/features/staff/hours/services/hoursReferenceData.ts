@@ -1,4 +1,4 @@
-import type { HoursReferenceData } from '../../../../contracts/staff/hours/hours.schemas.ts';
+import type { HoursReferenceData } from '../contracts/hours.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },

@@ -1,4 +1,4 @@
-import type { YouthProfileNoteCategory } from '../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { YouthProfileNoteCategory } from '../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 
 export const YOUTH_PROFILE_NOTE_CATEGORY_LABELS: Record<YouthProfileNoteCategory, string> = {
   general: 'General',

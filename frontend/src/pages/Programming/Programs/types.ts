@@ -1,4 +1,4 @@
-import type { Program } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Program } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 export interface ProgramFilters {
   assignedOnly?: boolean;

@@ -8,8 +8,8 @@ import {
   setSession,
   setSessionAttendance,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceInput, SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { SetSessionAttendanceInput, SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { AddSessionFormContext, SessionCalendarCache, SessionModalTarget } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';

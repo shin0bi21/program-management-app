@@ -31,7 +31,7 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, 'hooks'),
     join(context.frontendRoot, 'common/components/Modal/submitStatus'),
   );
-  const contractsImport = context.relativeImport(join(directory, 'hooks'), join(context.repoRoot, 'backend/src/contracts'));
+  const featuresImport = context.relativeImport(join(directory, 'hooks'), join(context.repoRoot, 'backend/src/features'));
 
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
@@ -94,8 +94,8 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     import { zodResolver } from '@hookform/resolvers/zod';
     import { useMutation } from '@tanstack/react-query';
 
-    // TODO: Replace <feature>/<item> with the contract that validates this request body; forms never declare their own schema.
-    import { set${title}Schema, type Set${title}Input } from '${contractsImport}/<feature>/<item>.schemas';
+    // TODO: Point at the feature contract that validates this request body; forms never declare their own schema.
+    import { set${title}Schema, type Set${title}Input } from '${featuresImport}/<feature>/contracts/<item>.schemas';
     import type { ModalAction } from '${submitStatusImport}';
 
     export interface Use${name}Options {

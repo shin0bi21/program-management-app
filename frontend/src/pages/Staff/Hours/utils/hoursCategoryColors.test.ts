@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { hoursCategorySchema } from '../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import { hoursCategorySchema } from '../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 // Vitest does not process CSS, so read the stylesheet source directly.
 const colorsCss = readFileSync(join(__dirname, 'hoursCategoryColors.css'), 'utf8');

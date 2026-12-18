@@ -1,7 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
 import { accountRoleScope } from '../policies/account.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Account, AccountQuery } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import type { Account, AccountQuery } from '../contracts/account.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 const accountRowColumns = sql`

@@ -41,6 +41,7 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 | `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and shared route guards |
 | `backend/src/common/services/` | The data service (transactions and record saves), cursor pagination, uploads, and reference options |
 | `backend/src/common/db/` | The shared PostgreSQL client |
+| `backend/src/common/contracts/` | Schemas and validators shared across features |
 | `backend/src/common/errors.ts` | Typed errors, failure classification, and safe diagnostics |
 | `backend/src/common/types/` | Runtime-independent contracts and generated database types |
 | `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
@@ -50,15 +51,17 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 
 ## Feature Structure
 
-Each feature folder matches a frontend page, grouped under a stable product area
-such as `staff`, `programming`, `youth`, `outreach`, or `settings`. Its route
-schemas live in the matching [shared contract](../coding-standards/typescript-contracts.md#shared-contracts)
-folder, `backend/src/contracts/<product-area>/<feature>/`. Its services break down by the
-page's components, matching the frontend's `components/` folders:
+Each feature owns its routes, policies, services, and
+[contracts](../coding-standards/typescript-contracts.md#shared-contracts).
+Features can sit under a product area such as `staff` or `programming`. Services
+break down by page component, matching the frontend's `components/` folders.
 
 ```text
 backend/src/features/<product-area>/<feature>/
 ├── example.permissions.ts      # the feature's permission names
+├── contracts/
+│   ├── example.schemas.ts      # request validation, response schemas, and inferred types
+│   └── example.schemas.test.ts
 ├── routes/
 │   ├── example.routes.ts       # endpoints: hooks, schema, handler
 │   └── example.routes.test.ts  # HTTP wiring: auth, guards, validation, status codes

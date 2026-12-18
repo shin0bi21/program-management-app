@@ -1,5 +1,5 @@
 import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
-import type { YouthProfileNote } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import NoteCategoryLabel from '../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteRow from '../../../../common/features/Notes/NoteRow/NoteRow';
 

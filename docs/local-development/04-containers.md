@@ -72,10 +72,11 @@ docker compose down
 | Change Compose service configuration | `docker compose up -d --force-recreate <service>` |
 
 The frontend and backend source directories are bind-mounted into their
-containers, and the frontend also mounts `backend/src/contracts/` at
-`/backend/src/contracts` so its contract imports resolve. Their
-`/app/node_modules` directories use Docker named volumes, so installing
-dependencies only on the host does not update the running containers.
+containers. The frontend also mounts `backend/src/` read-only at `/backend/src`
+so relative imports resolve to feature and shared contracts. Vite serves files
+from those contract directories. Each container uses a named Docker volume for
+`/app/node_modules`, so installing dependencies on the host does not update the
+running containers.
 
 The backend runs `tsx` without a file watcher. Source changes therefore
 need a backend restart. A container restart does not reload values supplied by

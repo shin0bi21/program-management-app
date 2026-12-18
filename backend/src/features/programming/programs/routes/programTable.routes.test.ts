@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ProgramTableRow } from '../../../../contracts/programming/programs/program.schemas.ts';
+import type { ProgramTableRow } from '../contracts/program.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';

@@ -6,7 +6,7 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { setProgram } from './api/programs.api';
-import type { Program } from '../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Program } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';

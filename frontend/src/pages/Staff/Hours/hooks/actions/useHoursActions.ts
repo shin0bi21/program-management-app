@@ -7,7 +7,7 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import type { SetHoursInput, Hours } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { SetHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 import type { AddHoursFormContext, HoursCalendarCache, HoursFormTarget } from '../../types';
 

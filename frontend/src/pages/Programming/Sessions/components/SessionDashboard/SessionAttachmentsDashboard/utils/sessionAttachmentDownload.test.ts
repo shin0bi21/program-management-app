@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionAttachment } from '../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from './sessionAttachmentDownload';
 

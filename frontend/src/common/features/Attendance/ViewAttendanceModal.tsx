@@ -2,7 +2,7 @@ import ViewFileModal from '../ViewFileModal/ViewFileModal';
 import useViewFileModal from '../ViewFileModal/hooks/useViewFileModal';
 
 import { getAttendanceReportPdf } from './api/attendance.api';
-import type { AttendanceGroup } from '../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+import type { AttendanceGroup } from '../../../../../backend/src/common/contracts/attendance.schemas';
 
 interface ViewAttendanceModalProps {
   data: AttendanceGroup;

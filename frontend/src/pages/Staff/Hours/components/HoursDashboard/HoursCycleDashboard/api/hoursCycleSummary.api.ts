@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
-import type { Hours, HoursCycleSummary } from '../../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { Hours, HoursCycleSummary } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Loads one staff member's biweekly average within the selected cycle.

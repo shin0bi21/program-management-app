@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { loginSchema } from '../../../../../../backend/src/contracts/auth/auth.schemas';
+import { loginSchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import { login } from '../../../../auth/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint } from '../../../../auth/deviceFingerprint';

@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { LeadNote } from '../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
+import type { LeadNote } from '../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
 import useLeadNoteModal from './useLeadNoteModal';
 
 const note: LeadNote = {

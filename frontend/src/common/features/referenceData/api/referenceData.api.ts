@@ -7,7 +7,7 @@ import type {
   StaffReference,
   StaffReferenceFeature,
   YouthReference,
-} from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+} from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /**
  * Loads every cycle with its date bounds and state for filters and selectors.

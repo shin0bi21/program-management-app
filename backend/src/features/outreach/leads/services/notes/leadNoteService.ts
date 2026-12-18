@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { LeadNote, SetLeadNoteInput } from '../../../../../contracts/outreach/leads/leadNote.schemas.ts';
+import type { LeadNote, SetLeadNoteInput } from '../../contracts/leadNote.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 
 /**

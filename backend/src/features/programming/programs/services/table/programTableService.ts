@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { ProgramListQuery } from '../../../../../contracts/programming/programs/program.schemas.ts';
+import type { ProgramListQuery } from '../../contracts/program.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { getProgramRows } from '../programRowQuery.ts';
 import { buildProgramFilters } from '../programRowQuery.ts';

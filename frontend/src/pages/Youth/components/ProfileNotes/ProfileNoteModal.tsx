@@ -1,4 +1,4 @@
-import { youthProfileNoteCategorySchema } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import { youthProfileNoteCategorySchema } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
 
 import useProfileNoteModal, { type UseProfileNoteModalOptions } from './hooks/useProfileNoteModal';

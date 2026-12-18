@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import type { sql } from '../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import { staffRoleSchema, type Account, type SetAccountInput, type SetAccountStatusInput } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import { staffRoleSchema, type Account, type SetAccountInput, type SetAccountStatusInput } from '../contracts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, rethrowConstraintError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { getAccountRows } from './accountRowQuery.ts';

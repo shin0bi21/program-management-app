@@ -1,7 +1,7 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { hoursSortKeySchema, type Hours, type HoursFilters, type HoursSortKey } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import { hoursSortKeySchema, type Hours, type HoursFilters, type HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import useHoursTableData from './hooks/useHoursTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';

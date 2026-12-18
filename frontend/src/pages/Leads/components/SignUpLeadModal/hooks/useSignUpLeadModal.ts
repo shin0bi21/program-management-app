@@ -4,11 +4,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
 import type { LeadEnrollmentTarget } from '../../../api/leads.api';
-import type { Lead } from '../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 const noProgramCycles: ProgramCycleAssignment[] = [];
 

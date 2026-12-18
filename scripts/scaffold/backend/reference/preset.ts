@@ -18,7 +18,7 @@ export const ${options} = [
   { id: 'second_value', name: 'Second Value' },
 ] satisfies ${Domain}ReferenceData['${plural}'];
 
-// contracts/<area>/${domain}s/${domain}.schemas.ts: the IDs, the served options, and the row label.
+// contracts/${domain}.schemas.ts: the IDs, the served options, and the row label.
 export const ${domain}${Field}Schema = z.enum(['first_value', 'second_value']);
 // In the row schema; make both nullable when the value can be absent.
   ${field}: ${domain}${Field}Schema,

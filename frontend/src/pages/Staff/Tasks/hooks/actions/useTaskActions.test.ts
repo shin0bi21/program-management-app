@@ -6,7 +6,7 @@ import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useTaskActions from './useTaskActions';
-import type { Task } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 vi.mock('../../api/tasks.api', () => ({
   deleteTask: vi.fn(), setTask: vi.fn(), setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(),

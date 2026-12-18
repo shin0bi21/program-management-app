@@ -1,7 +1,7 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../common/errors.ts';
-import type { Lead, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../../../../contracts/outreach/leads/lead.schemas.ts';
+import type { Lead, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
 import { setContacts } from '../../../youth/services/youthContactService.ts';
 import { getYouthRoleId } from '../../../youth/services/youthService.ts';

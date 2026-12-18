@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HomepageProgram } from '../../../../../../../../backend/src/contracts/homepage/public.schemas';
+import type { HomepageProgram } from '../../../../../../../../backend/src/features/homepage/contracts/public.schemas';
 import ProgramCard from './ProgramCard';
 
 const program: HomepageProgram = {

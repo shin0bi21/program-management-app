@@ -2,7 +2,7 @@ import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
 import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
-import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../Users/types';
 import './Account.css';
 

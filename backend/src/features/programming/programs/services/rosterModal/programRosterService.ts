@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
-import type { ProgramRosterYouth } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { ProgramRosterYouth } from '../../contracts/programCycle.schemas.ts';
 
 /**
  * Lists age-eligible youth available for this enrollment period and retained members.

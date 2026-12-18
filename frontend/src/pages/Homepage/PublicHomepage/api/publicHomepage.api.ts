@@ -1,8 +1,8 @@
-import type { PublicLeadInput, PublicLeadResult, HomepageProgram } from '../../../../../../backend/src/contracts/homepage/public.schemas';
+import type { PublicLeadInput, PublicLeadResult, HomepageProgram } from '../../../../../../backend/src/features/homepage/contracts/public.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage } from '../../common/homepageImage';
-import type { HomepageImageList } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 /**
  * Submits an expression of interest from the public signup form.

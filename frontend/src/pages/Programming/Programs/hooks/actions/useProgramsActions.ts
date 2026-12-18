@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { CycleReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
-import type { SetProgramInput, Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { SetProgramInput, Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type { ProgramModalTarget } from '../../types';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 

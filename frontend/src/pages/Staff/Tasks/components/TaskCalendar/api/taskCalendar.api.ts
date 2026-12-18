@@ -1,7 +1,7 @@
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import { applyTaskFilters } from '../../../api/tasks.api';
-import type { Task, TaskFilters } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 /**
  * Loads complete tasks intersecting an inclusive calendar range and applied filters.

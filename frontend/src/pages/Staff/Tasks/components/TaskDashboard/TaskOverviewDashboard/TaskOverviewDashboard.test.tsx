@@ -4,7 +4,7 @@ import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
 import TaskOverviewDashboard from './TaskOverviewDashboard';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };

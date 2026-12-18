@@ -2,11 +2,11 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
 
-import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
-import type { TaskReferenceData } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { TaskReferenceData } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import './TaskModal.css';
 
 interface TaskModalProps extends UseTaskModalOptions {

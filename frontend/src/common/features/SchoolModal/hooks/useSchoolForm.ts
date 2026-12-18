@@ -3,8 +3,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
 import type { ModalAction } from '../../../components/Modal/submitStatus';
-import { setSchoolSchema, type SetSchoolInput } from '../../../../../../backend/src/contracts/youth/school.schemas';
-import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import { setSchoolSchema, type SetSchoolInput } from '../../../../../../backend/src/features/youth/contracts/school.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 export interface UseSchoolFormOptions {
   school?: SchoolReference;

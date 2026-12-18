@@ -1,6 +1,6 @@
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
-import type { SessionNote } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { getSessionNoteCategoryLabel } from '../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 

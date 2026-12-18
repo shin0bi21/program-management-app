@@ -1,7 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
 import { ForbiddenError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
-import { staffRoleSchema } from '../../../../contracts/settings/accounts/account.schemas.ts';
+import { staffRoleSchema } from '../contracts/account.schemas.ts';
 
 /**
  * Rejects saving an employee account with a role outside administrator authority.

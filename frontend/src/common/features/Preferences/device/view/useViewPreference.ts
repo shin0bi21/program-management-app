@@ -1,5 +1,5 @@
 import type { PageView } from '../../../../components/PageContainer/PageContainer';
-import type { PreferenceKey } from '../../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
+import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 import { preferenceOption } from '../../preferences';
 import useDevicePreferences from '../useDevicePreferences';
 

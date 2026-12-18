@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql, type SeedOverrides } from '../../../../../common/test/db.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { AccountQuery } from '../../../../../contracts/settings/accounts/account.schemas.ts';
+import type { AccountQuery } from '../../contracts/account.schemas.ts';
 import { getAccountTableData } from './accountTableService.ts';
 
 const admin: AccessTokenPayload = {

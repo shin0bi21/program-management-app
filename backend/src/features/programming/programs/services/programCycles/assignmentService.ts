@@ -1,6 +1,6 @@
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
-import type { YouthProfile } from '../../../../../contracts/youth/youth.schemas.ts';
-import type { ProgramCycleKey } from '../../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { YouthProfile } from '../../../../youth/contracts/youth.schemas.ts';
+import type { ProgramCycleKey } from '../../contracts/programCycle.schemas.ts';
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';

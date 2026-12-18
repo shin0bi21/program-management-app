@@ -2,7 +2,7 @@
 
 import { QueryClient, type InfiniteData } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import type { CursorPage } from '../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../backend/src/common/contracts/validation/queryParams';
 import { getInfiniteListViewState, registerInfiniteListQuery, reconcileInfiniteListData, reconcileInfiniteListRead, removeInfiniteListRow, replaceInfiniteListRow } from './infiniteListCache';
 
 interface Row { id: string; name: string }

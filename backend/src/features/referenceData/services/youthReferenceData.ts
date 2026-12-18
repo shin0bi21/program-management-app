@@ -1,5 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import type { YouthReference } from '../../../contracts/referenceData/referenceData.schemas.ts';
+import type { YouthReference } from '../contracts/referenceData.schemas.ts';
 import { getYouthRows } from '../../youth/services/youthRowQuery.ts';
 
 /**

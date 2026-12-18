@@ -1,9 +1,9 @@
 import { useController, useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
 
-import type { CycleReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/contracts/programming/programs/programCycle.schemas';
-import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 export interface UseProgramCyclesModalOptions {
   program: Pick<Program, 'id'>;

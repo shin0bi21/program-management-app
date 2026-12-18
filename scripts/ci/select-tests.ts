@@ -223,7 +223,7 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
 
     // The frontend also builds and validates with the backend's contracts; the backend
     // rules below still route the change through the backend dependency graph.
-    if (file.startsWith('backend/src/contracts/')) {
+    if (/^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/.test(file)) {
       plan.frontend = true;
       plan.frontendMode = 'full';
       plan.frontendImage = true;

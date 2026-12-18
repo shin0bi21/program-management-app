@@ -9,7 +9,7 @@ import type {
   SetSessionAttendanceResult,
   SetSessionInput,
   SetSessionNoteInput,
-} from '../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+} from '../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 

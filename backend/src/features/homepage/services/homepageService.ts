@@ -9,8 +9,8 @@ import type {
   HomepageImage,
   ReorderHomepageImagesInput,
   SetHomepageImageInput,
-} from '../../../contracts/homepage/homepage.schemas.ts';
-import type { HomepageProgram, PublicLeadInput } from '../../../contracts/homepage/public.schemas.ts';
+} from '../contracts/homepage.schemas.ts';
+import type { HomepageProgram, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { getHomepageImageRows } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
 import { deleteData, saveData, transaction } from '../../../common/services/dataService.ts';

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Session } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Program } from '../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { Session } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 interface UseSessionSelectionOptions {
   programs?: readonly Program[];

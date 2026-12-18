@@ -4,7 +4,7 @@ import type { PeriodRange } from '../../../../../../common/components/TimelineCa
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
 import type { HoursCalendarCache } from '../../../types';
-import type { HoursFilters, Hours } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
 const getHoursItemId = (item: Hours) => item.id;

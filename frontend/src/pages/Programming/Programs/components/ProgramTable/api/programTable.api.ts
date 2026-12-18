@@ -1,8 +1,8 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
-import type { CursorPage } from '../../../../../../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
 import type { ProgramFilters } from '../../../types';
-import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
  * Loads one paginated slice of programs in the requested table order.

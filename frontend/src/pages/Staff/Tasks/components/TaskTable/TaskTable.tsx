@@ -3,7 +3,7 @@ import type { TableColumnDef } from '../../../../../common/components/Table/Tabl
 import useTaskTableData from './hooks/useTaskTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
-import { taskSortKeySchema, type Task, type TaskFilters, type TaskSortKey } from '../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import { taskSortKeySchema, type Task, type TaskFilters, type TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];

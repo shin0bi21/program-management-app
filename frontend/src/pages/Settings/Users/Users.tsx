@@ -8,7 +8,7 @@ import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from '../../Youth/components/YouthModal/YouthModal';
-import { accountSortKeySchema } from '../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { accountSortKeySchema } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';

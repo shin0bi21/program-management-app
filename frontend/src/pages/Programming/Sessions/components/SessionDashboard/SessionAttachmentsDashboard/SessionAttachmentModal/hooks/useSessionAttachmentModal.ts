@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { setSessionAttachmentSchema, type SetSessionAttachmentInput, type Session, type SessionAttachment } from '../../../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import { setSessionAttachmentSchema, type SetSessionAttachmentInput, type Session, type SessionAttachment } from '../../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';

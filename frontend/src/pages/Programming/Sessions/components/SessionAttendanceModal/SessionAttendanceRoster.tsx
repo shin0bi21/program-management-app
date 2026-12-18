@@ -1,6 +1,6 @@
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { AttendanceStatus } from '../../../../../../../backend/src/contracts/common/validation/programming';
-import type { SessionRosterMember } from '../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { AttendanceStatus } from '../../../../../../../backend/src/common/contracts/validation/programming';
+import type { SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 interface SessionAttendanceRosterProps {
   roster: SessionRosterMember[];

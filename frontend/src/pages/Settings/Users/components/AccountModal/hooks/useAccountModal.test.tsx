@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { getProgramReferences } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { Account } from '../../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import type { Account } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import useAccountModal from './useAccountModal';
 
 vi.mock('../../../../../../common/features/referenceData/api/referenceData.api', () => ({

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
-import type { StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
-import type { Hours } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 interface UseHoursSelectionOptions {
   staff: readonly StaffReference[];

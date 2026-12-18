@@ -1,4 +1,4 @@
-import { refreshTokenSchema } from '../../../backend/src/contracts/auth/auth.schemas';
+import { refreshTokenSchema } from '../../../backend/src/features/auth/contracts/auth.schemas';
 import { apiUrl, request } from '../http/transport';
 import { getTimeUntilExpiry, isTokenExpired } from './jwt';
 import { reAuthCoordinator } from './reauth/reAuthCoordinator';

@@ -3,7 +3,7 @@ import usePageMessageReporter from '../../../../../common/components/PageMessage
 import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import type { YouthProfileNote } from '../../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import ProfileNoteRow from '../../ProfileNotes/ProfileNoteRow';
 import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
 

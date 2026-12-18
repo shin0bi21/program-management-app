@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
 import { deleteSchool, setSchool } from '../api/schoolModal.api';
 import type { SchoolAction, SchoolSelection } from '../types';
-import type { SchoolReference } from '../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 interface SchoolSession {
   action: SchoolAction;

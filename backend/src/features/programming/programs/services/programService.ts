@@ -2,11 +2,11 @@ import { sql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Program, SetProgramInput } from '../../../../contracts/programming/programs/program.schemas.ts';
-import type { ProgramCycleKey } from '../../../../contracts/programming/programs/programCycle.schemas.ts';
+import type { Program, SetProgramInput } from '../contracts/program.schemas.ts';
+import type { ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycles/programCycleRowQuery.ts';
 import { getYouthRows } from '../../../youth/services/youthRowQuery.ts';
-import type { YouthProfile } from '../../../../contracts/youth/youth.schemas.ts';
+import type { YouthProfile } from '../../../youth/contracts/youth.schemas.ts';
 import { getProgramRows } from './programRowQuery.ts';
 import { saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 

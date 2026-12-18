@@ -20,7 +20,7 @@ import {
   resetPasswordSchema,
   verify2FASchema,
   type LoginResponse,
-} from '../../../contracts/auth/auth.schemas.ts';
+} from '../contracts/auth.schemas.ts';
 
 const REFRESH_COOKIE = 'refreshToken';
 

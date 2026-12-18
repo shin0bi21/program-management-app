@@ -4,9 +4,9 @@ import { getAttendance, setAttendance } from '../services/attendanceModal/youthA
 import { getYouthTableData } from '../services/table/youthTableService.ts';
 import { deleteYouthProfileNote, getYouthProfileNotes, setYouthProfileNote } from '../services/profileNotes/youthProfileNoteService.ts';
 import { getYouthProfile, setYouth, setYouthContacts } from '../services/youthService.ts';
-import { setYouthContactsSchema, setYouthSchema, youthParamsSchema, youthQuerySchema } from '../../../contracts/youth/youth.schemas.ts';
-import { setAttendanceSchema, youthAttendanceSchema } from '../../../contracts/programming/attendance/attendance.schemas.ts';
-import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../../../contracts/youth/youthProfileNote.schemas.ts';
+import { setYouthContactsSchema, setYouthSchema, youthParamsSchema, youthQuerySchema } from '../contracts/youth.schemas.ts';
+import { setAttendanceSchema, youthAttendanceSchema } from '../../../common/contracts/attendance.schemas.ts';
+import { setYouthProfileNoteSchema, youthProfileNoteParamsSchema, youthProfileNotesSchema } from '../contracts/youthProfileNote.schemas.ts';
 import { programCycleGuard } from '../../../common/policies/program.policies.ts';
 import { attendanceTargetGuard } from '../policies/youth.policies.ts';
 

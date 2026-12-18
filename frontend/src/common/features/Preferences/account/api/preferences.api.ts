@@ -1,6 +1,6 @@
 import { apiClient } from '../../../../../http/client';
 import type { RequestOptions } from '../../../../../http/client';
-import type { PreferenceKey, PreferenceValue } from '../../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
+import type { PreferenceKey, PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 export function getPreference(key: PreferenceKey, opts?: RequestOptions): Promise<PreferenceValue | null> {
   return apiClient.get<PreferenceValue | null>(`/preferences/${key}`, opts);

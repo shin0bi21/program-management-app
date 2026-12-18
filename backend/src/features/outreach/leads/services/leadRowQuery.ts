@@ -1,5 +1,5 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { Lead, LeadQuery } from '../../../../contracts/outreach/leads/lead.schemas.ts';
+import type { Lead, LeadQuery } from '../contracts/lead.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
 /**

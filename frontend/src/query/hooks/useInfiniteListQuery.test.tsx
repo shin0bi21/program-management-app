@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../tests/queryClientTestUtils';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../infiniteListCache';
-import type { CursorPage } from '../../../../backend/src/contracts/common/validation/queryParams';
+import type { CursorPage } from '../../../../backend/src/common/contracts/validation/queryParams';
 import useInfiniteListQuery from './useInfiniteListQuery';
 
 interface Row { id: string; name: string }

@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
+import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';

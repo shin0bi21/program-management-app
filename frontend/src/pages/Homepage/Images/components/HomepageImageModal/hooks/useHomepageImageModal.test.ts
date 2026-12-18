@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { HomepageImage } from '../../../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImage } from '../../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 import useHomepageImageModal from './useHomepageImageModal';
 
 const image: HomepageImage = {

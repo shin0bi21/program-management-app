@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { loginSchema } from '../../../../../../../backend/src/contracts/auth/auth.schemas';
+import { loginSchema } from '../../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 interface PasswordStepProps {

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import crypto from 'crypto';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
-import type { Session } from '../../../../contracts/programming/sessions/session.schemas.ts';
+import type { Session } from '../contracts/session.schemas.ts';
 import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000011';

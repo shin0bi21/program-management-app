@@ -1,6 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Lead } from '../../../../../../../../backend/src/contracts/outreach/leads/lead.schemas';
-import type { LeadNote } from '../../../../../../../../backend/src/contracts/outreach/leads/leadNote.schemas';
+import type { Lead } from '../../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
 
 /**
  * Loads follow-up notes recorded for a saved lead.

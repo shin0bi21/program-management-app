@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AttendanceGroup } from '../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+import type { AttendanceGroup } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 import YouthAttendanceModal from './YouthAttendanceModal';

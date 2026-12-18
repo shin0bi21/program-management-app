@@ -1,5 +1,5 @@
 import { sql } from '../../../common/db/client.ts';
-import type { YouthFilters, YouthProfile } from '../../../contracts/youth/youth.schemas.ts';
+import type { YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
 import { normalizeSearch } from '../../../common/utils/normalizeSearch.ts';
 
 /**

@@ -1,5 +1,5 @@
 import FloatingSelect from '../../components/FloatingSelect/FloatingSelect';
-import type { AttendanceStatus } from '../../../../../backend/src/contracts/common/validation/programming';
+import type { AttendanceStatus } from '../../../../../backend/src/common/contracts/validation/programming';
 import './AttendanceStatusSelect.css';
 
 const statusClassName = (status: AttendanceStatus | '') => (

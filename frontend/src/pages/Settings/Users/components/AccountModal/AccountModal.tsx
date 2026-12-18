@@ -3,7 +3,7 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal from '../../../../../common/components/Modal/Modal';
-import { staffRoleSchema } from '../../../../../../../backend/src/contracts/settings/accounts/account.schemas';
+import { staffRoleSchema } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../../types';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 

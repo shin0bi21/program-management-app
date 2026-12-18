@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from './api/preferences.api';
-import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/contracts/settings/preferences/preference.schemas';
+import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 import {
   preferenceIds,
   preferenceOptions,

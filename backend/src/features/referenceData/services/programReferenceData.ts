@@ -2,7 +2,7 @@ import { sql } from '../../../common/db/client.ts';
 import { ForbiddenError } from '../../../common/errors.ts';
 import { programAccessScope } from '../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload, Permission } from '../../../common/types/auth.ts';
-import type { ProgramReference } from '../../../contracts/referenceData/referenceData.schemas.ts';
+import type { ProgramReference } from '../contracts/referenceData.schemas.ts';
 
 const programLabelPermissions: readonly Permission[] = [
   'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',

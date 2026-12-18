@@ -3,7 +3,7 @@ import type {
   Attendance,
   AttendanceGroup,
   AttendanceQuery,
-} from '../../../../../../backend/src/contracts/programming/attendance/attendance.schemas';
+} from '../../../../../../backend/src/common/contracts/attendance.schemas';
 
 /**
  * Loads saved attendance grouped by program/cycle for requested youth IDs or an assignment.

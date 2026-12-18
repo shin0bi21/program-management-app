@@ -5,7 +5,7 @@ import {
   deleteYouthProfileNote,
   setYouthProfileNote,
 } from '../../api/youth.api';
-import type { YouthProfileNote } from '../../../../../../backend/src/contracts/youth/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import useProfileNotes, { profileNotesQueryKey } from './useProfileNotes';
 

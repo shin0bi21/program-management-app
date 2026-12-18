@@ -1,7 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { ProgramListQuery, ProgramTableRow } from '../../../../contracts/programming/programs/program.schemas.ts';
+import type { ProgramListQuery, ProgramTableRow } from '../contracts/program.schemas.ts';
 
 const programRowColumns = sql`
   p.id,

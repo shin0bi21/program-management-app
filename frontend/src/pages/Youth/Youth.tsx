@@ -7,7 +7,7 @@ import { type PageMessageValue } from '../../common/components/PageMessageOverla
 import SchoolModal from '../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from './components/YouthModal/YouthModal';
-import { youthSortKeySchema } from '../../../../backend/src/contracts/youth/youth.schemas';
+import { youthSortKeySchema } from '../../../../backend/src/features/youth/contracts/youth.schemas';
 import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';

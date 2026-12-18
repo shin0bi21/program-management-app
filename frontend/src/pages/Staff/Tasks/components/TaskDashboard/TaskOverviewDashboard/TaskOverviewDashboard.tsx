@@ -4,12 +4,12 @@ import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal from '../../../../../../common/components/Modal/Modal';
-import type { StaffReference } from '../../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import './TaskOverviewDashboard.css';
 
 interface TaskOverviewDashboardProps {

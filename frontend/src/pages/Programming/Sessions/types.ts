@@ -1,4 +1,4 @@
-import type { Session } from '../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 // Page state and actions.
 export type AddSessionFormContext = Partial<Pick<Session, 'programId' | 'date'>>;

@@ -4,7 +4,7 @@ import type { CellContext } from '@tanstack/react-table';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';

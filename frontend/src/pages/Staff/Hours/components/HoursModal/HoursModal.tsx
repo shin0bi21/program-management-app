@@ -1,8 +1,8 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal from '../../../../../common/components/Modal/Modal';
-import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/contracts/referenceData/referenceData.schemas';
-import type { HoursReferenceData } from '../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 

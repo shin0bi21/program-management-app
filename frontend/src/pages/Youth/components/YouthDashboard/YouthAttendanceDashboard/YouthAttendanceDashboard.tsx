@@ -6,7 +6,7 @@ import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard'
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import YouthAttendanceModal from '../../YouthAttendanceModal/YouthAttendanceModal';
 import type { UseYouthAttendanceModalOptions } from '../../YouthAttendanceModal/hooks/useYouthAttendanceModal';
-import type { YouthProfile } from '../../../../../../../backend/src/contracts/youth/youth.schemas';
+import type { YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
 import './YouthAttendanceDashboard.css';
 

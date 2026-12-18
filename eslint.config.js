@@ -9,7 +9,8 @@ const PAGES = 'frontend/src/pages/';
 const COMMON_FEATURES = 'frontend/src/common/features/';
 const COMMON_COMPONENTS = 'frontend/src/common/components/';
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
-const CONTRACTS = 'backend/src/contracts/';
+const CONTRACT_FILES = ['backend/src/common/contracts/**/*.ts', 'backend/src/features/*/**/contracts/**/*.ts'];
+const CONTRACT_PATH = /^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
@@ -19,7 +20,7 @@ const REFERENCE_LABEL_MESSAGE = 'Reference value labels come from the backend: r
 const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
 /**
- * Reports relative imports that run against pages → common/features → common/components,
+ * Reports imports that run against pages → common/features → common/components,
  * reach the backend other than through its contracts, or leave the contracts.
  */
 const importDirection = {
@@ -32,9 +33,9 @@ const importDirection = {
     const importer = repositoryPath(context.filename);
     const check = node => {
       const specifier = node.source?.value;
-      if (typeof specifier !== 'string' || !specifier.startsWith('.')) return;
+      if (typeof specifier !== 'string') return;
 
-      const target = repositoryPath(resolve(dirname(context.filename), specifier));
+      const target = specifier.startsWith('.') ? repositoryPath(resolve(dirname(context.filename), specifier)) : specifier;
       const message = importDirectionViolation(importer, target);
       if (message) context.report({ node: node.source, message: `${message} (${specifier}).` });
     };
@@ -61,12 +62,14 @@ function repositoryPath(absolutePath) {
  * @example importDirectionViolation('frontend/src/common/features/a.ts', 'frontend/src/pages/Leads/Leads.tsx') // 'Common features cannot import pages'
  */
 function importDirectionViolation(importer, target) {
-  if (importer.startsWith(CONTRACTS)) {
-    return target.startsWith(CONTRACTS) ? undefined : 'Contracts can import only zod and other contracts';
+  if (CONTRACT_PATH.test(importer)) {
+    const allowed = target === 'zod' || CONTRACT_PATH.test(target)
+      || (importer.endsWith('.test.ts') && target === 'vitest');
+    return allowed ? undefined : 'Contracts can import only zod and other contracts';
   }
 
-  if (target.startsWith('backend/') && !target.startsWith(CONTRACTS)) {
-    return 'The frontend can import the backend only through backend/src/contracts';
+  if (target.startsWith('backend/') && !CONTRACT_PATH.test(target)) {
+    return 'The frontend can import the backend only through feature or shared contracts';
   }
 
   if (importer.startsWith(COMMON_COMPONENTS)) {
@@ -337,13 +340,13 @@ const frontendConfig = [
 /** Code on both sides of the contracts: import direction and contract-owned cursor sort keys. */
 const contractsBoundaryConfig = [
   {
-    files: ['frontend/src/**/*.{ts,tsx}', `${CONTRACTS}**/*.ts`],
+    files: ['frontend/src/**/*.{ts,tsx}', ...CONTRACT_FILES],
     rules: {
       'local/import-direction': 'error',
     },
   },
   {
-    files: [`${PAGES}**/*.{ts,tsx}`, `${CONTRACTS}**/*.ts`],
+    files: [`${PAGES}**/*.{ts,tsx}`, ...CONTRACT_FILES],
     rules: {
       'local/cursor-sort-keys': 'error',
     },

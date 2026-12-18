@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import Button from '../../../../../../common/components/Button/Button';
 import Modal from '../../../../../../common/components/Modal/Modal';
-import type { HoursPayPeriod } from '../../../../../../../../backend/src/contracts/staff/hours/hours.schemas';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import '../../../utils/hoursCategoryColors.css';
 import './HoursBreakdownAction.css';
 

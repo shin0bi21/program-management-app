@@ -58,7 +58,7 @@ Document constraints and behavior that types cannot express using
   validate the response at runtime.
 
 ```ts
-import type { SetTaskInput } from '../../../../../../backend/src/contracts/staff/tasks/task.schemas';
+import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
   const path = id ? `/tasks/${id}` : '/tasks';
@@ -83,11 +83,12 @@ the boundaries where timezone conversion is required.
 
 ## Shared Contracts
 
-[`backend/src/contracts/`](../../backend/src/contracts) is the one source of request
-validation and response shapes. The backend owns it as the input its API accepts and the
-output it sends; the frontend runs the same checks and reads the same types by importing it. It mirrors the backend feature layout:
-`backend/src/contracts/<product-area>/<feature>/<name>.schemas.ts`, with cross-feature
-rules in `backend/src/contracts/common/validation/`.
+The backend owns request validation and response shapes. The frontend imports
+the same schemas and inferred types. Keep feature-owned schemas in the feature's
+`contracts/` directory, such as
+[`features/staff/tasks/contracts/`](../../backend/src/features/staff/tasks/contracts).
+Put schemas and validators shared across features in
+[`backend/src/common/contracts/`](../../backend/src/common/contracts).
 
 - A schema file exports its route schemas (`params`, `querystring`, `body`,
   `response`), the enum schemas for its domain values, and their inferred types,
@@ -117,8 +118,8 @@ rules in `backend/src/contracts/common/validation/`.
   both sides save the same value. Keep each rule in step with the database check or
   column length it guards; a constraint failure reaches users as a server error,
   not a field message.
-- Import contracts with relative paths. Contracts import only `zod` and each other,
-  and the frontend imports the backend only through `backend/src/contracts/`; ESLint
-  enforces both. The frontend resolves `zod` from its own dependencies.
+- Import contracts with relative paths. Contract source imports `zod` and other
+  contracts. ESLint limits frontend imports from the backend to feature and shared
+  contract directories. The frontend resolves `zod` from its own dependencies.
 - Test a contract rule once in `<name>.test.ts` beside it; the backend suite runs
   these tests.

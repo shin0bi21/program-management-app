@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 
-import type { HomepageImage } from '../../../../../../backend/src/contracts/homepage/homepage.schemas';
+import type { HomepageImage } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 interface UseHomepageModalsOptions {
   deleteImage: (imageId: string) => Promise<void>;

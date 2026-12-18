@@ -15,7 +15,7 @@ import {
   hoursReferenceDataSchema,
   hoursSessionQuerySchema,
   hoursTableQuerySchema,
-} from '../../../../contracts/staff/hours/hours.schemas.ts';
+} from '../contracts/hours.schemas.ts';
 import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from '../policies/hours.policies.ts';
 
 /**
