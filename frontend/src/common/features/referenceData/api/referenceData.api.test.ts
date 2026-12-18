@@ -25,12 +25,10 @@ describe('reference data API', () => {
   it('serializes assigned program scope without changing the default scope', () => {
     const options = { signal: new AbortController().signal };
     getProgramReferences();
-    getProgramReferences({ assignedOnly: false }, options);
-    getProgramReferences({ assignedOnly: true }, options);
+    getProgramReferences({ scope: 'assigned' }, options);
 
     expect(apiClient.get).toHaveBeenNthCalledWith(1, '/reference-data/programs', undefined);
-    expect(apiClient.get).toHaveBeenNthCalledWith(2, '/reference-data/programs', options);
-    expect(apiClient.get).toHaveBeenNthCalledWith(3, '/reference-data/programs?assignedOnly=true', options);
+    expect(apiClient.get).toHaveBeenNthCalledWith(2, '/reference-data/programs?scope=assigned', options);
   });
 
   it.each(['tasks', 'hours'] as const)('sends the required %s staff capability scope', feature => {

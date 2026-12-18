@@ -47,8 +47,8 @@ export default function useProgramsActions({
     }
 
     syncProgramCycleAssignmentChanges(queryClient, result);
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(false) });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(true) });
+    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs() });
+    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
   }, [onProgramSynced, programTableQueryKey, programTarget, queryClient]);
 

@@ -46,7 +46,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     // Identity and assignments affect both resource labels and authorized reference scope.
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs(true) });
+    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
 
     if (isEdit) {

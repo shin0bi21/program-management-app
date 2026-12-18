@@ -26,7 +26,7 @@ const referenceDataRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/cycles', { preValidation: [authenticate, lookup, app.limits.general], schema: cycleReferenceDataSchema }, () => getCycleReferenceData());
   // Assigned labels serve My Account; the service checks capability only for unrestricted labels.
   app.get('/programs', { preValidation: [authenticate, app.limits.general], schema: programReferenceDataSchema }, request => (
-    getProgramReferenceData(request.user, request.query.assignedOnly, request.query.includeInternal)
+    getProgramReferenceData(request.user, request.query)
   ));
   app.get('/staff', {
     preValidation: [authenticate, requireAnyPermission('read:tasks', 'read:hours'), app.limits.general],

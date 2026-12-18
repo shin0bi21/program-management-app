@@ -8,7 +8,7 @@ import { programSortKeySchema, type Program, type ProgramTableRow } from '../../
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
-const filters = { assignedOnly: true };
+const scope = 'assigned';
 const defaultSorting = { key: 'title', direction: 'asc' } as const;
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
@@ -31,7 +31,7 @@ const activeCycle: ProgramCycleAssignment = {
 export function ProgramManagementTable() {
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, filters, defaultSorting], {
+    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, scope, defaultSorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -60,7 +60,7 @@ function SeededProgramTable() {
         assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
       }}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
-      filters={filters}
+      scope={scope}
       preferences={preferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}

@@ -25,7 +25,7 @@ describe('useAccountData', () => {
   it('exposes formatted identity and passes through assigned program references', () => {
     const { result } = renderHook(() => useAccountData());
 
-    expect(useProgramReferences).toHaveBeenCalledWith({ assignedOnly: true });
+    expect(useProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' });
     expect(result.current).toEqual({
       name: 'Sofia Soft Skills',
       email: 'staff@example.test',

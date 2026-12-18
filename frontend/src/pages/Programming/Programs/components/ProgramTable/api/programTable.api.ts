@@ -1,18 +1,18 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
+import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { ProgramFilters } from '../../../types';
 import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
  * Loads one paginated slice of programs in the requested table order.
- * @param filters - Assigned-program scope applied by the page.
+ * @param scope - Assignment scope selected by the page.
  * @param opts - Request cancellation options.
  * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getProgramTableData({ assignedOnly: true }, { signal }, { key: 'title', direction: 'asc' })
+ * @example getProgramTableData('assigned', { signal }, { key: 'title', direction: 'asc' })
  */
 export function getProgramTableData(
-  filters: ProgramFilters,
+  scope: ProgramScope | undefined,
   opts: RequestOptions | undefined,
   pagination: CursorRequest<ProgramSortKey>,
 ): Promise<CursorPage<ProgramTableRow>> {
@@ -20,7 +20,7 @@ export function getProgramTableData(
     sort: pagination.key,
     direction: pagination.direction,
   });
-  if (filters.assignedOnly) params.set('scope', 'assigned');
+  if (scope) params.set('scope', scope);
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/programs/list?${params}`;

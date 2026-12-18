@@ -5,7 +5,6 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../../common/components/Button/Button';
 import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
-import type { ProgramFilters } from './types';
 import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
@@ -15,7 +14,6 @@ import useProgramsActions from './hooks/actions/useProgramsActions';
 import useProgramsData from './hooks/data/useProgramsData';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
-const PROGRAM_FILTERS: ProgramFilters = { assignedOnly: true };
 
 /**
  * Composes shared choices, table queries, and the selected program overview.
@@ -67,7 +65,7 @@ export default function Programs() {
       canWrite={canWritePrograms}
       actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
-      filters={PROGRAM_FILTERS}
+      scope="assigned"
       preferences={tablePreferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}

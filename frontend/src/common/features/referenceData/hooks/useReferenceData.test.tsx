@@ -19,8 +19,8 @@ describe('shared reference queries', () => {
     vi.mocked(getCycleReferences).mockResolvedValue([]);
     vi.mocked(getSchoolReferences).mockResolvedValue([]);
     vi.mocked(getYouthReferences).mockResolvedValue([]);
-    vi.mocked(getProgramReferences).mockImplementation(async ({ assignedOnly } = {}) => [
-      { id: assignedOnly ? 'assigned-program' : 'all-programs', title: 'Program' },
+    vi.mocked(getProgramReferences).mockImplementation(async ({ scope } = {}) => [
+      { id: scope === 'assigned' ? 'assigned-program' : 'all-programs', title: 'Program' },
     ]);
     vi.mocked(getStaffReferences).mockImplementation(async feature => [
       makeStaffReference({ firstName: 'Staff', lastName: 'One', writable: feature === 'tasks' }),
@@ -47,7 +47,7 @@ describe('shared reference queries', () => {
   it('keeps assigned program scopes and feature-specific staff capabilities in separate caches', async () => {
     const client = createTestQueryClient();
     const { result } = renderHook(() => ({
-      programs: useProgramReferences(), assigned: useProgramReferences({ assignedOnly: true }),
+      programs: useProgramReferences(), assigned: useProgramReferences({ scope: 'assigned' }),
       tasks: useStaffReferences('tasks'), hours: useStaffReferences('hours'),
     }), { wrapper: createQueryClientWrapper(client) });
 
@@ -56,11 +56,11 @@ describe('shared reference queries', () => {
     expect(result.current.assigned.data?.[0].id).toBe('assigned-program');
     expect(result.current.tasks.data?.[0].writable).toBe(true);
     expect(result.current.hours.data?.[0].writable).toBe(false);
-    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
-    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: false }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({}, { signal: expect.any(AbortSignal) });
     expect(getStaffReferences).toHaveBeenCalledWith('tasks', { signal: expect.any(AbortSignal) });
     expect(getStaffReferences).toHaveBeenCalledWith('hours', { signal: expect.any(AbortSignal) });
-    expect(client.getQueryData(referenceDataKeys.programs(true))).toEqual(result.current.assigned.data);
+    expect(client.getQueryData(referenceDataKeys.programs('assigned'))).toEqual(result.current.assigned.data);
     expect(client.getQueryData(referenceDataKeys.programs())).toEqual(result.current.programs.data);
     expect(client.getQueryData(referenceDataKeys.staff('tasks'))).toEqual(result.current.tasks.data);
     expect(client.getQueryData(referenceDataKeys.staff('hours'))).toEqual(result.current.hours.data);

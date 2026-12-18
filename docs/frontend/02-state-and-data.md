@@ -27,8 +27,8 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
   backend [reference-data contract](../backend/reference-data.md) owns each
   lookup's projection and permissions.
 - Give each shared lookup one projection, API adapter, and query key. Keys include
-  `assignedOnly` for programs and `feature` for staff, and internal-inclusive
-  program lookups keep their own entries; these results never share a cache entry.
+  `scope` and `includeInternal` for programs and `feature` for staff so each
+  combination has its own cache entry.
 - Map reference rows to `{ id, label }` once when supplying option controls, using
   Program/Cycle `title` or Staff/School `name`. Keep reference rows intact in the
   cache, including cycle date bounds. Persist and submit selections as IDs, then

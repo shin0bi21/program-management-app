@@ -10,7 +10,7 @@ import {
  * @example const { programData, schoolData } = useYouthReferenceData()
  */
 export default function useYouthReferenceData() {
-  const programData = useProgramReferences({ assignedOnly: true });
+  const programData = useProgramReferences({ scope: 'assigned' });
   const cycleData = useCycleReferences();
   const schoolData = useSchoolReferences();
 

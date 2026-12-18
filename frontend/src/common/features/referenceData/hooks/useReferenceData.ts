@@ -1,4 +1,5 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { ProgramScope } from '../../../../../../backend/src/common/contracts/programScope.schemas';
 import {
   getCycleReferences,
   getProgramReferences,
@@ -13,8 +14,8 @@ export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading'
 export const referenceDataKeys = {
   cycles: ['reference-data', 'cycles'] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
-  programs: (assignedOnly = false, includeInternal = false) => [
-    'reference-data', 'programs', { assignedOnly, ...(includeInternal ? { includeInternal } : {}) },
+  programs: (scope?: ProgramScope, includeInternal = false) => [
+    'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
   ] as const,
   staff: (feature: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
   schools: ['reference-data', 'schools'] as const,
@@ -38,13 +39,13 @@ export function useCycleReferences() {
 
 /**
  * Supplies program titles, cached separately for each assigned and internal scope.
- * @param scope - `assignedOnly` limits titles to the user's assigned programs; `includeInternal` adds internal staff-work programs.
- * @example const { data: programs = [] } = useProgramReferences({ assignedOnly: true });
+ * @param query - Assignment scope and whether to include internal programs.
+ * @example const { data: programs = [] } = useProgramReferences({ scope: 'assigned' });
  */
-export function useProgramReferences({ assignedOnly = false, includeInternal = false }: Partial<ProgramReferenceQuery> = {}) {
+export function useProgramReferences(query: Partial<ProgramReferenceQuery> = {}) {
   return useQuery({
-    queryKey: referenceDataKeys.programs(assignedOnly, includeInternal),
-    queryFn: ({ signal }) => getProgramReferences({ assignedOnly, ...(includeInternal ? { includeInternal } : {}) }, { signal }),
+    queryKey: referenceDataKeys.programs(query.scope, query.includeInternal),
+    queryFn: ({ signal }) => getProgramReferences(query, { signal }),
   });
 }
 

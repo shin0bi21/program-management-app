@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { programScopeSchema } from '../../../common/contracts/programScope.schemas.ts';
 
 /**
  * Describes one selectable reference option: its stored ID and display name.
@@ -50,8 +51,8 @@ export const cycleReferenceDataSchema = {
 };
 
 export const programReferenceDataSchema = {
-  querystring: z.object({
-    assignedOnly: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
+  querystring: z.strictObject({
+    scope: programScopeSchema.optional(),
     includeInternal: z.enum(['true', 'false']).default('false').transform(value => value === 'true'),
   }),
   response: { 200: z.array(programReferenceSchema) },
