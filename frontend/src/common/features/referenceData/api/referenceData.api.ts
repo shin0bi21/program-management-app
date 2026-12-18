@@ -20,13 +20,13 @@ export function getCycleReferences(opts?: RequestOptions) {
 
 /**
  * Loads program titles for filters and selectors.
- * @param scope - `assignedOnly` limits titles to the user's assigned programs; `includeInternal` adds internal staff-work programs.
+ * @param query - Assignment scope and whether to include internal programs.
  * @param opts - Request cancellation options.
- * @example getProgramReferences({ assignedOnly: true }, { signal }) // the user's assigned program titles
+ * @example getProgramReferences({ scope: 'assigned' }, { signal }) // the user's assigned program titles
  */
-export function getProgramReferences({ assignedOnly = false, includeInternal = false }: Partial<ProgramReferenceQuery> = {}, opts?: RequestOptions) {
+export function getProgramReferences({ scope, includeInternal }: Partial<ProgramReferenceQuery> = {}, opts?: RequestOptions) {
   const params = new URLSearchParams();
-  if (assignedOnly) params.set('assignedOnly', 'true');
+  if (scope) params.set('scope', scope);
   if (includeInternal) params.set('includeInternal', 'true');
   const path = params.size ? `/reference-data/programs?${params}` : '/reference-data/programs';
   return apiClient.get<ProgramReference[]>(path, opts);

@@ -95,29 +95,25 @@ describe('Page-authorized reference data', () => {
     for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'status', 'title']);
   });
 
-  it('validates assignedOnly and scopes assigned labels through program policy', async () => {
-    const assigned = await get('/reference-data/programs?assignedOnly=true', ['read:sessions']);
+  it('validates scope and returns assigned labels through program policy', async () => {
+    const assigned = await get('/reference-data/programs?scope=assigned', ['read:sessions']);
     expect(assigned.statusCode).toBe(200);
     expect(assigned.json()).toEqual([{ id: assignedProgramId, title: expect.any(String) }]);
-    const all = await get('/reference-data/programs?assignedOnly=false', ['read:sessions']);
-    expect(all.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
-    const admin = await get('/reference-data/programs?assignedOnly=true', ['read:programs'], adminId, 'admin');
+    const admin = await get('/reference-data/programs?scope=assigned', ['read:programs'], adminId, 'admin');
     expect(admin.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
-    expect((await get('/reference-data/programs?assignedOnly=anything', ['read:sessions'])).statusCode).toBe(400);
+    expect((await get('/reference-data/programs?scope=all', ['read:sessions'])).statusCode).toBe(400);
+    expect((await get('/reference-data/programs?assignedOnly=true', ['read:sessions'])).statusCode).toBe(400);
   });
 
   it('serves own assigned labels without a feature permission while protecting unrestricted labels', async () => {
-    const assigned = await get('/reference-data/programs?assignedOnly=true', []);
+    const assigned = await get('/reference-data/programs?scope=assigned', []);
     expect(assigned.statusCode).toBe(200);
     expect(assigned.json()).toEqual([{ id: assignedProgramId, title: expect.any(String) }]);
-    const unassigned = await get('/reference-data/programs?assignedOnly=true', [], unrelatedId);
+    const unassigned = await get('/reference-data/programs?scope=assigned', [], unrelatedId);
     expect(unassigned.statusCode).toBe(200);
     expect(unassigned.json()).toEqual([]);
 
-    for (const suffix of ['', '?assignedOnly=false']) {
-      expect((await get(`/reference-data/programs${suffix}`, [])).statusCode).toBe(403);
-    }
-    expect((await get('/reference-data/programs?assignedOnly=invalid', [])).statusCode).toBe(400);
+    expect((await get('/reference-data/programs', [])).statusCode).toBe(403);
 
     const accountOptions = await get('/reference-data/programs', ['write:accounts']);
     expect(accountOptions.statusCode).toBe(200);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { programScopeSchema } from '../../../../common/contracts/programScope.schemas.ts';
 import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
 import { clockTimeSchema } from '../../../../common/contracts/validation/dateRange.ts';
 import { youthProfileSchema } from '../../../youth/contracts/youth.schemas.ts';
@@ -50,7 +51,7 @@ export const programSortKeySchema = z.enum(['title']);
 
 export const programListQuerySchema = {
   querystring: z.object({
-    scope: z.enum(['assigned']).optional(),
+    scope: programScopeSchema.optional(),
     ...cursorListFields(programSortKeySchema.options, 'title', 'asc'),
   }),
   response: { 200: cursorPageSchema(programTableRowSchema) },

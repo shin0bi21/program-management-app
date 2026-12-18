@@ -1,6 +1,6 @@
 import Table from '../../../../../common/components/Table/Table';
 import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { ProgramFilters } from '../../types';
+import type { ProgramScope } from '../../../../../../../backend/src/common/contracts/programScope.schemas';
 import { programSortKeySchema, type ProgramSortKey, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useProgramTableData from './hooks/useProgramTableData';
@@ -10,7 +10,7 @@ import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycl
 interface ProgramTableProps {
   assignments: ReturnType<typeof useProgramCycleAssignments>;
   queryKey: readonly unknown[];
-  filters: ProgramFilters;
+  scope: ProgramScope | undefined;
   preferences: ReturnType<typeof useTablePreferences<ProgramSortKey>>;
   canWrite: boolean;
   actions: UseProgramTableOptions['actions'];
@@ -26,14 +26,14 @@ interface ProgramTableProps {
 export default function ProgramTable({
   assignments,
   queryKey,
-  filters,
+  scope,
   preferences,
   canWrite,
   actions,
   selectedProgramId,
   onProgramSelect,
 }: ProgramTableProps) {
-  const query = useProgramTableData(queryKey, filters, preferences.sorting);
+  const query = useProgramTableData(queryKey, scope, preferences.sorting);
   const columns = useProgramTable({ actions, canWrite, status: assignments });
 
   usePageMessageReporter(

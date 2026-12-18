@@ -146,7 +146,7 @@ describe('useAccountActions', () => {
     expect(setAccount).toHaveBeenCalledWith(input, account.id);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs(true) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs('assigned') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.sessionScheduling });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
   });

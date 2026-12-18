@@ -23,7 +23,7 @@ describe('useYouthReferenceData', () => {
     });
 
     await waitFor(() => expect(result.current.cycleData.data).toEqual(cycles));
-    expect(getProgramReferences).toHaveBeenCalledWith({ assignedOnly: true }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' }, { signal: expect.any(AbortSignal) });
     expect(getCycleReferences).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
   });
 });
