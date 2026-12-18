@@ -194,7 +194,7 @@ describe('Page-authorized reference data', () => {
   it('keeps feature-local choices separate from shared lookups', async () => {
     const tasks = await get('/tasks/reference-data', ['read:tasks']);
     expect(tasks.statusCode).toBe(200);
-    expect(Object.keys(tasks.json()).sort()).toEqual(['categories', 'statuses']);
+    expect(Object.keys(tasks.json()).sort()).toEqual(['categories', 'schedules', 'statuses']);
     expect(tasks.json().categories).toContainEqual({ id: 'planning_prep', name: 'Planning / Prep' });
     expect(tasks.json().categories).toContainEqual({ id: 'session', name: 'Session' });
     expect(tasks.json().statuses).toEqual([{ id: 'open', name: 'Open' }, { id: 'closed', name: 'Closed' }]);
@@ -210,11 +210,11 @@ describe('Page-authorized reference data', () => {
   it('serves Sessions scheduling references with only session-read permission and retains management boundaries', async () => {
     const sessions = await get('/sessions/reference-data', ['read:sessions']);
     expect(sessions.statusCode).toBe(200);
-    expect(Object.keys(sessions.json()).sort()).toEqual(['programs', 'sessionTypes']);
+    expect(Object.keys(sessions.json()).sort()).toEqual(['programs', 'sessionTypes', 'statuses']);
     expect(sessions.json().programs).toEqual([expect.objectContaining({
       id: assignedProgramId, description: 'Private scheduling detail', minAge: 12, maxAge: 19,
       defaultDayOfWeek: null, defaultStartTime: null,
-      defaultEndTime: null, enrollmentRequired: true,
+      defaultEndTime: null, nextSessionDate: null, enrollmentRequired: true,
     })]);
     expect(Array.isArray(sessions.json().sessionTypes)).toBe(true);
     expect((await get('/sessions/reference-data', ['read:tasks'])).statusCode).toBe(403);
