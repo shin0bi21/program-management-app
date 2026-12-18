@@ -2,15 +2,13 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 
-import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
-import type { Program } from '../../../../../../../../backend/src/contracts/programming/programs/program.schemas';
+import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session, type SessionReferenceData } from '../../../../../../../../backend/src/contracts/programming/sessions/session.schemas';
 import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import type { SessionModalTarget } from '../../../types';
-import { nextSessionDate } from '../../../utils/sessionSchedule';
 
 export interface UseSessionModalOptions {
   target: SessionModalTarget;
-  programs: Program[];
+  programs: SessionReferenceData['programs'];
   onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
 }
 
@@ -51,7 +49,7 @@ export default function useSessionModal({
     if (!nextProgram) return;
 
     form.setValue('programId', id);
-    form.setValue('date', contextDate ?? nextSessionDate(nextProgram) ?? '');
+    form.setValue('date', contextDate ?? nextProgram.nextSessionDate ?? '');
     form.setValue('startTime', nextProgram.defaultStartTime ?? '');
     form.setValue('endTime', nextProgram.defaultEndTime ?? '');
   };
@@ -79,7 +77,7 @@ export default function useSessionModal({
  * @param programs - Available programs supplying default schedule times.
  * @example createSessionDraft({ mode: 'edit', session }, programs)
  */
-function createSessionDraft(target: SessionModalTarget, programs: Program[]) {
+function createSessionDraft(target: SessionModalTarget, programs: UseSessionModalOptions['programs']) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const programId = target.mode === 'add' ? target.context.programId : undefined;
   const date = target.mode === 'add' ? target.context.date : undefined;
@@ -91,7 +89,7 @@ function createSessionDraft(target: SessionModalTarget, programs: Program[]) {
     programId: session?.programId ?? programId ?? '',
     sessionType: session?.sessionType,
     title: session?.title ?? '',
-    date: session?.date ?? date ?? (program ? nextSessionDate(program) : null) ?? '',
+    date: session?.date ?? date ?? program?.nextSessionDate ?? '',
     startTime: session?.startTime ?? program?.defaultStartTime ?? '',
     endTime: session?.endTime ?? program?.defaultEndTime ?? '',
     description: session?.description ?? '',

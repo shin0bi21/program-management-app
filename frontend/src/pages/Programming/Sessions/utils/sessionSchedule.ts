@@ -1,26 +1,4 @@
 import { Temporal } from 'temporal-polyfill';
-import type { Program } from '../../../../../../backend/src/contracts/programming/programs/program.schemas';
-
-const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-
-/**
- * Chooses the next default weekday whose start time has not passed, when configured.
- * @param program - Saved weekday and clock defaults.
- * @example With Tuesday defaults at 17:30, Tuesday at 18:00 local time returns the following Tuesday.
- */
-export function nextSessionDate(program: Program) {
-  if (!program.defaultDayOfWeek || !program.defaultStartTime) return null;
-
-  const now = Temporal.Now.plainDateTimeISO();
-
-  const weekday = weekdays.indexOf(program.defaultDayOfWeek) + 1;
-  let days = (weekday - now.dayOfWeek + 7) % 7;
-  if (days === 0 && Temporal.PlainTime.compare(now.toPlainTime(), program.defaultStartTime) >= 0) {
-    days = 7;
-  }
-
-  return now.toPlainDate().add({ days }).toString();
-}
 
 /**
  * Formats a saved clock time without timezone conversion.

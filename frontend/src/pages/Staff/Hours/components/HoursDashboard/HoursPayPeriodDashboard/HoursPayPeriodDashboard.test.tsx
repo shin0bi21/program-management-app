@@ -13,7 +13,7 @@ const staff = makeStaffReference();
 const baseProps = { queryKey: ['hours'], staff };
 const payPeriod = {
   periodStart: '2026-08-02', periodEnd: '2026-08-15', totalHours: 12,
-  breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 12 }],
+  breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 12 }],
 };
 
 describe('HoursPayPeriodDashboard', () => {

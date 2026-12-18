@@ -42,7 +42,7 @@ export const hoursSchema = z.object({
 });
 
 /** Category totals, largest first. */
-const hoursBreakdownSchema = z.array(z.object({ category: hoursCategorySchema, label: z.string(), hours: z.number() }));
+const hoursBreakdownSchema = z.array(z.object({ category: hoursCategorySchema, categoryLabel: z.string(), hours: z.number() }));
 
 const hoursId = z.string().uuid('Invalid time entry ID');
 export const hoursParamsSchema = {

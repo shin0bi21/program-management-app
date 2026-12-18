@@ -1,9 +1,12 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import type { Hours, HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../../../../../contracts/staff/hours/hours.schemas.ts';
-import { getHoursCategoryLabel } from '../hoursReferenceData.ts';
+import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
+import { HOURS_CATEGORY_OPTIONS } from '../hoursReferenceData.ts';
 
-type HoursCategoryTotal = Pick<Hours, 'category' | 'hours'>;
+type HoursCategoryTotal = Pick<Hours, 'category' | 'categoryLabel' | 'hours'>;
+
+const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`category`);
 
 /**
  * Summarizes accessible staff hours for the pay period containing the requested date.
@@ -33,6 +36,7 @@ export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
   const rows = await sql<HoursCategoryTotal[]>`
     SELECT
       category,
+      ${categoryLabel} AS category_label,
       SUM(hours)::double precision AS hours
     FROM time_entries
     WHERE staff_id = ${query.staffId}
@@ -68,6 +72,7 @@ export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
   const rows = await sql<HoursCategoryTotal[]>`
     SELECT
       category,
+      ${categoryLabel} AS category_label,
       SUM(hours)::double precision AS hours
     FROM time_entries
     WHERE staff_id = ${query.staffId}
@@ -83,14 +88,14 @@ export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
 }
 
 /**
- * Keys and labels positive category totals and orders the largest contribution first.
- * @param rows - Database category totals in hours.
+ * Averages positive category totals and orders the largest contribution first.
+ * @param rows - Labeled database category totals in hours.
  * @param periodCount - Positive elapsed-period count; omit for unaveraged totals.
- * @example buildBreakdown([{ category: 'meeting', hours: 4 }], 2) // [{ category: 'meeting', label: 'Meeting', hours: 2 }]
+ * @example buildBreakdown([{ category: 'meeting', categoryLabel: 'Meeting', hours: 4 }], 2) // [{ category: 'meeting', categoryLabel: 'Meeting', hours: 2 }]
  */
 function buildBreakdown(rows: HoursCategoryTotal[], periodCount = 1) {
   return rows
     .filter(row => row.hours > 0)
-    .map(row => ({ category: row.category, label: getHoursCategoryLabel(row.category), hours: row.hours / periodCount }))
-    .sort((left, right) => right.hours - left.hours || left.label.localeCompare(right.label));
+    .map(row => ({ ...row, hours: row.hours / periodCount }))
+    .sort((left, right) => right.hours - left.hours || left.categoryLabel.localeCompare(right.categoryLabel));
 }

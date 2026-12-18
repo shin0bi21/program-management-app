@@ -100,6 +100,7 @@ describe('Tasks', () => {
     vi.mocked(getTaskReferenceData).mockResolvedValue({
       categories: [{ id: 'planning_prep', name: 'Planning / Prep' }],
       statuses: [{ id: 'open', name: 'Open' }],
+      schedules: [{ id: 'upcoming', name: 'Upcoming' }, { id: 'in_progress', name: 'In Progress' }, { id: 'overdue', name: 'Overdue' }],
     });
     vi.mocked(deleteTask).mockResolvedValue();
   });

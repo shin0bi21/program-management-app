@@ -7,8 +7,6 @@ import { formatShortDate } from '../../../../../../common/utils/date';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import './SessionItem.css';
 
-const statusLabels = { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' } as const;
-
 interface SessionItemProps<TRow, TItemData> {
   calendar?: ItemCalendarProps<TRow, TItemData>;
   session: Session;
@@ -33,19 +31,18 @@ export default function SessionItem<TRow, TItemData>({
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);
-  const status = statusLabels[session.status];
 
   return <Item
     calendar={calendar}
     id={session.id}
     selected={selected}
-    ariaLabel={`${session.title}, ${session.program}, ${session.cycle}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${status}`}
+    ariaLabel={`${session.title}, ${session.program}, ${session.cycle}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`}
     summary={session.title}
     detailTitle={<span className="session-item__detail-title">
       <span>{session.title}</span>
       <span className="session-item__detail-badges">
         <SessionTypeLabel name={session.sessionType} />
-        <StatusLabel status={session.status} label={status} />
+        <StatusLabel status={session.status} label={session.statusLabel} />
       </span>
     </span>}
     details={[

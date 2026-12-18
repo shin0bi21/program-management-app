@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-// Print a backend test or audited mutation outline for its feature owner.
+// Print a backend test, audited mutation, or reference-value outline for its feature owner.
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { mutationPresets } from './mutation/presets.ts';
+import { renderReference } from './reference/preset.ts';
 import { testPresets } from './test/presets.ts';
 
 /** Prints the requested outline or CLI help. @example main() */
@@ -11,7 +12,7 @@ function main(): void {
   const help = args.at(-1);
   if (help === '--help' || help === '-h') {
     const group = args.length === 2 ? args[0] : undefined;
-    if (args.length === 1 || group === 'test' || group === 'mutation') {
+    if (args.length === 1 || group === 'test' || group === 'mutation' || group === 'reference') {
       console.log(usage(group));
       return;
     }
@@ -34,14 +35,20 @@ function usage(group?: string): string {
   const mutations = `Implement an audited mutation:
   npm run --silent scaffold:backend -- mutation <${[...mutationPresets.keys()].join('|')}> <table>
   Example: npm run --silent scaffold:backend -- mutation save schools`;
+  const references = `Add a labeled reference value:
+  npm run --silent scaffold:backend -- reference <domain> <field>
+  Example: npm run --silent scaffold:backend -- reference task priority`;
 
   if (group === 'test') return tests;
   if (group === 'mutation') return mutations;
+  if (group === 'reference') return references;
   return `Backend scaffolds print TypeScript outlines for existing feature owners.
 
 ${tests}
 
 ${mutations}
+
+${references}
 
 Feature layout and development flow: docs/backend/README.md`;
 }
@@ -52,6 +59,11 @@ export function scaffoldBackend(args: string[]): string | undefined {
   if (group === 'test' && args.length === 2) return testPresets.get(preset);
   if (group === 'mutation' && args.length === 3 && /^[a-z][a-z0-9_]*$/.test(table)) {
     return mutationPresets.get(preset)?.(table);
+  }
+  if (group === 'reference' && args.length === 3) {
+    const [, domain, field] = args;
+    const camelCase = /^[a-z][a-zA-Z0-9]*$/;
+    if (camelCase.test(domain) && camelCase.test(field)) return renderReference(domain, field);
   }
   return undefined;
 }

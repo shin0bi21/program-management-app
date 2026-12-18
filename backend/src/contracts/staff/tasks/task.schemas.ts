@@ -5,6 +5,7 @@ import { cursorListFields, cursorPageSchema } from '../../common/validation/quer
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../common/validation/dateRange.ts';
 
 export const taskStatusSchema = z.enum(['open', 'closed']);
+export const taskScheduleSchema = z.enum(['upcoming', 'in_progress', 'overdue']);
 export const taskSortKeySchema = z.enum(['firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status']);
 
 /** A complete task as every task read and save returns it. */
@@ -22,7 +23,8 @@ export const taskSchema = z.object({
   lastName: z.string(),
   program: z.string(),
   categoryLabel: z.string(),
-  schedule: z.enum(['upcoming', 'in_progress', 'overdue']).nullable(),
+  schedule: taskScheduleSchema.nullable(),
+  scheduleLabel: z.string().nullable(),
   statusLabel: z.string(),
   writable: z.boolean(),
 });
@@ -43,6 +45,7 @@ export const taskReferenceDataSchema = {
     200: z.object({
       categories: z.array(optionSchema(hoursCategorySchema)),
       statuses: z.array(optionSchema(taskStatusSchema)),
+      schedules: z.array(optionSchema(taskScheduleSchema)),
     }),
   },
 };

@@ -46,8 +46,8 @@ unrelated statuses or categories. Page hooks compose these results with the shar
 cycle, program, and staff lookups.
 
 1. Declare the feature's option lists as `<DOMAIN>_<FIELD>_OPTIONS` constants in
-   `services/<domain>ReferenceData.ts`. The file holds only options and label
-   lookups, with no queries.
+   `services/<domain>ReferenceData.ts`. The file holds only options, with no
+   queries or label lookups.
 2. Return them from `get<Domain>ReferenceData()` in `services/<domain>Service.ts`,
    which also composes any scoped lookups the endpoint needs, such as programs.
 3. Serve the result from `GET /<feature>/reference-data` with the feature's read
@@ -55,9 +55,9 @@ cycle, program, and staff lookups.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /tasks/reference-data` | `categories` and `statuses` |
+| `GET /tasks/reference-data` | `categories`, `statuses`, and open-task `schedules` |
 | `GET /hours/reference-data` | `categories` and `types` |
-| `GET /sessions/reference-data` | `programs` assigned to the user, with their settings, and `sessionTypes` |
+| `GET /sessions/reference-data` | Assigned `programs` with their settings and `nextSessionDate`, plus `sessionTypes` and `statuses` |
 
 - Hours and Tasks share category choices, including `session`. An Hours entry's
   type identifies its source: new entries are `regular`, with any category, or
@@ -67,6 +67,39 @@ cycle, program, and staff lookups.
 - Task statuses are Open and Closed. An open task's start and due dates determine
   its calendar color, dashboard schedule group, and overdue cue; closing a task
   clears them.
-- A youth program may omit all schedule defaults; a session for that program needs
-  an explicit date and times. Internal programs carry no youth or schedule settings
-  and are available through the staff-work program lookup.
+- Session references and saves use the same database date and clock to find the
+  next default session date. Programs without schedule defaults return a null
+  `nextSessionDate` and need an explicit date and times. Internal programs are
+  available through the staff-work program lookup.
+
+## Label Reference Values
+
+A reference value is stored, such as `task.status`, or derived in SQL, such as the
+task schedule `CASE`. Both give their label one backend source:
+
+1. Declare the value's options list as above; each option's `name` is its label.
+2. In the feature's row query, label the value inside SQL with
+   `referenceLabel(options, expression)` from `common/services/referenceOptions.ts`.
+   Pass the column for a stored value, or the same SQL fragment the row projects for
+   a derived value.
+3. Project the label beside the value as `<field>_label`, which rows return as
+   `<field>Label`, and add it to the row contract; it is nullable when the value is.
+   Add the label to the search text when people search by what they see.
+4. Serve the options in the feature's reference data when a filter, selector, or
+   empty group needs labels without a row.
+
+```ts
+const taskSchedule = sql`CASE ... END`;
+const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
+// SELECT ${taskSchedule} AS schedule, ${scheduleLabel} AS schedule_label
+```
+
+The frontend renders `<field>Label` and the served option names, and keeps no map
+from IDs to labels. Screen copy, such as section order and empty-state messages,
+stays in the component. Filter by the same value the row shows, so a filter and its
+label cannot disagree.
+
+Print the outline for a new value with
+`npm run --silent scaffold:backend -- reference <domain> <field>`. Lint reports
+frontend label maps, filter options with literal labels, and backend lookups on
+`*_OPTIONS` outside SQL.

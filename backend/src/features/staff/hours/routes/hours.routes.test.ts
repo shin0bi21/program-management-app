@@ -89,7 +89,7 @@ describe('Hours HTTP boundary', () => {
     const payPeriod = await app.inject({ method: 'GET', url: '/api/hours/pay-period', headers: { authorization: `Bearer ${token}` }, query: { staffId, date } });
     const cycleSummary = await app.inject({ method: 'GET', url: '/api/hours/cycle-summary', headers: { authorization: `Bearer ${token}` }, query: { staffId, cycleId: activeCycleId } });
 
-    const breakdown = [{ category: 'meeting', label: 'Meeting', hours: 2 }];
+    const breakdown = [{ category: 'meeting', categoryLabel: 'Meeting', hours: 2 }];
     expect(payPeriod.statusCode).toBe(200);
     expect(payPeriod.json()).toEqual(expect.objectContaining({ totalHours: 2, breakdown }));
     expect(cycleSummary.statusCode).toBe(200);

@@ -7,7 +7,7 @@ const summary = {
   total: 12,
   title: 'Zoe Wilson',
   subtitle: 'Aug 2 – Aug 15',
-  breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 12 }],
+  breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 12 }],
 };
 
 describe('HoursBreakdownAction', () => {

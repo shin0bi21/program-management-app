@@ -52,7 +52,7 @@ export default function useSessionTable({
       header: 'Status',
       size: 110,
       accessorFn: session => session.status,
-      cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.status.charAt(0).toUpperCase() + session.status.slice(1)} />,
+      cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.statusLabel} />,
     },
     ...(canWrite ? [{
       id: 'actions',

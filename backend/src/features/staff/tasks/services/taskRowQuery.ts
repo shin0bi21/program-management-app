@@ -6,6 +6,7 @@ import { resolveCycleDateRange } from '../../../programming/programs/services/cy
 import type { Task, TaskFilters, TaskListQuery } from '../../../../contracts/staff/tasks/task.schemas.ts';
 import {
   TASK_CATEGORY_OPTIONS,
+  TASK_SCHEDULE_OPTIONS,
   TASK_STATUS_OPTIONS,
 } from './taskReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
@@ -32,6 +33,7 @@ const taskSchedule = sql`
     ELSE 'in_progress'
   END
 `;
+const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
 
 /**
  * Builds canonical task rows within the user's readable staff scope.
@@ -62,6 +64,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
 
       ${categoryLabel} AS category_label,
       ${taskSchedule} AS schedule,
+      ${scheduleLabel} AS schedule_label,
       ${statusLabel} AS status_label,
       ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
     FROM tasks task

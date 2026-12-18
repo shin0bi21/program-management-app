@@ -5,7 +5,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { AssignedTaskQuery, SetTaskInput, SetTaskPlacementInput, Task, TaskStatus } from '../../../../contracts/staff/tasks/task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
 import { getTaskRows } from './taskRowQuery.ts';
-import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
+import { TASK_CATEGORY_OPTIONS, TASK_SCHEDULE_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
 import { assertStaffActive } from '../../staffChecks.ts';
 
 const TASK_CONSTRAINTS: ConstraintErrors = {
@@ -30,11 +30,11 @@ export async function getAssignedTasks(user: AccessTokenPayload, query: Assigned
 }
 
 /**
- * Lists task categories and displayed statuses.
- * @example getTaskReferenceData() // categories and statuses
+ * Lists task categories, statuses, and open-task schedule groups.
+ * @example getTaskReferenceData() // categories, statuses, and schedules
  */
 export function getTaskReferenceData() {
-  return { categories: TASK_CATEGORY_OPTIONS, statuses: TASK_STATUS_OPTIONS };
+  return { categories: TASK_CATEGORY_OPTIONS, statuses: TASK_STATUS_OPTIONS, schedules: TASK_SCHEDULE_OPTIONS };
 }
 
 /**

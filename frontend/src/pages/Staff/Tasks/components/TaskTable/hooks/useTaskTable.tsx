@@ -72,7 +72,7 @@ export default function useTaskTable({
       cell: ({ row }) => {
         const task = row.original;
         const date = formatShortDate(task.dueDate);
-        return task.schedule === 'overdue' ? <>{date} <Label tone="negative">Overdue</Label></> : date;
+        return task.schedule === 'overdue' ? <>{date} <Label tone="negative">{task.scheduleLabel}</Label></> : date;
       },
     },
     {

@@ -10,6 +10,7 @@ import {
   sql,
 } from '../../../../common/test/db.ts';
 import { sessionTypeSchema } from '../../../../contracts/common/validation/programming.ts';
+import { sessionStatusSchema } from '../../../../contracts/programming/sessions/session.schemas.ts';
 import { getSessionReferenceData, setSession } from './sessionService.ts';
 
 interface ScheduleDates {
@@ -65,7 +66,7 @@ describe('setSession', () => {
     await deleteTestUser(user.userId);
   });
 
-  it('uses program schedule defaults when date and times are omitted', async () => {
+  it('uses the schedule defaults offered by reference data when date and times are omitted', async () => {
     const [defaultDate] = await sql<{ date: string }[]>`
       SELECT CURRENT_DATE + distance AS date
       FROM generate_series(0, 7) AS distances(distance)
@@ -74,8 +75,10 @@ describe('setSession', () => {
       ORDER BY distance
       LIMIT 1
     `;
+    const { programs } = await getSessionReferenceData(user);
     const session = await setSession({ programId, sessionType: 'Regular', title: 'Scheduled workshop' }, user);
 
+    expect(programs.find(program => program.id === programId)).toMatchObject({ nextSessionDate: defaultDate.date });
     expect(session).toMatchObject({
       programId, cycleId, date: defaultDate.date, startTime: '17:30', endTime: '19:30',
     });
@@ -220,7 +223,7 @@ describe('setSession', () => {
 });
 
 describe('getSessionReferenceData', () => {
-  it('lists only assigned programs and every session type alphabetically', async () => {
+  it('lists only assigned programs, every session type alphabetically, and every session status', async () => {
     const account = await seedTestUser({ role: 'staff' });
     const staff: AccessTokenPayload = {
       userId: account.userId, email: account.email, role: account.role,
@@ -235,10 +238,11 @@ describe('getSessionReferenceData', () => {
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staff.userId}, ${assigned.id})`;
 
     try {
-      const { programs, sessionTypes } = await getSessionReferenceData(staff);
+      const { programs, sessionTypes, statuses } = await getSessionReferenceData(staff);
 
-      expect(programs.map(program => program.id)).toEqual([assigned.id]);
+      expect(programs).toMatchObject([{ id: assigned.id, nextSessionDate: null }]);
       expect(sessionTypes.map(type => type.id)).toEqual([...sessionTypeSchema.options].sort());
+      expect(statuses.map(status => status.id)).toEqual(sessionStatusSchema.options);
     } finally {
       await sql`DELETE FROM user_program_assignments WHERE user_id = ${staff.userId}`;
       await sql`DELETE FROM programs WHERE id IN ${sql([assigned.id, unassigned.id])}`;
