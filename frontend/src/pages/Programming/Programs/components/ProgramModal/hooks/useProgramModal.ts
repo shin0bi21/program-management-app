@@ -1,23 +1,14 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
 
-import { setProgramSchema, type SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
-import type { ProgramModalTarget } from '../../../types';
-import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-
-export interface UseProgramModalOptions {
-  target: ProgramModalTarget;
-  onSave: (data: SetProgramInput) => Promise<void>;
-}
+import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
- * Owns one mounted program editor and hands the validated program to the page owner.
- * @param options - Active add/edit target and save callback.
- * @example useProgramModal({ target: { mode: 'add' }, onSave }) // empty new-program draft
+ * Initializes one program draft and validates its fields before submission.
+ * @param options - Saved program when editing.
+ * @example useProgramModal({}) // empty new-program draft
  */
-export default function useProgramModal({ target, onSave }: UseProgramModalOptions) {
-  const program = target.mode === 'edit' ? target.program : null;
+export default function useProgramModal({ program }: { program?: Program }) {
   const form = useForm({
     resolver: zodResolver(setProgramSchema.body),
     defaultValues: {
@@ -31,7 +22,6 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
       enrollmentRequired: program?.enrollmentRequired ?? false,
     },
   });
-  const save = useMutation({ mutationFn: (input: SetProgramInput) => onSave(input) });
   const { field: defaultDayOfWeekField } = useController({ control: form.control, name: 'defaultDayOfWeek' });
   const { field: enrollmentRequiredField } = useController({ control: form.control, name: 'enrollmentRequired' });
   const draft = form.watch();
@@ -49,19 +39,12 @@ export default function useProgramModal({ target, onSave }: UseProgramModalOptio
     form.setValue('defaultEndTime', null);
   };
 
-  const action: ModalAction = program ? 'update' : 'add';
   return {
     draft,
     register: form.register,
     errors: form.formState.errors,
-    save,
-    action,
-    statusMessages: {
-      pending: program ? `Updating ${draft.title}...` : `Adding ${draft.title}...`,
-      error: program ? 'Could not update program' : 'Could not create program',
-    },
     selectDefaultDayOfWeek,
     selectEnrollmentRequired: enrollmentRequiredField.onChange,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: form.handleSubmit,
   };
 }
