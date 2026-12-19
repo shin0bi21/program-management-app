@@ -23,7 +23,7 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
   const { title, mimeType, downloadName, downloadLabel = 'Download', onDownload } = data;
   const { file, loading, error } = useViewFileModal(data);
   const preview = useFilePreview(file, mimeType);
-  const { imageRef, previewUrl, isImage, canPreview } = preview;
+  const { imageRef, previewUrl, isImage, canPreview, isZoomReady } = preview;
 
   const downloadAction = previewUrl && downloadName ? (
     <a className="btn download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
@@ -34,13 +34,13 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
   return <div className="view-file-modal">
     <div className="controls">
       {isImage && previewUrl && <div role="toolbar" aria-label="Image zoom controls">
-        <Button size="sm" variant="secondary" onClick={preview.zoomOut}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomOut}>
           Zoom out
         </Button>
-        <Button size="sm" variant="secondary" onClick={preview.resetZoom}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.resetZoom}>
           Reset
         </Button>
-        <Button size="sm" variant="secondary" onClick={preview.zoomIn}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomIn}>
           Zoom in
         </Button>
       </div>}
