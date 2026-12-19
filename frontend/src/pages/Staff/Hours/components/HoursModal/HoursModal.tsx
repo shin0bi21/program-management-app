@@ -36,35 +36,31 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
 
   return (
     <form id={props.formId} ref={props.formRef} className="hours-form" onSubmit={form.handleSubmit(props.onSave)}>
-      <div className="hours-form__staff">
-        <FormField id="hours-staff" label="Staff member" error={form.errors.staffId?.message}>
+      <FormField id="hours-staff" label="Staff member" error={form.errors.staffId?.message}>
+        <FloatingSelect
+          id="hours-staff"
+          value={form.draft.staffId ?? ''}
+          options={staff.map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` }))}
+          onChange={form.selectStaffId}
+          placeholder="Select staff member"
+          ariaLabel="Staff member"
+          disabled={staff.length === 0 || staffLocked}
+        />
+      </FormField>
+      {isSessionEntry && (
+        <FormField id="hours-session" label="Session *" error={form.errors.sessionId?.message ?? form.sessionsError}>
           <FloatingSelect
-            id="hours-staff"
-            value={form.draft.staffId ?? ''}
-            options={staff.map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` }))}
-            onChange={form.selectStaffId}
-            placeholder="Select staff member"
-            ariaLabel="Staff member"
-            disabled={staff.length === 0 || staffLocked}
+            id="hours-session"
+            value={form.draft.sessionId ?? ''}
+            options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
+            onChange={form.selectSessionId}
+            placeholder={form.sessions.length ? 'Select session' : 'No sessions on this date'}
+            ariaLabel="Session"
+            loading={form.sessionsLoading}
           />
         </FormField>
-      </div>
-      {isSessionEntry && (
-        <div className="hours-form__source">
-          <FormField id="hours-session" label="Session *" error={form.errors.sessionId?.message ?? form.sessionsError}>
-            <FloatingSelect
-              id="hours-session"
-              value={form.draft.sessionId ?? ''}
-              options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
-              onChange={form.selectSessionId}
-              placeholder={form.sessions.length ? 'Select session' : 'No sessions on this date'}
-              ariaLabel="Session"
-              loading={form.sessionsLoading}
-            />
-          </FormField>
-        </div>
       )}
-      {isRegularEntry && <>
+      {isRegularEntry && <div className="form-pair">
         <FormField id="hours-program" label="Program *" error={form.errors.programId?.message}>
           <FloatingSelect
             id="hours-program"
@@ -84,36 +80,30 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
             ariaLabel="Category"
           />
         </FormField>
-      </>}
-      <FormField id="hours-date" label="Date" error={form.errors.date?.message}>
-        <input
-          id="hours-date"
-          type="date"
-          {...form.register('date', { onChange: () => form.selectSessionId('') })}
-          required
-          disabled={sessionDateLocked}
-        />
-      </FormField>
-      <FormField id="hours-duration" label="Hours" error={form.errors.hours?.message}>
-        <input
-          id="hours-duration"
-          type="number"
-          step="any"
-          {...form.register('hours', { valueAsNumber: true })}
-          required
-        />
-      </FormField>
-      <div className="hours-form__note">
-        <FormField id="hours-note" label="Note" error={form.errors.note?.message}>
-          <textarea
-            id="hours-note"
-            {...form.register('note')}
-            rows={5}
-            maxLength={2000}
+      </div>}
+      <div className="form-pair">
+        <FormField id="hours-date" label="Date" error={form.errors.date?.message}>
+          <input
+            id="hours-date"
+            type="date"
+            {...form.register('date', { onChange: () => form.selectSessionId('') })}
+            required
+            disabled={sessionDateLocked}
+          />
+        </FormField>
+        <FormField id="hours-duration" label="Hours" error={form.errors.hours?.message}>
+          <input
+            id="hours-duration"
+            type="number"
+            step="any"
+            {...form.register('hours', { valueAsNumber: true })}
             required
           />
         </FormField>
       </div>
+      <FormField id="hours-note" label="Note" error={form.errors.note?.message}>
+        <textarea id="hours-note" {...form.register('note')} rows={5} maxLength={2000} required />
+      </FormField>
     </form>
   );
 }

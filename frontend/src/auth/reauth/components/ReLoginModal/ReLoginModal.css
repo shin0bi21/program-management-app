@@ -2,59 +2,12 @@
   max-width: 400px;
 }
 
-.relogin-description {
-  margin-bottom: 1.5rem;
-  font-size: 0.9rem;
-  color: var(--color-muted);
+.relogin-modal form > .btn + .btn {
+  margin-top: var(--space-2);
 }
 
-.relogin-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding-bottom: 0.5rem;
-}
-
-.relogin-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.relogin-field label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--color-body);
-}
-
-.relogin-input {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--ink-12);
-  border-radius: 6px;
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.15s;
-}
-
-.relogin-input:focus {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--accent-18);
-}
-
-.relogin-input--disabled {
+.relogin-modal input:disabled {
   background: var(--color-surface);
   color: var(--color-muted);
   cursor: not-allowed;
-}
-
-.relogin-hint {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-body);
-}
-
-.relogin-error {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--color-danger-btn);
 }

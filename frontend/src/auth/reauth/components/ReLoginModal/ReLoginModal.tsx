@@ -1,5 +1,6 @@
 import { useId, type KeyboardEvent } from 'react';
 
+import FormDescription from '../../../../common/components/FormField/FormDescription';
 import useModalFocusTrap from '../../../../common/components/Modal/hooks/useModalFocusTrap';
 import '../../../../common/components/Modal/Modal.css';
 import PasswordStep from './components/PasswordStep';
@@ -43,7 +44,9 @@ export default function ReLoginModal({ onReAuthenticated }: ReLoginModalProps) {
     >
       <div className="modal-header"><h2 id={titleId}>Session Expired</h2></div>
       <div className="modal-body">
-        <p id={descriptionId} className="relogin-description">Your session has expired. Please enter your password to continue.</p>
+        <FormDescription id={descriptionId}>
+          Your session has expired. Please enter your password to continue.
+        </FormDescription>
         {reLogin.step === 'password'
           ? <PasswordStep
             email={reLogin.email}

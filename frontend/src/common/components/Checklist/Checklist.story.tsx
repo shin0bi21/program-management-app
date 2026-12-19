@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import Checklist from './Checklist';
 import FilterCard from '../FilterCard/FilterCard';
-import FormFieldGroup from '../FormField/FormFieldGroup';
 
 const options = [{ id: 'fall', label: 'Fall 2026' }, { id: 'spring', label: 'Spring 2026' }];
 
@@ -10,9 +9,10 @@ export function FormAndFilter() {
   const [filters, setFilters] = useState(['fall']);
 
   return <div style={{ padding: 24 }}>
-    <FormFieldGroup label="Assigned cycles">
+    <fieldset className="form-field-group">
+      <legend>Assigned cycles</legend>
       <Checklist variant="form" ariaLabel="Assigned cycles" options={options} value={selected} onChange={setSelected} />
-    </FormFieldGroup>
+    </fieldset>
     <FilterCard categories={[{ id: 'cycle', label: 'Cycle', options }]} values={{ cycle: filters }}
       onApply={(_, value) => setFilters(value)} />
   </div>;

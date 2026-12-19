@@ -2,6 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { verify2FASchema } from '../../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import Button from '../../../../../common/components/Button/Button';
+import FormDescription from '../../../../../common/components/FormField/FormDescription';
+import FormField from '../../../../../common/components/FormField/FormField';
 
 interface VerificationStepProps {
   email: string;
@@ -24,27 +26,24 @@ export default function VerificationStep({
   });
 
   return (
-    <form onSubmit={handleSubmit(({ code }) => onSubmit(code))} className="relogin-form">
-      <p className="relogin-hint">
+    <form onSubmit={handleSubmit(({ code }) => onSubmit(code))}>
+      <FormDescription>
         A verification code was sent to <strong>{email}</strong>.
-      </p>
+      </FormDescription>
 
-      <div className="relogin-field">
-        <label htmlFor="relogin-code">Verification Code</label>
+      <FormField id="relogin-code" label="Verification Code" error={errors.code?.message}>
         <input
           id="relogin-code"
           type="text"
           {...register('code')}
           placeholder="6-digit code"
-          className="relogin-input"
           maxLength={6}
           autoFocus
           required
         />
-        {errors.code && <span className="field-error">{errors.code.message}</span>}
-      </div>
+      </FormField>
 
-      {error && <p className="relogin-error" role="alert">{error}</p>}
+      {error && <p className="form-error" role="alert">{error}</p>}
 
       <Button type="submit" fullWidth disabled={isSubmitting}>
         {isSubmitting ? 'Verifying...' : 'Verify'}

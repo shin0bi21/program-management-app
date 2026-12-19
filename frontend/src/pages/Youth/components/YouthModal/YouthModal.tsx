@@ -2,7 +2,6 @@ import { Controller } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import FormField from '../../../../common/components/FormField/FormField';
-import FormFieldGroup from '../../../../common/components/FormField/FormFieldGroup';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
@@ -50,7 +49,8 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
 
   return <form id={formId} ref={formRef} onSubmit={form.handleSubmit(onSave)}>
     {!contactOnly && (
-      <FormFieldGroup label="General Information">
+      <fieldset className="form-field-group">
+        <legend>General Information</legend>
         <div className="form-row">
           <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
             <input id="firstName" type="text" {...form.register('firstName')} />
@@ -112,10 +112,11 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
             />
           </FormField>
         ))}
-      </FormFieldGroup>
+      </fieldset>
     )}
 
-    <FormFieldGroup label="Primary Contact (optional)">
+    <fieldset className="form-field-group">
+      <legend>Primary Contact (optional)</legend>
       {form.contacts.map((contact, index) => (
         <div key={contact.id} className="form-row">
           <FormField id={`phoneNumber-${index}`} label="Phone Number *" error={form.errors.contacts?.[index]?.phoneNumber?.message}>
@@ -147,6 +148,6 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
           </FormField>
         </div>
       ))}
-    </FormFieldGroup>
+    </fieldset>
   </form>;
 }

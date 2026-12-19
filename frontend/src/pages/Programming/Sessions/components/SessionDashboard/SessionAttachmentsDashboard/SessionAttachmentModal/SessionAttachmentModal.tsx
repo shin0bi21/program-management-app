@@ -4,7 +4,6 @@ import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/Sessio
 import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
 import type { Session, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
-import './SessionAttachmentModal.css';
 
 export interface SessionAttachmentModalProps {
   queryKey: readonly unknown[];
@@ -45,7 +44,6 @@ function AttachmentForm(props: ModalContentProps<SessionAttachmentModalProps, Sa
       <textarea id="session-attachment-description" {...form.register('description')} rows={4} maxLength={5000} />
     </FormField>
     <SessionYouthChecklist
-      className="session-attachment-youth"
       enrollmentRequired={props.data.session.enrollmentRequired}
       roster={form.roster}
       selectedYouthIds={form.draft.youthIds}

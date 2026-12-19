@@ -6,7 +6,6 @@ import MessageOverlay from '../../../../../common/components/MessageOverlay/Mess
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
 import type { AddSessionFormContext } from '../../types';
 import useSessionModal from './hooks/useSessionModal';
-import './SessionModal.css';
 
 export type SessionModalTarget =
   | { mode: 'add'; context: AddSessionFormContext }
@@ -72,7 +71,7 @@ function SessionForm(props: ModalContentProps<Pick<SessionModalProps, 'target'> 
         {...form.register('date')} />
     </FormField>
 
-    <div className="form-row session-time-row">
+    <div className="form-pair">
       <FormField id="session-start-time" label="Start Time" error={form.errors.startTime?.message}>
         <input id="session-start-time" type="time" required
         {...form.register('startTime')} />

@@ -4,7 +4,6 @@ import type { Session, SessionNote, SetSessionNoteInput } from '../../../../../.
 import { sessionNoteCategoryOptions } from '../utils/sessionNoteCategories';
 import useSessionNoteModal from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
-import './SessionNoteModal.css';
 
 export interface SessionNoteModalProps {
   session: Pick<Session, 'id' | 'enrollmentRequired'>;

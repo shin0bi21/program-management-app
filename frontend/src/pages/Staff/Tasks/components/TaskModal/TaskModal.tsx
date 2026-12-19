@@ -5,7 +5,6 @@ import type { SetTaskInput, Task } from '../../../../../../../backend/src/featur
 import useTaskReferenceData from '../../hooks/data/useTaskReferenceData';
 import type { TaskFormData } from '../../types';
 import useTaskModal from './hooks/useTaskModal';
-import './TaskModal.css';
 
 export interface TaskModalData extends TaskFormData {
   onSave: (input: SetTaskInput, task?: Task) => Promise<void>;
@@ -32,7 +31,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
   const staffId = props.data.context?.staffId;
 
   return (
-    <form id={props.formId} ref={props.formRef} className="task-modal__form" onSubmit={form.handleSubmit(props.onSave)}>
+    <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
       <FormField id="task-title" label="Task title *" error={form.errors.title?.message}>
         <input
           id="task-title"
@@ -53,7 +52,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
         />
       </FormField>}
 
-      <div className="task-modal__field-row">
+      <div className="form-pair">
         <FormField id="task-program" label="Program *" error={form.errors.programId?.message}>
           <FloatingSelect
             id="task-program"
@@ -76,7 +75,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
         </FormField>
       </div>
 
-      <div className="task-modal__field-row">
+      <div className="form-pair">
         <FormField id="task-start-date" label="Start date *" error={form.errors.startDate?.message}>
           <input
             id="task-start-date"
