@@ -3,10 +3,7 @@ import useTablePreferences from '../../../common/features/Preferences/device/tab
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import SessionModal from './components/SessionModal/SessionModal';
-import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
@@ -36,7 +33,6 @@ export default function Sessions() {
   // Reference data and saved preferences.
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
-  const sessionTypes = sessionData.data?.sessionTypes ?? [];
   const preferences = useSessionPreferences({ sessionData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'session-filters',
@@ -75,7 +71,7 @@ export default function Sessions() {
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
         canWrite={canWriteAttendance}
-        onManage={actions.attendanceModal.open}
+        onManage={actions.openAttendance}
       />}
       <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
@@ -126,41 +122,11 @@ export default function Sessions() {
     return { table, calendar };
   })();
 
-  // Actions and dialogs.
-  const attendanceModal = actions.attendanceModal.target && (
-    <SessionAttendanceModal
-      key={actions.attendanceModal.target.session.id}
-      session={actions.attendanceModal.target.session}
-      roster={actions.attendanceModal.target.roster}
-      onSave={actions.attendanceModal.save}
-      onClose={actions.attendanceModal.close}
-    />
-  );
-
-  const sessionModal = actions.sessionModal.target && (
-    <SessionModal
-      key={actions.sessionModal.target.mode === 'edit' ? actions.sessionModal.target.session.id : 'new'}
-      target={actions.sessionModal.target}
-      programs={programs}
-      sessionTypes={sessionTypes}
-      onSave={actions.sessionModal.save}
-      onClose={actions.sessionModal.close}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
   const addSessionAction = canWriteSessions ? (
     <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>
   ) : undefined;
 
-  return <>
-    <PageContainer
+  return <PageContainer
       title="Sessions"
       className="sessions-page"
       data-view={preferences.view}
@@ -178,9 +144,5 @@ export default function Sessions() {
       table={body.table}
       calendar={body.calendar}
       actions={addSessionAction}
-    />
-    {attendanceModal}
-    {sessionModal}
-    {confirmationModal}
-  </>;
+  />;
 }
