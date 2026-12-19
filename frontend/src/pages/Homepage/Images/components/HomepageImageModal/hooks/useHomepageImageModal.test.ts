@@ -1,7 +1,6 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import type { HomepageImage } from '../../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 import useHomepageImageModal from './useHomepageImageModal';
 
@@ -17,15 +16,12 @@ const image: HomepageImage = {
 };
 
 describe('useHomepageImageModal', () => {
-  it('hands the edited caption to the owner save with the saved image id', async () => {
-    const onSave = vi.fn<Parameters<typeof useHomepageImageModal>[0]['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useHomepageImageModal({ image, onSave }), {
-      wrapper: createQueryClientWrapper(createTestQueryClient()),
-    });
+  it('initializes editing from the saved caption', async () => {
+    const onSubmit = vi.fn();
+    const { result } = renderHook(() => useHomepageImageModal({ image }));
 
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSubmit)());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({ caption: 'Original caption.' }, image.id));
-    expect(result.current.action).toBe('update');
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ caption: 'Original caption.' });
   });
 });
