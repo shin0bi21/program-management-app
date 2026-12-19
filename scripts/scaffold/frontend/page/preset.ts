@@ -57,7 +57,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
       // TODO: Keep page-shared endpoints and filter serializers in api/${camelName}.api.ts; colocate component-exclusive endpoints in components/<Owner>/api/.
       // TODO: Compose preferences, selection, actions, and table columns (use<Domain>Table) so the route stays layout composition.
       // Pass route-owned lookup errors to PageContainer with messages={[lookupError]}.
-      // Child views report their query errors through usePageMessageReporter.
+      // Child views render feedback for their own requests.
       // Define dashboardContainer before the body when the route needs it.
       const body = <p>TODO: Add the ${name} table.</p>;
       // Gate cycle-bounded views and define actions and dialogs before the final return.

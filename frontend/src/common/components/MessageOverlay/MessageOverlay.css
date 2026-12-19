@@ -1,4 +1,4 @@
-.page-message-overlay {
+.message-overlay {
   position: absolute;
   z-index: 20;
   top: var(--space-4);
@@ -16,37 +16,44 @@
   font-size: 0.9rem;
 }
 
-.page-message-overlay > ul {
+.message-overlay--inline {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  transform: none;
+}
+
+.message-overlay > ul {
   padding-left: var(--space-5);
   margin: 0;
 }
 
-.page-message-overlay > ul > li + li {
+.message-overlay > ul > li + li {
   margin-top: var(--space-2);
 }
 
-.page-message-overlay__content {
+.message-overlay__content {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.page-message-overlay__details {
+.message-overlay__details {
   margin-top: var(--space-2);
 }
 
-.page-message-overlay__details > summary {
+.message-overlay__details > summary {
   cursor: pointer;
   font-weight: 600;
 }
 
-.page-message-overlay__details > p {
+.message-overlay__details > p {
   margin: var(--space-2) 0 0;
 }
 
-.page-message-overlay__action,
-.page-message-overlay__close {
+.message-overlay__action,
+.message-overlay__close {
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
@@ -54,14 +61,14 @@
   font: inherit;
 }
 
-.page-message-overlay__action {
+.message-overlay__action {
   flex: none;
   padding: 6px 10px;
   border-radius: 6px;
   font-weight: 600;
 }
 
-.page-message-overlay__close {
+.message-overlay__close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -74,24 +81,43 @@
   line-height: 1;
 }
 
-.page-message-overlay__action:hover,
-.page-message-overlay__close:hover {
+.message-overlay__action:hover,
+.message-overlay__close:hover {
   background: rgba(255, 255, 255, 0.45);
 }
 
-.page-message-overlay--warning {
+.message-overlay--warning {
   border-color: var(--color-status-warn);
   background: var(--color-status-warn-bg);
   color: var(--color-status-warn);
 }
 
-.page-message-overlay__content--warning {
+.message-overlay__content--warning {
   border-radius: 4px;
   background: var(--color-status-warn-bg);
   color: var(--color-status-warn);
 }
 
-.page-message-overlay__action:disabled {
+.message-overlay__action:disabled {
   cursor: wait;
   opacity: 0.65;
+}
+
+.message-overlay--pending,
+.message-overlay--success {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.message-overlay--pending {
+  border-color: var(--color-info);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.message-overlay--success {
+  border-color: var(--color-status-active);
+  background: var(--color-status-active-bg);
+  color: var(--color-status-active);
 }

@@ -120,8 +120,11 @@ describe('useSessionDashboardItems', () => {
     });
 
     expect(deleteItem).toHaveBeenCalledWith(session.id, item.id);
-    expect(client.getQueryData(['sessions', session.id, 'notes'])).toEqual([other]);
-    await waitFor(() => expect(result.current.query.isError).toBe(true));
+    expect(client.getQueryState(['sessions', session.id, 'notes'])).toMatchObject({
+      data: [other],
+      error: new Error('Refresh failed'),
+      status: 'error',
+    });
     expect(result.current.editorTarget).toEqual(session);
     expect(result.current.editItem).toEqual(other);
     expect(result.current.detailItem).toEqual(other);
@@ -161,7 +164,6 @@ function renderDashboardItems(target = session, client = createTestQueryClient()
         resourceKey: 'notes',
         session: activeSession,
         load,
-        loadErrorMessage: 'Could not load items.',
         saveItem,
         deleteItem,
         deleteConfirmation: () => ({

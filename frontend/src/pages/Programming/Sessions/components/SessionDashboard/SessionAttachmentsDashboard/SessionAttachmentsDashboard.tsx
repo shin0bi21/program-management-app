@@ -6,7 +6,7 @@ import type { Session } from '../../../../../../../../backend/src/features/progr
 import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';
 import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import {
   createSessionAttachment,
   deleteSessionAttachment,
@@ -50,7 +50,6 @@ export default function SessionAttachmentsDashboard({
     resourceKey: 'attachments',
     session,
     load: getSessionAttachments,
-    loadErrorMessage: 'Could not load session attachments.',
     saveItem: (sessionId, data: SaveSessionAttachmentInput, attachment) => {
       if (attachment) return setSessionAttachment(sessionId, attachment.id, data);
       if ('file' in data) return createSessionAttachment(sessionId, data);
@@ -66,7 +65,10 @@ export default function SessionAttachmentsDashboard({
   let content: ReactNode;
   if (session) {
     if (query.error) {
-      content = <UnavailableState compact title="Session attachments unavailable" onRetry={query.refetch} />;
+      content = <MessageOverlay inline messages={[{
+        message: 'Session attachments unavailable',
+        action: { label: 'Retry', onClick: query.refetch },
+      }]} />;
     } else if (query.data?.length) {
       content = (
         <div className="session-attachment-list">

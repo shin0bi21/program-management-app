@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import UnavailableState from '../UnavailableState/UnavailableState';
+import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
-import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
 import TableBody from './components/TableBody';
 import TableHeader from './components/TableHeader';
 import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
@@ -15,7 +15,7 @@ const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
  * Displays a cursor list in columns with optional row selection, sorting controls, and column resizing.
- * Reports list errors and the out-of-order notice to the page messages with their retry actions.
+ * Displays load failures and keeps refresh warnings alongside the affected rows.
  * Sorting requests go to the caller; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with stable IDs and string headers; grouped columns are rejected.
@@ -40,22 +40,17 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   hiddenColumnKeys = EMPTY_KEYS,
 }: TableProps<T, TSortKey>) {
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
-  const unavailable = query.error && !data.length ? { title: `${label} unavailable`, onRetry: query.retry } : undefined;
+  const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
   const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
-  usePageMessageReporter(
-    undefined,
-    query.error || nextPageError,
-    { label: 'Retry', onClick: nextPageError ? query.retryNextPage : query.retry },
-    refreshNotice && {
-      severity: 'warning',
-      message: 'This table’s data is out of order.',
-      action: { label: 'Refresh', onClick: refreshNotice.onRefresh, disabled: refreshNotice.refreshing },
-    },
-  );
-
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [messageArea, setMessageArea] = useState<HTMLElement | null>(null);
+
+  useLayoutEffect(() => {
+    const page = wrapperRef.current?.closest('main');
+    setMessageArea(page?.querySelector<HTMLElement>(':scope > [data-page-messages]') ?? null);
+  }, []);
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper || typeof ResizeObserver === 'undefined') return;
@@ -103,12 +98,31 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     onLoadNextPage: query.loadNextPage,
   });
 
+  const messages = <MessageOverlay inline messages={[
+    query.error && {
+      message: unavailable ? `${label} unavailable` : query.error,
+      details: unavailable ? query.error : undefined,
+      action: { label: 'Retry', onClick: query.retry },
+    },
+    nextPageError && !loadingNextPage && {
+      message: 'More rows unavailable',
+      details: nextPageError,
+      action: { label: 'Retry', onClick: query.retryNextPage },
+    },
+    refreshNotice && {
+      severity: 'warning',
+      message: 'This table’s data is out of order.',
+      action: { label: 'Refresh', onClick: refreshNotice.onRefresh, disabled: refreshNotice.refreshing },
+    },
+  ]} />;
+
   return (
     <div
       ref={wrapperRef}
       className={`table-wrapper${isResizing ? ' table-wrapper--resizing' : ''}`}
       style={{ maxHeight }}
     >
+      {messageArea ? createPortal(messages, messageArea) : messages}
       <table
         className={`table${loading ? ' table--loading' : ''}`}
         aria-label={label}
@@ -148,11 +162,6 @@ export default function Table<T extends { id: string }, TSortKey extends string 
         </div>
       )}
       <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {nextPageError && !loadingNextPage && (
-        <div className="table-next-page-status">
-          <UnavailableState title="More rows unavailable" onRetry={query.retryNextPage} />
-        </div>
-      )}
       {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}
     </div>
   );

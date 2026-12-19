@@ -9,7 +9,7 @@ import Modal from '../../../../../../common/components/Modal/Modal';
 import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import {
   deleteSessionNote,
   getSessionNotes,
@@ -52,7 +52,6 @@ export default function SessionNotesDashboard({
     resourceKey: 'notes',
     session,
     load: getSessionNotes,
-    loadErrorMessage: 'Could not load session notes.',
     saveItem: (sessionId, data: SetSessionNoteInput, note) => setSessionNote(sessionId, data, note?.id),
     deleteItem: deleteSessionNote,
     deleteConfirmation: () => ({
@@ -72,7 +71,10 @@ export default function SessionNotesDashboard({
   let content: ReactNode;
   if (session) {
     if (query.error) {
-      content = <UnavailableState compact title="Session notes unavailable" onRetry={query.refetch} />;
+      content = <MessageOverlay inline messages={[{
+        message: 'Session notes unavailable',
+        action: { label: 'Retry', onClick: query.refetch },
+      }]} />;
     } else if (query.data?.length) {
       content = (
         <div className="note-list">
