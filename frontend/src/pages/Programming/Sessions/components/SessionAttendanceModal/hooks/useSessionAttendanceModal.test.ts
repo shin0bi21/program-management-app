@@ -14,7 +14,7 @@ vi.mock('../../../../../../common/features/referenceData/api/referenceData.api',
   getYouthReferences: vi.fn(),
 }));
 
-type SaveAttendance = Parameters<typeof useSessionAttendanceModal>[0]['onSave'];
+type SaveAttendance = Parameters<ReturnType<typeof useSessionAttendanceModal>['handleSubmit']>[0];
 
 const session = makeProgramSession({ enrollmentRequired: true, title: 'Communication' });
 const roster = [{
@@ -35,7 +35,7 @@ describe('useSessionAttendanceModal', () => {
     const { result, onSave } = renderWorkflow();
 
     act(() => result.current.selectStatus('youth-1', 'late'));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith([{
       youthId: 'youth-1',
@@ -56,7 +56,7 @@ describe('useSessionAttendanceModal', () => {
     expect(getYouthReferences).toHaveBeenCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
     await act(() => result.current.selectYouthIds(['youth-2', 'youth-1']));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith([
       { youthId: 'youth-2', status: 'present', notes: null },
@@ -74,12 +74,11 @@ function renderWorkflow(overrides: {
   session?: typeof session;
   roster?: SessionRosterMember[];
 } = {}) {
-  const onSave = vi.fn<SaveAttendance>().mockResolvedValue(undefined);
+  const onSave = vi.fn<SaveAttendance>();
   const queryClient = createTestQueryClient();
   const hook = renderHook(() => useSessionAttendanceModal({
     session: overrides.session ?? session,
     roster: overrides.roster ?? roster,
-    onSave,
   }), {
     wrapper: createQueryClientWrapper(queryClient),
   });
