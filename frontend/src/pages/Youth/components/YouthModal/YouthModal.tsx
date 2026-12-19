@@ -2,6 +2,7 @@ import { Controller } from 'react-hook-form';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import FormField from '../../../../common/components/FormField/FormField';
+import FormFieldGroup from '../../../../common/components/FormField/FormFieldGroup';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
@@ -10,7 +11,6 @@ import { useAuth } from '../../../../auth/authContext';
 import type { SchoolAction } from '../../../../common/features/SchoolModal/types';
 import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';
 import { getDate } from '../../../../common/utils/date';
-import './YouthModal.css';
 
 type YouthInput = SetYouthInput | SetYouthContactsInput;
 
@@ -50,11 +50,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
 
   return <form id={formId} ref={formRef} onSubmit={form.handleSubmit(onSave)}>
     {!contactOnly && (
-      <>
-        {/* General Information */}
-        <div className="section-header">
-          <h3>General Information</h3>
-        </div>
+      <FormFieldGroup label="General Information">
         <div className="form-row">
           <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
             <input id="firstName" type="text" {...form.register('firstName')} />
@@ -116,48 +112,41 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
             />
           </FormField>
         ))}
-      </>
+      </FormFieldGroup>
     )}
 
-    {/* Contacts Section */}
-    <div className={contactOnly ? undefined : 'section-divider'}>
-      <div className="section-header">
-        <h3>Primary Contact <span className="section-optional">(optional)</span></h3>
-      </div>
-
-      <div className="section-content">
-        {form.contacts.map((contact, index) => (
-          <div key={contact.id} className="form-row">
-            <FormField id={`phoneNumber-${index}`} label="Phone Number *" error={form.errors.contacts?.[index]?.phoneNumber?.message}>
-              <input
-                id={`phoneNumber-${index}`}
-                type="tel"
-                {...form.register(`contacts.${index}.phoneNumber`)}
-                placeholder="(416) 555-1234"
-              />
-            </FormField>
-            <FormField id={`type-${index}`} label="Relationship *">
-              <Controller
-                control={form.control}
-                name={`contacts.${index}.type`}
-                render={({ field }) => (
-                  <FloatingSelect
-                    id={`type-${index}`}
-                    ariaLabel={`Relationship ${index + 1}`}
-                    value={field.value ?? 'parent'}
-                    options={[
-                      { id: 'parent', label: 'Parent' },
-                      { id: 'guardian', label: 'Guardian' },
-                      { id: 'sibling', label: 'Sibling' },
-                    ]}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </FormField>
-          </div>
-        ))}
-      </div>
-    </div>
+    <FormFieldGroup label="Primary Contact (optional)">
+      {form.contacts.map((contact, index) => (
+        <div key={contact.id} className="form-row">
+          <FormField id={`phoneNumber-${index}`} label="Phone Number *" error={form.errors.contacts?.[index]?.phoneNumber?.message}>
+            <input
+              id={`phoneNumber-${index}`}
+              type="tel"
+              {...form.register(`contacts.${index}.phoneNumber`)}
+              placeholder="(416) 555-1234"
+            />
+          </FormField>
+          <FormField id={`type-${index}`} label="Relationship *">
+            <Controller
+              control={form.control}
+              name={`contacts.${index}.type`}
+              render={({ field }) => (
+                <FloatingSelect
+                  id={`type-${index}`}
+                  ariaLabel={`Relationship ${index + 1}`}
+                  value={field.value ?? 'parent'}
+                  options={[
+                    { id: 'parent', label: 'Parent' },
+                    { id: 'guardian', label: 'Guardian' },
+                    { id: 'sibling', label: 'Sibling' },
+                  ]}
+                  onChange={field.onChange}
+                />
+              )}
+            />
+          </FormField>
+        </div>
+      ))}
+    </FormFieldGroup>
   </form>;
 }

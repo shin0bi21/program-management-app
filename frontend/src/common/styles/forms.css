@@ -16,6 +16,12 @@
   margin-bottom: 1rem;
 }
 
+.form-description {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
 .form-field,
 .form-field-group {
   --form-field-label-gap: 0.25rem;

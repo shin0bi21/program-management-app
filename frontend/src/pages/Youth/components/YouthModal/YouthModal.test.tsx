@@ -48,9 +48,9 @@ describe('YouthModal', () => {
     it('shows only the primary contact section in contact mode', () => {
       renderModal({ youthData: makeYouthProfile(), mode: 'contact' });
 
-      expect(screen.getByRole('heading', { name: 'Primary Contact' })).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Primary Contact (optional)' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'General Information' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'General Information' })).not.toBeInTheDocument();
       expect(screen.queryByLabelText(/Address/)).not.toBeInTheDocument();
       expect(screen.queryByLabelText('School')).not.toBeInTheDocument();
       expect(screen.getByLabelText(/Phone Number/)).toBeInTheDocument();

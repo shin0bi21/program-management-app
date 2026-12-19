@@ -6,6 +6,7 @@ import MessageOverlay from '../../../../../common/components/MessageOverlay/Mess
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
 import type { AddSessionFormContext } from '../../types';
 import useSessionModal from './hooks/useSessionModal';
+import './SessionModal.css';
 
 export type SessionModalTarget =
   | { mode: 'add'; context: AddSessionFormContext }
