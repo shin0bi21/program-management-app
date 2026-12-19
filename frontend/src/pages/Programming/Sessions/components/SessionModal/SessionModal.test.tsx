@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionModal from './SessionModal';
 
@@ -17,19 +17,15 @@ const sessionTypes: SessionReferenceData['sessionTypes'] = [
   { id: 'Guest Speaker', name: 'Guest Speaker' },
 ];
 
+vi.mock('../../hooks/data/useSessionReferenceData', () => ({
+  useSessionSchedulingReferences: () => ({ data: { programs: [], sessionTypes } }),
+}));
+
 describe('SessionModal', () => {
   it('submits edits with the saved date and minute-based clock times', async () => {
     const onSave = vi.fn<ComponentProps<typeof SessionModal>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    render(
-      <SessionModal
-        target={{ mode: 'edit', session }}
-        programs={[]}
-        sessionTypes={sessionTypes}
-        onClose={vi.fn()}
-        onSave={onSave}
-      />,
-    );
+    renderOpenModal(SessionModal, { target: { mode: 'edit', session }, onSave });
 
     expect(screen.getByRole('button', { name: 'Type' })).toHaveTextContent('Regular');
     await user.click(screen.getByRole('button', { name: 'Type' }));
@@ -38,7 +34,7 @@ describe('SessionModal', () => {
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Career Stories');
     await user.clear(screen.getByRole('textbox', { name: 'Description' }));
     fireEvent.change(screen.getByLabelText('Session Date'), { target: { value: '2026-12-22' } });
-    fireEvent.submit(document.getElementById('session-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave).toHaveBeenCalledWith({
