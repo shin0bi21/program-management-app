@@ -27,7 +27,7 @@ describe('useModalFocusTrap', () => {
 });
 
 function FocusTrapHarness() {
-  const ref = useModalFocusTrap({ isOpen: true });
+  const ref = useModalFocusTrap();
 
   return <div ref={ref} role="dialog" tabIndex={-1}>
     <button>First</button>

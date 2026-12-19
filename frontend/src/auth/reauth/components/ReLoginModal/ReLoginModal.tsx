@@ -20,7 +20,7 @@ export default function ReLoginModal({ onReAuthenticated }: ReLoginModalProps) {
   const reLogin = useReLogin({ onReAuthenticated });
   const titleId = useId();
   const descriptionId = useId();
-  const containerRef = useModalFocusTrap({ isOpen: true });
+  const containerRef = useModalFocusTrap();
 
   /** Keeps Escape within the required authentication prompt. */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

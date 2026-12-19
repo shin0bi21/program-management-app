@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom
 import { AuthProvider } from '../auth/AuthProvider';
 import { ReAuthProvider } from '../auth/reauth/ReAuthProvider';
 import ProtectedRoute from '../common/components/ProtectedRoute/ProtectedRoute';
+import ModalProvider from '../common/components/Modal/ModalProvider';
 import RouteLoading from '../common/components/RouteLoading/RouteLoading';
 import PublicHomepage from '../pages/Homepage/PublicHomepage/PublicHomepage';
 import { HOMEPAGE_ROUTE_PATHS } from '../pages/Homepage/PublicHomepage/utils/homepageSections';
@@ -35,7 +36,7 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <ReAuthProvider>
+        <ReAuthProvider><ModalProvider>
           <Suspense fallback={<RouteLoading />}>
             <Routes>
               {HOMEPAGE_ROUTE_PATHS.map((path) => (
@@ -131,7 +132,7 @@ function App() {
               <Route path="/reset-password" element={<ResetPassword />} />
             </Routes>
           </Suspense>
-        </ReAuthProvider>
+        </ModalProvider></ReAuthProvider>
       </AuthProvider>
     </BrowserRouter>
   );

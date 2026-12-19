@@ -1,9 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-interface UseModalFocusTrapOptions {
-  isOpen: boolean;
-}
-
 const FOCUSABLE_SELECTOR = [
   'button:not(:disabled)',
   '[href]',
@@ -17,13 +13,13 @@ const FOCUSABLE_SELECTOR = [
  * Focuses an open dialog, wraps its Tab navigation, and restores its opener on cleanup.
  * @example Tab on the final control returns focus to the first control in the dialog.
  */
-export default function useModalFocusTrap({ isOpen }: UseModalFocusTrapOptions) {
+export default function useModalFocusTrap(opener?: HTMLElement | null) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!isOpen) return undefined;
-
-    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const activeElement = document.activeElement;
+    const focusedElement = activeElement instanceof HTMLElement ? activeElement : null;
+    const previouslyFocused = opener?.isConnected ? opener : focusedElement;
     const container = containerRef.current;
     if (!container) return undefined;
 
@@ -59,9 +55,9 @@ export default function useModalFocusTrap({ isOpen }: UseModalFocusTrapOptions) 
     container.addEventListener('keydown', handleKeyDown);
     return () => {
       container.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
+      if (previouslyFocused?.isConnected) previouslyFocused.focus();
     };
-  }, [isOpen]);
+  }, [opener]);
 
   return containerRef;
 }
