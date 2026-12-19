@@ -1,46 +1,52 @@
-import NoteModal from '../../../../../../common/features/Notes/NoteModal/NoteModal';
+import NoteForm from '../../../../../../common/features/Notes/NoteForm/NoteForm';
+import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
+import type { Session, SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { sessionNoteCategoryOptions } from '../utils/sessionNoteCategories';
-import useSessionNoteModal, { type UseSessionNoteModalOptions } from './hooks/useSessionNoteModal';
+import useSessionNoteModal from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
 import './SessionNoteModal.css';
 
-interface SessionNoteModalProps extends UseSessionNoteModalOptions {
-  onClose: () => void;
+export interface SessionNoteModalProps {
+  session: Pick<Session, 'id' | 'enrollmentRequired'>;
+  note?: SessionNote | null;
+  youthId?: string;
+  hideYouthSelection?: boolean;
+  onSave: (input: SetSessionNoteInput) => Promise<void>;
 }
 
-/**
- * Edits one session note until close or completion of shared save feedback.
- * Callers mount this modal only while open (e.g. `{target && <SessionNoteModal key={targetKey} ... />}`).
- * @param props - Supplied draft values, selector visibility, and save/close callbacks.
- * @example <SessionNoteModal session={session} note={note} onSave={save} onClose={close} />
- */
-export default function SessionNoteModal(props: SessionNoteModalProps) {
-  const form = useSessionNoteModal(props);
+/** Supplies the session note draft and its submit action. */
+export default function SessionNoteModal(data: SessionNoteModalProps) {
+  return <Modal
+    data={data}
+    title={data.note ? 'Edit Note' : 'Add Note'}
+    content={SessionNoteForm}
+    onSave={input => data.onSave(input)}
+    successMessage={() => data.note ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
 
-  return (
-    <NoteModal
-      title={props.note ? 'Edit Note' : 'Add Note'}
-      formId="session-note-form"
-      categoryLabel="Category"
-      category={form.draft.category ?? ''}
-      categoryOptions={sessionNoteCategoryOptions}
-      detailsField={form.register('details')}
-      save={form.save}
-      errors={form.errors}
-      statusMessages={form.statusMessages}
-      action={form.action}
-      onCategoryChange={form.selectCategory}
-      onSubmit={form.submit}
-      onClose={props.onClose}
-    >
-      {!props.hideYouthSelection && <SessionYouthChecklist
-        enrollmentRequired={props.session.enrollmentRequired}
-        roster={form.roster}
-        selectedYouthIds={form.draft.youthIds ?? []}
-        loading={form.rosterLoading}
-        error={form.rosterError}
-        onChange={form.selectYouthIds}
-      />}
-    </NoteModal>
-  );
+/** Validates a note and any optional youth links. */
+function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSessionNoteInput>) {
+  const form = useSessionNoteModal(props.data);
+
+  return <NoteForm
+    formId={props.formId}
+    formRef={props.formRef}
+    categoryLabel="Category"
+    category={form.draft.category ?? ''}
+    categoryOptions={sessionNoteCategoryOptions}
+    detailsField={form.register('details')}
+    errors={form.errors}
+    onCategoryChange={form.selectCategory}
+    onSubmit={form.handleSubmit(props.onSave)}
+  >
+    {!props.data.hideYouthSelection && <SessionYouthChecklist
+      enrollmentRequired={props.data.session.enrollmentRequired}
+      roster={form.roster}
+      selectedYouthIds={form.draft.youthIds ?? []}
+      loading={form.rosterLoading}
+      error={form.rosterError}
+      onChange={form.selectYouthIds}
+    />}
+  </NoteForm>;
 }
