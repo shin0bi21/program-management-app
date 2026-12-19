@@ -1,56 +1,63 @@
+import { useId, type KeyboardEvent } from 'react';
+
+import useModalFocusTrap from '../../../../common/components/Modal/hooks/useModalFocusTrap';
+import '../../../../common/components/Modal/Modal.css';
 import PasswordStep from './components/PasswordStep';
 import VerificationStep from './components/VerificationStep';
 import { useReLogin } from './useReLogin';
-import Modal from '../../../../common/components/Modal/Modal';
 import './ReLoginModal.css';
 
 interface ReLoginModalProps {
-  isOpen: boolean;
   onReAuthenticated: () => void;
 }
 
 /**
- * Mounts a fresh re-authentication form while login is required.
- * @param props - Visibility and the callback that releases waiting requests after login.
- * @example <ReLoginModal isOpen={prompting} onReAuthenticated={complete} />
+ * Presents the required authentication steps until the coordinator resolves the prompt.
+ * @param props.onReAuthenticated - Releases waiting requests after credentials are stored.
+ * @example <ReLoginModal onReAuthenticated={complete} />
  */
-export default function ReLoginModal({ isOpen, onReAuthenticated }: ReLoginModalProps) {
-  return isOpen ? <ReLoginForm onReAuthenticated={onReAuthenticated} /> : null;
-}
-
-/**
- * Owns the password and verification drafts until re-authentication completes.
- * @param props.onReAuthenticated - Closes this interaction after credentials are stored.
- * @example <ReLoginForm onReAuthenticated={complete} />
- */
-function ReLoginForm({ onReAuthenticated }: Pick<ReLoginModalProps, 'onReAuthenticated'>) {
+export default function ReLoginModal({ onReAuthenticated }: ReLoginModalProps) {
   const reLogin = useReLogin({ onReAuthenticated });
+  const titleId = useId();
+  const descriptionId = useId();
+  const containerRef = useModalFocusTrap({ isOpen: true });
 
-  return (
-    <Modal
-      isOpen
-      onClose={() => undefined}
-      title="Session Expired"
-      dismissible={false}
-      ariaDescribedBy="relogin-description"
-      maxWidth="400px"
+  /** Keeps Escape within the required authentication prompt. */
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape') return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  return <div className="modal-overlay">
+    <div
+      ref={containerRef}
+      className="modal-container relogin-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
     >
-      <p id="relogin-description" className="relogin-description">Your session has expired. Please enter your password to continue.</p>
-      {reLogin.step === 'password' ? (
-          <PasswordStep
+      <div className="modal-header"><h2 id={titleId}>Session Expired</h2></div>
+      <div className="modal-body">
+        <p id={descriptionId} className="relogin-description">Your session has expired. Please enter your password to continue.</p>
+        {reLogin.step === 'password'
+          ? <PasswordStep
             email={reLogin.email}
             error={reLogin.error}
             onSubmit={reLogin.submitPassword}
           />
-      ) : (
-          <VerificationStep
+          : <VerificationStep
             email={reLogin.email}
             error={reLogin.error}
             resending={reLogin.resending}
             onSubmit={reLogin.submitVerification}
             onResend={reLogin.resendVerification}
-          />
-      )}
-    </Modal>
-  );
+          />}
+      </div>
+    </div>
+  </div>;
 }

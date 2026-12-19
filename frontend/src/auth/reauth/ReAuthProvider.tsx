@@ -16,12 +16,7 @@ export function ReAuthProvider({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {snapshot.status === 'prompting' && (
-        <ReLoginModal
-          isOpen
-          onReAuthenticated={reAuthCoordinator.resolveReAuth}
-        />
-      )}
+      {snapshot.status === 'prompting' && <ReLoginModal onReAuthenticated={reAuthCoordinator.resolveReAuth} />}
     </>
   );
 }
