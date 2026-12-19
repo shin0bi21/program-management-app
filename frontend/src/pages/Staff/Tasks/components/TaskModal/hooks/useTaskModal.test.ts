@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../../tests/factories/task';
@@ -14,7 +14,7 @@ describe('useTaskModal', () => {
   it.each([undefined, '2026-08-10'])('defaults missing dates from the supplied start date %s or today', startDate => {
     const date = startDate ?? getDate();
     const { result } = renderHook(() => useTaskModal({
-      target: { mode: 'add', context: { startDate } }, onSave: vi.fn().mockResolvedValue(undefined),
+      context: { startDate },
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toMatchObject({ startDate: date, dueDate: date });
@@ -22,15 +22,16 @@ describe('useTaskModal', () => {
 
   it('initializes an edit and saves it with the chosen selectors', async () => {
     const task = makeTask({ title: 'Prepare workshop', details: 'Draft materials' });
-    const onSave = vi.fn<Parameters<typeof useTaskModal>[0]['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useTaskModal({ target: { mode: 'edit', task }, onSave }), { wrapper: wrapper() });
+    const onSave = vi.fn<Parameters<ReturnType<typeof useTaskModal>['handleSubmit']>[0]>().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useTaskModal({ task }), { wrapper: wrapper() });
 
     await act(() => result.current.selectStaffId(staffId));
     await act(() => result.current.selectProgramId(programId));
     await act(() => result.current.selectCategory('outreach'));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(onSave.mock.lastCall?.[0]).toEqual({
       title: 'Prepare workshop',
       details: 'Draft materials',
       category: 'outreach',
@@ -38,13 +39,12 @@ describe('useTaskModal', () => {
       startDate: task.startDate,
       dueDate: task.dueDate,
       staffId,
-    }));
+    });
   });
 
   it('moves the due date with a newly selected start date', () => {
     const { result } = renderHook(() => useTaskModal({
-      target: { mode: 'add', context: { startDate: '2026-08-10', dueDate: '2026-08-14', staffId: 'staff-1' } },
-      onSave: vi.fn().mockResolvedValue(undefined),
+      context: { startDate: '2026-08-10', dueDate: '2026-08-14', staffId: 'staff-1' },
     }), { wrapper: wrapper() });
 
     act(() => result.current.selectStartDate('2026-09-20'));

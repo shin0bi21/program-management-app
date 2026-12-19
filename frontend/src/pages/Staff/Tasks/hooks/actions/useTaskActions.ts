@@ -2,11 +2,13 @@ import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
+import TaskModal from '../../components/TaskModal/TaskModal';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
 import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
-import type { AddTaskFormContext, TaskCalendarCache, TaskModalTarget } from '../../types';
+import type { AddTaskFormContext, TaskCalendarCache } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -27,6 +29,7 @@ export default function useTaskActions({
   onTaskSynced,
 }: UseTaskActionsOptions) {
   const queryClient = useQueryClient();
+  const openModal = useOpenModal();
   const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -47,25 +50,18 @@ export default function useTaskActions({
     refreshTaskOverview();
   }, [onTaskSynced, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
-  // Task modal workflow (add, edit, save).
-  const [taskModalTarget, setTaskModalTarget] = useState<TaskModalTarget | null>(null);
-  const editedTaskId = taskModalTarget?.mode === 'edit' ? taskModalTarget.task.id : undefined;
+  const saveTask = useCallback(async (input: SetTaskInput, task?: Task) => {
+    const saved = await setTask(input, task?.id);
+    syncTask(saved, task ? 'update' : 'create');
+  }, [syncTask]);
 
   const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
-    setTaskModalTarget({ mode: 'add', context });
-  }, []);
+    openModal(TaskModal, { context, onSave: saveTask });
+  }, [openModal, saveTask]);
 
   const openEditTaskModal = useCallback((task: Task) => {
-    setTaskModalTarget({ mode: 'edit', task });
-  }, []);
-
-  const closeTaskModal = useCallback(() => setTaskModalTarget(null), []);
-
-  const saveTask = useCallback(async (input: SetTaskInput) => {
-    const saved = await setTask(input, editedTaskId);
-    syncTask(saved, editedTaskId ? 'update' : 'create');
-
-  }, [editedTaskId, syncTask]);
+    openModal(TaskModal, { task, onSave: saveTask });
+  }, [openModal, saveTask]);
 
   // Placement and status workflows.
   const setTaskRange = useCallback(async (
@@ -108,28 +104,21 @@ export default function useTaskActions({
   }, [queryClient, syncTask, taskTableQueryKey]);
 
   // Delete workflow (confirmation and removal).
-  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
-
   const deleteTaskAction = useCallback(async (task: Task) => {
     await deleteTask(task.id);
 
     removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-    setTaskModalTarget(current => (
-      current?.mode === 'edit' && current.task.id === task.id ? null : current
-    ));
     calendarCacheRef.current?.remove(task.id);
     onTaskRemoved(task.id);
     refreshTaskOverview();
   }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);
 
-  const requestDelete = useCallback((task: Task) => setConfirmation({
+  const requestDelete = useCallback((task: Task) => openModal(ConfirmModal, {
     title: 'Delete Task',
     message: `Delete “${task.title}”?`,
     action: 'delete',
     onConfirm: () => deleteTaskAction(task),
-  }), [deleteTaskAction]);
-
-  const closeConfirmation = useCallback(() => setConfirmation(null), []);
+  }), [openModal, deleteTaskAction]);
 
   return {
     add: openAddTaskModal,
@@ -137,15 +126,6 @@ export default function useTaskActions({
     delete: requestDelete,
     setStatus,
     setTaskRange,
-    taskModal: {
-      target: taskModalTarget,
-      save: saveTask,
-      close: closeTaskModal,
-    },
-    confirmation: {
-      action: confirmation,
-      close: closeConfirmation,
-    },
     actionError,
     calendarCacheRef,
   };
