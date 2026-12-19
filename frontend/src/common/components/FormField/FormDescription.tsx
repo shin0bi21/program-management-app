@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 
-/** Displays supporting text within a form using the shared form typography. */
-export default function FormDescription({ children }: { children: ReactNode }) {
-  return <p className="form-description">{children}</p>;
+interface FormDescriptionProps {
+  children: ReactNode;
+  id?: string;
+}
+
+/** Displays supporting text that a control or dialog can reference with aria-describedby. */
+export default function FormDescription({ children, id }: FormDescriptionProps) {
+  return <p id={id} className="form-description">{children}</p>;
 }

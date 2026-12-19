@@ -30,7 +30,7 @@ export default function SessionAttendanceRoster({
   return (
     <div className="attendance-roster">
       {roster.map(member => (
-        <div key={member.youthId} className="attendance-roster__row">
+        <div key={member.youthId} className="row">
           <span>{member.firstName} {member.lastName}</span>
           <AttendanceStatusSelect
             id={`attendance-${member.youthId}`}

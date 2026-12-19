@@ -1,7 +1,6 @@
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
-import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import { staffRoleSchema, type SetAccountInput } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../../types';
@@ -45,7 +44,8 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
         />
       </FormField>
     </div>
-    <FormFieldGroup label="Programs">
+    <fieldset className="form-field-group">
+      <legend>Programs</legend>
       <Checklist
         variant="form"
         ariaLabel="Programs"
@@ -56,6 +56,6 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
         error={form.programsError}
         emptyMessage="No assignable programs."
       />
-    </FormFieldGroup>
+    </fieldset>
   </form>;
 }

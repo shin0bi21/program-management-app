@@ -35,12 +35,10 @@ function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, At
 
   return <form id={props.formId} ref={form.youthLoading || form.youthError ? undefined : props.formRef}
     onSubmit={form.handleSubmit(props.onSave)}>
-    <div className="form-row">
-      <FormDescription>
-        {formatShortDate(props.data.session.date)}
-        {props.data.session.title ? ` · ${props.data.session.title}` : ''}
-      </FormDescription>
-    </div>
+    <FormDescription>
+      {formatShortDate(props.data.session.date)}
+      {props.data.session.title ? ` · ${props.data.session.title}` : ''}
+    </FormDescription>
 
     {form.isOpenRoster ? (
       <Checklist

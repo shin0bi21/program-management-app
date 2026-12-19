@@ -2,7 +2,6 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import Button from '../../../../../common/components/Button/Button';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
-import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import { useCycleReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../../../../http/errors';
@@ -50,7 +49,8 @@ function ProgramCyclesForm(props: UseProgramCyclesModalOptions & {
   const { data = [], isLoading, error, refetch } = props.cycles;
 
   return <form id={props.formId} ref={isLoading || error ? undefined : props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
-    <FormFieldGroup label="Assigned cycles">
+    <fieldset className="form-field-group">
+      <legend>Assigned cycles</legend>
       <Checklist
         variant="form"
         ariaLabel="Assigned cycles"
@@ -61,6 +61,6 @@ function ProgramCyclesForm(props: UseProgramCyclesModalOptions & {
         error={error && <>{getErrorMessage(error, 'Could not load cycles')} <Button onClick={() => refetch()}>Retry cycles</Button></>}
         emptyMessage="No cycles are available to assign."
       />
-    </FormFieldGroup>
+    </fieldset>
   </form>;
 }

@@ -64,6 +64,11 @@
   flex: 1;
 }
 
+.modal-body > .form-description,
+.modal-body form > .form-description {
+  margin-bottom: var(--space-4);
+}
+
 /* Custom scrollbar for modal body */
 .modal-body::-webkit-scrollbar {
   width: 8px;

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import Checklist from '../Checklist/Checklist';
 import FloatingSelect from '../FloatingSelect/FloatingSelect';
 import FormField from './FormField';
-import FormFieldGroup from './FormFieldGroup';
 
 const options = [{ id: 'fall', label: 'Fall 2026' }, { id: 'spring', label: 'Spring 2026' }];
 
@@ -20,7 +19,8 @@ export function StandardFields() {
     <FormField id="field-cycle" label="Cycle">
       <FloatingSelect id="field-cycle" value={cycle} options={options} onChange={setCycle} />
     </FormField>
-    <FormFieldGroup label="Assigned cycles">
+    <fieldset className="form-field-group">
+      <legend>Assigned cycles</legend>
       <Checklist
         variant="form"
         ariaLabel="Assigned cycles"
@@ -28,6 +28,6 @@ export function StandardFields() {
         value={selected}
         onChange={setSelected}
       />
-    </FormFieldGroup>
+    </fieldset>
   </form>;
 }

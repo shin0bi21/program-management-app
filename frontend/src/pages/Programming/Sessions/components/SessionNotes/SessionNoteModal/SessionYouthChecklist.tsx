@@ -1,5 +1,4 @@
 import Checklist from '../../../../../../common/components/Checklist/Checklist';
-import FormFieldGroup from '../../../../../../common/components/FormField/FormFieldGroup';
 import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 interface SessionYouthChecklistProps {
@@ -8,7 +7,6 @@ interface SessionYouthChecklistProps {
   selectedYouthIds: readonly string[];
   loading: boolean;
   error?: string;
-  className?: string;
   onChange: (youthIds: string[]) => void;
 }
 
@@ -23,11 +21,11 @@ export default function SessionYouthChecklist({
   selectedYouthIds,
   loading,
   error,
-  className = 'session-note-youth',
   onChange,
 }: SessionYouthChecklistProps) {
   return (
-    <FormFieldGroup label="Link youth" className={className}>
+    <fieldset className="form-field-group">
+      <legend>Link youth</legend>
       <Checklist
         variant="form"
         ariaLabel="Link youth"
@@ -38,6 +36,6 @@ export default function SessionYouthChecklist({
         error={error}
         emptyMessage={enrollmentRequired ? 'No youth are enrolled in this cycle.' : 'No youth have checked into this session yet.'}
       />
-    </FormFieldGroup>
+    </fieldset>
   );
 }

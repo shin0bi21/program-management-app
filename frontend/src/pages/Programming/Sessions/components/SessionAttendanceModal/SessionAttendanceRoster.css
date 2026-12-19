@@ -4,7 +4,7 @@
   border-radius: var(--radius-sm);
 }
 
-.attendance-roster__row {
+.attendance-roster .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 180px;
   align-items: center;
@@ -13,21 +13,21 @@
   border-bottom: var(--border-line-soft);
 }
 
-.attendance-roster__row:last-child {
+.attendance-roster .row:last-child {
   border-bottom: 0;
 }
 
-.attendance-roster__row > span {
+.attendance-roster .row > span {
   color: var(--color-ink);
   font-weight: 600;
 }
 
-.attendance-roster__row .floating-select-trigger {
+.attendance-roster .row .floating-select-trigger {
   min-height: 36px;
 }
 
 @media (max-width: 560px) {
-  .attendance-roster__row {
+  .attendance-roster .row {
     grid-template-columns: 1fr;
     gap: 8px;
   }
