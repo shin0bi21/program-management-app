@@ -20,10 +20,9 @@ export const profileNotesQueryKey = (youthId: string | null) => ['youth-profile-
 /**
  * Opens profile-note dialogs and reconciles saved notes for their youth.
  * @param selectedYouthId - Current selection. A row can supply a different youth ID when adding.
- * @param canManage - Whether the details dialog offers editing.
- * @example useProfileNotes(selectedYouthId, canWrite).openEditor('new', row.id)
+ * @example useProfileNotes(selectedYouthId).openEditor('new', row.id)
  */
-export default function useProfileNotes(selectedYouthId: string | null, canManage: boolean) {
+export default function useProfileNotes(selectedYouthId: string | null) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal(selectedYouthId ?? undefined);
 
@@ -65,10 +64,7 @@ export default function useProfileNotes(selectedYouthId: string | null, canManag
 
   return {
     openEditor,
-    openDetails: (note: YouthProfileNote) => openModal(ProfileNoteDetailsModal, {
-      note,
-      editor: canManage ? editorProps(note.youthId, note) : undefined,
-    }),
+    openDetails: (note: YouthProfileNote) => openModal(ProfileNoteDetailsModal, note),
     requestDelete,
   };
 }

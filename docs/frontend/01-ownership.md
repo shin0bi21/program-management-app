@@ -85,7 +85,7 @@ Do not create hooks merely to rename state or forward props.
 
 - From an action, call `openModal(Component, { ...data, onSave })` using [useOpenModal](../../frontend/src/common/components/Modal/hooks/useOpenModal.ts). The app host mounts the supplied instance and removes its content, draft, and callbacks on close. Use a selection ID as the hook's scope when a dialog belongs to the current selection.
 - The shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx) owns Save, feedback, submission locking, and dismissal. Its form body validates fields and attaches `formRef` when required data is ready. Save stays visible and disabled during loading or a required-data error.
-- Opening a child suspends the parent and retains its draft. Closing the child restores the parent and its focus. Use `{ replaceCurrent: true }` from inside a dialog to discard it and keep the original opener as the replacement's focus target.
+- Opening a child suspends the parent and retains its draft. Closing the child restores the parent and its focus.
 - The dedicated re-login dialog mounts only when authentication is required and closes after authentication succeeds.
 - Follow the [modal scaffold](../../scripts/scaffold/frontend/components/modal.ts) for the form structure. Test mounting, submission feedback, dismissal, and handoffs in the [shared Modal suite](../../frontend/src/common/components/Modal/Modal.test.tsx). Test inputs and saved outcomes with the feature that owns them.
 

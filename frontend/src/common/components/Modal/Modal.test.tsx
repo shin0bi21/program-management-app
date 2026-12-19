@@ -123,24 +123,6 @@ it('keeps Save visible and disabled until the body supplies a ready form', async
   expect(onSave).toHaveBeenCalledExactlyOnceWith('Original', undefined);
 });
 
-it('unmounts a replaced dialog and returns focus to its original opener', async () => {
-  const user = userEvent.setup();
-  const unmountContent = vi.fn();
-  renderWithQueryClient(<Editor onSave={vi.fn()} mountContent={() => unmountContent} />);
-  const opener = screen.getByRole('button', { name: 'Edit' });
-  await user.click(opener);
-  const original = screen.getByRole('dialog', { name: 'Editor' });
-  await user.click(within(original).getByRole('button', { name: 'Replace editor' }));
-
-  expect(original).not.toBeInTheDocument();
-  expect(unmountContent).toHaveBeenCalledOnce();
-  expect(screen.getByRole('dialog', { name: 'Child' })).toBeVisible();
-  await user.keyboard('{Escape}');
-
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(opener).toHaveFocus();
-});
-
 interface EditorProps {
   onSave: (name: string) => Promise<void>;
   mountContent?: () => () => void;
@@ -166,7 +148,6 @@ function EditorForm({ formId, formRef, onSave }: ModalContentProps<undefined, st
   }}>
     <input aria-label="Name" name="name" defaultValue="Original" />
     <button type="button" onClick={() => openModal(ChildModal, {})}>Open child</button>
-    <button type="button" onClick={() => openModal(ChildModal, {}, { replaceCurrent: true })}>Replace editor</button>
   </form>;
 }
 

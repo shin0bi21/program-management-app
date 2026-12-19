@@ -18,20 +18,13 @@ export default function ModalProvider({ children }: { children: ReactNode }) {
   const [activeModals, setActiveModals] = useState<ActiveModal[]>([]);
   const nextKey = useRef(0);
 
-  const open = useCallback(<Props extends object>(owner: string, component: ComponentType<Props>, props: NoInfer<Props>, replaceKey?: number) => {
+  const open = useCallback(<Props extends object>(owner: string, component: ComponentType<Props>, props: NoInfer<Props>) => {
     const key = ++nextKey.current;
     const content = createElement(component, props);
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const dismiss = () => setActiveModals(active => active.filter(modal => modal.key !== key));
 
     setActiveModals(active => {
-      const current = active[active.length - 1];
-      if (replaceKey !== undefined) {
-        if (current?.key !== replaceKey) return active;
-
-        return [...active.slice(0, -1), { key, owner: current.owner, content, dismiss, opener: current.opener }];
-      }
-
       if (active.some(modal => modal.owner === owner && modal.content.type === component)) return active;
       return [...active, { key, owner, content, dismiss, opener }];
     });
@@ -48,7 +41,7 @@ export default function ModalProvider({ children }: { children: ReactNode }) {
   return <ModalHostContext.Provider value={host}>
     {children}
     {activeModals.map(({ key, content, dismiss, opener }, index) => (
-      <ModalInstanceContext.Provider key={key} value={{ key, dismiss, opener, suspended: index < activeModals.length - 1 }}>
+      <ModalInstanceContext.Provider key={key} value={{ dismiss, opener, suspended: index < activeModals.length - 1 }}>
         {content}
       </ModalInstanceContext.Provider>
     ))}

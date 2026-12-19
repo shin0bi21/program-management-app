@@ -55,7 +55,7 @@ export default function Youth() {
   });
 
   // Profile-note actions.
-  const profileNotes = useProfileNotes(selectedProfileId, canWrite);
+  const profileNotes = useProfileNotes(selectedProfileId);
   const openProfileNoteEditor = profileNotes.openEditor;
 
   // Table configuration.
