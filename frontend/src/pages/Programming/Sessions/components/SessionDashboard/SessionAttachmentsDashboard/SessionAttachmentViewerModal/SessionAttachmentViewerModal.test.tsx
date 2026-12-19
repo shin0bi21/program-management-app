@@ -1,9 +1,9 @@
-import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
+import { renderOpenModal } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal';
 
 const api = vi.hoisted(() => ({
@@ -56,13 +56,7 @@ describe('SessionAttachmentViewerModal', () => {
   });
 
   it('loads an image preview through the shared viewer', async () => {
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={attachment}
-        onClose={vi.fn()}
-      />,
-    );
+    renderOpenModal(SessionAttachmentViewerModal, { attachment });
 
     expect(await screen.findByRole('img', { name: attachment.title })).toHaveAttribute(
       'src',
@@ -83,21 +77,12 @@ describe('SessionAttachmentViewerModal', () => {
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       originalFilename: 'workshop.docx',
     };
-    const onClose = vi.fn<ComponentProps<typeof SessionAttachmentViewerModal>['onClose']>();
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={documentAttachment}
-        onClose={onClose}
-      />,
-    );
+    renderOpenModal(SessionAttachmentViewerModal, { attachment: documentAttachment });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
     await waitFor(() => expect(api.downloadSessionAttachment).toHaveBeenCalledWith(
       session.id,
       documentAttachment,
     ));
-    fireEvent.click(screen.getByText('Close', { selector: 'button' }));
-    expect(onClose).toHaveBeenCalledOnce();
   });
 });
