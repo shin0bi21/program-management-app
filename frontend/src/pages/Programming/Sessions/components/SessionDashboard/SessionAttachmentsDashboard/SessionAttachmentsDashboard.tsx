@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session, SessionAttachment } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';
 import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
@@ -14,6 +14,7 @@ import {
   type SaveSessionAttachmentInput,
   setSessionAttachment,
 } from './api/sessionAttachments.api';
+import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 
 interface SessionAttachmentsDashboardProps {
@@ -32,20 +33,8 @@ export default function SessionAttachmentsDashboard({
   session,
   canWrite,
 }: SessionAttachmentsDashboardProps) {
-  const {
-    query,
-    editorTarget,
-    editItem,
-    detailItem,
-    confirmAction,
-    save,
-    openAdd,
-    openEdit,
-    closeEditor,
-    setDetailItem,
-    requestDelete,
-    closeConfirmation,
-  } = useSessionDashboardItems({
+  const openModal = useOpenModal(session?.id);
+  const { query, save, remove } = useSessionDashboardItems({
     queryKey,
     resourceKey: 'attachments',
     session,
@@ -56,11 +45,24 @@ export default function SessionAttachmentsDashboard({
       throw new Error('Select a file.');
     },
     deleteItem: deleteSessionAttachment,
-    deleteConfirmation: attachment => ({
+  });
+
+  /** Opens the attachment editor with its session and saved record, if any. */
+  const openEditor = (attachment?: SessionAttachment) => {
+    if (!session) return;
+
+    openModal(SessionAttachmentModal, { queryKey, session, attachment, onSave: input => save(input, attachment) });
+  };
+
+  /** Confirms removal of the selected attachment. */
+  const requestDelete = (attachment: SessionAttachment) => {
+    openModal(ConfirmModal, {
       title: 'Delete Attachment',
       message: `Delete “${attachment.title}”? This cannot be undone.`,
-    }),
-  });
+      action: 'delete',
+      onConfirm: () => remove(attachment),
+    });
+  };
 
   let content: ReactNode;
   if (session) {
@@ -75,8 +77,8 @@ export default function SessionAttachmentsDashboard({
           {query.data.map(attachment => <SessionAttachmentRow
             key={attachment.id}
             attachment={attachment}
-            onView={() => setDetailItem(attachment)}
-            onEdit={canWrite ? () => openEdit(attachment) : undefined}
+            onView={() => openModal(SessionAttachmentViewerModal, { attachment })}
+            onEdit={canWrite ? () => openEditor(attachment) : undefined}
             onDelete={canWrite ? () => requestDelete(attachment) : undefined}
           />)}
         </div>
@@ -86,27 +88,13 @@ export default function SessionAttachmentsDashboard({
     }
   }
 
-  return <>
-    <Dashboard
+  return <Dashboard
       title="Attachments"
       loading={Boolean(session) && query.isLoading}
       loadingLabel="Loading attachments…"
       emptyMessage="No session selected."
-      action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={openAdd}>+ Add</Button> : undefined}
+      action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={() => openEditor()}>+ Add</Button> : undefined}
     >
       {content}
-    </Dashboard>
-    {editorTarget && (
-      <SessionAttachmentModal
-        key={`${editorTarget.id}:${editItem?.id ?? 'new'}`}
-        queryKey={queryKey}
-        session={editorTarget}
-        attachment={editItem}
-        onSave={save}
-        onClose={closeEditor}
-      />
-    )}
-    <SessionAttachmentViewerModal session={session} attachment={detailItem} onClose={() => setDetailItem(null)} />
-    <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
-  </>;
+  </Dashboard>;
 }
