@@ -6,12 +6,6 @@
   margin-bottom: var(--space-4);
 }
 
-.youth-attendance-modal__context {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
 .youth-attendance-modal__sessions {
   display: grid;
   gap: var(--space-3);

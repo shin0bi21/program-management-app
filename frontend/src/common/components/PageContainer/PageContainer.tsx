@@ -41,7 +41,6 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   title: string;
   ariaLabel: string;
   className?: string;
-  'data-view'?: string;
   actions?: ReactNode;
   messages?: readonly MessageValue[];
   loadingLabel?: string;
@@ -77,7 +76,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   title,
   ariaLabel,
   className,
-  'data-view': dataView,
   actions,
   messages = [],
   preferences,
@@ -120,7 +118,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   };
 
   return (
-    <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel} data-view={dataView}>
+    <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel}>
       <PageHeader
         title={title}
         actions={actions}

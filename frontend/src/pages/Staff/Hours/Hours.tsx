@@ -132,7 +132,6 @@ export default function Hours() {
   ) : undefined;
 
   return <PageContainer
-    className="hours-page"
     ariaLabel="Hours Page"
     title="Hours"
     loadingSpinner

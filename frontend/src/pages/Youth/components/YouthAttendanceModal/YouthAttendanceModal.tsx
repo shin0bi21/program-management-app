@@ -2,6 +2,7 @@ import type { AttendanceGroup, AttendanceYouth } from '../../../../../../backend
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
+import FormDescription from '../../../../common/components/FormField/FormDescription';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import MessageOverlay from '../../../../common/components/MessageOverlay/MessageOverlay';
 import useYouthAttendanceData from '../YouthDashboard/YouthAttendanceDashboard/hooks/useYouthAttendanceData';
@@ -70,10 +71,10 @@ function YouthAttendanceForm(props: YouthAttendanceFormProps) {
 
   return <form id={props.formId} ref={props.ready ? props.formRef : undefined} onSubmit={form.handleSubmit(props.onSave)}>
     <div className="youth-attendance-modal__summary">
-      <p className="youth-attendance-modal__context">
+      <FormDescription>
         {youth.firstName} {youth.lastName}<span aria-hidden="true"> · </span>
         {programCycle.program}<span aria-hidden="true"> · </span>{programCycle.cycle}
-      </p>
+      </FormDescription>
       {sessionNotes.sessionsWithNotes.length > 0 && (
         <div className="youth-attendance-modal__toolbar">
           <Button

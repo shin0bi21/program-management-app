@@ -2,6 +2,7 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import { formatShortDate } from '../../../../../common/utils/date';
 
 import Checklist from '../../../../../common/components/Checklist/Checklist';
+import FormDescription from '../../../../../common/components/FormField/FormDescription';
 import SessionAttendanceRoster from './SessionAttendanceRoster';
 import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
 
@@ -34,10 +35,12 @@ function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, At
 
   return <form id={props.formId} ref={form.youthLoading || form.youthError ? undefined : props.formRef}
     onSubmit={form.handleSubmit(props.onSave)}>
-    <p className="attendance-modal__context">
-      {formatShortDate(props.data.session.date)}
-      {props.data.session.title ? ` · ${props.data.session.title}` : ''}
-    </p>
+    <div className="form-row">
+      <FormDescription>
+        {formatShortDate(props.data.session.date)}
+        {props.data.session.title ? ` · ${props.data.session.title}` : ''}
+      </FormDescription>
+    </div>
 
     {form.isOpenRoster ? (
       <Checklist

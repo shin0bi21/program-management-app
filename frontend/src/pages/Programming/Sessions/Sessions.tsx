@@ -14,7 +14,6 @@ import useSessionActions from './hooks/actions/useSessionActions';
 import useSessionReferenceData from './hooks/data/useSessionReferenceData';
 import useSessionPreferences from './hooks/preferences/useSessionPreferences';
 import useSessionSelection from './hooks/selection/useSessionSelection';
-import './Sessions.css';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
 const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
@@ -127,22 +126,20 @@ export default function Sessions() {
   ) : undefined;
 
   return <PageContainer
-      title="Sessions"
-      className="sessions-page"
-      data-view={preferences.view}
-      ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-      loadingSpinner
-      messages={pageMessages}
-      preferences={preferences}
-      search={{
-        label: 'Search sessions',
-        placeholder: 'Search titles, descriptions, or program cycles',
-      }}
-      dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
-      table={body.table}
-      calendar={body.calendar}
-      actions={addSessionAction}
+    title="Sessions"
+    ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
+    loadingSpinner
+    messages={pageMessages}
+    preferences={preferences}
+    search={{
+      label: 'Search sessions',
+      placeholder: 'Search titles, descriptions, or program cycles',
+    }}
+    dashboardContainer={dashboardContainer}
+    columns={columns}
+    tablePreferences={tablePreferences}
+    table={body.table}
+    calendar={body.calendar}
+    actions={addSessionAction}
   />;
 }
