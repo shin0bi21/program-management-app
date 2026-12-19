@@ -1,7 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
+import YouthModal from '../../../../Youth/components/YouthModal/YouthModal';
+import AccountModal from '../../components/AccountModal/AccountModal';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
@@ -10,10 +13,6 @@ import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../.
 import type { SetYouthInput } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
-
-type AccountModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; account: Account };
 
 interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
@@ -26,22 +25,10 @@ interface UseAccountActionsOptions {
  */
 export default function useAccountActions({ accountTableQueryKey }: UseAccountActionsOptions) {
   const queryClient = useQueryClient();
-  const [accountTarget, setAccountTarget] = useState<AccountModalTarget | null>(null);
-  const [youthInviteOpen, setYouthInviteOpen] = useState(false);
-  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
+  const openModal = useOpenModal();
 
-  const add = useCallback(() => setAccountTarget({ mode: 'add' }), []);
-  const edit = useCallback((account: Account) => setAccountTarget({ mode: 'edit', account }), []);
-  const closeAccountModal = useCallback(() => setAccountTarget(null), []);
-  const inviteYouth = useCallback(() => setYouthInviteOpen(true), []);
-  const closeYouthInvite = useCallback(() => setYouthInviteOpen(false), []);
-  const closeConfirmation = useCallback(() => setConfirmation(null), []);
-
-  const saveAccount = useCallback(async (data: SetAccountInput) => {
-    const isEdit = accountTarget?.mode === 'edit';
-    const savedAccount = isEdit
-      ? await setAccount(data, accountTarget.account.id)
-      : await setAccount(data);
+  const saveAccount = useCallback(async (data: SetAccountInput, account?: Account) => {
+    const savedAccount = account ? await setAccount(data, account.id) : await setAccount(data);
 
     // Identity and assignments affect both resource labels and authorized reference scope.
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
@@ -49,13 +36,13 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
 
-    if (isEdit) {
+    if (account) {
       replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
       return;
     }
 
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
-  }, [accountTableQueryKey, accountTarget, queryClient]);
+  }, [accountTableQueryKey, queryClient]);
 
   // Youth invitations affect both the account list and youth-profile data.
   const saveYouthInvitation = useCallback(async (input: SetYouthInput) => {
@@ -64,7 +51,15 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
 
-  const revoke = useCallback((account: Account) => setConfirmation({
+  const add = useCallback(() => openModal(AccountModal, { onSave: saveAccount }), [openModal, saveAccount]);
+  const edit = useCallback((account: Account) => openModal(AccountModal, {
+    account, onSave: data => saveAccount(data, account),
+  }), [openModal, saveAccount]);
+  const inviteYouth = useCallback(() => openModal(YouthModal, {
+    inviteYouth: true, onSave: saveYouthInvitation,
+  }), [openModal, saveYouthInvitation]);
+
+  const revoke = useCallback((account: Account) => openModal(ConfirmModal, {
     title: 'Revoke Invitation',
     message: `Revoke the invitation for ${account.firstName} ${account.lastName}?`,
     confirmVariant: 'danger',
@@ -73,11 +68,11 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
       await revokeAccountInvite(account.id);
       removeInfiniteListRow(queryClient, accountTableQueryKey, account.id);
     },
-  }), [accountTableQueryKey, queryClient]);
+  }), [accountTableQueryKey, openModal, queryClient]);
 
   const setStatus = useCallback((account: Account, status: SetAccountStatusInput['status']) => {
     const activating = status === 'active';
-    setConfirmation({
+    openModal(ConfirmModal, {
       title: activating ? 'Activate Account' : 'Deactivate Account',
       message: `${activating ? 'Activate' : 'Deactivate'} login access for ${account.firstName} ${account.lastName}?`,
       confirmVariant: activating ? 'primary' : 'danger',
@@ -89,7 +84,7 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
         void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
       },
     });
-  }, [accountTableQueryKey, queryClient]);
+  }, [accountTableQueryKey, openModal, queryClient]);
 
   return {
     add,
@@ -97,8 +92,5 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     inviteYouth,
     revoke,
     setStatus,
-    accountModal: { target: accountTarget, close: closeAccountModal, save: saveAccount },
-    youthInviteModal: { open: youthInviteOpen, close: closeYouthInvite, save: saveYouthInvitation },
-    confirmation: { action: confirmation, close: closeConfirmation },
   };
 }

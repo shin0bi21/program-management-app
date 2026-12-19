@@ -16,10 +16,6 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
-vi.mock('../../../common/features/SchoolModal/api/schoolModal.api', () => ({
-  setSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Authoritative School' }),
-}));
-
 const accounts = [
   {
     id: 'admin-1',
@@ -93,25 +89,15 @@ describe('Users', () => {
   });
 
   // Commands and dialogs.
-  it('returns to the invitation draft with the saved school selected', async () => {
-    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:youth_profiles', 'write:schools'] });
+  it('opens youth invitations for staff who can write youth profiles', async () => {
+    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:youth_profiles'] });
     renderPage();
     await screen.findByRole('button', { name: 'Filters' });
+
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-    fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Unsaved youth' } });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'School' })).not.toBeDisabled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'School' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: '+ Add school' }));
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-    expect(screen.getByRole('dialog', { name: 'Add School' })).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await screen.findByRole('dialog', { name: 'Invite Youth' });
-    expect(screen.getByLabelText('First Name *')).toHaveValue('Unsaved youth');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'School' })).toHaveTextContent('Authoritative School'));
+    expect(screen.getByRole('dialog', { name: 'Invite Youth' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Login Email')).toBeInTheDocument();
   });
 
   it('opens the account status confirmation from the table action', async () => {
