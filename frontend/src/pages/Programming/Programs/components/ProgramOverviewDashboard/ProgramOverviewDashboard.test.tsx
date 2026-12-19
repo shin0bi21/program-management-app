@@ -1,30 +1,19 @@
-import type { ComponentProps } from 'react';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import { setProgramRoster } from '../../api/programCycleAssignments.api';
-import { syncProgramCycleAssignmentChanges } from '../../hooks/actions/programCycleAssignmentCache';
 
 vi.mock('@tanstack/react-query', async importOriginal => ({
   ...await importOriginal<typeof import('@tanstack/react-query')>(),
   useQuery: () => ({ data: { groups: [{ programCycle, youth: [], averageAttendance: 75 }] }, error: null, refetch: vi.fn() }),
 }));
 vi.mock('../../hooks/data/useProgramCycleAssignments', () => ({ useProgramCycleAssignments: vi.fn() }));
-vi.mock('../../api/programCycleAssignments.api', () => ({ setProgramRoster: vi.fn() }));
-vi.mock('../../hooks/actions/programCycleAssignmentCache', () => ({ syncProgramCycleAssignmentChanges: vi.fn() }));
-vi.mock('../ManageRosterModal/ManageRosterModal', () => ({
-  default: ({ assignment, onSave }: ComponentProps<typeof import('../ManageRosterModal/ManageRosterModal').default>) => (
-    <div role="dialog" aria-label={`Roster for ${assignment.cycle}`}>
-      <button type="button" onClick={() => void onSave(['youth-2'])}>Save roster</button>
-    </div>
-  ),
-}));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label={`Report for ${data.programCycle.cycle}`} />,
+  default: vi.fn(() => null),
 }));
 
 const program: Program = {
@@ -45,7 +34,7 @@ const openProgramCycle: ProgramCycleAssignment = {
 };
 /** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
 const makeProps = () => ({
-  program, canManageRoster: true, canViewYouthReport: true,
+  program, canManageRoster: true, canViewYouthReport: true, onManageRoster: vi.fn(),
 });
 
 describe('ProgramOverviewDashboard', () => {
@@ -118,24 +107,8 @@ describe('ProgramOverviewDashboard', () => {
     const header = screen.getByRole('heading', { name: 'Art - Fall Overview' }).parentElement!;
     fireEvent.click(within(header).getByRole('button', { name: 'Manage Roster' }));
     fireEvent.click(within(header).getByRole('button', { name: 'Attendance Report' }));
-    expect(screen.getByRole('dialog', { name: 'Roster for Fall' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Report for Fall' })).toBeInTheDocument();
-  });
-
-  it('saves the current cycle roster and reconciles the saved enrollments', async () => {
-    const saved = { programCycle: { ...programCycle, enrolledCount: 13 }, updatedYouth: [] };
-    vi.mocked(setProgramRoster).mockResolvedValue(saved);
-    render(<ProgramOverviewDashboard {...makeProps()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Manage Roster' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save roster' }));
-
-    expect(setProgramRoster).toHaveBeenCalledExactlyOnceWith(programCycle, { youthIds: ['youth-2'] });
-    await waitFor(() => expect(syncProgramCycleAssignmentChanges).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
-      updatedProgramCycles: [saved.programCycle],
-      updatedYouth: [],
-      removedProgramCycles: [],
-    }));
+    expect(props.onManageRoster).toHaveBeenCalledWith(programCycle);
+    expect(vi.mocked(ViewAttendanceModal).mock.lastCall?.[0]).toEqual({ attendance: { programCycle, youth: [], averageAttendance: 75 } });
   });
 
   it('shows an empty state when only past and upcoming programCycles exist', () => {
