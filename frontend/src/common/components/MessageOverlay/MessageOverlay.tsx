@@ -73,13 +73,17 @@ export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messa
 
   if (!visibleMessages.length || signature === dismissedSignature) return null;
 
+  const classes = ['message-overlay', tone, inline && 'inline'];
+  if (tone === 'warning') classes.push('text-warning');
+  if (tone === 'pending') classes.push('text-info');
+
   return <div
-    className={`message-overlay message-overlay--${tone}${inline ? ' message-overlay--inline' : ''}`}
+    className={classes.filter(Boolean).join(' ')}
     role={tone === 'error' ? 'alert' : 'status'}
   >
     {(tone === 'error' || tone === 'warning') && <button
       type="button"
-      className="message-overlay__close"
+      className="close"
       aria-label={dismissLabel}
       onClick={() => setDismissedSignature(signature)}
     >×</button>}
@@ -98,17 +102,17 @@ export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messa
  * @example An item with action { label: 'Retry', onClick: retry } displays a Retry button.
  */
 function MessageContent({ item }: { item: MessageItem }) {
-  return <div className={`message-overlay__content message-overlay__content--${item.severity ?? 'error'}`}>
+  return <div className={item.severity === 'warning' ? 'content warning text-warning' : 'content'}>
     <div>
       <span>{item.message}</span>
-      {item.details && <details className="message-overlay__details">
+      {item.details && <details>
         <summary>Details</summary>
         <p>{item.details}</p>
       </details>}
     </div>
     {item.action && <button
       type="button"
-      className="message-overlay__action"
+      className="action"
       disabled={item.action.disabled}
       onClick={item.action.onClick}
     >{item.action.label}</button>}

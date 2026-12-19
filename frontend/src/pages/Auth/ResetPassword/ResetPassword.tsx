@@ -39,7 +39,7 @@ function ResetFlow({ token }: { token: string }) {
       {submitted
         ? <div className="auth-success" role="status">Password reset successful</div>
         : <PasswordResetForm token={token} onSuccess={() => setSubmitted(true)} />}
-      <div className="auth-links auth-links--centered">
+      <div className="auth-links centered">
         <Link to="/login" className="auth-link">← Back to login</Link>
       </div>
     </div>

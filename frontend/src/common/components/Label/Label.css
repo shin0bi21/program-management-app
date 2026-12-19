@@ -12,27 +12,22 @@
   white-space: nowrap;
 }
 
-.label--positive {
+.label.text-success {
   background: var(--color-success-bg);
-  color: var(--color-success);
 }
 
-.label--negative {
+.label.text-danger {
   background: var(--color-danger-bg);
-  color: var(--color-danger-dark);
 }
 
-.label--neutral {
+.label.text-muted {
   background: var(--ink-06);
-  color: var(--color-muted);
 }
 
-.label--attention {
+.label.text-warning {
   background: var(--color-status-warn-bg);
-  color: var(--color-status-warn);
 }
 
-.label--info {
+.label.text-info {
   background: var(--color-info-bg);
-  color: var(--color-info);
 }

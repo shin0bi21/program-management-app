@@ -59,7 +59,7 @@ export default function VerifyPassword() {
         <p className="verify-timer">
           {form.timeRemaining > 0
             ? `Code expires in ${formatTime(form.timeRemaining)}`
-            : <span className="verify-timer--expired">Code has expired</span>}
+            : <span className="expired">Code has expired</span>}
         </p>
         <div className="verify-actions">
           <button

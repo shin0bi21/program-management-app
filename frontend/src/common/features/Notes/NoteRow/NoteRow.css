@@ -20,7 +20,7 @@
   padding-bottom: 0;
 }
 
-.note-row__summary {
+.note-row .summary {
   display: flex;
   align-items: center;
   flex: 1;
@@ -29,11 +29,11 @@
   min-width: 0;
 }
 
-.note-row--compact .note-row__summary {
+.note-row.compact .summary {
   flex-wrap: nowrap;
 }
 
-.note-row__date {
+.note-row .date {
   flex: none;
   padding: 2px 6px;
   border-radius: var(--radius-full);
@@ -44,20 +44,9 @@
   white-space: nowrap;
 }
 
-.note-row__actions {
+.note-row .actions {
   display: flex;
   flex: none;
   gap: 1px;
   margin-left: auto;
-}
-
-.note-row__action.btn {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  font-size: 0.7rem;
-}
-
-.note-row__action--danger.btn {
-  color: var(--color-danger-btn);
 }

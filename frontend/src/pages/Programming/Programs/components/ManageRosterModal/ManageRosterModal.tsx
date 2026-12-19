@@ -56,7 +56,7 @@ function RosterForm(props: UseManageRosterModalOptions & {
       />
       <div className="manage-roster-list" aria-label="Program cycle roster">
         {props.roster.visibleYouth.map(profile => (
-          <label key={profile.id} className="manage-roster-list__item">
+          <label key={profile.id} className="item">
             <input
               type="checkbox"
               checked={form.draft.youthIds.includes(profile.id)}

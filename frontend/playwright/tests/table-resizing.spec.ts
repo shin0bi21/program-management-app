@@ -40,7 +40,7 @@ test('previews a drag without changing distributed widths, then commits once', a
 
   await expect(component.getByTestId('resize-commits')).toHaveText('1');
   await expect(component.locator('.table-resize-guide')).toHaveCount(0);
-  await expect(component.locator('.table-wrapper')).not.toHaveClass(/table-wrapper--resizing/);
+  await expect(component.locator('.table-wrapper')).not.toHaveClass(/resizing/);
   expect((await box(header)).width).toBeCloseTo(before[0] + 60, 0);
   const after = await cellWidths(component);
   after.slice(1).forEach((width, index) => expect(width).toBeCloseTo(before[index + 1], 0));

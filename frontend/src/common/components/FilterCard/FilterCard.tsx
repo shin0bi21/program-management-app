@@ -72,7 +72,7 @@ export default function FilterCard({ categories, values, onApply, onClearAll }: 
       className="filter-card-trigger"
     >
       <FontAwesomeIcon icon={faFilter} />
-      <span className="filter-card-trigger__label">Filters</span>
+      <span className="caption">Filters</span>
       {appliedCount > 0 && (
         <span className="filter-card-count" aria-label={`${appliedCount} active filters`}>
           {appliedCount}

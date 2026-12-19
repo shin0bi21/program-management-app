@@ -45,16 +45,16 @@ export default function SessionAttendanceItem({
   const canAddNote = enrollmentRequired || session.status === 'present';
 
   return (
-    <article className="youth-attendance-modal__session">
-      <div className="youth-attendance-modal__session-overview">
-        <div className="youth-attendance-modal__session-details">
+    <article className="session">
+      <div className="session-overview">
+        <div className="session-details">
           <strong>{sessionTitle}</strong>
           <span>{formatShortDate(session.date)}</span>
           {session.cancelledAt && (
-            <Label tone="negative">Cancelled</Label>
+            <Label tone="danger">Cancelled</Label>
           )}
         </div>
-        <section className="youth-attendance-modal__attendance" aria-label={`Attendance for ${sessionTitle}`}>
+        <section className="attendance" aria-label={`Attendance for ${sessionTitle}`}>
           <AttendanceStatusSelect
             id={`youth-attendance-${session.id}`}
             ariaLabel={`Attendance for ${sessionTitle} on ${formatShortDate(session.date)}`}
@@ -66,13 +66,13 @@ export default function SessionAttendanceItem({
         </section>
       </div>
 
-      <section className="youth-attendance-modal__notes" aria-label={`Notes for ${sessionTitle}`}>
-        <div className="youth-attendance-modal__notes-header">
+      <section className="notes" aria-label={`Notes for ${sessionTitle}`}>
+        <div className="notes-header">
           {session.sessionNotes.length > 0 ? (
             <Button
               size="sm"
               variant="ghost"
-              className="youth-attendance-modal__notes-toggle"
+              className="notes-toggle"
               aria-expanded={notesExpanded}
               onClick={onToggleNotes}
             >
@@ -80,7 +80,7 @@ export default function SessionAttendanceItem({
               <FontAwesomeIcon icon={notesExpanded ? faChevronUp : faChevronDown} aria-hidden="true" />
             </Button>
           ) : (
-            <strong className="youth-attendance-modal__notes-label">Notes (0)</strong>
+            <strong className="notes-label">Notes (0)</strong>
           )}
           {canManageSessionNotes && (
             <Button
@@ -95,7 +95,7 @@ export default function SessionAttendanceItem({
           )}
         </div>
         {notesExpanded && session.sessionNotes.length ? (
-          <div className="youth-attendance-modal__note-list">
+          <div className="note-list">
             {session.sessionNotes.map(note => (
               <SessionNoteCard
                 key={note.id}

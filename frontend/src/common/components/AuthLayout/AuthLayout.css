@@ -180,7 +180,7 @@
   border-top: 1px solid var(--ink-12);
 }
 
-.auth-links--centered {
+.auth-links.centered {
   justify-content: center;
 }
 

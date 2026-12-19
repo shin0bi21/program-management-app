@@ -63,7 +63,7 @@ describe('useTableNavigation', () => {
 
   it('scrolls each selected key once and permits it again after selection is cleared', () => {
     const wrapper = makeWrapper();
-    const selectedRow = wrapper.querySelector('.table-row--selected') as HTMLElement;
+    const selectedRow = wrapper.querySelector('.selected') as HTMLElement;
     const scrollIntoView = vi.fn<HTMLElement['scrollIntoView']>();
     selectedRow.scrollIntoView = scrollIntoView;
     const { rerender } = renderHook(
@@ -89,7 +89,7 @@ describe('useTableNavigation', () => {
 function makeWrapper() {
   const wrapper = document.createElement('div');
   wrapper.innerHTML = `<table><tbody>${rows
-    .map((row, index) => `<tr class="${row.id === 'two' ? 'table-row--selected' : ''}" data-table-row-index="${index}" tabindex="-1"><td>${row.id}</td></tr>`)
+    .map((row, index) => `<tr class="${row.id === 'two' ? 'selected' : ''}" data-table-row-index="${index}" tabindex="-1"><td>${row.id}</td></tr>`)
     .join('')}</tbody></table>`;
   document.body.append(wrapper);
   return wrapper;

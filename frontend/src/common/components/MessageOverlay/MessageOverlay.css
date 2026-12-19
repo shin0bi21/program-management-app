@@ -12,11 +12,14 @@
   border-radius: 8px;
   background: var(--color-danger-bg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-  color: var(--color-danger);
   font-size: 0.9rem;
 }
 
-.message-overlay--inline {
+:where(.message-overlay) {
+  color: var(--color-danger);
+}
+
+.message-overlay.inline {
   position: relative;
   inset: auto;
   width: 100%;
@@ -32,28 +35,28 @@
   margin-top: var(--space-2);
 }
 
-.message-overlay__content {
+.message-overlay .content {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.message-overlay__details {
+.message-overlay details {
   margin-top: var(--space-2);
 }
 
-.message-overlay__details > summary {
+.message-overlay details > summary {
   cursor: pointer;
   font-weight: 600;
 }
 
-.message-overlay__details > p {
+.message-overlay details > p {
   margin: var(--space-2) 0 0;
 }
 
-.message-overlay__action,
-.message-overlay__close {
+.message-overlay .action,
+.message-overlay .close {
   border: 1px solid currentColor;
   background: transparent;
   color: inherit;
@@ -61,14 +64,14 @@
   font: inherit;
 }
 
-.message-overlay__action {
+.message-overlay .action {
   flex: none;
   padding: 6px 10px;
   border-radius: 6px;
   font-weight: 600;
 }
 
-.message-overlay__close {
+.message-overlay .close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -81,42 +84,39 @@
   line-height: 1;
 }
 
-.message-overlay__action:hover,
-.message-overlay__close:hover {
+.message-overlay .action:hover,
+.message-overlay .close:hover {
   background: rgba(255, 255, 255, 0.45);
 }
 
-.message-overlay--warning {
-  border-color: var(--color-status-warn);
+.message-overlay.warning {
+  border-color: currentColor;
   background: var(--color-status-warn-bg);
-  color: var(--color-status-warn);
 }
 
-.message-overlay__content--warning {
+.message-overlay .content.warning {
   border-radius: 4px;
   background: var(--color-status-warn-bg);
-  color: var(--color-status-warn);
 }
 
-.message-overlay__action:disabled {
+.message-overlay .action:disabled {
   cursor: wait;
   opacity: 0.65;
 }
 
-.message-overlay--pending,
-.message-overlay--success {
+.message-overlay.pending,
+.message-overlay.success {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.message-overlay--pending {
-  border-color: var(--color-info);
+.message-overlay.pending {
+  border-color: currentColor;
   background: var(--color-info-bg);
-  color: var(--color-info);
 }
 
-.message-overlay--success {
+.message-overlay.success {
   border-color: var(--color-status-active);
   background: var(--color-status-active-bg);
   color: var(--color-status-active);

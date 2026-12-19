@@ -69,19 +69,19 @@ export default function ColumnVisibilityMenu<T>({
     <>
       <Button ref={triggerRef} variant="secondary" className="column-visibility-menu-trigger" aria-label="Columns" aria-haspopup="menu" aria-expanded={isOpen} onClick={toggle}>
         <FontAwesomeIcon icon={faColumns} aria-hidden="true" />
-        <span className="column-visibility-menu-trigger__label">Columns</span>
+        <span className="caption">Columns</span>
       </Button>
       {position && (
         <FloatingMenuPanel menuRef={menuRef} position={position} onClose={close} className="column-visibility-menu" width={220}>
-          <div className="column-visibility-menu__title">Columns</div>
+          <div className="title">Columns</div>
           {hideableColumns.map(column => {
             const key = getTableColumnId(column);
             const visible = !hiddenColumnKeys.includes(key);
             const disableHide = visible && visibleCount === 1;
 
             return (
-              <button key={key} type="button" role="menuitemcheckbox" aria-checked={visible} disabled={disableHide} className="column-visibility-menu__option" onClick={() => toggleColumn(key)}>
-                <span className={`column-visibility-menu__checkbox${visible ? ' checked' : ''}`}>{visible && <FontAwesomeIcon icon={faCheck} />}</span>
+              <button key={key} type="button" role="menuitemcheckbox" aria-checked={visible} disabled={disableHide} className="option" onClick={() => toggleColumn(key)}>
+                <span className={`checkbox${visible ? ' checked' : ''}`}>{visible && <FontAwesomeIcon icon={faCheck} />}</span>
                 <span>{getTableColumnHeader(column)}</span>
               </button>
             );

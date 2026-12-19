@@ -26,13 +26,13 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
   const { imageRef, previewUrl, isImage, canPreview } = preview;
 
   const downloadAction = previewUrl && downloadName ? (
-    <a className="btn view-file-modal__download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
+    <a className="btn download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
   ) : onDownload ? (
     <Button onClick={() => void onDownload()}>{downloadLabel}</Button>
   ) : null;
 
-  return <>
-    <div className="view-file-modal__controls">
+  return <div className="view-file-modal">
+    <div className="controls">
       {isImage && previewUrl && <div role="toolbar" aria-label="Image zoom controls">
         <Button size="sm" variant="secondary" onClick={preview.zoomOut}>
           Zoom out
@@ -44,12 +44,12 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
           Zoom in
         </Button>
       </div>}
-      <div className="view-file-modal__actions">
+      <div className="actions">
         {downloadAction}
       </div>
     </div>
-    <div className="view-file-modal__preview">
-      {loading ? <div className="view-file-modal__loading" role="status">
+    <div className="preview">
+      {loading ? <div className="loading" role="status">
         <LoadingSpinner />
         <span>Loading preview…</span>
       </div> : error ? (
@@ -62,5 +62,5 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
         <p>This file type cannot be previewed here. Download it to open it.</p>
       ) : null}
     </div>
-  </>;
+  </div>;
 }

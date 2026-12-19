@@ -69,18 +69,18 @@ function YouthAttendanceForm(props: YouthAttendanceFormProps) {
     refresh: props.refresh,
   });
 
-  return <form id={props.formId} ref={props.ready ? props.formRef : undefined} onSubmit={form.handleSubmit(props.onSave)}>
-    <div className="youth-attendance-modal__summary">
+  return <form className="youth-attendance-modal" id={props.formId} ref={props.ready ? props.formRef : undefined} onSubmit={form.handleSubmit(props.onSave)}>
+    <div className="summary">
       <FormDescription>
         {youth.firstName} {youth.lastName}<span aria-hidden="true"> · </span>
         {programCycle.program}<span aria-hidden="true"> · </span>{programCycle.cycle}
       </FormDescription>
       {sessionNotes.sessionsWithNotes.length > 0 && (
-        <div className="youth-attendance-modal__toolbar">
+        <div className="toolbar">
           <Button
             size="sm"
             variant="ghost"
-            className="youth-attendance-modal__all-notes-toggle"
+            className="all-notes-toggle"
             aria-pressed={sessionNotes.allExpanded}
             onClick={sessionNotes.toggleAll}
           >
@@ -96,7 +96,7 @@ function YouthAttendanceForm(props: YouthAttendanceFormProps) {
     )}
 
     {participant.sessions.length > 0 && (
-      <div className="youth-attendance-modal__sessions">
+      <div className="sessions">
         {participant.sessions.map(session => (
           <SessionAttendanceItem
             key={session.id}

@@ -95,3 +95,23 @@
   --color-border:         #d4d8e0;  /* input/form borders */
   --color-input-bg:       #f9f9f9;  /* unfocused input background */
 }
+
+.text-info {
+  color: var(--color-info);
+}
+
+.text-warning {
+  color: var(--color-status-warn);
+}
+
+.text-danger {
+  color: var(--color-danger-dark);
+}
+
+.text-success {
+  color: var(--color-success);
+}
+
+.text-muted {
+  color: var(--color-muted);
+}

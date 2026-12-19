@@ -119,12 +119,12 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   return (
     <div
       ref={wrapperRef}
-      className={`table-wrapper${isResizing ? ' table-wrapper--resizing' : ''}`}
+      className={`table-wrapper${isResizing ? ' resizing' : ''}`}
       style={{ maxHeight }}
     >
       {messageArea ? createPortal(messages, messageArea) : messages}
       <table
-        className={`table${loading ? ' table--loading' : ''}`}
+        className={`table${loading ? ' loading' : ''}`}
         aria-label={label}
         aria-busy={loading || refreshing || undefined}
         style={{ width: totalWidth, minWidth: totalWidth }}

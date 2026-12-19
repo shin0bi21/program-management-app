@@ -2,7 +2,7 @@
   white-space: nowrap;
 }
 
-.view-menu-trigger__chevron {
+.view-menu-trigger .chevron {
   font-size: 0.7em;
 }
 
@@ -18,8 +18,8 @@
 }
 
 @media (max-width: 1000px) {
-  .view-menu-trigger__label,
-  .view-menu-trigger__chevron {
+  .view-menu-trigger .caption,
+  .view-menu-trigger .chevron {
     display: none;
   }
 }
