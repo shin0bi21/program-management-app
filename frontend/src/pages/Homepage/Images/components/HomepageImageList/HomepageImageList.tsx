@@ -3,7 +3,7 @@ import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
@@ -51,7 +51,10 @@ export default function HomepageImageList({
       {loading ? (
         <p className="homepage-management-empty">Loading images…</p>
       ) : error ? (
-        <UnavailableState title="Homepage images unavailable" onRetry={onRetry} />
+        <MessageOverlay inline messages={[{
+          message: 'Homepage images unavailable',
+          action: { label: 'Retry', onClick: onRetry },
+        }]} />
       ) : images.length ? (
         <>
           <div className="homepage-image-list__header" aria-hidden="true">

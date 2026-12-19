@@ -2,17 +2,17 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import PageMessageOverlay, { type PageMessageItem } from './PageMessageOverlay';
+import MessageOverlay, { type MessageItem } from './MessageOverlay';
 
-describe('PageMessageOverlay', () => {
+describe('MessageOverlay', () => {
   it('renders nothing when no errors are present', () => {
-    render(<PageMessageOverlay messages={[null, undefined, false, '']} />);
+    render(<MessageOverlay messages={[null, undefined, false, '']} />);
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('groups multiple unique errors in their supplied order', () => {
-    render(<PageMessageOverlay messages={[
+    render(<MessageOverlay messages={[
       'Unable to load tasks.',
       'Unable to load preferences.',
       'Unable to load tasks.',
@@ -25,8 +25,8 @@ describe('PageMessageOverlay', () => {
   });
 
   it('runs an error action and supports dismissal', () => {
-    const retry = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
-    render(<PageMessageOverlay messages={[{
+    const retry = vi.fn<NonNullable<MessageItem['action']>['onClick']>();
+    render(<MessageOverlay messages={[{
       message: 'Unable to load calendar.',
       details: 'The selected calendar range could not be loaded.',
       action: { label: 'Retry', onClick: retry },
@@ -38,38 +38,38 @@ describe('PageMessageOverlay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledOnce();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss messages' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('reappears when the active error messages change', () => {
-    const view = render(<PageMessageOverlay messages={['Unable to load tasks.']} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
+    const view = render(<MessageOverlay messages={['Unable to load tasks.']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss messages' }));
 
-    view.rerender(<PageMessageOverlay messages={['Unable to load preferences.']} />);
+    view.rerender(<MessageOverlay messages={['Unable to load preferences.']} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Unable to load preferences.');
   });
 
   it('presents a warning with a disabled pending action', () => {
-    const refresh = vi.fn<NonNullable<PageMessageItem['action']>['onClick']>();
+    const refresh = vi.fn<NonNullable<MessageItem['action']>['onClick']>();
     const warning = {
       message: 'This table’s data is out of order.', severity: 'warning' as const,
       action: { label: 'Refresh', onClick: refresh, disabled: true },
     };
-    const view = render(<PageMessageOverlay messages={[warning]} />);
+    const view = render(<MessageOverlay messages={[warning]} />);
 
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     expect(refresh).not.toHaveBeenCalled();
 
-    view.rerender(<PageMessageOverlay messages={[{ ...warning, action: { ...warning.action, disabled: false } }]} />);
+    view.rerender(<MessageOverlay messages={[{ ...warning, action: { ...warning.action, disabled: false } }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('groups errors and warnings with their own actions and removes duplicates of the same severity', () => {
-    render(<PageMessageOverlay messages={[
+    render(<MessageOverlay messages={[
       { message: 'Unable to load records.', action: { label: 'Retry', onClick: vi.fn() } },
       [
         { message: 'Unable to load records.' },
@@ -84,17 +84,27 @@ describe('PageMessageOverlay', () => {
   });
 
   it('keeps equivalent messages dismissed and resets dismissal when severity changes or messages clear', () => {
-    const view = render(<PageMessageOverlay messages={['Check the view.']} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
+    const view = render(<MessageOverlay messages={['Check the view.']} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss messages' }));
 
-    view.rerender(<PageMessageOverlay messages={['Check the view.']} />);
+    view.rerender(<MessageOverlay messages={['Check the view.']} />);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-    view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
+    view.rerender(<MessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
     expect(screen.getByRole('status')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss page messages' }));
-    view.rerender(<PageMessageOverlay messages={[]} />);
-    view.rerender(<PageMessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss messages' }));
+    view.rerender(<MessageOverlay messages={['Check the view.']} />);
+    view.rerender(<MessageOverlay messages={[{ message: 'Check the view.', severity: 'warning' }]} />);
     expect(screen.getByRole('status')).toBeVisible();
+  });
+
+  it('omits the dismiss button for pending and success statuses', () => {
+    const view = render(<MessageOverlay messages={[{ message: 'Saving...', severity: 'pending' }]} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Saving...');
+    expect(screen.queryByRole('button', { name: 'Dismiss messages' })).not.toBeInTheDocument();
+
+    view.rerender(<MessageOverlay messages={[{ message: 'Saved successfully.', severity: 'success' }]} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Saved successfully.');
+    expect(screen.queryByRole('button', { name: 'Dismiss messages' })).not.toBeInTheDocument();
   });
 });

@@ -7,8 +7,7 @@ import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategory
 import NoteRow from '../../../../../common/features/Notes/NoteRow/NoteRow';
 import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import useLeadNotes from './hooks/useLeadNotes';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import LeadNoteModal from '../../LeadNoteModal/LeadNoteModal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 
@@ -33,13 +32,15 @@ export default function LeadNotesDashboard({
   const title = lead && !notes.loading && !notes.error
     ? `Notes (${notes.notes.length})`
     : 'Notes';
-  usePageMessageReporter(undefined, notes.error ? 'Could not load follow-up notes.' : null, { label: 'Retry', onClick: notes.retry });
 
   let content: ReactNode;
   if (!lead) {
     content = <p className="dashboard__empty">Select a lead to view follow-up notes.</p>;
   } else if (notes.error) {
-    content = <UnavailableState compact title="Follow-up notes unavailable" onRetry={notes.retry} />;
+    content = <MessageOverlay inline messages={[{
+      message: 'Follow-up notes unavailable',
+      action: { label: 'Retry', onClick: notes.retry },
+    }]} />;
   } else if (notes.notes.length === 0) {
     content = <p className="dashboard__empty">No follow-up notes recorded.</p>;
   } else {

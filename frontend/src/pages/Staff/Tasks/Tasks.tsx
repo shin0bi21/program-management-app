@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
@@ -65,7 +65,7 @@ export default function Tasks() {
 
   // Page messages.
   const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     actions.actionError,
     preferences.error,
     hasReferenceDataError ? 'Could not load Tasks reference data.' : null,

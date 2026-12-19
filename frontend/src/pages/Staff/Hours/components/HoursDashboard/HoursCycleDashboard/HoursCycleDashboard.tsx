@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 
 import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import { getErrorMessage } from '../../../../../../http/errors';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursCycleSummaryData from './hooks/useHoursCycleSummaryData';
@@ -34,7 +33,6 @@ export default function HoursCycleDashboard({
   const query = useHoursCycleSummaryData(queryKey, staffId, cycleId);
   const queryError = hasScope ? query.error : null;
   const error = queryError ? getErrorMessage(queryError, 'Could not load cycle hours.') : null;
-  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: query.refetch });
 
   const summary = hasScope && !queryError ? query.data : undefined;
   const loading = hasScope && !queryError && !summary;
@@ -50,11 +48,11 @@ export default function HoursCycleDashboard({
 
   let content: ReactNode;
   if (queryError) {
-    content = <UnavailableState
-      compact
-      title="Cycle hours unavailable"
-      onRetry={query.refetch}
-    />;
+    content = <MessageOverlay inline messages={[{
+      message: 'Cycle hours unavailable',
+      details: error ?? undefined,
+      action: { label: 'Retry', onClick: query.refetch },
+    }]} />;
   } else if (!hasScope) {
     content = <p className="dashboard__empty">{emptyMessage}</p>;
   }

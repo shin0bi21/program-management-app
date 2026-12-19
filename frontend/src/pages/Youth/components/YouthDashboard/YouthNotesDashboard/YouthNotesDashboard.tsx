@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
 import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import ProfileNoteRow from '../../ProfileNotes/ProfileNoteRow';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 
 interface YouthNotesDashboardProps {
   youthId: string | null;
@@ -28,11 +27,14 @@ export default function YouthNotesDashboard({
 }: YouthNotesDashboardProps) {
   const { notes, loading, error, retry } = useYouthProfileNotesData(youthId);
   const selected = youthId !== null;
-  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: retry });
 
   let content: ReactNode;
   if (!selected) content = <p className="dashboard__empty">Select a row to view notes.</p>;
-  else if (error) content = <UnavailableState compact title="Profile notes unavailable" onRetry={retry} />;
+  else if (error) content = <MessageOverlay inline messages={[{
+    message: 'Profile notes unavailable',
+    details: error,
+    action: { label: 'Retry', onClick: retry },
+  }]} />;
   else if (!notes.length) content = <p className="dashboard__empty">No profile notes recorded.</p>;
   else content = <div className="note-list">{notes.map(note => (
     <ProfileNoteRow

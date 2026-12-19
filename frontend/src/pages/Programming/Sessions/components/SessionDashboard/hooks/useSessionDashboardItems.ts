@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConfirmAction } from '../../../../../../common/components/ConfirmModal/types';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { RequestOptions } from '../../../../../../http/client';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
@@ -19,7 +18,6 @@ interface SessionDashboardItemsOptions<TItem extends SessionDashboardItem, TInpu
   resourceKey: string;
   session: Session | null;
   load: (sessionId: string, opts?: RequestOptions) => Promise<TItem[]>;
-  loadErrorMessage: string;
   saveItem: (sessionId: string, input: TInput, editItem: TItem | null) => Promise<unknown>;
   deleteItem: (sessionId: string, itemId: string) => Promise<unknown>;
   deleteConfirmation: (item: TItem) => DeleteConfirmationCopy;
@@ -36,7 +34,6 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   resourceKey,
   session,
   load,
-  loadErrorMessage,
   saveItem,
   deleteItem,
   deleteConfirmation,
@@ -60,7 +57,6 @@ export default function useSessionDashboardItems<TItem extends SessionDashboardI
   const detailItem = query.data?.find(item => item.id === detailId) ?? null;
   const isEditorAvailable = editId === null || editItem !== null;
   const editorTarget = session?.id === editorSessionId && isEditorAvailable ? session : null;
-  usePageMessageReporter(undefined, query.error ? loadErrorMessage : null, { label: 'Retry', onClick: query.refetch });
 
   useEffect(() => {
     setEditorSessionId(null);

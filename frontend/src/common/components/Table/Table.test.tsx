@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
 import type { CellContext } from '@tanstack/react-table';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
-import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
+import PageContainer from '../PageContainer/PageContainer';
 import Table from './Table';
 import type { TableColumnDef, TableProps } from './Table.types';
 
@@ -13,7 +13,6 @@ interface Row {
 }
 
 type RowTableProps = TableProps<Row>;
-type ReportPageMessage = NonNullable<ComponentProps<typeof PageMessageContext.Provider>['value']>;
 
 const columns: TableColumnDef<Row>[] = [
   { id: 'name', header: 'Name', cell: ({ row: { original: row } }) => row.name },
@@ -25,32 +24,27 @@ describe('Table', () => {
     vi.unstubAllGlobals();
   });
 
-  it('reports refresh notices with their refresh action and query failures with retry', () => {
+  it('shows retry for a refresh failure and refresh for an out-of-order warning', () => {
     const retry = vi.fn<() => void>();
     const refresh = vi.fn<() => void>();
-    const reportMessage = vi.fn<ReportPageMessage>();
-    render(
-      <PageMessageContext.Provider value={reportMessage}>
-        <Table
-          label="Accounts"
-          columns={columns}
-          query={makeListQuery([], {
-            error: 'Could not refresh accounts',
-            retry,
-            refreshNotice: { refreshing: false, onRefresh: refresh },
-          })}
-        />
-      </PageMessageContext.Provider>,
-    );
+    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table
+      label="Accounts"
+      columns={columns}
+      query={makeListQuery([{ id: 'one', name: 'Avery' }], {
+        error: 'Could not refresh accounts',
+        retry,
+        refreshNotice: { refreshing: false, onRefresh: refresh },
+      })}
+    />} />);
 
-    expect(reportMessage).toHaveBeenLastCalledWith(expect.any(String), [
-      { message: 'Could not refresh accounts', action: { label: 'Retry', onClick: retry } },
-      expect.objectContaining({
-        severity: 'warning',
-        message: 'This table’s data is out of order.',
-        action: { label: 'Refresh', onClick: refresh, disabled: false },
-      }),
-    ]);
+    const alert = screen.getByRole('alert');
+    expect(alert.parentElement).toHaveAttribute('data-page-messages');
+    expect(alert).toHaveTextContent('Could not refresh accounts');
+    expect(alert).toHaveTextContent('This table’s data is out of order.');
+    fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+    fireEvent.click(within(alert).getByRole('button', { name: 'Refresh' }));
+    expect(retry).toHaveBeenCalledOnce();
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('keeps loaded rows with an explicit load-more recovery action', () => {

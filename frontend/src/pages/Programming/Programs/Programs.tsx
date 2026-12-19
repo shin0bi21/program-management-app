@@ -4,7 +4,7 @@ import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../../common/components/Button/Button';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
@@ -45,8 +45,9 @@ export default function Programs() {
   // Page messages.
   const cycleError = cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : '';
   const retryCycles = async () => { await cycleData.refetch(); };
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     cycleError ? { message: cycleError, action: { label: 'Retry', onClick: retryCycles } } : null,
+    assignments.error && { message: assignments.error, action: { label: 'Retry', onClick: assignments.refresh } },
   ];
 
   // Dashboard.

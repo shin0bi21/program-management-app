@@ -1,8 +1,7 @@
 import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import usePageMessageReporter from '../PageMessageOverlay/usePageMessageReporter';
-import UnavailableState from '../UnavailableState/UnavailableState';
+import { useLayoutEffect, useRef, useState } from 'react';
+import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
 import { usePointerSession } from './hooks/usePointerSession/usePointerSession';
 import { useRowVirtualization } from './hooks/useRowVirtualization/useRowVirtualization';
@@ -98,12 +97,6 @@ export default function TimelineCalendar<TRow, TItemData>({
   errorTitle = 'Calendar unavailable',
   onRetry,
 }: TimelineCalendarProps<TRow, TItemData>) {
-  const retryAction = useMemo(
-    () => (onRetry ? { label: 'Retry', onClick: onRetry } : undefined),
-    [onRetry],
-  );
-  usePageMessageReporter(undefined, error, retryAction);
-
   const [initialPosition] = useState(() => loadCalendarPosition(positionStorageKey, initialDate));
   const [navigationAnchor, setNavigationAnchor] = useState(() => initialPosition.date);
 
@@ -208,7 +201,11 @@ export default function TimelineCalendar<TRow, TItemData>({
   }
 
   if (error) {
-    return <UnavailableState title={errorTitle} onRetry={onRetry} />;
+    return <MessageOverlay inline messages={[{
+      message: errorTitle,
+      details: error,
+      action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
+    }]} />;
   }
 
   return (
