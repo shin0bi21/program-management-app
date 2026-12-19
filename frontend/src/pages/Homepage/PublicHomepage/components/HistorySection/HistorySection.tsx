@@ -1,3 +1,4 @@
+import './HistorySection.css';
 
 const timelineItems = [
   {

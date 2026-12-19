@@ -57,7 +57,7 @@ export default function HomepageImageList({
         }]} />
       ) : images.length ? (
         <>
-          <div className="homepage-image-list__header" aria-hidden="true">
+          <div className="header" aria-hidden="true">
             <span />
             <span>Image</span>
             <span>Caption</span>
@@ -68,8 +68,8 @@ export default function HomepageImageList({
               key={image.id}
               role="listitem"
               className={`homepage-image-row${
-                draggedImageId === image.id ? ' homepage-image-row--dragging' : ''
-              }${dragOverImageId === image.id ? ' homepage-image-row--drag-over' : ''}`}
+                draggedImageId === image.id ? ' dragging' : ''
+              }${dragOverImageId === image.id ? ' drag-over' : ''}`}
               draggable={canWrite && !mutationsPending}
               onDragStart={(event) => {
                 if (!canWrite || mutationsPending) return;
@@ -94,16 +94,16 @@ export default function HomepageImageList({
               }}
               onDragEnd={clearDragState}
             >
-              <span className="homepage-image-row__drag-handle" aria-hidden="true">
+              <span className="drag-handle" aria-hidden="true">
                 <FontAwesomeIcon icon={faGripVertical} />
               </span>
               <img
-                className="homepage-image-row__thumbnail"
+                className="thumbnail"
                 src={image.thumbnailUrl}
                 alt=""
                 draggable={false}
               />
-              <span className="homepage-image-row__caption" title={image.caption}>
+              <span className="caption" title={image.caption}>
                 {image.caption}
               </span>
               {canWrite && <ActionsMenu

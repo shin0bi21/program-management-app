@@ -41,7 +41,7 @@ export default function PublicTopBar() {
   };
 
   return (
-    <header className={`public-topbar${scrolled ? ' public-topbar--scrolled' : ''}`}>
+    <header className={`public-topbar${scrolled ? ' scrolled' : ''}`}>
       <Link
         to="/"
         className="topbar-logo-btn"
@@ -63,7 +63,7 @@ export default function PublicTopBar() {
           <Link
             key={id}
             to={path}
-            className={`topbar-link${activeSectionId === id ? ' topbar-link--active' : ''}`}
+            className={`topbar-link${activeSectionId === id ? ' active' : ''}`}
             aria-current={activeSectionId === id ? 'page' : undefined}
             onClick={close}
           >
@@ -81,7 +81,7 @@ export default function PublicTopBar() {
           aria-haspopup="menu"
           onClick={toggle}
         >
-          <span className={`hamburger-icon${menuOpen ? ' hamburger-icon--open' : ''}`}>
+          <span className={`hamburger-icon${menuOpen ? ' open' : ''}`}>
             <span /><span /><span />
           </span>
         </button>
@@ -98,7 +98,7 @@ export default function PublicTopBar() {
                 key={id}
                 to={path}
                 role="menuitem"
-                className={activeSectionId === id ? 'topbar-mobile-link--active' : undefined}
+                className={activeSectionId === id ? 'active' : undefined}
                 aria-current={activeSectionId === id ? 'page' : undefined}
                 onClick={close}
               >

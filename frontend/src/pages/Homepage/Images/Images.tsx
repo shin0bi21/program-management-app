@@ -9,8 +9,6 @@ import useOpenModal from '../../../common/components/Modal/hooks/useOpenModal';
 import type { HomepageImage } from '../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 import { useManagedHomepage } from './hooks/useManagedHomepage';
 
-import './Images.css';
-
 /**
  * Displays homepage image management and connects permission-gated editing to saved records.
  * @example <Images /> // managed image list and image/delete dialogs
@@ -68,7 +66,7 @@ export default function Images() {
 
   return <PageContainer
       title="Images"
-      className="homepage-management-page"
+      fillViewport
       ariaLabel="Homepage image management"
       messages={pageMessages}
       table={body}

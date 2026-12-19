@@ -6,6 +6,7 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSignupSection } from './hooks/useSignupSection';
+import './SignupSection.css';
 
 /**
  * Displays signup and replaces each accepted form with feedback for 2500 milliseconds.

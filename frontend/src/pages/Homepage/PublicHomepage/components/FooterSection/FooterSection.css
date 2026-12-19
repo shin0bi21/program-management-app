@@ -24,16 +24,16 @@
   animation: footer-wave-drift 9s ease-in-out infinite alternate;
 }
 
-.footer-wave__cream {
+.footer-wave .cream {
   fill: var(--home-cream);
 }
 
-.footer-wave__orange {
+.footer-wave .orange {
   fill: var(--color-accent);
   animation-direction: alternate-reverse;
 }
 
-.footer-wave__navy {
+.footer-wave .navy {
   fill: var(--home-navy);
   animation-duration: 12s;
 }

@@ -1,0 +1,12 @@
+.resource-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 820px) {
+  .resource-cards-grid {
+    gap: 14px;
+  }
+}
