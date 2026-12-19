@@ -1,12 +1,11 @@
 import { Temporal } from 'temporal-polyfill';
-import { useEffect, useState } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import Modal from '../../../../../../common/components/Modal/Modal';
+import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
+import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
 import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
@@ -27,6 +26,7 @@ const TASK_BREAKDOWN_SECTIONS = [
 type TaskBreakdownSection = typeof TASK_BREAKDOWN_SECTIONS[number] & { label: string; tasks: readonly Task[] };
 
 interface TaskBreakdownProps {
+  title: string;
   openCount: number;
   sections: readonly TaskBreakdownSection[];
 }
@@ -41,7 +41,6 @@ export default function TaskOverviewDashboard({
 }: TaskOverviewDashboardProps) {
   const staffId = staff?.id ?? null;
   const { tasks, loading: tasksLoading, error: taskError, retry: retryTasks } = useTaskOverviewData(queryKey, staffId);
-  usePageMessageReporter(undefined, taskError, { label: 'Retry', onClick: retryTasks });
 
   const schedules = taskData.data?.schedules;
   const sections = TASK_BREAKDOWN_SECTIONS.flatMap(section => {
@@ -56,9 +55,7 @@ export default function TaskOverviewDashboard({
   const errorTitle = taskError ? 'Task overview unavailable' : scheduleErrorTitle;
   const loading = tasksLoading || Boolean(staffId && taskData.isLoading);
   const unavailable = !staffId || loading || Boolean(errorTitle);
-
-  const [openStaffId, setOpenStaffId] = useState<string | null>(null);
-  useEffect(() => setOpenStaffId(null), [staffId, unavailable]);
+  const openModal = useOpenModal(unavailable ? undefined : staffId ?? undefined);
 
   const details = [
     { label: 'Open', value: staffId && !taskError ? tasks.length : null },
@@ -68,8 +65,7 @@ export default function TaskOverviewDashboard({
     })) : []),
   ];
 
-  return <>
-    <Dashboard
+  return <Dashboard
       title="Task Overview"
       className="dashboard--short task-overview-dashboard"
       loading={loading}
@@ -79,29 +75,35 @@ export default function TaskOverviewDashboard({
         variant="secondary"
         aria-haspopup="dialog"
         disabled={unavailable}
-        onClick={() => setOpenStaffId(staffId)}
+        onClick={() => {
+          if (staff) openModal(TaskBreakdownModal, {
+            title: `${staff.firstName} ${staff.lastName}`,
+            openCount: tasks.length,
+            sections,
+          });
+        }}
       >See Breakdown</Button>}
     >
       {!staffId && <p className="dashboard__empty">Select a staff member to view their tasks.</p>}
-      {errorTitle && <UnavailableState compact title={errorTitle} onRetry={taskError ? retryTasks : taskData.refetch} />}
-    </Dashboard>
-    {staff && !unavailable && openStaffId === staff.id && <Modal
-      isOpen
-      title={`${staff.firstName} ${staff.lastName}`}
-      onClose={() => setOpenStaffId(null)}
-      maxWidth="560px"
-    >
-      <TaskBreakdown openCount={tasks.length} sections={sections} />
-    </Modal>}
-  </>;
+      {errorTitle && <MessageOverlay inline messages={[{
+        message: errorTitle,
+        details: taskError ?? undefined,
+        action: { label: 'Retry', onClick: taskError ? retryTasks : taskData.refetch },
+      }]} />}
+    </Dashboard>;
+}
+
+/** Presents the breakdown for the staff member supplied at opening. */
+function TaskBreakdownModal(data: TaskBreakdownProps) {
+  return <Modal data={data} title={data.title} maxWidth="560px" content={TaskBreakdown} />;
 }
 
 /**
  * Shows summary counts and grouped task rows, emphasizing tasks due by the end of the local week.
  * @param props - Open task count and schedule groups in summary order.
- * @example <TaskBreakdown openCount={3} sections={sections} />
+ * @example <TaskBreakdown data={summary} />
  */
-function TaskBreakdown({ openCount, sections }: TaskBreakdownProps) {
+function TaskBreakdown({ data: { openCount, sections } }: ModalContentProps<TaskBreakdownProps, never>) {
   const today = getDate();
   const date = Temporal.PlainDate.from(today);
   const weekEnd = date.add({ days: 7 - date.dayOfWeek }).toString();

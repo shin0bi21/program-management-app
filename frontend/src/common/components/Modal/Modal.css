@@ -13,6 +13,10 @@
   overflow-y: auto;
 }
 
+.modal-overlay[hidden] {
+  display: none;
+}
+
 .modal-container {
   background: var(--color-white);
   border-radius: 12px;
@@ -67,6 +71,10 @@
 
 .modal-body::-webkit-scrollbar-track {
   background: var(--color-surface);
+  border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
   background: #888;
   border-radius: 4px;
 }
@@ -96,51 +104,12 @@
   gap: 0.75rem;
 }
 
-/* Status indicator */
-.modal-status {
-  padding: 1rem 2rem;
-  border-bottom: 1px solid var(--ink-08);
-  flex-shrink: 0;
-  animation: slideDown 0.2s ease-out;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.modal-status-content {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 500;
+.modal-body > .message-overlay {
   position: relative;
-}
-
-.modal-status-submitting {
-  background-color: var(--color-info-bg);
-  color: var(--color-info);
-}
-
-.modal-status-success {
-  background-color: var(--color-status-active-bg);
-  color: var(--color-status-active);
-}
-
-.modal-status-error {
-  background-color: var(--color-danger-bg);
-  color: var(--color-danger-dark);
-}
-
-.modal-status-icon {
-  font-size: 1.2rem;
-  font-weight: bold;
+  top: auto;
+  left: auto;
+  width: auto;
+  max-height: none;
+  margin-bottom: var(--space-2);
+  transform: none;
 }

@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import Modal from '../../../common/components/Modal/Modal';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
 import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
@@ -65,7 +66,7 @@ vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttach
 vi.mock('./components/SessionModal/SessionModal', () => ({
   default: (props: ComponentProps<typeof SessionModal>) => {
     children.editor = props;
-    return <div role="dialog" aria-label="Session editor" />;
+    return <Modal title="Session editor" data={undefined} content={() => null} />;
   },
 }));
 vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
@@ -227,6 +228,7 @@ describe('Sessions', () => {
     expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
     expect(children.editor?.target).toEqual({ mode: 'add', context: { programId: program.id } });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
     expect(children.editor?.target).toEqual({
       mode: 'add',

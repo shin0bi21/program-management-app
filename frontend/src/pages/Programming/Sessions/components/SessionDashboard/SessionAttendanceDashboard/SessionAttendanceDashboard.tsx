@@ -3,8 +3,7 @@ import Button from '../../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 
 interface SessionAttendanceDashboardProps {
   queryKey: readonly unknown[];
@@ -25,12 +24,14 @@ export default function SessionAttendanceDashboard({
   onManage,
 }: SessionAttendanceDashboardProps) {
   const query = useSessionRoster(session?.id, queryKey);
-  usePageMessageReporter(undefined, query.error ? 'Could not load session attendance.' : null, { label: 'Retry', onClick: query.refetch });
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
   let content: ReactNode;
   if (session) {
     if (query.error) {
-      content = <UnavailableState compact title="Session attendance unavailable" onRetry={query.refetch} />;
+      content = <MessageOverlay inline messages={[{
+        message: 'Session attendance unavailable',
+        action: { label: 'Retry', onClick: query.refetch },
+      }]} />;
     } else if (query.data) {
       content = <p className={summary ? undefined : 'dashboard__empty'}>{summary ?? 'No attendance.'}</p>;
     }

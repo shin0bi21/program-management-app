@@ -32,21 +32,6 @@ const programInput = {
 describe('useProgramsActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('distinguishes closed, create, and edit targets for the program modal', () => {
-    const client = createTestQueryClient();
-    const { result } = renderHook(() => useProgramsActions({
-      programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
-    }), { wrapper: createQueryClientWrapper(client) });
-
-    expect(result.current.programModal.target).toBeNull();
-    act(() => result.current.addProgram());
-    expect(result.current.programModal.target).toEqual({ mode: 'add' });
-    act(() => result.current.editProgram(program));
-    expect(result.current.programModal.target).toEqual({ mode: 'edit', program });
-    act(() => result.current.programModal.close());
-    expect(result.current.programModal.target).toBeNull();
-  });
-
   it('updates the selected program and refreshes its affected references', async () => {
     const client = createTestQueryClient();
     const tableKey = ['programs', 'table'];
@@ -59,8 +44,7 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.editProgram(program));
-    await act(() => result.current.programModal.save(programInput));
+    await act(() => result.current.saveProgram(programInput, program));
 
     expect(setProgram).toHaveBeenCalledWith(programInput, program.id);
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
@@ -79,10 +63,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.addProgram());
-    await act(() => result.current.programModal.save(programInput));
+    await act(() => result.current.saveProgram(programInput));
 
-    expect(setProgram).toHaveBeenCalledWith(programInput);
+    expect(setProgram).toHaveBeenCalledWith(programInput, undefined);
     expect(client.getQueryData(tableKey)).toBe(rows);
     expect(client.getQueryState(tableKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(['programs', 'unrelated'])?.isInvalidated).toBe(false);
@@ -97,8 +80,7 @@ describe('useProgramsActions', () => {
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.manageProgramCycles(program));
-    await act(() => result.current.assignmentsModal.save(['cycle-2']));
+    await act(() => result.current.saveProgramCycles(program, ['cycle-2']));
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });

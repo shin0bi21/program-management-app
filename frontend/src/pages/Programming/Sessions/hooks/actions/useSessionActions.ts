@@ -2,23 +2,21 @@ import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
+import SessionModal from '../../components/SessionModal/SessionModal';
+import SessionAttendanceModal from '../../components/SessionAttendanceModal/SessionAttendanceModal';
 import {
   deleteSession,
   setSession,
   setSessionAttendance,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceInput, SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
-import type { AddSessionFormContext, SessionCalendarCache, SessionModalTarget } from '../../types';
+import type { AddSessionFormContext, SessionCalendarCache } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
-
-interface SessionAttendanceTarget {
-  session: Session;
-  roster: SessionRosterMember[];
-}
 
 interface UseSessionActionsOptions {
   sessionQueryKey: readonly unknown[];
@@ -42,9 +40,7 @@ export default function useSessionActions({
   onSessionSynced,
 }: UseSessionActionsOptions) {
   const queryClient = useQueryClient();
-  const [sessionModalTarget, setSessionModalTarget] = useState<SessionModalTarget | null>(null);
-  const [attendanceTarget, setAttendanceTarget] = useState<SessionAttendanceTarget | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const openModal = useOpenModal();
   const [calendarRevision, setCalendarRevision] = useState(0);
   const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -87,18 +83,6 @@ export default function useSessionActions({
   }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const add = useCallback((context: AddSessionFormContext = {}) => {
-    setSessionModalTarget({ mode: 'add', context });
-  }, []);
-
-  const edit = useCallback((session: Session) => {
-    setSessionModalTarget({ mode: 'edit', session });
-  }, []);
-
-  const closeSessionModal = useCallback(() => {
-    setSessionModalTarget(null);
-  }, []);
-
   const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']) => {
     const saved = await setSession(input, id);
     if (id) {
@@ -109,15 +93,15 @@ export default function useSessionActions({
     await refreshCreatedSessions();
   }, [refreshCreatedSessions, syncUpdatedSession]);
 
+  const add = useCallback((context: AddSessionFormContext = {}) => {
+    openModal(SessionModal, { target: { mode: 'add', context }, onSave: saveSession });
+  }, [openModal, saveSession]);
+
+  const edit = useCallback((session: Session) => {
+    openModal(SessionModal, { target: { mode: 'edit', session }, onSave: saveSession });
+  }, [openModal, saveSession]);
+
   // Attendance modal workflow.
-  const openAttendanceModal = useCallback((session: Session, roster: SessionRosterMember[]) => {
-    setAttendanceTarget({ session, roster });
-  }, []);
-
-  const closeAttendanceModal = useCallback(() => {
-    setAttendanceTarget(null);
-  }, []);
-
   const syncAttendance = useCallback((result: SetSessionAttendanceResult) => {
     syncSession(result.session);
     queryClient.setQueryData([...sessionQueryKey, result.session.id, 'roster'], result.roster);
@@ -129,12 +113,12 @@ export default function useSessionActions({
     }
   }, [queryClient, sessionQueryKey, syncAssignments, syncSession]);
 
-  const saveAttendance = useCallback(async (records: SetSessionAttendanceInput['records']) => {
-    if (!attendanceTarget) return;
-
-    const saved = await setSessionAttendance(attendanceTarget.session.id, records);
-    syncAttendance(saved);
-  }, [attendanceTarget, syncAttendance]);
+  const openAttendance = useCallback((session: Session, roster: SessionRosterMember[]) => {
+    openModal(SessionAttendanceModal, {
+      session, roster,
+      onSave: async records => syncAttendance(await setSessionAttendance(session.id, records)),
+    });
+  }, [openModal, syncAttendance]);
 
   // Calendar move workflow.
   const move = useCallback(async (session: Session, date: string) => {
@@ -159,7 +143,7 @@ export default function useSessionActions({
   }, [queryClient, sessionTableQueryKey, syncUpdatedSession]);
 
   // Delete confirmation workflow.
-  const remove = useCallback((session: Session) => setConfirmAction({
+  const remove = useCallback((session: Session) => openModal(ConfirmModal, {
     title: 'Delete Session',
     message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
     action: 'delete',
@@ -169,40 +153,18 @@ export default function useSessionActions({
       syncAssignments(saved.updatedProgramCycles);
       removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
       calendarCacheRef.current?.remove(session.id);
-      setSessionModalTarget(current => (
-        current?.mode === 'edit' && current.session.id === session.id ? null : current
-      ));
-      setAttendanceTarget(current => (
-        current?.session.id === session.id ? null : current
-      ));
       onSessionRemoved(session.id);
       refreshProgramOverviews();
       refreshHoursQueries();
     },
-  }), [onSessionRemoved, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
-
-  const closeConfirmation = useCallback(() => setConfirmAction(null), []);
+  }), [onSessionRemoved, openModal, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
 
   return {
     add,
     edit,
     delete: remove,
     move,
-    sessionModal: {
-      target: sessionModalTarget,
-      save: saveSession,
-      close: closeSessionModal,
-    },
-    attendanceModal: {
-      target: attendanceTarget,
-      open: openAttendanceModal,
-      save: saveAttendance,
-      close: closeAttendanceModal,
-    },
-    confirmation: {
-      action: confirmAction,
-      close: closeConfirmation,
-    },
+    openAttendance,
     actionError,
     calendarRevision,
     calendarCacheRef,

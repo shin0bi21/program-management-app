@@ -14,10 +14,12 @@ const CONTRACT_PATH = /^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
+const MODAL_COMPONENT_IMPORT = /\/(?:[A-Z]\w*)?Modal(?:\.tsx)?$/;
+const CALLER_MODAL_PROPS = new Set(['id', 'isOpen', 'onClose', 'save', 'formId', 'footer', 'action', 'statusMessages']);
 const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
 const SORT_KEY_MESSAGE = 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.';
 const REFERENCE_LABEL_MESSAGE = 'Reference value labels come from the backend: render the row\'s <field>Label or the options served with the feature\'s reference data (docs/backend/reference-data.md).';
-const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|handleSubmit|onValid|isFormLocked|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
+const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|onValid|isFormLocked|isOpen|save|statusMessages|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
 
 /**
  * Reports imports that run against pages → common/features → common/components,
@@ -102,6 +104,9 @@ const formModalHook = {
     let callsUseForm = false;
     const returnedKeys = [];
     return {
+      'ImportDeclaration[source.value="@tanstack/react-query"] > ImportSpecifier[imported.name="useMutation"]': node => {
+        context.report({ node, message: 'Modal handles submission. Expose validated form input from this hook.' });
+      },
       'CallExpression[callee.name="useForm"]': () => { callsUseForm = true; },
       'ExportDefaultDeclaration > FunctionDeclaration > BlockStatement > ReturnStatement > ObjectExpression > Property[key.type="Identifier"]':
         property => returnedKeys.push(property.key),
@@ -109,8 +114,56 @@ const formModalHook = {
         if (!callsUseForm) return;
         returnedKeys.filter(key => BANNED_FORM_MODAL_HOOK_KEY.test(key.name)).forEach(key => context.report({
           node: key,
-          message: `Form modal hooks do not return ${key.name}; return select<Field> setters, submit, and statusMessages.error.`,
+          message: `Form modal hooks do not return ${key.name}; expose field selectors and a validated submit handler.`,
         }));
+      },
+    };
+  },
+};
+
+/** Enforces on-demand opening at call sites and the shared Modal's lifecycle boundary. */
+const modalOpening = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Open dialog instances through useOpenModal and give the shared Modal its content and submit action.' },
+    schema: [],
+  },
+  create(context) {
+    const imports = new Map();
+    const openingElements = [];
+    const filename = repositoryPath(context.filename);
+
+    return {
+      ImportDeclaration(node) {
+        const source = node.source.value;
+        const defaultImport = node.specifiers.find(specifier => specifier.type === 'ImportDefaultSpecifier');
+        if (node.importKind !== 'type' && defaultImport && MODAL_COMPONENT_IMPORT.test(source)) {
+          imports.set(defaultImport.local.name, source);
+        }
+      },
+      JSXOpeningElement(node) {
+        if (node.name.type === 'JSXIdentifier') openingElements.push(node);
+      },
+      'Program:exit'() {
+        for (const element of openingElements) {
+          const source = imports.get(element.name.name);
+          if (!source) continue;
+          if (filename === 'frontend/src/auth/reauth/ReAuthProvider.tsx' && /\/ReLoginModal(?:\.tsx)?$/.test(source)) continue;
+
+          const isDefinition = context.sourceCode.getAncestors(element).some(ancestor =>
+            ancestor.type === 'FunctionDeclaration' && /Modal$/.test(ancestor.id?.name ?? ''),
+          );
+          if (!isDefinition) {
+            context.report({ node: element.name, message: 'Open the modal with useOpenModal() and supply the opening data in the action.' });
+          }
+
+          if (!/\/Modal(?:\.tsx)?$/.test(source)) continue;
+          for (const attribute of element.attributes) {
+            if (attribute.type === 'JSXAttribute' && CALLER_MODAL_PROPS.has(attribute.name.name)) {
+              context.report({ node: attribute.name, message: 'The shared Modal owns opening, closing, and submission state.' });
+            }
+          }
+        }
       },
     };
   },
@@ -136,9 +189,12 @@ const formModalView = {
         const binding = call.parent;
         const bindsForm = binding.type === 'VariableDeclarator' && binding.id.type === 'Identifier' && binding.id.name === 'form';
         const [argument, ...extraArguments] = call.arguments;
-        const passesProps = argument?.type === 'Identifier' && argument.name === 'props' && !extraArguments.length;
+        const passesProps = !extraArguments.length && (
+          (argument?.type === 'Identifier' && argument.name === 'props')
+          || (argument?.type === 'MemberExpression' && argument.object.name === 'props' && argument.property.name === 'data')
+        );
         if (!bindsForm || !passesProps) {
-          problems.push({ node: call, message: `Bind the hook as const form = ${hookName}(props), passing props straight through.` });
+          problems.push({ node: call, message: `Bind the hook as const form = ${hookName}(props) or pass props.data to a modal body hook.` });
         }
       },
       'VariableDeclarator[id.type="ObjectPattern"][init.name="form"]': declarator => {
@@ -150,6 +206,48 @@ const formModalView = {
     };
   },
 };
+
+/** Keeps a mode-only add/edit union inside the opening owner. */
+const formModalRecord = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Pass the saved record directly to simple add/edit forms.' },
+    schema: [],
+  },
+  create(context) {
+    const filename = repositoryPath(context.filename);
+    const selectors = [
+      'ExportNamedDeclaration > TSTypeAliasDeclaration[id.name=/(?:Modal|Form)Target$/] > TSUnionType[types.length=2]',
+    ];
+    if (FORM_MODAL_HOOK_FILE.test(filename) || FORM_MODAL_VIEW_FILE.test(filename)) {
+      selectors.push('TSPropertySignature[key.name="target"] > TSTypeAnnotation > TSUnionType[types.length=2]');
+    }
+
+    return {
+      [selectors.join(', ')]: node => {
+        const add = node.types.find(type => modalTargetMode(type) === 'add');
+        const edit = node.types.find(type => modalTargetMode(type) === 'edit');
+        if (add?.members.length === 1 && edit?.members.length === 2) {
+          context.report({
+            node,
+            message: 'Keep this add/edit target private to the opening owner. Pass the optional saved record to the modal form.',
+          });
+        }
+      },
+    };
+  },
+};
+
+/**
+ * Reads the discriminant of an inline modal target branch.
+ * @example modalTargetMode(branch) // 'edit' for { mode: 'edit'; program: Program }
+ */
+function modalTargetMode(branch) {
+  if (branch.type !== 'TSTypeLiteral') return undefined;
+  const mode = branch.members.find(member => member.type === 'TSPropertySignature' && member.key.name === 'mode');
+  const annotation = mode?.typeAnnotation?.typeAnnotation;
+  return annotation?.type === 'TSLiteralType' ? annotation.literal.value : undefined;
+}
 
 /**
  * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route,
@@ -225,6 +323,8 @@ const sharedConfig = [
           'import-direction': importDirection,
           'form-modal-hook': formModalHook,
           'form-modal-view': formModalView,
+          'form-modal-record': formModalRecord,
+          'modal-opening': modalOpening,
           'cursor-sort-keys': cursorSortKeys,
           'reference-labels': referenceLabels,
         },
@@ -308,7 +408,13 @@ const frontendConfig = [
     rules: {
       'local/form-modal-hook': 'error',
       'local/form-modal-view': 'error',
+      'local/form-modal-record': 'error',
     },
+  },
+  {
+    files: ['frontend/src/**/*.tsx'],
+    ignores: ['**/*.{test,spec,story}.tsx'],
+    rules: { 'local/modal-opening': 'error' },
   },
   {
     files: ['frontend/src/**/*.{ts,tsx}'],

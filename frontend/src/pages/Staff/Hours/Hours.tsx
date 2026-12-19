@@ -1,10 +1,6 @@
-import { useMemo } from 'react';
-
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import HoursModal from './components/HoursModal/HoursModal';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
@@ -30,18 +26,14 @@ const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
  * @example <Hours /> // table/calendar rows with staff summaries
  */
 export default function Hours() {
-  // Permissions.
   const { permissions } = useAuth();
-  const currentUserId = getUser()?.id;
   const canWrite = permissions.includes('write:hours');
+
+  const currentUserId = getUser()?.id;
 
   // Reference data and preferences.
   const { hoursData, staffData, programData, cycleData } = useHoursReferenceData();
   const staffRows = staffData.data ?? [];
-  const writableStaff = useMemo(
-    () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
-    [staffData.data],
-  );
   const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'hours-filters',
@@ -69,7 +61,7 @@ export default function Hours() {
   // Page messages.
   const hasReferenceDataError = Boolean(hoursData.error || staffData.error || programData.error);
 
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     hasReferenceDataError ? 'Could not load Hours reference data.' : null,
     cycleData.error ? {
       message: 'Could not load program cycles.',
@@ -128,26 +120,6 @@ export default function Hours() {
     return { table, calendar };
   })();
 
-  // Actions and dialogs.
-  const hoursModal = actions.modal.target && (
-    <HoursModal
-      key={actions.modal.target.mode === 'edit' ? `entry:${actions.modal.target.item.id}` : 'new'}
-      target={actions.modal.target}
-      staff={writableStaff}
-      programs={programData.data ?? []}
-      categories={hoursData.data?.categories ?? []}
-      onSave={actions.modal.save}
-      onClose={actions.modal.close}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
   const addHoursMenu = canWrite ? (
     <ActionsMenu
       triggerLabel="+ Add"
@@ -159,23 +131,18 @@ export default function Hours() {
     />
   ) : undefined;
 
-  return <>
-    <PageContainer
-      className="hours-page"
-      ariaLabel="Hours Page"
-      title="Hours"
-      loadingSpinner
-      messages={pageMessages}
-      preferences={preferences}
-      search={{ label: 'Search hours', placeholder: 'Search hours' }}
-      dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
-      table={body.table}
-      calendar={body.calendar}
-      actions={addHoursMenu}
-    />
-    {hoursModal}
-    {confirmationModal}
-  </>;
+  return <PageContainer
+    ariaLabel="Hours Page"
+    title="Hours"
+    loadingSpinner
+    messages={pageMessages}
+    preferences={preferences}
+    search={{ label: 'Search hours', placeholder: 'Search hours' }}
+    dashboardContainer={dashboardContainer}
+    columns={columns}
+    tablePreferences={tablePreferences}
+    table={body.table}
+    calendar={body.calendar}
+    actions={addHoursMenu}
+  />;
 }

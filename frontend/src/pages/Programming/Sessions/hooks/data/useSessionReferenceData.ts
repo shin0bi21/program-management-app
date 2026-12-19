@@ -11,11 +11,16 @@ import { getSessionReferenceData } from '../../api/sessions.api';
  * @example const { sessionData, cycleData } = useSessionReferenceData()
  */
 export default function useSessionReferenceData() {
-  const sessionData = useQuery({
-    queryKey: referenceDataKeys.sessionScheduling,
-    queryFn: ({ signal }) => getSessionReferenceData({ signal }),
-  });
+  const sessionData = useSessionSchedulingReferences();
   const cycleData = useCycleReferences();
 
   return { sessionData, cycleData };
+}
+
+/** Loads the scheduling choices used by the route and an open session form. */
+export function useSessionSchedulingReferences() {
+  return useQuery({
+    queryKey: referenceDataKeys.sessionScheduling,
+    queryFn: ({ signal }) => getSessionReferenceData({ signal }),
+  });
 }

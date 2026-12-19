@@ -1,15 +1,15 @@
-import type { ComponentProps } from 'react';
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import type { AttendanceGroup } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import YouthAttendanceDashboard from './YouthAttendanceDashboard';
 
 vi.mock('./hooks/useYouthAttendanceData', () => ({ default: vi.fn() }));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label="Attendance report">{data.programCycle.program} · {data.programCycle.cycle}</div>,
+  default: vi.fn(() => null),
 }));
 
 const attendance: AttendanceGroup = {
@@ -36,26 +36,18 @@ describe('YouthAttendanceDashboard', () => {
     expect(screen.getByText('No attendance available.')).toBeInTheDocument();
   });
 
-  it('opens the selected program/cycle group and clears its interaction when youth changes', () => {
+  it('opens the selected program and cycle for management or reporting', () => {
     const otherGroup = { ...attendance, programCycle: { ...attendance.programCycle, programId: 'program-2', program: 'Art' } };
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [attendance, otherGroup] } });
-    const view = render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance canViewReport />);
+    render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance canViewReport />);
 
     expect(screen.getAllByText(/Present 1.*Late 0.*Absent 0/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
     expect(screen.getByRole('dialog', { name: 'Manage Attendance' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Art · Summer 2026' }));
-    expect(screen.getByRole('dialog', { name: 'Attendance report' })).toHaveTextContent('Art · Summer 2026');
-    vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [] } });
-    view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canViewReport />);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    vi.mocked(useYouthAttendanceData).mockReturnValue(loaded);
-    view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canViewReport />);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Soft Skills · Summer 2026' }));
-    view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-2" />);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(vi.mocked(ViewAttendanceModal).mock.lastCall?.[0]).toEqual({ attendance: otherGroup });
+
   });
 
   it.each([

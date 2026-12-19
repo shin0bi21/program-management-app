@@ -1,13 +1,9 @@
-import { useMemo } from 'react';
-
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
-import TaskModal from './components/TaskModal/TaskModal';
 
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
@@ -29,19 +25,14 @@ const TASK_TABLE_QUERY_KEY = [...TASK_QUERY_KEY, 'table'] as const;
  * @example <Tasks /> // staff task route
  */
 export default function Tasks() {
-  // Permissions.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:tasks');
+
   const today = getDate();
 
   // Reference data and preferences.
   const { taskData, staffData, programData, cycleData } = useTaskReferenceData();
   const staffRows = staffData.data ?? [];
-  const categories = taskData.data?.categories ?? [];
-  const writableStaff = useMemo(
-    () => (staffData.data ?? []).filter(staffMember => staffMember.writable),
-    [staffData.data],
-  );
   const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'task-preferences',
@@ -65,7 +56,7 @@ export default function Tasks() {
 
   // Page messages.
   const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     actions.actionError,
     preferences.error,
     hasReferenceDataError ? 'Could not load Tasks reference data.' : null,
@@ -120,44 +111,20 @@ export default function Tasks() {
     return { table, calendar };
   })();
 
-  // Actions and dialogs.
-  const taskModal = canWrite && actions.taskModal.target && (
-    <TaskModal
-      key={actions.taskModal.target.mode === 'edit' ? actions.taskModal.target.task.id : 'new'}
-      target={actions.taskModal.target}
-      staff={writableStaff}
-      programs={programData.data ?? []}
-      categories={categories}
-      onSave={actions.taskModal.save}
-      onClose={actions.taskModal.close}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
   const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
 
-  return <>
-    <PageContainer
-      title="Tasks"
-      ariaLabel="Task overview and assignments"
-      loadingLabel="Loading saved task preferences…"
-      messages={pageMessages}
-      preferences={preferences}
-      search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-      dashboardContainer={dashboardContainer}
-      tablePreferences={tablePreferences}
-      columns={columns}
-      table={body.table}
-      calendar={body.calendar}
-      actions={addTaskAction}
-    />
-    {taskModal}
-    {confirmationModal}
-  </>;
+  return <PageContainer
+    title="Tasks"
+    ariaLabel="Task overview and assignments"
+    loadingLabel="Loading saved task preferences…"
+    messages={pageMessages}
+    preferences={preferences}
+    search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
+    dashboardContainer={dashboardContainer}
+    tablePreferences={tablePreferences}
+    columns={columns}
+    table={body.table}
+    calendar={body.calendar}
+    actions={addTaskAction}
+  />;
 }

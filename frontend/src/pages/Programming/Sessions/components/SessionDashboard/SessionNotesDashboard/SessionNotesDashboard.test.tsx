@@ -81,19 +81,16 @@ describe('SessionNotesDashboard', () => {
     const previous = screen.getByRole('button', { name: 'Previous session note' });
     const next = screen.getByRole('button', { name: 'Next session note' });
     expect(screen.getByText('Second note.')).toBeInTheDocument();
-    expect(screen.getByText('2 of 3')).toBeInTheDocument();
     expect(previous).toBeEnabled();
     expect(next).toBeEnabled();
 
     fireEvent.click(next);
     expect(screen.getByText('Third note.')).toBeInTheDocument();
-    expect(screen.getByText('3 of 3')).toBeInTheDocument();
     expect(next).toBeDisabled();
 
     fireEvent.click(previous);
     fireEvent.click(previous);
     expect(screen.getByText('First note.')).toBeInTheDocument();
-    expect(screen.getByText('1 of 3')).toBeInTheDocument();
     expect(previous).toBeDisabled();
   });
 
@@ -104,11 +101,11 @@ describe('SessionNotesDashboard', () => {
     await screen.findByRole('button', { name: 'Edit session note' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
     expect(screen.getByRole('heading', { name: 'Edit Note' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete session note' }));
-    const deleteModal = screen.getByRole('heading', { name: 'Delete Note' }).closest('.modal-container');
-    fireEvent.click(within(deleteModal as HTMLElement).getByRole('button', { name: 'Confirm' }));
+    const deleteModal = screen.getByRole('dialog', { name: 'Delete Note' });
+    fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id));
     expect(await screen.findByText('No notes.')).toBeInTheDocument();

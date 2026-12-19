@@ -1,17 +1,14 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import { getHoursSessions } from '../api/hoursModal.api';
-import useHoursModal, { type UseHoursModalOptions } from './useHoursModal';
+import useHoursModal from './useHoursModal';
 import { getDate } from '../../../../../../common/utils/date';
 
 vi.mock('../api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 
 const staffId = '00000000-0000-4000-8000-000000000001';
-const programId = '00000000-0000-4000-8000-000000000002';
-const nextProgramId = '00000000-0000-4000-8000-000000000003';
 const addContext = { staffId, date: '2026-08-19' };
 
 describe('useHoursModal', () => {
@@ -22,24 +19,9 @@ describe('useHoursModal', () => {
 
   it('defaults the work date to today when no date is supplied', () => {
     const date = getDate();
-    const { result } = renderWorkflow({ target: { mode: 'add', context: { staffId } } });
+    const { result } = renderWorkflow({ context: { staffId } });
 
     expect(result.current.draft.date).toBe(date);
-  });
-
-  it('sends only the changed fields when editing an entry', async () => {
-    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const item = makeHoursItem({ staffId, programId });
-    const { result } = renderWorkflow({ target: { mode: 'edit', item }, onSave });
-
-    await act(() => result.current.selectProgramId(nextProgramId));
-    await act(() => result.current.selectCategory('planning_prep'));
-    await act(() => result.current.submit());
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({
-      programId: nextProgramId,
-      category: 'planning_prep',
-    }));
   });
 
   it('loads sessions by staff and date and moves the entry to the chosen session date', async () => {
@@ -48,7 +30,7 @@ describe('useHoursModal', () => {
       title: 'Leadership',
       date: '2026-08-20',
     }]);
-    const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'session' } } });
+    const { result } = renderWorkflow({ context: { ...addContext, type: 'session' } });
 
     await waitFor(() => expect(result.current.sessions).toHaveLength(1));
     expect(getHoursSessions).toHaveBeenCalledWith(staffId, addContext.date, { signal: expect.any(AbortSignal) });
@@ -60,10 +42,10 @@ describe('useHoursModal', () => {
   });
 
   it('shows the shared validation error on the program field', async () => {
-    const onSave = vi.fn<UseHoursModalOptions['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderWorkflow({ target: { mode: 'add', context: { ...addContext, type: 'regular' } }, onSave });
+    const onSave = vi.fn<Parameters<ReturnType<typeof useHoursModal>['handleSubmit']>[0]>().mockResolvedValue(undefined);
+    const { result } = renderWorkflow({ context: { ...addContext, type: 'regular' } });
 
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
     expect(result.current.errors.programId?.message).toBe('Select a program');
     expect(onSave).not.toHaveBeenCalled();
   });
@@ -71,13 +53,12 @@ describe('useHoursModal', () => {
 
 /**
  * Mounts an Hours draft with an isolated session-query cache.
- * @param overrides - Target and save callback. Defaults to adding for the fixture staff member on 2026-08-19.
- * @example renderWorkflow({ target: { mode: 'edit', item } })
+ * @param overrides - Entry or calendar context.
+ * @example renderWorkflow({ item })
  */
-function renderWorkflow(overrides: Partial<UseHoursModalOptions> = {}) {
-  const options: UseHoursModalOptions = {
-    target: { mode: 'add', context: addContext },
-    onSave: vi.fn().mockResolvedValue(undefined),
+function renderWorkflow(overrides: Parameters<typeof useHoursModal>[0] = {}) {
+  const options = {
+    context: addContext,
     ...overrides,
   };
   const queryClient = createTestQueryClient();

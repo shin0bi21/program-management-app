@@ -1,12 +1,9 @@
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import SessionModal from './components/SessionModal/SessionModal';
-import SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
@@ -17,7 +14,6 @@ import useSessionActions from './hooks/actions/useSessionActions';
 import useSessionReferenceData from './hooks/data/useSessionReferenceData';
 import useSessionPreferences from './hooks/preferences/useSessionPreferences';
 import useSessionSelection from './hooks/selection/useSessionSelection';
-import './Sessions.css';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
 const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
@@ -36,7 +32,6 @@ export default function Sessions() {
   // Reference data and saved preferences.
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
-  const sessionTypes = sessionData.data?.sessionTypes ?? [];
   const preferences = useSessionPreferences({ sessionData, cycleData });
   const tablePreferences = useTablePreferences({
     key: 'session-filters',
@@ -58,7 +53,7 @@ export default function Sessions() {
   const columns = useSessionTable({ canWrite: canWriteSessions, actions });
 
   // Page messages.
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     preferences.error,
     actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,
@@ -75,7 +70,7 @@ export default function Sessions() {
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
         canWrite={canWriteAttendance}
-        onManage={actions.attendanceModal.open}
+        onManage={actions.openAttendance}
       />}
       <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
@@ -126,61 +121,25 @@ export default function Sessions() {
     return { table, calendar };
   })();
 
-  // Actions and dialogs.
-  const attendanceModal = actions.attendanceModal.target && (
-    <SessionAttendanceModal
-      key={actions.attendanceModal.target.session.id}
-      session={actions.attendanceModal.target.session}
-      roster={actions.attendanceModal.target.roster}
-      onSave={actions.attendanceModal.save}
-      onClose={actions.attendanceModal.close}
-    />
-  );
-
-  const sessionModal = actions.sessionModal.target && (
-    <SessionModal
-      key={actions.sessionModal.target.mode === 'edit' ? actions.sessionModal.target.session.id : 'new'}
-      target={actions.sessionModal.target}
-      programs={programs}
-      sessionTypes={sessionTypes}
-      onSave={actions.sessionModal.save}
-      onClose={actions.sessionModal.close}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
   const addSessionAction = canWriteSessions ? (
     <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>
   ) : undefined;
 
-  return <>
-    <PageContainer
-      title="Sessions"
-      className="sessions-page"
-      data-view={preferences.view}
-      ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-      loadingSpinner
-      messages={pageMessages}
-      preferences={preferences}
-      search={{
-        label: 'Search sessions',
-        placeholder: 'Search titles, descriptions, or program cycles',
-      }}
-      dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
-      table={body.table}
-      calendar={body.calendar}
-      actions={addSessionAction}
-    />
-    {attendanceModal}
-    {sessionModal}
-    {confirmationModal}
-  </>;
+  return <PageContainer
+    title="Sessions"
+    ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
+    loadingSpinner
+    messages={pageMessages}
+    preferences={preferences}
+    search={{
+      label: 'Search sessions',
+      placeholder: 'Search titles, descriptions, or program cycles',
+    }}
+    dashboardContainer={dashboardContainer}
+    columns={columns}
+    tablePreferences={tablePreferences}
+    table={body.table}
+    calendar={body.calendar}
+    actions={addSessionAction}
+  />;
 }

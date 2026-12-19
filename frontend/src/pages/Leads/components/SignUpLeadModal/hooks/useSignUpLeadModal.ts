@@ -1,14 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useController, useForm } from 'react-hook-form';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
-import type { LeadEnrollmentTarget } from '../../../api/leads.api';
-import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { SignUpLeadModalProps } from '../SignUpLeadModal';
 
 const noProgramCycles: ProgramCycleAssignment[] = [];
 
@@ -17,23 +16,8 @@ interface SignUpLeadFormValues {
   programCycleKey: string;
 }
 
-export interface UseSignUpLeadModalOptions {
-  queryKey: readonly unknown[];
-  lead: Lead;
-  onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
-}
-
-/**
- * Owns a lead's enrollment choice and delegates profile creation to its opening owner.
- * The opening modal mounts a new instance for each lead.
- * @param options - Current lead, assignment query key, and owner save callback.
- * @example useSignUpLeadModal({ queryKey, lead, onSave })
- */
-export default function useSignUpLeadModal({
-  queryKey,
-  lead,
-  onSave,
-}: UseSignUpLeadModalOptions) {
+/** Loads program cycles and resolves the selected enrollment from the mounted form. */
+export default function useSignUpLeadModal({ queryKey, lead }: Pick<SignUpLeadModalProps, 'queryKey' | 'lead'>) {
   const form = useForm<SignUpLeadFormValues>({
     defaultValues: {
       programCycleKey: '',
@@ -69,19 +53,6 @@ export default function useSignUpLeadModal({
   const findProgramCycle = (programCycleKey: string) => visibleProgramCycles.find(
     programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
   );
-  const selectedProgramCycle = findProgramCycle(draft.programCycleKey);
-  const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
-
-  /** Creates the profile with the chosen enrollment; waits for program cycles so a fast Save cannot skip enrollment by accident. */
-  const save = useMutation({
-    mutationFn: async ({ programCycleKey }: SignUpLeadFormValues) => {
-      if (programCyclesQuery.isLoading) throw new Error('Wait for program cycles to load.');
-
-      const programCycle = findProgramCycle(programCycleKey);
-      await onSave(programCycle ? { programId: programCycle.programId, cycleId: programCycle.cycleId } : null);
-    },
-  });
-
   return {
     draft,
     programCycles,
@@ -91,16 +62,10 @@ export default function useSignUpLeadModal({
     programCyclesError: programCyclesQuery.error
       ? getErrorMessage(programCyclesQuery.error, 'Could not load program cycles')
       : undefined,
-    save,
-    statusMessages: {
-      pending: `Creating youth profile for ${youthName}...`,
-      success: selectedProgramCycle
-        ? `Youth profile successfully created and added to ${selectedProgramCycle.program} - ${selectedProgramCycle.cycle}.`
-        : `Youth profile successfully created for ${youthName}.`,
-      error: 'Unable to create youth profile',
-    },
     selectProgramCycleKey: programCycleKeyField.onChange,
     selectShowAllPrograms: setShowAllPrograms,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: (onSubmit: (cycle: ProgramCycleAssignment | null) => void) => form.handleSubmit(({ programCycleKey }) => {
+      onSubmit(findProgramCycle(programCycleKey) ?? null);
+    }),
   };
 }

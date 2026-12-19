@@ -1,12 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import type { SetProgramInput, Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
-import type { ProgramModalTarget } from '../../types';
+import ProgramModal from '../../components/ProgramModal/ProgramModal';
+import ProgramCyclesModal from '../../components/ProgramCyclesModal/ProgramCyclesModal';
+import ManageRosterModal from '../../components/ManageRosterModal/ManageRosterModal';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import { setProgramRoster } from '../../api/programCycleAssignments.api';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
 interface UseProgramsActionsOptions {
@@ -24,22 +29,12 @@ export default function useProgramsActions({
   onProgramSynced,
 }: UseProgramsActionsOptions) {
   const queryClient = useQueryClient();
-  const [programTarget, setProgramTarget] = useState<ProgramModalTarget | null>(null);
-  const [assignmentsTarget, setAssignmentsTarget] = useState<Program | null>(null);
+  const openModal = useOpenModal();
 
-  const addProgram = useCallback(() => setProgramTarget({ mode: 'add' }), []);
-  const editProgram = useCallback((program: Program) => setProgramTarget({ mode: 'edit', program }), []);
-  const closeProgramModal = useCallback(() => setProgramTarget(null), []);
-  const manageProgramCycles = useCallback((program: Program) => setAssignmentsTarget(program), []);
-  const closeAssignmentsModal = useCallback(() => setAssignmentsTarget(null), []);
+  const saveProgram = useCallback(async (data: SetProgramInput, program?: Program) => {
+    const result = await setProgram(data, program?.id);
 
-  const saveProgram = useCallback(async (data: SetProgramInput) => {
-    const isEdit = programTarget?.mode === 'edit';
-    const result = isEdit
-      ? await setProgram(data, programTarget.program.id)
-      : await setProgram(data);
-
-    if (isEdit) {
+    if (program) {
       replaceInfiniteListRow(queryClient, programTableQueryKey, result.program);
       onProgramSynced(result.program);
     } else {
@@ -50,20 +45,43 @@ export default function useProgramsActions({
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs() });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
-  }, [onProgramSynced, programTableQueryKey, programTarget, queryClient]);
+  }, [onProgramSynced, programTableQueryKey, queryClient]);
 
-  const saveProgramCycles = useCallback(async (cycleIds: CycleReference['id'][]) => {
-    if (!assignmentsTarget) return;
-
-    const saved = await setProgramCycles(assignmentsTarget.id, cycleIds);
+  const saveProgramCycles = useCallback(async (program: Program, cycleIds: CycleReference['id'][]) => {
+    const saved = await setProgramCycles(program.id, cycleIds);
     syncProgramCycleAssignmentChanges(queryClient, saved);
-  }, [assignmentsTarget, queryClient]);
+  }, [queryClient]);
+
+  const addProgram = useCallback(() => {
+    openModal(ProgramModal, { onSave: saveProgram });
+  }, [openModal, saveProgram]);
+  const editProgram = useCallback((program: Program) => {
+    openModal(ProgramModal, { program, onSave: saveProgram });
+  }, [openModal, saveProgram]);
+  const manageProgramCycles = useCallback((program: Program) => {
+    openModal(ProgramCyclesModal, { program, onSave: saveProgramCycles });
+  }, [openModal, saveProgramCycles]);
+
+  const manageRoster = useCallback((assignment: ProgramCycleAssignment) => {
+    openModal(ManageRosterModal, {
+      assignment,
+      onSave: async (target, youthIds) => {
+        const saved = await setProgramRoster(target, { youthIds });
+        syncProgramCycleAssignmentChanges(queryClient, {
+          updatedProgramCycles: [saved.programCycle],
+          updatedYouth: saved.updatedYouth,
+          removedProgramCycles: [],
+        });
+      },
+    });
+  }, [openModal, queryClient]);
 
   return {
     addProgram,
     editProgram,
     manageProgramCycles,
-    programModal: { target: programTarget, close: closeProgramModal, save: saveProgram },
-    assignmentsModal: { target: assignmentsTarget, close: closeAssignmentsModal, save: saveProgramCycles },
+    manageRoster,
+    saveProgram,
+    saveProgramCycles,
   };
 }

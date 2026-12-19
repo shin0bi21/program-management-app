@@ -1,60 +1,68 @@
-import Modal from '../../../../../common/components/Modal/Modal';
+import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import { formatShortDate } from '../../../../../common/utils/date';
 
 import Checklist from '../../../../../common/components/Checklist/Checklist';
+import FormDescription from '../../../../../common/components/FormField/FormDescription';
 import SessionAttendanceRoster from './SessionAttendanceRoster';
-import useSessionAttendanceModal, { type UseSessionAttendanceModalOptions } from './hooks/useSessionAttendanceModal';
+import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
 
-interface SessionAttendanceModalProps extends UseSessionAttendanceModalOptions {
-  onClose: () => void;
+import type { Session, SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import Button from '../../../../../common/components/Button/Button';
+
+type AttendanceRecords = SetSessionAttendanceInput['records'];
+
+export interface SessionAttendanceModalProps {
+  session: Session;
+  roster: SessionRosterMember[];
+  onSave: (records: AttendanceRecords) => Promise<void>;
 }
 
-/**
- * Owns one session's attendance choices until its dialog closes or finishes saving.
- * Callers mount this modal only while open (e.g. `{target && <SessionAttendanceModal key={target.session.id} ... />}`).
- * @param props - Saved session, loaded attendance, and save/close callbacks.
- * @example <SessionAttendanceModal session={session} roster={roster} onSave={save} onClose={close} />
- */
-export default function SessionAttendanceModal(props: SessionAttendanceModalProps) {
-  const form = useSessionAttendanceModal(props);
+/** Supplies the attendance form for the selected session and loaded roster. */
+export default function SessionAttendanceModal(data: SessionAttendanceModalProps) {
+  return <Modal
+    data={data}
+    title="Attendance"
+    maxWidth="720px"
+    content={AttendanceForm}
+    onSave={records => data.onSave(records)}
+    successMessage={({ session }) => `Attendance successfully saved for ${session.title || `${session.program} session`}.`}
+  />;
+}
 
-  return (
-    <Modal
-      isOpen
-      onClose={props.onClose}
-      title="Attendance"
-      maxWidth="720px"
-      formId="attendance-form"
-      save={form.save}
-      statusMessages={form.statusMessages}
-    >
-      <form id="attendance-form" onSubmit={form.submit}>
-        <p className="attendance-modal__context">
-          {formatShortDate(props.session.date)}
-          {props.session.title ? ` · ${props.session.title}` : ''}
-        </p>
+/** Renders and validates check-ins or enrolled roster statuses. */
+function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, AttendanceRecords>) {
+  const form = useSessionAttendanceModal(props.data);
 
-        {form.isOpenRoster ? (
-          <Checklist
-            variant="form"
-            ariaLabel="Youth attendance"
-            options={form.youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
-            value={form.draft.youthIds}
-            onChange={form.selectYouthIds}
-            loading={form.youthLoading}
-            error={form.youthError}
-            emptyMessage="No youth profiles available."
-            search
-            dynamicItems
-          />
-        ) : (
-          <SessionAttendanceRoster
-            roster={props.roster}
-            statuses={form.draft.statuses}
-            onStatusChange={form.selectStatus}
-          />
-        )}
-      </form>
-    </Modal>
-  );
+  return <form id={props.formId} ref={form.youthLoading || form.youthError ? undefined : props.formRef}
+    onSubmit={form.handleSubmit(props.onSave)}>
+    <div className="form-row">
+      <FormDescription>
+        {formatShortDate(props.data.session.date)}
+        {props.data.session.title ? ` · ${props.data.session.title}` : ''}
+      </FormDescription>
+    </div>
+
+    {form.isOpenRoster ? (
+      <Checklist
+        variant="form"
+        ariaLabel="Youth attendance"
+        options={form.youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
+        value={form.draft.youthIds}
+        onChange={form.selectYouthIds}
+        loading={form.youthLoading}
+        error={form.youthError && <>
+          {form.youthError} <Button onClick={() => { void form.retryYouth(); }}>Retry</Button>
+        </>}
+        emptyMessage="No youth profiles available."
+        search
+        dynamicItems
+      />
+    ) : (
+      <SessionAttendanceRoster
+        roster={props.data.roster}
+        statuses={form.draft.statuses}
+        onStatusChange={form.selectStatus}
+      />
+    )}
+  </form>;
 }

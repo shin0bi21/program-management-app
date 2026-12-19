@@ -1,6 +1,6 @@
 import { getErrorMessage } from '../../../http/errors';
 import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
 import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../Users/types';
@@ -48,7 +48,7 @@ export default function Account() {
   return <main className="page-container">
     <PageHeader title="My Account" />
     {body}
-    <PageMessageOverlay messages={[programError]} />
+    <MessageOverlay dismissLabel="Dismiss page messages" messages={[programError]} />
   </main>;
 }
 

@@ -21,15 +21,15 @@ const attachment = {
 
 describe('useSessionAttachmentModal', () => {
   it('initializes an edit target and saves cleared youth links', async () => {
-    const onSave = vi.fn<Parameters<typeof useSessionAttachmentModal>[0]['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<Parameters<ReturnType<typeof useSessionAttachmentModal>['handleSubmit']>[0]>();
     const wrapper = createQueryClientWrapper(createTestQueryClient());
     const { result } = renderHook(() => useSessionAttachmentModal({
-      queryKey: ['sessions'], session, attachment, onSave,
+      queryKey: ['sessions'], session, attachment,
     }), { wrapper });
     expect(result.current.draft.youthIds).toEqual(['youth-1']);
 
     await act(() => result.current.selectYouthIds([]));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       title: 'Workshop photo',

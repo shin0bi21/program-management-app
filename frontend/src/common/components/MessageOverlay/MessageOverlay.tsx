@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import './PageMessageOverlay.css';
+import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import './MessageOverlay.css';
 
-export interface PageMessageItem {
+type MessageTone = 'error' | 'warning' | 'pending' | 'success';
+
+export interface MessageItem {
   message: string;
-  severity?: 'error' | 'warning';
+  severity?: MessageTone;
   details?: string;
   action?: {
     label: string;
@@ -13,29 +16,32 @@ export interface PageMessageItem {
   };
 }
 
-export type PageMessageValue = string | PageMessageItem | readonly PageMessageItem[] | null | undefined | false;
+export type MessageValue = string | MessageItem | readonly MessageItem[] | null | undefined | false;
 
-interface PageMessageOverlayProps {
-  messages: readonly PageMessageValue[];
+interface MessageOverlayProps {
+  messages: readonly MessageValue[];
+  dismissLabel?: string;
+  inline?: boolean;
 }
 
 /**
- * Displays page errors and warnings with optional actions such as Retry or Refresh.
+ * Displays messages with optional recovery actions.
  * @param props.messages - Message text, detailed messages, or groups from different page areas.
  * Empty entries are ignored; the first item for each text/severity pair wins. The group
  * announces as an alert if any error is present, otherwise as status. Dismissal tracks
  * severity, text, details, and action labels; clearing all messages resets it. Callers
  * supply user-facing copy and handle action requests, failures, and pending state.
- * @example <PageMessageOverlay messages={[loadError, { message: 'Order changed', severity: 'warning', action: refreshAction }]} />
+ * @param props.inline - Keeps the message within the content layout instead of positioning it above.
+ * @example <MessageOverlay messages={[loadError, { message: 'Order changed', severity: 'warning', action: refreshAction }]} />
  */
-export default function PageMessageOverlay({ messages }: PageMessageOverlayProps) {
+export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messages', inline = false }: MessageOverlayProps) {
   const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
   const visibleMessages = useMemo(() => {
-    const items: PageMessageItem[] = [];
+    const items: MessageItem[] = [];
     for (const value of messages) {
       if (!value) continue;
 
-      let group: readonly PageMessageItem[];
+      let group: readonly MessageItem[];
       if (typeof value === 'string') {
         group = [{ message: value }];
       } else if ('message' in value) {
@@ -58,21 +64,26 @@ export default function PageMessageOverlay({ messages }: PageMessageOverlayProps
   const signature = visibleMessages.length ? JSON.stringify(visibleMessages.map(item => [
     item.severity ?? 'error', item.message, item.details ?? '', item.action?.label ?? '',
   ])) : '';
-  const hasError = visibleMessages.some(item => (item.severity ?? 'error') === 'error');
+  const tone = (['error', 'warning', 'pending', 'success'] as const)
+    .find(severity => visibleMessages.some(item => (item.severity ?? 'error') === severity));
 
   useEffect(() => {
-    if (!signature) setDismissedSignature(null);
-  }, [signature]);
+    if (dismissedSignature && signature !== dismissedSignature) setDismissedSignature(null);
+  }, [dismissedSignature, signature]);
 
   if (!visibleMessages.length || signature === dismissedSignature) return null;
 
-  return <div className={`page-message-overlay page-message-overlay--${hasError ? 'error' : 'warning'}`} role={hasError ? 'alert' : 'status'}>
-    <button
+  return <div
+    className={`message-overlay message-overlay--${tone}${inline ? ' message-overlay--inline' : ''}`}
+    role={tone === 'error' ? 'alert' : 'status'}
+  >
+    {(tone === 'error' || tone === 'warning') && <button
       type="button"
-      className="page-message-overlay__close"
-      aria-label="Dismiss page messages"
+      className="message-overlay__close"
+      aria-label={dismissLabel}
       onClick={() => setDismissedSignature(signature)}
-    >×</button>
+    >×</button>}
+    {tone === 'pending' && <LoadingSpinner size="sm" />}
     {visibleMessages.length === 1
       ? <MessageContent item={visibleMessages[0]} />
       : <ul>{visibleMessages.map(item => <li key={`${item.severity ?? 'error'}:${item.message}`}>
@@ -86,18 +97,18 @@ export default function PageMessageOverlay({ messages }: PageMessageOverlayProps
  * @param item - A message whose action callback and disabled state are controlled by the caller.
  * @example An item with action { label: 'Retry', onClick: retry } displays a Retry button.
  */
-function MessageContent({ item }: { item: PageMessageItem }) {
-  return <div className={`page-message-overlay__content page-message-overlay__content--${item.severity ?? 'error'}`}>
+function MessageContent({ item }: { item: MessageItem }) {
+  return <div className={`message-overlay__content message-overlay__content--${item.severity ?? 'error'}`}>
     <div>
       <span>{item.message}</span>
-      {item.details && <details className="page-message-overlay__details">
+      {item.details && <details className="message-overlay__details">
         <summary>Details</summary>
         <p>{item.details}</p>
       </details>}
     </div>
     {item.action && <button
       type="button"
-      className="page-message-overlay__action"
+      className="message-overlay__action"
       disabled={item.action.disabled}
       onClick={item.action.onClick}
     >{item.action.label}</button>}

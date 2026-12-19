@@ -91,7 +91,6 @@
 }
 
 .table tbody .table-loading-row,
-.table tbody .table-error-row,
 .table tbody .table-empty-row {
   background-color: transparent;
 }

@@ -5,7 +5,7 @@ import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import useSessionModal from './useSessionModal';
 
-type SaveSession = Parameters<typeof useSessionModal>[0]['onSave'];
+type SubmitSession = Parameters<ReturnType<typeof useSessionModal>['handleSubmit']>[0];
 
 const artProgramId = '00000000-0000-4000-8000-000000000001';
 const musicProgramId = '00000000-0000-4000-8000-000000000002';
@@ -21,7 +21,6 @@ describe('useSessionModal', () => {
     const { result } = renderHook(() => useSessionModal({
       target: { mode: 'add', context: { programId: artProgramId, date } },
       programs,
-      onSave: vi.fn<SaveSession>(),
     }), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
     expect(result.current.draft).toMatchObject({ programId: artProgramId, date: date ?? '2026-11-03', startTime: '17:30', endTime: '19:30' });
 
@@ -30,24 +29,25 @@ describe('useSessionModal', () => {
     expect(result.current.draft).toMatchObject({ programId: musicProgramId, date: date ?? '2026-11-05', startTime: '16:00', endTime: '18:00' });
   });
 
-  it('keeps the saved program and sends edits without a program ID', async () => {
+  it('keeps the saved program when editing', async () => {
     const session = makeProgramSession({ programId: artProgramId, title: 'Music', description: 'Practice session' });
-    const onSave = vi.fn<SaveSession>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useSessionModal({ target: { mode: 'edit', session }, programs, onSave }), {
+    const onSave = vi.fn<SubmitSession>();
+    const { result } = renderHook(() => useSessionModal({ target: { mode: 'edit', session }, programs }), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
     act(() => result.current.selectProgramId(musicProgramId));
     await act(() => result.current.selectSessionType('Field Trip'));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave.mock.lastCall?.[0]).toEqual({
+      programId: artProgramId,
       sessionType: 'Field Trip',
       title: 'Music',
       description: 'Practice session',
       date: session.date,
       startTime: session.startTime,
       endTime: session.endTime,
-    }, session.id));
+    }));
   });
 });

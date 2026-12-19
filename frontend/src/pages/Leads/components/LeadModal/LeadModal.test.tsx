@@ -1,14 +1,14 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 import LeadModal from './LeadModal';
 import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 describe('LeadModal', () => {
   it('submits a direct lead', async () => {
     const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
-    render(<LeadModal onClose={vi.fn()} onSave={onSave} />);
+    renderOpenModal(LeadModal, { onSave });
 
     fireEvent.change(document.getElementById('lead-youthFirstName')!, { target: { value: 'Avery' } });
     fireEvent.change(document.getElementById('lead-youthLastName')!, { target: { value: 'Outreach' } });
@@ -19,7 +19,7 @@ describe('LeadModal', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Parent' }));
     fireEvent.click(screen.getByRole('button', { name: 'How Did You Hear About Us?' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Online' }));
-    fireEvent.submit(document.getElementById('lead-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       youthFirstName: 'Avery',
@@ -44,12 +44,12 @@ describe('LeadModal', () => {
     };
     const onSave = vi.fn<ComponentProps<typeof LeadModal>['onSave']>().mockResolvedValue(undefined);
 
-    render(<LeadModal lead={lead} onClose={vi.fn()} onSave={onSave} />);
+    renderOpenModal(LeadModal, { lead, onSave });
     expect(screen.getByRole('heading', { name: 'Edit Lead' })).toBeInTheDocument();
     expect(document.getElementById('lead-youthFirstName')).toHaveValue('Avery');
 
     fireEvent.change(document.getElementById('lead-school')!, { target: { value: 'Updated School' } });
-    fireEvent.submit(document.getElementById('lead-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
       dateOfBirth: lead.dateOfBirth,

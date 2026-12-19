@@ -1,5 +1,4 @@
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import type { ProgramScope } from '../../../../../../../backend/src/common/contracts/programScope.schemas';
 import { programSortKeySchema, type ProgramSortKey, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
@@ -36,11 +35,6 @@ export default function ProgramTable({
   const query = useProgramTableData(queryKey, scope, preferences.sorting);
   const columns = useProgramTable({ actions, canWrite, status: assignments });
 
-  usePageMessageReporter(
-    undefined,
-    assignments.error,
-    { label: 'Retry', onClick: assignments.refresh },
-  );
 
   return <Table
     enableColumnResizing

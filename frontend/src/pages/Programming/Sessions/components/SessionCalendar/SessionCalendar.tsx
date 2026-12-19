@@ -12,7 +12,6 @@ import type { Session, SessionFilters } from '../../../../../../../backend/src/f
 import type { SessionCalendarCache } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
-import './SessionCalendar.css';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
@@ -94,38 +93,36 @@ export default function SessionCalendar({
   }
 
   return (
-    <div className="sessions-calendar-view">
-      <TimelineCalendar
-        ariaLabel="Sessions calendar"
-        dateRange={dateRange}
-        positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
-        onPeriodsBuilt={calendar.onPeriodsBuilt}
-        onInitialPeriods={calendar.initialize}
-        onPeriodsReset={calendar.reset}
-        error={calendar.error}
-        errorTitle="Sessions calendar unavailable"
-        onRetry={calendar.retry}
+    <TimelineCalendar
+      ariaLabel="Sessions calendar"
+      dateRange={dateRange}
+      positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
+      onPeriodsBuilt={calendar.onPeriodsBuilt}
+      onInitialPeriods={calendar.initialize}
+      onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Sessions calendar unavailable"
+      onRetry={calendar.retry}
 
-        rows={visiblePrograms}
-        rowHeader="Program"
-        getRowId={getProgramId}
-        renderRow={renderProgramRow}
-        selectedRowId={selectedProgramId}
-        onRowSelect={selectProgram}
+      rows={visiblePrograms}
+      rowHeader="Program"
+      getRowId={getProgramId}
+      renderRow={renderProgramRow}
+      selectedRowId={selectedProgramId}
+      onRowSelect={selectProgram}
 
-        items={calendar.items}
-        getItemId={getSessionId}
-        getItemRange={getSessionRange}
-        buildItem={buildItem}
+      items={calendar.items}
+      getItemId={getSessionId}
+      getItemRange={getSessionRange}
+      buildItem={buildItem}
 
-        getItemCapabilities={getItemCapabilities}
-        onItemActivate={({ data: session }) => selectSession(session)}
-        onItemMove={canWrite ? moveSession : undefined}
-        canItemMove={canMoveWithinProgram}
+      getItemCapabilities={getItemCapabilities}
+      onItemActivate={({ data: session }) => selectSession(session)}
+      onItemMove={canWrite ? moveSession : undefined}
+      canItemMove={canMoveWithinProgram}
 
-        onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
-      />
-    </div>
+      onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
+    />
   );
 }
 

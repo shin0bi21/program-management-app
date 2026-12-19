@@ -1,29 +1,33 @@
-import type { SetSessionNoteInput, SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SessionAttendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 import { useState } from 'react';
 import {
   setSessionNote,
   unlinkSessionNoteYouth,
 } from '../../../../Programming/Sessions/api/sessions.api';
-import type { SessionNoteTarget, SessionNoteUnlinkTarget } from '../types';
+import type { YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
+import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
+import YouthSessionNoteDetailsModal from '../components/YouthSessionNoteDetailsModal';
 
 /**
- * Coordinates note targets and expansion within one mounted attendance interaction.
+ * Coordinates note actions and expansion within one mounted attendance interaction.
  * @param options - Selected youth, loaded session notes and dashboard refresh action.
- * @example useYouthSessionNotes({ youthId, sessions, refresh }).addNote(session)
+ * @example useYouthSessionNotes({ youth, enrollmentRequired, sessions, refresh }).openEditor(session)
  */
 export default function useYouthSessionNotes({
-  youthId,
+  youth,
+  enrollmentRequired,
   sessions,
   refresh,
 }: {
-  youthId: string;
+  youth: Pick<YouthProfile, 'id' | 'firstName' | 'lastName'>;
+  enrollmentRequired: boolean;
   sessions: SessionAttendance[];
   refresh: () => Promise<unknown>;
 }) {
-  const [noteTarget, setNoteTarget] = useState<SessionNoteTarget | null>(null);
-  const [detailTarget, setDetailTarget] = useState<SessionNote | null>(null);
-  const [unlinkTarget, setUnlinkTarget] = useState<SessionNoteUnlinkTarget | null>(null);
+  const openModal = useOpenModal();
   const [collapsedSessionIds, setCollapsedSessionIds] = useState<Set<string>>(() => new Set());
   const sessionsWithNotes = sessions.filter(session => session.sessionNotes.length > 0);
   const allExpanded = sessionsWithNotes.length > 0
@@ -52,88 +56,47 @@ export default function useYouthSessionNotes({
     });
   };
 
-  /**
-   * Opens a blank note linked to the supplied attendance session.
-   * @example addNote(session)
-   */
-  const addNote = (session: SessionAttendance) => setNoteTarget({ session, note: null });
-  /**
-   * Opens details for the supplied saved note.
-   * @example viewNote(note)
-   */
-  const viewNote = (note: SessionNote) => setDetailTarget(note);
-  /**
-   * Clears the detail target and returns to attendance.
-   * @example closeDetails()
-   */
-  const closeDetails = () => setDetailTarget(null);
-  /**
-   * Opens the supplied saved note within its attendance session.
-   * @example editNote(session, note)
-   */
-  const editNote = (session: SessionAttendance, note: SessionNote) => setNoteTarget({ session, note });
-  /**
-   * Clears the note editor target and unmounts its draft.
-   * @example closeNote()
-   */
-  const closeNote = () => setNoteTarget(null);
-  /**
-   * Saves the active session note, refreshes loaded dashboard data, and expands that session.
-   * @example await saveNote(data)
-   */
-  const saveNote = async (data: SetSessionNoteInput) => {
-    if (!noteTarget) return;
-
-    await setSessionNote(noteTarget.session.id, data, noteTarget.note?.id);
-    await refresh();
-    setCollapsedSessionIds(current => {
-      const next = new Set(current);
-      next.delete(noteTarget.session.id);
-      return next;
+  /** Opens the note and refreshes attendance after saving it. */
+  const openEditor = (session: SessionAttendance, note?: SessionNote) => {
+    openModal(SessionNoteModal, {
+      session: { id: session.id, enrollmentRequired },
+      note,
+      youthId: youth.id,
+      hideYouthSelection: true,
+      onSave: async data => {
+        await setSessionNote(session.id, data, note?.id);
+        await refresh();
+        setCollapsedSessionIds(current => {
+          const next = new Set(current);
+          next.delete(session.id);
+          return next;
+        });
+      },
     });
   };
 
-  /**
-   * Captures the supplied session/note link for confirmation.
-   * @example requestUnlink(session, note)
-   */
+  /** Confirms removal of the youth link and refreshes the attendance record. */
   const requestUnlink = (session: SessionAttendance, note: SessionNote) => {
-    setUnlinkTarget({ session, note });
-  };
-  /**
-   * Clears the unlink confirmation and returns to attendance.
-   * @example closeUnlink()
-   */
-  const closeUnlink = () => setUnlinkTarget(null);
-  /**
-   * Removes the captured youth link and refreshes attendance without deleting the note.
-   * @example await confirmUnlink()
-   */
-  const confirmUnlink = async () => {
-    if (!unlinkTarget) return;
-
-    await unlinkSessionNoteYouth(unlinkTarget.session.id, unlinkTarget.note.id, youthId);
-    await refresh();
+    openModal(ConfirmModal, {
+      title: 'Unlink Session Note',
+      message: `Unlink this note from ${youth.firstName} ${youth.lastName}? The session note will remain available and any other youth links will be unchanged.`,
+      confirmVariant: 'danger',
+      successMessage: 'Session note unlinked.',
+      onConfirm: async () => {
+        await unlinkSessionNoteYouth(session.id, note.id, youth.id);
+        await refresh();
+      },
+    });
   };
 
   return {
-    noteTarget,
-    detailTarget,
-    unlinkTarget,
     sessionsWithNotes,
     allExpanded,
-    isChildOpen: Boolean(noteTarget || detailTarget || unlinkTarget),
     isExpanded: (sessionId: string) => !collapsedSessionIds.has(sessionId),
     toggleAll,
     toggleSession,
-    addNote,
-    viewNote,
-    closeDetails,
-    editNote,
-    closeNote,
-    saveNote,
+    openEditor,
+    viewNote: (note: SessionNote) => openModal(YouthSessionNoteDetailsModal, note),
     requestUnlink,
-    closeUnlink,
-    confirmUnlink,
   };
 }

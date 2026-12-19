@@ -3,12 +3,8 @@ import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
-import { type PageMessageValue } from '../../common/components/PageMessageOverlay/PageMessageOverlay';
-import SchoolModal from '../../common/features/SchoolModal/SchoolModal';
-import useSchoolModal from '../../common/features/SchoolModal/hooks/useSchoolModal';
-import YouthModal from './components/YouthModal/YouthModal';
+import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
 import { youthSortKeySchema } from '../../../../backend/src/features/youth/contracts/youth.schemas';
-import ProfileNoteDialogs from './components/ProfileNotes/ProfileNoteDialogs';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';
@@ -57,18 +53,10 @@ export default function Youth() {
     youthTableQueryKey: YOUTH_TABLE_QUERY_KEY,
     onYouthSynced: updateSelectedProfile,
   });
-  const youthModalTarget = actions.youthModal.target;
 
-  // Profile-note actions and dialogs.
-  const profileNotes = useProfileNotes(selectedProfileId);
+  // Profile-note actions.
+  const profileNotes = useProfileNotes(selectedProfileId, canWrite);
   const openProfileNoteEditor = profileNotes.openEditor;
-
-  // School management for the youth editor.
-  const schoolModal = useSchoolModal();
-  const closeYouthModal = () => {
-    schoolModal.close();
-    actions.youthModal.close();
-  };
 
   // Table configuration.
   const addProfileNote = useCallback((youthId: string) => {
@@ -76,12 +64,12 @@ export default function Youth() {
   }, [openProfileNoteEditor]);
   const youthColumns = useYouthTable({
     canWrite,
-    onEdit: actions.youthModal.openEdit,
+    onEdit: actions.editYouth,
     onAddNote: addProfileNote,
   });
 
   // Page messages.
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     preferences.error,
     programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
     cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : null,
@@ -102,7 +90,7 @@ export default function Youth() {
           variant="secondary"
           disabled={!selectedProfile}
           aria-label="Manage primary contact"
-          onClick={() => { if (selectedProfile) actions.youthModal.openContact(selectedProfile); }}
+          onClick={() => { if (selectedProfile) actions.editContact(selectedProfile); }}
         >Manage</Button> : undefined}
       />
       {canReadAttendance && <YouthAttendanceDashboard
@@ -137,70 +125,19 @@ export default function Youth() {
     />
   );
 
-  // Actions and dialogs.
-  const youthModal = youthModalTarget && (
-    youthModalTarget.mode === 'contact' ? (
-      <YouthModal
-        key={`contact:${youthModalTarget.youth.id}`}
-        mode="contact"
-        youthData={youthModalTarget.youth}
-        onClose={actions.youthModal.close}
-        onSave={actions.youthModal.saveContacts}
-      />
-    ) : (
-      <YouthModal
-        key={youthModalTarget.mode === 'edit' ? `edit:${youthModalTarget.youth.id}` : 'add'}
-        suspended={schoolModal.session !== null}
-        onManageSchool={schoolModal.open}
-        youthData={youthModalTarget.mode === 'edit' ? youthModalTarget.youth : undefined}
-        onClose={closeYouthModal}
-        onSave={actions.youthModal.save}
-      />
-    )
-  );
+  const addYouthAction = canWrite ? <Button onClick={actions.addYouth}>+ Add</Button> : undefined;
 
-  const schoolDialog = (
-    <SchoolModal
-      session={schoolModal.session}
-      onClose={schoolModal.close}
-      onSave={schoolModal.save}
-      onDelete={schoolModal.remove}
-    />
-  );
-
-  const noteDialogs = (
-    <ProfileNoteDialogs
-      editorTarget={profileNotes.editorTarget}
-      selectedNote={profileNotes.selectedNote}
-      canManage={canWrite}
-      confirmAction={profileNotes.confirmAction}
-      onCloseEditor={profileNotes.closeEditor}
-      onSave={profileNotes.saveNote}
-      onCloseDetails={profileNotes.closeDetails}
-      onEdit={profileNotes.openEditor}
-      onRequestDelete={profileNotes.requestDelete}
-      onCloseConfirmation={profileNotes.closeConfirmation}
-    />
-  );
-
-  const addYouthAction = canWrite ? <Button onClick={actions.youthModal.openAdd}>+ Add</Button> : undefined;
-
-  return <>
-    <PageContainer
-      title="Profiles"
-      ariaLabel="Youth profiles"
-      loadingLabel="Loading saved youth preferences…"
-      messages={pageMessages}
-      preferences={preferences}
-      search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
-      dashboardContainer={dashboardContainer}
-      columns={youthColumns}
-      tablePreferences={tablePreferences}
-      table={body}
-      actions={addYouthAction}
-    />
-    {youthModal}
-    {schoolDialog}
-    {noteDialogs}
-  </>;
+  return <PageContainer
+    title="Profiles"
+    ariaLabel="Youth profiles"
+    loadingLabel="Loading saved youth preferences…"
+    messages={pageMessages}
+    preferences={preferences}
+    search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
+    dashboardContainer={dashboardContainer}
+    columns={youthColumns}
+    tablePreferences={tablePreferences}
+    table={body}
+    actions={addYouthAction}
+  />;
 }

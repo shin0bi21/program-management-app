@@ -5,7 +5,11 @@ import { makeProgramSession } from '../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { setYouth, setYouthContacts } from '../../api/youth.api';
 import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
+import type { UseYouthModalOptions } from '../../components/YouthModal/hooks/useYouthModal';
 import { useYouthActions } from './useYouthActions';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
 vi.mock('../../components/YouthAttendanceModal/api/youthAttendance.api', () => ({ setAttendance: vi.fn() }));
@@ -20,10 +24,10 @@ describe('useYouthActions', () => {
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
-    act(() => rendered.result.current.youthModal.openAdd());
-    await act(() => rendered.result.current.youthModal.save(input));
+    act(() => rendered.result.current.addYouth());
+    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    await act(() => modal.onSave(input));
 
-    expect(rendered.result.current.youthModal.target).toEqual({ mode: 'add' });
     expect(setYouth).toHaveBeenCalledWith(input, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(rendered.onYouthSynced).not.toHaveBeenCalled();
@@ -38,18 +42,18 @@ describe('useYouthActions', () => {
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
-    act(() => rendered.result.current.youthModal.openEdit(youth));
-    await act(() => rendered.result.current.youthModal.save(input));
-    act(() => rendered.result.current.youthModal.openContact(youth));
-    await act(() => rendered.result.current.youthModal.saveContacts(contacts));
-    act(() => rendered.result.current.youthModal.close());
+    act(() => rendered.result.current.editYouth(youth));
+    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    await act(() => modal.onSave(input));
+    act(() => rendered.result.current.editContact(youth));
+    const contactsModal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode: 'contact' }>;
+    await act(() => contactsModal.onSave(contacts));
 
     expect(setYouth).toHaveBeenCalledWith(input, youth.id);
     expect(setYouthContacts).toHaveBeenCalledWith(youth.id, contacts);
     expect(rendered.onYouthSynced).toHaveBeenCalledTimes(2);
     expect(rendered.onYouthSynced).toHaveBeenCalledWith(saved);
     expect(invalidate).not.toHaveBeenCalled();
-    expect(rendered.result.current.youthModal.target).toBeNull();
   });
 
   it('saves attendance and refreshes affected session rosters and summaries', async () => {

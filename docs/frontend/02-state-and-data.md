@@ -7,7 +7,7 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
 | Value | Owner | Examples |
 |---|---|---|
 | Backend data | Focused TanStack Query hook or calendar buffer | rows, records, options, totals |
-| A temporary choice shared by page children | Route page or focused page hook | selected row, open modal target |
+| A temporary choice shared by page children | Route page or focused page hook | selected row, selected calendar view |
 | An unfinished form value | Modal or form workflow | fields, validation, submission state |
 | A live value that should not trigger rendering | Ref inside the behavior that uses it | drag session, pending request identifier |
 | Saved preferences | [Preferences](03-preferences.md) | account search and filters (`useAccountPreferences`), device view and table preferences (`useViewPreference`, `useTablePreferences`) |
@@ -110,10 +110,9 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - `use<Domain>Preferences` declares each lookup it reads as `ReferenceDataQuery<T>`. Retain refetch where the route offers retry.
   - Example: [useHoursReferenceData](../../frontend/src/pages/Staff/Hours/hooks/data/useHoursReferenceData.ts).
 - **Actions (`hooks/actions/use<Domain>Actions.ts`):**
-  - Own write API calls, cache/calendar (`{ upsert, remove }`) sync, modal targets, and confirmation state. Let the hook infer its return.
+  - Own write API calls and cache/calendar (`{ upsert, remove }`) sync. Let the hook infer its return.
   - Pass `actions` to multi-view children; each declares the callbacks it calls and depends on them directly.
-  - Keep discriminated modal target types non-null (for example `{ mode: 'add' } | { mode: 'edit'; item: Domain }`) and add `| null` at the open/closed state so mounted modals never need `NonNullable<>` or `Exclude<..., null>`.
-  - Wire `actions.modal` (passing `onSave`) and `actions.confirmation` in the route so the page stays layout composition.
+  - [Open modals from actions](01-ownership.md#open-modals) with the data and callback for that opening. A simple add/edit dialog takes an optional saved record.
   - Example: [useHoursActions](../../frontend/src/pages/Staff/Hours/hooks/actions/useHoursActions.ts), [Hours.tsx](../../frontend/src/pages/Staff/Hours/Hours.tsx).
 - **Controls & selection (`hooks/preferences/`, `hooks/selection/`):**
   - Keep `<Domain>Filters` fields non-optional so views rely on normalized preference defaults.
@@ -125,9 +124,9 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 
 Compose collection routes in render order after hook setup. Define page messages,
-the dashboard container, the body, then actions and dialogs. Keep the final return for
-`PageContainer` and its sibling dialogs. Pass the table and calendar separately
-when both exist. Use the route's existing layout for public and authentication pages.
+the dashboard container, the body, and the page actions before returning
+`PageContainer`. Pass the table and calendar separately when both exist. Use the
+route's existing layout for public and authentication pages.
 
 ```text
 <Page>/
