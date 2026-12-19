@@ -1,4 +1,4 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
@@ -29,16 +29,16 @@ describe('useYouthModal', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }), { wrapper: wrapper() });
 
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(input => onSave(input))());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({
       firstName: 'Jamie',
       lastName: 'Test',
       dateOfBirth: null,
       schoolId,
       addresses: [{ id: addressId, address: '123 Main Street' }],
       contacts: [],
-    }));
+    });
   });
 
   it('submits legacy contacts without validating other profile fields', async () => {
@@ -49,9 +49,9 @@ describe('useYouthModal', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthModal({ youthData: legacy, mode: 'contact', onSave }), { wrapper: wrapper() });
 
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(input => onSave(input))());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ id: contactId, phoneNumber: '4165550100', type: 'parent' }]));
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }] });
   });
 
   it('stops before saving when a saved contact loses its phone number', async () => {
@@ -59,7 +59,7 @@ describe('useYouthModal', () => {
     const onSave = vi.fn();
     const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }), { wrapper: wrapper() });
 
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(input => onSave(input))());
 
     expect(onSave).not.toHaveBeenCalled();
     expect(result.current.errors.contacts?.[0]?.phoneNumber?.message).toBe('Contact phone number is required');

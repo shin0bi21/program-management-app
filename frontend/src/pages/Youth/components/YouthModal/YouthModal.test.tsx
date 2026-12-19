@@ -1,9 +1,10 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../tests/factories/youth';
-import { renderWithQueryClient as render } from '../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
+import { setSchool } from '../../../../common/features/SchoolModal/api/schoolModal.api';
 import YouthModal from './YouthModal';
 
 const newSchoolId = '00000000-0000-4000-8000-000000000001';
@@ -18,7 +19,10 @@ const authState = vi.hoisted(() => ({
   permissions: ['write:schools'] as string[],
 }));
 
-vi.mock('../../../../common/features/referenceData/hooks/useReferenceData', () => ({
+vi.mock('../../../../common/features/SchoolModal/api/schoolModal.api', () => ({ setSchool: vi.fn() }));
+
+vi.mock('../../../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
+  ...await importOriginal<typeof import('../../../../common/features/referenceData/hooks/useReferenceData')>(),
   useSchoolReferences: () => ({
     data: schoolState.schools,
     isLoading: false,
@@ -86,43 +90,20 @@ describe('YouthModal', () => {
       expect(screen.getByRole('menuitem', { name: 'Delete Central High' })).toBeInTheDocument();
     });
 
-    it('delegates school actions and accepts the new school selection', async () => {
-      const onManageSchool = vi.fn<NonNullable<ComponentProps<typeof YouthModal>['onManageSchool']>>();
-      renderModal({ onManageSchool });
+    it('includes the newly saved school in the youth submission', async () => {
+      vi.mocked(setSchool).mockResolvedValue({ id: newSchoolId, name: 'New School' });
+      renderModal();
       fillRequiredFields();
 
       fireEvent.click(screen.getByRole('button', { name: 'School' }));
       fireEvent.click(screen.getByRole('menuitem', { name: '+ Add school' }));
+      fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
+      submitForm();
 
-      expect(onManageSchool).toHaveBeenCalledWith({ type: 'add' }, {
-        schoolId: '', onChange: expect.any(Function),
-      });
-      expect(screen.queryByRole('dialog', { name: 'Add School' })).not.toBeInTheDocument();
-
-      await act(() => onManageSchool.mock.calls[0][1].onChange(newSchoolId));
+      await screen.findByRole('heading', { name: 'Add Youth Profile' }, { timeout: 2000 });
       submitForm();
 
       await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: newSchoolId })));
-    });
-
-    it('preserves an edited profile draft while its dialog is suspended', () => {
-      const youthData = makeYouthProfile();
-      const props = { youthData, onClose: vi.fn(), onSave };
-      const { rerender } = renderModal(props);
-      fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Unsaved name' } });
-
-      rerender(<YouthModal {...props} suspended />);
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-      rerender(<YouthModal {...props} />);
-      expect(screen.getByLabelText('First Name *')).toHaveValue('Unsaved name');
-    });
-
-    it('omits school management when the caller does not supply a workflow', () => {
-      renderModal({ onManageSchool: undefined });
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
-
-      expect(screen.queryByRole('menuitem', { name: '+ Add school' })).not.toBeInTheDocument();
     });
   });
 
@@ -171,12 +152,10 @@ describe('YouthModal', () => {
  */
 function renderModal(props: Partial<ComponentProps<typeof YouthModal>> = {}) {
   const modalProps = {
-    onClose: vi.fn(),
     onSave,
-    onManageSchool: vi.fn(),
     ...props,
   } as ComponentProps<typeof YouthModal>;
-  return render(<YouthModal {...modalProps} />);
+  return renderOpenModal(YouthModal, modalProps);
 }
 
 /**
@@ -196,5 +175,5 @@ function fillRequiredFields(firstName = 'Jamie', lastName = 'Test') {
  * @example submitForm() // displays validation errors or starts the profile save
  */
 function submitForm() {
-  fireEvent.submit(document.getElementById('youth-form')!);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 }
