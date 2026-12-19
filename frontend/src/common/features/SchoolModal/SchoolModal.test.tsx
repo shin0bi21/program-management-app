@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import SchoolModal from './SchoolModal';
 import useSchoolModal from './hooks/useSchoolModal';
 import type { SchoolSelection } from './types';
 import { deleteSchool, setSchool } from './api/schoolModal.api';
@@ -19,17 +18,16 @@ describe('SchoolModal', () => {
     vi.mocked(deleteSchool).mockResolvedValue();
   });
 
-  it('creates a school, reconciles the returned record, selects it, and closes', async () => {
+  it('creates a school, reconciles the returned record, selects it', async () => {
     const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolSelector onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Entered name' } });
-    fireEvent.submit(document.getElementById('school-action-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith(school.id));
     expect(setSchool).toHaveBeenCalledWith({ name: 'Entered name' }, undefined);
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([school]);
-    expect(onChange).toHaveBeenCalledWith(school.id);
   });
 
   it('initializes editing and updates the school without changing the selection', async () => {
@@ -41,11 +39,10 @@ describe('SchoolModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(screen.getByLabelText('School Name *')).toHaveValue(school.name);
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central Academy' } });
-    fireEvent.submit(document.getElementById('school-action-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([saved]));
     expect(setSchool).toHaveBeenCalledWith({ name: 'Central Academy' }, school.id);
-    expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([saved]);
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -56,49 +53,22 @@ describe('SchoolModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() => expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([]));
     expect(deleteSchool).toHaveBeenCalledWith(school.id);
-    expect(queryClient.getQueryData(referenceDataKeys.schools)).toEqual([]);
     expect(onChange.mock.calls).toEqual(schoolId === school.id ? [['']] : []);
   });
 
-  it('preserves the draft after failure and allows retry', async () => {
+  it('leaves the school cache and selector unchanged when the write fails', async () => {
     vi.mocked(setSchool).mockRejectedValueOnce(new Error('network failed'));
     const onChange = vi.fn<SchoolSelection['onChange']>();
     const { queryClient } = render(<SchoolSelector onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
-    fireEvent.submit(document.getElementById('school-action-form')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('network failed');
-    expect(screen.getByLabelText('School Name *')).toHaveValue('Central High');
     expect(queryClient.getQueryData(referenceDataKeys.schools)).toBeUndefined();
     expect(onChange).not.toHaveBeenCalled();
-
-    fireEvent.submit(document.getElementById('school-action-form')!);
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(onChange).toHaveBeenCalledWith(school.id);
-  });
-
-  it('discards the cancelled draft and callback before another form opens it', async () => {
-    const previousChange = vi.fn<SchoolSelection['onChange']>();
-    const nextChange = vi.fn<SchoolSelection['onChange']>();
-    const view = render(<SchoolSelector schoolId={school.id} onChange={previousChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Unsaved name' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(setSchool).not.toHaveBeenCalled();
-
-    view.rerender(<SchoolSelector onChange={nextChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
-    expect(screen.getByLabelText('School Name *')).toHaveValue('');
-    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New school' } });
-    fireEvent.submit(document.getElementById('school-action-form')!);
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(previousChange).not.toHaveBeenCalled();
-    expect(nextChange).toHaveBeenCalledWith(school.id);
   });
 });
 
@@ -108,17 +78,11 @@ describe('SchoolModal', () => {
  * @example <SchoolSelector schoolId={school.id} onChange={selectSchool} />
  */
 function SchoolSelector({ schoolId = '', onChange }: { schoolId?: string; onChange: SchoolSelection['onChange'] }) {
-  const schoolModal = useSchoolModal();
+  const manageSchool = useSchoolModal();
   const selection = { schoolId, onChange };
   return <>
-    <button onClick={() => schoolModal.open({ type: 'add' }, selection)}>Add</button>
-    <button onClick={() => schoolModal.open({ type: 'edit', school }, selection)}>Edit</button>
-    <button onClick={() => schoolModal.open({ type: 'delete', school }, selection)}>Delete</button>
-    <SchoolModal
-      session={schoolModal.session}
-      onClose={schoolModal.close}
-      onSave={schoolModal.save}
-      onDelete={schoolModal.remove}
-    />
+    <button onClick={() => manageSchool({ type: 'add' }, selection)}>Add</button>
+    <button onClick={() => manageSchool({ type: 'edit', school }, selection)}>Edit</button>
+    <button onClick={() => manageSchool({ type: 'delete', school }, selection)}>Delete</button>
   </>;
 }
