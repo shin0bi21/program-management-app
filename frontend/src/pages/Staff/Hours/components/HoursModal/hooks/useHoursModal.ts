@@ -1,30 +1,16 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import type { z } from 'zod';
+import { useQuery } from '@tanstack/react-query';
 
-import { hoursFormSchema, type SetHoursInput, type Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import { hoursFormSchema } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import { getUser } from '../../../../../../auth/storage';
-import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { getDate } from '../../../../../../common/utils/date';
 import { getHoursSessions } from '../api/hoursModal.api';
-import type { HoursFormTarget } from '../../../types';
+import type { HoursFormData } from '../../../types';
 
-export interface UseHoursModalOptions {
-  target: HoursFormTarget;
-  onSave: (input: SetHoursInput) => Promise<void>;
-}
-
-/**
- * Owns one mounted Hours draft, its selector choices and save feedback.
- * @param options - Form target and save callback. Add targets default to the signed-in staff member and today's date.
- * @example useHoursModal({ ...options, target: { mode: 'edit', item } }) // initializes the edit draft once
- */
-export default function useHoursModal(options: UseHoursModalOptions) {
-  const { target, onSave } = options;
-  const item = target.mode === 'edit' ? target.item : undefined;
-  const context = target.mode === 'add' ? target.context : undefined;
+/** Initializes and validates the Hours draft for the supplied entry or calendar context. */
+export default function useHoursModal({ item, context }: HoursFormData) {
   const form = useForm({
     resolver: zodResolver(hoursFormSchema),
     defaultValues: {
@@ -49,18 +35,6 @@ export default function useHoursModal(options: UseHoursModalOptions) {
   });
   const sessions = sessionsQuery.data ?? [];
 
-  /** Saves the entry's source fields; an edit sends only the fields that differ from the saved entry. */
-  const save = useMutation({
-    mutationFn: async (payload: z.output<typeof hoursFormSchema>) => {
-      let input: SetHoursInput = payload;
-      if (item) {
-        input = Object.fromEntries(Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value));
-        if (!Object.keys(input).length) return;
-      }
-      await onSave(input);
-    },
-  });
-
   /**
    * Chooses the staff member and clears a session chosen from the previous staff member's list.
    * @example selectStaffId('staff-2') // draft.sessionId becomes ''
@@ -80,7 +54,6 @@ export default function useHoursModal(options: UseHoursModalOptions) {
     if (session) form.setValue('date', session.date);
   };
 
-  const action: ModalAction = item ? 'update' : 'add';
   return {
     draft,
     register: form.register,
@@ -88,16 +61,10 @@ export default function useHoursModal(options: UseHoursModalOptions) {
     sessions,
     sessionsLoading: sessionsQuery.isLoading,
     sessionsError: sessionsQuery.error ? getErrorMessage(sessionsQuery.error, 'Could not load sessions') : undefined,
-    save,
-    action,
-    statusMessages: {
-      pending: item ? 'Updating logged hours...' : 'Logging hours...',
-      error: item ? 'Unable to update logged hours' : 'Unable to log hours',
-    },
     selectStaffId,
     selectSessionId,
     selectProgramId: programIdField.onChange,
     selectCategory: categoryField.onChange,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: form.handleSubmit,
   };
 }

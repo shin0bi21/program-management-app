@@ -10,7 +10,13 @@ import {
   createQueryClientWrapper,
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import HoursModal, { type HoursModalData } from '../../components/HoursModal/HoursModal';
 import useHoursActions from './useHoursActions';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/hours.api', () => ({
   deleteHours: vi.fn(),
@@ -41,9 +47,9 @@ describe('useHoursActions', () => {
     };
 
     act(() => rendered.result.current.add({ type: 'regular' }));
-    expect(rendered.result.current.modal.target).toEqual({ mode: 'add', context: { type: 'regular' } });
+    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ context: { type: 'regular' } }));
 
-    await act(async () => rendered.result.current.modal.save(input));
+    await act(async () => (openModal.mock.lastCall?.[1] as HoursModalData).onSave(input));
     expect(setHours).toHaveBeenLastCalledWith(input, undefined);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
@@ -52,11 +58,20 @@ describe('useHoursActions', () => {
     invalidate.mockClear();
 
     act(() => rendered.result.current.edit(entry));
-    expect(rendered.result.current.modal.target).toEqual({ mode: 'edit', item: entry });
+    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ item: entry }));
 
-    await act(async () => rendered.result.current.modal.save({ ...input, hours: 3, note: 'Updated planning' }));
+    const edit = openModal.mock.lastCall?.[1] as HoursModalData;
+    await act(async () => edit.onSave({
+      type: 'regular',
+      staffId: entry.staffId,
+      programId: entry.programId,
+      category: entry.category,
+      date: entry.date,
+      hours: 3,
+      note: 'Updated planning',
+    }, edit.item));
 
-    expect(setHours).toHaveBeenLastCalledWith({ ...input, hours: 3, note: 'Updated planning' }, 'entry-1');
+    expect(setHours).toHaveBeenLastCalledWith({ hours: 3, note: 'Updated planning' }, 'entry-1');
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
     expect(rendered.client.getQueryData(tableKey)).toEqual({
       pages: [{ rows: [edited], nextCursor: null }],
@@ -67,7 +82,7 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('notifies the calendar after deletion, closes a matching edit modal, and refreshes related summaries', async () => {
+  it('notifies the calendar after deletion and refreshes related summaries', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -76,12 +91,11 @@ describe('useHoursActions', () => {
       rendered.result.current.edit(entry);
       rendered.result.current.delete(entry);
     });
-    expect(rendered.result.current.confirmation.action?.title).toBe('Delete logged hours');
+    expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete logged hours' }));
 
-    await act(async () => rendered.result.current.confirmation.action!.onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
-    expect(rendered.result.current.modal.target).toBeNull();
     expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'],
@@ -136,16 +150,16 @@ describe('useHoursActions', () => {
       note: 'Planning',
     };
 
-    act(() => {
-      rendered.result.current.edit(item);
-      rendered.result.current.delete(item);
+    act(() => rendered.result.current.edit(item));
+    const edit = openModal.mock.lastCall?.[1] as HoursModalData;
+    await act(async () => {
+      await expect(edit.onSave(input, item)).rejects.toThrow('save failed');
     });
 
+    act(() => rendered.result.current.delete(item));
+    const confirmation = openModal.mock.lastCall?.[1] as ConfirmAction;
     await act(async () => {
-      await expect(rendered.result.current.modal.save(input)).rejects.toThrow('save failed');
-    });
-    await act(async () => {
-      await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
+      await expect(confirmation.onConfirm()).rejects.toThrow('delete failed');
     });
 
     expect(rendered.calendar.upsert).not.toHaveBeenCalled();

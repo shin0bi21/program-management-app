@@ -2,9 +2,10 @@ import type { Hours } from '../../../../../backend/src/features/staff/hours/cont
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
-export type HoursFormTarget =
-  | { mode: 'add'; context: Partial<AddHoursFormContext> }
-  | { mode: 'edit'; item: Hours };
+export interface HoursFormData {
+  item?: Hours;
+  context?: Partial<AddHoursFormContext>;
+}
 
 export interface HoursCalendarCache {
   upsert: (item: Hours) => void;

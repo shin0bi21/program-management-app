@@ -17,7 +17,6 @@ import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Hours from './Hours';
 import type HoursCalendar from './components/HoursCalendar/HoursCalendar';
-import type HoursModal from './components/HoursModal/HoursModal';
 import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
@@ -33,7 +32,6 @@ vi.mock('../../../common/components/PageContainer/PageContainer', async importOr
 const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof HoursCalendar> | null,
   table: null as ComponentProps<typeof HoursTable> | null,
-  modal: null as ComponentProps<typeof HoursModal> | null,
   payPeriod: null as ComponentProps<typeof HoursPayPeriodDashboard> | null,
   cycleSummary: null as ComponentProps<typeof HoursCycleDashboard> | null,
 }));
@@ -53,12 +51,6 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
 }));
 vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
   default: () => [],
-}));
-vi.mock('./components/HoursModal/HoursModal', () => ({
-  default: (props: ComponentProps<typeof HoursModal>) => {
-    children.modal = props;
-    return props.target ? <div role="dialog" aria-label="Hours editor" /> : null;
-  },
 }));
 vi.mock('./components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard', () => ({
   default: (props: ComponentProps<typeof HoursPayPeriodDashboard>) => {
@@ -97,7 +89,7 @@ describe('Hours', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, modal: null, payPeriod: null, cycleSummary: null,
+      calendar: null, table: null, payPeriod: null, cycleSummary: null,
     });
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
@@ -207,8 +199,7 @@ describe('Hours', () => {
 
     openAddHours();
 
-    expect(screen.getByRole('dialog', { name: 'Hours editor' })).toBeInTheDocument();
-    expect(children.modal?.target).toEqual({ mode: 'add', context: { type: 'regular' } });
+    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
   });
 
   it('wires the delete confirmation modal', async () => {
