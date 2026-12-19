@@ -40,16 +40,16 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
     content = attendance.groups.map(group => {
       const { programCycle } = group;
       const participant = group.youth.find(person => person.id === youthId);
-      return <div className="attendance-dashboard__cohort" key={`${programCycle.programId}:${programCycle.cycleId}`}>
-        <div className="attendance-dashboard__cohort-header">
+      return <div className="cohort" key={`${programCycle.programId}:${programCycle.cycleId}`}>
+        <div className="cohort-header">
           <span>{programCycle.program} · {programCycle.cycle}</span>
-          <div className="attendance-dashboard__actions">
-            {canViewReport && <Button size="sm" variant="ghost" className="attendance-dashboard__view"
+          <div className="actions">
+            {canViewReport && <Button size="icon" variant="ghost"
               aria-label={`View attendance report for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => openModal(ViewAttendanceModal, { attendance: group })}>
               <FontAwesomeIcon icon={faEye} />
             </Button>}
-            {canManageAttendance && <Button size="sm" variant="ghost" className="attendance-dashboard__manage"
+            {canManageAttendance && <Button size="icon" variant="ghost"
               aria-label={`Manage attendance for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => {
                 if (youth) openModal(YouthAttendanceModal, { queryKey, youth, programCycle, canManageSessionNotes, onSave });
@@ -58,13 +58,13 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
             </Button>}
           </div>
         </div>
-        <p className="attendance-dashboard__breakdown">Present {participant?.presentCount}<span aria-hidden="true"> · </span>
+        <p className="breakdown">Present {participant?.presentCount}<span aria-hidden="true"> · </span>
           Late {participant?.lateCount}<span aria-hidden="true"> · </span>Absent {participant?.absentCount}</p>
       </div>;
     });
   }
 
-  return <Dashboard title="Attendance" loading={loading} loadingLabel="Loading attendance…"
+  return <Dashboard className="youth-attendance" title="Attendance" loading={loading} loadingLabel="Loading attendance…"
     emptyMessage={youthId ? 'No attendance available.' : 'Select a row to view attendance.'}>
     {content}
   </Dashboard>;

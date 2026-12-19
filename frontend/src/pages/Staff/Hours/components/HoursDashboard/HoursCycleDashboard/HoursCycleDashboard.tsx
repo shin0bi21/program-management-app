@@ -6,6 +6,7 @@ import MessageOverlay from '../../../../../../common/components/MessageOverlay/M
 import { getErrorMessage } from '../../../../../../http/errors';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursCycleSummaryData from './hooks/useHoursCycleSummaryData';
+import '../HoursDashboard.css';
 
 interface HoursCycleDashboardProps {
   queryKey: readonly unknown[];
@@ -54,13 +55,13 @@ export default function HoursCycleDashboard({
       action: { label: 'Retry', onClick: query.refetch },
     }]} />;
   } else if (!hasScope) {
-    content = <p className="dashboard__empty">{emptyMessage}</p>;
+    content = <p className="empty">{emptyMessage}</p>;
   }
 
   return <Dashboard
     title={`Average Biweekly Hours${cycle ? ` - ${cycle.title}` : ''}`}
     loading={loading}
-    className="dashboard--short"
+    className="hours-summary"
     details={[
       { label: 'Cycle', value: cycle?.title },
       { label: 'Biweekly Average', value: summary?.averageHours.toFixed(2) },

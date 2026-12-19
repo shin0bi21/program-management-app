@@ -18,9 +18,9 @@ interface TaskOverviewDashboardProps {
 }
 
 const TASK_BREAKDOWN_SECTIONS = [
-  { schedule: 'upcoming', emptyMessage: 'No upcoming tasks.' },
-  { schedule: 'in_progress', emptyMessage: 'No tasks in progress.' },
-  { schedule: 'overdue', emptyMessage: 'No overdue tasks.' },
+  { schedule: 'upcoming', tone: 'info', emptyMessage: 'No upcoming tasks.' },
+  { schedule: 'in_progress', tone: 'warning', emptyMessage: 'No tasks in progress.' },
+  { schedule: 'overdue', tone: 'danger', emptyMessage: 'No overdue tasks.' },
 ] as const;
 
 type TaskBreakdownSection = typeof TASK_BREAKDOWN_SECTIONS[number] & { label: string; tasks: readonly Task[] };
@@ -61,13 +61,14 @@ export default function TaskOverviewDashboard({
     { label: 'Open', value: staffId && !taskError ? tasks.length : null },
     ...(hasScheduleOptions ? sections.map(section => ({
       label: section.label,
+      tone: section.tone,
       value: unavailable ? null : section.tasks.length,
     })) : []),
   ];
 
   return <Dashboard
       title="Task Overview"
-      className="dashboard--short task-overview-dashboard"
+      className="task-overview"
       loading={loading}
       details={details}
       action={<Button
@@ -84,7 +85,7 @@ export default function TaskOverviewDashboard({
         }}
       >See Breakdown</Button>}
     >
-      {!staffId && <p className="dashboard__empty">Select a staff member to view their tasks.</p>}
+      {!staffId && <p className="empty">Select a staff member to view their tasks.</p>}
       {errorTitle && <MessageOverlay inline messages={[{
         message: errorTitle,
         details: taskError ?? undefined,
@@ -108,37 +109,37 @@ function TaskBreakdown({ data: { openCount, sections } }: ModalContentProps<Task
   const date = Temporal.PlainDate.from(today);
   const weekEnd = date.add({ days: 7 - date.dayOfWeek }).toString();
 
-  return <>
-    <dl className="task-overview-dashboard__report" aria-label="Task summary">
-      <div><dt>Open</dt><dd>{openCount}</dd></div>
-      {sections.map(({ schedule, label, tasks }) => <div key={schedule} className={`task-overview-dashboard__report-${schedule}`}>
-        <dt>{label}</dt><dd>{tasks.length}</dd>
-      </div>)}
+  return <div className="task-breakdown">
+    <dl className="report" aria-label="Task summary">
+      <div><dt className="text-muted">Open</dt><dd>{openCount}</dd></div>
+      {sections.map(({ schedule, label, tone, tasks }) => {
+        const color = `text-${tone}`;
+
+        return <div key={schedule}><dt className={color}>{label}</dt><dd className={color}>{tasks.length}</dd></div>;
+      })}
     </dl>
-    <div className="task-overview-dashboard__task-lists">
-      {sections.map(({ schedule, label, emptyMessage, tasks }) => <section
+    <div className="task-lists">
+      {sections.map(({ schedule, label, tone, emptyMessage, tasks }) => <section
         key={schedule}
-        className={`task-overview-dashboard__task-section task-overview-dashboard__task-section--${schedule}`}
+        className={`task-section ${schedule}`}
         aria-label={label}
       >
-        <h3>{label}</h3>
+        <h3 className={`text-${tone}`}>{label}</h3>
         {tasks.length ? <ul>
           {tasks.map(task => {
             const dueThisWeek = schedule !== 'overdue' && task.dueDate >= today && task.dueDate <= weekEnd;
 
             return <li key={task.id}>
-              <div className="task-overview-dashboard__task-description">
+              <div className="task-description">
                 <strong>{task.title}</strong>
                 <span>{task.categoryLabel}</span>
               </div>
-              <span className={dueThisWeek
-                ? 'task-overview-dashboard__task-date task-overview-dashboard__task-date--due-this-week'
-                : 'task-overview-dashboard__task-date'}
+              <span className={`task-date text-${tone}${dueThisWeek ? ' due-this-week' : ''}`}
               >{formatShortDateRange(task.startDate, task.dueDate)}</span>
             </li>;
           })}
         </ul> : <p>{emptyMessage}</p>}
       </section>)}
     </div>
-  </>;
+  </div>;
 }

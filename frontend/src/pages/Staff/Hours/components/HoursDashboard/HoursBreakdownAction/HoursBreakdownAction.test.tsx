@@ -17,7 +17,7 @@ describe('HoursBreakdownAction', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
     const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
-    expect(within(dialog).getByText('Meeting').parentElement).toHaveClass('hours-category--meeting');
+    expect(within(dialog).getByText('Meeting').parentElement).toHaveClass('hours-category', 'meeting');
     expect(within(dialog).getByRole('img', { name: 'Breakdown of 12.00 hours' })).toBeInTheDocument();
   });
 });

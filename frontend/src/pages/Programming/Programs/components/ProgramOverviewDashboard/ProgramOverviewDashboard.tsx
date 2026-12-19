@@ -56,9 +56,8 @@ export default function ProgramOverviewDashboard({
   const openModal = useOpenModal(reportScope);
 
   if (program?.type === 'internal') {
-    return <Dashboard title={`${program.title} Overview`} className="program-overview-dashboard">
-      <p className="dashboard__empty">Youth enrollment and attendance apply to youth programs.</p>
-    </Dashboard>;
+    return <Dashboard className="program-overview" title={`${program.title} Overview`}
+      emptyMessage="Youth enrollment and attendance apply to youth programs." />;
   }
 
   const cycle = assignment?.cycle;
@@ -94,16 +93,16 @@ export default function ProgramOverviewDashboard({
       action: { label: 'Retry', onClick: attendanceQuery.refetch },
     }]} />;
   } else if (!program) {
-    message = <p className="dashboard__empty">Select a program to view its current cycle.</p>;
+    message = <p className="empty">Select a program to view its current cycle.</p>;
   } else if (!loading && !assignment) {
-    message = <p className="dashboard__empty">No current cycle for this program.</p>;
+    message = <p className="empty">No current cycle for this program.</p>;
   }
 
-  return <>
+  return (
     <Dashboard
       title={title}
-      className="program-overview-dashboard"
-      action={<div className="program-dashboard__actions">
+      className="program-overview"
+      action={<div className="actions">
         {canManageRoster && enrolled && <Button
           size="sm" variant="secondary" disabled={!assignment}
           onClick={() => { if (assignment) onManageRoster(assignment); }}
@@ -114,14 +113,13 @@ export default function ProgramOverviewDashboard({
         >Attendance Report</Button>}
       </div>}
     >
-      <section aria-label={assignment ? assignment.cycle : 'Program metrics'} className="program-dashboard__cohort">
-        <dl className="program-dashboard__metrics" aria-busy={loading}>
+      <section aria-label={assignment ? assignment.cycle : 'Program metrics'} className="cohort">
+        <dl className="metrics" aria-busy={loading}>
           <div><dt>{enrolled ? 'Enrollment' : 'Youth attended'}</dt><dd>{enrollmentValue}</dd></div>
           <div><dt>Average attendance</dt><dd>{attendanceValue}</dd></div>
         </dl>
         {message}
       </section>
     </Dashboard>
-
-  </>;
+  );
 }

@@ -7,6 +7,7 @@ import MessageOverlay from '../../../../../../common/components/MessageOverlay/M
 import { getErrorMessage } from '../../../../../../http/errors';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursPayPeriodData from './hooks/useHoursPayPeriodData';
+import '../HoursDashboard.css';
 
 interface HoursPayPeriodDashboardProps {
   queryKey: readonly unknown[];
@@ -45,13 +46,13 @@ export default function HoursPayPeriodDashboard({
       action: { label: 'Retry', onClick: query.refetch },
     }]} />;
   } else if (!staffId) {
-    content = <p className="dashboard__empty">Select a staff member to view their pay-period hours.</p>;
+    content = <p className="empty">Select a staff member to view their pay-period hours.</p>;
   }
 
   return <Dashboard
     title="Hours This Pay Period"
     loading={loading}
-    className="dashboard--short"
+    className="hours-summary"
     details={[
       { label: 'Current Pay Period', value: payPeriodLabel },
       { label: 'Hours', value: payPeriod?.totalHours.toFixed(2) },

@@ -1,5 +1,6 @@
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from './HoursBreakdownAction';
+import '../HoursDashboard.css';
 
 /**
  * Shows the standard Hours dashboard with its independently owned breakdown action.
@@ -18,7 +19,7 @@ export function HoursSummary({ loading = false }: { loading?: boolean }) {
     <Dashboard
       title="Hours This Pay Period"
       loading={loading}
-      className="dashboard--short"
+      className="hours-summary"
       details={[
         { label: 'Current Pay Period', value: data?.subtitle },
         { label: 'Hours', value: data?.total.toFixed(2) },

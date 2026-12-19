@@ -1,39 +1,39 @@
-.program-overview-dashboard .dashboard__header {
+.program-overview > .header {
   flex-wrap: wrap;
 }
 
-.program-dashboard__cohort {
+.program-overview .cohort {
   display: grid;
   gap: var(--space-2);
 }
 
-.program-dashboard__actions {
+.program-overview .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.program-dashboard__metrics {
+.program-overview .metrics {
   display: grid;
   gap: var(--space-1);
   margin: 0;
 }
 
-.program-dashboard__metrics > div {
+.program-overview .metrics > div {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.program-dashboard__metrics dt {
+.program-overview .metrics dt {
   color: var(--color-muted);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: none;
 }
 
-.program-dashboard__metrics dd {
+.program-overview .metrics dd {
   margin: 0;
   font-size: 1rem;
   font-weight: 750;

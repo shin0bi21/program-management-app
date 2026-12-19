@@ -29,13 +29,13 @@ export default function YouthNotesDashboard({
   const selected = youthId !== null;
 
   let content: ReactNode;
-  if (!selected) content = <p className="dashboard__empty">Select a row to view notes.</p>;
+  if (!selected) content = <p className="empty">Select a row to view notes.</p>;
   else if (error) content = <MessageOverlay inline messages={[{
     message: 'Profile notes unavailable',
     details: error,
     action: { label: 'Retry', onClick: retry },
   }]} />;
-  else if (!notes.length) content = <p className="dashboard__empty">No profile notes recorded.</p>;
+  else if (!notes.length) content = <p className="empty">No profile notes recorded.</p>;
   else content = <div className="note-list">{notes.map(note => (
     <ProfileNoteRow
       key={note.id}

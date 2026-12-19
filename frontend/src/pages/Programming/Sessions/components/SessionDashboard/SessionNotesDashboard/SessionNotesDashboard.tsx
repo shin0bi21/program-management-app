@@ -84,7 +84,7 @@ export default function SessionNotesDashboard({
         </div>
       );
     } else {
-      content = <p className="dashboard__empty">No notes.</p>;
+      content = <p className="empty">No notes.</p>;
     }
   }
 

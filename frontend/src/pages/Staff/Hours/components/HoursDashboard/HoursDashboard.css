@@ -1,0 +1,37 @@
+.dashboard.hours-summary {
+  flex-direction: row;
+  gap: var(--space-4);
+  height: var(--dashboard-height-short);
+  color: var(--color-ink);
+}
+
+.hours-summary > .content > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin: 0;
+}
+
+.hours-summary dt {
+  font-size: 0.74rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.hours-summary dd {
+  margin-top: 7px;
+  font-weight: 750;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.hours-summary > .actions {
+  flex: none;
+  align-self: flex-start;
+}
+
+@media (max-width: 768px) {
+  .hours-summary > .content > dl {
+    grid-template-columns: 1fr;
+  }
+}

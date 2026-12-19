@@ -55,14 +55,14 @@ export default function LeadNotesDashboard({
 
   let content: ReactNode;
   if (!lead) {
-    content = <p className="dashboard__empty">Select a lead to view follow-up notes.</p>;
+    content = <p className="empty">Select a lead to view follow-up notes.</p>;
   } else if (notes.error) {
     content = <MessageOverlay inline messages={[{
       message: 'Follow-up notes unavailable',
       action: { label: 'Retry', onClick: notes.retry },
     }]} />;
   } else if (notes.notes.length === 0) {
-    content = <p className="dashboard__empty">No follow-up notes recorded.</p>;
+    content = <p className="empty">No follow-up notes recorded.</p>;
   } else {
     content = <div className="note-list">
       {notes.notes.map(note => <NoteRow
