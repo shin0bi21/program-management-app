@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderOpenModal } from '../../../tests/queryClientTestUtils';
 import ViewFileModal from './ViewFileModal';
@@ -10,9 +10,13 @@ const panzoom = vi.hoisted(() => ({
   zoomOut: vi.fn(),
   zoomWithWheel: vi.fn(),
 }));
+const onZoomSetup = vi.hoisted(() => vi.fn());
 
 vi.mock('@panzoom/panzoom', () => ({
-  default: vi.fn(() => panzoom),
+  default: vi.fn(() => {
+    onZoomSetup();
+    return panzoom;
+  }),
 }));
 
 describe('ViewFileModal', () => {
@@ -29,6 +33,11 @@ describe('ViewFileModal', () => {
   });
 
   it('previews an image, provides zoom controls, downloads it, and releases resources', async () => {
+    const zoomButtons = ['Zoom in', 'Zoom out', 'Reset'];
+    onZoomSetup.mockImplementationOnce(() => {
+      for (const name of zoomButtons) expect(screen.getByRole('button', { name })).toBeDisabled();
+    });
+
     renderOpenModal(ViewFileModal, {
       title: 'Workshop photo',
       mimeType: 'image/png',
@@ -40,9 +49,11 @@ describe('ViewFileModal', () => {
     expect(await screen.findByRole('img', { name: 'Workshop photo' })).toHaveAttribute('src', 'blob:file-preview');
     expect(screen.getByRole('link', { name: 'Download' })).toHaveAttribute('download', 'workshop.png');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    await waitFor(() => {
+      for (const name of zoomButtons) expect(screen.getByRole('button', { name })).toBeEnabled();
+    });
+    expect(onZoomSetup).toHaveBeenCalledOnce();
+    for (const name of zoomButtons) fireEvent.click(screen.getByRole('button', { name }));
     expect(panzoom.zoomIn).toHaveBeenCalledWith({ animate: true });
     expect(panzoom.zoomOut).toHaveBeenCalledWith({ animate: true });
     expect(panzoom.reset).toHaveBeenCalledWith({ animate: true });
