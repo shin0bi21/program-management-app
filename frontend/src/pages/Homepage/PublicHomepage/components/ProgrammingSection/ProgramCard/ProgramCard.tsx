@@ -2,6 +2,7 @@ import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
 import type { HomepageProgram } from '../../../../../../../../backend/src/features/homepage/contracts/public.schemas';
 import ProgramIllustration from './ProgramIllustration';
+import './ProgramCard.css';
 
 interface ProgramCardProps {
   program: HomepageProgram;
@@ -58,7 +59,7 @@ function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>) {
         return (
           <li
             key={session.id}
-            className={`next-session${index === 0 ? ' next-session--featured' : ''}`}
+            className={`next-session${index === 0 ? ' featured' : ''}`}
           >
             <time className="next-session-date" dateTime={session.date}>
               <span className="next-session-day">{date.day}</span>

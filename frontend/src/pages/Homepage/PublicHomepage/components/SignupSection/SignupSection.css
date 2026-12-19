@@ -1,0 +1,128 @@
+.cohort-success-title {
+  line-height: 1.15;
+}
+
+.cohort-section .section-inner {
+  display: grid;
+  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr);
+  gap: 56px;
+  align-items: start;
+}
+
+.cohort-section-copy {
+  position: sticky;
+  top: 88px;
+}
+
+.cohort-section-copy .section-title {
+  margin-bottom: 18px;
+}
+
+.cohort-section-description {
+  margin-top: 16px;
+  max-width: 36rem;
+  color: var(--color-body);
+}
+
+.cohort-form-shell {
+  position: relative;
+  width: 100%;
+  padding: 28px;
+  border: 1px solid var(--home-line);
+  border-radius: var(--home-radius);
+  background: var(--home-surface-alt);
+}
+
+.cohort-inline-form {
+  width: 100%;
+}
+
+.cohort-inline-form-fields {
+  min-width: 0;
+  border: 0;
+}
+
+.cohort-inline-form .form-row {
+  gap: 14px;
+}
+
+.cohort-inline-form .form-field {
+  gap: 8px;
+}
+
+.cohort-inline-form .form-field label {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.cohort-inline-form input,
+.cohort-inline-form .floating-select-trigger,
+.cohort-inline-form textarea {
+  min-height: 42px;
+  border-radius: var(--home-radius);
+  background: var(--color-white);
+}
+
+.cohort-inline-form textarea {
+  width: 100%;
+  min-height: 116px;
+  resize: vertical;
+}
+
+.cohort-inline-form-actions {
+  margin-top: 18px;
+}
+
+.cohort-inline-form-actions .btn {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: var(--home-radius);
+  font-weight: 800;
+}
+
+.cohort-success-card {
+  max-width: 32rem;
+  padding: 24px;
+  border: 1px solid var(--accent-35);
+  border-radius: var(--home-radius);
+  background: var(--color-white);
+  box-shadow: 0 18px 50px rgba(18, 22, 31, 0.12);
+  text-align: center;
+}
+
+.cohort-success-title {
+  color: var(--color-ink);
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.cohort-success-copy {
+  margin-top: 8px;
+  color: var(--color-body);
+}
+
+@media (max-width: 1000px) {
+  .cohort-section .section-inner {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .cohort-section-copy {
+    position: static;
+  }
+}
+
+@media (max-width: 820px) {
+  .cohort-form-shell {
+    padding: 20px;
+  }
+
+  .cohort-inline-form .form-row {
+    flex-direction: column;
+  }
+
+  .cohort-inline-form-actions .btn {
+    width: 100%;
+  }
+}

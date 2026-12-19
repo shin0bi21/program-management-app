@@ -40,7 +40,7 @@ type PageContent<Filters extends FilterCardValues> =
 type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
   ariaLabel: string;
-  className?: string;
+  fillViewport?: boolean;
   actions?: ReactNode;
   messages?: readonly MessageValue[];
   loadingLabel?: string;
@@ -65,6 +65,7 @@ const VIEW_OPTIONS = [
  * dashboards, and data views mount when preferences are ready.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
+ * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
  * @param props.dashboardContainer - Dashboards displayed above the table or calendar.
  * @param props.columns - Table columns offered in the visibility menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
@@ -75,7 +76,7 @@ const VIEW_OPTIONS = [
 export default function PageContainer<T, Filters extends FilterCardValues = FilterCardValues>({
   title,
   ariaLabel,
-  className,
+  fillViewport = false,
   actions,
   messages = [],
   preferences,
@@ -118,7 +119,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   };
 
   return (
-    <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel}>
+    <main className={fillViewport ? 'page-container fill-viewport' : 'page-container'} aria-label={ariaLabel}>
       <PageHeader
         title={title}
         actions={actions}

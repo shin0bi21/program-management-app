@@ -1,4 +1,5 @@
 import ResourceCard from '../ResourceCard/ResourceCard';
+import './TeamSection.css';
 
 const teamResources = [
   {
@@ -59,7 +60,7 @@ export default function TeamSection() {
   return (
     <section id="team" className="resources-section" aria-labelledby="resources-section-title">
       <div className="section-inner">
-        <div className="section-heading section-heading--split">
+        <div className="section-heading split">
           <div className="section-heading-main">
             <h2 id="resources-section-title" className="section-title">Meet our team</h2>
           </div>

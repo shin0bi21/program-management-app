@@ -1,0 +1,36 @@
+.programming-request-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 20px;
+  border-radius: var(--radius-full);
+  background: var(--home-cream);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.program-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 24px;
+}
+
+.program-empty {
+  padding: 16px 24px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--color-body);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .program-grid {
+    grid-template-columns: 1fr;
+    row-gap: 48px;
+  }
+}

@@ -4,6 +4,7 @@ import LoadingSpinner from '../../../../../common/components/LoadingSpinner/Load
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
 import HeroPhoto from './HeroPhoto';
 import type { HeroImage } from './types';
+import './HeroSection.css';
 
 interface HeroSectionProps {
   photos: HeroImage[];
@@ -42,10 +43,10 @@ export default function HeroSection({
           space, mentorship as well as programming focused on life skills and job readiness.
         </p>
         <div className="hero-actions" aria-label="Get involved">
-          <Link className="hero-action hero-action--primary" to="/programming">
+          <Link className="hero-action primary" to="/programming">
             Explore Programs <span aria-hidden="true">→</span>
           </Link>
-          <Link className="hero-action hero-action--primary" to="/sign-up">
+          <Link className="hero-action primary" to="/sign-up">
             Sign Up <span aria-hidden="true">→</span>
           </Link>
         </div>

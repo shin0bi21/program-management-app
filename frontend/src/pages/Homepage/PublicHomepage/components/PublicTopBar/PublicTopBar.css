@@ -11,7 +11,7 @@
   transition: box-shadow 0.2s ease;
 }
 
-.public-topbar--scrolled {
+.public-topbar.scrolled {
   box-shadow: 0 1px 0 var(--ink-08);
 }
 
@@ -58,14 +58,14 @@
   background: var(--ink-05);
 }
 
-.topbar-link--active,
-.topbar-link--active:hover {
+.topbar-link.active,
+.topbar-link.active:hover {
   background: var(--accent-20);
   color: var(--color-ink);
   font-weight: 650;
 }
 
-.topbar-mobile-menu .topbar-mobile-link--active {
+.topbar-mobile-menu .active {
   background: var(--accent-20);
   color: var(--color-ink);
   font-weight: 650;
@@ -117,15 +117,15 @@
   transition: transform 0.2s, opacity 0.2s;
 }
 
-.hamburger-icon--open span:nth-child(1) {
+.hamburger-icon.open span:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
 
-.hamburger-icon--open span:nth-child(2) {
+.hamburger-icon.open span:nth-child(2) {
   opacity: 0;
 }
 
-.hamburger-icon--open span:nth-child(3) {
+.hamburger-icon.open span:nth-child(3) {
   transform: translateY(-7px) rotate(-45deg);
 }
 

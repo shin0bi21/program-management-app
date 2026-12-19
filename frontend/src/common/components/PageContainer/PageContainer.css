@@ -35,6 +35,33 @@
   max-height: 100% !important;
 }
 
+.page-container.fill-viewport {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.page-container.fill-viewport > .page-table {
+  display: flex;
+}
+
+@media (min-width: 769px) {
+  .page-container.fill-viewport {
+    height: 100dvh;
+    overflow: hidden;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-container.fill-viewport {
+    overflow: visible;
+  }
+
+  .page-container.fill-viewport > .page-table {
+    flex: initial;
+  }
+}
+
 @media (max-width: 1000px) {
   .dashboard-container {
     grid-template-columns: minmax(0, 1fr);

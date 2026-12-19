@@ -14,9 +14,9 @@ export default function FooterSection() {
   return (
     <footer className="footer-section" aria-label="Footer">
       <svg className="footer-wave" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path className="footer-wave__cream" d="M-120 46C160 6 460-4 740 26S1240 78 1560 30V140H-120Z" />
-        <path className="footer-wave__orange" d="M-120 78C180 40 480 36 760 60S1250 98 1560 58V140H-120Z" />
-        <path className="footer-wave__navy" d="M-120 104C200 76 500 78 780 94S1260 116 1560 86V141H-120Z" />
+        <path className="cream" d="M-120 46C160 6 460-4 740 26S1240 78 1560 30V140H-120Z" />
+        <path className="orange" d="M-120 78C180 40 480 36 760 60S1250 98 1560 58V140H-120Z" />
+        <path className="navy" d="M-120 104C200 76 500 78 780 94S1260 116 1560 86V141H-120Z" />
       </svg>
       <div className="section-inner">
         <div className="footer-section-grid">
