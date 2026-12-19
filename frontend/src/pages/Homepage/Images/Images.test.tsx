@@ -21,7 +21,7 @@ vi.mock('./components/HomepageImageList/HomepageImageList', () => ({
 vi.mock('./components/HomepageImageModal/HomepageImageModal', () => ({
   default: (props: ComponentProps<typeof HomepageImageModal>) => {
     children.editor = props;
-    return props.isOpen ? <div role="dialog" aria-label="Image editor" /> : null;
+    return <div role="dialog" aria-label="Image editor" />;
   },
 }));
 
@@ -86,7 +86,7 @@ describe('Images', () => {
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
 
     expect(screen.getByRole('dialog', { name: 'Image editor' })).toBeInTheDocument();
-    expect(children.editor?.image).toBeNull();
+    expect(children.editor).toMatchObject({ image: undefined, onSave: homepage.saveImage });
   });
 
   it('connects confirmed deletion to the managed homepage hook', async () => {

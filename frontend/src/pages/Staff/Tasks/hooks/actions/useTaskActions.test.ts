@@ -5,8 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { TaskModalData } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/tasks.api', () => ({
   deleteTask: vi.fn(), setTask: vi.fn(), setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(),
@@ -65,7 +71,7 @@ describe('useTaskActions', () => {
     expect(returnedTask).toBeNull();
   });
 
-  it('deletes the task after confirmation, closes a matching edit modal, and notifies the page', async () => {
+  it('deletes the task after confirmation and notifies the page', async () => {
     vi.mocked(deleteTask).mockResolvedValue();
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -74,12 +80,11 @@ describe('useTaskActions', () => {
       rendered.result.current.edit(task);
       rendered.result.current.delete(task);
     });
-    expect(rendered.result.current.confirmation.action?.title).toBe('Delete Task');
+    expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete Task' }));
 
-    await act(async () => rendered.result.current.confirmation.action!.onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(deleteTask).toHaveBeenCalledWith('task-1');
-    expect(rendered.result.current.taskModal.target).toBeNull();
     expect(rendered.calendar.remove).toHaveBeenCalledWith('task-1');
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
@@ -96,7 +101,7 @@ describe('useTaskActions', () => {
 
     act(() => rendered.result.current.delete(task));
     await act(async () => {
-      await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
+      await expect((openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm()).rejects.toThrow('delete failed');
     });
     expect(rendered.onTaskRemoved).not.toHaveBeenCalled();
   });
@@ -111,7 +116,10 @@ describe('useTaskActions', () => {
     };
 
     act(() => rendered.result.current.add({}));
-    await act(async () => rendered.result.current.taskModal.save(input));
+    await act(async () => {
+      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      await opening.onSave(input, opening.task);
+    });
 
     expect(setTask).toHaveBeenLastCalledWith(input, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
@@ -119,7 +127,10 @@ describe('useTaskActions', () => {
 
     invalidate.mockClear();
     act(() => rendered.result.current.edit(task));
-    await act(async () => rendered.result.current.taskModal.save(input));
+    await act(async () => {
+      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      await opening.onSave(input, opening.task);
+    });
 
     expect(setTask).toHaveBeenLastCalledWith(input, task.id);
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(task);

@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
-import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../../../tests/queryClientTestUtils';
 import SessionNoteModal from './SessionNoteModal';
 
 vi.mock('../../../api/sessions.api', () => ({
@@ -14,7 +14,7 @@ describe('SessionNoteModal', () => {
   it('submits a note while the optional roster loads', async () => {
     const session = makeProgramSession();
     const onSave = vi.fn<ComponentProps<typeof SessionNoteModal>['onSave']>().mockResolvedValue(undefined);
-    render(<SessionNoteModal session={session} onClose={vi.fn()} onSave={onSave} />);
+    renderOpenModal(SessionNoteModal, { session, onSave });
 
     fireEvent.click(screen.getByRole('button', { name: 'Category' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Behaviour' }));

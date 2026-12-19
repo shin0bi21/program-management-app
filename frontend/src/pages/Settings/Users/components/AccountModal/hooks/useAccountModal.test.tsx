@@ -37,7 +37,7 @@ describe('useAccountModal', () => {
     await waitFor(() => expect(result.current.programs).toEqual(programs));
     await act(() => result.current.selectRole('admin'));
     await act(() => result.current.selectProgramIds([softSkillsId, dropInId]));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(input => onSave(input))());
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
       firstName: 'Sam',

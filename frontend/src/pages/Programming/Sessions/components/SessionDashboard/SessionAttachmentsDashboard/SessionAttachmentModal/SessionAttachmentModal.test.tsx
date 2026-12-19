@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
-import { renderWithQueryClient } from '../../../../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentModal from './SessionAttachmentModal';
 
 vi.mock('../../../../api/sessions.api', () => ({
@@ -31,9 +31,7 @@ describe('SessionAttachmentModal', () => {
   it('uploads the chosen file when creating an attachment', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
-    renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} onClose={vi.fn()} onSave={onSave} />,
-    );
+    renderOpenModal(SessionAttachmentModal, { queryKey, session, onSave });
 
     const file = new File(['photo'], 'workshop.png', { type: 'image/png' });
     const titleInput = screen.getByLabelText<HTMLInputElement>('Title');
@@ -51,9 +49,7 @@ describe('SessionAttachmentModal', () => {
 
   it('hides the file input when editing attachment metadata', async () => {
     const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
-    renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSave={onSave} />,
-    );
+    renderOpenModal(SessionAttachmentModal, { queryKey, session, attachment, onSave });
 
     expect(screen.queryByLabelText('File')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed photo' } });

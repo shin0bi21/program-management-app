@@ -1,11 +1,12 @@
-import type { SetSessionNoteInput, Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import type { ReactNode } from 'react';
+import type { SetSessionNoteInput, Session, SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import Modal from '../../../../../../common/components/Modal/Modal';
+import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
+import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
@@ -34,39 +35,32 @@ export default function SessionNotesDashboard({
   session,
   canWrite,
 }: SessionNotesDashboardProps) {
-  const {
-    query,
-    editorTarget,
-    editItem,
-    detailItem,
-    confirmAction,
-    save,
-    openAdd,
-    openEdit,
-    closeEditor,
-    setDetailItem,
-    requestDelete,
-    closeConfirmation,
-  } = useSessionDashboardItems({
+  const openModal = useOpenModal(session?.id);
+  const { query, save, remove } = useSessionDashboardItems({
     queryKey,
     resourceKey: 'notes',
     session,
     load: getSessionNotes,
     saveItem: (sessionId, data: SetSessionNoteInput, note) => setSessionNote(sessionId, data, note?.id),
     deleteItem: deleteSessionNote,
-    deleteConfirmation: () => ({
-      title: 'Delete Note',
-      message: 'Delete this session note? This cannot be undone.',
-    }),
   });
 
-  const notes = query.data ?? [];
-  const detailNoteIndex = detailItem
-    ? notes.findIndex(note => note.id === detailItem.id)
-    : -1;
-  const showDetailNavigation = notes.length > 1 && detailNoteIndex >= 0;
-  const showPreviousNote = () => setDetailItem(notes[detailNoteIndex - 1] ?? detailItem);
-  const showNextNote = () => setDetailItem(notes[detailNoteIndex + 1] ?? detailItem);
+  /** Opens an editor for the current session and optional existing note. */
+  const openEditor = (note?: SessionNote) => {
+    if (!session) return;
+
+    openModal(SessionNoteModal, { session, note, onSave: input => save(input, note) });
+  };
+
+  /** Confirms deletion of the selected note. */
+  const requestDelete = (note: SessionNote) => {
+    openModal(ConfirmModal, {
+      title: 'Delete Note',
+      message: 'Delete this session note? This cannot be undone.',
+      action: 'delete',
+      onConfirm: () => remove(note),
+    });
+  };
 
   let content: ReactNode;
   if (session) {
@@ -76,14 +70,15 @@ export default function SessionNotesDashboard({
         action: { label: 'Retry', onClick: query.refetch },
       }]} />;
     } else if (query.data?.length) {
+      const notes = query.data;
       content = (
         <div className="note-list">
-          {query.data.map(note => <SessionNoteRow
+          {notes.map((note, index) => <SessionNoteRow
             key={note.id}
             note={note}
             date={note.createdAt}
-            onView={setDetailItem}
-            onEdit={canWrite ? openEdit : undefined}
+            onView={() => openModal(SessionNoteDetailsModal, { notes, index })}
+            onEdit={canWrite ? openEditor : undefined}
             onDelete={canWrite ? requestDelete : undefined}
           />)}
         </div>
@@ -93,60 +88,44 @@ export default function SessionNotesDashboard({
     }
   }
 
+  return <Dashboard
+    title="Notes"
+    loading={Boolean(session) && query.isLoading}
+    loadingLabel="Loading notes…"
+    emptyMessage="No session selected."
+    action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={() => openEditor()}>+ Add</Button> : undefined}
+  >
+    {content}
+  </Dashboard>;
+}
+
+interface SessionNoteDetailsModalProps {
+  notes: SessionNote[];
+  index: number;
+}
+
+/** Opens one session note with navigation through the notes available at opening. */
+function SessionNoteDetailsModal(data: SessionNoteDetailsModalProps) {
+  return <Modal data={data} title="Session Note" content={SessionNoteDetailsBody} />;
+}
+
+/** Shows the selected note and puts navigation above its details. */
+function SessionNoteDetailsBody({ data }: ModalContentProps<SessionNoteDetailsModalProps, never>) {
+  const [index, setIndex] = useState(data.index);
+
   return <>
-    <Dashboard
-      title="Notes"
-      loading={Boolean(session) && query.isLoading}
-      loadingLabel="Loading notes…"
-      emptyMessage="No session selected."
-      action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={openAdd}>+ Add</Button> : undefined}
-    >
-      {content}
-    </Dashboard>
-    {editorTarget && (
-      <SessionNoteModal
-        key={`${editorTarget.id}:${editItem?.id ?? 'new'}`}
-        session={editorTarget}
-        note={editItem}
-        onSave={save}
-        onClose={closeEditor}
-      />
+    {data.notes.length > 1 && (
+      <div className="session-note-navigation" role="group" aria-label="Session note navigation">
+        <Button size="sm" variant="secondary" aria-label="Previous session note"
+          disabled={index === 0} onClick={() => setIndex(index - 1)}>
+          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
+        </Button>
+        <Button size="sm" variant="secondary" aria-label="Next session note"
+          disabled={index === data.notes.length - 1} onClick={() => setIndex(index + 1)}>
+          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
+        </Button>
+      </div>
     )}
-    <Modal
-      isOpen={detailItem !== null}
-      onClose={() => setDetailItem(null)}
-      title="Session Note"
-      footer={<>
-        {showDetailNavigation && (
-          <div className="session-note-navigation" role="group" aria-label="Session note navigation">
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Previous session note"
-              disabled={detailNoteIndex === 0}
-              onClick={showPreviousNote}
-            >
-              <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-            </Button>
-            <span className="session-note-navigation__position" aria-live="polite">
-              {detailNoteIndex + 1} of {notes.length}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Next session note"
-              disabled={detailNoteIndex === notes.length - 1}
-              onClick={showNextNote}
-            >
-              <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-        <Button variant="secondary" onClick={() => setDetailItem(null)}>Close</Button>
-      </>}
-    >
-      {detailItem && <SessionNoteDetails note={detailItem} />}
-    </Modal>
-    <ConfirmModal action={confirmAction} onClose={closeConfirmation} />
+    <SessionNoteDetails note={data.notes[index]!} />
   </>;
 }

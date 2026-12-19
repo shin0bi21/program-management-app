@@ -43,7 +43,7 @@ export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
 
   return <QueryClientProvider key={loading ? 'loading' : 'loaded'} client={client}>
     <div style={{ width: 'min(100%, 360px)' }}>
-      <ProgramOverviewDashboard program={program} canManageRoster canViewYouthReport />
+      <ProgramOverviewDashboard program={program} canManageRoster canViewYouthReport onManageRoster={() => {}} />
     </div>
   </QueryClientProvider>;
 }

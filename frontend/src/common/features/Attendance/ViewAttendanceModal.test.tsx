@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../tests/queryClientTestUtils';
 import ViewAttendanceModal from './ViewAttendanceModal';
 
 const api = vi.hoisted(() => ({ getReportPdf: vi.fn() }));
@@ -25,7 +25,7 @@ describe('ViewAttendanceModal', () => {
   });
 
   it('loads and displays the generated report for the selected programCycle and optional youth', async () => {
-    render(<ViewAttendanceModal data={attendance} onClose={vi.fn()} />);
+    renderOpenModal(ViewAttendanceModal, { attendance });
 
     expect(screen.getByRole('heading', { name: 'Summer 2026 Attendance Report' })).toBeInTheDocument();
     expect(await screen.findByTitle('Summer 2026 Attendance Report preview')).toHaveAttribute('src', 'blob:youth-report');
@@ -39,7 +39,7 @@ describe('ViewAttendanceModal', () => {
   it('shows an error when the report cannot be loaded', async () => {
     api.getReportPdf.mockRejectedValue(new Error('failed'));
 
-    render(<ViewAttendanceModal data={attendance} onClose={vi.fn()} />);
+    renderOpenModal(ViewAttendanceModal, { attendance });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load attendance report.');
   });

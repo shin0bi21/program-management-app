@@ -16,7 +16,6 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
-import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import { deleteTask, getTaskReferenceData } from './api/tasks.api';
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
@@ -30,7 +29,6 @@ vi.mock('../../../common/components/PageContainer/PageContainer', async importOr
 const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof TaskCalendar> | null,
   table: null as ComponentProps<typeof TaskTable> | null,
-  taskModal: null as ComponentProps<typeof TaskModal> | null,
   overview: null as ComponentProps<typeof TaskOverviewDashboard> | null,
 }));
 
@@ -45,12 +43,6 @@ vi.mock('./components/TaskTable/TaskTable', () => ({
   default: (props: ComponentProps<typeof TaskTable>) => {
     children.table = props;
     return <div data-testid="task-table" />;
-  },
-}));
-vi.mock('./components/TaskModal/TaskModal', () => ({
-  default: (props: ComponentProps<typeof TaskModal>) => {
-    children.taskModal = props;
-    return <div role="dialog" aria-label="Task editor" />;
   },
 }));
 vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard', () => ({
@@ -85,7 +77,7 @@ describe('Tasks', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, taskModal: null, overview: null,
+      calendar: null, table: null, overview: null,
     });
     preferenceState.value = null;
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
@@ -163,8 +155,7 @@ describe('Tasks', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
 
-    expect(screen.getByRole('dialog', { name: 'Task editor' })).toBeInTheDocument();
-    expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
+    expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
   });
 
   it('wires the delete confirmation modal', async () => {

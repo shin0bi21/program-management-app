@@ -35,6 +35,7 @@ export default function ProgramTable({
   const query = useProgramTableData(queryKey, scope, preferences.sorting);
   const columns = useProgramTable({ actions, canWrite, status: assignments });
 
+
   return <Table
     enableColumnResizing
     label="Programs"

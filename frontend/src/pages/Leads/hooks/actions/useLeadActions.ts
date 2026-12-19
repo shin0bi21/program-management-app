@@ -1,7 +1,10 @@
 import { useCallback, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../query/infiniteListCache';
-import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
+import LeadModal from '../../components/LeadModal/LeadModal';
+import SignUpLeadModal from '../../components/SignUpLeadModal/SignUpLeadModal';
 import { getErrorMessage } from '../../../../http/errors';
 import {
   deleteLead,
@@ -18,9 +21,7 @@ import {
 
 const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
-type LeadModalTarget =
-  | { mode: 'add' }
-  | { mode: 'edit'; lead: Lead };
+const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
 interface UseLeadActionsOptions {
   tableQueryKey: readonly unknown[];
@@ -39,9 +40,7 @@ export default function useLeadActions({
   onLeadSynced,
 }: UseLeadActionsOptions) {
   const queryClient = useQueryClient();
-  const [leadModalTarget, setLeadModalTarget] = useState<LeadModalTarget | null>(null);
-  const [signUpTarget, setSignUpTarget] = useState<Lead | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const openModal = useOpenModal();
   const [actionError, setActionError] = useState<string | null>(null);
 
   const syncLead = useCallback((lead: Lead, operation: 'create' | 'update' = 'update') => {
@@ -54,21 +53,18 @@ export default function useLeadActions({
     }
   }, [onLeadSynced, queryClient, tableQueryKey]);
 
-  const addLead = useCallback(() => setLeadModalTarget({ mode: 'add' }), []);
-  const editLead = useCallback((lead: Lead) => setLeadModalTarget({ mode: 'edit', lead }), []);
-  const closeLeadModal = useCallback(() => setLeadModalTarget(null), []);
-  const saveLead = useCallback(async (input: SetLeadInput) => {
-    const leadId = leadModalTarget?.mode === 'edit' ? leadModalTarget.lead.id : undefined;
+  const saveLead = useCallback(async (input: SetLeadInput, leadId?: Lead['id']) => {
     const saved = await setLead(input, leadId);
     syncLead(saved, leadId ? 'update' : 'create');
-  }, [leadModalTarget, syncLead]);
+  }, [syncLead]);
 
-  const openSignUp = useCallback((lead: Lead) => setSignUpTarget(lead), []);
-  const closeSignUp = useCallback(() => setSignUpTarget(null), []);
-  const saveSignUp = useCallback(async (enrollment: LeadEnrollmentTarget | null) => {
-    if (!signUpTarget) return;
+  const addLead = useCallback(() => openModal(LeadModal, { onSave: saveLead }), [openModal, saveLead]);
+  const editLead = useCallback((lead: Lead) => openModal(LeadModal, {
+    lead, onSave: input => saveLead(input, lead.id),
+  }), [openModal, saveLead]);
 
-    const saved = await signUpLead(signUpTarget.id, enrollment);
+  const saveSignUp = useCallback(async (lead: Lead, enrollment: LeadEnrollmentTarget | null) => {
+    const saved = await signUpLead(lead.id, enrollment);
     syncLead(saved.lead);
     if (saved.updatedProgramCycle) {
       updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
@@ -77,7 +73,13 @@ export default function useLeadActions({
       queryClient.invalidateQueries({ queryKey: YOUTH_TABLE_QUERY_KEY }),
       queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY }),
     ]);
-  }, [queryClient, signUpTarget, syncLead]);
+  }, [queryClient, syncLead]);
+
+  const openSignUp = useCallback((lead: Lead) => openModal(SignUpLeadModal, {
+    lead,
+    queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY,
+    onSave: enrollment => saveSignUp(lead, enrollment),
+  }), [openModal, saveSignUp]);
 
   const setStatus = useCallback(async (lead: Lead, status: EditableLeadStatus) => {
     setActionError(null);
@@ -90,7 +92,7 @@ export default function useLeadActions({
     }
   }, [syncLead]);
 
-  const requestDelete = useCallback((lead: Lead) => setConfirmAction({
+  const requestDelete = useCallback((lead: Lead) => openModal(ConfirmModal, {
     title: 'Delete Lead',
     message: `Delete ${lead.youthFirstName} ${lead.youthLastName} and all follow-up notes? This cannot be undone.`,
     action: 'delete',
@@ -99,9 +101,7 @@ export default function useLeadActions({
       removeInfiniteListRow(queryClient, tableQueryKey, lead.id);
       onLeadRemoved?.(lead.id);
     },
-  }), [onLeadRemoved, queryClient, tableQueryKey]);
-
-  const closeConfirmation = useCallback(() => setConfirmAction(null), []);
+  }), [onLeadRemoved, openModal, queryClient, tableQueryKey]);
 
   return {
     add: addLead,
@@ -109,20 +109,6 @@ export default function useLeadActions({
     delete: requestDelete,
     signUp: openSignUp,
     setStatus,
-    leadModal: {
-      target: leadModalTarget,
-      save: saveLead,
-      close: closeLeadModal,
-    },
-    signUpModal: {
-      target: signUpTarget,
-      save: saveSignUp,
-      close: closeSignUp,
-    },
-    confirmation: {
-      action: confirmAction,
-      close: closeConfirmation,
-    },
     actionError,
   };
 }

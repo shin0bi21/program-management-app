@@ -1,16 +1,21 @@
-// Scope: verifies youth-session note expansion and unlink coordination.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setSessionNote, unlinkSessionNoteYouth } from '../../../../Programming/Sessions/api/sessions.api';
 import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SessionAttendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { SessionNoteModalProps } from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
 import useYouthSessionNotes from './useYouthSessionNotes';
 
 vi.mock('../../../../Programming/Sessions/api/sessions.api', () => ({
   setSessionNote: vi.fn(),
   unlinkSessionNoteYouth: vi.fn(),
 }));
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
+const youth = { id: 'youth-1', firstName: 'Maya', lastName: 'Thompson' };
 
 const note: SessionNote = {
   id: 'note-1',
@@ -42,7 +47,8 @@ describe('useYouthSessionNotes', () => {
   it('saves created and edited notes through the sessions API, refreshes, and expands that session', async () => {
     const refresh = vi.fn<Parameters<typeof useYouthSessionNotes>[0]['refresh']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthSessionNotes({
-      youthId: 'youth-1',
+      youth,
+      enrollmentRequired: false,
       sessions: [session],
       refresh,
     }));
@@ -50,21 +56,22 @@ describe('useYouthSessionNotes', () => {
     act(() => result.current.toggleSession('session-1'));
     expect(result.current.isExpanded('session-1')).toBe(false);
 
-    act(() => result.current.addNote(session));
-    await act(async () => result.current.saveNote({ category: 'general', details: 'New note', youthIds: ['youth-1'] }));
+    act(() => result.current.openEditor(session));
+    await act(async () => (openModal.mock.lastCall?.[1] as SessionNoteModalProps).onSave({ category: 'general', details: 'New note', youthIds: ['youth-1'] }));
     expect(setSessionNote).toHaveBeenCalledWith('session-1', { category: 'general', details: 'New note', youthIds: ['youth-1'] }, undefined);
     expect(result.current.isExpanded('session-1')).toBe(true);
 
-    act(() => result.current.editNote(session, note));
-    await act(async () => result.current.saveNote({ category: 'general', details: 'Edited', youthIds: ['youth-1'] }));
+    act(() => result.current.openEditor(session, note));
+    await act(async () => (openModal.mock.lastCall?.[1] as SessionNoteModalProps).onSave({ category: 'general', details: 'Edited', youthIds: ['youth-1'] }));
     expect(setSessionNote).toHaveBeenCalledWith('session-1', { category: 'general', details: 'Edited', youthIds: ['youth-1'] }, 'note-1');
     expect(refresh).toHaveBeenCalledTimes(2);
   });
 
-  it('coordinates expansion and the unlink lifecycle', async () => {
+  it('unlinks only the selected youth and refreshes attendance', async () => {
     const refresh = vi.fn<Parameters<typeof useYouthSessionNotes>[0]['refresh']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthSessionNotes({
-      youthId: 'youth-1',
+      youth,
+      enrollmentRequired: false,
       sessions: [session],
       refresh,
     }));
@@ -76,14 +83,10 @@ describe('useYouthSessionNotes', () => {
     expect(result.current.allExpanded).toBe(true);
 
     act(() => result.current.requestUnlink(session, note));
-    expect(result.current.isChildOpen).toBe(true);
 
-    await act(async () => result.current.confirmUnlink());
+    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(unlinkSessionNoteYouth).toHaveBeenCalledWith('session-1', 'note-1', 'youth-1');
     expect(refresh).toHaveBeenCalledOnce();
-    expect(result.current.unlinkTarget).not.toBeNull();
-    act(() => result.current.closeUnlink());
-    expect(result.current.unlinkTarget).toBeNull();
   });
 });

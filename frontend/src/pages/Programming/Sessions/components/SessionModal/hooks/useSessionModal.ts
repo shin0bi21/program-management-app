@@ -1,27 +1,23 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
 
-import { createSessionSchema, type CreateSessionInput, type SetSessionInput, type Session, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import type { SessionModalTarget } from '../../../types';
+import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionModalTarget } from '../SessionModal';
 
 export interface UseSessionModalOptions {
   target: SessionModalTarget;
   programs: SessionReferenceData['programs'];
-  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
 }
 
 /**
  * Initializes one session draft from a saved session or the selected program's defaults.
  * An edit saves without its program ID; a new session saves with the chosen program.
- * @param options - Page-owned programs, active add/edit modal target, and save callback.
- * @example useSessionModal({ target: { mode: 'edit', session }, programs, onSave })
+ * @param options - Page-owned programs, active add/edit modal target.
+ * @example useSessionModal({ target: { mode: 'edit', session }, programs })
  */
 export default function useSessionModal({
   target,
   programs,
-  onSave,
 }: UseSessionModalOptions) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const contextDate = target.mode === 'add' ? target.context.date : undefined;
@@ -29,11 +25,6 @@ export default function useSessionModal({
   const form = useForm<CreateSessionInput>({
     resolver: zodResolver(createSessionSchema.body),
     defaultValues: createSessionDraft(target, programs),
-  });
-  const save = useMutation({
-    mutationFn: ({ programId, description, ...fields }: CreateSessionInput) => (
-      onSave({ ...fields, description: description || null, ...(!session && { programId }) }, session?.id)
-    ),
   });
   const { field: sessionTypeField } = useController({ control: form.control, name: 'sessionType' });
   const draft = form.watch();
@@ -54,20 +45,13 @@ export default function useSessionModal({
     form.setValue('endTime', nextProgram.defaultEndTime ?? '');
   };
 
-  const action: ModalAction = session ? 'update' : 'add';
   return {
     draft,
     register: form.register,
     errors: form.formState.errors,
-    save,
-    action,
-    statusMessages: {
-      pending: session ? 'Updating session...' : 'Adding session...',
-      error: session ? 'Could not update session' : 'Could not add session',
-    },
     selectProgramId,
     selectSessionType: sessionTypeField.onChange,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: form.handleSubmit,
   };
 }
 

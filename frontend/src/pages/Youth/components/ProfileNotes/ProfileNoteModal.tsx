@@ -1,40 +1,40 @@
-import { youthProfileNoteCategorySchema } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
-import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
-
-import useProfileNoteModal, { type UseProfileNoteModalOptions } from './hooks/useProfileNoteModal';
-
+import { youthProfileNoteCategorySchema, type SetYouthProfileNoteInput, type YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
+import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
+import useProfileNoteModal from './hooks/useProfileNoteModal';
 import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
 
 const categoryOptions = youthProfileNoteCategorySchema.options.map(id => ({ id, name: YOUTH_PROFILE_NOTE_CATEGORY_LABELS[id] }));
 
-interface ProfileNoteModalProps extends UseProfileNoteModalOptions {
-  onClose: () => void;
+export interface ProfileNoteModalProps {
+  note?: YouthProfileNote;
+  onSave: (input: SetYouthProfileNoteInput) => Promise<void>;
 }
 
-/**
- * Edits supplied note values for the lifetime of its mounted dialog.
- * The opening owner keys this editor by youth and note identity.
- * @param props - Optional saved note, save action and close action.
- * @example <ProfileNoteModal note={note} onClose={close} onSave={saveNote} />
- */
-export default function ProfileNoteModal(props: ProfileNoteModalProps) {
-  const form = useProfileNoteModal(props);
+/** Opens a new or existing profile note with its save action. */
+export default function ProfileNoteModal(data: ProfileNoteModalProps) {
+  return <Modal
+    data={data}
+    title={data.note ? 'Edit Profile Note' : 'Add Profile Note'}
+    content={ProfileNoteForm}
+    onSave={input => data.onSave(input)}
+    successMessage={() => data.note ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
 
-  return (
-    <NoteModal
-      title={props.note ? 'Edit Profile Note' : 'Add Profile Note'}
-      formId="profile-note-form"
-      categoryLabel="Category"
-      category={form.draft.category ?? ''}
-      categoryOptions={categoryOptions}
-      detailsField={form.register('details')}
-      save={form.save}
-      errors={form.errors}
-      statusMessages={form.statusMessages}
-      action={form.action}
-      onCategoryChange={form.selectCategory}
-      onSubmit={form.submit}
-      onClose={props.onClose}
-    />
-  );
+/** Collects and validates the category and details for the note. */
+function ProfileNoteForm(props: ModalContentProps<ProfileNoteModalProps, SetYouthProfileNoteInput>) {
+  const form = useProfileNoteModal(props.data);
+
+  return <NoteForm
+    formId={props.formId}
+    formRef={props.formRef}
+    categoryLabel="Category"
+    category={form.draft.category ?? ''}
+    categoryOptions={categoryOptions}
+    detailsField={form.register('details')}
+    errors={form.errors}
+    onCategoryChange={form.selectCategory}
+    onSubmit={form.handleSubmit(props.onSave)}
+  />;
 }

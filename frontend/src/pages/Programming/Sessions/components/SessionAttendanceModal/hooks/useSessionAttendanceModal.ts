@@ -1,10 +1,10 @@
 import { useController, useForm } from 'react-hook-form';
-import { useMutation } from '@tanstack/react-query';
 
 import type { YouthReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/common/contracts/validation/programming';
-import type { SetSessionAttendanceInput, Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionAttendanceModalProps } from '../SessionAttendanceModal';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 interface SessionAttendanceDraft {
@@ -12,25 +12,8 @@ interface SessionAttendanceDraft {
   statuses: Record<string, AttendanceStatus | ''>;
 }
 
-export interface UseSessionAttendanceModalOptions {
-  session: Session;
-  roster: SessionRosterMember[];
-  onSave: (records: SetSessionAttendanceInput['records']) => Promise<void>;
-}
-
-/**
- * Edits attendance supplied by the opening dashboard for one mounted session form.
- * Open sessions check youth in as present; enrolled sessions edit roster statuses.
- * @param options.session - Saved session whose attendance is being edited.
- * @param options.roster - Already-loaded attendance supplied when the form opens.
- * @param options.onSave - Persists attendance records and reconciles page state.
- * @example Checking a new youth enables Save without changing supplied attendance.
- */
-export default function useSessionAttendanceModal({
-  session,
-  roster,
-  onSave,
-}: UseSessionAttendanceModalOptions) {
+/** Builds attendance records from the loaded roster and the mounted draft. */
+export default function useSessionAttendanceModal({ session, roster }: Pick<SessionAttendanceModalProps, 'session' | 'roster'>) {
   const form = useForm<SessionAttendanceDraft>({
     defaultValues: {
       youthIds: roster.map(member => member.youthId),
@@ -38,7 +21,6 @@ export default function useSessionAttendanceModal({
     },
   });
   const { field: youthIdsField } = useController({ control: form.control, name: 'youthIds' });
-  const sessionTitle = session.title || `${session.program} session`;
 
   const isOpenRoster = !session.enrollmentRequired;
   const youthQuery = useYouthReferences({ enabled: isOpenRoster });
@@ -74,29 +56,22 @@ export default function useSessionAttendanceModal({
    * Saves the draft's attendance records; the owner reconciles the page before success shows.
    * An unchecked open roster saves [], replacing its saved check-ins.
    */
-  const save = useMutation({
-    mutationFn: ({ youthIds, statuses }: SessionAttendanceDraft) => {
-      const attendance: SetSessionAttendanceInput['records'] = [];
-      if (isOpenRoster) {
-        for (const youthId of youthIds) {
-          const savedMember = roster.find(member => member.youthId === youthId);
-          attendance.push({
-            youthId,
-            status: 'present',
-            notes: savedMember?.notes ?? null,
-          });
-        }
-      } else {
-        for (const member of roster) {
-          const status = statuses[member.youthId];
-          if (!status) continue;
-
-          attendance.push({ youthId: member.youthId, status, notes: member.notes });
-        }
+  const getRecords = ({ youthIds, statuses }: SessionAttendanceDraft) => {
+    const attendance: SetSessionAttendanceInput['records'] = [];
+    if (isOpenRoster) {
+      for (const youthId of youthIds) {
+        const savedMember = roster.find(member => member.youthId === youthId);
+        attendance.push({ youthId, status: 'present', notes: savedMember?.notes ?? null });
       }
-      return onSave(attendance);
-    },
-  });
+    } else {
+      for (const member of roster) {
+        const status = statuses[member.youthId];
+        if (status) attendance.push({ youthId: member.youthId, status, notes: member.notes });
+      }
+    }
+
+    return attendance;
+  };
 
   return {
     draft: form.watch(),
@@ -104,14 +79,11 @@ export default function useSessionAttendanceModal({
     youthLoading,
     youthError,
     isOpenRoster,
-    save,
-    statusMessages: {
-      pending: `Saving attendance for ${sessionTitle}...`,
-      success: `Attendance successfully saved for ${sessionTitle}.`,
-      error: 'Could not save attendance',
-    },
+    retryYouth: youthQuery.refetch,
     selectYouthIds: youthIdsField.onChange,
     selectStatus,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: (onSubmit: (records: SetSessionAttendanceInput['records']) => void) => (
+      form.handleSubmit(input => onSubmit(getRecords(input)))
+    ),
   };
 }

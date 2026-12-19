@@ -1,13 +1,13 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
-import YouthAttendanceModal from '../../YouthAttendanceModal/YouthAttendanceModal';
-import type { UseYouthAttendanceModalOptions } from '../../YouthAttendanceModal/hooks/useYouthAttendanceModal';
+import YouthAttendanceModal, { type YouthAttendanceModalProps } from '../../YouthAttendanceModal/YouthAttendanceModal';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import './YouthAttendanceDashboard.css';
 
 interface YouthAttendanceDashboardProps {
@@ -17,7 +17,7 @@ interface YouthAttendanceDashboardProps {
   canManageAttendance: boolean;
   canManageSessionNotes: boolean;
   canViewReport: boolean;
-  onSave: UseYouthAttendanceModalOptions['onSave'];
+  onSave: YouthAttendanceModalProps['onSave'];
 }
 
 /**
@@ -26,23 +26,9 @@ interface YouthAttendanceDashboardProps {
  *   action permissions and attendance save action.
  * @example <YouthAttendanceDashboard queryKey={YOUTH_QUERY_KEY} youthId={selectedProfileId} youth={selectedProfile} onSave={actions.saveAttendance} />
  */
-export default function YouthAttendanceDashboard({ youthId, ...props }: YouthAttendanceDashboardProps) {
-  return <AttendanceDashboardContent key={youthId} youthId={youthId} {...props} />;
-}
-
-/**
- * Owns the selected youth's attendance interactions; changing youth unmounts their targets.
- * @param props - Selected youth and available attendance actions.
- * @example <AttendanceDashboardContent youthId={youth.id} youth={youth} />
- */
-function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps) {
+export default function YouthAttendanceDashboard({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps) {
   const { attendance, loading, error, retry } = useYouthAttendanceData(queryKey, youthId);
-  const [target, setTarget] = useState<{ type: 'edit' | 'report'; programId: string; cycleId: string } | null>(null);
-  const selectedGroup = attendance?.groups.find(group => group.programCycle.programId === target?.programId
-    && group.programCycle.cycleId === target?.cycleId);
-  useEffect(() => {
-    if (target && !selectedGroup) setTarget(null);
-  }, [target, selectedGroup]);
+  const openModal = useOpenModal(youthId ?? undefined);
 
   let content: ReactNode = null;
   if (error) {
@@ -60,12 +46,14 @@ function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttenda
           <div className="attendance-dashboard__actions">
             {canViewReport && <Button size="sm" variant="ghost" className="attendance-dashboard__view"
               aria-label={`View attendance report for ${programCycle.program} · ${programCycle.cycle}`}
-              disabled={!youth} onClick={() => setTarget({ type: 'report', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
+              disabled={!youth} onClick={() => openModal(ViewAttendanceModal, { attendance: group })}>
               <FontAwesomeIcon icon={faEye} />
             </Button>}
             {canManageAttendance && <Button size="sm" variant="ghost" className="attendance-dashboard__manage"
               aria-label={`Manage attendance for ${programCycle.program} · ${programCycle.cycle}`}
-              disabled={!youth} onClick={() => setTarget({ type: 'edit', programId: programCycle.programId, cycleId: programCycle.cycleId })}>
+              disabled={!youth} onClick={() => {
+                if (youth) openModal(YouthAttendanceModal, { queryKey, youth, programCycle, canManageSessionNotes, onSave });
+              }}>
               <FontAwesomeIcon icon={faPen} />
             </Button>}
           </div>
@@ -76,16 +64,8 @@ function AttendanceDashboardContent({ queryKey, youthId, youth, canManageAttenda
     });
   }
 
-  /** Unmounts the selected editor or report. @example close() */
-  const close = () => setTarget(null);
-
-  return <>
-    <Dashboard title="Attendance" loading={loading} loadingLabel="Loading attendance…"
-      emptyMessage={youthId ? 'No attendance available.' : 'Select a row to view attendance.'}>
-      {content}
-    </Dashboard>
-    {target?.type === 'edit' && selectedGroup && youth && <YouthAttendanceModal
-      youth={youth} attendance={selectedGroup} refresh={retry} canManageSessionNotes={canManageSessionNotes} onClose={close} onSave={onSave} />}
-    {target?.type === 'report' && selectedGroup && <ViewAttendanceModal data={selectedGroup} onClose={close} />}
-  </>;
+  return <Dashboard title="Attendance" loading={loading} loadingLabel="Loading attendance…"
+    emptyMessage={youthId ? 'No attendance available.' : 'Select a row to view attendance.'}>
+    {content}
+  </Dashboard>;
 }

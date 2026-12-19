@@ -1,42 +1,25 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
 
-import { setTaskSchema, type SetTaskInput } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
-import type { TaskModalTarget } from '../../../types';
-import type { ModalAction } from '../../../../../../common/components/Modal/submitStatus';
+import { setTaskSchema } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { TaskFormData } from '../../../types';
 import { getDate } from '../../../../../../common/utils/date';
 
-export interface UseTaskModalOptions {
-  target: TaskModalTarget;
-  onSave: (input: SetTaskInput) => Promise<void>;
-}
-
-/**
- * Owns one mounted task draft and hands the validated task to the owner's save.
- * Missing add dates default to today for the start and the start date for the due date.
- * @example useTaskModal({ target, onSave }) // submit() calls onSave({ title: 'Prepare workshop', details: null, ... })
- */
-export default function useTaskModal({
-  target,
-  onSave,
-}: UseTaskModalOptions) {
-  const task = target.mode === 'edit' ? target.task : undefined;
-  const addContext = target.mode === 'add' ? target.context : undefined;
-  const startDate = task?.startDate ?? addContext?.startDate ?? getDate();
+/** Initializes and validates a task draft using the saved task or selected calendar context. */
+export default function useTaskModal({ task, context }: TaskFormData) {
+  const startDate = task?.startDate ?? context?.startDate ?? getDate();
   const form = useForm({
     resolver: zodResolver(setTaskSchema.body),
     defaultValues: {
       title: task?.title ?? '',
-      staffId: task?.staffId ?? addContext?.staffId ?? '',
+      staffId: task?.staffId ?? context?.staffId ?? '',
       programId: task?.programId ?? '',
       category: task?.category,
       startDate,
-      dueDate: task?.dueDate ?? addContext?.dueDate ?? startDate,
+      dueDate: task?.dueDate ?? context?.dueDate ?? startDate,
       details: task?.details ?? '',
     },
   });
-  const save = useMutation({ mutationFn: (input: SetTaskInput) => onSave(input) });
   const { field: staffIdField } = useController({ control: form.control, name: 'staffId' });
   const { field: programIdField } = useController({ control: form.control, name: 'programId' });
   const { field: categoryField } = useController({ control: form.control, name: 'category' });
@@ -50,21 +33,14 @@ export default function useTaskModal({
     if (startDate) form.setValue('dueDate', startDate);
   };
 
-  const action: ModalAction = task ? 'update' : 'add';
   return {
     draft: form.watch(),
     register: form.register,
     errors: form.formState.errors,
-    save,
-    action,
-    statusMessages: {
-      pending: task ? 'Updating task…' : 'Creating task…',
-      error: task ? 'Unable to update task' : 'Unable to create task',
-    },
     selectStaffId: staffIdField.onChange,
     selectProgramId: programIdField.onChange,
     selectCategory: categoryField.onChange,
     selectStartDate,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: form.handleSubmit,
   };
 }

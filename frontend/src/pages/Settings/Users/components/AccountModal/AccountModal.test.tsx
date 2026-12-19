@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
 import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
-import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import AccountModal from './AccountModal';
 
 vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
@@ -15,7 +15,7 @@ it('submits an invitation for the selected role', async () => {
   vi.mocked(getProgramReferences).mockResolvedValue([]);
   const user = userEvent.setup();
   const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
-  renderWithQueryClient(<AccountModal onClose={vi.fn()} onSave={onSave} />);
+  renderOpenModal(AccountModal, { onSave });
 
   await user.type(screen.getByLabelText('First Name *'), 'Project');
   await user.type(screen.getByLabelText('Last Name *'), 'Manager');

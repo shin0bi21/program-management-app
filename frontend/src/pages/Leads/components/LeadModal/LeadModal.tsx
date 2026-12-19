@@ -1,38 +1,29 @@
-import Modal from '../../../../common/components/Modal/Modal';
+import type { Lead, SetLeadInput } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
-import useLeadModal, { type UseLeadModalOptions } from './hooks/useLeadModal';
+import useLeadModal from './hooks/useLeadModal';
 
-interface LeadModalProps extends UseLeadModalOptions {
-  onClose: () => void;
+export interface LeadModalProps {
+  lead?: Lead;
+  onSave: (input: SetLeadInput) => Promise<void>;
 }
 
-/**
- * Edits one supplied lead or an empty intake form until close or save completion.
- * Callers mount this modal only while open (e.g. `{target && <LeadModal key={targetKey} ... />}`).
- * @param props - Initial saved values and completion actions.
- * @example <LeadModal lead={lead} onClose={close} onSave={save} />
- */
-export default function LeadModal(props: LeadModalProps) {
-  const form = useLeadModal(props);
+/** Supplies the intake form for a new or saved lead. */
+export default function LeadModal(data: LeadModalProps) {
+  return <Modal
+    data={data}
+    title={data.lead ? 'Edit Lead' : 'Create Lead'}
+    content={LeadForm}
+    onSave={input => data.onSave(input)}
+    successMessage={() => data.lead ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
 
-  return (
-    <Modal
-      isOpen
-      onClose={props.onClose}
-      title={props.lead ? 'Edit Lead' : 'Create Lead'}
-      formId="lead-form"
-      save={form.save}
-      action={form.action}
-      statusMessages={form.statusMessages}
-    >
-      <form id="lead-form" onSubmit={form.submit}>
-        <OutreachFormFields
-          idPrefix="lead"
-          register={form.register}
-          control={form.control}
-          errors={form.errors}
-        />
-      </form>
-    </Modal>
-  );
+/** Validates and submits the mounted lead draft. */
+function LeadForm(props: ModalContentProps<LeadModalProps, SetLeadInput>) {
+  const form = useLeadModal(props.data);
+
+  return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    <OutreachFormFields idPrefix="lead" register={form.register} control={form.control} errors={form.errors} />
+  </form>;
 }

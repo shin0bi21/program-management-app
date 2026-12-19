@@ -3,12 +3,14 @@ import { useMemo } from 'react';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
-import type useProgramsActions from '../../../hooks/actions/useProgramsActions';
+import type { Program, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
 
 export interface UseProgramTableOptions {
-  actions: Pick<ReturnType<typeof useProgramsActions>, 'editProgram' | 'manageProgramCycles'>;
+  actions: {
+    editProgram: (program: Program) => void;
+    manageProgramCycles: (program: Program) => void;
+  };
   canWrite: boolean;
   status: Pick<ReturnType<typeof useProgramCycleAssignments>, 'assignments' | 'loading' | 'error'>;
 }

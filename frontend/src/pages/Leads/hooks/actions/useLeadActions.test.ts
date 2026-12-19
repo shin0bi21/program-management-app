@@ -5,9 +5,15 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../tes
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import type { LeadModalProps } from '../../components/LeadModal/LeadModal';
+import type { SignUpLeadModalProps } from '../../components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './useLeadActions';
 
 type LeadActionsOptions = Parameters<typeof useLeadActions>[0];
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/leads.api', () => ({
   deleteLead: vi.fn(),
@@ -44,7 +50,8 @@ it('saves lead modal edits through setLead and updates selected context', async 
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
 
   act(() => result.current.edit(lead));
-  await act(async () => result.current.leadModal.save({
+  const props = openModal.mock.lastCall?.[1] as LeadModalProps;
+  await act(async () => props.onSave({
     youthFirstName: 'Avery',
     youthLastName: 'Outreach',
     dateOfBirth: '2012-01-01',
@@ -66,7 +73,8 @@ it('removes the lead row and clears selected context after a confirmed delete', 
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadRemoved }), { wrapper });
 
   act(() => result.current.delete(lead));
-  await act(async () => result.current.confirmation.action?.onConfirm());
+  const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+  await act(async () => action.onConfirm());
 
   expect(deleteLead).toHaveBeenCalledWith(lead.id);
   expect(onLeadRemoved).toHaveBeenCalledWith(lead.id);
@@ -87,7 +95,8 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   vi.mocked(signUpLead).mockResolvedValue({ lead: signedUp, updatedProgramCycle: programCycle });
 
   act(() => result.current.signUp(lead));
-  await act(async () => result.current.signUpModal.save({ programId: 'program-1', cycleId: 'cycle-1' }));
+  const props = openModal.mock.lastCall?.[1] as SignUpLeadModalProps;
+  await act(async () => props.onSave({ programId: 'program-1', cycleId: 'cycle-1' }));
 
   expect(signUpLead).toHaveBeenCalledWith(lead.id, { programId: 'program-1', cycleId: 'cycle-1' });
   expect(onLeadSynced).toHaveBeenCalledWith(signedUp);

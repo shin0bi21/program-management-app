@@ -1,12 +1,10 @@
 import { useController, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { ModalAction } from '../../../../../common/components/Modal/submitStatus';
 
 /**
  * Editor mode and the opening owner's save action. Full mode saves the profile with its
@@ -25,8 +23,8 @@ const resolveContacts = zodResolver(setYouthContactsSchema.body);
  * Manages the Youth form and submits either the whole profile or just its contacts through the opening owner.
  * @param options.youthData - Saved profile to edit; omit it to create a new profile.
  * @param options - Editor mode, optional invitation, and the matching save action.
- * @returns Draft values, field bindings, school choices, validation messages, and the save mutation.
- * @example useYouthModal({ onSave: actions.youthModal.save }) // new profile form
+ * @returns Draft values, field bindings, school choices, validation messages, and validated submission.
+ * @example useYouthModal({}) // blank profile form
  */
 export default function useYouthModal(options: UseYouthModalOptions) {
   const { youthData } = options;
@@ -61,17 +59,6 @@ export default function useYouthModal(options: UseYouthModalOptions) {
   const { fields: contacts } = useFieldArray({ control: form.control, name: 'contacts' });
   const schoolsQuery = useSchoolReferences();
 
-  const save = useMutation({
-    mutationFn: async (data: SetYouthInput | SetYouthContactsInput) => {
-      if (options.mode === 'contact') return options.onSave(data.contacts ?? []);
-      if ('firstName' in data) return options.onSave(data);
-    },
-  });
-
-  let pending = youthData ? 'Updating youth profile...' : 'Creating youth profile...';
-  if (contactOnly) pending = 'Saving primary contact...';
-
-  const action: ModalAction = youthData || contactOnly ? 'update' : 'add';
   return {
     draft: form.watch(),
     register: form.register,
@@ -81,13 +68,7 @@ export default function useYouthModal(options: UseYouthModalOptions) {
     schools: schoolsQuery.data ?? [],
     schoolsLoading: schoolsQuery.isLoading,
     schoolsError: schoolsQuery.error ? getErrorMessage(schoolsQuery.error, 'Could not load schools') : undefined,
-    save,
-    action,
-    statusMessages: {
-      pending,
-      error: youthData ? 'Failed to update youth profile' : 'Failed to create youth profile',
-    },
     selectSchoolId: schoolIdField.onChange,
-    submit: form.handleSubmit(input => save.mutate(input)),
+    handleSubmit: form.handleSubmit,
   };
 }

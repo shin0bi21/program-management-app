@@ -4,12 +4,7 @@ import useTablePreferences from '../../../common/features/Preferences/device/tab
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
-import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
-import YouthModal from '../../Youth/components/YouthModal/YouthModal';
 import { accountSortKeySchema } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
-import AccountModal from './components/AccountModal/AccountModal';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
@@ -41,18 +36,9 @@ export default function Users() {
   const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
-  const schoolModal = useSchoolModal();
-  const closeYouthInvite = () => {
-    schoolModal.close();
-    actions.youthInviteModal.close();
-  };
 
   // Table configuration.
   const columns = useUserTable({ canWrite, isAdmin, actions });
-
-  const editedAccount = actions.accountModal.target?.mode === 'edit'
-    ? actions.accountModal.target.account
-    : undefined;
 
   // Page messages.
   const pageMessages = [preferences.error];
@@ -67,42 +53,7 @@ export default function Users() {
     />
   );
 
-  // Actions and dialogs.
-  const accountModal = canManageStaff && actions.accountModal.target && (
-    <AccountModal
-      key={editedAccount?.id ?? 'new'}
-      account={editedAccount}
-      onClose={actions.accountModal.close}
-      onSave={actions.accountModal.save}
-    />
-  );
-
-  const youthInviteModal = actions.youthInviteModal.open && (
-    <YouthModal
-      inviteYouth
-      suspended={schoolModal.session !== null}
-      onManageSchool={schoolModal.open}
-      onClose={closeYouthInvite}
-      onSave={actions.youthInviteModal.save}
-    />
-  );
-
-  const schoolDialog = (
-    <SchoolModal
-      session={schoolModal.session}
-      onClose={schoolModal.close}
-      onSave={schoolModal.save}
-      onDelete={schoolModal.remove}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
+  // Invitation actions.
   let addAction: ReactNode = null;
   if (canManageStaff && canInviteYouth) {
     addAction = <ActionsMenu
@@ -118,8 +69,7 @@ export default function Users() {
     addAction = <Button onClick={actions.add}>+ Add</Button>;
   }
 
-  return <>
-    <PageContainer
+  return <PageContainer
       title="Users"
       ariaLabel="Account records"
       loadingLabel="Loading saved account preferences…"
@@ -133,10 +83,5 @@ export default function Users() {
       tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
-    />
-    {accountModal}
-    {youthInviteModal}
-    {schoolDialog}
-    {confirmationModal}
-  </>;
+  />;
 }

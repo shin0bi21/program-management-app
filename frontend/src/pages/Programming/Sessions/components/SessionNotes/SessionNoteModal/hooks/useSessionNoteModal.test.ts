@@ -11,7 +11,7 @@ vi.mock('../../../../api/sessions.api', () => ({
   getSessionRoster: vi.fn(),
 }));
 
-type SaveSessionNote = Parameters<typeof useSessionNoteModal>[0]['onSave'];
+type SaveSessionNote = Parameters<ReturnType<typeof useSessionNoteModal>['handleSubmit']>[0];
 
 const session = makeProgramSession();
 const firstYouthId = '00000000-0000-4000-8000-000000000001';
@@ -34,12 +34,11 @@ describe('useSessionNoteModal', () => {
   });
 
   it('initializes an edit target and saves the updated youth links', async () => {
-    const onSave = vi.fn<SaveSessionNote>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SaveSessionNote>();
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       note,
       youthId: 'other-youth',
-      onSave,
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toEqual({
@@ -49,9 +48,9 @@ describe('useSessionNoteModal', () => {
     });
 
     await act(() => result.current.selectYouthIds([secondYouthId, thirdYouthId]));
-    await act(async () => result.current.submit());
+    await act(async () => result.current.handleSubmit(onSave)());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+    await waitFor(() => expect(onSave.mock.lastCall?.[0]).toEqual({
       category: 'achievement',
       details: 'Original details.',
       youthIds: [secondYouthId, thirdYouthId],
@@ -65,7 +64,6 @@ describe('useSessionNoteModal', () => {
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       youthId: firstYouthId,
-      onSave: vi.fn<SaveSessionNote>(),
     }), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.roster).toHaveLength(1));

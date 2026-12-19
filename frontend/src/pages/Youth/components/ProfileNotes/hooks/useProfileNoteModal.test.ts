@@ -16,8 +16,8 @@ const note: YouthProfileNote = {
 
 describe('useProfileNoteModal', () => {
   it('initializes from the saved note and submits the chosen category', async () => {
-    const onSave = vi.fn<Parameters<typeof useProfileNoteModal>[0]['onSave']>().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useProfileNoteModal({ note, onSave }), {
+    const onSave = vi.fn<Parameters<ReturnType<typeof useProfileNoteModal>['handleSubmit']>[0]>();
+    const { result } = renderHook(() => useProfileNoteModal({ note }), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 
@@ -26,8 +26,8 @@ describe('useProfileNoteModal', () => {
       details: 'Allergy plan: carry medication.',
     });
     await act(() => result.current.selectCategory('general'));
-    await act(() => result.current.submit());
+    await act(() => result.current.handleSubmit(onSave)());
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ category: 'general', details: 'Allergy plan: carry medication.' }));
+    await waitFor(() => expect(onSave.mock.lastCall?.[0]).toEqual({ category: 'general', details: 'Allergy plan: carry medication.' }));
   });
 });

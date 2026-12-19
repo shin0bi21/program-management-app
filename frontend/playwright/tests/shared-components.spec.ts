@@ -109,28 +109,26 @@ test.describe('Modal', () => {
   test('automatically disables dismissal while submitting', async ({ page, mount }) => {
     const component = await mount('Modal/Submitting');
     await component.getByRole('button', { name: 'Open active submission' }).click();
+    await component.getByRole('button', { name: 'Save' }).click();
+    await expect(component.getByRole('status')).toHaveText('Saving...');
     await page.keyboard.press('Escape');
 
     await expect(component.getByRole('dialog', { name: 'Active submission' })).toBeVisible();
     await expect(component.getByRole('button', { name: 'Close' })).toBeDisabled();
   });
 
-  test('keeps dismissal disabled during a pending success delay', async ({ page, mount }) => {
-    const component = await mount('Modal/SuccessDelay');
-    await component.getByRole('button', { name: 'Open success delay' }).click();
-    await page.keyboard.press('Escape');
-
-    await expect(component.getByRole('dialog', { name: 'Success delay' })).toBeVisible();
-    await expect(component.getByRole('button', { name: 'Close' })).toBeDisabled();
-  });
-
   test('automatically disables dismissal after submission succeeds', async ({ page, mount }) => {
+    await page.clock.install();
     const component = await mount('Modal/Success');
     await component.getByRole('button', { name: 'Open completed submission' }).click();
+    await component.getByRole('button', { name: 'Save' }).click();
+    await expect(component.getByRole('status')).toHaveText('Saved successfully.');
     await page.keyboard.press('Escape');
 
     await expect(component.getByRole('dialog', { name: 'Completed submission' })).toBeVisible();
     await expect(component.getByRole('button', { name: 'Close' })).toBeDisabled();
+    await page.clock.fastForward(1000);
+    await expect(component.getByRole('dialog')).toHaveCount(0);
   });
 });
 
