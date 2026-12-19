@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal from './components/HoursModal/HoursModal';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
@@ -69,7 +69,7 @@ export default function Hours() {
   // Page messages.
   const hasReferenceDataError = Boolean(hoursData.error || staffData.error || programData.error);
 
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     hasReferenceDataError ? 'Could not load Hours reference data.' : null,
     cycleData.error ? {
       message: 'Could not load program cycles.',

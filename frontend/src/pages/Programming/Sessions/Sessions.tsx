@@ -1,7 +1,7 @@
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { PageMessageValue } from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
@@ -58,7 +58,7 @@ export default function Sessions() {
   const columns = useSessionTable({ canWrite: canWriteSessions, actions });
 
   // Page messages.
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     preferences.error,
     actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,

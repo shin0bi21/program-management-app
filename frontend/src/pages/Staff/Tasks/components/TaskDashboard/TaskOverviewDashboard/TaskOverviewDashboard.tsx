@@ -5,8 +5,7 @@ import { formatShortDateRange, getDate } from '../../../../../../common/utils/da
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal from '../../../../../../common/components/Modal/Modal';
 import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
 import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
@@ -41,7 +40,6 @@ export default function TaskOverviewDashboard({
 }: TaskOverviewDashboardProps) {
   const staffId = staff?.id ?? null;
   const { tasks, loading: tasksLoading, error: taskError, retry: retryTasks } = useTaskOverviewData(queryKey, staffId);
-  usePageMessageReporter(undefined, taskError, { label: 'Retry', onClick: retryTasks });
 
   const schedules = taskData.data?.schedules;
   const sections = TASK_BREAKDOWN_SECTIONS.flatMap(section => {
@@ -83,7 +81,11 @@ export default function TaskOverviewDashboard({
       >See Breakdown</Button>}
     >
       {!staffId && <p className="dashboard__empty">Select a staff member to view their tasks.</p>}
-      {errorTitle && <UnavailableState compact title={errorTitle} onRetry={taskError ? retryTasks : taskData.refetch} />}
+      {errorTitle && <MessageOverlay inline messages={[{
+        message: errorTitle,
+        details: taskError ?? undefined,
+        action: { label: 'Retry', onClick: taskError ? retryTasks : taskData.refetch },
+      }]} />}
     </Dashboard>
     {staff && !unavailable && openStaffId === staff.id && <Modal
       isOpen

@@ -5,8 +5,7 @@ import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import type { FilterCardCategory } from '../FilterCard/types';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import PageHeader from '../PageHeader/PageHeader';
-import PageMessageOverlay, { type PageMessageValue } from '../PageMessageOverlay/PageMessageOverlay';
-import { PageMessageContext, usePageMessages } from '../PageMessageOverlay/pageMessageContext';
+import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import SearchInput from '../SearchInput/SearchInput';
 import ViewMenu from '../ViewMenu/ViewMenu';
 import './PageContainer.css';
@@ -44,7 +43,7 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   className?: string;
   'data-view'?: string;
   actions?: ReactNode;
-  messages?: readonly PageMessageValue[];
+  messages?: readonly MessageValue[];
   loadingLabel?: string;
   loadingSpinner?: boolean;
   dashboardContainer?: ReactNode;
@@ -67,8 +66,7 @@ const VIEW_OPTIONS = [
  * dashboards, and data views mount when preferences are ready.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
- * @param props.dashboardContainer - Dashboards displayed above the table or calendar. Pass dashboards directly so
- * usePageMessageReporter can report to this page.
+ * @param props.dashboardContainer - Dashboards displayed above the table or calendar.
  * @param props.columns - Table columns offered in the visibility menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
  * @param props.table - The page's table.
@@ -81,7 +79,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   className,
   'data-view': dataView,
   actions,
-  messages: pageMessages = [],
+  messages = [],
   preferences,
   loadingLabel = 'Loading page preferences…',
   loadingSpinner = false,
@@ -92,7 +90,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   table,
   calendar,
 }: PageContainerProps<T, Filters>) {
-  const { messages, reportMessage } = usePageMessages();
   const ready = preferences?.ready ?? true;
   const filters = preferences?.filters;
   const search = preferences?.search;
@@ -123,50 +120,50 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   };
 
   return (
-    <PageMessageContext.Provider value={reportMessage}>
-      <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel} data-view={dataView}>
-        <PageHeader
-          title={title}
-          actions={actions}
-          search={ready && searchConfig && search ? <SearchInput
-            label={searchConfig.label}
-            placeholder={searchConfig.placeholder}
-            appliedValue={search.appliedValue}
-            onApply={search.apply}
-          /> : undefined}
-          filters={ready && filters ? <FilterCard
-            categories={filters.definitions}
-            values={filters.values}
-            onApply={applyFilter}
-            onClearAll={clearFilters}
-          /> : undefined}
-          view={ready && preferences?.view ? <ViewMenu
-            value={preferences.view}
-            onChange={preferences.setView}
-            options={VIEW_OPTIONS}
-          /> : undefined}
-          columns={ready && activeView === 'table' && columns && tablePreferences
-            ? <ColumnVisibilityMenu
-              columns={columns}
-              hiddenColumnKeys={tablePreferences.hiddenColumns}
-              onHiddenColumnKeysChange={tablePreferences.setHiddenColumns}
-            />
-            : undefined}
-        />
-        <PageMessageOverlay messages={[...pageMessages, ...messages]} />
-        {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
-        {ready ? (
-          <>
-            {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-            <div className={contentClassName}>{content}</div>
-          </>
-        ) : (
-          <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>
-            {loadingSpinner && <LoadingSpinner />}
-            {loadingLabel}
-          </p>
-        )}
-      </main>
-    </PageMessageContext.Provider>
+    <main className={`page-container${className ? ` ${className}` : ''}`} aria-label={ariaLabel} data-view={dataView}>
+      <PageHeader
+        title={title}
+        actions={actions}
+        search={ready && searchConfig && search ? <SearchInput
+          label={searchConfig.label}
+          placeholder={searchConfig.placeholder}
+          appliedValue={search.appliedValue}
+          onApply={search.apply}
+        /> : undefined}
+        filters={ready && filters ? <FilterCard
+          categories={filters.definitions}
+          values={filters.values}
+          onApply={applyFilter}
+          onClearAll={clearFilters}
+        /> : undefined}
+        view={ready && preferences?.view ? <ViewMenu
+          value={preferences.view}
+          onChange={preferences.setView}
+          options={VIEW_OPTIONS}
+        /> : undefined}
+        columns={ready && activeView === 'table' && columns && tablePreferences
+          ? <ColumnVisibilityMenu
+            columns={columns}
+            hiddenColumnKeys={tablePreferences.hiddenColumns}
+            onHiddenColumnKeysChange={tablePreferences.setHiddenColumns}
+          />
+          : undefined}
+      />
+      <div className="page-messages" data-page-messages>
+        <MessageOverlay inline dismissLabel="Dismiss page messages" messages={messages} />
+      </div>
+      {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
+      {ready ? (
+        <>
+          {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
+          <div className={contentClassName}>{content}</div>
+        </>
+      ) : (
+        <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>
+          {loadingSpinner && <LoadingSpinner />}
+          {loadingLabel}
+        </p>
+      )}
+    </main>
   );
 }

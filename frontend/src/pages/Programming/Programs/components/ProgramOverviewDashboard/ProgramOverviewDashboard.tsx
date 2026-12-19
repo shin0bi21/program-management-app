@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import { getErrorMessage } from '../../../../../http/errors';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard, DashboardLoading } from '../../../../../common/components/Dashboard/Dashboard';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
@@ -10,7 +10,6 @@ import type { ProgramTableRow } from '../../../../../../../backend/src/features/
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import { syncProgramCycleAssignmentChanges } from '../../hooks/actions/programCycleAssignmentCache';
 import { setProgramRoster } from '../../api/programCycleAssignments.api';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import ManageRosterModal from '../ManageRosterModal/ManageRosterModal';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import './ProgramOverviewDashboard.css';
@@ -82,9 +81,6 @@ export default function ProgramOverviewDashboard({
   const attendance = attendanceQuery.data?.groups.find(group => group.programCycle.programId === programId
     && group.programCycle.cycleId === assignment?.cycleId);
   const reportError = attendanceQuery.error ? getErrorMessage(attendanceQuery.error, 'Could not load attendance report data.') : null;
-  usePageMessageReporter(undefined, error || reportError, {
-    label: 'Retry', onClick: error ? query.refresh : attendanceQuery.refetch,
-  });
 
   if (program?.type === 'internal') {
     return <Dashboard title={`${program.title} Overview`} className="program-overview-dashboard">
@@ -114,7 +110,17 @@ export default function ProgramOverviewDashboard({
   }
   let message: ReactNode;
   if (error) {
-    message = <UnavailableState compact title="Program rosters unavailable" onRetry={query.refresh} />;
+    message = <MessageOverlay inline messages={[{
+      message: 'Program rosters unavailable',
+      details: error,
+      action: { label: 'Retry', onClick: query.refresh },
+    }]} />;
+  } else if (reportError) {
+    message = <MessageOverlay inline messages={[{
+      message: 'Attendance report unavailable',
+      details: reportError,
+      action: { label: 'Retry', onClick: attendanceQuery.refetch },
+    }]} />;
   } else if (!program) {
     message = <p className="dashboard__empty">Select a program to view its current cycle.</p>;
   } else if (!loading && !assignment) {

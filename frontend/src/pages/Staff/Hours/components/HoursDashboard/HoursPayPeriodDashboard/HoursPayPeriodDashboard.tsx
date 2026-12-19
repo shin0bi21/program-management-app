@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 
 import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import { getErrorMessage } from '../../../../../../http/errors';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursPayPeriodData from './hooks/useHoursPayPeriodData';
@@ -27,7 +26,6 @@ export default function HoursPayPeriodDashboard({
   const query = useHoursPayPeriodData(queryKey, staffId);
   const queryError = staffId ? query.error : null;
   const error = queryError ? getErrorMessage(queryError, 'Could not load pay-period hours.') : null;
-  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: query.refetch });
 
   const payPeriod = staffId && !queryError ? query.data : undefined;
   const loading = Boolean(staffId && !queryError && !payPeriod);
@@ -41,7 +39,11 @@ export default function HoursPayPeriodDashboard({
 
   let content: ReactNode;
   if (queryError) {
-    content = <UnavailableState compact title="Pay-period hours unavailable" onRetry={query.refetch} />;
+    content = <MessageOverlay inline messages={[{
+      message: 'Pay-period hours unavailable',
+      details: error ?? undefined,
+      action: { label: 'Retry', onClick: query.refetch },
+    }]} />;
   } else if (!staffId) {
     content = <p className="dashboard__empty">Select a staff member to view their pay-period hours.</p>;
   }

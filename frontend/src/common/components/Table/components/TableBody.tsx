@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import type { Row } from '@tanstack/react-table';
 import TableRow from './TableRow';
 import type { TableNavigationKey } from '../Table.types';
-import UnavailableState from '../../UnavailableState/UnavailableState';
 import LoadingSpinner from '../../LoadingSpinner/LoadingSpinner';
 
 interface TableBodyProps<T> {
@@ -10,10 +9,7 @@ interface TableBodyProps<T> {
   visibleColumnCount: number;
   loading: boolean;
   refreshing: boolean;
-  unavailable?: {
-    title: string;
-    onRetry?: () => void;
-  };
+  unavailable?: boolean;
   emptyMessage: string;
   selectedKey?: string | null;
   tabbableIndex: number;
@@ -22,7 +18,7 @@ interface TableBodyProps<T> {
 }
 
 /**
- * Displays every supplied row, or a loading, failure, or empty message in that order of precedence.
+ * Displays rows, the loading indicator, or the empty state. Table displays load errors.
  * Refreshing retains the current content and makes the body inert until refreshing ends.
  * @param props.rows - Loaded model rows in display order for keyboard navigation.
  * @example Two records render two rows; loading replaces both with a spinner spanning the visible columns.
@@ -60,13 +56,7 @@ export default function TableBody<T>({
       </tr>
     );
   } else if (unavailable) {
-    content = (
-      <tr className="table-error-row">
-        <td colSpan={visibleColumnCount} className="table-state-cell">
-          <UnavailableState {...unavailable} />
-        </td>
-      </tr>
-    );
+    content = null;
   } else if (rows.length === 0) {
     content = (
       <tr className="table-empty-row">

@@ -1,10 +1,8 @@
 // Scope: verifies TimelineCalendar composition, grid semantics, selection, and item construction.
-import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDate } from '../../utils/date';
-import { PageMessageContext } from '../PageMessageOverlay/pageMessageContext';
 import TimelineCalendar from './TimelineCalendar';
 import Item from './components/Item/Item';
 import type { TimelineCalendarProps } from './types';
@@ -174,31 +172,17 @@ describe('TimelineCalendar', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('shows the unavailable state, reports page feedback, and triggers retry when an error is supplied', () => {
+  it('shows the load failure and retries from the calendar', () => {
     const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
-    const reportMessage = vi.fn<NonNullable<ComponentProps<typeof PageMessageContext.Provider>['value']>>();
-    const { rerender } = render(
-      <PageMessageContext.Provider value={reportMessage}>
-        {buildCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry })}
-      </PageMessageContext.Provider>,
-    );
+    const { rerender } = renderCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry });
 
     expect(screen.getByText('Hours calendar unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Load failed')).toBeInTheDocument();
     expect(screen.queryByRole('grid')).not.toBeInTheDocument();
-    expect(reportMessage).toHaveBeenLastCalledWith(
-      expect.any(String),
-      { message: 'Load failed', action: { label: 'Retry', onClick: onRetry } },
-    );
-
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
 
-    rerender(
-      <PageMessageContext.Provider value={reportMessage}>
-        {buildCalendar({ error: null, errorTitle: 'Hours calendar unavailable', onRetry })}
-      </PageMessageContext.Provider>,
-    );
-
+    rerender(buildCalendar({ errorTitle: 'Hours calendar unavailable', onRetry }));
     expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
   });

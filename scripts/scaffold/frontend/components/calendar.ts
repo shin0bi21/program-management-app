@@ -45,7 +45,7 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.
       // Buffer complete returned domain rows; keep stable identity/range helpers outside the component.
-      // Forward error, errorTitle, and onRetry into TimelineCalendar so it handles UnavailableState and page reporting.
+      // Forward error, errorTitle, and onRetry into TimelineCalendar so it renders its load error directly.
 
       // Display data: derive visibleResources (or visiblePrograms) and visibleItems only when needed.
 

@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
-import { type PageMessageValue } from '../../common/components/PageMessageOverlay/PageMessageOverlay';
+import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
 import SchoolModal from '../../common/features/SchoolModal/SchoolModal';
 import useSchoolModal from '../../common/features/SchoolModal/hooks/useSchoolModal';
 import YouthModal from './components/YouthModal/YouthModal';
@@ -81,7 +81,7 @@ export default function Youth() {
   });
 
   // Page messages.
-  const pageMessages: PageMessageValue[] = [
+  const pageMessages: MessageValue[] = [
     preferences.error,
     programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
     cycleData.error ? getErrorMessage(cycleData.error, 'Could not load cycles') : null,
