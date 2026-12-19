@@ -62,7 +62,7 @@ export default function Checklist({
 
   return (
     <div
-      className={`checklist checklist--${variant}${dynamicItems ? ' checklist--dynamic' : ''}`}
+      className={`checklist ${variant}${dynamicItems ? ' dynamic' : ''}`}
       role="group"
       aria-label={ariaLabel}
     >

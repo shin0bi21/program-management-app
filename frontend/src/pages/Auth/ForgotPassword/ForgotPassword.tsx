@@ -20,7 +20,7 @@ export default function ForgotPassword() {
         ? <div className="auth-success" role="status">Password reset email sent</div>
         : <ForgotPasswordForm onSuccess={() => setSubmitted(true)} />}
 
-      <div className="auth-links auth-links--centered">
+      <div className="auth-links centered">
         <Link to="/login" className="auth-link">
           ← Back to login
         </Link>

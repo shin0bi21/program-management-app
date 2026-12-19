@@ -14,7 +14,7 @@
   background: var(--color-white);
 }
 
-.search-input__field {
+.search-input .field {
   display: flex;
   align-self: stretch;
   align-items: center;
@@ -47,8 +47,8 @@
   border-radius: inherit;
 }
 
-.search-input .search-input__apply,
-.search-input .search-input__clear {
+.search-input .apply,
+.search-input .clear {
   min-width: 1.625rem;
   padding-inline: 0;
   line-height: 1;
@@ -65,14 +65,14 @@
   color: var(--color-accent);
 }
 
-.search-input .search-input__clear {
+.search-input .clear {
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s, color 0.2s, box-shadow 0.2s;
 }
 
-.search-input:hover .search-input__clear,
-.search-input:focus-within .search-input__clear {
+.search-input:hover .clear,
+.search-input:focus-within .clear {
   opacity: 1;
   pointer-events: auto;
 }

@@ -1,9 +1,9 @@
-.session-note-details__youth {
+.session-note-details .youth {
   display: grid;
   gap: var(--space-2);
 }
 
-.session-note-details__youth h3 {
+.session-note-details .youth h3 {
   margin: 0;
   color: var(--color-muted);
   font-size: 0.8rem;
@@ -11,13 +11,13 @@
   text-transform: uppercase;
 }
 
-.session-note-details__youth-list {
+.session-note-details .youth-list {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.session-note-details__youth-list span {
+.session-note-details .youth-list span {
   padding: 6px 10px;
   border-radius: var(--radius-full);
   background: var(--ink-05);

@@ -13,7 +13,7 @@
   border-radius: var(--radius-md);
 }
 
-.manage-roster-list__item {
+.manage-roster-list .item {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -21,24 +21,24 @@
   cursor: pointer;
 }
 
-.manage-roster-list__item + .manage-roster-list__item {
+.manage-roster-list .item + .item {
   border-top: var(--border-line-soft);
 }
 
-.manage-roster-list__item:hover {
+.manage-roster-list .item:hover {
   background: var(--ink-04);
 }
 
-.manage-roster-list__item input[type='checkbox'] {
+.manage-roster-list .item input[type='checkbox'] {
   width: 18px;
   height: 18px;
   accent-color: var(--color-accent);
 }
 
-.manage-roster-list__item span {
+.manage-roster-list .item span {
   display: grid;
 }
 
-.manage-roster-list__item small {
+.manage-roster-list .item small {
   color: var(--color-muted);
 }

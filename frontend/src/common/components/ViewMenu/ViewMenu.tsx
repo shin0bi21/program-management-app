@@ -48,8 +48,8 @@ export default function ViewMenu<TView extends string>({
         onClick={toggle}
       >
         <FontAwesomeIcon icon={faEye} />
-        <span className="view-menu-trigger__label">View</span>
-        <FontAwesomeIcon icon={faChevronDown} className="view-menu-trigger__chevron" />
+        <span className="caption">View</span>
+        <FontAwesomeIcon icon={faChevronDown} className="chevron" />
       </Button>
       {position && (
         <FloatingMenuPanel menuRef={menuRef} position={position} onClose={close} className="view-menu" width={180}>

@@ -23,7 +23,7 @@ interface TaskItemProps<TRow, TItemData> {
 export default function TaskItem<TRow, TItemData>({
   calendar, task, selected = false, onCloseTask, onReopenTask, onEdit, onDelete,
 }: TaskItemProps<TRow, TItemData>) {
-  const className = `task-item--${task.schedule ?? task.status}`;
+  const className = `task-item ${task.schedule ?? task.status}`;
   const startDate = formatShortDate(task.startDate);
   const dueDate = formatShortDate(task.dueDate);
 
@@ -33,14 +33,8 @@ export default function TaskItem<TRow, TItemData>({
     selected={selected}
     ariaLabel={`${task.title}, ${task.statusLabel}, ${startDate} to ${dueDate}`}
     summary={<>{task.title} · {task.categoryLabel}</>}
-    detailTitle={(
-      <span className="task-item__detail-title">
-        <span>{task.title}</span>
-        <span className="task-item__detail-labels">
-          <TaskStatusLabel task={task} />
-        </span>
-      </span>
-    )}
+    detailTitle={task.title}
+    detailBadges={<TaskStatusLabel task={task} />}
     details={[
       { label: 'Program', value: task.program },
       { label: 'Category', value: task.categoryLabel },

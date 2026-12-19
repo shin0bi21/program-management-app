@@ -3,7 +3,7 @@ import type { AttendanceStatus } from '../../../../../backend/src/common/contrac
 import './AttendanceStatusSelect.css';
 
 const statusClassName = (status: AttendanceStatus | '') => (
-  `attendance-status--${status || 'unmarked'}`
+  `attendance-status ${status || 'unmarked'}`
 );
 
 const enrolledOptions = [

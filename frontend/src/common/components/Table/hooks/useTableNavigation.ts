@@ -38,7 +38,7 @@ export default function useTableNavigation<T extends { id: string }>({
     if (lastScrolledSelectionRef.current === selectedKey) return;
 
     wrapperRef.current
-      ?.querySelector<HTMLTableRowElement>('.table-row--selected')
+      ?.querySelector<HTMLTableRowElement>('.selected')
       ?.scrollIntoView?.({ block: 'nearest' });
     lastScrolledSelectionRef.current = selectedKey;
   }, [data.length, scrollToSelected, selectedIndex, selectedKey, wrapperRef]);

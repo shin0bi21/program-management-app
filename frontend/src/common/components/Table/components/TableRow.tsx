@@ -68,8 +68,8 @@ function TableRowComponent<T>({
   return (
     <tr
       className={[
-        selected ? 'table-row--selected' : '',
-        onSelect ? 'table-row--selectable' : '',
+        selected ? 'selected' : '',
+        onSelect ? 'selectable' : '',
       ].filter(Boolean).join(' ') || undefined}
       aria-selected={onSelect ? selected : undefined}
       data-table-row-index={rowIndex}

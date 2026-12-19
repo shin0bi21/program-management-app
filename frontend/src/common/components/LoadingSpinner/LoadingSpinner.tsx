@@ -13,7 +13,7 @@ type LoadingSpinnerProps = {
 export default function LoadingSpinner({ size = 'md', label }: LoadingSpinnerProps) {
   const spinner = (
     <span
-      className={`loading-spinner loading-spinner--${size}`}
+      className={`loading-spinner ${size}`}
       aria-hidden="true"
     />
   );

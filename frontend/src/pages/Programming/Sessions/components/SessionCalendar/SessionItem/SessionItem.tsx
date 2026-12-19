@@ -38,13 +38,11 @@ export default function SessionItem<TRow, TItemData>({
     selected={selected}
     ariaLabel={`${session.title}, ${session.program}, ${session.cycle}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`}
     summary={session.title}
-    detailTitle={<span className="session-item__detail-title">
-      <span>{session.title}</span>
-      <span className="session-item__detail-badges">
-        <SessionTypeLabel name={session.sessionType} />
-        <StatusLabel status={session.status} label={session.statusLabel} />
-      </span>
-    </span>}
+    detailTitle={session.title}
+    detailBadges={<>
+      <SessionTypeLabel name={session.sessionType} />
+      <StatusLabel status={session.status} label={session.statusLabel} />
+    </>}
     details={[
       { label: 'Program', value: session.program },
       { label: 'Cycle', value: session.cycle },
@@ -54,6 +52,6 @@ export default function SessionItem<TRow, TItemData>({
     ]}
     onEdit={onEdit}
     onDelete={onDelete}
-    className={`session-item--${session.status}`}
+    className={`session-item ${session.status}`}
   />;
 }

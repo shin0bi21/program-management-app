@@ -59,7 +59,7 @@ export default function AppNavigation() {
         <div className="sidebar-backdrop" onClick={() => setMobileOpen(false)} />
       )}
 
-      <aside className={`sidebar${mobileOpen ? ' sidebar--open' : ''}`}>
+      <aside className={`sidebar${mobileOpen ? ' open' : ''}`}>
         <div className="sidebar-brand">
           <button
             type="button"

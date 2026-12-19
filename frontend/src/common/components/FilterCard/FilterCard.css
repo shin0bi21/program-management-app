@@ -93,7 +93,7 @@
     padding-inline: 0.65rem;
   }
 
-  .filter-card-trigger__label {
+  .filter-card-trigger .caption {
     display: none;
   }
 }

@@ -90,9 +90,9 @@ function titleCase(value: string) {
 
 function statusLabel(status: AccountStatus) {
   const tones: Record<AccountStatus, LabelTone> = {
-    active: 'positive',
-    inactive: 'negative',
-    invited: 'attention',
+    active: 'success',
+    inactive: 'danger',
+    invited: 'warning',
   };
 
   return <Label tone={tones[status]}>{titleCase(status)}</Label>;

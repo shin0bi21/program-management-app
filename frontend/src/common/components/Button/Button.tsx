@@ -1,7 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes, type PropsWithChildren } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-type ButtonSize = 'md' | 'sm';
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger';
+type ButtonSize = 'md' | 'sm' | 'icon';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -28,10 +28,8 @@ const Button = forwardRef<HTMLButtonElement, PropsWithChildren<ButtonProps>>(fun
   },
   ref,
 ) {
-  const variantClass = variant === 'primary' ? '' : ` btn--${variant}`;
-  const widthClass = fullWidth ? ' btn--full' : '';
-  const sizeClass = size === 'md' ? '' : ` btn--${size}`;
-  const classes = `btn${variantClass}${widthClass}${sizeClass}${className ? ` ${className}` : ''}`;
+  const classes = ['btn', variant !== 'primary' && variant, size !== 'md' && size, fullWidth && 'full-width', className]
+    .filter(Boolean).join(' ');
 
   return (
     <button ref={ref} type={type} className={classes} {...props}>

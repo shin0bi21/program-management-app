@@ -89,7 +89,7 @@ describe('AppNavigation', () => {
 
     expect(screen.getByTestId('current-path')).toHaveTextContent('/homepage/images');
     expect(screen.getByRole('button', { name: 'Homepage' })).toHaveClass('active');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
   it('requires Homepage read access even when the user has write access', () => {
@@ -135,7 +135,7 @@ describe('AppNavigation', () => {
 
     expect(screen.getByTestId('current-path')).toHaveTextContent('/youth/profiles');
     expect(youth).toHaveClass('active');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
   it('opens Sessions from Programming and closes the mobile sidebar', async () => {
@@ -161,7 +161,7 @@ describe('AppNavigation', () => {
 
     expect(screen.getByTestId('current-path')).toHaveTextContent('/programming/sessions');
     expect(programming).toHaveClass('active');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
   it('shows Programs independently of session access', () => {
@@ -267,11 +267,11 @@ describe('AppNavigation', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
-    expect(document.querySelector('.sidebar')).toHaveClass('sidebar--open');
+    expect(document.querySelector('.sidebar')).toHaveClass('open');
 
     await user.click(document.querySelector('.sidebar-backdrop') as HTMLElement);
     expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute('aria-expanded', 'false');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('sidebar--open');
+    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 });
 

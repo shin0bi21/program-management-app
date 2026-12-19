@@ -10,13 +10,13 @@ import { formatLeadLabel } from '../../../utils/leadLabels';
 import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
 const statusTones = {
-  new: 'attention',
-  contacted: 'neutral',
+  new: 'warning',
+  contacted: 'muted',
   eligible: 'info',
-  ineligible: 'negative',
-  deferred: 'attention',
-  closed: 'neutral',
-  signed_up: 'positive',
+  ineligible: 'danger',
+  deferred: 'warning',
+  closed: 'muted',
+  signed_up: 'success',
 } as const satisfies Record<LeadStatus, LabelTone>;
 
 interface UseLeadTableOptions {

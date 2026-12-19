@@ -24,9 +24,9 @@ export default function SessionNoteDetails({
       details={note.details}
     >
       {note.youth.length > 0 && (
-        <section className="session-note-details__youth">
+        <section className="session-youth">
           <h3>Linked youth</h3>
-          <div className="session-note-details__youth-list">
+          <div className="session-youth-list">
             {note.youth.map(youth => (
               <span key={youth.youthId}>{youth.firstName} {youth.lastName}</span>
             ))}

@@ -28,7 +28,7 @@ export default function NoteDetails({
 }: NoteDetailsProps) {
   return (
     <div className="note-details">
-      <div className="note-details__meta">
+      <div className="meta">
         {categoryLabel}
         <span>
           <FontAwesomeIcon icon={faUser} aria-hidden="true" />
@@ -39,8 +39,8 @@ export default function NoteDetails({
           {formatShortDate(createdAt)}
         </span>
       </div>
-      {context && <div className="note-details__context">{context}</div>}
-      {details && <div className="note-details__body"><p>{details}</p></div>}
+      {context && <div className="context">{context}</div>}
+      {details && <div className="note-body"><p>{details}</p></div>}
       {children}
     </div>
   );

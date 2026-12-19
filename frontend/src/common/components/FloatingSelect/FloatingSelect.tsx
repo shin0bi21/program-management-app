@@ -161,7 +161,7 @@ export default function FloatingSelect({
                         type="button"
                         role="menuitem"
                         aria-label={`${optionAction.label} ${option.label}`}
-                        className={`floating-select-option-action${optionAction.variant === 'danger' ? ' floating-select-option-action--danger' : ''}`}
+                        className={`floating-select-option-action${optionAction.variant === 'danger' ? ' danger' : ''}`}
                         onClick={() => {
                           close();
                           optionAction.onSelect();

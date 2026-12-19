@@ -2,7 +2,7 @@
   margin-top: 24px;
 }
 
-.outreach-form-section + .outreach-form-section--continuation {
+.outreach-form-section + .outreach-form-section.continuation {
   margin-top: 16px;
   padding-top: 0;
   border-top: 0;

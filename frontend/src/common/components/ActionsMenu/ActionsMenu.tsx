@@ -62,7 +62,7 @@ export default function ActionsMenu({ items, disabled = false, triggerLabel, ari
         aria-expanded={isOpen}
         aria-label={ariaLabel}
         disabled={disabled}
-        className={triggerLabel ? 'actions-menu-trigger--labeled' : 'actions-menu-trigger'}
+        className={triggerLabel ? undefined : 'actions-menu-trigger'}
       >
         {triggerLabel ?? <FontAwesomeIcon icon={faEllipsisVertical} />}
       </Button>
@@ -78,8 +78,8 @@ export default function ActionsMenu({ items, disabled = false, triggerLabel, ari
             <button
               key={item.id}
               role="menuitem"
-              className={`actions-menu-item${item.groupStart ? ' actions-menu-item--group-start' : ''}${
-                item.variant === 'danger' ? ' actions-menu-item--danger' : ''
+              className={`actions-menu-item${item.groupStart ? ' group-start' : ''}${
+                item.variant === 'danger' ? ' danger' : ''
               }`}
               onClick={() => handleActionClick(item)}
             >

@@ -60,17 +60,17 @@
   background-color: var(--ink-06);
 }
 
-.table tbody tr.table-row--selectable {
+.table tbody tr.selectable {
   cursor: pointer;
 }
 
 .table tbody tr[tabindex="0"]:focus-visible,
-.table tbody tr.table-row--selected {
+.table tbody tr.selected {
   outline: none;
   background: var(--color-accent-soft);
 }
 
-.table tbody tr.table-row--selected:hover {
+.table tbody tr.selected:hover {
   background: var(--color-accent-selected);
 }
 
@@ -192,8 +192,8 @@
   width: 0.25rem;
 }
 
-.table-wrapper--resizing,
-.table-wrapper--resizing * {
+.table-wrapper.resizing,
+.table-wrapper.resizing * {
   cursor: ew-resize !important;
   user-select: none;
 }
@@ -219,11 +219,11 @@
   text-align: center;
 }
 
-.table--loading {
+.table.loading {
   height: 100%;
 }
 
-.table--loading thead {
+.table.loading thead {
   height: 1px;
 }
 

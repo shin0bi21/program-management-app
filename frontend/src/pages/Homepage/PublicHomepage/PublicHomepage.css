@@ -78,7 +78,7 @@
   border-top: 1px solid var(--home-line);
 }
 
-.homepage-theme .btn:not(.btn--secondary, .btn--ghost, .btn--danger) {
+.homepage-theme .btn:not(.secondary, .ghost, .ghost-danger, .danger) {
   border-color: var(--home-navy);
   background-color: var(--home-navy);
 }
@@ -87,7 +87,7 @@
   color: var(--color-ink);
 }
 
-.homepage-theme .btn:not(.btn--secondary, .btn--ghost, .btn--danger):hover {
+.homepage-theme .btn:not(.secondary, .ghost, .ghost-danger, .danger):hover {
   border-color: var(--color-accent);
   background-color: var(--color-accent);
 }

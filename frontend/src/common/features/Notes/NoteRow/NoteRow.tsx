@@ -36,22 +36,22 @@ export default function NoteRow({
   compact = false,
 }: NoteRowProps) {
   return (
-    <article className={`note-row${compact ? ' note-row--compact' : ''}`}>
-      <div className="note-row__summary">
+    <article className={`note-row${compact ? ' compact' : ''}`}>
+      <div className="summary">
         {categoryLabel}
-        <span className="note-row__date">{formatShortDate(date)}</span>
+        <span className="date">{formatShortDate(date)}</span>
       </div>
-      <div className="note-row__actions">
-        <Button size="sm" variant="ghost" className="note-row__action" aria-label={`View ${ariaLabel}`} title="View note" onClick={onView}>
+      <div className="actions">
+        <Button size="icon" variant="ghost" aria-label={`View ${ariaLabel}`} title="View note" onClick={onView}>
           <FontAwesomeIcon icon={faEye} aria-hidden="true" />
         </Button>
         {onEdit &&
-          <Button size="sm" variant="ghost" className="note-row__action" aria-label={`Edit ${ariaLabel}`} title="Edit note" onClick={onEdit}>
+          <Button size="icon" variant="ghost" aria-label={`Edit ${ariaLabel}`} title="Edit note" onClick={onEdit}>
             <FontAwesomeIcon icon={faPen} aria-hidden="true" />
           </Button>
         }
         {onDelete &&
-          <Button size="sm" variant="ghost" className="note-row__action note-row__action--danger" aria-label={deleteActionLabel} title={deleteActionLabel} onClick={onDelete}>
+          <Button size="icon" variant="ghost-danger" aria-label={deleteActionLabel} title={deleteActionLabel} onClick={onDelete}>
             <FontAwesomeIcon icon={deleteActionIcon} aria-hidden="true" />
           </Button>
         }
