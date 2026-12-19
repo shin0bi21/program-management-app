@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
