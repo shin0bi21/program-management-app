@@ -37,7 +37,7 @@ describe('useProfileNotes', () => {
   it('deletes the selected note and removes it from the cache', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1', true), {
+    const { result } = renderHook(() => useProfileNotes('youth-1'), {
       wrapper: createQueryClientWrapper(queryClient),
     });
 
@@ -52,7 +52,7 @@ describe('useProfileNotes', () => {
   it('replaces the saved note in the dashboard cache after an edit', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1', true), {
+    const { result } = renderHook(() => useProfileNotes('youth-1'), {
       wrapper: createQueryClientWrapper(queryClient),
     });
 
@@ -63,13 +63,12 @@ describe('useProfileNotes', () => {
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', { category: 'health', details: 'Updated allergy plan' }, 'note-1');
     expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([savedNote]);
-
   });
 
   it('creates a note for a row-supplied youth and adds it first', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-2'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1', true), {
+    const { result } = renderHook(() => useProfileNotes('youth-1'), {
       wrapper: createQueryClientWrapper(queryClient),
     });
 
