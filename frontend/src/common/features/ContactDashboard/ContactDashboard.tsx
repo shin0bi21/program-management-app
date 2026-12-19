@@ -35,7 +35,7 @@ export default function ContactDashboard({ contact, selected, action }: ContactD
       action={action}
     >
       {contact ? (
-        <p className="contact-dashboard__summary">
+        <p className="summary">
           <span>{contact.phoneNumber || '—'}</span>
           <span>{formatRelationship(contact.relationship)}</span>
         </p>

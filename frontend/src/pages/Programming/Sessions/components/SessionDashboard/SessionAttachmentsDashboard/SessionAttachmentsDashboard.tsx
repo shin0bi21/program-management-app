@@ -84,7 +84,7 @@ export default function SessionAttachmentsDashboard({
         </div>
       );
     } else {
-      content = <p className="dashboard__empty">No attachments.</p>;
+      content = <p className="empty">No attachments.</p>;
     }
   }
 

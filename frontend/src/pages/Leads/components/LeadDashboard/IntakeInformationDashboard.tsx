@@ -17,7 +17,7 @@ export default function IntakeInformationDashboard({
 }: IntakeInformationDashboardProps) {
   return (
     <Dashboard title="Intake Information">
-      <p className={!selected || !notes?.trim() ? 'dashboard__empty' : undefined}>
+      <p className={!selected || !notes?.trim() ? 'empty' : undefined}>
         {!selected ? 'Select a lead to view intake information.' : notes?.trim() || 'No intake information recorded.'}
       </p>
     </Dashboard>

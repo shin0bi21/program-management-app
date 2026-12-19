@@ -15,7 +15,7 @@ const rules = [...colorsCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\
 }));
 
 it.each(hoursCategorySchema.options)('defines shared colors for the %s category', category => {
-  const rule = rules.find(({ selectors }) => selectors.includes(`.hours-category--${category}`));
+  const rule = rules.find(({ selectors }) => selectors.includes(`.hours-category.${category}`));
 
   expect(rule?.body).toContain('--hours-category-color:');
   expect(rule?.body).toContain('--hours-category-bg:');

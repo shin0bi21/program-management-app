@@ -33,7 +33,7 @@ export default function SessionAttendanceDashboard({
         action: { label: 'Retry', onClick: query.refetch },
       }]} />;
     } else if (query.data) {
-      content = <p className={summary ? undefined : 'dashboard__empty'}>{summary ?? 'No attendance.'}</p>;
+      content = <p className={summary ? undefined : 'empty'}>{summary ?? 'No attendance.'}</p>;
     }
   }
 

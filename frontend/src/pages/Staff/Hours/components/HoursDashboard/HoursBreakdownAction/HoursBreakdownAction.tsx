@@ -42,27 +42,27 @@ function HoursBreakdownModal(data: HoursBreakdownData) {
 
 /** Shows the selected staff and period breakdown inside the modal body. */
 function HoursBreakdown({ data }: ModalContentProps<HoursBreakdownData, never>) {
-  return <>
-    <p className="hours-breakdown__modal-subtitle">{data.subtitle}</p>
+  return <div className="hours-breakdown">
+    <p className="subtitle">{data.subtitle}</p>
     {data.breakdown.length ? <>
-      <div className="hours-breakdown__segments" role="img" aria-label={`Breakdown of ${data.total.toFixed(2)} hours`}>
+      <div className="segments" role="img" aria-label={`Breakdown of ${data.total.toFixed(2)} hours`}>
         {data.breakdown.map(({ category, hours }) => <span
           key={category}
-          className={`hours-breakdown__segment hours-category--${category}`}
+          className={`segment hours-category ${category}`}
           style={{ width: `${data.total > 0 ? (hours / data.total) * 100 : 0}%` }}
           aria-hidden="true"
         />)}
       </div>
-      <dl className="hours-breakdown__breakdown">
+      <dl className="categories">
         {data.breakdown.map(({ category, categoryLabel, hours }) => <div
           key={category}
-          className={`hours-breakdown__breakdown-row hours-category--${category}`}
+          className={`category-row hours-category ${category}`}
         >
           <dt>{categoryLabel}</dt>
           <dd>{hours.toFixed(2)}</dd>
         </div>)}
       </dl>
-    </> : <p className="hours-breakdown__no-breakdown">No hours recorded.</p>}
-    <div className="hours-breakdown__total"><span className="hours-breakdown__total-label">Total</span><span>{data.total.toFixed(2)}</span></div>
-  </>;
+    </> : <p className="empty">No hours recorded.</p>}
+    <div className="total"><span className="total-label">Total</span><span>{data.total.toFixed(2)}</span></div>
+  </div>;
 }

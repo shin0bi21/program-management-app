@@ -15,7 +15,7 @@ export default function HoursCategoryLabel({ item }: HoursCategoryLabelProps) {
   const { category, categoryLabel } = item;
 
   return (
-    <Label className={`hours-category-label hours-category--${category}`}>
+    <Label className={`hours-category-label hours-category ${category}`}>
       {categoryLabel}
     </Label>
   );

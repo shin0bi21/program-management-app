@@ -25,7 +25,7 @@ for (const width of [1280, 390]) {
     test('scrolls overflowing notes inside the dashboard and preserves its header when loading', async ({ mount }) => {
       const component = await mount('Dashboard/LoadingAndOverflow');
       const dashboard = component.locator('.dashboard');
-      const content = component.locator('.dashboard__content');
+      const content = dashboard.locator(':scope > .content');
       const heading = component.getByRole('heading', { name: 'Notes' });
       const originalHeader = await heading.boundingBox();
 
@@ -44,16 +44,24 @@ for (const width of [1280, 390]) {
     test('keeps the task summary compact and shows the schedule for open tasks', async ({ mount }) => {
       const component = await mount('TaskOverviewDashboard/TaskSummary');
       const dashboard = component.locator('.dashboard');
-      const content = component.locator('.dashboard__content');
+      const content = dashboard.locator(':scope > .content');
       const action = component.getByRole('button', { name: 'See Breakdown' });
       const actionBox = await action.boundingBox();
+      const open = dashboard.getByText('Open', { exact: true });
+      const overdue = dashboard.getByText('Overdue', { exact: true });
 
       await expect(dashboard).toHaveCSS('height', '75px');
       await expect(dashboard).toHaveCSS('padding', '16px');
       await expect(content).toHaveCSS('overflow-y', 'auto');
+      await expect(overdue).toHaveCSS('color', 'rgb(155, 44, 44)');
+      const openTop = (await open.boundingBox())!.y;
+      const overdueTop = (await overdue.boundingBox())!.y;
       if (width === 390) {
+        expect(overdueTop).toBeGreaterThan(openTop);
         await content.evaluate(element => { element.scrollTop = element.scrollHeight; });
         expect(await content.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+      } else {
+        expect(overdueTop).toBe(openTop);
       }
       expect(await action.boundingBox()).toEqual(actionBox);
 
