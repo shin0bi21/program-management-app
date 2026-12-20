@@ -198,7 +198,6 @@ function buildRowItems<TRow, TItemData>(
     const capabilities = getItemCapabilities?.({ row, data: item, range });
     const startsInWindow = range.start === periods[startIndex].key;
     const endsInWindow = range.end === periods[endIndex].key;
-    const fullyVisible = startsInWindow && endsInWindow;
     const density = getItemDensity(laneCount);
 
     const context: BuildItemContext<TRow, TItemData> = {
@@ -218,7 +217,7 @@ function buildRowItems<TRow, TItemData>(
           startsInWindow,
           endsInWindow,
         },
-        movable: itemMoveEnabled && (capabilities?.draggable ?? false) && fullyVisible,
+        movable: itemMoveEnabled && (capabilities?.draggable ?? false),
         resizable: itemResizeEnabled && (capabilities?.resizable ?? false),
         environment,
         onSelect,
