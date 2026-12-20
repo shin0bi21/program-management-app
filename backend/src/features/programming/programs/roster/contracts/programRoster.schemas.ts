@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { youthProfileSchema } from '../../../../youth/contracts/youth.schemas.ts';
+import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema, programCycleParams } from '../../common/contracts/programCycle.schemas.ts';
 
 /** A youth eligible for, or already on, one assignment's roster. */

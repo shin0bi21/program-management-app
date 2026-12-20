@@ -1,25 +1,17 @@
 import { z } from 'zod';
-import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
 import { emailSchema } from '../../../../common/contracts/validation/contact.ts';
 
 export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);
 export const accountStatusSchema = z.enum(['invited', 'active', 'inactive']);
 
-function commaSeparatedValues<T extends z.ZodType>(schema: T) {
-  return z.preprocess(value => {
-    if (value === undefined) return [];
-    const values = Array.isArray(value) ? value : [value];
-    return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
-  }, z.array(schema).max(10));
-}
-
 export const accountSortKeySchema = z.enum(['name', 'email', 'role', 'status', 'createdAt']);
 
 const accountFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
-  roles: commaSeparatedValues(accountRoleSchema),
-  statuses: commaSeparatedValues(accountStatusSchema),
+  roles: commaSeparated(accountRoleSchema, 10),
+  statuses: commaSeparated(accountStatusSchema, 10),
 });
 
 /** An account with its login email, role, status and program assignments. */

@@ -2,7 +2,7 @@ import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
+import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../common/services/programCycles.service.ts';
 import type { ProgramRosterYouth, SetProgramRosterInput } from '../contracts/programRoster.schemas.ts';
 

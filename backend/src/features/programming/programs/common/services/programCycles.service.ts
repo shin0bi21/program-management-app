@@ -3,8 +3,8 @@ import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '..
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { YouthProfile } from '../../../../youth/contracts/youth.schemas.ts';
-import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
+import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
+import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import type {
   ProgramCycleAssignment,
   ProgramCycleKey,

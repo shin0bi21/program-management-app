@@ -3,8 +3,7 @@ import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { Lead, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';
-import { setContacts } from '../../../youth/services/youthContactService.ts';
-import { getYouthRoleId } from '../../../youth/services/youthService.ts';
+import { getYouthRoleId, setContacts } from '../../../youth/common/services/youth.service.ts';
 import { getLeadRows } from './leadRowQuery.ts';
 
 const LEAD_CONSTRAINTS: ConstraintErrors = {

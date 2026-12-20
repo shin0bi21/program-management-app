@@ -4,7 +4,7 @@ import useTablePreferences from '../../common/features/Preferences/device/table/
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
 import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
-import { youthSortKeySchema } from '../../../../backend/src/features/youth/contracts/youth.schemas';
+import { youthSortKeySchema } from '../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';

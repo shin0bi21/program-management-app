@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { attendanceStatusSchema } from './validation/programming.ts';
 import { calendarDateSchema, clockTimeSchema } from './validation/dateRange.ts';
-import { youthProfileSchema } from '../../features/youth/contracts/youth.schemas.ts';
+import { youthProfileSchema } from '../../features/youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleParams } from '../../features/programming/programs/common/contracts/programCycle.schemas.ts';
 import { sessionSchema } from '../../features/programming/sessions/common/contracts/session.schemas.ts';
 import { sessionNoteSchema } from '../../features/programming/sessions/notes/contracts/sessionNotes.schemas.ts';

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
-import { youthProfileSchema } from '../../../../youth/contracts/youth.schemas.ts';
+import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 
 export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);

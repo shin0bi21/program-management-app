@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, phoneNumberSchema } from '../../../../common/contracts/validation/contact.ts';
-import { youthProfileNoteCategorySchema } from '../../../youth/contracts/youthProfileNote.schemas.ts';
+import { youthProfileNoteCategorySchema } from '../../../youth/notes/contracts/youthProfileNotes.schemas.ts';
 import { programCycleAssignmentSchema } from '../../../programming/programs/common/contracts/programCycle.schemas.ts';
 
 export const leadStatusSchema = z.enum([
@@ -21,30 +21,6 @@ export const externalLeadSubmitterRoleSchema = leadSubmitterRoleSchema.exclude([
 export const discoverySourceSchema = z.enum(['online', 'friend_family', 'school', 'community_outreach', 'other'], {
   error: 'Discovery source is required',
 });
-
-const commaSeparatedStatuses = z.preprocess(value => {
-  if (value === undefined) return [];
-  const values = Array.isArray(value) ? value : [value];
-  return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
-}, z.array(leadStatusSchema).max(10));
-
-const commaSeparatedProgramIds = z.preprocess(value => {
-  if (value === undefined) return [];
-  const values = Array.isArray(value) ? value : [value];
-  return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
-}, z.array(z.string().uuid('Invalid program ID')).max(20));
-
-const commaSeparatedOrigins = z.preprocess(value => {
-  if (value === undefined) return [];
-  const values = Array.isArray(value) ? value : [value];
-  return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
-}, z.array(leadOriginSchema).max(2));
-
-const commaSeparatedSubmitterRoles = z.preprocess(value => {
-  if (value === undefined) return [];
-  const values = Array.isArray(value) ? value : [value];
-  return values.flatMap(item => typeof item === 'string' ? item.split(',') : item);
-}, z.array(leadSubmitterRoleSchema).max(4));
 
 /** A lead with the youth's current age and the first age-eligible enrollment program, if any. */
 const leadSchema = z.object({
@@ -72,10 +48,10 @@ export const leadSortKeySchema = z.enum(['firstName', 'lastName', 'school', 'pro
 
 const leadFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
-  statuses: commaSeparatedStatuses,
-  programIds: commaSeparatedProgramIds,
-  origins: commaSeparatedOrigins,
-  submitterRoles: commaSeparatedSubmitterRoles,
+  statuses: commaSeparated(leadStatusSchema, 10),
+  programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
+  origins: commaSeparated(leadOriginSchema, 2),
+  submitterRoles: commaSeparated(leadSubmitterRoleSchema, 4),
 });
 
 export const leadQuerySchema = {
