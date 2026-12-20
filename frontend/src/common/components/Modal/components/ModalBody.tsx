@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { MutationStatus } from '@tanstack/react-query';
+
 import { getErrorMessage } from '../../../../http/errors';
 import MessageOverlay from '../../MessageOverlay/MessageOverlay';
 
@@ -18,8 +19,10 @@ export default function ModalBody({ attempt, content, locked, status, error, suc
     error: status === 'error' ? getErrorMessage(error, 'Could not save changes.') : undefined,
   }[status];
 
-  return <div className="modal-body">
-    {status !== 'idle' && message && <MessageOverlay inline key={attempt} messages={[{ severity: status, message }]} />}
-    <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'pending'}>{content}</fieldset>
+  return <div className="content">
+    {status !== 'idle' && message && <MessageOverlay key={attempt} messages={[{ severity: status, message }]} />}
+    <div className="modal-body">
+      <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'pending'}>{content}</fieldset>
+    </div>
   </div>;
 }

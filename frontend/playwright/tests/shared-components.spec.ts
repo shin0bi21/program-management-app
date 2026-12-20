@@ -106,15 +106,23 @@ test.describe('Modal', () => {
     await expect(opener).toBeFocused();
   });
 
-  test('automatically disables dismissal while submitting', async ({ page, mount }) => {
+  test('overlays submission feedback without resizing the dialog and disables dismissal', async ({ page, mount }) => {
     const component = await mount('Modal/Submitting');
     await component.getByRole('button', { name: 'Open active submission' }).click();
-    await component.getByRole('button', { name: 'Save' }).click();
-    await expect(component.getByRole('status')).toHaveText('Saving...');
+    const dialog = component.getByRole('dialog', { name: 'Active submission' });
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    const dialogBox = await dialog.boundingBox();
+    const nameBox = await name.boundingBox();
+    if (!dialogBox || !nameBox) throw new Error('Dialog geometry is unavailable');
+
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('status')).toHaveText('Saving...');
+    expect(await dialog.boundingBox()).toEqual(dialogBox);
+    expect(await name.boundingBox()).toEqual(nameBox);
     await page.keyboard.press('Escape');
 
-    await expect(component.getByRole('dialog', { name: 'Active submission' })).toBeVisible();
-    await expect(component.getByRole('button', { name: 'Close' })).toBeDisabled();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Close' })).toBeDisabled();
   });
 
   test('automatically disables dismissal after submission succeeds', async ({ page, mount }) => {
