@@ -42,7 +42,7 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
       await assertStaffActive(record.staffId, trx);
       const scope = await resolveHoursScope(record, trx);
 
-      // 2. Resolve the final program, category, work date and cycle.
+      // 2. Resolve the final program, category, and work date.
       const programId = record.type === 'regular' ? record.programId : scope.programId;
       const category = record.type === 'regular' ? record.category : scope.category;
       const date = record.type === 'session' ? scope.date : record.date;
@@ -50,13 +50,10 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
         throw new ConflictError('Session time must stay on the session date');
       }
 
-      const cycleId = await resolveCycleForDate(date, programId, trx);
-
       // 3. Save the entry.
       return upsertRecord(trx, 'time_entries', {
         staffId: record.staffId,
         programId,
-        cycleId,
         category,
         sessionId: scope.sessionId,
         ...(record.type === 'session' ? { taskId: null } : {}),
@@ -72,7 +69,7 @@ export async function setHours(input: Partial<Hours>, user: AccessTokenPayload):
  * Moves linked hours to the saved session date inside the session save.
  * @param trx - Transaction holding the lock on the rescheduled session.
  * @param sessionId - Session whose logged hours follow the new date.
- * @param date - Saved session date within its assigned cycle.
+ * @param date - Saved session date.
  * @example await syncSessionHoursDate(trx, sessionId, '2030-03-10')
  */
 export async function syncSessionHoursDate(
@@ -196,31 +193,4 @@ async function resolveHoursScope(input: ReturnType<typeof validateHoursRecord>, 
     ...rows[0], category: 'session' as const,
     sessionId: input.sessionId,
   };
-}
-
-/**
- * Finds the one eligible cycle covering a work date.
- * @param date - Validated work date.
- * @param programId - Program whose assignments limit eligible cycles.
- * @param query - Defaults to the shared client; pass trx for a transaction.
- * @example resolveCycleForDate(date, programId, trx) // cycle ID, or 409
- */
-async function resolveCycleForDate(date: Hours['date'], programId: Hours['programId'], query = sql) {
-  // 1. Find the eligible cycle for the work date.
-  const rows = await query<{ id: string }[]>`
-    SELECT cycle.id
-    FROM program_cycles cycle
-    WHERE ${date}::date BETWEEN cycle.starts_on AND cycle.ends_on
-      AND EXISTS (
-        SELECT 1
-        FROM program_cycle_assignments assignment
-        WHERE assignment.program_id = ${programId}
-          AND assignment.cycle_id = cycle.id
-      )
-    ORDER BY cycle.starts_on, cycle.id
-    LIMIT 2
-  `;
-  if (!rows.length) throw new ConflictError('No cycle covers the selected work date');
-  if (rows.length > 1) throw new ConflictError('Multiple cycles cover the selected work date');
-  return rows[0].id;
 }

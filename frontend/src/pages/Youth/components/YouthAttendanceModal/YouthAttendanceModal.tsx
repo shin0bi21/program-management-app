@@ -1,4 +1,4 @@
-import type { AttendanceGroup, AttendanceYouth } from '../../../../../../backend/src/common/contracts/attendance.schemas';
+import type { AttendanceProgramCycle, AttendanceYouth } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
@@ -18,7 +18,7 @@ type AttendanceInput = Parameters<typeof setAttendance>;
 export interface YouthAttendanceModalProps {
   queryKey: readonly unknown[];
   youth: YouthProfile;
-  programCycle: AttendanceGroup['programCycle'];
+  programCycle: AttendanceProgramCycle;
   canManageSessionNotes: boolean;
   onSave: (...args: AttendanceInput) => Promise<void>;
 }
@@ -47,7 +47,9 @@ function YouthAttendanceContent(props: ModalContentProps<YouthAttendanceModalPro
   return <>
     {error && <MessageOverlay inline messages={[{ message: error, action: { label: 'Retry', onClick: retry } }]} />}
     {loading && <p role="status">Loading attendance…</p>}
-    {group && participant && <YouthAttendanceForm {...props} data={{ ...props.data, participant, programCycle: group.programCycle }} refresh={retry} ready={!error} />}
+    {group && participant && <YouthAttendanceForm {...props}
+      data={{ ...props.data, participant, programCycle: { ...programCycle, enrollmentRequired: group.programCycle.enrollmentRequired } }}
+      refresh={retry} ready={!error} />}
     {!group && !loading && !error && <p className="page-empty">No attendance available.</p>}
   </>;
 }

@@ -102,7 +102,7 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('updates saved placement and refreshes related summaries', async () => {
+  it('updates saved placement and refreshes the table and summaries', async () => {
     vi.mocked(setHours).mockResolvedValue(entry);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -115,7 +115,7 @@ describe('useHoursActions', () => {
       [entry],
     ]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'dashboard'],
+      ['hours', 'table'], ['hours', 'dashboard'],
     ]);
   });
 

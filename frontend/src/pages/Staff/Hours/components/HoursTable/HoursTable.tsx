@@ -1,4 +1,3 @@
-import type { DateRange } from '../../../../../common/utils/dateRange';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { hoursSortKeySchema, type Hours, type HoursFilters, type HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
@@ -10,7 +9,6 @@ interface HoursTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
-  dateRange: DateRange;
   preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
 }
@@ -20,9 +18,9 @@ interface HoursTableProps {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, columns, filters, dateRange, preferences, selection,
+  queryKey, columns, filters, preferences, selection,
 }: HoursTableProps) {
-  const query = useHoursTableData(queryKey, filters, dateRange, preferences.sorting);
+  const query = useHoursTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
     || filters.staffIds.length > 0

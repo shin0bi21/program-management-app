@@ -87,28 +87,24 @@ export default function Hours() {
   );
 
   // Page body.
-  const body = (() => {
-    if (cycleData.error) return { table: null, calendar: null };
+  const table = (
+    <HoursTable
+      queryKey={HOURS_TABLE_QUERY_KEY}
+      columns={columns}
+      filters={preferences.appliedFilters}
+      preferences={tablePreferences}
+      selection={selection}
+    />
+  );
+  const calendar = (() => {
+    if (cycleData.error) return null;
+    if (!preferences.dateRange) return <p>No cycles available.</p>;
 
-    if (!preferences.dateRange) {
-      const emptyCycleView = <p>No cycles available.</p>;
-      return { table: emptyCycleView, calendar: emptyCycleView };
-    }
-
-    const table = (
-      <HoursTable
-        queryKey={HOURS_TABLE_QUERY_KEY}
-        columns={columns}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        preferences={tablePreferences}
-        selection={selection}
-      />
-    );
-    const calendar = (
+    return (
       <HoursCalendar
         key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
         staff={staffRows}
+        cycles={cycleData.data ?? []}
         filters={preferences.appliedFilters}
         dateRange={preferences.dateRange}
         canWrite={canWrite}
@@ -117,7 +113,6 @@ export default function Hours() {
         selection={selection}
       />
     );
-    return { table, calendar };
   })();
 
   const addHoursMenu = canWrite ? (
@@ -141,8 +136,8 @@ export default function Hours() {
     dashboardContainer={dashboardContainer}
     columns={columns}
     tablePreferences={tablePreferences}
-    table={body.table}
-    calendar={body.calendar}
+    table={table}
+    calendar={calendar}
     actions={addHoursMenu}
   />;
 }

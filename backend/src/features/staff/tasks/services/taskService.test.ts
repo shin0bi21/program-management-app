@@ -73,7 +73,7 @@ describe('Task service', () => {
     });
 
     it('preserves historical Hours categories when editing a task', async () => {
-      const { firstStaff, programId, date, nextDate, cycleId } = fixture;
+      const { firstStaff, programId, date, nextDate } = fixture;
       const taskId = await seedTask(fixture, { programId, category: 'outreach' });
       const otherTaskId = await seedTask(fixture, { programId, category: 'outreach' });
       const firstEntryId = await seedTaskHours(fixture, taskId);
@@ -84,11 +84,11 @@ describe('Task service', () => {
 
       expect(saved).toMatchObject({ id: taskId, category: 'marketing' });
       const entries = await sql`
-        SELECT id, task_id, category, date, hours::double precision, program_id, cycle_id, note
+        SELECT id, task_id, category, date, hours::double precision, program_id, note
         FROM time_entries
         WHERE id IN ${sql([firstEntryId, secondEntryId, otherEntryId])}
       `;
-      const details = { programId, cycleId, note: 'Worked on task' };
+      const details = { programId, note: 'Worked on task' };
       expect(entries).toEqual(expect.arrayContaining([
         { ...details, id: firstEntryId, taskId, category: 'outreach', date, hours: 1 },
         { ...details, id: secondEntryId, taskId, category: 'outreach', date: nextDate, hours: 2.5 },

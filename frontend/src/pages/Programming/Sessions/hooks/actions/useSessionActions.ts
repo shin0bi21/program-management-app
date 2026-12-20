@@ -68,11 +68,14 @@ export default function useSessionActions({
     updateProgramCycleAssignments(queryClient, assignments);
   }, [queryClient]);
 
-  const syncUpdatedSession = useCallback((session: Session) => {
+  const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
     syncSession(session);
+    if (session.date !== previousDate) {
+      void queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
+    }
     void queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
     refreshHoursQueries();
-  }, [queryClient, refreshHoursQueries, sessionQueryKey, syncSession]);
+  }, [queryClient, refreshHoursQueries, sessionQueryKey, sessionTableQueryKey, syncSession]);
 
   const refreshCreatedSessions = useCallback(async () => {
     // Creation cannot establish membership in every filtered collection or buffered range.
@@ -83,10 +86,10 @@ export default function useSessionActions({
   }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const saveSession = useCallback(async (input: SetSessionInput, id?: Session['id']) => {
-    const saved = await setSession(input, id);
-    if (id) {
-      syncUpdatedSession(saved);
+  const saveSession = useCallback(async (input: SetSessionInput, previous?: Session) => {
+    const saved = await setSession(input, previous?.id);
+    if (previous) {
+      syncUpdatedSession(saved, previous.date);
       return;
     }
 
@@ -94,11 +97,11 @@ export default function useSessionActions({
   }, [refreshCreatedSessions, syncUpdatedSession]);
 
   const add = useCallback((context: AddSessionFormContext = {}) => {
-    openModal(SessionModal, { target: { mode: 'add', context }, onSave: saveSession });
+    openModal(SessionModal, { target: { mode: 'add', context }, onSave: input => saveSession(input) });
   }, [openModal, saveSession]);
 
   const edit = useCallback((session: Session) => {
-    openModal(SessionModal, { target: { mode: 'edit', session }, onSave: saveSession });
+    openModal(SessionModal, { target: { mode: 'edit', session }, onSave: input => saveSession(input, session) });
   }, [openModal, saveSession]);
 
   // Attendance modal workflow.
@@ -126,21 +129,13 @@ export default function useSessionActions({
 
     try {
       const saved = await setSession({ date }, session.id);
-      const changedCycle = saved.cycleId !== session.cycleId;
-      if (changedCycle) {
-        await queryClient.cancelQueries({ queryKey: sessionTableQueryKey });
-      }
-
-      syncUpdatedSession(saved);
-      if (changedCycle) {
-        void queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
-      }
+      syncUpdatedSession(saved, session.date);
       return saved;
     } catch (cause) {
       setActionError(getErrorMessage(cause, 'Could not move session'));
       return null;
     }
-  }, [queryClient, sessionTableQueryKey, syncUpdatedSession]);
+  }, [syncUpdatedSession]);
 
   // Delete confirmation workflow.
   const remove = useCallback((session: Session) => openModal(ConfirmModal, {

@@ -76,7 +76,7 @@ export default function useHoursActions({
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated);
+      syncHours(updated, updated.date !== previous.date);
     } catch {
       calendarCacheRef.current?.upsert(previous);
       setActionError('Unable to move logged hours. The hours were returned to their original day.');

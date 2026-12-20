@@ -31,7 +31,8 @@ const programCycleRowColumns = sql`
     SELECT COUNT(DISTINCT ar.youth_id)::int
     FROM program_sessions cs
     INNER JOIN attendance_records ar ON ar.session_id = cs.id
-    WHERE cs.program_id = pc.program_id AND cs.cycle_id = pc.cycle_id AND ar.status IN ('present', 'late')
+    WHERE cs.program_id = pc.program_id AND cs.date BETWEEN cycle.starts_on AND cycle.ends_on
+      AND ar.status IN ('present', 'late')
   ) AS unique_attendee_count,
   ${cycleStatus} AS status
 `;
@@ -132,8 +133,11 @@ export async function getProgramCycleYouthIds(database: typeof sql, keys: readon
     UNION
     SELECT attendance.youth_id AS id
     FROM attendance_records attendance
-    INNER JOIN program_sessions pc ON pc.id = attendance.session_id
+    INNER JOIN program_sessions session ON session.id = attendance.session_id
+    INNER JOIN program_cycle_assignments pc ON pc.program_id = session.program_id
+    INNER JOIN program_cycles cycle ON cycle.id = pc.cycle_id
     WHERE ${programCycleKeysPredicate(keys)}
+      AND session.date BETWEEN cycle.starts_on AND cycle.ends_on
     ORDER BY id
   `;
   return rows.map(row => row.id);

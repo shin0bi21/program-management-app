@@ -8,6 +8,7 @@ import { buildDayPeriod } from '../../../../../common/components/TimelineCalenda
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
@@ -29,6 +30,9 @@ const programs: Program[] = [
   { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth' },
 ];
 const session = makeProgramSession();
+const cycles: CycleReference[] = [
+  { id: 'cycle-1', title: 'Summer', startsOn: '2026-08-01', endsOn: '2026-08-20', status: 'active' },
+];
 const period = buildDayPeriod('2026-08-10');
 const defaultFilters: SessionFilters = {
   programIds: [],
@@ -117,15 +121,15 @@ describe('SessionCalendar', () => {
     expect(rendered.actions.move).toHaveBeenCalledWith(cancelled, '2026-08-09');
   });
 
-  it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {
+  it('reconciles saved rows against the selected cycle dates', async () => {
     const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([session]));
 
-    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
+    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ date: '2026-08-21' })));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
 
-    const saved = makeProgramSession({ title: 'Authoritative edit' });
+    const saved = makeProgramSession({ title: 'Authoritative edit', date: '2026-08-20', cycleId: 'cycle-2' });
     act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([saved]));
 
@@ -164,6 +168,7 @@ function renderCalendar(
     filters={{ ...defaultFilters, ...filters }}
     dateRange={dateRange}
     programs={programs}
+    cycles={cycles}
     canWrite={canWrite}
     actions={actions}
     selection={selection}

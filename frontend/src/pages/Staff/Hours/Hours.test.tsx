@@ -122,8 +122,7 @@ describe('Hours', () => {
     expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('does not mount unbounded views when cycles are %s', async state => {
-    localStorage.setItem('page-view:v1:staff-1:hours-filters', JSON.stringify({ view: 'table' }));
+  it.each(['empty', 'failed'])('keeps the table available when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
@@ -132,11 +131,10 @@ describe('Hours', () => {
       expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
     } else {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
-      await waitFor(() => expect(screen.queryByText('Loading page preferences…')).not.toBeInTheDocument());
-      expect(screen.queryByText('No cycles available.')).not.toBeInTheDocument();
     }
-    expect(screen.queryByTestId('hours-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
+    act(() => pagePreferences().setView!('table'));
+    expect(await screen.findByTestId('hours-table')).toBeInTheDocument();
   });
 
   // Controls and views.
@@ -156,10 +154,9 @@ describe('Hours', () => {
 
     await screen.findByTestId('hours-calendar');
     expect(children.calendar?.selection.selectedStaff?.id).toBe(coworker.id);
-    expect(children.payPeriod?.staff?.id).toBe(coworker.id);
   });
 
-  it('supplies restored filters and derived cycle bounds to both views', async () => {
+  it('supplies restored filters to both views and cycle bounds to the calendar', async () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
 
@@ -170,7 +167,6 @@ describe('Hours', () => {
     await screen.findByTestId('hours-table');
 
     expect(children.table?.filters).toEqual(expect.objectContaining({ cycleIds: ['cycle-1'] }));
-    expect(children.table?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
   });
 
   // Selection and coordination.

@@ -119,8 +119,8 @@ export async function seedTaskHours(
   { date = fixture.date, hours = 1 }: { date?: string; hours?: number } = {},
 ): Promise<string> {
   const [entry] = await sql<Array<{ id: string }>>`
-    INSERT INTO time_entries (staff_id, program_id, cycle_id, task_id, category, date, hours, note)
-    SELECT staff_id, program_id, ${fixture.cycleId}, id, category, ${date}, ${hours}, 'Worked on task'
+    INSERT INTO time_entries (staff_id, program_id, task_id, category, date, hours, note)
+    SELECT staff_id, program_id, id, category, ${date}, ${hours}, 'Worked on task'
     FROM tasks
     WHERE id = ${taskId}
     RETURNING id

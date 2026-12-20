@@ -107,7 +107,7 @@ describe('setSession', () => {
     }
   });
 
-  it('preserves the latest full edit when saving a date and resolves the destination cycle', async () => {
+  it('preserves the latest full edit when saving a date change', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Original', date: dates.start }, user);
     await setSession({
       id, sessionType: 'Guest Speaker', title: 'Latest title', description: 'Latest description',
@@ -117,7 +117,7 @@ describe('setSession', () => {
     const session = await setSession({ id, date: dates.nextCycle }, user);
 
     expect(session).toMatchObject({
-      id, programId, cycleId: nextCycleId, date: dates.nextCycle,
+      id, programId, date: dates.nextCycle,
       title: 'Latest title', description: 'Latest description', sessionType: 'Guest Speaker',
       startTime: '02:30', endTime: '04:00',
     });
@@ -138,23 +138,16 @@ describe('setSession', () => {
     expect(cleared.description).toBeNull();
   });
 
-  it('rejects unassigned and overlapping dates', async () => {
+  it('creates sessions outside cycles and uses the same destination date for edits and moves', async () => {
     const input = { programId, sessionType: 'Regular', title: 'Workshop' } as const;
-    await expect(setSession({ ...input, date: dates.outside }, user)).rejects.toThrow('No assigned cycle covers');
+    const { id } = await setSession({ ...input, date: dates.outside }, user);
+    await expect(setSession({ ...input, date: dates.outside }, user))
+      .rejects.toThrow('A session with this title, date, and start time in this program already exists');
 
-    const { id } = await setSession({ ...input, date: dates.start }, user);
-    await expect(setSession({ id, date: dates.outside }, user)).rejects.toThrow('No assigned cycle covers');
-    await expect(setSession({
-      id, title: 'Invalid edit', date: dates.nextCycle, startTime: '10:00', endTime: '11:00',
-    }, user)).rejects.toThrow('Sessions must fall within the cycle date range');
-    const overlap = await seedTestProgramCycle({ programId, startsOn: dates.edit, endsOn: dates.edit });
-
-    try {
-      await expect(setSession({ ...input, date: dates.edit }, user)).rejects.toThrow('Multiple assigned cycles cover');
-      await expect(setSession({ id, date: dates.edit }, user)).rejects.toThrow('Multiple assigned cycles cover');
-    } finally {
-      await deleteTestProgramCycle(programId, overlap.cycleId);
-    }
+    await expect(setSession({ id, title: 'Edited workshop', date: dates.nextCycle }, user))
+      .resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
+    await expect(setSession({ id, date: dates.outside }, user))
+      .resolves.toMatchObject({ date: dates.outside, cycleId: null, title: 'Edited workshop' });
   });
 
   it('reschedules sessions across dates and preserves cancellation', async () => {
@@ -168,40 +161,39 @@ describe('setSession', () => {
     });
   });
 
-  it('keeps a session with recorded activity in its original cycle', async () => {
+  it('preserves recorded activity when a session moves to a different cycle', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
       INSERT INTO session_notes (session_id, category, details)
       VALUES (${id}, 'general', 'Planning note')
     `;
 
-    await expect(setSession({ id, date: dates.nextCycle }, user)).rejects.toThrow('Sessions with recorded data');
-    await expect(setSession({ id, date: dates.edit }, user)).resolves.toMatchObject({ cycleId, date: dates.edit });
+    await expect(setSession({ id, date: dates.nextCycle }, user)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
+    expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
   it('updates the work dates of linked hours when the session is rescheduled', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
-      INSERT INTO time_entries (staff_id, program_id, cycle_id, session_id, category, date, hours, note)
+      INSERT INTO time_entries (staff_id, program_id, session_id, category, date, hours, note)
       VALUES
-        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'session', ${dates.start}, 1.5, 'Delivery'),
-        (${user.userId}, ${programId}, ${cycleId}, ${id}, 'session', ${dates.start}, 2, 'Additional delivery'),
-        (${user.userId}, ${programId}, ${cycleId}, NULL, 'meeting', ${dates.start}, 1, 'Meeting')
+        (${user.userId}, ${programId}, ${id}, 'session', ${dates.start}, 1.5, 'Delivery'),
+        (${user.userId}, ${programId}, ${id}, 'session', ${dates.start}, 2, 'Additional delivery'),
+        (${user.userId}, ${programId}, NULL, 'meeting', ${dates.start}, 1, 'Meeting')
     `;
 
-    await expect(setSession({ id, date: dates.nextCycle }, user)).rejects.toThrow('Sessions with recorded data');
-    await setSession({ id, date: dates.edit }, user);
+    await setSession({ id, date: dates.outside }, user);
 
     const entries = await sql`
-      SELECT session_id, cycle_id, date, hours::double precision, note
+      SELECT session_id, date, hours::double precision, note
       FROM time_entries
       WHERE program_id = ${programId}
       ORDER BY hours
     `;
     expect(entries).toEqual([
-      { sessionId: null, cycleId, date: dates.start, hours: 1, note: 'Meeting' },
-      { sessionId: id, cycleId, date: dates.edit, hours: 1.5, note: 'Delivery' },
-      { sessionId: id, cycleId, date: dates.edit, hours: 2, note: 'Additional delivery' },
+      { sessionId: null, date: dates.start, hours: 1, note: 'Meeting' },
+      { sessionId: id, date: dates.outside, hours: 1.5, note: 'Delivery' },
+      { sessionId: id, date: dates.outside, hours: 2, note: 'Additional delivery' },
     ]);
   });
 

@@ -189,11 +189,13 @@ export async function setSessionAttachment(
     id: attachmentId,
     notFound: 'Session attachment not found',
     read: (trx, id) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx),
-    write: async trx => {
+    write: async (trx, previous) => {
+      const linkedYouth = new Set(previous?.youth.map(youth => youth.youthId));
+      const addedYouth = data.youthIds.filter(youthId => !linkedYouth.has(youthId));
       await assertSessionRosterYouth(
         trx,
         sessionId,
-        data.youthIds,
+        addedYouth,
         'Session attachments can only reference youth in the session roster',
       );
       const written = await trx<{ id: string }[]>`
@@ -203,10 +205,14 @@ export async function setSessionAttachment(
         WHERE id = ${attachmentId}
         RETURNING id
       `;
-      await trx`DELETE FROM session_attachment_has_youth WHERE attachment_id = ${attachmentId}`;
-      if (data.youthIds.length) {
+      await trx`
+        DELETE FROM session_attachment_has_youth
+        WHERE attachment_id = ${attachmentId}
+          AND NOT (youth_id = ANY(${trx.array(data.youthIds)}::uuid[]))
+      `;
+      if (addedYouth.length) {
         await trx`
-          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+          INSERT INTO session_attachment_has_youth ${trx(addedYouth.map(youthId => ({
             attachmentId,
             youthId,
           })))}

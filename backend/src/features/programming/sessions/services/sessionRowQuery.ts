@@ -30,7 +30,6 @@ export function getSessionRows(
   return query<Session[]>`
     SELECT
       session.id,
-      session.cycle_id,
       session.title,
       session.date,
       to_char(session.start_time, 'HH24:MI') AS start_time,
@@ -39,6 +38,7 @@ export function getSessionRows(
       session.cancelled_at,
       session.description,
 
+      cycle.id AS cycle_id,
       cycle.title AS cycle,
 
       program.id AS program_id,
@@ -48,7 +48,13 @@ export function getSessionRows(
       ${sessionStatus} AS status,
       ${statusLabel} AS status_label
     FROM program_sessions session
-    INNER JOIN program_cycles cycle ON cycle.id = session.cycle_id
+    LEFT JOIN LATERAL (
+      SELECT id, title
+      FROM program_cycles
+      WHERE session.date BETWEEN starts_on AND ends_on
+      ORDER BY starts_on DESC, id
+      LIMIT 1
+    ) cycle ON TRUE
     INNER JOIN programs program ON program.id = session.program_id
     WHERE ${programAccessScope(user, query`session.program_id`)}
   `;
@@ -87,7 +93,12 @@ export function buildSessionFilters(
     filters.push(query`session.program_id = ANY(${query.array(filterValues.programIds)}::uuid[])`);
   }
   if (filterValues.cycleIds?.length) {
-    filters.push(query`session.cycle_id = ANY(${query.array(filterValues.cycleIds)}::uuid[])`);
+    filters.push(query`EXISTS (
+      SELECT 1
+      FROM program_cycles selected_cycle
+      WHERE selected_cycle.id = ANY(${query.array(filterValues.cycleIds)}::uuid[])
+        AND session.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
+    )`);
   }
   if (filterValues.sessionTypes?.length) {
     filters.push(query`session.session_type = ANY(${query.array(filterValues.sessionTypes)}::session_type[])`);

@@ -109,7 +109,7 @@ export default function ProgramOverviewDashboard({
         >Manage Roster</Button>}
         {canViewYouthReport && <Button
           size="sm" variant="secondary" disabled={!assignment || !enrolled || !attendance}
-          onClick={() => { if (attendance) openModal(ViewAttendanceModal, { attendance }); }}
+          onClick={() => { if (attendance && assignment) openModal(ViewAttendanceModal, { attendance: { ...attendance, programCycle: assignment } }); }}
         >Attendance Report</Button>}
       </div>}
     >

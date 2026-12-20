@@ -134,8 +134,8 @@ describe('getYouthTableData filters', () => {
       VALUES (${current.programId}, ${current.cycleId}, ${youth.Withdrawn}, '2020-01-01', '2020-02-01')
     `;
     const [session] = await sql<{ id: string }[]>`
-      INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time)
-      VALUES (${open.programId}, ${open.cycleId}, 'Cycle filter attendance', (CURRENT_DATE - 1), TIME '17:00', TIME '18:00') RETURNING id
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
+      VALUES (${open.programId}, 'Cycle filter attendance', (CURRENT_DATE - 1), TIME '17:00', TIME '18:00') RETURNING id
     `;
     sessionId = session.id;
     await sql`
@@ -155,12 +155,12 @@ describe('getYouthTableData filters', () => {
 
   it('filters one cycle and excludes withdrawn and unrelated youth', async () => {
     const { rows } = await getYouthTableData({ ...baseQuery, cycleIds: [current.cycleId] });
-    expect(ids(rows)).toEqual([youth.Current, youth.Both, youth.Cross].sort());
+    expect(ids(rows)).toEqual([youth.Current, youth.Both, youth.Cross, youth.Open].sort());
   });
 
   it('matches any selected cycle without returning duplicate youth', async () => {
     const { rows } = await getYouthTableData({ ...baseQuery, cycleIds: [current.cycleId, past.cycleId] });
-    expect(ids(rows)).toEqual([youth.Current, youth.Past, youth.Both, youth.Cross].sort());
+    expect(ids(rows)).toEqual([youth.Current, youth.Past, youth.Both, youth.Cross, youth.Open].sort());
   });
 
   it('requires program and cycle to match the same program-cycle participation', async () => {

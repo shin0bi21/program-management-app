@@ -1,6 +1,5 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import type { Session, SessionFilters, SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import { getSessionTableData } from '../api/sessionTable.api';
 
@@ -8,21 +7,19 @@ import { getSessionTableData } from '../api/sessionTable.api';
  * Loads complete paginated session rows.
  * @param queryKey - List-only session query prefix.
  * @param filters - Applied page filters.
- * @param dateRange - Date bounds derived from cycles.
  * @param sorting - Server-compatible table order.
- * @example useSessionTableData(['sessions', 'table'], filters, dateRange, sorting)
+ * @example useSessionTableData(['sessions', 'table'], filters, sorting)
  */
 export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
-  dateRange: DateRange,
   sorting: ListSort<SessionSortKey>,
 ) {
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
-    queryKey: [...queryKey, filters, dateRange, sorting],
+    queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(
-      { filters, dateRange },
+      filters,
       { signal },
       { ...sorting, cursor: pageParam },
     ),
@@ -41,7 +38,7 @@ function getSessionSortValue(session: Session, key: SessionSortKey) {
     case 'program':
       return session.program.toLowerCase();
     case 'cycle':
-      return session.cycle.toLowerCase();
+      return session.cycle?.toLowerCase() ?? null;
     case 'title':
       return session.title.toLowerCase();
     case 'date':

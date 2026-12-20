@@ -36,7 +36,7 @@ export default function SessionItem<TRow, TItemData>({
     calendar={calendar}
     id={session.id}
     selected={selected}
-    ariaLabel={`${session.title}, ${session.program}, ${session.cycle}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`}
+    ariaLabel={`${session.title}, ${session.program}, ${session.cycle ?? 'Outside cycle dates'}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`}
     summary={session.title}
     detailTitle={session.title}
     detailBadges={<>

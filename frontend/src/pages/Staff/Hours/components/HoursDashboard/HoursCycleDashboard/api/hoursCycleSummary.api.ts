@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
-import type { Hours, HoursCycleSummary } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { HoursCycleSummary, HoursCycleSummaryQuery } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Loads one staff member's biweekly average within the selected cycle.
@@ -9,8 +9,8 @@ import type { Hours, HoursCycleSummary } from '../../../../../../../../../backen
  * @example getHoursCycleSummaryData(staffId, cycleId, { signal })
  */
 export function getHoursCycleSummaryData(
-  staffId: Hours['staffId'],
-  cycleId: Hours['cycleId'],
+  staffId: HoursCycleSummaryQuery['staffId'],
+  cycleId: HoursCycleSummaryQuery['cycleId'],
   opts?: RequestOptions,
 ): Promise<HoursCycleSummary> {
   const params = new URLSearchParams({ staffId, cycleId });

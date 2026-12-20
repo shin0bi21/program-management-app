@@ -63,11 +63,11 @@ describe('Hours service', () => {
     });
 
     it('reads and edits historical task time as regular hours with its recorded category', async () => {
-      const { firstStaff, programId, activeCycleId, date } = fixture;
+      const { firstStaff, programId, date } = fixture;
       const taskId = await seedHoursTask(fixture, 'Historical assignment');
       const [entry] = await sql<Array<{ id: string }>>`
-        INSERT INTO time_entries (task_id, staff_id, program_id, cycle_id, category, date, hours, note)
-        VALUES (${taskId}, ${firstStaff.userId}, ${programId}, ${activeCycleId}, 'marketing', ${date}, 2, 'Flyers')
+        INSERT INTO time_entries (task_id, staff_id, program_id, category, date, hours, note)
+        VALUES (${taskId}, ${firstStaff.userId}, ${programId}, 'marketing', ${date}, 2, 'Flyers')
         RETURNING id
       `;
       const [row] = await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, types: ['regular'] });
@@ -75,11 +75,6 @@ describe('Hours service', () => {
       const edited = await setHours({ id: entry.id, note: 'Printed flyers' }, firstStaff.auth);
       expect(edited).toEqual({ ...row, note: 'Printed flyers' });
       expect(await sql`SELECT task_id FROM time_entries WHERE id = ${entry.id}`).toEqual([{ taskId }]);
-    });
-
-    it('derives a reporting cycle for Operations hours', async () => {
-      const entry = await setHours(regularHoursInput(fixture, { programId: fixture.operationsId, category: 'planning_prep' }), fixture.firstStaff.auth);
-      expect(entry).toEqual(expect.objectContaining({ programId: fixture.operationsId, cycleId: fixture.activeCycleId }));
     });
 
     it('updates and deletes an own entry', async () => {
@@ -124,51 +119,25 @@ describe('Hours service', () => {
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
     });
 
-    it('updates the stored cycle when placement crosses a cycle boundary', async () => {
-      const { firstStaff, activeCycleId, upcomingCycleId, upcomingDate } = fixture;
-      const created = await setHours(regularHoursInput(fixture), firstStaff.auth);
-      expect(created.cycleId).toBe(activeCycleId);
-      const moved = await setHours({ id: created.id, date: upcomingDate }, firstStaff.auth);
-      expect(moved).toEqual(expect.objectContaining({ date: upcomingDate, cycleId: upcomingCycleId }));
-    });
-
     it('preserves newer content when calendar placement changes', async () => {
-      const { firstStaff, activeCycleId, placementDate } = fixture;
+      const { firstStaff } = fixture;
       const created = await setHours(regularHoursInput(fixture, { note: 'Original note' }), firstStaff.auth);
       await setHours({
         id: created.id, programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
       }, firstStaff.auth);
-      const moved = await setHours({ id: created.id, date: placementDate }, firstStaff.auth);
+      const outsideCycle = '2025-01-15';
+      const moved = await setHours({ id: created.id, date: outsideCycle }, firstStaff.auth);
       expect(moved).toEqual(expect.objectContaining({
-        staffId: firstStaff.userId, programId: fixture.operationsId, cycleId: activeCycleId, category: 'planning_prep',
-        date: placementDate, hours: 2.5, note: 'Newer saved note',
+        staffId: firstStaff.userId, programId: fixture.operationsId, cycle: null, category: 'planning_prep',
+        date: outsideCycle, hours: 2.5, note: 'Newer saved note',
       }));
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
-    });
-
-    it('rejects work dates without a covering cycle', async () => {
-      await expect(setHours(regularHoursInput(fixture, { programId: fixture.operationsId, date: '2025-01-15' }), fixture.firstStaff.auth))
-        .rejects.toMatchObject({ status: 409, message: 'No cycle covers the selected work date' });
-    });
-
-    it('rejects dates with multiple eligible cycles', async () => {
-      const { date, programId } = fixture;
-      const [overlap] = await sql<Array<{ id: string }>>`INSERT INTO program_cycles (title, starts_on, ends_on)
-        VALUES ('Overlapping write cycle', ${date}, ${date}) RETURNING id`;
-      await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id) VALUES (${programId}, ${overlap.id})`;
-      try {
-        await expect(setHours(regularHoursInput(fixture), fixture.firstStaff.auth))
-          .rejects.toMatchObject({ status: 409, message: 'Multiple cycles cover the selected work date' });
-      } finally {
-        await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${overlap.id}`;
-        await sql`DELETE FROM program_cycles WHERE id = ${overlap.id}`;
-      }
     });
   });
 
   describe('Session-linked entries', () => {
     it('lists assigned sessions and derives their write scope for staff and administrators', async () => {
-      const { firstStaff, unrelatedStaff, admin, date, sessionId, activeCycleId, programId } = fixture;
+      const { firstStaff, unrelatedStaff, admin, date, sessionId, programId } = fixture;
       expect(await getHoursSessions({ staffId: firstStaff.userId, date }))
         .toEqual([{ id: sessionId, title: 'Hours workshop', date }]);
       expect(await getHoursSessions({ staffId: unrelatedStaff.userId, date })).toEqual([]);
@@ -177,7 +146,7 @@ describe('Hours service', () => {
       for (const staff of [firstStaff, admin]) {
         const entry = await setHours({ type: 'session', staffId: staff.userId, sessionId, hours: 2, note: 'Workshop' }, staff.auth);
         expect(entry).toEqual(expect.objectContaining({
-          staffId: staff.userId, sessionId, type: 'session', category: 'session', programId, cycleId: activeCycleId, date,
+          staffId: staff.userId, sessionId, type: 'session', category: 'session', programId, date,
         }));
         await expect(setHours({ id: entry.id, date: fixture.placementDate }, staff.auth))
           .rejects.toMatchObject({ status: 409, message: 'Session time must stay on the session date' });

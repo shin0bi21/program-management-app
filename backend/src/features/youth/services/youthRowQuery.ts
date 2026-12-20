@@ -98,7 +98,12 @@ export function buildYouthFilters(filterValues: YouthFilters) {
     if (filterValues.cycleIds.length) {
       const cycleIds = sql.array(filterValues.cycleIds);
       enrollmentFilters = sql`${enrollmentFilters} AND enrollment.cycle_id = ANY(${cycleIds}::uuid[])`;
-      attendanceFilters = sql`${attendanceFilters} AND program_session.cycle_id = ANY(${cycleIds}::uuid[])`;
+      attendanceFilters = sql`${attendanceFilters} AND EXISTS (
+        SELECT 1
+        FROM program_cycles selected_cycle
+        WHERE selected_cycle.id = ANY(${cycleIds}::uuid[])
+          AND program_session.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
+      )`;
     }
     filters.push(sql`(
         EXISTS (
@@ -140,7 +145,7 @@ export function buildYouthFilters(filterValues: YouthFilters) {
           SELECT 1
           FROM attendance_records search_attendance
           INNER JOIN program_sessions search_session ON search_session.id = search_attendance.session_id
-          INNER JOIN program_cycles search_cycle ON search_cycle.id = search_session.cycle_id
+          LEFT JOIN program_cycles search_cycle ON search_session.date BETWEEN search_cycle.starts_on AND search_cycle.ends_on
           INNER JOIN programs search_program ON search_program.id = search_session.program_id
           WHERE search_attendance.youth_id = profile.user_id
             AND search_program.enrollment_required = FALSE

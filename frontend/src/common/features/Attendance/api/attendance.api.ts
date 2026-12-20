@@ -1,8 +1,8 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type {
   Attendance,
-  AttendanceGroup,
   AttendanceQuery,
+  AttendanceReport,
 } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 
 /**
@@ -35,7 +35,7 @@ export function getAttendance(
  * @param options - Request options, including cancellation when the viewer closes.
  * @example getAttendanceReportPdf(data, { signal }) // PDF without another attendance read
  */
-export function getAttendanceReportPdf(data: AttendanceGroup, options?: RequestOptions) {
+export function getAttendanceReportPdf(data: AttendanceReport, options?: RequestOptions) {
   const { programId, cycleId } = data.programCycle;
   return apiClient.postDownload(`/programs/${programId}/cycles/${cycleId}/reports/youth.pdf`, data, options);
 }

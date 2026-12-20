@@ -13,17 +13,17 @@ describe('Hours dashboard service', () => {
   afterAll(async () => { await deleteHoursFixture(fixture); });
 
   it('keeps pay-period totals independent of cycle averages', async () => {
-    const { firstStaff, activeCycleId, upcomingCycleId, date } = fixture;
+    const { firstStaff, activeCycleId, upcomingDate, date } = fixture;
     const [period] = await sql<Array<{ periodStart: string; periodEnd: string }>>`
-      SELECT starts_on AS period_start, starts_on + 13 AS period_end FROM program_cycles WHERE id = ${activeCycleId}
+      SELECT ends_on AS period_start, ends_on + 13 AS period_end FROM program_cycles WHERE id = ${activeCycleId}
     `;
-    await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note) VALUES
-      (${firstStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
-      (${firstStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'outreach', ${date}, 3, 'Current outreach'),
-      (${firstStaff.userId}, ${fixture.programId}, ${upcomingCycleId}, 'meeting', ${date}, 1, 'Other cycle in period')`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
+      (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
+      (${firstStaff.userId}, ${fixture.programId}, 'outreach', ${date}, 3, 'Current outreach'),
+      (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${upcomingDate}, 1, 'Other cycle in period')`;
 
-    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId })).toEqual({
-      ...period, totalHours: 6, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 3 }, { category: 'outreach', categoryLabel: 'Outreach', hours: 3 }],
+    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId, date: period.periodStart })).toEqual({
+      ...period, totalHours: 3, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 3 }],
     });
     expect(await getHoursCycleSummaryData({ staffId: firstStaff.userId, cycleId: activeCycleId })).toEqual({
       periodCount: 1, averageHours: 5, breakdown: [{ category: 'outreach', categoryLabel: 'Outreach', hours: 3 }, { category: 'meeting', categoryLabel: 'Meeting', hours: 2 }],
@@ -59,8 +59,8 @@ describe('Hours dashboard service', () => {
 
   it('reads shared staff summaries without matching entry metadata', async () => {
     const { secondStaff, activeCycleId, date } = fixture;
-    await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note)
-      VALUES (${secondStaff.userId}, ${fixture.programId}, ${activeCycleId}, 'meeting', ${date}, 2, 'Shared overview')`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${secondStaff.userId}, ${fixture.programId}, 'meeting', ${date}, 2, 'Shared overview')`;
     expect(await getHoursPayPeriodData({ staffId: secondStaff.userId }))
       .toEqual(expect.objectContaining({ totalHours: 2, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 2 }] }));
     expect(await getHoursCycleSummaryData({ staffId: secondStaff.userId, cycleId: activeCycleId }))

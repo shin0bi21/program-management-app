@@ -15,7 +15,7 @@ describe('useHoursSelection', () => {
     const { result } = renderHook(() => useHoursSelection({
       staff, currentUserId: staff[0].id,
     }));
-    const row = makeHoursItem({ id: 'entry-1', staffId: 'staff-2', cycleId: 'cycle-2' });
+    const row = makeHoursItem({ id: 'entry-1', staffId: 'staff-2' });
     expect(result.current.selectedStaff?.id).toBe('staff-1');
 
     act(() => result.current.selectRow(row));

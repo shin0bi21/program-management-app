@@ -12,7 +12,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Session, SessionReferenceData, SetSessionInput } from '../contracts/session.schemas.ts';
 
 const SESSION_CONSTRAINTS: ConstraintErrors = {
-  uq_program_sessions_program_cycle_title_start: 'A session with this title and start time in this program cycle already exists',
+  uq_program_sessions_program_title_start: 'A session with this title, date, and start time in this program already exists',
   attendance_records_session_id_fkey: 'Session cannot be deleted because attendance has been recorded',
   session_notes_session_id_fkey: 'Session cannot be deleted because session notes have been recorded',
   session_attachments_session_id_fkey: 'Session cannot be deleted because attachments have been added',
@@ -56,7 +56,7 @@ type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 
  * @param input - Program ID and fields for creation, or an existing session ID and changes.
  * @param user - User whose access is checked and whose ID is recorded on the write.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // updates the date and resolves the cycle
+ * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // moves the session and its logged hours
  */
 export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<Session> {
   const { id } = input;
@@ -72,15 +72,10 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
     write: async (trx, previous) => {
       let programId: string;
       let fields: SessionFields;
-      let requiredCycleId: string | undefined;
 
       // 1. Apply an edit to the saved session. For a new session, lock its program and fill in the program's default date and times.
       if (previous) {
         programId = previous.programId;
-        const isDateOnlyUpdate = 'date' in input
-          && Object.keys(input).every(field => field === 'id' || field === 'date');
-        if (!isDateOnlyUpdate) requiredCycleId = previous.cycleId;
-
         fields = {
           sessionType: input.sessionType ?? previous.sessionType,
           title: input.title ?? previous.title,
@@ -113,16 +108,11 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
         throw new NotFoundError('Session not found');
       }
 
-      // 2. Find and lock the cycle for the date and check the times. A session with recorded data cannot change cycle.
-      const cycleId = await resolveSessionCycle(trx, programId, fields.date, requiredCycleId);
+      // 2. Check the final clock times.
       if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
-      if (previous && previous.cycleId !== cycleId) {
-        await assertSessionHasNoCycleHistory(trx, previous.id);
-      }
 
       // 3. Save the session. An edit leaves its cancellation as it was.
       const written = await upsertRecord(trx, 'program_sessions', {
-        cycleId,
         sessionType: fields.sessionType,
         title: fields.title,
         date: fields.date,
@@ -159,7 +149,8 @@ export async function deleteSession(id: string, user: AccessTokenPayload) {
   });
 
   // 2. Return the deleted session's ID with its refreshed cycle row.
-  return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, [session]) };
+  const keys = session.cycleId ? [{ programId: session.programId, cycleId: session.cycleId }] : [];
+  return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, keys) };
 }
 
 /**
@@ -180,58 +171,6 @@ async function getProgramSchedule(programId: string, query = sql): Promise<Progr
   if (!schedule) throw new InternalServerError('Required program schedule is unavailable');
 
   return schedule;
-}
-
-/**
- * Locks the selected assignment or resolves exactly one assignment covering the date.
- * @param trx - Transaction already holding the program lock.
- * @param programId - Program that owns the assignment.
- * @param date - Business date that must fall within the assigned cycle.
- * @param requiredCycleId - Existing assignment for a full edit.
- * @example await resolveSessionCycle(trx, programId, '2030-03-10') // cycle ID covering March 10
- */
-async function resolveSessionCycle(trx: typeof sql, programId: string, date: string, requiredCycleId?: string): Promise<string> {
-  const selection = requiredCycleId
-    ? trx`cycle.id = ${requiredCycleId}`
-    : trx`${date}::date BETWEEN cycle.starts_on AND cycle.ends_on`;
-  const cycles = await trx<{ id: string; startsOn: string; endsOn: string }[]>`
-    SELECT cycle.id, cycle.starts_on, cycle.ends_on
-    FROM program_cycle_assignments assignment
-    INNER JOIN program_cycles cycle ON cycle.id = assignment.cycle_id
-    WHERE assignment.program_id = ${programId} AND ${selection}
-    ORDER BY cycle.id
-    FOR UPDATE OF cycle, assignment
-  `;
-
-  if (requiredCycleId && !cycles.length) throw new NotFoundError('Program cycle not found');
-  if (!cycles.length) {
-    throw new ConflictError('No assigned cycle covers this session date. Assign a cycle covering this date in Programming settings.');
-  }
-  if (cycles.length > 1) {
-    throw new ConflictError('Multiple assigned cycles cover this session date. Adjust the overlapping cycle dates in Programming settings.');
-  }
-
-  const [cycle] = cycles;
-  if (date < cycle.startsOn || date > cycle.endsOn) {
-    throw new ConflictError('Sessions must fall within the cycle date range');
-  }
-  return cycle.id;
-}
-
-/**
- * Rejects cycle changes when attendance, notes, attachments, or hours already exist.
- * @param trx - Transaction holding the session lock.
- * @param id - Session whose recorded data must stay in its original cycle.
- * @example await assertSessionHasNoCycleHistory(trx, sessionId) // throws 409 for recorded sessions
- */
-async function assertSessionHasNoCycleHistory(trx: typeof sql, id: string): Promise<void> {
-  const [records] = await trx<{ recorded: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM attendance_records WHERE session_id = ${id})
-      OR EXISTS (SELECT 1 FROM session_notes WHERE session_id = ${id})
-      OR EXISTS (SELECT 1 FROM session_attachments WHERE session_id = ${id})
-      OR EXISTS (SELECT 1 FROM time_entries WHERE session_id = ${id}) AS recorded
-  `;
-  if (records.recorded) throw new ConflictError('Sessions with recorded data cannot move to a different cycle');
 }
 
 /**

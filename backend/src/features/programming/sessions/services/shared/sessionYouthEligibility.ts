@@ -17,40 +17,22 @@ export async function assertSessionRosterYouth(
   conflictMessage: string,
   { lockSession = false }: { lockSession?: boolean } = {},
 ): Promise<void> {
-  // 1. Load the session's attendance mode, locking the session when requested.
-  const [session] = await trx<{ enrollmentRequired: boolean }[]>`
-    SELECT program.enrollment_required
-    FROM program_sessions session
-    INNER JOIN programs program ON program.id = session.program_id
-    WHERE session.id = ${sessionId}
-    ${lockSession ? trx`FOR UPDATE OF session` : trx``}
+  // 1. Lock the session when requested before creating a child record.
+  const [session] = await trx<{ id: string }[]>`
+    SELECT id
+    FROM program_sessions
+    WHERE id = ${sessionId}
+    ${lockSession ? trx`FOR UPDATE` : trx``}
   `;
   if (!session) throw new NotFoundError('Session not found');
   if (!youthIds.length) return;
 
-  // 2. Match open-session attendees or enrolled youth active on the session date.
-  const eligible = !session.enrollmentRequired
-    ? await trx<{ youthId: string }[]>`
-        SELECT attendance.youth_id
-        FROM attendance_records attendance
-        WHERE attendance.session_id = ${sessionId}
-          AND attendance.status = 'present'
-          AND attendance.youth_id = ANY(${trx.array(youthIds)}::uuid[])
-      `
-    : await trx<{ youthId: string }[]>`
-        SELECT enrollment.youth_id
-        FROM program_sessions session
-        INNER JOIN program_enrollments enrollment
-          ON enrollment.program_id = session.program_id
-          AND enrollment.cycle_id = session.cycle_id
-        WHERE session.id = ${sessionId}
-          AND enrollment.youth_id = ANY(${trx.array(youthIds)}::uuid[])
-          AND enrollment.enrolled_on <= session.date
-          AND (
-            enrollment.withdrawn_on IS NULL
-            OR enrollment.withdrawn_on > session.date
-          )
-      `;
+  // 2. Use the same roster rule as the database link constraints.
+  const eligible = await trx<{ youthId: string }[]>`
+    SELECT youth_id
+    FROM UNNEST(${trx.array(youthIds)}::uuid[]) AS requested(youth_id)
+    WHERE session_has_roster_youth(${sessionId}, youth_id)
+  `;
   if (eligible.length !== youthIds.length) {
     throw new ConflictError(conflictMessage);
   }

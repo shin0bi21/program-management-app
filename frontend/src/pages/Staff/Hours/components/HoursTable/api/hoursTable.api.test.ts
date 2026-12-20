@@ -11,19 +11,16 @@ vi.mock('../../../../../../http/client', () => ({
 describe('hoursTable API', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('serializes list filters, date bounds, and cursor pagination', () => {
+  it('serializes cycle selections with the other list filters and cursor pagination', () => {
     const signal = new AbortController().signal;
 
     getHoursTableData({
-      filters: {
-        staffIds: ['staff-1'],
-        categories: ['outreach'],
-        programIds: ['program-1'],
-        types: ['session'],
-        cycleIds: ['cycle-1', 'cycle-2'],
-        search: 'follow up',
-      },
-      dateRange: { start: '2026-02-01', end: '2026-04-30' },
+      staffIds: ['staff-1'],
+      categories: ['outreach'],
+      programIds: ['program-1'],
+      types: ['session'],
+      cycleIds: ['cycle-1', 'cycle-2'],
+      search: 'follow up',
     }, { signal }, {
       key: 'date',
       direction: 'desc',
@@ -31,7 +28,7 @@ describe('hoursTable API', () => {
     });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/hours/table?sort=date&direction=desc&cursor=cursor-1&staffIds=staff-1&categories=outreach&programIds=program-1&types=session&cycleIds=cycle-1%2Ccycle-2&search=follow+up&start=2026-02-01&end=2026-04-30',
+      '/hours/table?sort=date&direction=desc&cursor=cursor-1&staffIds=staff-1&categories=outreach&programIds=program-1&types=session&cycleIds=cycle-1%2Ccycle-2&search=follow+up',
       { signal },
     );
   });

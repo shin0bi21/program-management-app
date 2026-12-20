@@ -7,7 +7,6 @@ const item = makeHoursItem({
   id: 'entry-1',
   programId: 'program-1',
   program: 'Soft Skills',
-  cycleId: 'cycle-1',
   cycle: 'Summer 2026',
   category: 'session' as const,
   categoryLabel: 'Session',

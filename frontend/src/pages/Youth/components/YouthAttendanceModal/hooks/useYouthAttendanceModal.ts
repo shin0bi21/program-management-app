@@ -1,13 +1,13 @@
 import { useForm } from 'react-hook-form';
 
 import type { AttendanceStatus } from '../../../../../../../backend/src/common/contracts/validation/programming';
-import type { AttendanceGroup, AttendanceYouth } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
+import type { AttendanceProgramCycle, AttendanceYouth } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 import type { setAttendance } from '../api/youthAttendance.api';
 
 type AttendanceDraft = { statuses: Record<string, AttendanceStatus | ''> };
 
 interface UseYouthAttendanceModalOptions {
-  programCycle: AttendanceGroup['programCycle'];
+  programCycle: AttendanceProgramCycle;
   participant: AttendanceYouth;
 }
 
