@@ -20,6 +20,8 @@ import {
   reorderHomepageImagesSchema,
   setHomepageImageSchema,
 } from '../contracts/homepage.schemas.ts';
+import { userPhotoFileParamsSchema } from '../../../admin/accounts/common/contracts/account.schemas.ts';
+import { getUserPhotoFile } from '../../../admin/accounts/common/services/accountPhoto.service.ts';
 import { homepageProgramsSchema, publicLeadSchema } from '../contracts/public.schemas.ts';
 
 const IMAGE_CACHE_HEADERS = {
@@ -41,6 +43,9 @@ export const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
   ));
   app.get('/homepage/images/:imageId/:variant', { preValidation: limited, schema: homepageImageFileParamsSchema }, async (request, reply) => (
     sendStoredFile(reply, await getHomepageImageFile(request.params.imageId, request.params.variant), { headers: IMAGE_CACHE_HEADERS })
+  ));
+  app.get('/users/:userId/photo/:variant', { preValidation: limited, schema: userPhotoFileParamsSchema }, async (request, reply) => (
+    sendStoredFile(reply, await getUserPhotoFile(request.params.userId, request.params.variant), { headers: IMAGE_CACHE_HEADERS })
   ));
   app.post('/leads', { preValidation: [app.limits.strict], schema: publicLeadSchema }, async (request, reply) => {
     await submitPublicLead(request.body);

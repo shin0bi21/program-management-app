@@ -73,3 +73,16 @@ export const setAccountStatusSchema = {
 };
 
 export type SetAccountStatusInput = z.infer<typeof setAccountStatusSchema.body>;
+
+export const accountPhotoSchema = {
+  response: { 200: z.object({ photoUrl: z.string().nullable() }) },
+};
+
+export const userPhotoFileParamsSchema = {
+  params: z.object({
+    userId: z.string().uuid('Invalid user ID'),
+    variant: z.enum(['original', 'thumbnail', 'mobile', 'display']),
+  }),
+};
+
+export type AccountPhoto = z.infer<typeof accountPhotoSchema.response[200]>;

@@ -11,7 +11,6 @@ import type { HomepageProgram, PublicLeadInput } from '../contracts/public.schem
 import { createExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
 import { deleteData, saveData, transaction } from '../../../../common/services/dataService.ts';
 import {
-  assertValidImage,
   createStorageKey,
   deleteFileRecord,
   finalizeQuarantinedUpload,
@@ -22,17 +21,12 @@ import {
   removeUploadFiles,
   resolveUploadPath,
   restoreQuarantinedUpload,
+  validateImageUpload,
   writeUploadFile,
   type ImageVariant,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../common/services/uploadFileService.ts';
-
-const supportedImageTypes = new Map([
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
-]);
 
 type HomepageImageVariant = 'original' | 'thumbnail' | 'mobile' | 'display';
 
@@ -120,20 +114,14 @@ export async function createHomepageImage(
   file: UploadedFile | undefined,
   user: AccessTokenPayload,
 ) {
-  // 1. Validate the uploaded image type.
-  if (!file) throw new BadRequestError('An image file is required');
-  const extension = supportedImageTypes.get(file.mimetype);
-  if (!extension) {
-    throw new BadRequestError('Image must be a JPEG, PNG, or WebP file');
-  }
+  // 1. Validate the uploaded image type and bytes.
+  const extension = await validateImageUpload(file, 'image');
+  const validatedFile = file!;
 
-  // 2. Validate that the uploaded bytes decode as an image before storing the original.
-  await assertValidImage(file.buffer);
-
-  // 3. Store the original file and its records; variants are generated and cached on demand.
+  // 2. Store the original file and its records; variants are generated and cached on demand.
   const storageKey = createStorageKey('homepage', extension);
   try {
-    await writeUploadFile(storageKey, file.buffer);
+    await writeUploadFile(storageKey, validatedFile.buffer);
     return await saveData({
       table: 'homepage_images',
       userId: user.userId,
@@ -149,9 +137,9 @@ export async function createHomepageImage(
         `;
         const fileId = await insertFileRecord(trx, {
           storageKey,
-          originalFilename: file.filename,
-          mimeType: file.mimetype,
-          fileSize: file.size,
+          filename: validatedFile.filename,
+          mimeType: validatedFile.mimetype,
+          fileSize: validatedFile.size,
           createdBy: user.userId,
         });
         return trx<{ id: string }[]>`

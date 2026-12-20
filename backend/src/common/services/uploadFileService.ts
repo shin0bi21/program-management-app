@@ -8,6 +8,12 @@ import { BadRequestError, errorForLog } from '../errors.ts';
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
 const variantCacheRoot = path.join(uploadRoot, '.cache');
 
+export const IMAGE_MIME_TYPES = new Map([
+  ['image/jpeg', '.jpg'],
+  ['image/png', '.png'],
+  ['image/webp', '.webp'],
+]);
+
 export const IMAGE_VARIANTS = {
   thumbnail: { width: 320, quality: 76 },
   mobile: { width: 768, quality: 78 },
@@ -51,6 +57,23 @@ export function resolveUploadPath(storageKey: string): string {
     throw new BadRequestError('Invalid file storage key');
   }
   return resolved;
+}
+
+/**
+ * Validates that an uploaded file is a supported, decodable image and returns its extension.
+ * @param file - Optional uploaded file from `readUpload`.
+ * @param label - Human-readable noun used in error messages (e.g. `'photo'` or `'image'`).
+ * @example const extension = await validateImageUpload(file, 'photo') // '.png'
+ */
+export async function validateImageUpload(file: UploadedFile | undefined, label: 'image' | 'photo'): Promise<string> {
+  if (!file) throw new BadRequestError(`A${label === 'image' ? 'n image' : ' photo'} file is required`);
+  const extension = IMAGE_MIME_TYPES.get(file.mimetype);
+  if (!extension) {
+    const noun = label === 'image' ? 'Image' : 'Photo';
+    throw new BadRequestError(`${noun} must be a JPEG, PNG, or WebP file`);
+  }
+  await assertValidImage(file.buffer);
+  return extension;
 }
 
 /**
@@ -140,13 +163,13 @@ export async function removeUploadFiles(storageKeys: string[]): Promise<void> {
  * @param trx - Active transaction joining the owning domain write.
  * @param file - Storage key and validated upload metadata.
  * @returns The created `files.id`.
- * @example const fileId = await insertFileRecord(trx, { storageKey, originalFilename, mimeType, fileSize, createdBy })
+ * @example const fileId = await insertFileRecord(trx, { storageKey, filename, mimeType, fileSize, createdBy })
  */
 export async function insertFileRecord(
   trx: typeof sql,
   file: {
     storageKey: string;
-    originalFilename: string;
+    filename: string;
     mimeType: string;
     fileSize: number;
     createdBy: string;

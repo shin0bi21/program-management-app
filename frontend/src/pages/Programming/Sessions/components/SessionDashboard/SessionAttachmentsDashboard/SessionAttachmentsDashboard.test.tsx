@@ -38,7 +38,7 @@ const attachment: SessionAttachment = {
   sessionId: session.id,
   title: 'Workshop photo',
   description: 'Youth presenting their work.',
-  originalFilename: 'IMG_0042.png',
+  filename: 'IMG_0042.png',
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
@@ -81,7 +81,7 @@ describe('SessionAttachmentsDashboard', () => {
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
     expect(await screen.findByText(attachment.title)).toBeInTheDocument();
-    expect(screen.queryByText(attachment.originalFilename)).not.toBeInTheDocument();
+    expect(screen.queryByText(attachment.filename)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: `View ${attachment.title}` }));
     expect(vi.mocked(SessionAttachmentViewerModal).mock.lastCall?.[0]).toEqual({ attachment });
   });

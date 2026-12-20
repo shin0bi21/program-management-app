@@ -5,6 +5,7 @@ import {
   createStorageKey,
   deleteFileRecord,
   finalizeQuarantinedUpload,
+  IMAGE_MIME_TYPES,
   insertFileRecord,
   quarantineUpload,
   removeUploadFiles,
@@ -23,10 +24,8 @@ import type {
 } from '../contracts/sessionAttachments.schemas.ts';
 
 const supportedTypes = new Map([
+  ...IMAGE_MIME_TYPES,
   ['application/pdf', '.pdf'],
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
   ['text/plain', '.txt'],
   ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
 ]);
@@ -58,7 +57,7 @@ function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
       sa.session_id,
       sa.title,
       sa.description,
-      f.original_filename,
+      f.filename,
       f.mime_type,
       f.file_size::integer AS file_size,
       sa.created_at,
@@ -143,7 +142,7 @@ export async function createSessionAttachment(
         );
         const fileId = await insertFileRecord(trx, {
           storageKey,
-          originalFilename: file.filename,
+          filename: file.filename,
           mimeType: file.mimetype,
           fileSize: file.size,
           createdBy: user.userId,

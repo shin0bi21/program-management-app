@@ -96,9 +96,9 @@ export interface Files {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   file_size: Int8 | null;
+  filename: string;
   id: Generated<string>;
   mime_type: string;
-  original_filename: string;
   storage_key: string;
 }
 
@@ -390,6 +390,7 @@ export interface Users {
   first_name: string;
   id: Generated<string>;
   last_name: string;
+  photo_file_id: string | null;
   role_id: string;
 }
 
