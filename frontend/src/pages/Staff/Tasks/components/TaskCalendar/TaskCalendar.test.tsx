@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import { getTasksCalendarData } from './api/taskCalendar.api';
-import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';

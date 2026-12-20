@@ -5,7 +5,7 @@ import type {
   Lead,
   SetLeadInput,
   SignUpLeadResult,
-} from '../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+} from '../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 export type LeadEnrollmentTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;
 

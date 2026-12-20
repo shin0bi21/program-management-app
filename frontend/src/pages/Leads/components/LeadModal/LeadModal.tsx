@@ -1,4 +1,4 @@
-import type { Lead, SetLeadInput } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead, SetLeadInput } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
 import useLeadModal from './hooks/useLeadModal';

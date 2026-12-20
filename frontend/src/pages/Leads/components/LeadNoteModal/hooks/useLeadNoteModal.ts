@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { setLeadNoteSchema, type LeadNote } from '../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import { setLeadNoteSchema, type LeadNote } from '../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 
 /**
  * Initializes and validates the mounted follow-up note draft.

@@ -4,7 +4,7 @@ import useTablePreferences from '../../../common/features/Preferences/device/tab
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import { accountSortKeySchema } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { accountSortKeySchema } from '../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';

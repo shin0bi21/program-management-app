@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getPreference, setPreference } from './api/preferences.api';
-import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import {
   equalPreferenceValues,
   isPreferenceObject,

@@ -21,7 +21,7 @@ import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import { getHoursReferenceData } from './api/hours.api';
-import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
+import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {

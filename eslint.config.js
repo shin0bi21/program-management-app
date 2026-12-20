@@ -12,10 +12,6 @@ const COMMON_COMPONENTS = 'frontend/src/common/components/';
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
 const CONTRACT_FILES = ['backend/src/common/contracts/**/*.ts', 'backend/src/features/*/**/contracts/**/*.ts'];
 const CONTRACT_PATH = /^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
-const LEGACY_BACKEND_FEATURES = [
-  'auth', 'homepage', 'outreach/leads',
-  'referenceData', 'settings/accounts', 'settings/preferences',
-];
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
@@ -495,10 +491,6 @@ const backendConfig = [
     files: [`${BACKEND_FEATURE_ROOT}/**/*.ts`],
     ignores: [
       `${BACKEND_FEATURE_ROOT}/staff/staffChecks.ts`,
-      ...LEGACY_BACKEND_FEATURES.flatMap(feature => [
-        `${BACKEND_FEATURE_ROOT}/${feature}/*.permissions.ts`,
-        `${BACKEND_FEATURE_ROOT}/${feature}/{contracts,policies,routes,services}/**/*.ts`,
-      ]),
     ],
     rules: { 'local/backend-feature-layout': 'error' },
   },
