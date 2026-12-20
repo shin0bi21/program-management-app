@@ -3,7 +3,7 @@ import { NotFoundError } from '../../../../../common/errors.ts';
 import { deleteTestUser, sql } from '../../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
-  hoursInput, seedHoursTask, seedHoursUser, type HoursFixture,
+  hoursInput, seedHoursUser, type HoursFixture,
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';
 import type { HoursCalendarQuery } from '../../calendar/contracts/hoursCalendar.schemas.ts';
 import { getHoursCalendarData } from '../../calendar/services/hoursCalendar.service.ts';
@@ -200,21 +200,6 @@ describe('Hours service', () => {
         category, categoryLabel, hours: 2.5, note: 'Direct program time',
       }));
       expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([entry]);
-    });
-
-    it('reads and edits historical task time with its recorded category', async () => {
-      const { firstStaff, programId, date } = fixture;
-      const taskId = await seedHoursTask(fixture, 'Historical assignment');
-      const [entry] = await sql<Array<{ id: string }>>`
-        INSERT INTO time_entries (task_id, staff_id, program_id, category, date, hours, note)
-        VALUES (${taskId}, ${firstStaff.userId}, ${programId}, 'marketing', ${date}, 2, 'Flyers')
-        RETURNING id
-      `;
-      const [row] = await getHoursCalendarData(firstStaff.auth, emptyHoursFilters);
-      expect(row).toMatchObject({ id: entry.id, category: 'marketing', hours: 2 });
-      const edited = await setHours({ id: entry.id, note: 'Printed flyers' }, firstStaff.auth);
-      expect(edited).toEqual({ ...row, note: 'Printed flyers' });
-      expect(await sql`SELECT task_id FROM time_entries WHERE id = ${entry.id}`).toEqual([{ taskId }]);
     });
 
     it('updates and deletes an own entry', async () => {

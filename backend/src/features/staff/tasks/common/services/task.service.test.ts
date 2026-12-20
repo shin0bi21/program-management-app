@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
@@ -55,30 +55,6 @@ describe('Task service', () => {
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
     });
 
-    it('preserves historical Hours categories when editing a task', async () => {
-      const { firstStaff, programId, date, nextDate } = fixture;
-      const taskId = await seedTask(fixture, { programId, category: 'outreach' });
-      const otherTaskId = await seedTask(fixture, { programId, category: 'outreach' });
-      const firstEntryId = await seedTaskHours(fixture, taskId);
-      const secondEntryId = await seedTaskHours(fixture, taskId, { date: nextDate, hours: 2.5 });
-      const otherEntryId = await seedTaskHours(fixture, otherTaskId);
-
-      const saved = await setTask(taskInput(fixture, { programId, category: 'marketing' }), firstStaff.auth, taskId);
-
-      expect(saved).toMatchObject({ id: taskId, category: 'marketing' });
-      const entries = await sql`
-        SELECT id, task_id, category, date, hours::double precision, program_id, note
-        FROM time_entries
-        WHERE id IN ${sql([firstEntryId, secondEntryId, otherEntryId])}
-      `;
-      const details = { programId, note: 'Worked on task' };
-      expect(entries).toEqual(expect.arrayContaining([
-        { ...details, id: firstEntryId, taskId, category: 'outreach', date, hours: 1 },
-        { ...details, id: secondEntryId, taskId, category: 'outreach', date: nextDate, hours: 2.5 },
-        { ...details, id: otherEntryId, taskId: otherTaskId, category: 'outreach', date, hours: 1 },
-      ]));
-    });
-
     it('requires an assignee at the database boundary', async () => {
       await expect(sql`
         INSERT INTO tasks (title, category, program_id, status, start_date, due_date)
@@ -121,7 +97,6 @@ describe('Task service', () => {
     it('allows editing, moving, and reassigning a closed task while keeping it closed', async () => {
       const { admin, firstStaff, secondStaff, nextDate } = fixture;
       const id = await seedTask(fixture);
-      await seedTaskHours(fixture, id);
       await setTaskStatus(id, 'closed', firstStaff.auth);
 
       const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
@@ -153,16 +128,12 @@ describe('Task service', () => {
       expect(updated).toEqual({ ...created, title: 'Revised task' });
     });
 
-    it('closes, reopens, and deletes a task, refusing deletion while hours reference it', async () => {
+    it('closes, reopens, and deletes a task', async () => {
       const { admin, firstStaff } = fixture;
       const task = await setTask(taskInput(fixture, { title: 'Lifecycle task' }), admin.auth);
 
       const closed = await setTaskStatus(task.id, 'closed', firstStaff.auth);
       expect(closed).toMatchObject({ status: 'closed' });
-
-      const entryId = await seedTaskHours(fixture, task.id);
-      await expect(deleteTask(task.id, admin.auth)).rejects.toMatchObject({ status: 409 });
-      await sql`DELETE FROM time_entries WHERE id = ${entryId}`;
 
       await setTaskStatus(task.id, 'open', firstStaff.auth);
       await deleteTask(task.id, admin.auth);

@@ -52,7 +52,7 @@ export function setTaskStatus(id: Task['id'], status: Task['status']): Promise<T
 }
 
 /**
- * Deletes a task after the backend verifies access and absence of logged hours.
+ * Deletes a task after the backend verifies access.
  * @param id - Task to delete.
  * @example deleteTask('task-1')
  */
