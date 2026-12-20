@@ -46,9 +46,7 @@ export function getSessionRows(
       program.enrollment_required,
 
       ${sessionStatus} AS status,
-      ${statusLabel} AS status_label,
-      session.cancelled_at IS NULL
-        AND session.date > CURRENT_DATE AS movable
+      ${statusLabel} AS status_label
     FROM program_sessions session
     INNER JOIN program_cycles cycle ON cycle.id = session.cycle_id
     INNER JOIN programs program ON program.id = session.program_id

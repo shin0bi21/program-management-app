@@ -20,7 +20,7 @@ export default function useSessionModal({
   programs,
 }: UseSessionModalOptions) {
   const session = target.mode === 'edit' ? target.session : undefined;
-  const contextDate = target.mode === 'add' ? target.context.date : undefined;
+  const calendarDate = target.mode === 'add' ? target.context.date : undefined;
 
   const form = useForm<CreateSessionInput>({
     resolver: zodResolver(createSessionSchema.body),
@@ -30,9 +30,8 @@ export default function useSessionModal({
   const draft = form.watch();
 
   /**
-   * Chooses the program for a new session and applies its next date and default times.
-   * The calendar's date wins over the program's next date; an edit keeps its saved program.
-   * @example selectProgramId('program-2') // date, startTime, and endTime follow program-2's defaults
+   * Chooses a program and applies its scheduling defaults while preserving a calendar or manually entered date.
+   * @example selectProgramId('program-2') // updates the program and its default times
    */
   const selectProgramId = (id: string) => {
     if (session || id === draft.programId) return;
@@ -40,7 +39,9 @@ export default function useSessionModal({
     if (!nextProgram) return;
 
     form.setValue('programId', id);
-    form.setValue('date', contextDate ?? nextProgram.nextSessionDate ?? '');
+    if (!calendarDate && !form.getFieldState('date').isDirty) {
+      form.setValue('date', nextProgram.nextSessionDate ?? '');
+    }
     form.setValue('startTime', nextProgram.defaultStartTime ?? '');
     form.setValue('endTime', nextProgram.defaultEndTime ?? '');
   };

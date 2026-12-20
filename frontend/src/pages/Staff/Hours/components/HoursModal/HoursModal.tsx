@@ -31,8 +31,6 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
   const categories = hoursData.data?.categories ?? [];
   const isSessionEntry = form.draft.type === 'session';
   const isRegularEntry = form.draft.type === 'regular';
-  const staffLocked = Boolean(props.data.item || props.data.context?.staffId);
-  const sessionDateLocked = isSessionEntry && Boolean(props.data.item || props.data.context?.date);
 
   return (
     <form id={props.formId} ref={props.formRef} className="hours-form" onSubmit={form.handleSubmit(props.onSave)}>
@@ -44,7 +42,7 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
           onChange={form.selectStaffId}
           placeholder="Select staff member"
           ariaLabel="Staff member"
-          disabled={staff.length === 0 || staffLocked}
+          disabled={staff.length === 0}
         />
       </FormField>
       {isSessionEntry && (
@@ -88,7 +86,6 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
             type="date"
             {...form.register('date', { onChange: () => form.selectSessionId('') })}
             required
-            disabled={sessionDateLocked}
           />
         </FormField>
         <FormField id="hours-duration" label="Hours" error={form.errors.hours?.message}>

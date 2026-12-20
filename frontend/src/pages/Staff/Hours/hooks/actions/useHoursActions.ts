@@ -36,8 +36,8 @@ export default function useHoursActions({
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
 
-  const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {
-    if (operation === 'create') {
+  const syncHours = useCallback((entry: Hours, reloadTable = false) => {
+    if (reloadTable) {
       void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
     } else {
       replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
@@ -53,7 +53,9 @@ export default function useHoursActions({
     if (!Object.keys(patch).length) return;
 
     const saved = await setHours(patch, item?.id);
-    syncHours(saved, item ? 'update' : 'create');
+    // Changing staff or date can move the entry into or out of filtered results.
+    const reloadTable = !item || saved.staffId !== item.staffId || saved.date !== item.date;
+    syncHours(saved, reloadTable);
   }, [syncHours]);
 
   const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {

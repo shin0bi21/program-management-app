@@ -2,7 +2,6 @@ import { useEffect, useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
-  ItemCapabilityContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
@@ -73,18 +72,6 @@ export default function SessionCalendar({
   }
 
   /**
-   * Allows dragging upcoming, active sessions.
-   * @example getItemCapabilities(context) // draggable flag and resizing disabled
-   */
-  function getItemCapabilities({ data: session }: ItemCapabilityContext<Program, Session>) {
-    const draggable = canWrite
-      && !session.cancelledAt
-      && session.movable;
-
-    return { draggable, resizable: false };
-  }
-
-  /**
    * Reports the requested date to the session mutation owner.
    * @example moveSession(context) // saves the new start day
    */
@@ -116,7 +103,7 @@ export default function SessionCalendar({
       getItemRange={getSessionRange}
       buildItem={buildItem}
 
-      getItemCapabilities={getItemCapabilities}
+      getItemCapabilities={() => ({ draggable: canWrite, resizable: false })}
       onItemActivate={({ data: session }) => selectSession(session)}
       onItemMove={canWrite ? moveSession : undefined}
       canItemMove={canMoveWithinProgram}

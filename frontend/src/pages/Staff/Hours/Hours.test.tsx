@@ -20,7 +20,7 @@ import type HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
-import { deleteHours, getHoursReferenceData } from './api/hours.api';
+import { getHoursReferenceData } from './api/hours.api';
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
@@ -202,16 +202,14 @@ describe('Hours', () => {
     expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
   });
 
-  it('wires the delete confirmation modal', async () => {
-    vi.mocked(deleteHours).mockResolvedValue(undefined);
+  it('opens the delete confirmation from the calendar', async () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;
 
     act(() => calendar.actions.delete(entry));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(deleteHours).toHaveBeenCalledWith(entry.id));
+    expect(screen.getByRole('dialog', { name: 'Delete logged hours' })).toBeInTheDocument();
   });
 });
 

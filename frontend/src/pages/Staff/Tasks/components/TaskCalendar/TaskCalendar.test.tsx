@@ -236,9 +236,13 @@ describe('TaskCalendar', () => {
     expect(rendered.actions.setStatus).toHaveBeenCalledWith(closed, 'open');
   });
 
-  it('opens a row-scoped add target for writable staff', () => {
-    const rendered = renderCalendar();
+  it('opens a prefilled add form only for writable staff', () => {
+    const readOnlyStaff = { ...coworker, writable: false };
+    const rendered = renderCalendar({ staff: [staffMember, readOnlyStaff] });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
+    calendarState.props?.onCellActivate?.({ row: readOnlyStaff, rowIndex: 1, period: periods[1], items: [] });
+    expect(rendered.actions.add).not.toHaveBeenCalled();
+
     calendarState.props?.onCellActivate?.({ row: staffMember, rowIndex: 0, period: periods[1], items: [] });
     expect(rendered.actions.add).toHaveBeenCalledWith({
       startDate: periods[1].key, dueDate: periods[1].key, staffId: 'staff-1',

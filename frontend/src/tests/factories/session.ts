@@ -17,7 +17,6 @@ export function makeProgramSession(overrides: Partial<Session> = {}): Session {
     description: null,
     status: 'upcoming',
     statusLabel: 'Upcoming',
-    movable: false,
     ...overrides,
   };
 }

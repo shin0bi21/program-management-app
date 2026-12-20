@@ -41,14 +41,4 @@ describe('useTaskModal', () => {
       staffId,
     });
   });
-
-  it('moves the due date with a newly selected start date', () => {
-    const { result } = renderHook(() => useTaskModal({
-      context: { startDate: '2026-08-10', dueDate: '2026-08-14', staffId: 'staff-1' },
-    }), { wrapper: wrapper() });
-
-    act(() => result.current.selectStartDate('2026-09-20'));
-
-    expect(result.current.draft).toMatchObject({ startDate: '2026-09-20', dueDate: '2026-09-20' });
-  });
 });

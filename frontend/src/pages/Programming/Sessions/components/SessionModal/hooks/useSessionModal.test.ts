@@ -17,7 +17,7 @@ const programs: Parameters<typeof useSessionModal>[0]['programs'] = [
 ];
 
 describe('useSessionModal', () => {
-  it.each([undefined, '2026-11-04'])('uses the served schedule with calendar date %s', date => {
+  it.each([undefined, '2026-11-04'])('uses schedule defaults and keeps date edits when switching programs (calendar date %s)', async date => {
     const { result } = renderHook(() => useSessionModal({
       target: { mode: 'add', context: { programId: artProgramId, date } },
       programs,
@@ -27,6 +27,12 @@ describe('useSessionModal', () => {
     act(() => result.current.selectProgramId(musicProgramId));
 
     expect(result.current.draft).toMatchObject({ programId: musicProgramId, date: date ?? '2026-11-05', startTime: '16:00', endTime: '18:00' });
+
+    const editedDate = '2026-11-06';
+    await act(() => result.current.register('date').onChange({ target: { name: 'date', value: editedDate }, type: 'change' }));
+    act(() => result.current.selectProgramId(artProgramId));
+
+    expect(result.current.draft.date).toBe(editedDate);
   });
 
   it('keeps the saved program when editing', async () => {

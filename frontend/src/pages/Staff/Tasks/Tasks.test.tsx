@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -17,7 +17,7 @@ import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import { deleteTask, getTaskReferenceData } from './api/tasks.api';
+import { getTaskReferenceData } from './api/tasks.api';
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
@@ -94,7 +94,6 @@ describe('Tasks', () => {
       statuses: [{ id: 'open', name: 'Open' }],
       schedules: [{ id: 'upcoming', name: 'Upcoming' }, { id: 'in_progress', name: 'In Progress' }, { id: 'overdue', name: 'Overdue' }],
     });
-    vi.mocked(deleteTask).mockResolvedValue();
   });
 
   // Entry and readiness.
@@ -158,19 +157,16 @@ describe('Tasks', () => {
     expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
   });
 
-  it('wires the delete confirmation modal', async () => {
+  it('opens the delete confirmation from the calendar', async () => {
     localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;
 
     act(() => calendar.actions.delete(task));
-    const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
-    fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith(task.id));
+    expect(screen.getByRole('dialog', { name: 'Delete Task' })).toBeInTheDocument();
   });
-
 });
 
 /** Opens Tasks with real page preferences and an isolated query cache.

@@ -28,7 +28,6 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
   const staff = staffData.data?.filter(member => member.writable) ?? [];
   const programs = programData.data ?? [];
   const categories = taskData.data?.categories ?? [];
-  const staffId = props.data.context?.staffId;
 
   return (
     <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
@@ -41,7 +40,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
         />
       </FormField>
 
-      {!staffId && <FormField id="task-staff" label="Staff *" error={form.errors.staffId?.message}>
+      <FormField id="task-staff" label="Staff *" error={form.errors.staffId?.message}>
         <FloatingSelect
           id="task-staff"
           value={form.draft.staffId}
@@ -49,8 +48,9 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
           onChange={form.selectStaffId}
           placeholder="Select staff"
           ariaLabel="Task staff"
+          disabled={staff.length === 0}
         />
-      </FormField>}
+      </FormField>
 
       <div className="form-pair">
         <FormField id="task-program" label="Program *" error={form.errors.programId?.message}>
@@ -81,7 +81,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
             id="task-start-date"
             type="date"
             required
-            {...form.register('startDate', { onChange: event => form.selectStartDate(event.target.value) })}
+            {...form.registerDate('startDate')}
           />
         </FormField>
         <FormField id="task-due-date" label="Due date *" error={form.errors.dueDate?.message}>
@@ -89,8 +89,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
             id="task-due-date"
             type="date"
             required
-            min={form.draft.startDate || undefined}
-            {...form.register('dueDate')}
+            {...form.registerDate('dueDate')}
           />
         </FormField>
       </div>
