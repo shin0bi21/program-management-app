@@ -5,6 +5,7 @@ import {
   createStorageKey,
   deleteFileRecord,
   finalizeQuarantinedUpload,
+  IMAGE_MIME_TYPES,
   insertFileRecord,
   quarantineUpload,
   removeUploadFiles,
@@ -23,10 +24,8 @@ import type {
 } from '../contracts/sessionAttachments.schemas.ts';
 
 const supportedTypes = new Map([
+  ...IMAGE_MIME_TYPES,
   ['application/pdf', '.pdf'],
-  ['image/jpeg', '.jpg'],
-  ['image/png', '.png'],
-  ['image/webp', '.webp'],
   ['text/plain', '.txt'],
   ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
 ]);

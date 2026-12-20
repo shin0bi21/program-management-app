@@ -390,6 +390,7 @@ export interface Users {
   first_name: string;
   id: Generated<string>;
   last_name: string;
+  photo_file_id: string | null;
   role_id: string;
 }
 
