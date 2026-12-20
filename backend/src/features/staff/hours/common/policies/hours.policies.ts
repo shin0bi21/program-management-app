@@ -1,7 +1,7 @@
 import { assertSelfOrAdmin } from '../../../../../common/policies/staff.policies.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { getStaffReferenceData } from '../../../../referenceData/services/staffReferenceData.ts';
+import { getStaffReferenceData } from '../../../../referenceData/common/services/staffReferenceData.service.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 
 export type HoursPermission = 'read:hours' | 'write:hours';

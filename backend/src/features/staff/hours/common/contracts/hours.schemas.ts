@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
-import { optionSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../referenceData/common/contracts/referenceData.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
   { id: 'session', name: 'Session' },

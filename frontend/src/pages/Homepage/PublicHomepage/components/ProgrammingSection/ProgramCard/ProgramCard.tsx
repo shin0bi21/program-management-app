@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill';
 import { getDate } from '../../../../../../common/utils/date';
-import type { HomepageProgram } from '../../../../../../../../backend/src/features/homepage/contracts/public.schemas';
+import type { HomepageProgram } from '../../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import ProgramIllustration from './ProgramIllustration';
 import './ProgramCard.css';
 

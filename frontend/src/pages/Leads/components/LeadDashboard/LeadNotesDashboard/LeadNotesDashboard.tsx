@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { LeadNote } from '../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadNote } from '../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 
 import Button from '../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';

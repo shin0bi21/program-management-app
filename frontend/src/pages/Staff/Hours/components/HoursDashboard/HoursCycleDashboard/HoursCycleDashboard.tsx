@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import { getErrorMessage } from '../../../../../../http/errors';

@@ -1,7 +1,7 @@
 import { getErrorMessage } from '../../../http/errors';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import useAccountData from './hooks/data/useAccountData';
-import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../Users/types';
 import './Account.css';
 

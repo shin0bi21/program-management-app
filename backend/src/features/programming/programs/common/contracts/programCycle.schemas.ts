@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cycleStatusSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
+import { cycleStatusSchema } from '../../../../referenceData/common/contracts/referenceData.schemas.ts';
 
 export const programCycleParams = z.object({
   programId: z.string().uuid('Invalid program ID'),

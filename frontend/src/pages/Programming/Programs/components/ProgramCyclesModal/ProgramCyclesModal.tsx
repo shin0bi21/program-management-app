@@ -1,5 +1,5 @@
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import Button from '../../../../../common/components/Button/Button';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
