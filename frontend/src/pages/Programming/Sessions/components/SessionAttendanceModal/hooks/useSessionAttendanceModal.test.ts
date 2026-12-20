@@ -8,7 +8,7 @@ import {
   createTestQueryClient,
 } from '../../../../../../tests/queryClientTestUtils';
 import useSessionAttendanceModal from './useSessionAttendanceModal';
-import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 
 vi.mock('../../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getYouthReferences: vi.fn(),

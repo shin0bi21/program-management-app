@@ -1,4 +1,4 @@
-import type { SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

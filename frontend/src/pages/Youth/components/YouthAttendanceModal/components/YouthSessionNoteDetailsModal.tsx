@@ -1,4 +1,4 @@
-import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import SessionNoteDetails from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteDetails/SessionNoteDetails';
 

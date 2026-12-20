@@ -1,5 +1,5 @@
 import Label from '../../../../../common/components/Label/Label';
-import type { Session } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import './SessionTypeLabel.css';
 
 interface SessionTypeLabelProps {

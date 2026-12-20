@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 
-import { setSessionAttachmentSchema, type SetSessionAttachmentInput } from '../../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { setSessionAttachmentSchema, type SetSessionAttachmentInput } from '../../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';

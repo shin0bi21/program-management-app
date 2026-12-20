@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { hoursCategorySchema } from '../../../hours/common/contracts/hours.schemas.ts';
 import { optionSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
+import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 
 export const taskStatusSchema = z.enum(['open', 'closed']);
 export const taskScheduleSchema = z.enum(['upcoming', 'in_progress', 'overdue']);
@@ -40,10 +41,6 @@ export const taskReferenceDataSchema = {
     }),
   },
 };
-
-const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value => (
-  typeof value === 'string' && value ? value.split(',') : []
-), z.array(schema));
 
 export const taskFiltersSchema = z.object({
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),

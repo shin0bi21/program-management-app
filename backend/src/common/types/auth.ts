@@ -1,7 +1,7 @@
 import type { HomepagePermission } from '../../features/homepage/homepage.permissions.ts';
 import type { OutreachPermission } from '../../features/outreach/leads/lead.permissions.ts';
 import type { ProgramPermission } from '../../features/programming/programs/program.permissions.ts';
-import type { SessionPermission } from '../../features/programming/sessions/session.permissions.ts';
+import type { SessionPermission } from '../../features/programming/sessions/common/policies/session.policies.ts';
 import type { AccountPermission } from '../../features/settings/accounts/account.permissions.ts';
 import type { SettingsPermission } from '../../features/settings/preferences/preference.permissions.ts';
 import type { HoursPermission } from '../../features/staff/hours/common/policies/hours.policies.ts';

@@ -1,6 +1,6 @@
 import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
-import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/common/services/session.service.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
@@ -14,7 +14,7 @@ import type {
   SetYouthAttendanceInput,
   SetYouthAttendanceResult,
 } from '../../../../common/contracts/attendance.schemas.ts';
-import type { Session } from '../../../programming/sessions/contracts/session.schemas.ts';
+import type { Session } from '../../../programming/sessions/common/contracts/session.schemas.ts';
 
 /**
  * Loads saved attendance grouped by program and the selected or assigned cycle dates.

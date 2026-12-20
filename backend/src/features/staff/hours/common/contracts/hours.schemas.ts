@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
+import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { optionSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
 
 export const HOURS_CATEGORY_OPTIONS = [
@@ -42,16 +43,7 @@ export const hoursParamsSchema = {
   params: z.object({ id: hoursId }),
 };
 
-/**
- * Parses a comma-separated query value as validated selections; omission selects nothing.
- * @param schema - Validation applied to each supplied selection.
- * @example commaSeparated(z.string().uuid()) // accepts a comma-separated list of UUIDs
- */
-const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value => (
-  typeof value === 'string' && value ? value.split(',') : []
-), z.array(schema));
-
-const hoursFiltersSchema = z.object({
+export const hoursFiltersSchema = z.object({
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   categories: commaSeparated(hoursCategorySchema),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),

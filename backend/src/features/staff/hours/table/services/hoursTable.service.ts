@@ -12,14 +12,8 @@ import type { HoursTableQuery } from '../contracts/hoursTable.schemas.ts';
  * @example getHoursTableData(user, filterValues) // { rows, nextCursor }
  */
 export function getHoursTableData(user: AccessTokenPayload, filterValues: HoursTableQuery) {
-  // 1. Filter canonical hours rows by the selected values and inclusive dates.
-  const appliedFilters = sql`
-    ${buildHoursFilters(filterValues)}
-    AND ${filterValues.start && filterValues.end
-      ? sql`entry.date BETWEEN ${filterValues.start}::date AND ${filterValues.end}::date`
-      : sql`TRUE`}
-  `;
-  const rowsQuery = getHoursRows(user, appliedFilters);
+  // 1. Filter canonical hours rows by the selected values.
+  const rowsQuery = getHoursRows(user, buildHoursFilters(filterValues));
 
   // 2. Sort and paginate the complete rows using the selected field.
   const sortValue = {

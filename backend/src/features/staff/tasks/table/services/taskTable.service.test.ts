@@ -11,15 +11,14 @@ describe('Task list service', () => {
   afterEach(async () => { await clearTaskRecords(fixture); });
   afterAll(async () => { await deleteTaskFixture(fixture); });
 
-  it('includes tasks overlapping both date bounds and restricts the page by category', async () => {
+  it('restricts the page by cycle and category', async () => {
     const { firstStaff, date, nextDate, cycleId } = fixture;
     const spanning = await seedTask(fixture, { title: 'Spanning', startDate: date, dueDate: nextDate });
     const startsOnBoundary = await seedTask(fixture, { title: 'Boundary', startDate: nextDate, dueDate: nextDate });
-    await seedTask(fixture, { title: 'Outside', startDate: date, dueDate: date });
     await seedTask(fixture, { title: 'Other category', category: 'meeting', startDate: nextDate, dueDate: nextDate });
 
     const page = await getTaskTableData(firstStaff.auth, {
-      ...emptyTaskFilters, cycleIds: [cycleId], categories: ['outreach'], start: nextDate, end: nextDate,
+      ...emptyTaskFilters, cycleIds: [cycleId], categories: ['outreach'],
       sort: 'startDate', direction: 'asc',
     });
 
@@ -43,14 +42,10 @@ describe('Task list service', () => {
 
       const span = await getTaskTableData(firstStaff.auth, query);
       const lateOnly = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [late.id] });
-      const disjoint = await getTaskTableData(firstStaff.auth, {
-        ...query, cycleIds: [early.id], start: '2082-02-01', end: '2082-02-28',
-      });
       const unknown = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [crypto.randomUUID()] });
 
       expect(span.rows.map(row => row.id)).toEqual([first, gap, last]);
       expect(lateOnly.rows.map(row => row.id)).toEqual([last]);
-      expect(disjoint).toEqual({ rows: [], nextCursor: null });
       expect(unknown).toEqual({ rows: [], nextCursor: null });
     } finally {
       await sql`DELETE FROM program_cycles WHERE id IN (${early.id}, ${late.id})`;

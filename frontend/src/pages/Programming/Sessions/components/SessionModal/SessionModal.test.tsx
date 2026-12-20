@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import SessionModal from './SessionModal';
 
 const session = makeProgramSession({

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { type Session, sessionSortKeySchema, type SessionFilters, type SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { type Session, type SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import { sessionSortKeySchema, type SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import useSessionTableData from './hooks/useSessionTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';

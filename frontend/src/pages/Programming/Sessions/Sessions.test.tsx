@@ -6,7 +6,8 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import Modal from '../../../common/components/Modal/Modal';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionReferenceData } from '../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';

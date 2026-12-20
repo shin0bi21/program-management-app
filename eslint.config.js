@@ -13,7 +13,7 @@ const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
 const CONTRACT_FILES = ['backend/src/common/contracts/**/*.ts', 'backend/src/features/*/**/contracts/**/*.ts'];
 const CONTRACT_PATH = /^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 const LEGACY_BACKEND_FEATURES = [
-  'auth', 'homepage', 'outreach/leads', 'programming/programs', 'programming/sessions',
+  'auth', 'homepage', 'outreach/leads', 'programming/programs',
   'referenceData', 'settings/accounts', 'settings/preferences', 'youth',
 ];
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';

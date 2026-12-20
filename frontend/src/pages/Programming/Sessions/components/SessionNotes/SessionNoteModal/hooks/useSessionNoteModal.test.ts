@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../tests/queryClientTestUtils';
 import { getSessionRoster } from '../../../../api/sessions.api';
-import type { SessionNote } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionNote } from '../../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import useSessionNoteModal from './useSessionNoteModal';
 
 vi.mock('../../../../api/sessions.api', () => ({
