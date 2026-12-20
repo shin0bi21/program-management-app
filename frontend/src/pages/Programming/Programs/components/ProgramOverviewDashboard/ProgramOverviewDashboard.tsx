@@ -92,9 +92,7 @@ export default function ProgramOverviewDashboard({
       details: reportError,
       action: { label: 'Retry', onClick: attendanceQuery.refetch },
     }]} />;
-  } else if (!program) {
-    message = <p className="empty">Select a program to view its current cycle.</p>;
-  } else if (!loading && !assignment) {
+  } else if (program && !loading && !assignment) {
     message = <p className="empty">No current cycle for this program.</p>;
   }
 

@@ -47,7 +47,9 @@ describe('ProgramOverviewDashboard', () => {
     const { rerender } = render(<ProgramOverviewDashboard {...props} program={null} />);
 
     expect(screen.getByRole('heading', { name: 'Program Overview' })).toBeInTheDocument();
-    expect(screen.getByText('Select a program to view its current cycle.')).toBeInTheDocument();
+    const metrics = within(screen.getByRole('region', { name: 'Program metrics' }));
+    expect(metrics.getAllByText('—')).toHaveLength(2);
+    expect(metrics.queryByText('Select a program to view its current cycle.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Roster' })).toBeDisabled();
 
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: true, ready: false, error: '', refresh: vi.fn() });

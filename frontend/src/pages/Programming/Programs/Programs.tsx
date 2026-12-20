@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../../common/components/Button/Button';
-import { programSortKeySchema, type Program, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program, ProgramTableRow } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import useProgramsActions from './hooks/actions/useProgramsActions';
@@ -22,11 +21,6 @@ export default function Programs() {
   const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
 
   const assignments = useProgramCycleAssignments(undefined, true, canWritePrograms);
-  const tablePreferences = useTablePreferences({
-    key: 'program-filters',
-    tableKeys: programSortKeySchema.options,
-    defaultSorting: { key: 'title', direction: 'asc' },
-  });
 
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
   const syncSelectedProgram = useCallback(
@@ -59,7 +53,6 @@ export default function Programs() {
       actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
       scope="assigned"
-      preferences={tablePreferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}
     />}
