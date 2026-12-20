@@ -1,6 +1,6 @@
 import { sql } from '../../../common/db/client.ts';
 import type { CycleReference } from '../contracts/referenceData.schemas.ts';
-import { cycleRowColumns } from '../../programming/programs/services/cycles/cycleRowQuery.ts';
+import { cycleRowColumns } from '../../programming/programs/common/services/programCycles.service.ts';
 
 /**
  * Lists cycle choices, newest first.

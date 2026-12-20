@@ -7,10 +7,9 @@ import { deleteData, saveData, upsertRecord } from '../../../../../common/servic
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { ProgramCycleKey } from '../../../programs/contracts/programCycle.schemas.ts';
-import { lockAssignmentProgram } from '../../../programs/services/programCycles/assignmentService.ts';
-import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery.ts';
-import { getPrograms } from '../../../programs/services/programService.ts';
+import type { ProgramCycleKey } from '../../../programs/common/contracts/programCycle.schemas.ts';
+import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../../programs/common/services/programCycles.service.ts';
+import { getPrograms } from '../../../programs/common/services/program.service.ts';
 import {
   SESSION_STATUS_OPTIONS,
   SESSION_TYPE_OPTIONS,

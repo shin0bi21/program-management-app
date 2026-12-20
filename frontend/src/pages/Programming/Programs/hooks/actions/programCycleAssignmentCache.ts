@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import type { ProgramCycleChanges } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
-import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleChanges } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 
 export const PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY = ['programs', 'cycle-assignments'] as const;
 

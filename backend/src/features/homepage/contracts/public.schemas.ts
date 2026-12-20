@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { messageSchema } from '../../auth/contracts/auth.schemas.ts';
 import { externalLeadSubmitterRoleSchema, leadDataSchema } from '../../outreach/leads/contracts/lead.schemas.ts';
-import { programSchema } from '../../programming/programs/contracts/program.schemas.ts';
+import { programSchema } from '../../programming/programs/common/contracts/program.schemas.ts';
 import { sessionSchema } from '../../programming/sessions/common/contracts/session.schemas.ts';
 
 /** A public youth program with its next noncancelled sessions. */

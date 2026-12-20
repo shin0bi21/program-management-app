@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import ProgramModal, { type ProgramModalData } from './ProgramModal';
 
 const program: Program = {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { getCycleReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import { getProgramCycleAssignments } from '../../api/programCycleAssignments.api';

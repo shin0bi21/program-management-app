@@ -1,5 +1,5 @@
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { Lead, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../common/services/dataService.ts';

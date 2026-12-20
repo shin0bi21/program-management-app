@@ -1,7 +1,7 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import { programWeekdaySchema, type Program, type SetProgramInput } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import { programWeekdaySchema, type Program, type SetProgramInput } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useProgramModal from './hooks/useProgramModal';
 
 export interface ProgramModalData {

@@ -4,7 +4,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getYouthRows } from '../../../../youth/services/youthRowQuery.ts';
-import { getProgramCycleRowsByKeys } from '../../../programs/services/programCycles/programCycleRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../../programs/common/services/programCycles.service.ts';
 import { buildSessionFilters, getSessionRows } from '../../common/services/session.service.ts';
 import type { SessionRosterMember, SetSessionAttendanceInput } from '../contracts/sessionAttendance.schemas.ts';
 

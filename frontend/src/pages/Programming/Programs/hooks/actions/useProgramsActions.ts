@@ -6,11 +6,11 @@ import { referenceDataKeys } from '../../../../../common/features/referenceData/
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
-import type { SetProgramInput, Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { SetProgramInput, Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import ProgramModal from '../../components/ProgramModal/ProgramModal';
 import ProgramCyclesModal from '../../components/ProgramCyclesModal/ProgramCyclesModal';
 import ManageRosterModal from '../../components/ManageRosterModal/ManageRosterModal';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { setProgramRoster } from '../../api/programCycleAssignments.api';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 

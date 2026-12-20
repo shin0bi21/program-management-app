@@ -1,4 +1,4 @@
-import type { ProgramCycleAssignment } from '../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient } from '../../../http/client';
 import type {
   EditableLeadStatus,
