@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { programCycleAttendanceSchema } from '../../../../../common/contracts/attendance.schemas.ts';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
 import { programCycleGuard } from '../../../../../common/policies/program.policies.ts';
-import { getAttendance } from '../../../../youth/services/attendanceModal/youthAttendanceService.ts';
+import { getAttendance } from '../../../../youth/attendance/services/youthAttendance.service.ts';
 import programReportsRoutes from '../../reports/routes/programReports.routes.ts';
 import programRosterRoutes from '../../roster/routes/programRoster.routes.ts';
 import programTableRoutes from '../../table/routes/programTable.routes.ts';

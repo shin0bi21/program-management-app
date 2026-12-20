@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setSchoolSchema } from '../../../../../../backend/src/features/youth/contracts/school.schemas';
+import { setSchoolSchema } from '../../../../../../backend/src/features/youth/schools/contracts/school.schemas';
 import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /** Initializes and validates one mounted school name draft. */

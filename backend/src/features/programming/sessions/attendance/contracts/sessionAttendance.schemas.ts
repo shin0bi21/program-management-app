@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { attendanceStatusSchema } from '../../../../../common/contracts/validation/programming.ts';
-import { youthProfileSchema } from '../../../../youth/contracts/youth.schemas.ts';
+import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 import { sessionLinkedYouthSchema, sessionSchema } from '../../common/contracts/session.schemas.ts';
 

@@ -5,7 +5,7 @@ import {
   deleteYouthProfileNote,
   setYouthProfileNote,
 } from '../../api/youth.api';
-import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 import type { ProfileNoteModalProps } from './ProfileNoteModal';

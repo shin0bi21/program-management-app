@@ -19,8 +19,8 @@ import accountRoutes from './features/settings/accounts/routes/account.routes.ts
 import preferenceRoutes from './features/settings/preferences/routes/preference.routes.ts';
 import hoursRoutes from './features/staff/hours/common/routes/hours.routes.ts';
 import taskRoutes from './features/staff/tasks/common/routes/task.routes.ts';
-import schoolRoutes from './features/youth/routes/school.routes.ts';
-import youthRoutes from './features/youth/routes/youth.routes.ts';
+import schoolRoutes from './features/youth/schools/routes/school.routes.ts';
+import youthRoutes from './features/youth/common/routes/youth.routes.ts';
 
 const REQUEST_ID = /^[\w-]{1,128}$/;
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';

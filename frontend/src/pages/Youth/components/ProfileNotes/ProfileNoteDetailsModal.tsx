@@ -1,5 +1,5 @@
 import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
-import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import NoteCategoryLabel from '../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../common/features/Notes/NoteDetails/NoteDetails';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';

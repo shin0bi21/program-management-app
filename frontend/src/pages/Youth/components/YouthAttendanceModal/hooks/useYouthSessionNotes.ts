@@ -5,7 +5,7 @@ import {
   setSessionNote,
   unlinkSessionNoteYouth,
 } from '../../../../Programming/Sessions/api/sessions.api';
-import type { YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';

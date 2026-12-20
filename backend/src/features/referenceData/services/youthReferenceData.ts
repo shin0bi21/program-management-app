@@ -1,6 +1,6 @@
 import { sql } from '../../../common/db/client.ts';
 import type { YouthReference } from '../contracts/referenceData.schemas.ts';
-import { getYouthRows } from '../../youth/services/youthRowQuery.ts';
+import { getYouthRows } from '../../youth/common/services/youth.service.ts';
 
 /**
  * Lists every youth profile as a selector choice, ordered by name.
