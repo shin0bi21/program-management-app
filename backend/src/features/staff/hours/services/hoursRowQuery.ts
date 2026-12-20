@@ -34,10 +34,7 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
 
       program.title AS program,
 
-      cycle.id AS cycle_id,
       cycle.title AS cycle,
-      cycle.starts_on AS cycle_starts_on,
-      cycle.ends_on AS cycle_ends_on,
 
       session.title AS session_title,
 
@@ -49,7 +46,13 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
-    INNER JOIN program_cycles cycle ON cycle.id = entry.cycle_id
+    LEFT JOIN LATERAL (
+      SELECT title
+      FROM program_cycles
+      WHERE entry.date BETWEEN starts_on AND ends_on
+      ORDER BY starts_on DESC, id
+      LIMIT 1
+    ) cycle ON TRUE
     LEFT JOIN program_sessions session ON session.id = entry.session_id
     WHERE ${staffReadScope(user, query`entry.staff_id`)}
       AND (${appliedFilters})
@@ -72,7 +75,12 @@ export function buildHoursFilters(filterValues: HoursFilters) {
     filters.push(sql`entry.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);
   }
   if (filterValues.cycleIds.length) {
-    filters.push(sql`entry.cycle_id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])`);
+    filters.push(sql`EXISTS (
+      SELECT 1
+      FROM program_cycles selected_cycle
+      WHERE selected_cycle.id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])
+        AND entry.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
+    )`);
   }
   if (filterValues.search) {
     filters.push(sql`${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);

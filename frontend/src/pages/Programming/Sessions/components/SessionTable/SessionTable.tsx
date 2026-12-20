@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { DateRange } from '../../../../../common/utils/dateRange';
 import { type Session, sessionSortKeySchema, type SessionFilters, type SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import useSessionTableData from './hooks/useSessionTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
@@ -11,25 +10,23 @@ interface SessionTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Session>[];
   filters: SessionFilters;
-  dateRange: DateRange;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
   selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
 }
 
 /**
  * Displays paginated session records and reports view failures.
- * @example <SessionTable filters={filters} dateRange={dateRange} {...viewProps} />
+ * @example <SessionTable filters={filters} {...viewProps} />
  */
 export default function SessionTable({
   queryKey,
   columns,
   filters,
-  dateRange,
   preferences,
   selection,
 }: SessionTableProps) {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
-  const query = useSessionTableData(queryKey, filters, dateRange, preferences.sorting);
+  const query = useSessionTableData(queryKey, filters, preferences.sorting);
   const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);

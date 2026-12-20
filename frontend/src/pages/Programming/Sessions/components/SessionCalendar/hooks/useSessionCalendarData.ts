@@ -2,6 +2,7 @@ import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type { SessionCalendarCache } from '../../../types';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
@@ -24,16 +25,16 @@ export function getSessionRange(session: Session) {
  * Loads complete sessions into the calendar range buffer and binds mutation cache callbacks.
  * @param filters - Applied page filters, also used to exclude saves outside selected cycles.
  * @param dateRange - Date bounds derived from cycles.
+ * @param cycles - Cycle dates used to place saved sessions in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
- * @example const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef)
+ * @example const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef)
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
   dateRange: DateRange,
+  cycles: readonly CycleReference[],
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
 ) {
-  const { cycleIds } = filters;
-
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const sessions = await getSessionsCalendarData(
       { filters, dateRange },
@@ -61,9 +62,11 @@ export default function useSessionCalendarData(
   const { upsertItem, removeItem } = calendar;
 
   useEffect(() => {
+    const selectedCycles = cycles.filter(cycle => filters.cycleIds.includes(cycle.id));
     calendarCacheRef.current = {
       upsert: session => {
-        const outsideSelectedCycles = cycleIds.length > 0 && !cycleIds.includes(session.cycleId);
+        const outsideSelectedCycles = filters.cycleIds.length > 0
+          && !selectedCycles.some(cycle => cycle.startsOn <= session.date && session.date <= cycle.endsOn);
 
         if (outsideSelectedCycles) {
           removeItem(session.id);
@@ -78,7 +81,7 @@ export default function useSessionCalendarData(
     return () => {
       calendarCacheRef.current = null;
     };
-  }, [calendarCacheRef, cycleIds, removeItem, upsertItem]);
+  }, [calendarCacheRef, cycles, filters.cycleIds, removeItem, upsertItem]);
 
   return calendar;
 }

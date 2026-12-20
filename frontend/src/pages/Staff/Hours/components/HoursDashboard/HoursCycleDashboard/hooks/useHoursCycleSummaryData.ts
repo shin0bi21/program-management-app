@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getHoursCycleSummaryData } from '../api/hoursCycleSummary.api';
-import type { Hours } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { HoursCycleSummaryQuery } from '../../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Queries one staff member's biweekly summary independently of pay-period selection.
@@ -12,8 +12,8 @@ import type { Hours } from '../../../../../../../../../backend/src/features/staf
  */
 export default function useHoursCycleSummaryData(
   queryKey: readonly unknown[],
-  staffId: Hours['staffId'] | null,
-  cycleId: Hours['cycleId'] | null,
+  staffId: HoursCycleSummaryQuery['staffId'] | null,
+  cycleId: HoursCycleSummaryQuery['cycleId'] | null,
 ) {
   return useQuery({
     queryKey: [...queryKey, 'dashboard', 'cycle-summary', staffId, cycleId],

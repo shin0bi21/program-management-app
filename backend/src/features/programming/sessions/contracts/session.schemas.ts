@@ -25,7 +25,7 @@ export const sessionStatusSchema = z.enum(['upcoming', 'completed', 'cancelled']
 /** Session details shared by table, calendar, and save responses. */
 export const sessionSchema = z.object({
   id: z.string(),
-  cycleId: z.string(),
+  cycleId: z.string().nullable(),
   title: z.string(),
   date: z.string(),
   startTime: z.string(),
@@ -33,7 +33,7 @@ export const sessionSchema = z.object({
   sessionType: sessionTypeSchema,
   cancelledAt: z.string().nullable(),
   description: z.string().nullable(),
-  cycle: z.string(),
+  cycle: z.string().nullable(),
   programId: z.string(),
   program: z.string(),
   enrollmentRequired: z.boolean(),

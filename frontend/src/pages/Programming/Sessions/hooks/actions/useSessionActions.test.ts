@@ -43,17 +43,6 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('retains the table positions when a calendar move stays in the same cycle', async () => {
-    const session = makeProgramSession();
-    const saved = { ...session, date: '2026-08-11' };
-    const { result, invalidate } = renderActions();
-    api.setSession.mockResolvedValue(saved);
-
-    await act(async () => { await result.current.move(session, saved.date); });
-
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
-  });
-
   it('keeps failed moves unchanged and records the move error', async () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
     api.setSession.mockRejectedValueOnce(new Error('Session has already started'));

@@ -37,16 +37,18 @@ export async function setSessionNote(
     notFound: 'Session note not found',
     read: (trx, id) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx),
     write: async (trx, previous) => {
-      // 1. Check the session and ensure linked youth belong to its roster.
+      // 1. Check newly linked youth against the current roster and keep existing links.
+      const linkedYouth = new Set(previous?.youth.map(youth => youth.youthId));
+      const addedYouth = data.youthIds.filter(youthId => !linkedYouth.has(youthId));
       await assertSessionRosterYouth(
         trx,
         sessionId,
-        data.youthIds,
+        addedYouth,
         'Session notes can only reference youth in the session roster',
         { lockSession: !previous },
       );
 
-      // 2. Save the note and replace its youth links.
+      // 2. Save the note and apply changes to its youth links.
       const written = await upsertRecord(trx, 'session_notes', {
         category: data.category,
         details: data.details,
@@ -56,11 +58,12 @@ export async function setSessionNote(
         await trx`
           DELETE FROM session_note_has_youth
           WHERE note_id = ${previous.id}
+            AND NOT (youth_id = ANY(${trx.array(data.youthIds)}::uuid[]))
         `;
       }
-      if (data.youthIds.length && written[0]) {
+      if (addedYouth.length && written[0]) {
         await trx`
-          INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
+          INSERT INTO session_note_has_youth ${trx(addedYouth.map(youthId => ({
             noteId: written[0].id,
             youthId,
           })))}

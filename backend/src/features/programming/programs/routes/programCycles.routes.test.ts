@@ -76,21 +76,23 @@ describe('Program cycle assignments', () => {
     expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([cycleIds[1], cycleIds[0]]);
   });
 
-  it('blocks deleting an assignment directly in the database while a session references it', async () => {
+  it('removes an assignment while preserving sessions and logged hours', async () => {
     await setCycles([cycleIds[0]]);
     const [session] = await sql<{ id: string }[]>`
-      INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time)
-      VALUES (${programId}, ${cycleIds[0]}, 'Delete behavior', '2026-06-01', '10:00:00', '11:00:00')
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
+      VALUES (${programId}, 'Delete behavior', '2026-06-01', '10:00:00', '11:00:00')
       RETURNING id
     `;
 
-    await expect(sql`
-      DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}
-    `).rejects.toMatchObject({ constraint_name: 'fk_program_sessions_assignment' });
-    expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
+    const [hours] = await sql<{ id: string }[]>`
+      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')
+      RETURNING id
+    `;
 
-    await sql`DELETE FROM program_sessions WHERE id = ${session.id}`;
-    await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${cycleIds[0]}`;
+    expect((await setCycles([])).statusCode).toBe(200);
+    expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
+    expect(await sql`SELECT id FROM time_entries WHERE id = ${hours.id}`).toHaveLength(1);
   });
 
   it('requires write:programs for assignment management while staff retain enrollment and session capabilities', async () => {
@@ -176,18 +178,10 @@ describe('Program cycle assignments', () => {
     expect((await setCycles(['invalid'])).statusCode).toBe(400);
   });
 
-  it.each(['sessions', 'enrollments', 'withdrawn enrollments', 'hours'])('rejects removing an assignment with %s', async dependency => {
+  it.each(['enrollments', 'withdrawn enrollments'])('rejects removing an assignment with %s', async dependency => {
     await setCycles([cycleIds[0]]);
-    if (dependency === 'sessions') {
-      await sql`INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time)
-        VALUES (${programId}, ${cycleIds[0]}, 'History', '2026-10-01', '13:00:00', '15:00:00')`;
-    } else if (dependency === 'hours') {
-      await sql`INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note)
-        VALUES (${staffId}, ${programId}, ${cycleIds[0]}, 'planning_prep', '2026-10-01', 1, 'Assignment history')`;
-    } else {
-      await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
-        VALUES (${programId}, ${cycleIds[0]}, ${youthId}, '2026-10-01', ${dependency === 'withdrawn enrollments' ? '2026-10-02' : null})`;
-    }
+    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
+      VALUES (${programId}, ${cycleIds[0]}, ${youthId}, '2026-10-01', ${dependency === 'withdrawn enrollments' ? '2026-10-02' : null})`;
 
     expect((await setCycles([])).statusCode).toBe(409);
   });

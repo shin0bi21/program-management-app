@@ -58,11 +58,9 @@ export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
  */
 export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
   // 1. Count elapsed pay periods, capped at the cycle's inclusive end date.
-  const [cycle] = await sql<Array<{ periodCount: number }>>`
-    SELECT ((GREATEST(
-      starts_on,
-      LEAST(ends_on, CURRENT_DATE)
-    ) - starts_on) / 14) + 1 AS period_count
+  const [cycle] = await sql<Array<{ startsOn: string; endsOn: string; periodCount: number }>>`
+    SELECT starts_on, ends_on,
+      ((GREATEST(starts_on, LEAST(ends_on, CURRENT_DATE)) - starts_on) / 14) + 1 AS period_count
     FROM program_cycles
     WHERE id = ${query.cycleId}
   `;
@@ -76,7 +74,7 @@ export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
       SUM(hours)::double precision AS hours
     FROM time_entries
     WHERE staff_id = ${query.staffId}
-      AND cycle_id = ${query.cycleId}
+      AND date BETWEEN ${cycle.startsOn}::date AND ${cycle.endsOn}::date
     GROUP BY category
   `;
   const breakdown = buildBreakdown(rows, cycle.periodCount);

@@ -9,14 +9,12 @@ import { transaction } from '../../../../../common/services/dataService.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycleRowQuery.ts';
 
 const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
-  fk_program_sessions_assignment: 'Cycle assignment cannot be removed because it has sessions',
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
-  fk_time_entries_program_cycle: 'Cycle assignment cannot be removed because it has logged hours',
 };
 
 /**
  * Replaces a program's cycle assignments and returns affected rows.
- * Removing an assignment that sessions, enrollments, or hours use returns 409.
+ * Removing an assignment with enrollments returns 409.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
  * @param user - User whose program access is checked.

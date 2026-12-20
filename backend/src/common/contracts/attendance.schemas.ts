@@ -36,10 +36,13 @@ const attendanceYouthSchema = youthProfileSchema.pick({ id: true, firstName: tru
   sessions: z.array(sessionAttendanceSchema),
 });
 
-/** Saved attendance for one program cycle, shared unchanged by dashboards, editors and the PDF report. */
+/** Saved attendance for one program and its date window, if a cycle covers it. */
+const attendanceProgramCycleSchema = programCycleAssignmentSchema.pick({
+  programId: true, cycleId: true, program: true, cycle: true, enrollmentRequired: true,
+});
 const attendanceGroupSchema = z.object({
-  programCycle: programCycleAssignmentSchema.pick({
-    programId: true, cycleId: true, program: true, cycle: true, enrollmentRequired: true,
+  programCycle: attendanceProgramCycleSchema.extend({
+    cycleId: z.string().nullable(), cycle: z.string().nullable(),
   }),
   averageAttendance: z.number().nullable(),
   youth: z.array(attendanceYouthSchema),
@@ -55,7 +58,7 @@ export const programCycleAttendanceSchema = {
 
 export const attendanceReportSchema = {
   params: programCycleParams,
-  body: attendanceGroupSchema,
+  body: attendanceGroupSchema.extend({ programCycle: attendanceProgramCycleSchema }),
 };
 
 export const youthAttendanceSchema = {
@@ -92,6 +95,8 @@ export const setAttendanceSchema = {
 export type AttendanceQuery = z.infer<typeof attendanceQuerySchema>;
 export type Attendance = z.infer<typeof attendanceSchema>;
 export type AttendanceGroup = z.infer<typeof attendanceGroupSchema>;
+export type AttendanceProgramCycle = z.infer<typeof attendanceProgramCycleSchema>;
+export type AttendanceReport = z.infer<typeof attendanceReportSchema.body>;
 export type AttendanceYouth = z.infer<typeof attendanceYouthSchema>;
 export type SessionAttendance = z.infer<typeof sessionAttendanceSchema>;
 export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;

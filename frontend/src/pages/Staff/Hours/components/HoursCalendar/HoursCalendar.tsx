@@ -9,7 +9,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { CycleReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { HoursCalendarCache } from '../../types';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';
@@ -23,6 +23,7 @@ const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
 interface HoursCalendarProps {
   staff: StaffReference[];
+  cycles: readonly CycleReference[];
   filters: HoursFilters;
   dateRange: DateRange;
   canWrite: boolean;
@@ -37,6 +38,7 @@ interface HoursCalendarProps {
  */
 export default function HoursCalendar({
   staff,
+  cycles,
   filters,
   dateRange,
   canWrite,
@@ -46,7 +48,7 @@ export default function HoursCalendar({
 }: HoursCalendarProps) {
   const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
-  const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef);
+  const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;

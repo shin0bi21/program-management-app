@@ -51,11 +51,11 @@ it('labels and filters sessions by the status shown on their rows', async () => 
 
   try {
     const sessions = await sql<{ id: string }[]>`
-      INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time, cancelled_at)
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time, cancelled_at)
       VALUES
-        (${program.id}, ${cycleId}, 'Upcoming', CURRENT_DATE, TIME '17:00', TIME '18:00', NULL),
-        (${program.id}, ${cycleId}, 'Completed', CURRENT_DATE - 1, TIME '17:00', TIME '18:00', NULL),
-        (${program.id}, ${cycleId}, 'Cancelled', CURRENT_DATE + 1, TIME '17:00', TIME '18:00', NOW())
+        (${program.id}, 'Upcoming', CURRENT_DATE, TIME '17:00', TIME '18:00', NULL),
+        (${program.id}, 'Completed', CURRENT_DATE - 1, TIME '17:00', TIME '18:00', NULL),
+        (${program.id}, 'Cancelled', CURRENT_DATE + 1, TIME '17:00', TIME '18:00', NOW())
       RETURNING id
     `;
     const ids = sessions.map(session => session.id);

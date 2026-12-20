@@ -86,29 +86,24 @@ export default function Sessions() {
   );
 
   // Page body.
-  const body = (() => {
-    if (cycleData.error) return { table: null, calendar: null };
+  const table = (
+    <SessionTable
+      queryKey={SESSION_TABLE_QUERY_KEY}
+      columns={columns}
+      filters={preferences.appliedFilters}
+      preferences={tablePreferences}
+      selection={selection}
+    />
+  );
+  const calendar = (() => {
+    if (cycleData.error) return null;
+    if (!preferences.dateRange) return <p className="page-empty">No cycles available.</p>;
 
-    if (!preferences.dateRange) {
-      const emptyCycleView = <p className="page-empty">No cycles available.</p>;
-      return { table: emptyCycleView, calendar: emptyCycleView };
-    }
-
-    const table = (
-      <SessionTable
-        queryKey={SESSION_TABLE_QUERY_KEY}
-        columns={columns}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        preferences={tablePreferences}
-        selection={selection}
-      />
-    );
-
-    const calendar = (
+    return (
       <SessionCalendar
         key={JSON.stringify([preferences.appliedFilters, preferences.dateRange, actions.calendarRevision])}
         programs={programs}
+        cycles={cycleData.data ?? []}
         filters={preferences.appliedFilters}
         dateRange={preferences.dateRange}
         canWrite={canWriteSessions}
@@ -117,8 +112,6 @@ export default function Sessions() {
         calendarCacheRef={actions.calendarCacheRef}
       />
     );
-
-    return { table, calendar };
   })();
 
   const addSessionAction = canWriteSessions ? (
@@ -138,8 +131,8 @@ export default function Sessions() {
     dashboardContainer={dashboardContainer}
     columns={columns}
     tablePreferences={tablePreferences}
-    table={body.table}
-    calendar={body.calendar}
+    table={table}
+    calendar={calendar}
     actions={addSessionAction}
   />;
 }

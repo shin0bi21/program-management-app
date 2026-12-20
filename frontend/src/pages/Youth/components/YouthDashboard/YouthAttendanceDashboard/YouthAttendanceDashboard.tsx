@@ -39,20 +39,22 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
   } else if (attendance?.groups.length) {
     content = attendance.groups.map(group => {
       const { programCycle } = group;
+      const { cycleId, cycle } = programCycle;
+      const assignment = cycleId && cycle ? { ...programCycle, cycleId, cycle } : undefined;
       const participant = group.youth.find(person => person.id === youthId);
       return <div className="cohort" key={`${programCycle.programId}:${programCycle.cycleId}`}>
         <div className="cohort-header">
-          <span>{programCycle.program} · {programCycle.cycle}</span>
+          <span>{programCycle.program} · {programCycle.cycle ?? 'Outside assigned cycle dates'}</span>
           <div className="actions">
-            {canViewReport && <Button size="icon" variant="ghost"
+            {canViewReport && assignment && <Button size="icon" variant="ghost"
               aria-label={`View attendance report for ${programCycle.program} · ${programCycle.cycle}`}
-              disabled={!youth} onClick={() => openModal(ViewAttendanceModal, { attendance: group })}>
+              disabled={!youth} onClick={() => openModal(ViewAttendanceModal, { attendance: { ...group, programCycle: assignment } })}>
               <FontAwesomeIcon icon={faEye} />
             </Button>}
-            {canManageAttendance && <Button size="icon" variant="ghost"
+            {canManageAttendance && assignment && <Button size="icon" variant="ghost"
               aria-label={`Manage attendance for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => {
-                if (youth) openModal(YouthAttendanceModal, { queryKey, youth, programCycle, canManageSessionNotes, onSave });
+                if (youth) openModal(YouthAttendanceModal, { queryKey, youth, programCycle: assignment, canManageSessionNotes, onSave });
               }}>
               <FontAwesomeIcon icon={faPen} />
             </Button>}

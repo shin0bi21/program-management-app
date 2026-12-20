@@ -1,9 +1,9 @@
 import ViewFileModal from '../ViewFileModal/ViewFileModal';
 import { getAttendanceReportPdf } from './api/attendance.api';
-import type { AttendanceGroup } from '../../../../../backend/src/common/contracts/attendance.schemas';
+import type { AttendanceReport } from '../../../../../backend/src/common/contracts/attendance.schemas';
 
 /** Supplies the file viewer with the attendance report for one group. */
-export default function ViewAttendanceModal({ attendance }: { attendance: AttendanceGroup }) {
+export default function ViewAttendanceModal({ attendance }: { attendance: AttendanceReport }) {
   const { programCycle } = attendance;
   const filename = `${programCycle.program} - ${programCycle.cycle} Attendance Report.pdf`
     .replace(/[\\/:*?"<>|]+/g, '-')

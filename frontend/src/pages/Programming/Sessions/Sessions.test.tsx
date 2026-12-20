@@ -141,32 +141,28 @@ describe('Sessions', () => {
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
-  it.each([
-    ['table', 'empty'],
-    ['table', 'failed'],
-    ['calendar', 'empty'],
-  ] as const)('does not mount an unbounded %s when cycle metadata is %s', async (view, state) => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+  it.each(['empty', 'failed'] as const)('keeps the table available when cycle metadata is %s', async state => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
     expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+    act(() => pagePreferences().setView!('table'));
+    expect(await screen.findByTestId('sessions-table')).toBeInTheDocument();
   });
 
-  it.each(['table', 'calendar'] as const)('blocks the %s after cycle refresh fails even with cached dates', async view => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+  it('blocks the calendar after cycle refresh fails even with cached dates', async () => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     const { queryClient } = renderPage();
-    await screen.findByTestId(`sessions-${view}`);
+    await screen.findByTestId('sessions-calendar');
     vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle refresh unavailable'));
 
     await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
 
     expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
     expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
 

@@ -6,6 +6,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import type { SessionCalendarCache } from '../../types';
@@ -20,6 +21,7 @@ interface SessionCalendarProps {
   filters: SessionFilters;
   dateRange: DateRange;
   programs: Program[];
+  cycles: readonly CycleReference[];
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
   selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
@@ -34,6 +36,7 @@ export default function SessionCalendar({
   filters,
   dateRange,
   programs,
+  cycles,
   canWrite,
   actions,
   selection,
@@ -43,7 +46,7 @@ export default function SessionCalendar({
   const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
-  const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef);
+  const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef);
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
