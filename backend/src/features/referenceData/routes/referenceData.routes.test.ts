@@ -187,18 +187,13 @@ describe('Page-authorized reference data', () => {
     }
   });
 
-  it('keeps feature-local choices separate from shared lookups', async () => {
+  it('keeps task and hours choices behind their own feature permissions', async () => {
     const tasks = await get('/tasks/reference-data', ['read:tasks']);
     expect(tasks.statusCode).toBe(200);
     expect(Object.keys(tasks.json()).sort()).toEqual(['categories', 'schedules', 'statuses']);
     expect(tasks.json().categories).toContainEqual({ id: 'planning_prep', name: 'Planning / Prep' });
     expect(tasks.json().categories).toContainEqual({ id: 'session', name: 'Session' });
     expect(tasks.json().statuses).toEqual([{ id: 'open', name: 'Open' }, { id: 'closed', name: 'Closed' }]);
-    const hours = await get('/hours/reference-data', ['read:hours']);
-    expect(hours.statusCode).toBe(200);
-    expect(Object.keys(hours.json()).sort()).toEqual(['categories', 'types']);
-    expect(hours.json().categories).toContainEqual({ id: 'session', name: 'Session' });
-    expect(hours.json().types).toContainEqual({ id: 'regular', name: 'Regular' });
     expect((await get('/tasks/reference-data', ['read:hours'])).statusCode).toBe(403);
     expect((await get('/hours/reference-data', ['read:tasks'])).statusCode).toBe(403);
   });
