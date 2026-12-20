@@ -1,6 +1,7 @@
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { hoursSortKeySchema, type Hours, type HoursFilters, type HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import { hoursSortKeySchema, type HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import useHoursTableData from './hooks/useHoursTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
@@ -25,8 +26,7 @@ export default function HoursTable({
     || filters.cycleIds.length > 0
     || filters.staffIds.length > 0
     || filters.programIds.length > 0
-    || filters.categories.length > 0
-    || filters.types.length > 0;
+    || filters.categories.length > 0;
 
   return <Table
     enableColumnResizing

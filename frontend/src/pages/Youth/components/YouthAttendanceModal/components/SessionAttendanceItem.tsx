@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Label from '../../../../../common/components/Label/Label';
 import Button from '../../../../../common/components/Button/Button';
 import type { AttendanceStatus } from '../../../../../../../backend/src/common/contracts/validation/programming';
-import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import { formatShortDate } from '../../../../../common/utils/date';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
 import type { SessionAttendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';

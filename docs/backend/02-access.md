@@ -46,13 +46,13 @@ base payload allows `iat` and `exp` to be omitted when signing because
 `jsonwebtoken` stamps them; verified token types require both.
 
 `signAccessToken` and `signRefreshToken` in
-[authService.ts](../../backend/src/features/auth/services/authService.ts) are the
+[auth.service.ts](../../backend/src/features/auth/common/services/auth.service.ts) are the
 only signing owners. They set the secret, expiry, and token discriminator; required
 secrets use `requireEnv()`.
 
 The [auth hooks](../../backend/src/common/http/authHooks.ts) verify the signature,
 require the access discriminator, check revocation, and call `isAccountActive` in
-[accountStatusService.ts](../../backend/src/features/auth/services/accountStatusService.ts)
+[accountStatus.service.ts](../../backend/src/features/auth/common/services/accountStatus.service.ts)
 on every protected request before attaching `request.user`. Inactive, invited, or
 missing credentials are rejected with 403, even for an already-issued access token.
 Database failures propagate to the global error handler; the hooks do not query the
@@ -75,7 +75,7 @@ database directly.
   even on failure. Access-token revocation updates the local cache immediately;
   other processes refresh stale caches on protected requests after 60 seconds.
 
-[tokenRevocationService.ts](../../backend/src/features/auth/services/tokenRevocationService.ts)
+[tokenRevocation.service.ts](../../backend/src/features/auth/common/services/tokenRevocation.service.ts)
 owns revocation. Logic shared by the auth hooks and auth services belongs in
 services or utilities; services must not import HTTP hooks.
 
@@ -85,7 +85,7 @@ while `user_password_reset_tokens.token_hash` stores its SHA-256 digest.
 
 ### Invite an Account
 
-The [account service](../../backend/src/features/settings/accounts/services/accountService.ts)
+The [account service](../../backend/src/features/settings/accounts/common/services/account.service.ts)
 creates invited credentials with an unusable password and sends a 7-day activation
 link to `/reset-password?token=...`. Youth credential creation reuses this
 mechanism. The normal password-reset endpoint sets the password and promotes
@@ -98,7 +98,7 @@ token is consumed. Email is sent after the issuing transaction commits.
 
 ### Record Auth Events
 
-Use [authLogService.ts](../../backend/src/features/auth/services/authLogService.ts)
+Use [authLog.service.ts](../../backend/src/features/auth/common/services/authLog.service.ts)
 for login, lockout, 2FA, trusted-device, logout, password-reset, and token-reuse
 events. Its `AuthEvent` union owns the event names. Logging failures are reported
 without failing the auth operation.
@@ -150,7 +150,7 @@ not grant administrator scope over accounts or coworkers' hours and tasks.
 
 Permissions reach a request through the access token:
 
-1. On login and verify, `authService.ts` loads the role and its permissions.
+1. On login and verify, `auth.service.ts` loads the role and its permissions.
 2. Both `role` and `permissions` are embedded in the access token payload.
 3. `requirePermission(...)` requires every named permission and
    `requireAnyPermission(...)` accepts any of them; both read
@@ -160,7 +160,7 @@ Permissions reach a request through the access token:
 
 ### Add or Change a Permission
 
-1. Add the permission to the owning feature's `<feature>.permissions.ts` union,
+1. Add the permission to the owning feature's `common/policies/<feature>.policies.ts` union,
    which [Permission](../../backend/src/common/types/auth.ts) composes.
 2. Add a forward-only migration inserting it into `user_permissions` and assigning
    roles through `user_role_has_permissions`.

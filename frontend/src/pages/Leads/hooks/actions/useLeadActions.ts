@@ -13,7 +13,7 @@ import {
   signUpLead,
   type LeadEnrollmentTarget,
 } from '../../api/leads.api';
-import type { EditableLeadStatus, SetLeadInput, Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { EditableLeadStatus, SetLeadInput, Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import {
   PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY,
   updateProgramCycleAssignments,

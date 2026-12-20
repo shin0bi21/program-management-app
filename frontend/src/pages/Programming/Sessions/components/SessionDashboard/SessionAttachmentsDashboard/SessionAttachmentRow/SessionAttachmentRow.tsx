@@ -1,7 +1,7 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen, faTrash } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../../common/components/Button/Button';
-import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import './SessionAttachmentRow.css';
 
 interface SessionAttachmentRowProps {

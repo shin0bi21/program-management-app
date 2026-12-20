@@ -37,7 +37,7 @@ interface ItemProps<TRow, TItemData> {
   summary: ReactNode;
 
   // Details content
-  detailTitle: ReactNode;
+  detailTitle?: ReactNode;
   detailBadges?: ReactNode;
   details: readonly ItemDetail[];
 

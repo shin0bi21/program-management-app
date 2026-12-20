@@ -1,5 +1,6 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { Session, SessionFilters, SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import { getSessionTableData } from '../api/sessionTable.api';
 

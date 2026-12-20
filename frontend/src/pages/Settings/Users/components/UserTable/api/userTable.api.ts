@@ -1,7 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { CursorRequest } from '../../../../../../query/types';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
 
 /**
  * Loads one filtered account page in the requested table order.

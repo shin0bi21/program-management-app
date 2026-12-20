@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 import LeadModal from './LeadModal';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 describe('LeadModal', () => {
   it('submits a direct lead', async () => {

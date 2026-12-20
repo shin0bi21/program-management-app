@@ -5,7 +5,7 @@ import FormField from '../../../../common/components/FormField/FormField';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
-import type { SetYouthInput, SetYouthContactsInput } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { SetYouthInput, SetYouthContactsInput } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { useAuth } from '../../../../auth/authContext';
 import type { SchoolAction } from '../../../../common/features/SchoolModal/types';
 import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';

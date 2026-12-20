@@ -26,5 +26,20 @@ export function cursorPageSchema<T extends z.ZodType>(rowSchema: T) {
   return z.object({ rows: z.array(rowSchema), nextCursor: z.string().nullable() });
 }
 
+/**
+ * Parses filter values from comma-separated strings or repeated query parameters.
+ * @param schema - Validation applied to each supplied filter value.
+ * @param max - Optional maximum number of accepted values.
+ * @example commaSeparated(z.string().uuid(), 20) // accepts 'a,b' or ['a', 'b']
+ */
+export function commaSeparated<T extends z.ZodType>(schema: T, max?: number) {
+  const array = max === undefined ? z.array(schema) : z.array(schema).max(max);
+  return z.preprocess(value => {
+    if (value === undefined) return [];
+    const values = Array.isArray(value) ? value : [value];
+    return values.flatMap(item => typeof item === 'string' ? (item ? item.split(',') : []) : item);
+  }, array);
+}
+
 /** One page of rows from a cursor list endpoint. */
 export type CursorPage<T> = z.infer<ReturnType<typeof cursorPageSchema<z.ZodType<T>>>>;

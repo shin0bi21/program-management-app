@@ -9,8 +9,8 @@ import { referenceDataKeys } from '../../../../../common/features/referenceData/
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
-import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
-import type { SetYouthInput } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
+import type { SetYouthInput } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 

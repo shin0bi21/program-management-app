@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { Account } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import type { Account } from '../../../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
 import useUserTable from './useUserTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));

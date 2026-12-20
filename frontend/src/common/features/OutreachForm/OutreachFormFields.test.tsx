@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import type { leadDataSchema } from '../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { leadDataSchema } from '../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import OutreachFormFields from './OutreachFormFields';
 
 describe('OutreachFormFields', () => {

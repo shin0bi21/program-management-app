@@ -1,4 +1,4 @@
-import type { AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import type { AccountRole } from '../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
 
 export const USER_ROLE_LABELS: Record<AccountRole, string> = {
   admin: 'Admin',

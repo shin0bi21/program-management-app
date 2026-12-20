@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { loginSchema } from '../../../../../../../backend/src/features/auth/contracts/auth.schemas';
+import { loginSchema } from '../../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
 import Button from '../../../../../common/components/Button/Button';
 import FormField from '../../../../../common/components/FormField/FormField';
 

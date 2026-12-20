@@ -4,6 +4,7 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import { dirname, relative, resolve, sep } from 'node:path';
 import tseslint from 'typescript-eslint';
+import { BACKEND_FEATURE_ROOT, featureLayoutViolation } from './scripts/scaffold/backend/layout.ts';
 
 const PAGES = 'frontend/src/pages/';
 const COMMON_FEATURES = 'frontend/src/common/features/';
@@ -58,6 +59,19 @@ const importDirection = {
 function repositoryPath(absolutePath) {
   return relative(import.meta.dirname, absolutePath).split(sep).join('/');
 }
+
+/** Reports feature files that are outside their capability or layer folder. */
+const backendFeatureLayout = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Keep backend routes, contracts, policies, and services in their capability folders.' },
+    schema: [],
+  },
+  create(context) {
+    const message = featureLayoutViolation(repositoryPath(context.filename));
+    return message ? { Program: node => context.report({ node, message }) } : {};
+  },
+};
 
 /**
  * Names the ownership rule an import breaks, or returns undefined when the direction is allowed.
@@ -327,6 +341,7 @@ const sharedConfig = [
           'modal-opening': modalOpening,
           'cursor-sort-keys': cursorSortKeys,
           'reference-labels': referenceLabels,
+          'backend-feature-layout': backendFeatureLayout,
         },
       },
     },
@@ -459,7 +474,7 @@ const contractsBoundaryConfig = [
   },
 ];
 
-/** Backend runtime, scripts, and integrations: Node globals and audited transactions. */
+/** Backend runtime, scripts, and integrations: Node globals, feature layout, and audited transactions. */
 const backendConfig = [
   {
     files: [
@@ -471,6 +486,13 @@ const backendConfig = [
     languageOptions: {
       globals: globals.node,
     },
+  },
+  {
+    files: [`${BACKEND_FEATURE_ROOT}/**/*.ts`],
+    ignores: [
+      `${BACKEND_FEATURE_ROOT}/staff/staffChecks.ts`,
+    ],
+    rules: { 'local/backend-feature-layout': 'error' },
   },
   {
     files: ['backend/src/**/*.ts'],

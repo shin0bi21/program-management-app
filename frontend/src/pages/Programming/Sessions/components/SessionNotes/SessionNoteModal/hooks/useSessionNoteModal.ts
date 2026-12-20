@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { SessionNoteModalProps } from '../SessionNoteModal';
 import { getErrorMessage } from '../../../../../../../http/errors';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
-import { setSessionNoteSchema } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { setSessionNoteSchema } from '../../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 
 /** Initializes the note and loads optional youth choices for this opening. */
 export default function useSessionNoteModal({

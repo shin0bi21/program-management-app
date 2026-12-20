@@ -13,7 +13,7 @@ import { useProgramReferences } from '../../common/features/referenceData/hooks/
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 const LEADS_QUERY_KEY = ['leads'] as const;
 

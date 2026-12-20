@@ -4,11 +4,11 @@ import { formatShortDateRange, getDate } from '../../../../../../common/utils/da
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
-import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import './TaskOverviewDashboard.css';
 
 interface TaskOverviewDashboardProps {

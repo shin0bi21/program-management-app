@@ -1,8 +1,8 @@
 import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
-import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type { SessionCalendarCache } from '../../../types';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';

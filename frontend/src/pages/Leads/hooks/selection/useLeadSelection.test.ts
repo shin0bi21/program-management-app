@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import useLeadSelection from './useLeadSelection';
 
 const lead = { id: 'lead-1', youthFirstName: 'Avery' } as Lead;

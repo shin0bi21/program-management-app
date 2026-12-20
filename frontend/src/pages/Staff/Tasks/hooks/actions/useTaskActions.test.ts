@@ -9,7 +9,7 @@ import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmM
 import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import type { TaskModalData } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
-import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));

@@ -9,15 +9,14 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { CycleReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { CycleReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
 import type { HoursCalendarCache } from '../../types';
-import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
-
-import './HoursCalendar.css';
 import type useHoursActions from '../../hooks/actions/useHoursActions';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
+import './HoursCalendar.css';
 
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
@@ -75,14 +74,11 @@ export default function HoursCalendar({
   }, [canWrite, deleteHours, edit]);
 
   /**
-   * Allows dragging only writable entries without session-owned placement.
-   * @example getItemCapabilities(context) // { draggable: false } for a session entry
+   * Allows dragging entries for writable staff members.
+   * @example getItemCapabilities(context) // { draggable: false } for a read-only staff member
    */
-  function getItemCapabilities({ row, data }: ItemCapabilityContext<StaffReference, Hours>) {
-    const entry = data;
-    const draggable = canWrite && row.writable && !entry.sessionId;
-
-    return { draggable };
+  function getItemCapabilities({ row }: ItemCapabilityContext<StaffReference, Hours>) {
+    return { draggable: canWrite && row.writable };
   }
 
   /**
@@ -94,18 +90,11 @@ export default function HoursCalendar({
   }
 
   /**
-   * Offers source-specific entry creation for a writable staff member and day.
-   * @example getCellActions(context) // [] for a read-only staff member
+   * Opens the Hours form with the selected staff member and day.
+   * @example addHours(context) // opens the prefilled form
    */
-  function getCellActions({ row, period }: CalendarCellContext<StaffReference, Hours>) {
-    if (!row.writable) return [];
-
-    const target = { staffId: row.id, date: period.key };
-
-    return [
-      { id: 'regular', label: 'Log hours', onSelect: () => add({ ...target, type: 'regular' }) },
-      { id: 'session', label: 'Log session', onSelect: () => add({ ...target, type: 'session' }) },
-    ];
+  function addHours({ row, period }: CalendarCellContext<StaffReference, Hours>) {
+    add({ staffId: row.id, date: period.key });
   }
 
   return (
@@ -136,7 +125,8 @@ export default function HoursCalendar({
       onItemMove={canWrite ? moveHours : undefined}
       canItemMove={canMoveWithinStaff}
 
-      getCellActions={canWrite ? getCellActions : undefined}
+      onCellActivate={canWrite ? addHours : undefined}
+      canActivateRowCells={row => row.writable}
     />
   );
 }

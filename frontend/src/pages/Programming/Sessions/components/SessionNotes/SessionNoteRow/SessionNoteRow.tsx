@@ -1,7 +1,7 @@
 import type { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteRow from '../../../../../../common/features/Notes/NoteRow/NoteRow';
-import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import { getSessionNoteCategoryLabel } from '../utils/sessionNoteCategories';
 
 interface SessionNoteRowProps<TNote extends SessionNote> {

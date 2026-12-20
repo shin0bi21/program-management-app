@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HomepageImage } from '../../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { HomepageImage } from '../../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import useHomepageImageModal from './useHomepageImageModal';
 
 const image: HomepageImage = {

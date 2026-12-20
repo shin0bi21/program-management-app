@@ -6,7 +6,8 @@ import FormDescription from '../../../../../common/components/FormField/FormDesc
 import SessionAttendanceRoster from './SessionAttendanceRoster';
 import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
 
-import type { Session, SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 type AttendanceRecords = SetSessionAttendanceInput['records'];

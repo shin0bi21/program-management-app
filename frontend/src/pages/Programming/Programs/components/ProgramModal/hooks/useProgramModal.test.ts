@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Program, SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program, SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useProgramModal from './useProgramModal';
 
 const program: Program = {

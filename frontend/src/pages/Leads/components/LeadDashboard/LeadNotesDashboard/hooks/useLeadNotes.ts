@@ -1,8 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../api/leadNotes.api';
-import type { Lead } from '../../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import type { Lead } from '../../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 
 /**
  * Builds the query key for a lead's follow-up notes list.

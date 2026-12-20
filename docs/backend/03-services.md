@@ -6,9 +6,9 @@ transactions, locking, and external coordination. Place each service as shown in
 
 ## Build Row Queries
 
-Each row-query file exports `<Domain>Row` and `get<Domain>Rows(...)`, containing its
-complete `SELECT` and joins. Keep its purpose plain: “Builds rows for table and
-calendar items.” Shared columns may also support writes and locked reads.
+Keep a row query in the service that owns its `SELECT` and joins. When several
+capabilities use those rows, export `get<Domain>Rows(...)` from the feature's
+`common/services/`. The same projection can support writes and locked reads.
 
 Extract existing row queries and domain filters into their owners, and reuse them
 for tables, calendars, direct reads, and mutation responses where their contracts

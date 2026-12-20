@@ -1,11 +1,6 @@
 import { apiClient } from '../../../../http/client';
-import type { CycleReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import type {
-  Program,
-  ProgramCycleChanges,
-  SetProgramInput,
-  SetProgramResult,
-} from '../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { CycleReference } from '../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { Program, ProgramCycleChanges, SetProgramInput, SetProgramResult } from '../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /** Creates or updates a program and returns the saved record with assignment changes. @example setProgram(data, 'program-1') */
 export function setProgram(

@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /**
  * Initializes one program draft and validates its fields before submission.

@@ -3,8 +3,8 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
 import type { LeadModalProps } from '../../components/LeadModal/LeadModal';
 import type { SignUpLeadModalProps } from '../../components/SignUpLeadModal/SignUpLeadModal';

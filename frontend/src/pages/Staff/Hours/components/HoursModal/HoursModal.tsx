@@ -1,14 +1,14 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import type { SetHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { HoursFormData } from '../../types';
 import useHoursReferenceData from '../../hooks/data/useHoursReferenceData';
 import useHoursModal from './hooks/useHoursModal';
 import './HoursModal.css';
 
 export interface HoursModalData extends HoursFormData {
-  onSave: (input: SetHoursInput, item?: Hours) => Promise<void>;
+  onSave: (input: CreateHoursInput, item?: Hours) => Promise<void>;
 }
 
 /** Mounts the Hours editor for add and edit actions. */
@@ -23,14 +23,12 @@ export default function HoursModal(data: HoursModalData) {
 }
 
 /** Displays the draft and loads the staff, program, and Hours options used by its fields. */
-function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
+function HoursForm(props: ModalContentProps<HoursModalData, CreateHoursInput>) {
   const form = useHoursModal(props.data);
   const { staffData, programData, hoursData } = useHoursReferenceData();
   const staff = staffData.data?.filter(member => member.writable) ?? [];
   const programs = programData.data ?? [];
   const categories = hoursData.data?.categories ?? [];
-  const isSessionEntry = form.draft.type === 'session';
-  const isRegularEntry = form.draft.type === 'regular';
 
   return (
     <form id={props.formId} ref={props.formRef} className="hours-form" onSubmit={form.handleSubmit(props.onSave)}>
@@ -45,20 +43,7 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
           disabled={staff.length === 0}
         />
       </FormField>
-      {isSessionEntry && (
-        <FormField id="hours-session" label="Session *" error={form.errors.sessionId?.message ?? form.sessionsError}>
-          <FloatingSelect
-            id="hours-session"
-            value={form.draft.sessionId ?? ''}
-            options={form.sessions.map(({ id, title }) => ({ id, label: title }))}
-            onChange={form.selectSessionId}
-            placeholder={form.sessions.length ? 'Select session' : 'No sessions on this date'}
-            ariaLabel="Session"
-            loading={form.sessionsLoading}
-          />
-        </FormField>
-      )}
-      {isRegularEntry && <div className="form-pair">
+      <div className="form-pair">
         <FormField id="hours-program" label="Program *" error={form.errors.programId?.message}>
           <FloatingSelect
             id="hours-program"
@@ -78,13 +63,13 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
             ariaLabel="Category"
           />
         </FormField>
-      </div>}
+      </div>
       <div className="form-pair">
         <FormField id="hours-date" label="Date" error={form.errors.date?.message}>
           <input
             id="hours-date"
             type="date"
-            {...form.register('date', { onChange: () => form.selectSessionId('') })}
+            {...form.register('date')}
             required
           />
         </FormField>
