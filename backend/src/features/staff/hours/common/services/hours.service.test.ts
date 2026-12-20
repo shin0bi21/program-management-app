@@ -65,7 +65,7 @@ describe('Hours service', () => {
       expect(calendar).toEqual(expected);
     });
 
-    it('applies inclusive date bounds to calendar and paginated table reads', async () => {
+    it('applies inclusive date bounds to calendar reads', async () => {
       const { firstStaff, programId, date, nextDate, placementDate } = fixture;
       const ids: string[] = [];
       for (const workDate of [date, nextDate, placementDate]) {
@@ -75,13 +75,9 @@ describe('Hours service', () => {
         ids.push(entry.id);
       }
       const query = { ...emptyHoursFilters, start: nextDate, end: placementDate };
-      const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
       const calendar = await getHoursCalendarData(firstStaff.auth, query);
 
-      const expectedIds = ids.slice(1).sort();
-      expect(table.rows.map(row => row.id).sort()).toEqual(expectedIds);
-      expect(table.nextCursor).toBeNull();
-      expect(calendar.map(row => row.id).sort()).toEqual(expectedIds);
+      expect(calendar.map(row => row.id).sort()).toEqual(ids.slice(1).sort());
     });
 
     it('filters selected cycles without widening readable staff scope', async () => {

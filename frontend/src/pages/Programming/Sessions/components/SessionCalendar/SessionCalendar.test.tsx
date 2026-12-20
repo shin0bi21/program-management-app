@@ -9,7 +9,7 @@ import type { TimelineCalendarProps } from '../../../../../common/components/Tim
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';

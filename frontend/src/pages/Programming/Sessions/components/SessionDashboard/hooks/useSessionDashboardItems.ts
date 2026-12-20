@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { RequestOptions } from '../../../../../../http/client';
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 
 interface SessionDashboardItem {
   id: string;

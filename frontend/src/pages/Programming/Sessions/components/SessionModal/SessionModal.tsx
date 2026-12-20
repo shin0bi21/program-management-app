@@ -1,4 +1,4 @@
-import type { CreateSessionInput, Session, SessionReferenceData, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { CreateSessionInput, Session, SessionReferenceData, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
