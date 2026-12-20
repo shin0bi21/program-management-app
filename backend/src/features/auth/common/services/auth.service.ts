@@ -7,7 +7,7 @@ import { sendEmail, send2FACode } from '../../../../common/utils/emailService.ts
 import { hashDeviceFingerprint } from './deviceUtils.service.ts';
 import { revokeAccessToken } from './tokenRevocation.service.ts';
 import { authLog as logAuthEvent } from './authLog.service.ts';
-import { lockAccountUser } from '../../../settings/accounts/common/services/account.service.ts';
+import { lockAccountUser } from '../../../admin/accounts/common/services/account.service.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import type {
   UserCredentials,

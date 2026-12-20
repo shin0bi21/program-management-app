@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
+import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { useProgramReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 

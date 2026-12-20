@@ -11,7 +11,7 @@ import AppNavigation from './components/AppNavigation/AppNavigation';
 
 const HomepageImages = lazy(() => import('../pages/Homepage/Images/Images'));
 const Youth = lazy(() => import('../pages/Youth/Youth'));
-const Users = lazy(() => import('../pages/Settings/Users/Users'));
+const Users = lazy(() => import('../pages/Admin/Users/Users'));
 const Account = lazy(() => import('../pages/Settings/Account/Account'));
 const Programs = lazy(() => import('../pages/Programming/Programs/Programs'));
 const Leads = lazy(() => import('../pages/Leads/Leads'));
@@ -118,7 +118,7 @@ function App() {
                 }
               />
               <Route
-                path="/settings/users"
+                path="/admin/users"
                 element={
                   <ProtectedRoute requiredPermission="read:accounts">
                     <Users />

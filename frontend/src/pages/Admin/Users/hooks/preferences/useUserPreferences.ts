@@ -3,7 +3,7 @@ import useAccountPreferences from '../../../../../common/features/Preferences/ac
 import {
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
-import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
+import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../../types';
 
 /**

@@ -7,7 +7,7 @@ const layerSuffixes = {
   services: 'service',
 } as const;
 
-const productAreas = new Set(['outreach', 'programming', 'settings', 'staff']);
+const productAreas = new Set(['admin', 'outreach', 'programming', 'settings', 'staff']);
 const camelCase = /^[a-z][a-zA-Z0-9]*$/;
 
 /**
