@@ -4,8 +4,9 @@ import { expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
-import type { Program, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import useProgramTable from './useProgramTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));

@@ -12,7 +12,7 @@ import { registerRateLimits } from './common/http/rateLimits.ts';
 import authRoutes from './features/auth/routes/auth.routes.ts';
 import homepageRoutes, { publicHomepageRoutes } from './features/homepage/routes/homepage.routes.ts';
 import leadRoutes from './features/outreach/leads/routes/lead.routes.ts';
-import programRoutes from './features/programming/programs/routes/program.routes.ts';
+import programRoutes from './features/programming/programs/common/routes/program.routes.ts';
 import sessionRoutes from './features/programming/sessions/common/routes/session.routes.ts';
 import referenceDataRoutes from './features/referenceData/routes/referenceData.routes.ts';
 import accountRoutes from './features/settings/accounts/routes/account.routes.ts';

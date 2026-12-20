@@ -4,7 +4,7 @@ import Button from '../../../../common/components/Button/Button';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 
 import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { LeadEnrollmentTarget } from '../../api/leads.api';
 import useSignUpLeadModal from './hooks/useSignUpLeadModal';
 

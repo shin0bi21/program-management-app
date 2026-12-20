@@ -3,7 +3,7 @@ import { cursorListFields, cursorPageSchema } from '../../../../common/contracts
 import { dateOfBirthSchema } from '../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, phoneNumberSchema } from '../../../../common/contracts/validation/contact.ts';
 import { youthProfileNoteCategorySchema } from '../../../youth/contracts/youthProfileNote.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programming/programs/contracts/programCycle.schemas.ts';
+import { programCycleAssignmentSchema } from '../../../programming/programs/common/contracts/programCycle.schemas.ts';
 
 export const leadStatusSchema = z.enum([
   'new',

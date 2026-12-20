@@ -1,7 +1,7 @@
-import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
+import { lockAssignmentProgram } from '../../../programming/programs/common/services/programCycles.service.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
 import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/common/services/session.service.ts';
-import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
+import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/services/programCycles.service.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';

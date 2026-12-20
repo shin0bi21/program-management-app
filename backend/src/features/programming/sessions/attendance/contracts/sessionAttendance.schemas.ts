@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { attendanceStatusSchema } from '../../../../../common/contracts/validation/programming.ts';
 import { youthProfileSchema } from '../../../../youth/contracts/youth.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programs/contracts/programCycle.schemas.ts';
+import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 import { sessionLinkedYouthSchema, sessionSchema } from '../../common/contracts/session.schemas.ts';
 
 /** A youth on a session's roster with their saved attendance, if any. */

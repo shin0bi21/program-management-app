@@ -3,8 +3,8 @@ import { sessionTypeSchema } from '../../../../../common/contracts/validation/pr
 import { calendarDateSchema, clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { optionSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
-import { programSchema } from '../../../programs/contracts/program.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programs/contracts/programCycle.schemas.ts';
+import { programSchema } from '../../../programs/common/contracts/program.schemas.ts';
+import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 
 const dateSchema = calendarDateSchema();
 
