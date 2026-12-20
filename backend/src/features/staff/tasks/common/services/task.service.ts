@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { ConflictError } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
@@ -17,10 +17,6 @@ import {
   type TaskFilters,
   type TaskStatus,
 } from '../contracts/task.schemas.ts';
-
-const TASK_CONSTRAINTS: ConstraintErrors = {
-  time_entries_task_id_fkey: 'Task cannot be deleted because hours have been logged',
-};
 
 const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`task.category`);
 const statusLabel = referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`);
@@ -244,10 +240,9 @@ export async function setTaskStatus(id: string, status: TaskStatus, user: Access
 
 /**
  * Deletes a task the user may write; unknown or unwritable tasks are 404.
- * The hours foreign key keeps a task that logged hours reference, as a 409.
  * @param id - Task to delete.
  * @param user - User whose write access is checked.
- * @example deleteTask(taskId, user) // throws 409 when hours exist
+ * @example deleteTask(taskId, user)
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
   await deleteData({
@@ -255,7 +250,6 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
     userId: user.userId,
     id,
     notFound: 'Task not found',
-    constraints: TASK_CONSTRAINTS,
     read: (trx, taskId) => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}

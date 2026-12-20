@@ -57,12 +57,11 @@ export async function createTaskFixture(): Promise<TaskFixture> {
 }
 
 /**
- * Removes each case's tasks and linked hours.
+ * Removes each case's tasks.
  * @example await clearTaskRecords(fixture) // the next case starts without earlier writes
  */
 export async function clearTaskRecords(fixture: TaskFixture): Promise<void> {
   const userIds = getTaskFixtureUsers(fixture).map(user => user.userId);
-  await sql`DELETE FROM time_entries WHERE staff_id IN ${sql(userIds)}`;
   await sql`DELETE FROM tasks WHERE staff_id IN ${sql(userIds)}`;
 }
 
@@ -107,26 +106,6 @@ export async function seedTask(
   `;
 
   return task.id;
-}
-
-/**
- * Seeds logged time using the task's assignment, program, and category.
- * @example await seedTaskHours(fixture, taskId, { date: fixture.nextDate, hours: 2 })
- */
-export async function seedTaskHours(
-  fixture: TaskFixture,
-  taskId: string,
-  { date = fixture.date, hours = 1 }: { date?: string; hours?: number } = {},
-): Promise<string> {
-  const [entry] = await sql<Array<{ id: string }>>`
-    INSERT INTO time_entries (staff_id, program_id, task_id, category, date, hours, note)
-    SELECT staff_id, program_id, id, category, ${date}, ${hours}, 'Worked on task'
-    FROM tasks
-    WHERE id = ${taskId}
-    RETURNING id
-  `;
-
-  return entry.id;
 }
 
 /**

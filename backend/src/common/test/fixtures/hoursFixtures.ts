@@ -83,13 +83,12 @@ export async function createHoursFixture(): Promise<HoursFixture> {
 }
 
 /**
- * Removes each case's mutable entries and tasks, preserving the read-only suite fixture.
+ * Removes each case's mutable entries, preserving the read-only suite fixture.
  * @example await clearHoursRecords(fixture) // the next case starts without earlier logged time
  */
 export async function clearHoursRecords(fixture: HoursFixture): Promise<void> {
   const ids = [fixture.admin.userId, fixture.firstStaff.userId, fixture.secondStaff.userId, fixture.unrelatedStaff.userId];
   await sql`DELETE FROM time_entries WHERE staff_id IN ${sql(ids)}`;
-  await sql`DELETE FROM tasks WHERE created_by = ${fixture.admin.userId}`;
 }
 
 /**
@@ -113,18 +112,4 @@ export function hoursInput(fixture: HoursFixture, overrides: Partial<CreateHours
     staffId: fixture.firstStaff.userId, programId: fixture.programId,
     category: 'meeting', date: fixture.date, hours: 1, note: 'Hours fixture', ...overrides,
   };
-}
-
-/**
- * Seeds the task referenced by a historical Hours entry.
- * @example await seedHoursTask(fixture, 'Poster') // task ID for the historical entry
- */
-export async function seedHoursTask(fixture: HoursFixture, title: string): Promise<string> {
-  const [task] = await sql<Array<{ id: string }>>`
-    INSERT INTO tasks (title, category, program_id, staff_id, start_date, due_date, created_by)
-    VALUES (${title}, 'outreach', ${fixture.programId}, ${fixture.firstStaff.userId},
-      ${fixture.date}, ${fixture.placementDate}, ${fixture.admin.userId})
-    RETURNING id
-  `;
-  return task.id;
 }

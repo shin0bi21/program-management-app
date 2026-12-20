@@ -278,7 +278,6 @@ export interface TimeEntries {
   note: string;
   program_id: string;
   staff_id: string;
-  task_id: string | null;
 }
 
 export interface UserAuthCodes {

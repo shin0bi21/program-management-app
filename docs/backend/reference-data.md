@@ -57,8 +57,8 @@ cycle, program, and staff lookups.
 | `GET /sessions/reference-data` | Assigned `programs` with their settings and `nextSessionDate`, plus `sessionTypes` and `statuses` |
 
 - Hours and Tasks share category choices, including `session`. The saved work
-  date and program belong to the Hours entry for every category. Historical
-  task-linked hours protect the referenced task from deletion while the link exists.
+  date and program belong to the Hours entry for every category. Tasks are for
+  internal scheduling and are not linked to Hours entries.
 - Task statuses are Open and Closed. An open task's start and due dates determine
   its calendar color, dashboard schedule group, and overdue cue; closing a task
   clears them.
