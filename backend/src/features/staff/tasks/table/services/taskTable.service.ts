@@ -1,27 +1,19 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { buildTaskFilters, getTaskRows, resolveTaskDateRange } from '../../common/services/task.service.ts';
+import { buildTaskFilters, getTaskRows } from '../../common/services/task.service.ts';
 import type { TaskListQuery } from '../contracts/taskTable.schemas.ts';
 
 /**
  * Lists matching tasks.
  * @param user - User whose staff scope controls reads and per-row write capabilities.
  * @param filterValues - Validated task filters, sorting, and cursor inputs.
- * @returns A bounded page of scheduled tasks; unavailable or disjoint date bounds return an empty page.
+ * @returns A bounded page of scheduled tasks.
  * @example getTaskTableData(user, filterValues) // { rows, nextCursor }
  */
 export async function getTaskTableData(user: AccessTokenPayload, filterValues: TaskListQuery) {
   // 1. Load the matching tasks.
-  const range = await resolveTaskDateRange(filterValues);
-  const appliedFilters = buildTaskFilters(filterValues);
-  const dateFilter = range
-    ? sql`task.start_date <= ${range.end}::date AND task.due_date >= ${range.start}::date`
-    : sql`FALSE`;
-  const rowsQuery = getTaskRows(user, sql`
-    ${appliedFilters}
-    AND ${dateFilter}
-  `);
+  const rowsQuery = getTaskRows(user, buildTaskFilters(filterValues));
 
   // 2. Choose the order and load the page.
   const sortValue = {
