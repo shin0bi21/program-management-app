@@ -7,7 +7,7 @@ import type {
   ReorderHomepageImagesInput,
   SetHomepageImageInput,
 } from '../contracts/homepage.schemas.ts';
-import type { HomepageProgram, PublicLeadInput } from '../contracts/public.schemas.ts';
+import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { createExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
 import { deleteData, saveData, transaction } from '../../../../common/services/dataService.ts';
 import {
@@ -56,6 +56,52 @@ export async function getPublicHomepageImages() {
  */
 export async function getPublicHomepagePrograms() {
   return { programs: await readHomepagePrograms() };
+}
+
+/**
+ * Lists staff members marked for display on the public homepage team section.
+ * Photos point to the shared user photo endpoint when a user has uploaded one.
+ * @example await getPublicHomepageTeam() // ordered team members
+ */
+export async function getPublicHomepageTeam(): Promise<{ members: HomepageTeamMember[] }> {
+  const rows = await sql<{
+    userId: string;
+    name: string;
+    role: string | null;
+    badge: string | null;
+    education: string | null;
+    school: string | null;
+    bio: string | null;
+    photoFileId: string | null;
+  }[]>`
+    SELECT
+      u.id AS user_id,
+      u.first_name AS name,
+      sp.title AS role,
+      sp.badge,
+      sp.education,
+      sp.school,
+      sp.bio,
+      u.photo_file_id
+    FROM staff_profiles sp
+    INNER JOIN users u ON u.id = sp.user_id
+    WHERE sp.show_on_homepage = TRUE
+    ORDER BY sp.display_order, u.first_name, u.id
+  `;
+
+  return {
+    members: rows.map(row => ({
+      userId: row.userId,
+      name: row.name,
+      role: row.role ?? 'Staff',
+      badge: row.badge,
+      education: row.education,
+      school: row.school,
+      bio: row.bio,
+      imageUrl: row.photoFileId ? `/public/users/${row.userId}/photo/display?v=${row.photoFileId}` : null,
+      mobileUrl: row.photoFileId ? `/public/users/${row.userId}/photo/mobile?v=${row.photoFileId}` : null,
+    })),
+  };
 }
 
 /**

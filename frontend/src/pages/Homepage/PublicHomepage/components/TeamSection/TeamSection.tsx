@@ -1,13 +1,24 @@
+import { useEffect, useState } from 'react';
+import { apiUrl } from '../../../../../http/transport';
+import { getPublicHomepageTeam } from '../../api/publicHomepage.api';
 import ResourceCard from '../ResourceCard/ResourceCard';
 import './TeamSection.css';
 
-const teamResources = [
+type TeamCard = {
+  name: string;
+  role: string;
+  badge?: string;
+  education?: string;
+  school?: string;
+  imageSrc: string;
+  imageMobileSrc?: string;
+  bio: string;
+};
+
+const fallbackTeamResources: TeamCard[] = [
   {
     name: 'Elijah',
     role: 'Program Facilitator',
-    badge: undefined,
-    education: undefined,
-    school: undefined,
     imageSrc: '/team/elijah-display.webp',
     imageMobileSrc: '/team/elijah-mobile.webp',
     bio: "I serve my community willingly with the utmost humility. Within that community, I have taken on many roles—a student, a teacher, and a role model—all of which I don't take for granted. Being apart of BeOriginal has allowed me to embody all three of these wonderful roles and use them to embrace and empower the next generation. I will use whatever gifts I have received to serve gracefully in all of their various forms.",
@@ -15,7 +26,6 @@ const teamResources = [
   {
     name: 'Jomariel',
     role: 'Program Facilitator',
-    badge: undefined,
     education: 'Pre-Health',
     school: 'St. Clair College',
     imageSrc: '/team/jomariel-display.webp',
@@ -52,11 +62,41 @@ const teamResources = [
   },
 ];
 
+const fallbackByName = new Map(fallbackTeamResources.map(member => [member.name.toLowerCase(), member]));
+
 /**
- * Displays the staff profile cards.
+ * Displays the staff profile cards, preferring backend-managed `staff_profiles` records
+ * and falling back to bundled team entries until they are populated.
  * @example <TeamSection />
  */
 export default function TeamSection() {
+  const [team, setTeam] = useState<TeamCard[]>(fallbackTeamResources);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getPublicHomepageTeam({ signal: controller.signal })
+      .then(({ members }) => {
+        if (!members.length) return;
+        setTeam(members.map(member => {
+          const fallback = fallbackByName.get(member.name.toLowerCase());
+          return {
+            name: member.name,
+            role: member.role,
+            badge: member.badge ?? undefined,
+            education: member.education ?? undefined,
+            school: member.school ?? undefined,
+            imageSrc: member.imageUrl ? apiUrl(member.imageUrl) : fallback?.imageSrc ?? '/team/elijah-display.webp',
+            imageMobileSrc: member.mobileUrl ? apiUrl(member.mobileUrl) : fallback?.imageMobileSrc,
+            bio: member.bio ?? fallback?.bio ?? '',
+          };
+        }));
+      })
+      .catch(() => {
+        // Keep fallback cards if the public team endpoint is unavailable.
+      });
+    return () => controller.abort();
+  }, []);
+
   return (
     <section id="team" className="resources-section" aria-labelledby="resources-section-title">
       <div className="section-inner">
@@ -66,7 +106,7 @@ export default function TeamSection() {
           </div>
         </div>
         <div className="resource-cards-grid" role="list" aria-labelledby="resources-section-title">
-          {teamResources.map((resource) => (
+          {team.map((resource) => (
             <ResourceCard key={resource.name} {...resource} />
           ))}
         </div>

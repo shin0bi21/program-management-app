@@ -1,4 +1,4 @@
-import type { PublicLeadInput, PublicLeadResult, HomepageProgram } from '../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
+import type { PublicLeadInput, PublicLeadResult, HomepageProgram, HomepageTeamMember } from '../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage } from '../../common/homepageImage';
@@ -35,6 +35,18 @@ export async function getPublicHomepageImages(opts: RequestOptions = {}): Promis
  */
 export function getPublicHomepagePrograms(opts: RequestOptions = {}): Promise<{ programs: HomepageProgram[] }> {
   return apiClient.get<{ programs: HomepageProgram[] }>('/public/homepage/programs', {
+    ...opts,
+    auth: false,
+  });
+}
+
+/**
+ * Loads staff profiles marked for display on the public homepage team section.
+ * @param opts - HTTP options and cancellation signal supplied by the query owner.
+ * @example await getPublicHomepageTeam({ signal }) // ordered team members
+ */
+export function getPublicHomepageTeam(opts: RequestOptions = {}): Promise<{ members: HomepageTeamMember[] }> {
+  return apiClient.get<{ members: HomepageTeamMember[] }>('/public/homepage/team', {
     ...opts,
     auth: false,
   });
