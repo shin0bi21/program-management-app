@@ -13,7 +13,13 @@ CREATE TABLE public.files (
     CONSTRAINT files_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL
 );
 
--- Move session attachment file metadata into public.files.
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.files FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.files FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+-- Move session attachment file metadata into public.files and keep audit columns last.
+ALTER TABLE public.session_attachments DISABLE TRIGGER audit_stamp;
+ALTER TABLE public.session_attachments DISABLE TRIGGER audit_change;
+
 ALTER TABLE public.session_attachments ADD COLUMN file_id uuid;
 
 WITH inserted AS (
@@ -44,7 +50,24 @@ ALTER TABLE public.session_attachments
     DROP COLUMN mime_type,
     DROP COLUMN file_size;
 
--- Move uploaded homepage image file references into public.files.
+ALTER TABLE public.session_attachments RENAME COLUMN created_by TO _old_created_by;
+ALTER TABLE public.session_attachments RENAME COLUMN created_at TO _old_created_at;
+ALTER TABLE public.session_attachments ADD COLUMN created_by uuid;
+ALTER TABLE public.session_attachments ADD COLUMN created_at timestamp with time zone DEFAULT now() NOT NULL;
+UPDATE public.session_attachments SET created_by = _old_created_by, created_at = _old_created_at;
+ALTER TABLE public.session_attachments
+    DROP CONSTRAINT fk_session_attachments_created_by,
+    DROP COLUMN _old_created_by,
+    DROP COLUMN _old_created_at,
+    ADD CONSTRAINT fk_session_attachments_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+ALTER TABLE public.session_attachments ENABLE TRIGGER audit_stamp;
+ALTER TABLE public.session_attachments ENABLE TRIGGER audit_change;
+
+-- Move uploaded homepage image file references into public.files and keep audit columns last.
+ALTER TABLE public.homepage_images DISABLE TRIGGER audit_stamp;
+ALTER TABLE public.homepage_images DISABLE TRIGGER audit_change;
+
 ALTER TABLE public.homepage_images ADD COLUMN file_id uuid;
 
 WITH inserted AS (
@@ -77,3 +100,15 @@ ALTER TABLE public.homepage_images
     DROP COLUMN storage_key,
     ADD CONSTRAINT homepage_images_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.files(id),
     ADD CONSTRAINT homepage_images_check CHECK ((num_nonnulls(file_id, public_path) = 1));
+
+ALTER TABLE public.homepage_images RENAME COLUMN created_by TO _old_created_by;
+ALTER TABLE public.homepage_images RENAME COLUMN created_at TO _old_created_at;
+ALTER TABLE public.homepage_images ADD COLUMN created_by uuid;
+ALTER TABLE public.homepage_images ADD COLUMN created_at timestamp with time zone DEFAULT now() NOT NULL;
+UPDATE public.homepage_images SET created_by = _old_created_by, created_at = _old_created_at;
+ALTER TABLE public.homepage_images
+    DROP COLUMN _old_created_by,
+    DROP COLUMN _old_created_at;
+
+ALTER TABLE public.homepage_images ENABLE TRIGGER audit_stamp;
+ALTER TABLE public.homepage_images ENABLE TRIGGER audit_change;
