@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { SetTaskInput, SetTaskPlacementInput, Task, TaskFilters, TaskReferenceData } from '../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { SetTaskInput, SetTaskPlacementInput, Task, TaskFilters, TaskReferenceData } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /**
  * Loads open tasks assigned to accessible staff.

@@ -10,7 +10,7 @@ import type { StaffReference } from '../../../../../../../backend/src/features/r
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';
-import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
 import type TaskItem from './TaskItem/TaskItem';
 

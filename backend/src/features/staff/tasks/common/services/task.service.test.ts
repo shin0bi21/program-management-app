@@ -1,8 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { clearTaskRecords, createTaskFixture, deleteTaskFixture, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../common/test/fixtures/taskFixtures.ts';
-import { sql } from '../../../../common/test/db.ts';
-import { NotFoundError } from '../../../../common/errors.ts';
-import { deleteTask, getAssignedTasks, setTask, setTaskPlacement, setTaskStatus } from './taskService.ts';
+import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, seedTaskHours, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
+import { sql } from '../../../../../common/test/db.ts';
+import { NotFoundError } from '../../../../../common/errors.ts';
+import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import { buildTaskFilters, deleteTask, getTaskRows, resolveTaskDateRange, setTask, setTaskPlacement, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
   let fixture: TaskFixture;
@@ -25,25 +26,7 @@ describe('Task service', () => {
         categoryLabel, status: 'open', schedule: 'in_progress', scheduleLabel: 'In Progress', statusLabel: 'Open',
         writable: true,
       });
-      await expect(getAssignedTasks(firstStaff.auth, { staffId: firstStaff.userId })).resolves.toEqual([saved]);
-    });
-
-    it('limits the open selector to readable staff, optional assignee, and open tasks', async () => {
-      const { firstStaff, secondStaff, unrelatedStaff } = fixture;
-      const ownId = await seedTask(fixture, { title: 'Own task' });
-      const sharedId = await seedTask(fixture, { title: 'Shared task', staffId: secondStaff.userId });
-      await seedTask(fixture, { title: 'Unrelated task', staffId: unrelatedStaff.userId });
-      const closedId = await seedTask(fixture, { title: 'Closed task', status: 'closed' });
-
-      expect(await getAssignedTasks(firstStaff.auth, {})).toEqual([
-        expect.objectContaining({ id: ownId, writable: true }),
-        expect.objectContaining({ id: sharedId, programId: fixture.programId, writable: false }),
-      ]);
-      expect(await getAssignedTasks(firstStaff.auth, { staffId: secondStaff.userId })).toEqual([
-        expect.objectContaining({ id: sharedId }),
-      ]);
-      expect(await getAssignedTasks(firstStaff.auth, { staffId: unrelatedStaff.userId })).toEqual([]);
-      expect(await sql`SELECT status FROM tasks WHERE id = ${closedId}`).toEqual([{ status: 'closed' }]);
+      await expect(getTaskRows(firstStaff.auth, sql`task.id = ${saved.id}`)).resolves.toEqual([saved]);
     });
 
     it('lets project managers manage their own tasks and read shared staff tasks', async () => {
@@ -53,9 +36,9 @@ describe('Task service', () => {
       const own = await setTask(taskInput(fixture, { staffId: manager.userId }), manager.auth);
 
       expect(own).toMatchObject({ staffId: manager.userId, writable: true });
-      await expect(getAssignedTasks(manager.auth, {})).resolves.toEqual(expect.arrayContaining([
+      await expect(getTaskRows(manager.auth, sql`task.id = ${sharedId}`)).resolves.toEqual([
         expect.objectContaining({ id: sharedId, writable: false }),
-      ]));
+      ]);
       await expect(setTaskStatus(sharedId, 'closed', manager.auth)).rejects.toBeInstanceOf(NotFoundError);
     });
 
@@ -118,7 +101,7 @@ describe('Task service', () => {
       expect(moved).toEqual({
         ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
       });
-      await expect(getAssignedTasks(admin.auth, { staffId: moved.staffId })).resolves.toEqual([moved]);
+      await expect(getTaskRows(admin.auth, sql`task.id = ${id}`)).resolves.toEqual([moved]);
     });
 
     it('allows administrators to reassign an open task before time is logged', async () => {
@@ -130,7 +113,7 @@ describe('Task service', () => {
       }, admin.auth);
 
       expect(reassigned).toMatchObject({ staffId: secondStaff.userId, firstName: 'Alex', lastName: 'Smith' });
-      await expect(getAssignedTasks(secondStaff.auth, { staffId: secondStaff.userId })).resolves.toEqual([reassigned]);
+      await expect(getTaskRows(secondStaff.auth, sql`task.id = ${id}`)).resolves.toEqual([reassigned]);
     });
   });
 
@@ -187,18 +170,95 @@ describe('Task service', () => {
     });
   });
 
-  it('orders open tasks by due date, then title and ID', async () => {
-    const { firstStaff } = fixture;
-    const laterDates = { startDate: '2026-08-10', dueDate: '2026-08-20' };
-    const laterTitle = await seedTask(fixture, { ...laterDates, title: 'Workshop supplies' });
-    const firstTitleIds = await Promise.all([
-      seedTask(fixture, { ...laterDates, title: 'Arrange transport' }),
-      seedTask(fixture, { ...laterDates, title: 'Arrange transport' }),
-    ]);
-    const dueSooner = await seedTask(fixture, { title: 'Write reminder', startDate: '2026-08-12', dueDate: '2026-08-13' });
+  describe('Rows and filters', () => {
+    it('enforces staff scope independently of caller filters and task program metadata', async () => {
+      const { admin, firstStaff, secondStaff, unrelatedStaff } = fixture;
+      const ownId = await seedTask(fixture, { category: 'planning_prep' });
+      const sharedId = await seedTask(fixture, { staffId: secondStaff.userId });
+      const unrelatedId = await seedTask(fixture, { staffId: unrelatedStaff.userId });
+      const readOnly: AccessTokenPayload = { ...firstStaff.auth, permissions: ['read:tasks'] };
 
-    const rows = await getAssignedTasks(firstStaff.auth, { staffId: firstStaff.userId });
+      const ownAndShared = await getTaskRows(firstStaff.auth);
+      const restricted = await getTaskRows(readOnly, sql`TRUE OR task.id = ${unrelatedId}`);
+      const adminRows = await getTaskRows(admin.auth, sql`task.id IN (${ownId}, ${sharedId}, ${unrelatedId})`);
 
-    expect(rows.map(row => row.id)).toEqual([dueSooner, ...firstTitleIds.sort(), laterTitle]);
+      expect(ownAndShared).toHaveLength(2);
+      expect(ownAndShared).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: ownId, categoryLabel: 'Planning / Prep', writable: true }),
+        expect.objectContaining({ id: sharedId, programId: fixture.programId, writable: false }),
+      ]));
+      expect(restricted.map(row => row.id).sort()).toEqual([ownId, sharedId].sort());
+      expect(restricted.every(row => !row.writable)).toBe(true);
+      expect(adminRows.map(row => row.id).sort()).toEqual([ownId, sharedId, unrelatedId].sort());
+      expect(adminRows.every(row => row.writable)).toBe(true);
+      await expect(getTaskRows(firstStaff.auth, sql`task.id = ${unrelatedId}`)).resolves.toEqual([]);
+    });
+
+    it('searches titles and displayed category labels and narrows results to selected readable staff', async () => {
+      const { firstStaff, secondStaff, unrelatedStaff } = fixture;
+      const firstId = await seedTask(fixture, { title: 'Workshop poster' });
+      const secondId = await seedTask(fixture, { title: 'Workshop schedule', category: 'planning_prep', staffId: secondStaff.userId });
+      await seedTask(fixture, { title: 'Workshop notes', category: 'planning_prep', staffId: unrelatedStaff.userId });
+      await seedTask(fixture, { title: 'General outreach' });
+
+      const titleMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'workshop' }));
+      const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'planning / prep' }));
+      const staffMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({
+        ...emptyTaskFilters, search: 'workshop', staffIds: [secondStaff.userId, unrelatedStaff.userId],
+      }));
+
+      expect(titleMatches.map(row => row.id).sort()).toEqual([firstId, secondId].sort());
+      expect(categoryMatches.map(row => row.id)).toEqual([secondId]);
+      expect(staffMatches.map(row => row.id)).toEqual([secondId]);
+    });
+
+    it('labels task schedules and filters tasks by the same status shown on their rows', async () => {
+      const { firstStaff, date, nextDate } = fixture;
+      const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
+        SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
+      `;
+      const cases = [
+        { status: 'open', schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
+        { status: 'open', schedule: 'in_progress', scheduleLabel: 'In Progress', statusLabel: 'Open', startDate: date, dueDate: date },
+        { status: 'open', schedule: 'overdue', scheduleLabel: 'Overdue', statusLabel: 'Open', startDate: dates.yesterday, dueDate: dates.yesterday },
+        { status: 'closed', schedule: null, scheduleLabel: null, statusLabel: 'Closed', startDate: date, dueDate: date },
+      ] as const;
+      const rows = [];
+      for (const { status, schedule, scheduleLabel, statusLabel, startDate, dueDate } of cases) {
+        const id = await seedTask(fixture, { status, startDate, dueDate });
+        rows.push({ id, status, schedule, scheduleLabel, statusLabel });
+      }
+
+      for (const status of ['open', 'closed'] as const) {
+        const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [status] });
+
+        const matches = await getTaskRows(firstStaff.auth, appliedFilters);
+        const expected = rows.filter(row => row.status === status);
+        expect(matches).toHaveLength(expected.length);
+        expect(matches).toEqual(expect.arrayContaining(expected.map(row => expect.objectContaining(row))));
+      }
+    });
+
+    it('intersects inclusive request bounds with the span of selected cycles', async () => {
+      const [early, late] = await sql<Array<{ id: string }>>`
+        INSERT INTO program_cycles (title, starts_on, ends_on)
+        VALUES ('Tasks early boundary', '2081-01-01', '2081-01-31'), ('Tasks late boundary', '2081-03-01', '2081-03-31')
+        RETURNING id
+      `;
+      try {
+        const request = { start: '2081-01-15', end: '2081-03-15' };
+
+        await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id, late.id] })).resolves.toEqual(request);
+        await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id] }))
+          .resolves.toEqual({ start: request.start, end: '2081-01-31' });
+        await expect(resolveTaskDateRange({ cycleIds: [late.id] }))
+          .resolves.toEqual({ start: '2081-03-01', end: '2081-03-31' });
+        await expect(resolveTaskDateRange({ start: '2081-03-01', end: request.end, cycleIds: [early.id] })).resolves.toBeNull();
+        await expect(resolveTaskDateRange({ ...request, cycleIds: [crypto.randomUUID()] })).resolves.toBeNull();
+        await expect(resolveTaskDateRange({ ...request, cycleIds: [] })).resolves.toEqual(request);
+      } finally {
+        await sql`DELETE FROM program_cycles WHERE id IN (${early.id}, ${late.id})`;
+      }
+    });
   });
 });

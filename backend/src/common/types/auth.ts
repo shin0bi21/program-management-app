@@ -5,7 +5,7 @@ import type { SessionPermission } from '../../features/programming/sessions/sess
 import type { AccountPermission } from '../../features/settings/accounts/account.permissions.ts';
 import type { SettingsPermission } from '../../features/settings/preferences/preference.permissions.ts';
 import type { HoursPermission } from '../../features/staff/hours/common/policies/hours.policies.ts';
-import type { TaskPermission } from '../../features/staff/tasks/task.permissions.ts';
+import type { TaskPermission } from '../../features/staff/tasks/common/policies/task.policies.ts';
 import type { YouthPermission } from '../../features/youth/youth.permissions.ts';
 
 export type UserRole = string;

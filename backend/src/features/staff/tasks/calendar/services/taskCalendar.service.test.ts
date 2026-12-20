@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
-import { getTaskCalendarData } from './taskCalendarService.ts';
+import { getTaskCalendarData } from './taskCalendar.service.ts';
 
 describe('Task calendar service', () => {
   let fixture: TaskFixture;

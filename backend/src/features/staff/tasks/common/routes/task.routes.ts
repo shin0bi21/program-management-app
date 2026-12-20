@@ -1,36 +1,40 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
-import { getTaskTableData } from '../services/table/taskTableService.ts';
-import { getTaskCalendarData } from '../services/calendar/taskCalendarService.ts';
-import { deleteTask, getAssignedTasks, getTaskReferenceData, setTask, setTaskPlacement, setTaskStatus } from '../services/taskService.ts';
+import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
+import { HOURS_CATEGORY_OPTIONS } from '../../../hours/common/contracts/hours.schemas.ts';
+import taskCalendarRoutes from '../../calendar/routes/taskCalendar.routes.ts';
+import taskDashboardRoutes from '../../dashboard/routes/taskDashboard.routes.ts';
+import taskTableRoutes from '../../table/routes/taskTable.routes.ts';
 import {
-  assignedTaskQuerySchema,
   setTaskPlacementSchema,
   setTaskSchema,
   setTaskStatusSchema,
-  taskCalendarQuerySchema,
-  taskListQuerySchema,
+  TASK_SCHEDULE_OPTIONS,
+  TASK_STATUS_OPTIONS,
   taskParamsSchema,
   taskReferenceDataSchema,
 } from '../contracts/task.schemas.ts';
 import { taskAssigneeGuard } from '../policies/task.policies.ts';
+import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../services/task.service.ts';
 
 /**
  * Task reads, full-record saves, calendar placement, status changes, and deletes under `/api/tasks`.
  * @example await app.register(taskRoutes, { prefix: '/api/tasks' });
  */
 const taskRoutes: FastifyPluginAsyncZod = async app => {
-  const read = [authenticate, requirePermission('read:tasks'), app.limits.general];
   const write = [authenticate, requirePermission('write:tasks'), app.limits.general];
 
-  app.get('/', { preValidation: read, schema: assignedTaskQuerySchema }, request => (
-    getAssignedTasks(request.user, request.query)
-  ));
-  app.get('/calendar', { preValidation: read, schema: taskCalendarQuerySchema }, request => (
-    getTaskCalendarData(request.user, request.query)
-  ));
-  app.get('/list', { preValidation: read, schema: taskListQuerySchema }, request => getTaskTableData(request.user, request.query));
-  app.get('/reference-data', { preValidation: read, schema: taskReferenceDataSchema }, async () => getTaskReferenceData());
+  app.register(taskCalendarRoutes);
+  app.register(taskTableRoutes);
+  app.register(taskDashboardRoutes);
+
+  app.get('/reference-data', {
+    preValidation: [authenticate, requirePermission('read:tasks'), app.limits.general],
+    schema: taskReferenceDataSchema,
+  }, async () => ({
+    categories: [...HOURS_CATEGORY_OPTIONS],
+    statuses: TASK_STATUS_OPTIONS,
+    schedules: TASK_SCHEDULE_OPTIONS,
+  }));
 
   app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))

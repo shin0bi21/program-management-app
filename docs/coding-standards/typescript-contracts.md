@@ -58,7 +58,7 @@ Document constraints and behavior that types cannot express using
   validate the response at runtime.
 
 ```ts
-import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
   const path = id ? `/tasks/${id}` : '/tasks';

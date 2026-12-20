@@ -15,7 +15,7 @@ import type { TaskCalendarCache } from '../../types';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
-import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 

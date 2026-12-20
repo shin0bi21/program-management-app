@@ -14,7 +14,7 @@ const CONTRACT_FILES = ['backend/src/common/contracts/**/*.ts', 'backend/src/fea
 const CONTRACT_PATH = /^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 const LEGACY_BACKEND_FEATURES = [
   'auth', 'homepage', 'outreach/leads', 'programming/programs', 'programming/sessions',
-  'referenceData', 'settings/accounts', 'settings/preferences', 'staff/tasks', 'youth',
+  'referenceData', 'settings/accounts', 'settings/preferences', 'youth',
 ];
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;

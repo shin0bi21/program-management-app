@@ -2,8 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
-import type { TaskListQuery } from '../../contracts/task.schemas.ts';
-import { getTaskTableData } from './taskTableService.ts';
+import type { TaskListQuery } from '../contracts/taskTable.schemas.ts';
+import { getTaskTableData } from './taskTable.service.ts';
 
 describe('Task list service', () => {
   let fixture: TaskFixture;
