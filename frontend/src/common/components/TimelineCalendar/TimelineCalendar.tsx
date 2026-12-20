@@ -90,7 +90,7 @@ export default function TimelineCalendar<TRow, TItemData>({
 
   // Cell actions
   onCellActivate,
-  getCellActions,
+  canActivateRowCells,
 
   // Availability and error reporting
   error = null,
@@ -259,7 +259,7 @@ export default function TimelineCalendar<TRow, TItemData>({
           onItemResize={reportItemResize}
 
           onCellClick={onCellActivate}
-          getCellActions={getCellActions}
+          canActivateRowCells={canActivateRowCells}
         />
       </div>
     </div>

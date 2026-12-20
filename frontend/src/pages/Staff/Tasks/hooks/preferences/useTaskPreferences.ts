@@ -11,7 +11,7 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
-import { hoursCategorySchema } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import { hoursCategorySchema } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { taskStatusSchema, type TaskFilters, type TaskReferenceData } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 export interface SavedTaskPreferences {

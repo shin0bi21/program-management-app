@@ -84,9 +84,9 @@ the boundaries where timezone conversion is required.
 ## Shared Contracts
 
 The backend owns request validation and response shapes. The frontend imports
-the same schemas and inferred types. Keep feature-owned schemas in the feature's
-`contracts/` directory, such as
-[`features/staff/tasks/contracts/`](../../backend/src/features/staff/tasks/contracts).
+the same schemas and inferred types. Keep `.schemas.ts` files in their owning
+feature or capability's `contracts/` directory, such as
+[`features/staff/hours/table/contracts/`](../../backend/src/features/staff/hours/table/contracts).
 Put schemas and validators shared across features in
 [`backend/src/common/contracts/`](../../backend/src/common/contracts).
 

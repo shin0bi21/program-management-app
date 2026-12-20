@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { Hours, HoursFilters } from '../../../features/staff/hours/contracts/hours.schemas.ts';
+import type { CreateHoursInput, HoursFilters } from '../../../features/staff/hours/common/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;
@@ -17,17 +17,14 @@ export interface HoursFixture {
   operationsId: string;
   activeCycleId: string;
   upcomingCycleId: string;
-  sessionId: string;
   date: string;
-  linkedDate: string;
+  nextDate: string;
   placementDate: string;
   upcomingDate: string;
 }
 
-type RegularHoursInput = Pick<Hours, 'type' | 'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note'>;
-
 export const emptyHoursFilters: HoursFilters = {
-  staffIds: [], categories: [], programIds: [], types: [], cycleIds: [], search: '',
+  staffIds: [], categories: [], programIds: [], cycleIds: [], search: '',
 };
 
 /**
@@ -47,7 +44,7 @@ export async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser
 }
 
 /**
- * Creates suite-owned staff, a program, disjoint cycles and a linked session.
+ * Creates suite-owned staff, a program, and disjoint cycles.
  * @example await createHoursFixture() // first and second staff share the program; unrelated staff does not
  */
 export async function createHoursFixture(): Promise<HoursFixture> {
@@ -55,8 +52,8 @@ export async function createHoursFixture(): Promise<HoursFixture> {
   const firstStaff = await seedHoursUser({ role: 'staff', firstName: 'Zoe', lastName: 'Wilson' });
   const secondStaff = await seedHoursUser({ role: 'staff', firstName: 'Alex', lastName: 'Morgan' });
   const unrelatedStaff = await seedHoursUser({ role: 'staff' });
-  const [dates] = await sql<Array<{ date: string; linkedDate: string; placementDate: string; upcomingDate: string }>>`
-    SELECT CURRENT_DATE AS date, CURRENT_DATE + 1 AS linked_date,
+  const [dates] = await sql<Array<{ date: string; nextDate: string; placementDate: string; upcomingDate: string }>>`
+    SELECT CURRENT_DATE AS date, CURRENT_DATE + 1 AS next_date,
       CURRENT_DATE + 2 AS placement_date, CURRENT_DATE + 14 AS upcoming_date
   `;
   const [program] = await sql<Array<{ id: string; title: string }>>`
@@ -78,15 +75,10 @@ export async function createHoursFixture(): Promise<HoursFixture> {
   `;
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
     VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
-  const [session] = await sql<Array<{ id: string }>>`
-    INSERT INTO program_sessions (program_id, session_type, title, date, start_time, end_time)
-    VALUES (${program.id}, 'Regular', 'Hours workshop', ${dates.date}, '10:00', '12:00')
-    RETURNING id
-  `;
   return {
     admin, firstStaff, secondStaff, unrelatedStaff, ...dates,
     programId: program.id, program: program.title, operationsId: operations.id, activeCycleId: activeCycle.id,
-    upcomingCycleId: upcomingCycle.id, sessionId: session.id,
+    upcomingCycleId: upcomingCycle.id,
   };
 }
 
@@ -105,7 +97,6 @@ export async function clearHoursRecords(fixture: HoursFixture): Promise<void> {
  * @example await deleteHoursFixture(fixture) // leaves other suites' programs and users intact
  */
 export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
-  await sql`DELETE FROM program_sessions WHERE id = ${fixture.sessionId}`;
   await sql`DELETE FROM program_cycles WHERE id IN (${fixture.activeCycleId}, ${fixture.upcomingCycleId})`;
   await sql`DELETE FROM programs WHERE id = ${fixture.programId}`;
   for (const user of [fixture.unrelatedStaff, fixture.secondStaff, fixture.firstStaff, fixture.admin]) {
@@ -114,12 +105,12 @@ export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
 }
 
 /**
- * Supplies a complete regular-entry fixture, with explicit scenario overrides.
- * @example regularHoursInput(fixture, { programId: fixture.operationsId }) // Operations time
+ * Supplies a complete Hours entry, with explicit scenario overrides.
+ * @example hoursInput(fixture, { programId: fixture.operationsId }) // Operations time
  */
-export function regularHoursInput(fixture: HoursFixture, overrides: Partial<RegularHoursInput> = {}): RegularHoursInput {
+export function hoursInput(fixture: HoursFixture, overrides: Partial<CreateHoursInput> = {}): CreateHoursInput {
   return {
-    type: 'regular', staffId: fixture.firstStaff.userId, programId: fixture.programId,
+    staffId: fixture.firstStaff.userId, programId: fixture.programId,
     category: 'meeting', date: fixture.date, hours: 1, note: 'Hours fixture', ...overrides,
   };
 }

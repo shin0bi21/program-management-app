@@ -68,8 +68,9 @@ Jobs use job-level conditions rather than workflow path filters so required chec
 The quality job runs [static checks](../../../scripts/ci/check-static.ts) and
 the [migration history check](../../../scripts/ci/check-migrations.ts). Within
 the static checks, [ESLint](../../../eslint.config.js) enforces frontend import
-direction, centralized frontend HTTP, and data-service transactions. These
-checks do not enforce all architecture conventions or require test files.
+direction, centralized frontend HTTP, data-service transactions, and
+[backend feature layout](../../backend/README.md#feature-structure). These checks
+do not enforce all architecture conventions or require test files.
 
 ## Diagnose a Failed Check
 

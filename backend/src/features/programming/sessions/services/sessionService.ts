@@ -1,7 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../common/errors.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
-import { syncSessionHoursDate } from '../../../staff/hours/services/hoursService.ts';
 import { getPrograms } from '../../programs/services/programService.ts';
 import { lockAssignmentProgram } from '../../programs/services/programCycles/assignmentService.ts';
 import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
@@ -16,7 +15,6 @@ const SESSION_CONSTRAINTS: ConstraintErrors = {
   attendance_records_session_id_fkey: 'Session cannot be deleted because attendance has been recorded',
   session_notes_session_id_fkey: 'Session cannot be deleted because session notes have been recorded',
   session_attachments_session_id_fkey: 'Session cannot be deleted because attachments have been added',
-  time_entries_session_id_fkey: 'Session cannot be deleted because hours have been logged',
 };
 
 type ProgramSchedule = Pick<SessionReferenceData['programs'][number], 'defaultStartTime' | 'defaultEndTime' | 'nextSessionDate'>;
@@ -52,11 +50,11 @@ export async function getSessionReferenceData(user: AccessTokenPayload) {
 type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
 /**
- * Creates a session or saves changes to an existing session, including the work date of linked hours.
+ * Creates a session or saves changes to an existing session.
  * @param input - Program ID and fields for creation, or an existing session ID and changes.
  * @param user - User whose access is checked and whose ID is recorded on the write.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // moves the session and its logged hours
+ * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // moves the session
  */
 export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<Session> {
   const { id } = input;
@@ -112,7 +110,7 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
       if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
 
       // 3. Save the session. An edit leaves its cancellation as it was.
-      const written = await upsertRecord(trx, 'program_sessions', {
+      return upsertRecord(trx, 'program_sessions', {
         sessionType: fields.sessionType,
         title: fields.title,
         date: fields.date,
@@ -120,24 +118,18 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
         endTime: fields.endTime,
         description: fields.description,
       }, { id, createOnly: { programId } });
-
-      // 4. Move linked hours to the saved session date before committing.
-      if (previous && written[0] && fields.date !== previous.date) {
-        await syncSessionHoursDate(trx, written[0].id, fields.date);
-      }
-      return written;
     },
   });
 }
 
 /**
- * Deletes an accessible session without attendance, notes, attachments, or logged hours; dependencies are 409.
+ * Deletes an accessible session when it has no attendance, notes, or attachments; dependencies are 409.
  * @param id - Required session to delete.
  * @param user - User whose session access and response scope are enforced.
  * @example await deleteSession(sessionId, user) // removes an unrecorded session and returns { id: sessionId, updatedProgramCycles }
  */
 export async function deleteSession(id: string, user: AccessTokenPayload) {
-  // 1. Delete the session. The database rejects this while it has attendance, notes, attachments, or hours.
+  // 1. Delete the session. The database rejects this while it has attendance, notes, or attachments.
   const session = await deleteData({
     table: 'program_sessions',
     userId: user.userId,

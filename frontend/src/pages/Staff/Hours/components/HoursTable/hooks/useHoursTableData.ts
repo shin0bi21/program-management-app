@@ -1,5 +1,6 @@
 import { getHoursTableData } from '../api/hoursTable.api';
-import type { HoursFilters, HoursSortKey, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { HoursSortKey } from '../../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 

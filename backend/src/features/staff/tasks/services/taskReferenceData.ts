@@ -1,6 +1,6 @@
 import type { TaskReferenceData } from '../contracts/task.schemas.ts';
 
-export { HOURS_CATEGORY_OPTIONS as TASK_CATEGORY_OPTIONS } from '../../hours/services/hoursReferenceData.ts';
+export { HOURS_CATEGORY_OPTIONS as TASK_CATEGORY_OPTIONS } from '../../hours/common/contracts/hours.schemas.ts';
 
 export const TASK_STATUS_OPTIONS = [
   { id: 'open', name: 'Open' },

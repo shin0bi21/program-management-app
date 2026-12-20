@@ -9,7 +9,6 @@ import type {
   ItemEnvironment,
   BuildItemContext,
   ItemDensity,
-  CalendarCellAction,
   CalendarCellContext,
   CalendarPeriod,
   ItemActivateContext,
@@ -62,7 +61,6 @@ interface RowProps<TRow, TItemData> {
 
   // Cell actions
   onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
 }
 
 type RowComponent = <TRow, TItemData>(
@@ -88,7 +86,7 @@ const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>)
     items, getItemRange, buildItem,
 
     // Cell actions
-    onCellClick, getCellActions,
+    onCellClick,
   } = props;
 
   /**
@@ -132,7 +130,6 @@ const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>)
           context={context}
           rowId={rowId}
           onCellClick={onCellClick}
-          getCellActions={getCellActions}
         />
       ))}
       {rowItems.length > 0 && (

@@ -17,7 +17,7 @@ import sessionRoutes from './features/programming/sessions/routes/session.routes
 import referenceDataRoutes from './features/referenceData/routes/referenceData.routes.ts';
 import accountRoutes from './features/settings/accounts/routes/account.routes.ts';
 import preferenceRoutes from './features/settings/preferences/routes/preference.routes.ts';
-import hoursRoutes from './features/staff/hours/routes/hours.routes.ts';
+import hoursRoutes from './features/staff/hours/common/routes/hours.routes.ts';
 import taskRoutes from './features/staff/tasks/routes/task.routes.ts';
 import schoolRoutes from './features/youth/routes/school.routes.ts';
 import youthRoutes from './features/youth/routes/youth.routes.ts';
