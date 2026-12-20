@@ -9,6 +9,7 @@ import {
   getManagedHomepage,
   getPublicHomepageImages,
   getPublicHomepagePrograms,
+  getPublicHomepageTeam,
   reorderHomepageImages,
   setHomepageImage,
   submitPublicLead,
@@ -22,7 +23,7 @@ import {
 } from '../contracts/homepage.schemas.ts';
 import { userPhotoFileParamsSchema } from '../../../admin/accounts/common/contracts/account.schemas.ts';
 import { getUserPhotoFile } from '../../../admin/accounts/common/services/accountPhoto.service.ts';
-import { homepageProgramsSchema, publicLeadSchema } from '../contracts/public.schemas.ts';
+import { homepageProgramsSchema, homepageTeamSchema, publicLeadSchema } from '../contracts/public.schemas.ts';
 
 const IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=31536000, immutable',
@@ -38,6 +39,7 @@ export const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
 
   app.get('/homepage/images', { preValidation: limited, schema: homepageImagesSchema }, () => getPublicHomepageImages());
   app.get('/homepage/programs', { preValidation: limited, schema: homepageProgramsSchema }, () => getPublicHomepagePrograms());
+  app.get('/homepage/team', { preValidation: limited, schema: homepageTeamSchema }, () => getPublicHomepageTeam());
   app.get('/homepage/images/:imageId/file', { preValidation: limited, schema: homepageImageParamsSchema }, async (request, reply) => (
     sendStoredFile(reply, await getHomepageImageFile(request.params.imageId), { headers: IMAGE_CACHE_HEADERS })
   ));

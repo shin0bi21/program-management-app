@@ -23,6 +23,24 @@ export const publicLeadSchema = {
   response: { 201: messageSchema },
 };
 
+/** A public staff profile displayed on the homepage team section. */
+const homepageTeamMemberSchema = z.object({
+  userId: z.string(),
+  name: z.string(),
+  role: z.string(),
+  badge: z.string().nullable(),
+  education: z.string().nullable(),
+  school: z.string().nullable(),
+  bio: z.string().nullable(),
+  imageUrl: z.string().nullable(),
+  mobileUrl: z.string().nullable(),
+});
+
+export const homepageTeamSchema = {
+  response: { 200: z.object({ members: z.array(homepageTeamMemberSchema) }) },
+};
+
 export type HomepageProgram = z.infer<typeof homepageProgramSchema>;
+export type HomepageTeamMember = z.infer<typeof homepageTeamMemberSchema>;
 export type PublicLeadInput = z.infer<typeof publicLeadSchema.body>;
 export type PublicLeadResult = z.infer<typeof publicLeadSchema.response[201]>;
