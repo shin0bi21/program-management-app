@@ -45,7 +45,7 @@ export default function OutreachFormFields<T extends OutreachFormValues, TOutput
 
   return <>
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-youth-title`}>
-      <h3 id={`${idPrefix}-youth-title`} className="outreach-form-section-title">Youth Information</h3>
+      <h3 id={`${idPrefix}-youth-title`} className="form-section-title">Youth Information</h3>
       <div className="form-row">
         <FormField id={id('youthFirstName')} label="First Name *" error={errors.youthFirstName?.message as string | undefined}><input id={id('youthFirstName')} autoComplete="given-name" disabled={disabled} {...register(field('youthFirstName'))} /></FormField>
         <FormField id={id('youthLastName')} label="Last Name *" error={errors.youthLastName?.message as string | undefined}><input id={id('youthLastName')} autoComplete="family-name" disabled={disabled} {...register(field('youthLastName'))} /></FormField>
@@ -58,7 +58,7 @@ export default function OutreachFormFields<T extends OutreachFormValues, TOutput
     </section>
 
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-contact-title`}>
-      <h3 id={`${idPrefix}-contact-title`} className="outreach-form-section-title">Primary Contact</h3>
+      <h3 id={`${idPrefix}-contact-title`} className="form-section-title">Primary Contact</h3>
       <div className="form-row">
         <FormField id={id('contactPhoneNumber')} label="Phone Number *" error={errors.contactPhoneNumber?.message as string | undefined}><input id={id('contactPhoneNumber')} type="tel" disabled={disabled} {...register(field('contactPhoneNumber'))} /></FormField>
         <Controller
