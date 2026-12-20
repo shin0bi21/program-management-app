@@ -6,9 +6,6 @@ const mockUseAccountData = vi.fn();
 const mockGetAccountPhoto = vi.fn();
 const mockUploadAccountPhoto = vi.fn();
 const mockDeleteAccountPhoto = vi.fn();
-const mockGetAccountPhoto = vi.fn();
-const mockUploadAccountPhoto = vi.fn();
-const mockDeleteAccountPhoto = vi.fn();
 
 vi.mock('./hooks/data/useAccountData', () => ({
   default: () => mockUseAccountData(),
@@ -20,18 +17,8 @@ vi.mock('./api/accountPhoto.api', () => ({
   deleteAccountPhoto: () => mockDeleteAccountPhoto(),
 }));
 
-vi.mock('./api/accountPhoto.api', () => ({
-  getAccountPhoto: () => mockGetAccountPhoto(),
-  uploadAccountPhoto: (file: File) => mockUploadAccountPhoto(file),
-  deleteAccountPhoto: () => mockDeleteAccountPhoto(),
-}));
-
 describe('My Account', () => {
   beforeEach(() => {
-    mockGetAccountPhoto.mockReset();
-    mockUploadAccountPhoto.mockReset();
-    mockDeleteAccountPhoto.mockReset();
-    mockGetAccountPhoto.mockResolvedValue({ photoUrl: null });
     mockGetAccountPhoto.mockReset();
     mockUploadAccountPhoto.mockReset();
     mockDeleteAccountPhoto.mockReset();
@@ -82,18 +69,6 @@ describe('My Account', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load assigned programs.');
     expect(retryPrograms).toHaveBeenCalledTimes(1);
-  });
-
-  it('displays and removes an existing profile photo', async () => {
-    mockGetAccountPhoto.mockResolvedValue({ photoUrl: '/public/users/user-1/photo/display?v=file-1' });
-    mockDeleteAccountPhoto.mockResolvedValue(undefined);
-
-    render(<Account />);
-    expect(await screen.findByRole('img', { name: 'Sofia Soft Skills profile photo' })).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
-    expect(mockDeleteAccountPhoto).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('button', { name: 'Upload Photo' })).toBeInTheDocument();
   });
 
   it('displays and removes an existing profile photo', async () => {
