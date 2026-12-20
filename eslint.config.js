@@ -447,8 +447,8 @@ const frontendConfig = [
     ignores: [
       '**/*.{test,spec,story}.{ts,tsx}',
       // Labels that move to the backend in #2020.
-      'frontend/src/pages/Settings/Users/types.ts',
-      'frontend/src/pages/Settings/Users/hooks/preferences/useUserPreferences.ts',
+      'frontend/src/pages/Admin/Users/types.ts',
+      'frontend/src/pages/Admin/Users/hooks/preferences/useUserPreferences.ts',
       'frontend/src/pages/Youth/types.ts',
       'frontend/src/pages/Programming/Sessions/components/SessionNotes/utils/sessionNoteCategories.ts',
     ],

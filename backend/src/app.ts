@@ -15,7 +15,7 @@ import leadRoutes from './features/outreach/leads/common/routes/lead.routes.ts';
 import programRoutes from './features/programming/programs/common/routes/program.routes.ts';
 import sessionRoutes from './features/programming/sessions/common/routes/session.routes.ts';
 import referenceDataRoutes from './features/referenceData/common/routes/referenceData.routes.ts';
-import accountRoutes from './features/settings/accounts/common/routes/account.routes.ts';
+import accountRoutes from './features/admin/accounts/common/routes/account.routes.ts';
 import preferenceRoutes from './features/settings/preferences/common/routes/preference.routes.ts';
 import hoursRoutes from './features/staff/hours/common/routes/hours.routes.ts';
 import taskRoutes from './features/staff/tasks/common/routes/task.routes.ts';

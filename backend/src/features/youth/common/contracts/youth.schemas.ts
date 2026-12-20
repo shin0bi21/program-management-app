@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, emailSchema, phoneNumberSchema } from '../../../../common/contracts/validation/contact.ts';
-import { accountStatusSchema } from '../../../settings/accounts/common/contracts/account.schemas.ts';
+import { accountStatusSchema } from '../../../admin/accounts/common/contracts/account.schemas.ts';
 
 const youthContactSchema = z.object({
   id: z.string().uuid('Invalid contact ID').optional(),

@@ -92,15 +92,25 @@ export interface Contacts {
   type: Generated<ContactType>;
 }
 
+export interface Files {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  file_size: Int8 | null;
+  id: Generated<string>;
+  mime_type: string;
+  original_filename: string;
+  storage_key: string;
+}
+
 export interface HomepageImages {
   alt_text: string;
   caption: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   display_order: number;
+  file_id: string | null;
   id: Generated<string>;
   public_path: string | null;
-  storage_key: string | null;
 }
 
 export interface LeadNotes {
@@ -218,12 +228,9 @@ export interface SessionAttachments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;
-  file_size: Int8;
+  file_id: string;
   id: Generated<string>;
-  mime_type: string;
-  original_filename: string;
   session_id: string;
-  storage_key: string;
   title: string;
 }
 
@@ -420,6 +427,7 @@ export interface DB {
   auth_log: AuthLog;
   base_table: BaseTable;
   contacts: Contacts;
+  files: Files;
   homepage_images: HomepageImages;
   lead_notes: LeadNotes;
   leads: Leads;

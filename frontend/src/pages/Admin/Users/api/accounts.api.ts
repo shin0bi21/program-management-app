@@ -1,5 +1,5 @@
 import { apiClient } from '../../../../http/client';
-import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../backend/src/features/settings/accounts/common/contracts/account.schemas';
+import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
 /** Invites a new staff account, or replaces the saved one when given its ID, and returns the saved record. @example setAccount(data, 'account-1') */
 export function setAccount(data: SetAccountInput, id?: Account['id']): Promise<Account> {

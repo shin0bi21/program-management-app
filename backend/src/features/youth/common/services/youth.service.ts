@@ -5,7 +5,7 @@ import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
-import { inviteYouthAccount } from '../../../settings/accounts/common/services/account.service.ts';
+import { inviteYouthAccount } from '../../../admin/accounts/common/services/account.service.ts';
 import type { SetYouthContactsInput, SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
 
 /**
