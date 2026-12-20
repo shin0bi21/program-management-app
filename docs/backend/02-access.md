@@ -85,7 +85,7 @@ while `user_password_reset_tokens.token_hash` stores its SHA-256 digest.
 
 ### Invite an Account
 
-The [account service](../../backend/src/features/settings/accounts/common/services/account.service.ts)
+The [account service](../../backend/src/features/admin/accounts/common/services/account.service.ts)
 creates invited credentials with an unusable password and sends a 7-day activation
 link to `/reset-password?token=...`. Youth credential creation reuses this
 mechanism. The normal password-reset endpoint sets the password and promotes
