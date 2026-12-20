@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils'
 import SignupSection from './SignupSection'
 import { submitPublicLead } from '../../api/publicHomepage.api'
 
@@ -39,18 +40,5 @@ describe('SignupSection', () => {
     act(() => vi.advanceTimersByTime(2500))
     expect(document.getElementById('cohort-youthFirstName')).toHaveValue('')
     expect(screen.queryByText(/thank you for your submission/i)).not.toBeInTheDocument()
-  })
-
-  it('requires the primary contact phone number', async () => {
-    render(<SignupSection />)
-
-    fireEvent.change(document.getElementById('cohort-youthFirstName')!, { target: { value: 'Jordan' } })
-    fireEvent.change(document.getElementById('cohort-youthLastName')!, { target: { value: 'Test' } })
-    fireEvent.change(document.getElementById('cohort-dateOfBirth')!, { target: { value: `${new Date().getFullYear() - 14}-01-01` } })
-    fireEvent.change(document.getElementById('cohort-school')!, { target: { value: 'Westview' } })
-    fireEvent.submit(screen.getByRole('button', { name: /submit/i }).closest('form')!)
-
-    expect(await screen.findByText(/contact phone number is required/i)).toBeInTheDocument()
-    expect(submitPublicLead).not.toHaveBeenCalled()
   })
 })

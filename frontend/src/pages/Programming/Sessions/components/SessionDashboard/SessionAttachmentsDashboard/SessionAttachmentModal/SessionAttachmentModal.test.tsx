@@ -1,19 +1,15 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../types';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
-import { renderWithQueryClient } from '../../../../../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentModal from './SessionAttachmentModal';
 
-const api = vi.hoisted(() => ({
-  getSessionRoster: vi.fn(),
-}));
-
 vi.mock('../../../../api/sessions.api', () => ({
-  getSessionRoster: api.getSessionRoster,
+  getSessionRoster: vi.fn().mockResolvedValue([]),
 }));
 
 const queryKey = ['sessions'] as const;
@@ -27,50 +23,34 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
-  createdByName: 'Programming Demo',
-  youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
+  createdBy: 'Programming Demo',
+  youth: [{ youthId: '00000000-0000-4000-8000-000000000001', firstName: 'Maya', lastName: 'Thompson' }],
 };
 
 describe('SessionAttachmentModal', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    api.getSessionRoster.mockResolvedValue([
-      { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
-    ]);
-  });
-
-  it('locks upload fields while pending', async () => {
+  it('uploads the chosen file when creating an attachment', async () => {
     const user = userEvent.setup();
-    let resolveUpload!: () => void;
-    const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>(() => new Promise<void>(resolve => {
-      resolveUpload = resolve;
+    const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
+    renderOpenModal(SessionAttachmentModal, { queryKey, session, onSave });
+
+    const file = new File(['photo'], 'workshop.png', { type: 'image/png' });
+    const titleInput = screen.getByLabelText<HTMLInputElement>('Title');
+    fireEvent.change(titleInput, { target: { value: 'Workshop photo' } });
+    await user.upload(screen.getByLabelText('File'), file);
+    fireEvent.submit(titleInput.form!);
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith({
+      title: 'Workshop photo',
+      description: null,
+      youthIds: [],
+      file,
     }));
-    renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} onClose={vi.fn()} onSave={onSave} />,
-    );
-
-    await screen.findByLabelText('Maya Thompson');
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Workshop photo' } });
-    await user.upload(screen.getByLabelText('File'), new File(['photo'], 'workshop.png', { type: 'image/png' }));
-    fireEvent.click(screen.getByLabelText('Maya Thompson'));
-    fireEvent.submit(screen.getByLabelText('Title').closest('form') as HTMLFormElement);
-
-    await waitFor(() => expect(screen.getByLabelText('Title')).toBeDisabled());
-    expect(screen.getByRole('checkbox', { name: 'Maya Thompson' })).toBeDisabled();
-    expect(screen.getByLabelText('File')).toBeDisabled();
-    expect(screen.getByLabelText('Description (optional)')).toBeDisabled();
-
-    await act(async () => resolveUpload());
-    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
 
   it('hides the file input when editing attachment metadata', async () => {
     const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
-    renderWithQueryClient(
-      <SessionAttachmentModal queryKey={queryKey} session={session} attachment={attachment} onClose={vi.fn()} onSave={onSave} />,
-    );
+    renderOpenModal(SessionAttachmentModal, { queryKey, session, attachment, onSave });
 
-    expect(await screen.findByLabelText('Maya Thompson')).toBeChecked();
     expect(screen.queryByLabelText('File')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed photo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

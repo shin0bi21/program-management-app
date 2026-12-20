@@ -1,27 +1,27 @@
+import type { SetHomepageImageInput, HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
-import {
-  normalizeHomepageImage,
-  type HomepageImage,
-  type HomepageImagesResponse,
-} from '../../common/homepageImage';
+import { normalizeHomepageImage } from '../../common/homepageImage';
 
 /**
  * Loads the managed image collection with renderable image URLs.
  * @param opts - Request cancellation and HTTP options supplied by the query owner.
  * @example await getManagedHomepage({ signal }) // complete images with resolved asset URLs
  */
-export async function getManagedHomepage(opts?: RequestOptions): Promise<HomepageImagesResponse> {
-  const content = await apiClient.get<HomepageImagesResponse>('/homepage', opts);
+export async function getManagedHomepage(opts?: RequestOptions): Promise<HomepageImageList> {
+  const content = await apiClient.get<HomepageImageList>('/homepage', opts);
   return { images: content.images.map(normalizeHomepageImage) };
 }
+
+type CreateHomepageImageInput = SetHomepageImageInput & { image: File };
+export type SaveHomepageImageInput = CreateHomepageImageInput | SetHomepageImageInput;
 
 /**
  * Uploads an image and returns its complete saved record with renderable URLs.
  * @param data - Selected upload file and its validated caption.
  * @example await createHomepageImage({ image: file, caption: 'Community event.' }) // saved image
  */
-export async function createHomepageImage(data: Pick<HomepageImage, 'caption'> & { image: File }): Promise<HomepageImage> {
+export async function createHomepageImage(data: CreateHomepageImageInput): Promise<HomepageImage> {
   const body = new FormData();
   body.set('file', data.image);
   body.set('caption', data.caption);
@@ -33,9 +33,9 @@ export async function createHomepageImage(data: Pick<HomepageImage, 'caption'> &
  * Saves the caption and returns the complete authoritative image record.
  * @param imageId - Existing image being edited.
  * @param data - Replacement caption from the validated form.
- * @example await updateHomepageImage('image-1', { caption: 'Updated event.' }) // saved image
+ * @example await setHomepageImage('image-1', { caption: 'Updated event.' }) // saved image
  */
-export async function updateHomepageImage(imageId: string, data: Pick<HomepageImage, 'caption'>): Promise<HomepageImage> {
+export async function setHomepageImage(imageId: string, data: SetHomepageImageInput): Promise<HomepageImage> {
   const saved = await apiClient.put<HomepageImage>(`/homepage/images/${imageId}`, data);
   return normalizeHomepageImage(saved);
 }

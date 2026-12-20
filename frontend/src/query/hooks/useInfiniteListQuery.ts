@@ -8,7 +8,7 @@ import {
   type QueryKey,
 } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useLayoutEffect } from 'react';
-import type { CursorPage } from '../types';
+import type { CursorPage } from '../../../../backend/src/common/contracts/validation/queryParams';
 import type { ListOrdering } from '../listOrdering';
 import {
   registerInfiniteListQuery,
@@ -25,25 +25,6 @@ interface InfiniteListQueryOptions<T> {
   queryFn: (context: QueryFunctionContext<QueryKey, string | null>) => Promise<CursorPage<T>>;
   errorMessage: string;
   ordering?: ListOrdering<T>;
-}
-
-interface InfiniteListRefreshNotice {
-  refreshing: boolean;
-  onRefresh: () => void;
-}
-
-export interface InfiniteListQueryResult<T> {
-  rows: T[];
-  loading: boolean;
-  refreshing: boolean;
-  loadingNextPage: boolean;
-  hasNextPage: boolean;
-  loadNextPage: () => void;
-  retryNextPage: () => void;
-  nextPageError: string;
-  retry: () => void;
-  error: string;
-  refreshNotice?: InfiniteListRefreshNotice;
 }
 
 /**
@@ -64,7 +45,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
   queryFn,
   errorMessage,
   ordering,
-}: InfiniteListQueryOptions<T>): InfiniteListQueryResult<T> {
+}: InfiniteListQueryOptions<T>) {
   const queryClient = useQueryClient();
   const queryIdentity = hashKey(queryKey);
   const refreshOptionsRef = useRef({ queryKey, queryFn, queryIdentity });
@@ -116,7 +97,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
       });
     }).catch(() => undefined);
   }, [queryClient, queryIdentity]);
-  const refreshNotice = useMemo<InfiniteListRefreshNotice | undefined>(() => viewState === 'current'
+  const refreshNotice = useMemo(() => viewState === 'current'
     ? undefined
     : { refreshing: viewState === 'refreshing', onRefresh: refreshView }, [refreshView, viewState]);
   const rows = useMemo(() => getLoadedRows(query.data), [query.data]);
@@ -215,7 +196,7 @@ function createInfiniteListQueryOptions<T extends { id: string }>(
  * @param data - Loaded cursor pages, or undefined before data is available.
  * @example Pages [A, B] and [updated A, C] produce [updated A, B, C].
  */
-function getLoadedRows<T extends { id: string }>(data: InfiniteData<CursorPage<T>> | undefined): T[] {
+function getLoadedRows<T extends { id: string }>(data: InfiniteData<CursorPage<T>> | undefined) {
   const rows = data?.pages.flatMap(page => page.rows) ?? [];
   return [...new Map(rows.map(row => [row.id, row])).values()];
 }

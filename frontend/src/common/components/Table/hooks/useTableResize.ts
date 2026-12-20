@@ -91,7 +91,7 @@ export default function useTableResize({
    * @param cell - Rendered header cell whose row supplies the sibling cells.
    * @example A 180.5px Name header starts at 180.5px while a hidden Notes width stays saved.
    */
-  function lockWidths<T>(header: Header<T, unknown>, cell: HTMLTableCellElement): ColumnSizingState {
+  function lockWidths<T>(header: Header<T, unknown>, cell: HTMLTableCellElement) {
     const cells = cell.parentElement?.children;
     return {
       ...widths,
@@ -119,7 +119,7 @@ export default function useTableResize({
     else updateGuide();
   }
 
-  function commitResize(): boolean {
+  function commitResize() {
     const current = session.current;
     if (!current) return false;
     onCommit?.({ ...current.widths, [current.id]: previewWidth(current) });

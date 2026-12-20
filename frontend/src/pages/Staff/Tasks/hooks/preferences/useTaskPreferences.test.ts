@@ -1,12 +1,12 @@
 import { renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { TaskReferences } from '../data/useTaskReferenceData';
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
+import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
@@ -23,7 +23,7 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
   wrapper: createQueryClientWrapper(createTestQueryClient()),
   ...options,
 });
-const savedPreference: { preference: Partial<SavedTaskPreferences> | null } = {
+const savedPreference: { preference: PreferenceValue | null } = {
   preference: null,
 };
 const defaultFilters: SavedTaskPreferences['filters'] = {
@@ -51,18 +51,19 @@ const references = {
         { id: 'open', name: 'Open' },
         { id: 'closed', name: 'Closed' },
       ],
+      schedules: [],
     },
     isLoading: false,
     error: null,
   },
   cycleData: {
     data: [{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
     }],
     isLoading: false,
     error: null,
   },
-} satisfies TaskReferences;
+} satisfies Parameters<typeof useTaskPreferences>[0];
 
 describe('useTaskPreferences', () => {
   beforeEach(() => {
@@ -108,6 +109,7 @@ describe('useTaskPreferences', () => {
 
   it('preserves unverified IDs during option and cycle outages and scrubs them independently on recovery', async () => {
     savedPreference.preference = {
+      search: '',
       filters: {
         ...defaultFilters,
         cycleIds: ['cycle-1', 'removed-cycle'],
@@ -116,7 +118,7 @@ describe('useTaskPreferences', () => {
       },
     };
     const unavailable = { data: undefined, isLoading: false, error: new Error('Reference data unavailable') };
-    const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, TaskReferences>(
+    const { result, rerender } = renderHook<ReturnType<typeof useTaskPreferences>, Parameters<typeof useTaskPreferences>[0]>(
       referenceData => useTaskPreferences(referenceData),
       {
         initialProps: {

@@ -2,18 +2,24 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from '../../api/leads.api';
-import type { Lead } from '../../types';
-import type { ProgramCycleAssignment } from '../../../Programming/Programs/types';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import type { LeadModalProps } from '../../components/LeadModal/LeadModal';
+import type { SignUpLeadModalProps } from '../../components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './useLeadActions';
 
 type LeadActionsOptions = Parameters<typeof useLeadActions>[0];
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/leads.api', () => ({
   deleteLead: vi.fn(),
   setLead: vi.fn(),
   signUpLead: vi.fn(),
-  updateLeadStatus: vi.fn(),
+  setLeadStatus: vi.fn(),
 }));
 
 const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach', status: 'new', school: 'Central', createdAt: '2026-01-01' } as Lead;
@@ -26,14 +32,14 @@ it('updates the saved lead row and selected context after a status save', async 
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   const onLeadSynced = vi.fn<NonNullable<LeadActionsOptions['onLeadSynced']>>();
   const savedLead = { ...lead, status: 'contacted' } as Lead;
-  vi.mocked(updateLeadStatus).mockResolvedValue(savedLead);
+  vi.mocked(setLeadStatus).mockResolvedValue(savedLead);
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
 
   await act(async () => result.current.setStatus(lead, 'contacted'));
 
   expect(onLeadSynced).toHaveBeenCalledWith(savedLead);
   expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableKey });
-  expect(updateLeadStatus).toHaveBeenCalledWith(lead.id, 'contacted');
+  expect(setLeadStatus).toHaveBeenCalledWith(lead.id, 'contacted');
 });
 
 it('saves lead modal edits through setLead and updates selected context', async () => {
@@ -44,7 +50,8 @@ it('saves lead modal edits through setLead and updates selected context', async 
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadSynced }), { wrapper });
 
   act(() => result.current.edit(lead));
-  await act(async () => result.current.leadModal.save({
+  const props = openModal.mock.lastCall?.[1] as LeadModalProps;
+  await act(async () => props.onSave({
     youthFirstName: 'Avery',
     youthLastName: 'Outreach',
     dateOfBirth: '2012-01-01',
@@ -52,6 +59,7 @@ it('saves lead modal edits through setLead and updates selected context', async 
     contactPhoneNumber: '416-555-0142',
     contactRelationship: 'guardian',
     discoverySource: 'online',
+    notes: null,
   }));
 
   expect(setLead).toHaveBeenCalledWith(expect.objectContaining({ school: 'Updated High' }), lead.id);
@@ -65,7 +73,8 @@ it('removes the lead row and clears selected context after a confirmed delete', 
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadRemoved }), { wrapper });
 
   act(() => result.current.delete(lead));
-  await act(async () => result.current.confirmation.action?.onConfirm());
+  const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+  await act(async () => action.onConfirm());
 
   expect(deleteLead).toHaveBeenCalledWith(lead.id);
   expect(onLeadRemoved).toHaveBeenCalledWith(lead.id);
@@ -76,7 +85,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   const { client, wrapper } = setup();
   const programCycle: ProgramCycleAssignment = {
     programId: 'program-1', program: 'Future Ready', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', state: 'active', enrolledCount: 1,
+    minAge: 12, maxAge: 15, cycleId: 'cycle-1', cycle: 'Summer', startsOn: '2026-06-30', endsOn: '2026-08-31', status: 'active', enrolledCount: 1,
     uniqueAttendeeCount: 0,
   };
   const invalidate = vi.spyOn(client, 'invalidateQueries');
@@ -86,7 +95,8 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   vi.mocked(signUpLead).mockResolvedValue({ lead: signedUp, updatedProgramCycle: programCycle });
 
   act(() => result.current.signUp(lead));
-  await act(async () => result.current.signUpModal.save({ programId: 'program-1', cycleId: 'cycle-1' }));
+  const props = openModal.mock.lastCall?.[1] as SignUpLeadModalProps;
+  await act(async () => props.onSave({ programId: 'program-1', cycleId: 'cycle-1' }));
 
   expect(signUpLead).toHaveBeenCalledWith(lead.id, { programId: 'program-1', cycleId: 'cycle-1' });
   expect(onLeadSynced).toHaveBeenCalledWith(signedUp);

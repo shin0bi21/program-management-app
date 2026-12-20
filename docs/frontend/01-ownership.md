@@ -20,6 +20,7 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 
 - Follow `pages → common/features → common/components`, with root infrastructure below these layers.
 - Never import a page from common code.
+- The `local/import-direction` rule in [ESLint](../../eslint.config.js) enforces these directions for common code.
 - Pages may import another page's route-owned code when that page remains the clearest owner.
 - Import contracts from their owner without circular dependencies or runtime dependencies back to parent components.
 
@@ -41,16 +42,13 @@ Do not collect descendant hooks at a parent merely because it renders those desc
 
 ## Place Types and Utilities
 
-- **Utilities:** Pure transforms, constants, date arithmetic, and library adapters.
+- **Utilities:** Pure transforms, constants, date arithmetic, and library adapters. Place a utility and its tests in the `utils/` directory of the only component that uses it, and lift it to the nearest common owner when several components do, as with [hooks](#place-hooks).
 - **Naming:** Use the plural `<Page>` name for the route directory, route component, and page-shared API file (`Tasks/Tasks.tsx`, `api/tasks.api.ts`); use the singular `<Domain>` prefix for contracts, components, and hooks (`TaskFilters`, `TaskTable`, `useTaskActions`, `useTaskReferenceData`).
-- **API adapters:** Follow [API Adapters](02-state-and-data.md#api-adapters) for placement and contracts. Extract shared response item shapes (e.g., `HoursBreakdownItem`) into `types.ts` when shared across adapters and dashboards.
+- **API adapters:** Follow [API Adapters](02-state-and-data.md#api-adapters) for placement. Request and response types come from the [shared contracts](../coding-standards/typescript-contracts.md#shared-contracts), never `types.ts`.
 - **Local types:** Keep component-, hook-, and page-only types beside their owner.
-- **One canonical contract per page hook** (no parallel `*Result` duplicates):
-  - `<Domain>Actions` in `types.ts` (returned by `use<Domain>Actions`).
-  - `<Domain>References`, `<Domain>Preferences`, and `<Domain>Selection` beside their hooks.
-  - `Saved<Domain>Preferences` for persisted DB JSON when its shape differs from the live preference contract.
-- **Downstream narrowing:** Pass `preferences`, `selection`, and `actions` directly and narrow with `Pick` on consumer props/options instead of re-declaring fields.
-- **Stable hook deps:** Destructure picked callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
+- **Page hooks** infer their returns and export no result types. `Saved<Domain>Preferences` describes persisted DB JSON when its shape differs from the live preferences.
+- **Downstream props:** Pass `references`, `preferences`, `selection`, and `actions` directly. Each view or hook derives the prop's type from the hook that produces it, following [TypeScript Contracts](../coding-standards/typescript-contracts.md#type-declarations).
+- **Stable hook deps:** Destructure received callbacks for `useMemo`/`useCallback` dependency arrays so unrelated state updates do not recompute views.
 
 See [Page Data Flow](02-state-and-data.md#page-data-flow) for examples.
 
@@ -71,10 +69,11 @@ Do not create hooks merely to rename state or forward props.
 ## Place Styles
 
 - Keep a component's stylesheet beside it (`<Component>.css`) and import it from that component. Classes used by one owner belong in that owner's stylesheet.
-- Reserve `common/styles/` for what every route shares: `brand.css` design tokens, `forms.css` form primitives, and `pages.css` application-shell layout. `main.tsx` loads them once; do not import them again.
+- Reserve `common/styles/` for shared design tokens, semantic text colors, and form primitives. `main.tsx` loads them once. Keep page container styles beside `PageContainer.tsx`.
+- Scope short child classes to the component root, such as `.dashboard .header`. Add a state class to the element it describes, such as `.page-container.fill-viewport`.
 - Scope overrides of shared classes under the owner's root class so they do not leak once the owner's chunk loads.
 - Use `brand.css` tokens for colors, radii, spacing, and shadows instead of literal values, and reference only tokens that `brand.css` or a themed ancestor defines.
-- Write one declaration per line with two-space indentation, one selector per line, and a blank line between rule blocks, including inside `@media`. Write fractional numbers with a leading zero (`0.75rem`). `node scripts/patterns/run-pattern-checks.ts` enforces this for `frontend/src` stylesheets.
+- Write one declaration per line with two-space indentation, one selector per line, and a blank line between rule blocks, including inside `@media`. Write fractional numbers with a leading zero (`0.75rem`).
 
 ## Own Interaction Lifecycles
 
@@ -82,10 +81,14 @@ Do not create hooks merely to rename state or forward props.
 - Separate unrelated lifecycles.
 - Coordinate global registrations at the narrowest shared owner; keep instance resources with their instance.
 - Pair listeners, observers, timers, subscriptions, and external instances with cleanup on completion, cancellation, dependency changes, and unmount.
-- Mount modal and form content only while open (`{target && <Modal ... />}`) and unmount on close so drafts, submission state, and instance resources reset naturally without outer wrapper components or `isOpen` props. Key the mounted modal by target identity at the call site when the target can change within an open interaction (see [TaskModal](../../frontend/src/pages/Staff/Tasks/Tasks.tsx#L120-L128) and [HoursModal](../../frontend/src/pages/Staff/Hours/Hours.tsx#L132-L140)).
-- Keep the open target mounted through success feedback and clear it when the shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx#L79-L87) calls `onClose`.
-- When a child dialog interrupts a form, suspend the parent dialog while keeping its form mounted so its draft stays intact (see the [Youth modal suspension test](../../frontend/src/pages/Youth/components/YouthModal/YouthModal.test.tsx#L146-L157)).
-- Follow [Page Data Flow](02-state-and-data.md#page-data-flow) for form and save ownership and the [modal scaffold](../../scripts/scaffold/frontend/components/modal.ts) for form implementation.
+
+### Open Modals
+
+- From an action, call `openModal(Component, { ...data, onSave })` using [useOpenModal](../../frontend/src/common/components/Modal/hooks/useOpenModal.ts). The app host mounts the supplied instance and removes its content, draft, and callbacks on close. Use a selection ID as the hook's scope when a dialog belongs to the current selection.
+- The shared [Modal](../../frontend/src/common/components/Modal/Modal.tsx) owns Save, feedback, submission locking, and dismissal. Its form body validates fields and attaches `formRef` when required data is ready. Save stays visible and disabled during loading or a required-data error.
+- Opening a child suspends the parent and retains its draft. Closing the child restores the parent and its focus.
+- The dedicated re-login dialog mounts only when authentication is required and closes after authentication succeeds.
+- Follow the [modal scaffold](../../scripts/scaffold/frontend/components/modal.ts) for the form structure. Test mounting, submission feedback, dismissal, and handoffs in the [shared Modal suite](../../frontend/src/common/components/Modal/Modal.test.tsx). Test inputs and saved outcomes with the feature that owns them.
 
 ## Add Sidebar Navigation
 

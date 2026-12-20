@@ -1,23 +1,6 @@
+import type { SetProgramRosterInput, ProgramCycleAssignment, ProgramCycleKey, ProgramRosterYouth, SetProgramRosterResult } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Program, ProgramCycleAssignment, ProgramCycleKey } from '../types';
-import type { YouthProfile } from '../../../Youth/types';
-
-export interface ProgramRosterYouth
-  extends Pick<YouthProfile, 'id' | 'firstName' | 'lastName' | 'dateOfBirth' | 'schoolName'> {
-  age: number | null;
-  programCycles: Array<ProgramCycleKey & { withdrawnOn: string | null }>;
-}
-
-export interface ProgramCycleAssignmentChanges {
-  updatedProgramCycles: ProgramCycleAssignment[];
-  removedProgramCycles: ProgramCycleKey[];
-  updatedYouth: YouthProfile[];
-}
-
-export interface RosterMutationResult {
-  programCycle: ProgramCycleAssignment;
-  updatedYouth: YouthProfile[];
-}
+import type { Program } from '../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
  * Loads eligible roster candidates and current membership for one assignment.
@@ -63,9 +46,9 @@ export function getProgramCycleAssignments(
  */
 export function setProgramRoster(
   assignment: ProgramCycleKey,
-  data: { youthIds: YouthProfile['id'][] },
-): Promise<RosterMutationResult> {
-  return apiClient.put<RosterMutationResult>(
+  data: SetProgramRosterInput,
+): Promise<SetProgramRosterResult> {
+  return apiClient.put<SetProgramRosterResult>(
     `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
     data,
   );

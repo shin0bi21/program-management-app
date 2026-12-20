@@ -2,9 +2,10 @@
 
 Reference data supplies the small projections used by filters and selectors across
 route families. Each shared lookup has one query under
-`backend/src/features/referenceData/services/`, one HTTP adapter, and one frontend cache
-contract. Feature services compose those lookups when necessary; they do not copy
-their SQL into each feature's reference endpoint.
+`backend/src/features/referenceData/services/` and one HTTP adapter. Feature
+services compose those lookups when necessary; they do not copy their SQL into each
+feature's reference endpoint. Frontend caching and reconciliation follow
+[Share Reference Lookups](../frontend/02-state-and-data.md#share-reference-lookups).
 
 ## Projections and Access
 
@@ -13,10 +14,10 @@ validation where applicable, and the global error handler still apply.
 
 | Endpoint | Projection | Access |
 |---|---|---|
-| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `state` | Any consuming capability listed below |
+| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any consuming capability listed below |
 | `GET /reference-data/programs` | `id`, `title` | Any consuming capability below, or `write:accounts` |
 | `GET /reference-data/programs?includeInternal=true` | Youth and internal program IDs and titles | `read:hours` or `read:tasks` |
-| `GET /reference-data/programs?assignedOnly=true` | Assigned program IDs and titles | Any authenticated user; the program-access policy determines assignments |
+| `GET /reference-data/programs?scope=assigned` | Assigned program IDs and titles | Any authenticated user subject to the program-access policy |
 | `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:tasks`, with task read/write scope |
 | `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:hours`, with hours read/write scope |
 | `GET /reference-data/schools` | `id`, `name` | Any of `read:schools`, `write:schools`, `read:youth_profiles` |
@@ -24,71 +25,81 @@ validation where applicable, and the global error handler still apply.
 
 Cycle and unrestricted program consumers are `read:programs`, `write:programs`,
 `read:sessions`, `read:tasks`, `read:hours`, `read:youth_profiles`, `read:outreach`,
-and `read:accounts`. The additional program-only cases support account assignment
-and the authenticated My Account page. These are alternative permissions for
-minimal metadata, not permission to read or manage the complete domain records.
-Management endpoints retain their existing permissions and record policies.
+and `read:accounts`. The program-only cases support account assignment and the
+authenticated My Account page. These are alternative permissions, checked with
+`requireAnyPermission(...)`, for minimal metadata only, not permission to read or
+manage the complete domain records. Management endpoints keep their own permissions
+and record policies.
 
-Staff results include only active staff, project managers, and administrators visible under the shared
-staff read policy. Use `staff` and the canonical `StaffReference` projection throughout
-these workflows; identities remain stored in `users`, and `staffId` refers to a user ID.
-Generic calendar infrastructure still uses rows for staff or programs. The required `feature` determines both read
-authorization and the domain-specific `writable` flag. A Tasks capability must not
+Staff results include only active staff, project managers, and administrators
+visible under the shared staff read policy. Use `staff` and the canonical
+`StaffReference` projection throughout these workflows; identities stay in `users`,
+and `staffId` refers to a user ID. The required `feature` determines both read
+authorization and the domain-specific `writable` flag: a Tasks capability must not
 authorize an Hours lookup or make a staff member writable in Hours.
 
 ## Compose Feature-Owned Options
 
-Keep domain choices beside their feature. `/tasks/reference-data` returns only
-`categories` and `statuses`; `/hours/reference-data` returns only `categories` and
-`types`. Their page hooks compose these results with shared cycle, program, and
-staff queries. Avoid a global registry for unrelated statuses or categories.
-Declare enum choices explicitly as `{ id, name }` so display wording stays visible at the feature owner.
+Keep domain choices beside their feature, declared explicitly as `{ id, name }` so
+display wording stays visible at the feature owner. Avoid a global registry for
+unrelated statuses or categories. Page hooks compose these results with the shared
+cycle, program, and staff lookups.
 
-Hours and Tasks share category choices, including `session`. An Hours entry's
-type identifies its source. Regular entries can use any category, and entries
-linked to a program session use the Session category. New entries use either
-the `regular` or `session` type. Historical task-linked hours appear as regular
-entries and protect the referenced task from deletion while the link exists.
+1. Declare the feature's option lists as `<DOMAIN>_<FIELD>_OPTIONS` constants in
+   `services/<domain>ReferenceData.ts`. The file holds only options, with no
+   queries or label lookups.
+2. Return them from `get<Domain>ReferenceData()` in `services/<domain>Service.ts`,
+   which also composes any scoped lookups the endpoint needs, such as programs.
+3. Serve the result from `GET /<feature>/reference-data` with the feature's read
+   permission.
 
-Task status badges and filters use Open and Closed. An open task’s start and due
-dates determine its calendar color, dashboard schedule group, and overdue cue.
-Closing a task clears its schedule cues.
+| Endpoint | Returns |
+|---|---|
+| `GET /tasks/reference-data` | `categories`, `statuses`, and open-task `schedules` |
+| `GET /hours/reference-data` | `categories` and `types` |
+| `GET /sessions/reference-data` | Assigned `programs` with their settings and `nextSessionDate`, plus `sessionTypes` and `statuses` |
 
-`GET /sessions/reference-data` requires `read:sessions` and returns scoped youth
-program settings with session types. A youth program may omit all schedule
-defaults. A session for that program needs an explicit date and times.
-Internal programs carry no youth or schedule settings and are available through
-the staff-work program lookup.
+- Hours and Tasks share category choices, including `session`. An Hours entry's
+  type identifies its source: new entries are `regular`, with any category, or
+  `session`, linked to a program session with the Session category. Historical
+  task-linked hours appear as regular entries and protect the referenced task from
+  deletion while the link exists.
+- Task statuses are Open and Closed. An open task's start and due dates determine
+  its calendar color, dashboard schedule group, and overdue cue; closing a task
+  clears them.
+- Session references and saves use the same database date and clock to find the
+  next default session date. Programs without schedule defaults return a null
+  `nextSessionDate` and need an explicit date and times. Internal programs are
+  available through the staff-work program lookup.
 
-## Frontend Ownership and Reconciliation
+## Label Reference Values
 
-`common/features/referenceData/api/referenceData.api.ts` owns projection types and
-endpoint serialization. `hooks/useReferenceData.ts` owns query keys and forwards
-cancellation through the centralized HTTP client. Keys include `assignedOnly`
-for programs and `feature` for staff; these results must not share a cache entry.
-Program and Cycle references use `{ id, title }`; Staff and School references
-retain `name`. Shared option controls accept `{ id, label }`. Map domain rows
-once at the control boundary, using their `title` or `name` as the label. Keep
-reference rows intact in the cache, including cycle date bounds. Filters display
-`label` and persist or submit only selected IDs. Look up those IDs in reference
-data when a consumer needs additional fields. Keep internal-inclusive program
-lookups in their own cache entries.
-Page hooks compose these shared hooks with their own feature choices and expose
-loading/error state per source. They do not fetch shared data from another page's
-API adapter.
+A reference value is stored, such as `task.status`, or derived in SQL, such as the
+task schedule `CASE`. Both give their label one backend source:
 
-Successful mutations reconcile affected caches. Use authoritative responses when
-they contain the complete projection; otherwise invalidate or refetch the shared
-query. For example, cycle create/edit responses include canonical `state`, so Programs
-reconciles both the cycle table and any loaded shared cycle choices from that response.
-Program edits also invalidate shared program labels and Sessions scheduling
-references. School edits reconcile the shared school cache.
-Account identity/status edits invalidate staff references; assignment edits also
-invalidate assigned program labels and Sessions scheduling references.
+1. Declare the value's options list as above; each option's `name` is its label.
+2. In the feature's row query, label the value inside SQL with
+   `referenceLabel(options, expression)` from `common/services/referenceOptions.ts`.
+   Pass the column for a stored value, or the same SQL fragment the row projects for
+   a derived value.
+3. Project the label beside the value as `<field>_label`, which rows return as
+   `<field>Label`, and add it to the row contract; it is nullable when the value is.
+   Add the label to the search text when people search by what they see.
+4. Serve the options in the feature's reference data when a filter, selector, or
+   empty group needs labels without a row.
 
-Distinguish failed lookups from successful empty results. Do not erase saved
-filter IDs because a reference source failed. Sessions, Tasks, and Hours require
-cycle bounds before querying either their table or calendar; a failed source,
-including an error with cached rows, must not trigger an unbounded collection
-request. An empty cycle selection means all available cycles, while a successful
-empty cycle lookup means no calendar range is available.
+```ts
+const taskSchedule = sql`CASE ... END`;
+const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
+// SELECT ${taskSchedule} AS schedule, ${scheduleLabel} AS schedule_label
+```
+
+The frontend renders `<field>Label` and the served option names, and keeps no map
+from IDs to labels. Screen copy, such as section order and empty-state messages,
+stays in the component. Filter by the same value the row shows, so a filter and its
+label cannot disagree.
+
+Print the outline for a new value with
+`npm run --silent scaffold:backend -- reference <domain> <field>`. Lint reports
+frontend label maps, filter options with literal labels, and backend lookups on
+`*_OPTIONS` outside SQL.

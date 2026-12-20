@@ -1,8 +1,7 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { HoursCalendarQuery } from '../../../features/staff/hours/hours.schemas.ts';
-import type { HoursRow } from '../../../features/staff/hours/services/hoursRowQuery.ts';
+import type { Hours, HoursFilters } from '../../../features/staff/hours/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;
@@ -25,9 +24,9 @@ export interface HoursFixture {
   upcomingDate: string;
 }
 
-type RegularHoursInput = Pick<HoursRow, 'type' | 'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note'>;
+type RegularHoursInput = Pick<Hours, 'type' | 'staffId' | 'programId' | 'category' | 'date' | 'hours' | 'note'>;
 
-export const emptyHoursFilters: HoursCalendarQuery = {
+export const emptyHoursFilters: HoursFilters = {
   staffIds: [], categories: [], programIds: [], types: [], cycleIds: [], search: '',
 };
 
@@ -77,14 +76,11 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     VALUES (${`Upcoming Hours ${crypto.randomUUID()}`}, ${dates.upcomingDate}, ${dates.date}::date + 28)
     RETURNING id
   `;
-  await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id)
-    VALUES (${program.id}, ${activeCycle.id}), (${program.id}, ${upcomingCycle.id}),
-      (${operations.id}, ${activeCycle.id}), (${operations.id}, ${upcomingCycle.id})`;
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
     VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
   const [session] = await sql<Array<{ id: string }>>`
-    INSERT INTO program_sessions (program_id, cycle_id, session_type, title, date, start_time, end_time)
-    VALUES (${program.id}, ${activeCycle.id}, 'Regular', 'Hours workshop', ${dates.date}, '10:00', '12:00')
+    INSERT INTO program_sessions (program_id, session_type, title, date, start_time, end_time)
+    VALUES (${program.id}, 'Regular', 'Hours workshop', ${dates.date}, '10:00', '12:00')
     RETURNING id
   `;
   return {
@@ -110,7 +106,6 @@ export async function clearHoursRecords(fixture: HoursFixture): Promise<void> {
  */
 export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
   await sql`DELETE FROM program_sessions WHERE id = ${fixture.sessionId}`;
-  await sql`DELETE FROM program_cycle_assignments WHERE cycle_id IN (${fixture.activeCycleId}, ${fixture.upcomingCycleId})`;
   await sql`DELETE FROM program_cycles WHERE id IN (${fixture.activeCycleId}, ${fixture.upcomingCycleId})`;
   await sql`DELETE FROM programs WHERE id = ${fixture.programId}`;
   for (const user of [fixture.unrelatedStaff, fixture.secondStaff, fixture.firstStaff, fixture.admin]) {

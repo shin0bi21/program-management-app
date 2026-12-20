@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowLeft } from '@fortawesome/free-solid-svg-icons';
 import Checklist from '../../Checklist/Checklist';
@@ -25,7 +25,7 @@ export default function FilterCategoryCard({
   value,
   onBack,
   onApply,
-}: FilterCategoryCardProps): ReactElement {
+}: FilterCategoryCardProps) {
   const [selected, setSelected] = useState(() => [...value]);
   const appliedKey = getSelectionKey(value);
   const [previousAppliedKey, setPreviousAppliedKey] = useState(appliedKey);
@@ -35,20 +35,6 @@ export default function FilterCategoryCard({
     setPreviousAppliedKey(appliedKey);
     setSelected([...value]);
   }
-
-  /**
-   * Updates the local draft according to the category's single/multiple selection mode.
-   * @param option - Value of an available category option clicked in the checklist.
-   * @example Toggling 'inactive' in a single-choice draft ['active'] replaces it with ['inactive'].
-   */
-  const toggleOption = (option: string) => {
-    setSelected(current => {
-      if (category.selectionMode === 'single') return [option];
-      if (current.includes(option)) return current.filter(item => item !== option);
-
-      return [...current, option];
-    });
-  };
 
   /**
    * Clears both draft and applied values while leaving the category open.
@@ -75,8 +61,9 @@ export default function FilterCategoryCard({
     <Checklist
       options={category.options}
       value={selected}
-      onToggle={toggleOption}
+      onChange={setSelected}
       ariaLabel={category.label}
+      selectionMode={category.selectionMode}
       inMenu
     />
     <div className="filter-card-footer">

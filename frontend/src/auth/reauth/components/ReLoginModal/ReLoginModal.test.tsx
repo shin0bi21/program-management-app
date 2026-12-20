@@ -42,15 +42,19 @@ describe('ReLoginModal', () => {
     });
     vi.mocked(resend2FA).mockResolvedValue({});
     vi.mocked(verify2FA).mockResolvedValue({
-      token: 'verified-token', user: storedUser,
+      message: 'Login successful', token: 'verified-token', user: storedUser,
     });
     const onReAuthenticated = vi.fn<ComponentProps<typeof ReLoginModal>['onReAuthenticated']>();
 
-    render(<ReLoginModal isOpen onReAuthenticated={onReAuthenticated} />);
+    render(<ReLoginModal onReAuthenticated={onReAuthenticated} />);
 
-    expect(screen.getByRole('dialog', { name: 'Session Expired' })).toHaveAccessibleDescription(
+    const dialog = screen.getByRole('dialog', { name: 'Session Expired' });
+    expect(dialog).toHaveAccessibleDescription(
       'Your session has expired. Please enter your password to continue.',
     );
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(dialog).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Password'), {
       target: { value: 'correct-password' },

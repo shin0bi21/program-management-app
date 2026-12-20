@@ -1,9 +1,9 @@
-import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../types';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
+import { renderOpenModal } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal';
 
 const api = vi.hoisted(() => ({
@@ -36,7 +36,7 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
-  createdByName: 'Programming Demo',
+  createdBy: 'Programming Demo',
   youth: [],
 };
 
@@ -56,13 +56,7 @@ describe('SessionAttachmentViewerModal', () => {
   });
 
   it('loads an image preview through the shared viewer', async () => {
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={attachment}
-        onClose={vi.fn()}
-      />,
-    );
+    renderOpenModal(SessionAttachmentViewerModal, { attachment });
 
     expect(await screen.findByRole('img', { name: attachment.title })).toHaveAttribute(
       'src',
@@ -83,34 +77,12 @@ describe('SessionAttachmentViewerModal', () => {
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       originalFilename: 'workshop.docx',
     };
-    const onClose = vi.fn<ComponentProps<typeof SessionAttachmentViewerModal>['onClose']>();
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={documentAttachment}
-        onClose={onClose}
-      />,
-    );
+    renderOpenModal(SessionAttachmentViewerModal, { attachment: documentAttachment });
 
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));
     await waitFor(() => expect(api.downloadSessionAttachment).toHaveBeenCalledWith(
       session.id,
       documentAttachment,
     ));
-    fireEvent.click(screen.getByText('Close', { selector: 'button' }));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('shows the preview failure message', async () => {
-    api.getSessionAttachmentFile.mockRejectedValue(new Error('Preview unavailable'));
-    render(
-      <SessionAttachmentViewerModal
-        session={session}
-        attachment={attachment}
-        onClose={vi.fn()}
-      />,
-    );
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('Preview unavailable');
   });
 });

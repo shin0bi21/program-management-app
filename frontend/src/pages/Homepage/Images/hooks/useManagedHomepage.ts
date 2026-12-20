@@ -2,12 +2,15 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage } from '../../../../http/errors';
-import type { HomepageImage, HomepageImagesResponse } from '../../common/homepageImage';
+import type { HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 import {
+  createHomepageImage,
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
+  setHomepageImage,
+  type SaveHomepageImageInput,
 } from '../api/manageHomepage.api';
 
 const queryKey = ['homepage', 'managed', 'images'] as const;
@@ -15,7 +18,7 @@ const queryKey = ['homepage', 'managed', 'images'] as const;
 /**
  * Owns the managed image collection and reconciles image saves, deletion, and ordering.
  * Saved records update the cache; reorder and delete retain their server-read recovery.
- * @example const { images, saveImage } = useManagedHomepage(); // render saved images and reconcile a modal save
+ * @example const { images, saveImage } = useManagedHomepage(); // render saved images and persist a modal save
  */
 export function useManagedHomepage() {
   const queryClient = useQueryClient();
@@ -41,20 +44,27 @@ export function useManagedHomepage() {
   };
 
   /**
-   * Cancels older reads before reconciling a saved image; loads the collection if it is not cached.
-   * @param savedImage - Authoritative normalized image returned by create or update.
-   * @example await saveImage(savedImage) // replaces its loaded row without fetching the collection
+   * Uploads a new image or saves an edited caption, then cancels older reads and reconciles the saved image;
+   * loads the collection if it is not cached.
+   * @param input - Validated caption, with the chosen file when uploading.
+   * @param imageId - Saved image being edited; omit to upload.
+   * @example await saveImage({ caption: 'Updated event.' }, 'image-1') // replaces its loaded row without fetching the collection
    */
-  const saveImage = async (savedImage: HomepageImage) => {
+  const saveImage = async (input: SaveHomepageImageInput, imageId?: HomepageImage['id']) => {
+    let savedImage: HomepageImage;
+    if (imageId) savedImage = await setHomepageImage(imageId, { caption: input.caption });
+    else if ('image' in input) savedImage = await createHomepageImage(input);
+    else throw new Error('Choose an image to upload');
+
     await queryClient.cancelQueries({ queryKey, exact: true });
-    const cached = queryClient.getQueryData<HomepageImagesResponse>(queryKey);
+    const cached = queryClient.getQueryData<HomepageImageList>(queryKey);
     if (!cached) {
       // A saved row cannot establish membership for a collection that has never loaded.
       await queryClient.invalidateQueries({ queryKey, exact: true });
       return;
     }
 
-    queryClient.setQueryData<HomepageImagesResponse>(queryKey, current => {
+    queryClient.setQueryData<HomepageImageList>(queryKey, current => {
       const currentImages = current ? current.images : cached.images;
       const exists = currentImages.some(image => image.id === savedImage.id);
       return {
@@ -89,13 +99,13 @@ export function useManagedHomepage() {
 
     reorderInFlight.current = true;
     setReordering(true);
-    const previousImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
+    const previousImages = queryClient.getQueryData<HomepageImageList>(queryKey)?.images ?? images;
 
     try {
       // Stop a read started before the optimistic update from restoring its older order.
       await queryClient.cancelQueries({ queryKey, exact: true });
 
-      const currentImages = queryClient.getQueryData<HomepageImagesResponse>(queryKey)?.images ?? images;
+      const currentImages = queryClient.getQueryData<HomepageImageList>(queryKey)?.images ?? images;
       const reordered = [...currentImages];
       const fromIndex = reordered.findIndex((image) => image.id === sourceImageId);
       const targetIndex = reordered.findIndex((image) => image.id === targetImageId);

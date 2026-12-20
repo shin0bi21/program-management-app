@@ -34,6 +34,13 @@ export const clientOptions = {
       serialize: (value: string) => value,
       parse: (value: string) => value,
     },
+    // PostgreSQL TIMESTAMPTZ is an exact instant, read as the ISO string the API sends.
+    timestamptz: {
+      to: 1184,
+      from: [1184],
+      serialize: (value: Date | string) => new Date(value).toISOString(),
+      parse: (value: string) => new Date(value).toISOString(),
+    },
   },
   
   // Connection error handling

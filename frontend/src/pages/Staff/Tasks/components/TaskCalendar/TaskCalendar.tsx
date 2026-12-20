@@ -1,4 +1,4 @@
-import { useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useMemo, type MutableRefObject } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
@@ -10,12 +10,14 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import type { Task, TaskActions, TaskCalendarCache, TaskFilters } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { TaskCalendarCache } from '../../types';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
+import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type useTaskActions from '../../hooks/actions/useTaskActions';
+import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 
 const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 
@@ -24,8 +26,8 @@ interface TaskCalendarProps {
   filters: TaskFilters;
   dateRange: DateRange;
   canWrite: boolean;
-  actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'>;
-  selection: Pick<TaskSelection, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
+  actions: Pick<ReturnType<typeof useTaskActions>, 'add' | 'edit' | 'delete' | 'setStatus' | 'setTaskRange'>;
+  selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
 }
 
@@ -41,8 +43,8 @@ export default function TaskCalendar({
   actions,
   selection,
   calendarCacheRef,
-}: TaskCalendarProps): ReactElement {
-  const { add, edit, delete: deleteTask, setState, setTaskRange } = actions;
+}: TaskCalendarProps) {
+  const { add, edit, delete: deleteTask, setStatus, setTaskRange } = actions;
   const { staffIds } = filters;
   const calendar = useTaskCalendarData(filters, calendarCacheRef);
 
@@ -53,7 +55,7 @@ export default function TaskCalendar({
   }, [staffIds, staff]);
 
   /**
-   * Displays a buffered task with actions allowed by its permissions and state.
+   * Displays a buffered task with actions allowed by its permissions and status.
    * @example buildItem(context) // task item with permitted actions
    */
   function buildItem({ data: task, calendar: itemCalendar }: BuildItemContext<StaffReference, Task>) {
@@ -64,8 +66,8 @@ export default function TaskCalendar({
         calendar={itemCalendar}
         task={task}
         selected={task.id === selection.selectedTaskId}
-        onCloseTask={actionsAvailable && task.state === 'open' ? () => void setState(task, 'closed') : undefined}
-        onReopenTask={actionsAvailable && task.state === 'closed' ? () => void setState(task, 'open') : undefined}
+        onCloseTask={actionsAvailable && task.status === 'open' ? () => void setStatus(task, 'closed') : undefined}
+        onReopenTask={actionsAvailable && task.status === 'closed' ? () => void setStatus(task, 'open') : undefined}
         onEdit={actionsAvailable ? () => edit(task) : undefined}
         onDelete={actionsAvailable ? () => deleteTask(task) : undefined}
       />
@@ -164,5 +166,5 @@ function getStaffId(staffMember: StaffReference) {
  * @example renderStaffRow(context) // staff display name
  */
 function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
-  return <span aria-label={row.name}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
+  return <span aria-label={`${row.firstName} ${row.lastName}`}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
 }

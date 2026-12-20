@@ -1,25 +1,22 @@
-import type { Session } from '../../../../../../common/types/session';
+import type { Session, SessionFilters, SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import { applySessionFilters, type SessionQueryInput } from '../../../api/sessions.api';
-import type { SessionSortKey } from '../../../types';
+import type { CursorRequest } from '../../../../../../query/types';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
+import { applySessionFilters } from '../../../api/sessions.api';
 
 /**
  * Loads one filtered, sorted page of sessions.
- * @param input - Applied page filters and date bounds derived from cycles.
+ * @param filters - Applied page filters, including optional cycles.
  * @param opts - Request cancellation options.
  * @param pagination - Server sort field, direction, and optional continuation cursor.
- * @example getSessionTableData({ filters, dateRange }, { signal }, pagination)
+ * @example getSessionTableData(filters, { signal }, pagination)
  */
 export function getSessionTableData(
-  { filters, dateRange }: SessionQueryInput,
+  filters: SessionFilters,
   opts: RequestOptions | undefined,
   pagination: CursorRequest<SessionSortKey>,
 ): Promise<CursorPage<Session>> {
-  const params = new URLSearchParams({
-    start: dateRange.start,
-    end: dateRange.end,
-  });
+  const params = new URLSearchParams();
   applySessionFilters(params, filters);
   params.set('sort', pagination.key);
   params.set('direction', pagination.direction);

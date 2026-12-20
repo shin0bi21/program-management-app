@@ -1,14 +1,15 @@
-/**
- * Finds choice IDs whose display name contains the search text, ignoring case.
- * @param options - Canonical named choices; matching preserves their order.
- * @param search - Optional search text; omission or an empty string produces no matches.
- * @example getMatchingReferenceIds([{ id: 'planning_prep', name: 'Planning / Prep' }], '/ prep') // ['planning_prep']
- */
-export function getMatchingReferenceIds<T extends string>(options: readonly { id: T; name: string }[], search?: string): T[] {
-  if (!search) return [];
+import type { PendingQuery, Row } from 'postgres';
+import { sql } from '../db/client.ts';
 
-  const query = search.toLowerCase();
-  return options
-    .filter(option => option.name.toLowerCase().includes(query))
-    .map(option => option.id);
+/**
+ * Looks up the display name of a stored or derived reference ID inside SQL.
+ * @param options - Canonical named choices.
+ * @param id - SQL expression producing the reference ID.
+ * @example sql`SELECT ${referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`)} AS status_label` // 'Open' for 'open'
+ */
+export function referenceLabel(options: readonly { id: string; name: string }[], id: PendingQuery<Row[]>) {
+  const labels = Object.fromEntries(
+    options.map(option => [option.id, option.name]),
+  );
+  return sql`${sql.json(labels)}::jsonb ->> ${id}`;
 }

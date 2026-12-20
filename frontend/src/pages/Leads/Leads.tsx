@@ -1,25 +1,21 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 import { useAuth } from '../../auth/authContext';
 import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
-import ConfirmModal from '../../common/components/ConfirmModal/ConfirmModal';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
 import useLeadTable from './components/LeadTable/hooks/useLeadTable';
-import LeadModal from './components/LeadModal/LeadModal';
-import SignUpLeadModal from './components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './hooks/actions/useLeadActions';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { LEAD_TABLE_KEYS, type LeadOrigin } from './types';
+import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 const LEADS_QUERY_KEY = ['leads'] as const;
-const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
 interface LeadsProps {
   origin: LeadOrigin;
@@ -30,7 +26,7 @@ interface LeadsProps {
  * @param props - The internal or external outreach collection to display.
  * @example <Leads origin="external" />
  */
-export default function Leads({ origin }: LeadsProps): ReactElement {
+export default function Leads({ origin }: LeadsProps) {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:outreach');
@@ -49,7 +45,7 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
   );
   const tablePreferences = useTablePreferences({
     key: preferenceKey,
-    tableKeys: LEAD_TABLE_KEYS,
+    tableKeys: leadSortKeySchema.options,
     defaultSorting: { key: 'created', direction: 'desc' },
   });
 
@@ -70,7 +66,6 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
 
   // Derived presentation.
   const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
-  const editedLead = actions.leadModal.target?.mode === 'edit' ? actions.leadModal.target.lead : undefined;
 
   // Page messages.
   const pageMessages = [preferences.error, programError, actions.actionError];
@@ -108,39 +103,11 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
     />
   );
 
-  // Actions and dialogs.
-  const leadModal = actions.leadModal.target && (
-    <LeadModal
-      key={editedLead?.id ?? 'new'}
-      lead={editedLead}
-      onClose={actions.leadModal.close}
-      onSave={actions.leadModal.save}
-    />
-  );
-
-  const signUpModal = actions.signUpModal.target && (
-    <SignUpLeadModal
-      key={actions.signUpModal.target.id}
-      queryKey={LEAD_SIGNUP_COHORTS_QUERY_KEY}
-      lead={actions.signUpModal.target}
-      onClose={actions.signUpModal.close}
-      onSave={actions.signUpModal.save}
-    />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
   const addLeadAction = canWrite && origin === 'internal'
     ? <Button onClick={actions.add}>+ Add</Button>
     : undefined;
 
-  return <>
-    <PageContainer
+  return <PageContainer
       title={viewTitle}
       ariaLabel={viewTitle}
       loadingLabel="Loading saved lead preferences…"
@@ -152,9 +119,5 @@ export default function Leads({ origin }: LeadsProps): ReactElement {
       tablePreferences={tablePreferences}
       table={body}
       actions={addLeadAction}
-    />
-    {leadModal}
-    {signUpModal}
-    {confirmationModal}
-  </>;
+  />;
 }

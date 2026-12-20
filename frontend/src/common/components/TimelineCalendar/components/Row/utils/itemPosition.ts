@@ -1,0 +1,119 @@
+import type { CalendarPeriod, ItemRange } from '../../../types';
+
+export interface PositionedItem<TItemData> {
+  // Source record
+  item: TItemData;
+  range: ItemRange;
+
+  // Visible placement
+  startIndex: number;
+  endIndex: number;
+  lane: number;
+  laneCount: number;
+}
+
+type VisibleItem<TItemData> = Omit<PositionedItem<TItemData>, 'lane' | 'laneCount'>;
+type LaneItem<TItemData> = Omit<PositionedItem<TItemData>, 'laneCount'>;
+
+/**
+ * Produces the presentation density for a group's overlap lane count.
+ * @example getItemDensity(7) // 'dense'; 5 or 6 lanes are 'compact', fewer are 'normal'
+ */
+export function getItemDensity(laneCount: number) {
+  if (laneCount >= 7) return 'dense';
+  if (laneCount >= 5) return 'compact';
+  return 'normal';
+}
+
+/**
+ * Places visible items in overlap lanes, clipping their columns to the visible periods while keeping
+ * their original ranges.
+ * @param periods - Visible periods, ordered by key.
+ * @param getItemRange - Reads an item's inclusive start and end keys, comparable with period keys.
+ * @example An item starting before the visible periods gets startIndex 0 but keeps its original range.start.
+ */
+export function positionItems<TItemData>(
+  items: readonly TItemData[],
+  periods: readonly CalendarPeriod[],
+  getItemRange: (item: TItemData) => ItemRange,
+) {
+  const visibleItems = clipVisibleItems(items, periods, getItemRange);
+  const laneItems = assignOverlapLanes(visibleItems);
+
+  return addOverlapLaneCounts(laneItems);
+}
+
+/**
+ * Clips visible indices and orders items by start, placing longer equal-start items first.
+ * @example Mon–Tue and Mon–Mon items both start at index 0; the Mon–Tue item comes first.
+ */
+function clipVisibleItems<TItemData>(
+  items: readonly TItemData[],
+  periods: readonly CalendarPeriod[],
+  getItemRange: (item: TItemData) => ItemRange,
+) {
+  return items.flatMap(item => {
+    const range = getItemRange(item);
+    const startIndex = periods.findIndex(period => period.key >= range.start);
+    let endIndex = -1;
+
+    for (let index = periods.length - 1; index >= 0; index -= 1) {
+      if (periods[index].key <= range.end) {
+        endIndex = index;
+        break;
+      }
+    }
+
+    const isVisible = startIndex >= 0 && endIndex >= 0 && startIndex <= endIndex;
+
+    return isVisible ? [{ item, range, startIndex, endIndex }] : [];
+  }).sort((left, right) => left.startIndex - right.startIndex || right.endIndex - left.endIndex);
+}
+
+/**
+ * Assigns the first free lane among items whose inclusive ranges overlap.
+ * @example Mon–Tue and Mon–Mon items take lanes 0 and 1; a following Tue item reuses lane 1.
+ */
+function assignOverlapLanes<TItemData>(items: readonly VisibleItem<TItemData>[]) {
+  const positioned: LaneItem<TItemData>[] = [];
+
+  items.forEach(item => {
+    const occupiedLanes = positioned
+      .filter(prior => prior.endIndex >= item.startIndex)
+      .map(prior => prior.lane);
+    let lane = 0;
+
+    while (occupiedLanes.includes(lane)) lane += 1;
+
+    positioned.push({ ...item, lane });
+  });
+
+  return positioned;
+}
+
+/**
+ * Gives every item the lane count of its connected overlap group.
+ * @example Mon–Tue (lane 0), Mon–Mon (lane 1), and Tue (lane 1) form one group, so each gets laneCount 2.
+ */
+function addOverlapLaneCounts<TItemData>(items: readonly LaneItem<TItemData>[]) {
+  const result: PositionedItem<TItemData>[] = [];
+  let groupStart = 0;
+
+  while (groupStart < items.length) {
+    let groupEnd = groupStart + 1;
+    let latestEnd = items[groupStart]!.endIndex;
+
+    while (groupEnd < items.length && items[groupEnd]!.startIndex <= latestEnd) {
+      latestEnd = Math.max(latestEnd, items[groupEnd]!.endIndex);
+      groupEnd += 1;
+    }
+
+    const group = items.slice(groupStart, groupEnd);
+    const laneCount = group.reduce((count, item) => Math.max(count, item.lane + 1), 0);
+
+    group.forEach(item => result.push({ ...item, laneCount }));
+    groupStart = groupEnd;
+  }
+
+  return result;
+}

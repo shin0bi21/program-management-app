@@ -3,10 +3,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
-import type { Lead, LeadOrigin } from './types';
+import type { LeadOrigin, Lead } from '../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
-import { deleteLead, setLead, signUpLead, updateLeadStatus } from './api/leads.api';
+import { deleteLead, setLead, setLeadStatus, signUpLead } from './api/leads.api';
 
 // Retain the real shared container while observing its public domain preferences.
 vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -22,15 +22,14 @@ vi.mock('./components/LeadTable/api/leadTable.api', () => ({
 }));
 vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () => ({
   getLeadNotes: vi.fn(),
-  createLeadNote: vi.fn(),
-  updateLeadNote: vi.fn(),
+  setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
 vi.mock('./api/leads.api', () => ({
   setLead: vi.fn(),
   deleteLead: vi.fn(),
   signUpLead: vi.fn(),
-  updateLeadStatus: vi.fn(),
+  setLeadStatus: vi.fn(),
 }));
 
 vi.mock('../../auth/authContext', () => ({
@@ -64,9 +63,9 @@ describe('Leads', () => {
     vi.mocked(signUpLead).mockResolvedValue({ lead: {
       ...lead, convertedYouthId: 'youth-1', status: 'signed_up',
     } });
-    vi.mocked(updateLeadStatus).mockReset();
+    vi.mocked(setLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
-    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-1' });
+    vi.mocked(deleteLead).mockResolvedValue(undefined);
     vi.mocked(getLeadTableData).mockReset();
     vi.mocked(getLeadNotes).mockResolvedValue([]);
     vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
@@ -106,7 +105,7 @@ describe('Leads', () => {
   // Selection and coordination.
   it('keeps the selected dashboard synchronized with status responses', async () => {
     const updatedLead: Lead = { ...lead, status: 'contacted', contactPhoneNumber: '416-555-0199' };
-    vi.mocked(updateLeadStatus).mockResolvedValue(updatedLead);
+    vi.mocked(setLeadStatus).mockResolvedValue(updatedLead);
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
@@ -154,9 +153,8 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign Up' }));
-    const submit = screen.getByRole('button', { name: 'Save' });
-    await waitFor(() => expect(submit).toBeEnabled());
-    fireEvent.click(submit);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Program and cycle enrollment' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('416-555-0177')).toBeInTheDocument();
     expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
@@ -183,7 +181,7 @@ describe('Leads', () => {
       contactPhoneNumber: '416-555-0101',
     };
     vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead, otherLead], nextCursor: null });
-    vi.mocked(deleteLead).mockResolvedValue({ id: 'lead-2' });
+    vi.mocked(deleteLead).mockResolvedValue(undefined);
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Sam Stable' }));

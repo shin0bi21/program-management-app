@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HomepageProgram } from '../../../types';
+import type { HomepageProgram } from '../../../../../../../../backend/src/features/homepage/contracts/public.schemas';
 import ProgramCard from './ProgramCard';
 
 const program: HomepageProgram = {
@@ -47,7 +47,7 @@ describe('ProgramCard', () => {
   ])('shows the brochure illustration for %s', (title, kind) => {
     const { container } = render(<ProgramCard program={{ ...program, title }} />);
 
-    expect(container.querySelector(`.program-illustration--${kind}`)).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector(`.program-illustration.${kind}`)).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('shows no illustration for a program without brochure artwork', () => {

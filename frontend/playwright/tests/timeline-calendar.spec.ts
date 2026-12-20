@@ -107,6 +107,25 @@ for (const { mode, label, id } of [
   });
 }
 
+test('anchors an item menu after horizontal scrolling and dismisses it on the next scroll', async ({ page, mount }) => {
+  const component = await mount(interactiveItemsStoryId);
+  const viewport = component.getByLabel('Browser-tested row calendar');
+  const item = component.getByRole('button', { name: 'Movable entry. Open actions' });
+  const initialScroll = await viewport.evaluate(element => element.scrollLeft);
+
+  await viewport.evaluate(element => { element.scrollLeft += 35; });
+  await expect.poll(() => viewport.evaluate(element => element.scrollLeft)).toBeGreaterThan(initialScroll);
+  const anchor = await itemAnchor(item, .65);
+  await page.mouse.click(anchor.pointerX, anchor.pointerY);
+
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await expect.poll(async () => (await menu.boundingBox())?.x).toBeCloseTo(anchor.left, 0);
+
+  await viewport.evaluate(element => { element.scrollLeft += 25; });
+  await expect(menu).toBeHidden();
+});
+
 async function fullyVisiblePeriodKeys(component: Locator) {
   const viewport = component.getByLabel('Persisted-position row calendar');
   return viewport.evaluate(calendar => {

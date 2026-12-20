@@ -1,5 +1,5 @@
 import type { ListSort } from '../../../../components/Table/Table.types';
-import type { PreferenceKey } from '../../account/api/preferences.api';
+import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 import { isPreferenceObject, preferenceIds } from '../../preferences';
 import useDevicePreferences from '../useDevicePreferences';
 
@@ -22,22 +22,13 @@ function tableSorting<T extends string>(keys: readonly T[], fallback: ListSort<T
  * @example tableColumnWidths(['name', 'status'])({ name: 180, status: -1 }) // { name: 180 }
  */
 function tableColumnWidths(keys: readonly string[]) {
-  return (value: unknown): Record<string, number> => {
+  return (value: unknown) => {
     if (!isPreferenceObject(value)) return {};
     return Object.fromEntries(Object.entries(value).filter(
       (entry): entry is [string, number] => keys.includes(entry[0])
         && typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
     ));
   };
-}
-
-export interface TablePreferences<SortKey extends string> {
-  sorting: ListSort<SortKey>;
-  setSorting: (sorting: ListSort<SortKey>) => void;
-  columnWidths: Record<string, number>;
-  setColumnWidths: (widths: Record<string, number>) => void;
-  hiddenColumns: string[];
-  setHiddenColumns: (keys: string[]) => void;
 }
 
 /**
@@ -50,7 +41,7 @@ export default function useTablePreferences<SortKey extends string>({ key, table
   key: PreferenceKey;
   tableKeys: readonly SortKey[];
   defaultSorting: ListSort<SortKey>;
-}): TablePreferences<SortKey> {
+}) {
   const { preferences, applyPreferences } = useDevicePreferences({
     namespace: 'table-preferences',
     key,

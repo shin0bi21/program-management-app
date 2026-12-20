@@ -3,10 +3,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import Modal from '../../../common/components/Modal/Modal';
 
-import type { Program } from '../Programs/types';
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionRosterMember } from './types';
+import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
@@ -66,7 +66,7 @@ vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttach
 vi.mock('./components/SessionModal/SessionModal', () => ({
   default: (props: ComponentProps<typeof SessionModal>) => {
     children.editor = props;
-    return <div role="dialog" aria-label="Session editor" />;
+    return <Modal title="Session editor" data={undefined} content={() => null} />;
   },
 }));
 vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
@@ -86,9 +86,9 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
   getPreference: preferences.getPreference, setPreference: preferences.setPreference,
 }));
 
-const program: Program = {
+const program: SessionReferenceData['programs'][number] = {
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  defaultStartTime: '17:00', defaultEndTime: '19:30', nextSessionDate: '2026-07-28', type: 'youth',
   enrollmentRequired: true, minAge: 12, maxAge: 15,
 };
 const session = makeProgramSession({ programId: program.id, program: program.title });
@@ -117,10 +117,11 @@ describe('Sessions', () => {
     });
     vi.mocked(getSessionReferenceData).mockResolvedValue({
       programs: [program], sessionTypes: [{ id: 'Regular', name: 'Regular' }, { id: 'Field Trip', name: 'Field Trip' }],
+      statuses: [{ id: 'upcoming', name: 'Upcoming' }, { id: 'completed', name: 'Completed' }, { id: 'cancelled', name: 'Cancelled' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([
-      { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' },
-      { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'upcoming' },
+      { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' },
+      { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' },
     ]);
   });
 
@@ -140,32 +141,28 @@ describe('Sessions', () => {
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
-  it.each([
-    ['table', 'empty'],
-    ['table', 'failed'],
-    ['calendar', 'empty'],
-  ] as const)('does not mount an unbounded %s when cycle metadata is %s', async (view, state) => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+  it.each(['empty', 'failed'] as const)('keeps the table available when cycle metadata is %s', async state => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
     expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+    act(() => pagePreferences().setView!('table'));
+    expect(await screen.findByTestId('sessions-table')).toBeInTheDocument();
   });
 
-  it.each(['table', 'calendar'] as const)('blocks the %s after cycle refresh fails even with cached dates', async view => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view }));
+  it('blocks the calendar after cycle refresh fails even with cached dates', async () => {
+    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
     const { queryClient } = renderPage();
-    await screen.findByTestId(`sessions-${view}`);
+    await screen.findByTestId('sessions-calendar');
     vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle refresh unavailable'));
 
     await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
 
     expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
     expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
   });
 
@@ -227,6 +224,7 @@ describe('Sessions', () => {
     expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
     expect(children.editor?.target).toEqual({ mode: 'add', context: { programId: program.id } });
 
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
     expect(children.editor?.target).toEqual({
       mode: 'add',

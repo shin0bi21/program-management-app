@@ -60,7 +60,7 @@ throughout those files; hand authorized fixes to implementation before re-review
 For frontend files, explicitly check function declarations and arrow-function
 helpers against [Rendered Components](../../../docs/frontend/01-ownership.md#rendered-components).
 Record helper placement and caller order in the pattern comparison above.
-For record saves, check the [canonical save flow](../../../docs/backend/services.md#save-a-full-record),
+For record saves, check the [canonical save flow](../../../docs/backend/03-services.md#save-a-full-record),
 including upsert identity semantics, protected fields, authorization, and shared error handling.
 Inspect relevant contracts/callers. Compare one
 strong matching implementation; use a second only when the pattern is ambiguous.
@@ -71,7 +71,7 @@ Apply the owner, readability, and documentation guides within this
 branch, scope, and evidence. Include their findings in this review; do not create
 a second inventory, checklist, or report.
 
-Pattern-runner success proves only its automated rules. It does not establish
+Lint success proves only its automated rules. It does not establish
 owner placement, composition, readability, or test ownership. A generic claim of
 "pattern alignment" without the comparison above is not a completed pattern pass.
 Do not copy inconsistent nearby code when the canonical rule says otherwise.

@@ -1,12 +1,12 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-import type { CycleReference, StaffReference } from '../../../../../../common/features/referenceData/api/referenceData.api';
-import usePageMessageReporter from '../../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
+import type { CycleReference, StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import UnavailableState from '../../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import { getErrorMessage } from '../../../../../../http/errors';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursCycleSummaryData from './hooks/useHoursCycleSummaryData';
+import '../HoursDashboard.css';
 
 interface HoursCycleDashboardProps {
   queryKey: readonly unknown[];
@@ -25,8 +25,8 @@ export default function HoursCycleDashboard({
   queryKey,
   staff,
   cycles,
-}: HoursCycleDashboardProps): ReactElement {
-  const cycle = cycles.find(candidate => candidate.state === 'active') ?? null;
+}: HoursCycleDashboardProps) {
+  const cycle = cycles.find(candidate => candidate.status === 'active') ?? null;
 
   const staffId = staff?.id ?? null;
   const cycleId = cycle?.id ?? null;
@@ -34,13 +34,12 @@ export default function HoursCycleDashboard({
   const query = useHoursCycleSummaryData(queryKey, staffId, cycleId);
   const queryError = hasScope ? query.error : null;
   const error = queryError ? getErrorMessage(queryError, 'Could not load cycle hours.') : null;
-  usePageMessageReporter(undefined, error, { label: 'Retry', onClick: query.refetch });
 
   const summary = hasScope && !queryError ? query.data : undefined;
   const loading = hasScope && !queryError && !summary;
   const breakdownData = staff && cycle && summary ? {
     total: summary.averageHours,
-    title: staff.name,
+    title: `${staff.firstName} ${staff.lastName}`,
     subtitle: `${cycle.title} · Biweekly Average`,
     breakdown: summary.breakdown,
   } : null;
@@ -50,19 +49,19 @@ export default function HoursCycleDashboard({
 
   let content: ReactNode;
   if (queryError) {
-    content = <UnavailableState
-      compact
-      title="Cycle hours unavailable"
-      onRetry={query.refetch}
-    />;
+    content = <MessageOverlay inline messages={[{
+      message: 'Cycle hours unavailable',
+      details: error ?? undefined,
+      action: { label: 'Retry', onClick: query.refetch },
+    }]} />;
   } else if (!hasScope) {
-    content = <p className="dashboard__empty">{emptyMessage}</p>;
+    content = <p className="empty">{emptyMessage}</p>;
   }
 
   return <Dashboard
     title={`Average Biweekly Hours${cycle ? ` - ${cycle.title}` : ''}`}
     loading={loading}
-    className="dashboard--short"
+    className="hours-summary"
     details={[
       { label: 'Cycle', value: cycle?.title },
       { label: 'Biweekly Average', value: summary?.averageHours.toFixed(2) },

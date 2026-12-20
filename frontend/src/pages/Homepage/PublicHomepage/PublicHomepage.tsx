@@ -1,4 +1,3 @@
-import type { ReactElement } from 'react';
 
 import FooterSection from './components/FooterSection/FooterSection';
 import HeroSection from './components/HeroSection/HeroSection';
@@ -19,7 +18,7 @@ import './PublicHomepage.css';
  * Composes the public homepage and its managed images and programming sections.
  * @example <PublicHomepage />
  */
-export default function PublicHomepage(): ReactElement {
+export default function PublicHomepage() {
   const imageQuery = useHomepageImages();
   const programQuery = useHomepagePrograms();
   useSectionRouting({ disabled: imageQuery.loading || programQuery.loading });

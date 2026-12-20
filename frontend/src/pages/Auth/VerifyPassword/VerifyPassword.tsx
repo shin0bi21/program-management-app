@@ -1,42 +1,29 @@
-import type { ReactElement } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useVerifyPassword } from './hooks/useVerifyPassword';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
 import Button from '../../../common/components/Button/Button';
 import { formatTime } from '../../../common/utils/time';
+import { getErrorMessage } from '../../../http/errors';
 import './VerifyPassword.css';
 
 /**
  * Presents verification and code recovery for the active sign-in.
  * @example <VerifyPassword />
  */
-export default function VerifyPassword(): ReactElement {
-  const {
-    form,
-    error,
-    message,
-    isResending,
-    resendCooldown,
-    timeRemaining,
-    onSubmit,
-    handleResendCode,
-  } = useVerifyPassword();
+export default function VerifyPassword() {
+  const form = useVerifyPassword();
   const navigate = useNavigate();
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = form;
+  const isSubmitting = form.save.isPending;
 
   const body = (
     <div className="auth-card">
       <h1 className="auth-title">Check your email</h1>
 
-      {error && <div className="auth-error" role="alert">{error}</div>}
-      {message && <div className="auth-success" role="status">{message}</div>}
+      {form.save.error && <div className="auth-error" role="alert">{getErrorMessage(form.save.error, 'Verification failed')}</div>}
+      {form.resend.error && <div className="auth-error" role="alert">{getErrorMessage(form.resend.error, 'Failed to resend code')}</div>}
+      {form.resend.isSuccess && <div className="auth-success" role="status">New verification code sent to your email</div>}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+      <form onSubmit={form.submit} className="auth-form">
         <div className="form-group">
           <label htmlFor="code">Verification code</label>
           <input
@@ -46,20 +33,20 @@ export default function VerifyPassword(): ReactElement {
             autoComplete="one-time-code"
             maxLength={6}
             disabled={isSubmitting}
-            {...register('code', {
+            {...form.register('code', {
               onChange: (e) => {
                 const value = e.target.value.replace(/\D/g, '').slice(0, 6);
                 e.target.value = value;
               },
             })}
           />
-          {errors.code && (
-            <span className="field-error">{errors.code.message}</span>
+          {form.errors.code && (
+            <span className="field-error">{form.errors.code.message}</span>
           )}
         </div>
 
         <label className="verify-checkbox">
-          <input type="checkbox" {...register('trustDevice')} />
+          <input type="checkbox" {...form.register('trustDevice')} />
           <span>Remember this device for 30 days</span>
         </label>
 
@@ -70,20 +57,20 @@ export default function VerifyPassword(): ReactElement {
 
       <div className="verify-footer">
         <p className="verify-timer">
-          {timeRemaining > 0
-            ? `Code expires in ${formatTime(timeRemaining)}`
-            : <span className="verify-timer--expired">Code has expired</span>}
+          {form.timeRemaining > 0
+            ? `Code expires in ${formatTime(form.timeRemaining)}`
+            : <span className="expired">Code has expired</span>}
         </p>
         <div className="verify-actions">
           <button
             type="button"
             className="auth-link"
-            onClick={handleResendCode}
-            disabled={isResending || resendCooldown > 0}
+            onClick={form.resendCode}
+            disabled={form.resend.isPending || form.resendCooldown > 0}
           >
-            {resendCooldown > 0
-              ? `Resend in ${resendCooldown}s`
-              : isResending
+            {form.resendCooldown > 0
+              ? `Resend in ${form.resendCooldown}s`
+              : form.resend.isPending
               ? 'Resending…'
               : 'Resend code'}
           </button>

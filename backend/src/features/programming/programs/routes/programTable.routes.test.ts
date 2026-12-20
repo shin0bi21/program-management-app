@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ProgramRow } from '../services/programRowQuery.ts';
+import type { ProgramTableRow } from '../contracts/program.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
@@ -14,7 +14,7 @@ describe('Programs table list', () => {
   let staffToken: string;
   let adminToken: string;
   let managerToken: string;
-  let assigned: Pick<ProgramRow, 'id' | 'title'>[];
+  let assigned: Pick<ProgramTableRow, 'id' | 'title'>[];
   let unrelatedId: string;
   const prefix = `Program list ${crypto.randomUUID()}`;
 
@@ -31,7 +31,7 @@ describe('Programs table list', () => {
 
     const fixtures = Array.from({ length: 3 }, (_, index) => ({ title: `${prefix}-${index}` }));
     assigned = await Promise.all(fixtures.map(async fixture => {
-      const [program] = await sql<Pick<ProgramRow, 'id' | 'title'>[]>`
+      const [program] = await sql<Pick<ProgramTableRow, 'id' | 'title'>[]>`
         INSERT INTO programs (title) VALUES (${fixture.title}) RETURNING id, title
       `;
       return program;
@@ -67,7 +67,7 @@ describe('Programs table list', () => {
   it('keeps staff scope assigned while managers and administrators discover unassigned programs', async () => {
     const scopedStaff = await list(staffToken, { scope: 'assigned' });
     expect(scopedStaff.statusCode).toBe(200);
-    expect(scopedStaff.json().rows.map((row: ProgramRow) => row.id).sort())
+    expect(scopedStaff.json().rows.map((row: ProgramTableRow) => row.id).sort())
       .toEqual(assigned.map(row => row.id).sort());
 
     for (const token of [managerToken, adminToken]) {
@@ -87,7 +87,7 @@ describe('Programs table list', () => {
 
     const response = await list(staffToken, { scope: 'assigned' });
     expect(response.statusCode).toBe(200);
-    expect(response.json().rows.find((row: ProgramRow) => row.id === program.id)).toEqual(updated.json().program);
+    expect(response.json().rows.find((row: ProgramTableRow) => row.id === program.id)).toEqual(updated.json().program);
     expect(updated.json().program).toEqual(expect.objectContaining({
       type: 'youth', description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
       defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,

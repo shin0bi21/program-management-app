@@ -15,7 +15,7 @@ vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', (
 
 describe('useTaskReferenceData', () => {
   it('uses the Tasks staff scope and requests task options', async () => {
-    vi.mocked(getTaskReferenceData).mockResolvedValue({ categories: [], statuses: [] });
+    vi.mocked(getTaskReferenceData).mockResolvedValue({ categories: [], statuses: [], schedules: [] });
     const client = createTestQueryClient();
 
     renderHook(() => useTaskReferenceData(), {

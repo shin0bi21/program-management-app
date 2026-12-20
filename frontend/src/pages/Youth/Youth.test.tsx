@@ -14,7 +14,6 @@ vi.mock('../../common/components/PageContainer/PageContainer', async importOrigi
 });
 
 const mockUseYouthTableData = vi.fn();
-const schoolSelectionChanged = vi.hoisted(() => vi.fn());
 const youthApi = vi.hoisted(() => ({
   getYouthProfileNotes: vi.fn(),
   setYouthProfileNote: vi.fn(),
@@ -32,9 +31,6 @@ vi.mock('./components/YouthTable/hooks/useYouthTableData', () => ({
 }));
 vi.mock('./api/youth.api', () => youthApi);
 vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
-vi.mock('../../common/features/SchoolModal/api/schoolModal.api', () => ({
-  setSchool: vi.fn().mockResolvedValue({ id: 'school-new', name: 'Saved School' }),
-}));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
@@ -49,15 +45,12 @@ vi.mock('../../auth/authContext', () => ({
 }));
 
 vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ suspended, onManageSchool, mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => !suspended
-    ? <div data-testid="youth-modal">
+  default: ({ mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => <div data-testid="youth-modal">
       {mode ?? 'full'}
-      {onManageSchool && <button onClick={() => onManageSchool({ type: 'add' }, { schoolId: '', onChange: schoolSelectionChanged })}>Manage school</button>}
       {mode === 'contact' && youthData && <button onClick={() => {
         void onSave([{ phoneNumber: '416-555-0199', type: 'guardian' }]);
       }}>Complete save</button>}
-    </div>
-    : null,
+    </div>,
 }));
 vi.mock('../../common/components/ActionsMenu/ActionsMenu', () => ({
   default: ({ ariaLabel, items }: ComponentProps<typeof import('../../common/components/ActionsMenu/ActionsMenu').default>) => <>
@@ -69,11 +62,10 @@ vi.mock('../../common/components/ActionsMenu/ActionsMenu', () => ({
 describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
-    schoolSelectionChanged.mockClear();
     authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'];
     mockUseYouthTableData.mockClear();
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
     vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central School' }]);
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
@@ -155,33 +147,11 @@ describe('Youth', () => {
   });
 
   // Commands and dialogs.
-  it('opens a sibling school dialog and returns to the youth form after cancel or save', async () => {
-    render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
-    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Manage school' }));
-
-    expect(screen.getByRole('dialog', { name: 'Add School' })).toBeInTheDocument();
-    expect(screen.queryByTestId('youth-modal')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByTestId('youth-modal')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Add School' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Manage school' }));
-    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Add School' })).not.toBeInTheDocument());
-    expect(screen.getByTestId('youth-modal')).toBeInTheDocument();
-    expect(schoolSelectionChanged).toHaveBeenCalledWith('school-new');
-  });
-
   it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
       id: 'profile-note-new', youthId: 'youth-1', category: 'general',
       details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
-      createdByName: 'Bilal Khan',
+      createdBy: 'Bilal Khan',
     });
     render(<Youth />);
     await screen.findByRole('button', { name: 'Filters' });

@@ -95,9 +95,9 @@ function FailingCollection() {
  */
 export function InitialLoading() {
   const [loaded, setLoaded] = useState(false);
-  return <div style={{ height: 480, display: 'flex', flexDirection: 'column' }}>
+  return <div className="page-container" style={{ height: 480, display: 'flex', flexDirection: 'column' }}>
     <button onClick={() => setLoaded(true)}>Finish loading</button>
-    <div className="page-table" role="region" aria-label="Loading table area">
+    <div className="card" role="region" aria-label="Loading table area">
       <Table label="Loading example" columns={columns.slice(0, 1)}
         query={makeListQuery(loaded ? makeRows(1, 2) : [], { loading: !loaded })} />
     </div>

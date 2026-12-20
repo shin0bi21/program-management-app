@@ -1,7 +1,8 @@
 /**
- * Finds the visible portion of an item beneath the pointer for floating content.
- * Requires: clientX, when supplied, is a viewport coordinate.
- * Example: a ranged item anchors floating content to the hovered visible cell.
+ * Finds the part of an item under the pointer to anchor floating content, or null without an item.
+ * @param trigger - The item's button element.
+ * @param clientX - Pointer position in viewport coordinates; omit to anchor to the whole item.
+ * @example getVisibleItemAnchor(button, event.clientX) // a multi-day item anchors to the hovered day only
  */
 export function getVisibleItemAnchor(trigger: HTMLElement | null, clientX?: number) {
   if (!trigger) return null;

@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import type { ProgramCycleAssignmentChanges } from '../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment, ProgramCycleKey } from '../../types';
+import type { ProgramCycleChanges } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 
 export const PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY = ['programs', 'cycle-assignments'] as const;
 
@@ -16,7 +16,7 @@ export function updateProgramCycleAssignments(
   queryClient: QueryClient,
   assignments: readonly ProgramCycleAssignment[],
   removedPairs: readonly ProgramCycleKey[] = [],
-): void {
+) {
   const updated = new Map(assignments.map(assignment => [`${assignment.programId}:${assignment.cycleId}`, assignment]));
   const removed = new Set(removedPairs.map(pair => `${pair.programId}:${pair.cycleId}`));
 
@@ -35,8 +35,8 @@ export function updateProgramCycleAssignments(
  */
 export function syncProgramCycleAssignmentChanges(
   queryClient: QueryClient,
-  changes: ProgramCycleAssignmentChanges,
-): void {
+  changes: ProgramCycleChanges,
+) {
   updateProgramCycleAssignments(queryClient, changes.updatedProgramCycles, changes.removedProgramCycles);
 
   for (const youth of changes.updatedYouth) {

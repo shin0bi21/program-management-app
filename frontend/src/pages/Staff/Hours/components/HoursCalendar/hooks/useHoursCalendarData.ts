@@ -3,7 +3,9 @@ import { useDataBuffer } from '../../../../../../common/components/TimelineCalen
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
-import type { HoursCalendarCache, HoursFilters, Hours } from '../../../types';
+import type { HoursCalendarCache } from '../../../types';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
 const getHoursItemId = (item: Hours) => item.id;
@@ -13,12 +15,14 @@ const getHoursItemId = (item: Hours) => item.id;
  * Registers mutation callbacks for the mounted view and removes them on teardown.
  * @param filters - Applied page filters, also used to scope mutation placement.
  * @param dateRange - Date bounds derived from cycles.
+ * @param cycles - Cycle dates used to place saved entries in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
- * @example const calendar = useHoursCalendarData(filters, dateRange, calendarCacheRef)
+ * @example const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef)
  */
 export default function useHoursCalendarData(
   filters: HoursFilters,
   dateRange: DateRange,
+  cycles: readonly CycleReference[],
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
 ) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
@@ -42,11 +46,12 @@ export default function useHoursCalendarData(
   const { upsertItem, removeItem } = calendar;
 
   useEffect(() => {
+    const selectedCycles = cycles.filter(cycle => filters.cycleIds.includes(cycle.id));
     calendarCacheRef.current = {
       upsert: (entry) => {
-        const outsideSelectedCycles = filters.cycleIds.length && !filters.cycleIds.includes(entry.cycleId);
+        const outsideSelectedCycles = filters.cycleIds.length > 0
+          && !selectedCycles.some(cycle => cycle.startsOn <= entry.date && entry.date <= cycle.endsOn);
 
-        // A move can resolve to an unselected cycle inside the displayed date span.
         if (outsideSelectedCycles) {
           removeItem(entry.id);
           return;
@@ -60,7 +65,7 @@ export default function useHoursCalendarData(
     return () => {
       calendarCacheRef.current = null;
     };
-  }, [calendarCacheRef, filters.cycleIds, removeItem, upsertItem]);
+  }, [calendarCacheRef, cycles, filters.cycleIds, removeItem, upsertItem]);
 
   return calendar;
 }

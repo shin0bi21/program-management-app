@@ -1,19 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
-import type { CreateSessionNoteInput } from '../../session.schemas.ts';
+import type { SessionNote, SetSessionNoteInput } from '../../contracts/session.schemas.ts';
 import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
-
-/** Session note with its author's display name and linked youth. */
-export interface SessionNoteRow {
-  id: string;
-  sessionId: string;
-  category: CreateSessionNoteInput['category'];
-  details: string;
-  createdAt: Date;
-  createdByName: string;
-  youth: { youthId: string; firstName: string; lastName: string }[];
-}
 
 /**
  * Lists notes and linked youth for an accessible session, newest first.
@@ -21,7 +10,7 @@ export interface SessionNoteRow {
  * @example await getSessionNotes(sessionId) // notes ordered newest first
  */
 export function getSessionNotes(sessionId: string) {
-  return sql<SessionNoteRow[]>`
+  return sql<SessionNote[]>`
     ${getSessionNoteRows(sql`note.session_id = ${sessionId}`)}
     ORDER BY note.created_at DESC
   `;
@@ -37,7 +26,7 @@ export function getSessionNotes(sessionId: string) {
  */
 export async function setSessionNote(
   sessionId: string,
-  data: CreateSessionNoteInput,
+  data: SetSessionNoteInput,
   userId: string,
   noteId?: string,
 ) {
@@ -48,16 +37,18 @@ export async function setSessionNote(
     notFound: 'Session note not found',
     read: (trx, id) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx),
     write: async (trx, previous) => {
-      // 1. Check the session and ensure linked youth belong to its roster.
+      // 1. Check newly linked youth against the current roster and keep existing links.
+      const linkedYouth = new Set(previous?.youth.map(youth => youth.youthId));
+      const addedYouth = data.youthIds.filter(youthId => !linkedYouth.has(youthId));
       await assertSessionRosterYouth(
         trx,
         sessionId,
-        data.youthIds,
+        addedYouth,
         'Session notes can only reference youth in the session roster',
         { lockSession: !previous },
       );
 
-      // 2. Save the note and replace its youth links.
+      // 2. Save the note and apply changes to its youth links.
       const written = await upsertRecord(trx, 'session_notes', {
         category: data.category,
         details: data.details,
@@ -67,11 +58,12 @@ export async function setSessionNote(
         await trx`
           DELETE FROM session_note_has_youth
           WHERE note_id = ${previous.id}
+            AND NOT (youth_id = ANY(${trx.array(data.youthIds)}::uuid[]))
         `;
       }
-      if (data.youthIds.length && written[0]) {
+      if (addedYouth.length && written[0]) {
         await trx`
-          INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
+          INSERT INTO session_note_has_youth ${trx(addedYouth.map(youthId => ({
             noteId: written[0].id,
             youthId,
           })))}
@@ -136,7 +128,7 @@ export async function unlinkYouthFromSessionNote(
  * @example getSessionNoteRows(trx`note.id = ${noteId}`, trx)
  */
 function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<SessionNoteRow[]>`
+  return query<SessionNote[]>`
     SELECT
       note.id,
       note.session_id,
@@ -144,7 +136,7 @@ function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
       note.details,
       note.created_at,
 
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
+      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by,
       COALESCE(
         JSON_AGG(
           JSON_BUILD_OBJECT(

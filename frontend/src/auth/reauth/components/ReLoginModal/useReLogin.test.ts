@@ -55,7 +55,7 @@ describe('useReLogin', () => {
       message: 'Verification required', requiresVerification: true, userId: 'verification-user-1',
     });
     vi.mocked(resend2FA).mockResolvedValue({});
-    vi.mocked(verify2FA).mockResolvedValue({ token: 'verified-token', user: storedUser });
+    vi.mocked(verify2FA).mockResolvedValue({ message: 'Login successful', token: 'verified-token', user: storedUser });
     const onReAuthenticated = vi.fn<Parameters<typeof useReLogin>[0]['onReAuthenticated']>();
     const { result } = renderHook(() => useReLogin({ onReAuthenticated }));
 

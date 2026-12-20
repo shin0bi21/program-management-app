@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import { InternalServerError } from '../../../../common/errors.ts';
-import type { PreferenceKey, PreferenceValue } from '../preference.schemas.ts';
+import type { PreferenceKey, PreferenceValue } from '../contracts/preference.schemas.ts';
 
 /**
  * Reads one of the user's saved preferences.

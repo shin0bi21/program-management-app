@@ -10,12 +10,12 @@ describe('Canonical Hours rows', () => {
   afterAll(async () => { await deleteHoursFixture(fixture); });
 
   it('enforces own/shared staff scope even when a caller supplies a broad predicate', async () => {
-    const { admin, firstStaff, secondStaff, unrelatedStaff, activeCycleId, programId, date } = fixture;
+    const { admin, firstStaff, secondStaff, unrelatedStaff, programId, date } = fixture;
     const entries = await sql<Array<{ id: string; staffId: string }>>`
-      INSERT INTO time_entries (staff_id, program_id, cycle_id, category, date, hours, note) VALUES
-        (${firstStaff.userId}, ${programId}, ${activeCycleId}, 'meeting', ${date}, 1, 'Own'),
-        (${secondStaff.userId}, ${programId}, ${activeCycleId}, 'meeting', ${date}, 1, 'Shared'),
-        (${unrelatedStaff.userId}, ${programId}, ${activeCycleId}, 'meeting', ${date}, 1, 'Unrelated')
+      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
+        (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Own'),
+        (${secondStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Shared'),
+        (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')
       RETURNING id, staff_id
     `;
     const visibleIds = entries.filter(entry => entry.staffId !== unrelatedStaff.userId).map(entry => entry.id).sort();

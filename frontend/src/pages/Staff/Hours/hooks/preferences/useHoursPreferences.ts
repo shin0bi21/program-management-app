@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
@@ -9,25 +8,21 @@ import {
   availableIds,
   preferenceOptions,
   preferenceIds,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import {
-  HOURS_CATEGORIES,
-  HOURS_TYPES,
-  type HoursFilters,
-} from '../../types';
-import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
-import type { HoursReferences } from '../data/useHoursReferenceData';
+import { hoursCategorySchema, hoursTypeSchema, type HoursFilters, type HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 export interface SavedHoursPreferences {
   search: string;
   filters: Omit<HoursFilters, 'search'>;
 }
 
-interface HoursPreferences extends PagePreferences<HoursFilters> {
-  dateRange: DateRange | undefined;
-  view: PageView;
-  setView: (view: PageView) => void;
+interface HoursReferences {
+  hoursData: ReferenceDataQuery<HoursReferenceData>;
+  staffData: ReferenceDataQuery<StaffReference[]>;
+  programData: ReferenceDataQuery<ProgramReference[]>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
@@ -37,7 +32,7 @@ interface HoursPreferences extends PagePreferences<HoursFilters> {
  */
 export default function useHoursPreferences(
   references: HoursReferences,
-): HoursPreferences {
+) {
   const { hoursData, staffData, programData, cycleData } = references;
   const categories = hoursData.data?.categories;
   const types = hoursData.data?.types;
@@ -61,8 +56,8 @@ export default function useHoursPreferences(
     filters: {
       staffIds: preferenceIds(availableStaffIds),
       programIds: preferenceIds(availableProgramIds),
-      categories: preferenceOptions(HOURS_CATEGORIES, [], availableCategories),
-      types: preferenceOptions(HOURS_TYPES, [], availableTypes),
+      categories: preferenceOptions(hoursCategorySchema.options, [], availableCategories),
+      types: preferenceOptions(hoursTypeSchema.options, [], availableTypes),
       cycleIds: preferenceIds(availableCycleIds),
     },
   });
@@ -93,12 +88,12 @@ export default function useHoursPreferences(
     setView,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

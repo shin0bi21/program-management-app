@@ -1,4 +1,4 @@
-import { type KeyboardEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import type { FloatingPosition } from './utils/floatingPosition';
 import { getMenuItems } from './utils/floatingMenuUtils';
@@ -36,7 +36,7 @@ export default function FloatingMenuPanel({
   width,
   keyboardMode = 'menu',
   ariaLabel,
-}: FloatingMenuPanelProps): ReactElement {
+}: FloatingMenuPanelProps) {
   /**
    * Handles keys bubbling from this panel, leaving unhandled form keys to their controls.
    * @example Escape closes this panel without dismissing its parent modal.

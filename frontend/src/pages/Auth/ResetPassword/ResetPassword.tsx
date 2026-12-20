@@ -1,16 +1,16 @@
-import type { ReactElement } from 'react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
 import Button from '../../../common/components/Button/Button';
+import { getErrorMessage } from '../../../http/errors';
 import { useResetPassword } from './hooks/useResetPassword';
 
 /**
  * Starts a fresh reset interaction for the token in the current URL.
  * @example <ResetPassword /> // reset form for the emailed token
  */
-export default function ResetPassword(): ReactElement {
+export default function ResetPassword() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
   return <ResetFlow key={token} token={token} />;
@@ -21,7 +21,7 @@ export default function ResetPassword(): ReactElement {
  * @param props.token - Token identifying this mounted recovery interaction.
  * @example <ResetFlow token="reset-token" /> // starts with an empty password editor
  */
-function ResetFlow({ token }: { token: string }): ReactElement {
+function ResetFlow({ token }: { token: string }) {
   const [submitted, setSubmitted] = useState(false);
   const navigate = useNavigate();
 
@@ -39,7 +39,7 @@ function ResetFlow({ token }: { token: string }): ReactElement {
       {submitted
         ? <div className="auth-success" role="status">Password reset successful</div>
         : <PasswordResetForm token={token} onSuccess={() => setSubmitted(true)} />}
-      <div className="auth-links auth-links--centered">
+      <div className="auth-links centered">
         <Link to="/login" className="auth-link">← Back to login</Link>
       </div>
     </div>
@@ -55,21 +55,21 @@ function ResetFlow({ token }: { token: string }): ReactElement {
  * @example <PasswordResetForm token={token} onSuccess={finishReset} />
  */
 function PasswordResetForm({ token, onSuccess }: { token: string; onSuccess: () => void }) {
-  const { form, error, onSubmit } = useResetPassword(token, onSuccess);
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = form;
+  const form = useResetPassword(token, onSuccess);
+  const isSubmitting = form.save.isPending;
 
   return <>
-    {error && <div className="auth-error" role="alert">{error}</div>}
-    <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
+    {form.save.error && <div className="auth-error" role="alert">{getErrorMessage(form.save.error, 'Failed to reset password')}</div>}
+    <form onSubmit={form.submit} className="auth-form">
       <div className="form-group">
         <label htmlFor="newPassword">New password</label>
-        <input id="newPassword" type="password" autoComplete="new-password" disabled={isSubmitting} {...register('newPassword')} />
-        {errors.newPassword && <span className="field-error">{errors.newPassword.message}</span>}
+        <input id="newPassword" type="password" autoComplete="new-password" disabled={isSubmitting} {...form.register('newPassword')} />
+        {form.errors.newPassword && <span className="field-error">{form.errors.newPassword.message}</span>}
       </div>
       <div className="form-group">
         <label htmlFor="confirmPassword">Confirm password</label>
-        <input id="confirmPassword" type="password" autoComplete="new-password" disabled={isSubmitting} {...register('confirmPassword')} />
-        {errors.confirmPassword && <span className="field-error">{errors.confirmPassword.message}</span>}
+        <input id="confirmPassword" type="password" autoComplete="new-password" disabled={isSubmitting} {...form.register('confirmPassword')} />
+        {form.errors.confirmPassword && <span className="field-error">{form.errors.confirmPassword.message}</span>}
       </div>
       <Button type="submit" fullWidth disabled={isSubmitting || !token}>
         {isSubmitting ? 'Resetting…' : 'Reset password'}

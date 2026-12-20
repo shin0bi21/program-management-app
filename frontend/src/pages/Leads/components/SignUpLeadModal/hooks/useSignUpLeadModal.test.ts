@@ -7,7 +7,7 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 
-import type { Lead } from '../../../types';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import useSignUpLeadModal from './useSignUpLeadModal';
 
 vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () => ({
@@ -45,13 +45,12 @@ const programCycle = {
   cycle: 'Summer 2026',
   startsOn: '2026-06-30',
   endsOn: '2026-08-31',
-  state: 'active' as const,
+  status: 'active' as const,
   enrolledCount: 10,
   uniqueAttendeeCount: 0,
 };
 
 const queryKey = ['lead-signup-programCycles'] as const;
-type SaveSignUp = Parameters<typeof useSignUpLeadModal>[0]['onSave'];
 
 describe('useSignUpLeadModal', () => {
   beforeEach(() => {
@@ -59,7 +58,7 @@ describe('useSignUpLeadModal', () => {
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       programCycle,
       { ...programCycle, cycleId: 'programCycle-too-old', minAge: 16, maxAge: 18 },
-      { ...programCycle, cycleId: 'programCycle-completed', state: 'completed' },
+      { ...programCycle, cycleId: 'programCycle-completed', status: 'completed' },
       { ...programCycle, cycleId: 'programCycle-open', enrollmentRequired: false },
     ]);
   });
@@ -67,7 +66,7 @@ describe('useSignUpLeadModal', () => {
   it('loads active enrollment programCycles and applies the lead age boundary', async () => {
     const { result } = renderWorkflow(lead);
 
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
     expect(getProgramCycleAssignments).toHaveBeenCalledWith(
       undefined,
@@ -81,56 +80,38 @@ describe('useSignUpLeadModal', () => {
     expect(result.current.visibleProgramCycles.map(item => item.cycleId)).toEqual(['cycle-summer-2026']);
   });
 
-  it('submits the selected programCycle before reporting success', async () => {
-    const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
-    const { result } = renderWorkflow(lead, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+  it('resolves the selected program cycle for submission', async () => {
+    const onSave = vi.fn();
+    const { result } = renderWorkflow(lead);
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
-    act(() => {
-      result.current.selectProgramCycle(`${programCycle.programId}:${programCycle.cycleId}`);
-    });
-    await act(() => result.current.submit());
+    await act(() => result.current.selectProgramCycleKey(`${programCycle.programId}:${programCycle.cycleId}`));
+    await act(() => result.current.handleSubmit(onSave)());
 
-    expect(onSave).toHaveBeenCalledWith({ programId: 'program-1', cycleId: 'cycle-summer-2026' });
-    expect(result.current.submitStatus).toBe('success');
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(programCycle));
   });
 
   it('allows profile signup outside all programCycle age bounds without enrolling', async () => {
-    const onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined);
-    const { result } = renderWorkflow({ ...lead, dateOfBirth: '2000-01-01', age: 26 }, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    const onSave = vi.fn();
+    const { result } = renderWorkflow({ ...lead, dateOfBirth: '2000-01-01', age: 26 });
+    await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
     expect(result.current.visibleProgramCycles).toEqual([]);
-    await act(() => result.current.submit());
-    expect(onSave).toHaveBeenCalledWith(null);
+    await act(() => result.current.handleSubmit(onSave)());
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
 
-  it('shows a save failure and permits a retry', async () => {
-    const onSave = vi.fn<SaveSignUp>()
-      .mockRejectedValueOnce(new Error('Signup unavailable'))
-      .mockResolvedValueOnce(undefined);
-    const { result } = renderWorkflow(lead, onSave);
-    await waitFor(() => expect(result.current.loading).toBe(false));
 
-    await act(() => result.current.submit());
-    expect(result.current.submitStatus).toBe('error');
-    expect(result.current.statusMessages.error).toBe('Signup unavailable');
-
-    await act(() => result.current.submit());
-    expect(onSave).toHaveBeenCalledTimes(2);
-    expect(result.current.submitStatus).toBe('success');
-  });
 });
 
 /**
  * Opens a sign-up workflow with an isolated assignment-query cache.
  * @param currentLead - Saved target supplied when the signup interaction opens.
- * @param onSave - Owner save handler receiving the selected enrollment target.
  * @example const view = renderWorkflow(lead)
  */
-function renderWorkflow(currentLead: Lead, onSave = vi.fn<SaveSignUp>().mockResolvedValue(undefined)) {
+function renderWorkflow(currentLead: Lead) {
   const queryClient = createTestQueryClient();
   return renderHook(
-    ({ target }) => useSignUpLeadModal({ queryKey, lead: target, onSave }),
+    ({ target }) => useSignUpLeadModal({ queryKey, lead: target }),
     {
       initialProps: { target: currentLead },
       wrapper: createQueryClientWrapper(queryClient),

@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { LeadQuery, SetLeadInput } from '../../lead.schemas.ts';
+import type { LeadQuery, SetLeadInput } from '../../contracts/lead.schemas.ts';
 import { getLeadTableData } from './leadTableService.ts';
 import { setLead } from '../leadService.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';

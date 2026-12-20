@@ -1,21 +1,27 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { User } from '../../types';
+import type { Account } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../../api/accounts.api';
+import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { UseAccountModalOptions } from '../../components/AccountModal/hooks/useAccountModal';
+import type { UseYouthModalOptions } from '../../../../Youth/components/YouthModal/hooks/useYouthModal';
 import useAccountActions from './useAccountActions';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/accounts.api', () => ({
   revokeAccountInvite: vi.fn(),
   setAccount: vi.fn(),
-  toggleAccountStatus: vi.fn(),
+  setAccountStatus: vi.fn(),
 }));
 vi.mock('../../../../Youth/api/youth.api', () => ({ setYouth: vi.fn() }));
 
-const account: User = {
+const account: Account = {
   id: 'admin-1',
   firstName: 'Alice',
   lastName: 'Admin',
@@ -30,54 +36,56 @@ const tableQueryKey = ['accounts', 'table'] as const;
 describe('useAccountActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('opens and closes account and youth invitation workflows', () => {
-    const { result } = renderActions();
-
-    act(() => result.current.add());
-    expect(result.current.accountModal.target).toEqual({ mode: 'add' });
-    act(() => result.current.edit(account));
-    expect(result.current.accountModal.target).toEqual({ mode: 'edit', account });
-    act(() => result.current.accountModal.close());
-    expect(result.current.accountModal.target).toBeNull();
-
-    act(() => result.current.inviteYouth());
-    expect(result.current.youthInviteModal.open).toBe(true);
-    act(() => result.current.youthInviteModal.close());
-    expect(result.current.youthInviteModal.open).toBe(false);
-  });
-
   it('confirms and revokes the selected account invitation', async () => {
     const { result } = renderActions();
 
     act(() => result.current.revoke(account));
-    expect(result.current.confirmation.action).toMatchObject({
+    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    expect(action).toMatchObject({
       title: 'Revoke Invitation',
       confirmVariant: 'danger',
     });
 
-    await act(() => result.current.confirmation.action!.onConfirm());
+    await act(() => action.onConfirm());
 
     expect(revokeAccountInvite).toHaveBeenCalledWith(account.id);
   });
 
   it('confirms status changes and refreshes active staff references', async () => {
     const savedAccount = { ...account, status: 'inactive' as const };
-    vi.mocked(toggleAccountStatus).mockResolvedValue(savedAccount);
+    vi.mocked(setAccountStatus).mockResolvedValue(savedAccount);
     const { result, queryClient } = renderActions();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
 
-    act(() => result.current.toggleStatus(account));
-    expect(result.current.confirmation.action).toMatchObject({
+    act(() => result.current.setStatus(account, 'inactive'));
+    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    expect(action).toMatchObject({
       title: 'Deactivate Account',
       confirmVariant: 'danger',
     });
 
-    await act(() => result.current.confirmation.action!.onConfirm());
+    await act(() => action.onConfirm());
 
-    expect(toggleAccountStatus).toHaveBeenCalledWith(account.id);
+    expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'inactive');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
+  });
+
+  it('confirms activation and sends the active status', async () => {
+    vi.mocked(setAccountStatus).mockResolvedValue(account);
+    const { result } = renderActions();
+
+    act(() => result.current.setStatus({ ...account, status: 'inactive' }, 'active'));
+    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    expect(action).toMatchObject({
+      title: 'Activate Account',
+      confirmVariant: 'primary',
+    });
+
+    await act(() => action.onConfirm());
+
+    expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'active');
   });
 
   it('saves a new staff invitation and invalidates account queries', async () => {
@@ -93,7 +101,8 @@ describe('useAccountActions', () => {
     };
 
     act(() => result.current.add());
-    await act(() => result.current.accountModal.save(input));
+    const modal = openModal.mock.lastCall?.[1] as UseAccountModalOptions;
+    await act(() => modal.onSave(input));
 
     expect(setAccount).toHaveBeenCalledWith(input);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
@@ -106,7 +115,10 @@ describe('useAccountActions', () => {
       firstName: 'Maya', lastName: 'Lee', email: 'maya@example.com', dateOfBirth: null, addresses: [], contacts: [],
     };
 
-    await act(() => result.current.youthInviteModal.save(input));
+    act(() => result.current.inviteYouth());
+    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    expect(modal.inviteYouth).toBe(true);
+    await act(() => modal.onSave(input));
 
     expect(setYouth).toHaveBeenCalledWith(input);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
@@ -126,12 +138,13 @@ describe('useAccountActions', () => {
     };
 
     act(() => result.current.edit(account));
-    await act(() => result.current.accountModal.save(input));
+    const modal = openModal.mock.lastCall?.[1] as UseAccountModalOptions;
+    await act(() => modal.onSave(input));
 
     expect(setAccount).toHaveBeenCalledWith(input, account.id);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs(true) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs('assigned') });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.sessionScheduling });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
   });

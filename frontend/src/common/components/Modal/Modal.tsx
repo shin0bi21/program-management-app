@@ -1,169 +1,99 @@
-import { type KeyboardEvent, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
-import Button from '../Button/Button';
-import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import { createElement, useContext, useEffect, useId, useState, type ComponentType, type KeyboardEvent, type ReactNode, type RefCallback } from 'react';
+import { useMutation } from '@tanstack/react-query';
+
+import ModalBody from './components/ModalBody';
+import ModalFooter from './components/ModalFooter';
+import ModalHeader from './components/ModalHeader';
 import useModalFocusTrap from './hooks/useModalFocusTrap';
-import { SUCCESS_MESSAGES, type ModalAction, type SubmitStatus, type SubmitStatusMessages } from './submitStatus';
+import { ModalInstanceContext } from './modalContext';
 import './Modal.css';
 
-interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  children: ReactNode;
-  footer?: ReactNode;
-  formId?: string;
-  submitDisabled?: boolean;
+export interface ModalContentProps<Data, Input> {
+  data: Data;
+  onSave: (input: Input) => void;
+  formId: string;
+  formRef: RefCallback<HTMLFormElement>;
+}
+
+interface ModalProps<Data, Input> {
+  data: Data;
+  title: ReactNode | ((data: Data) => ReactNode);
+  onSave?: (input: Input, data: Data) => Promise<void>;
+  saveLabel?: string;
+  saveVariant?: 'primary' | 'danger' | ((data: Data) => 'primary' | 'danger');
+  successMessage?: (data: Data, input: Input) => string | undefined;
   maxWidth?: string;
-  status?: SubmitStatus;
-  statusMessage?: string;
-  statusMessages?: SubmitStatusMessages;
-  action?: ModalAction;
-  successDelay?: number;
-  disableClose?: boolean;
-  dismissible?: boolean;
-  ariaDescribedBy?: string;
+  content: ComponentType<ModalContentProps<Data, Input>>;
 }
 
 /**
- * Displays a dialog that keeps focus inside it and restores focus when it closes.
- * Escape bubbling from content is consumed here; child popups consume their own Escape first.
- * @param props.formId - Renders Cancel and Save actions wired to this form ID when no custom footer is supplied.
- * @param props.submitDisabled - Disables only the built-in Save button, for example while required data loads.
- * @param props.status - Submission feedback; submitting/success block user dismissal and built-in form actions.
- * @param props.statusMessage - Feedback text shown above the dialog content.
- * @param props.statusMessages - Overrides for specific submission phases.
- * @param props.action - Selects the standard success message when no custom success message is supplied.
- * @param props.successDelay - Milliseconds before closing after success (1000); 0 disables it.
- * @param props.disableClose - Blocks the close button, built-in Cancel action, and Escape; callers must also lock custom footers.
- * @param props.dismissible - Whether the close button and Escape dismissal are available.
- * @param props.ariaDescribedBy - ID of an existing element describing the dialog.
- * @param props.onClose - Requests closing; the caller changes isOpen or unmounts the dialog.
- * @example <Modal isOpen title="Edit task" onClose={close} formId="task-form" status={workflow.status}>{form}</Modal>
+ * Owns submission, feedback, and dismissal for one active opening.
+ * The form attaches formRef when required data is ready. Save remains disabled until then.
+ * @example <Modal data={program} title="Program" content={ProgramForm} onSave={save} />
  */
-export default function Modal({
-  isOpen,
-  onClose,
-  title,
-  children,
-  footer,
-  formId,
-  submitDisabled = false,
-  maxWidth = '500px',
-  status = 'idle',
-  statusMessage,
-  statusMessages,
-  action,
-  successDelay = 1000,
-  disableClose = false,
-  dismissible = true,
-  ariaDescribedBy,
-}: ModalProps): ReactElement | null {
-  const timerRef = useRef<ReturnType<typeof setTimeout>>();
-  const titleId = useId();
-  const actionsDisabled = status === 'submitting' || status === 'success';
-  const closeDisabled = !dismissible || disableClose || actionsDisabled;
-  const standardSuccess = status === 'success' && action ? SUCCESS_MESSAGES[action] : undefined;
-  const feedbackMessage = status === 'idle' ? undefined : statusMessages?.[status] || standardSuccess || statusMessage;
-  const modalFooter = footer ?? (formId ? (
-    <>
-      <Button type="button" variant="secondary" onClick={onClose} disabled={closeDisabled}>
-        Cancel
-      </Button>
-      <Button type="submit" form={formId} disabled={actionsDisabled || submitDisabled}>
-        Save
-      </Button>
-    </>
-  ) : undefined);
-
-  // Use the latest close callback without restarting the success countdown.
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const containerRef = useModalFocusTrap({ isOpen });
+export default function Modal<Data, Input>({
+  data, title, onSave, content, saveLabel = 'Save', saveVariant = 'primary', successMessage, maxWidth = '500px',
+}: ModalProps<Data, Input>) {
+  const instance = useContext(ModalInstanceContext);
+  const dismiss = instance?.dismiss;
+  const suspended = instance?.suspended;
+  const id = useId();
+  const [attempt, setAttempt] = useState(0);
+  const [form, setForm] = useState<HTMLFormElement | null>(null);
+  const mutation = useMutation({
+    mutationFn: (input: Input) => onSave?.(input, data) ?? Promise.resolve(),
+    gcTime: 0,
+  });
+  const { mutate, status, error } = mutation;
+  const locked = status === 'pending' || status === 'success';
+  const containerRef = useModalFocusTrap(instance?.opener);
 
   useEffect(() => {
-    if (isOpen && status === 'success' && successDelay > 0) {
-      timerRef.current = setTimeout(() => onCloseRef.current(), successDelay);
-    }
+    if (suspended) return;
 
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [isOpen, status, successDelay]);
+    // Recover focus when a handoff's trigger unmounts or submission disables the focused control.
+    const container = containerRef.current;
+    if (container && !container.contains(document.activeElement)) container.focus();
+  }, [containerRef, status, suspended]);
 
-  /**
-   * Consumes Escape at this dialog, including while dismissal is locked.
-   * @example A locked child modal keeps Escape from closing its enclosing modal.
-   */
+  useEffect(() => {
+    if (!dismiss || status !== 'success') return;
+
+    const timer = setTimeout(dismiss, 1000);
+    return () => clearTimeout(timer);
+  }, [dismiss, status]);
+
+  if (!instance || !dismiss) return null;
+
+  const titleId = `${id}-title`;
+  const formId = `${id}-form`;
+
+  /** Hands validated form input to the opening's save action. */
+  const save = (input: Input) => {
+    if (locked || !form || !onSave) return;
+
+    setAttempt(count => count + 1);
+    mutate(input);
+  };
+
+  /** Handles Escape without forwarding it to an enclosing modal. */
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape') return;
 
     event.preventDefault();
     event.stopPropagation();
-    if (!closeDisabled) onClose();
+    if (!locked) dismiss();
   };
 
-  if (!isOpen) return null;
-
-  return (
-    <div className="modal-overlay">
-      <div
-        ref={containerRef}
-        onKeyDown={handleKeyDown}
-        className="modal-container"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={ariaDescribedBy}
-        tabIndex={-1}
-        style={{ maxWidth }}
-      >
-        <div className="modal-header">
-          <h2 id={titleId}>{title}</h2>
-          {dismissible && (
-            <button
-              type="button"
-              className="modal-close"
-              aria-label="Close"
-              onClick={onClose}
-              disabled={closeDisabled}
-            >
-              &times;
-            </button>
-          )}
-        </div>
-
-        {status !== 'idle' && (
-          <div className={`modal-status modal-status-${status}`} role={status === 'error' ? 'alert' : 'status'}>
-            {status === 'submitting' && (
-              <div className="modal-status-content">
-                <LoadingSpinner size="sm" />
-                <span>{feedbackMessage || 'Submitting...'}</span>
-              </div>
-            )}
-            {status === 'success' && (
-              <div className="modal-status-content">
-                <span className="modal-status-icon">✓</span>
-                <span>{feedbackMessage || 'Success!'}</span>
-              </div>
-            )}
-            {status === 'error' && feedbackMessage && (
-              <div className="modal-status-content">
-                <span className="modal-status-icon">✕</span>
-                <span>{feedbackMessage}</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        <div className="modal-body">
-          {children}
-        </div>
-        {modalFooter && (
-          <div className="modal-footer">
-            {modalFooter}
-          </div>
-        )}
-      </div>
+  return <div className="modal-overlay" hidden={suspended}>
+    <div ref={containerRef} onKeyDown={handleKeyDown} className="modal-container"
+      role={suspended ? undefined : 'dialog'} aria-modal={suspended ? undefined : true}
+      aria-labelledby={titleId} tabIndex={-1} style={{ maxWidth }}>
+      <ModalHeader title={typeof title === 'function' ? title(data) : title} titleId={titleId} locked={locked} close={dismiss} />
+      <ModalBody attempt={attempt} status={status} error={error} locked={locked}
+        successMessage={mutation.isSuccess ? successMessage?.(data, mutation.variables) : undefined}
+        content={createElement(content, { data, formId, formRef: setForm, onSave: save })} />
+      {onSave && <ModalFooter formId={formId} disabled={locked || !form} label={saveLabel} variant={typeof saveVariant === 'function' ? saveVariant(data) : saveVariant} />}
     </div>
-  );
+  </div>;
 }

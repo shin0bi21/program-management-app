@@ -1,17 +1,17 @@
 import { apiClient } from '../../../../http/client';
-import type { User } from '../types';
+import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 
 /** Invites a new staff account, or replaces the saved one when given its ID, and returns the saved record. @example setAccount(data, 'account-1') */
-export function setAccount(data: Partial<User>, id?: User['id']): Promise<User> {
-  return id ? apiClient.put<User>(`/accounts/${id}`, data) : apiClient.post<User>('/accounts', data);
+export function setAccount(data: SetAccountInput, id?: Account['id']): Promise<Account> {
+  return id ? apiClient.put<Account>(`/accounts/${id}`, data) : apiClient.post<Account>('/accounts', data);
 }
 
-/** Toggles an account's active/inactive login access and returns the updated record. @example toggleAccountStatus('account-1') */
-export function toggleAccountStatus(id: User['id']): Promise<User> {
-  return apiClient.patch<User>(`/accounts/${id}`);
+/** Sets an account's login access to active or inactive and returns the updated record. @example setAccountStatus('account-1', 'inactive') */
+export function setAccountStatus(id: Account['id'], status: SetAccountStatusInput['status']): Promise<Account> {
+  return apiClient.patch<Account>(`/accounts/${id}/status`, { status });
 }
 
 /** Revokes a pending account invitation. @example revokeAccountInvite('account-1') */
-export function revokeAccountInvite(id: User['id']): Promise<void> {
+export function revokeAccountInvite(id: Account['id']): Promise<void> {
   return apiClient.delete(`/accounts/${id}`);
 }

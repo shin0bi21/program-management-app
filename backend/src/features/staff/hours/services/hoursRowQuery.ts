@@ -1,46 +1,12 @@
 import { sql } from '../../../../common/db/client.ts';
 import { staffReadScope } from '../../../../common/policies/staff.policies.ts';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { HoursTableQuery } from '../hours.schemas.ts';
+import type { Hours, HoursFilters } from '../contracts/hours.schemas.ts';
 import { HOURS_CATEGORY_OPTIONS } from './hoursReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
-export interface HoursRow {
-  id: string;
-  staffId: string;
-  date: string;
-  programId: string;
-  category:
-    | 'session'
-    | 'planning_prep'
-    | 'meeting'
-    | 'accounting'
-    | 'marketing'
-    | 'outreach'
-    | 'maintenance'
-    | 'other';
-  hours: number;
-  note: string;
-  sessionId: string | null;
-
-  firstName: string;
-  lastName: string;
-
-  program: string;
-
-  cycleId: string;
-  cycle: string;
-  cycleStartsOn: string;
-  cycleEndsOn: string;
-
-  sessionTitle: string | null;
-
-  categoryLabel: string;
-  type: 'session' | 'regular';
-}
-
-const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
+const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`entry.category`);
 
 /**
  * Builds canonical hours rows within the user's readable staff scope.
@@ -52,7 +18,7 @@ const categoryLabels = Object.fromEntries(HOURS_CATEGORY_OPTIONS.map(option => [
  */
 export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
   // 1. Build complete hours rows within the user’s staff scope.
-  return query<HoursRow[]>`
+  return query<Hours[]>`
     SELECT
       entry.id,
       entry.staff_id,
@@ -68,14 +34,11 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
 
       program.title AS program,
 
-      cycle.id AS cycle_id,
       cycle.title AS cycle,
-      cycle.starts_on AS cycle_starts_on,
-      cycle.ends_on AS cycle_ends_on,
 
       session.title AS session_title,
 
-      ${query.json(categoryLabels)}::jsonb ->> entry.category AS category_label,
+      ${categoryLabel} AS category_label,
       CASE
         WHEN entry.session_id IS NOT NULL THEN 'session'
         ELSE 'regular'
@@ -83,7 +46,13 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
-    INNER JOIN program_cycles cycle ON cycle.id = entry.cycle_id
+    LEFT JOIN LATERAL (
+      SELECT title
+      FROM program_cycles
+      WHERE entry.date BETWEEN starts_on AND ends_on
+      ORDER BY starts_on DESC, id
+      LIMIT 1
+    ) cycle ON TRUE
     LEFT JOIN program_sessions session ON session.id = entry.session_id
     WHERE ${staffReadScope(user, query`entry.staff_id`)}
       AND (${appliedFilters})
@@ -96,7 +65,7 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
  * @returns Combined SQL restrictions against the canonical hours relationships.
  * @example buildHoursFilters(filterValues) // TRUE when no filters are selected
  */
-export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds' | 'categories' | 'programIds' | 'types' | 'cycleIds' | 'search'>) {
+export function buildHoursFilters(filterValues: HoursFilters) {
   // 1. Collect only the selected restrictions.
   const filters = [];
   if (filterValues.staffIds.length) {
@@ -106,14 +75,15 @@ export function buildHoursFilters(filterValues: Pick<HoursTableQuery, 'staffIds'
     filters.push(sql`entry.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);
   }
   if (filterValues.cycleIds.length) {
-    filters.push(sql`entry.cycle_id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])`);
+    filters.push(sql`EXISTS (
+      SELECT 1
+      FROM program_cycles selected_cycle
+      WHERE selected_cycle.id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])
+        AND entry.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
+    )`);
   }
   if (filterValues.search) {
-    const matchingCategories = getMatchingReferenceIds(HOURS_CATEGORY_OPTIONS, filterValues.search);
-    filters.push(sql`(
-      ${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'
-      OR entry.category = ANY(${sql.array(matchingCategories)}::text[])
-    )`);
+    filters.push(sql`${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);
   }
 
   // 2. Filter by selected program IDs.
@@ -150,6 +120,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
   program.title,
   cycle.title,
   entry.category::text,
+  ${categoryLabel},
   session.title,
   entry.note,
   entry.date

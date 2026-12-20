@@ -1,25 +1,22 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { ProgramFilters, ProgramTableRow } from '../../../types';
+import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import { getProgramTableData } from '../api/programTable.api';
 
 /**
- * Loads complete program table rows for the supplied scope.
+ * Loads complete program table rows for the supplied scope in title order.
  * @param queryKey - Program list-only key prefix.
- * @param filters - Assigned-program scope applied by the page.
- * @example useProgramTableData(['programs', 'table'], filters).rows
+ * @param scope - Assignment scope selected by the page.
+ * @example useProgramTableData(['programs', 'table'], 'assigned').rows
  */
 export default function useProgramTableData(
   queryKey: readonly unknown[],
-  filters: ProgramFilters,
+  scope: ProgramScope | undefined,
 ) {
   return useInfiniteListQuery<ProgramTableRow>({
-    ordering: { getValue: program => program.title.toLowerCase(), direction: 'asc' },
-    queryKey: [...queryKey, filters],
-    queryFn: ({ signal, pageParam }) => getProgramTableData(
-      filters,
-      { signal },
-      { key: 'title', direction: 'asc', cursor: pageParam },
-    ),
+    ordering: { direction: 'asc', getValue: program => program.title.toLowerCase() },
+    queryKey: [...queryKey, scope],
+    queryFn: ({ signal, pageParam }) => getProgramTableData(scope, { signal }, pageParam),
     errorMessage: 'Could not load programs',
   });
 }

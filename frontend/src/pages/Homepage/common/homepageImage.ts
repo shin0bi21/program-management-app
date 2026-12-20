@@ -1,26 +1,12 @@
 import { apiUrl } from '../../../http/transport';
-
-export interface HomepageImage {
-  id: string;
-  imageUrl: string;
-  mobileUrl: string;
-  thumbnailUrl: string;
-  altText: string;
-  caption: string;
-  displayOrder: number;
-  createdAt: string;
-}
-
-export interface HomepageImagesResponse {
-  images: HomepageImage[];
-}
+import type { HomepageImage } from '../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 /**
  * Resolves API-hosted image paths for rendering while retaining the saved record fields.
  * @param image - Complete image returned by a managed or public homepage endpoint.
  * @example normalizeHomepageImage(image) // /public/ paths use the API origin; absolute URLs stay intact
  */
-export function normalizeHomepageImage(image: HomepageImage): HomepageImage {
+export function normalizeHomepageImage(image: HomepageImage) {
   return {
     ...image,
     imageUrl: resolveImageUrl(image.imageUrl),
@@ -34,6 +20,6 @@ export function normalizeHomepageImage(image: HomepageImage): HomepageImage {
  * @param url - Image URL or backend-relative public asset path.
  * @example resolveImageUrl('https://cdn.example/image.webp') // unchanged
  */
-function resolveImageUrl(url: string): string {
+function resolveImageUrl(url: string) {
   return url.startsWith('/public/') ? apiUrl(url) : url;
 }

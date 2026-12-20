@@ -2,13 +2,10 @@ import { sql } from '../../../../common/db/client.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError, createValidationError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import { hoursRecordSchema } from '../hours.schemas.ts';
+import { hoursRecordSchema, type Hours } from '../contracts/hours.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
-import type { SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
-import {
-  getHoursRows,
-  type HoursRow,
-} from './hoursRowQuery.ts';
+import type { Session } from '../../../programming/sessions/contracts/session.schemas.ts';
+import { getHoursRows } from './hoursRowQuery.ts';
 import {
   HOURS_CATEGORY_OPTIONS,
   HOURS_ITEM_TYPE_OPTIONS,
@@ -30,7 +27,7 @@ export function getHoursReferenceData() {
  * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
  * @example await setHours({ id, date: '2030-03-10' }, user) // moves an existing entry
  */
-export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayload): Promise<HoursRow> {
+export async function setHours(input: Partial<Hours>, user: AccessTokenPayload): Promise<Hours> {
   return saveData({
     table: 'time_entries',
     userId: user.userId,
@@ -45,7 +42,7 @@ export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayloa
       await assertStaffActive(record.staffId, trx);
       const scope = await resolveHoursScope(record, trx);
 
-      // 2. Resolve the final program, category, work date and cycle.
+      // 2. Resolve the final program, category, and work date.
       const programId = record.type === 'regular' ? record.programId : scope.programId;
       const category = record.type === 'regular' ? record.category : scope.category;
       const date = record.type === 'session' ? scope.date : record.date;
@@ -53,13 +50,10 @@ export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayloa
         throw new ConflictError('Session time must stay on the session date');
       }
 
-      const cycleId = await resolveCycleForDate(date, programId, trx);
-
       // 3. Save the entry.
       return upsertRecord(trx, 'time_entries', {
         staffId: record.staffId,
         programId,
-        cycleId,
         category,
         sessionId: scope.sessionId,
         ...(record.type === 'session' ? { taskId: null } : {}),
@@ -75,13 +69,13 @@ export async function setHours(input: Partial<HoursRow>, user: AccessTokenPayloa
  * Moves linked hours to the saved session date inside the session save.
  * @param trx - Transaction holding the lock on the rescheduled session.
  * @param sessionId - Session whose logged hours follow the new date.
- * @param date - Saved session date within its assigned cycle.
+ * @param date - Saved session date.
  * @example await syncSessionHoursDate(trx, sessionId, '2030-03-10')
  */
 export async function syncSessionHoursDate(
   trx: typeof sql,
-  sessionId: SessionRow['id'],
-  date: SessionRow['date'],
+  sessionId: Session['id'],
+  date: Session['date'],
 ): Promise<void> {
   await trx`
     UPDATE time_entries
@@ -94,9 +88,9 @@ export async function syncSessionHoursDate(
  * Deletes an accessible hours entry.
  * @param id - Entry to delete.
  * @param user - User whose write access is enforced; another staff member's entry is 404.
- * @example deleteHours(id, user) // deletion result
+ * @example deleteHours(id, user)
  */
-export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) {
+export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
   await deleteData({
     table: 'time_entries',
     userId: user.userId,
@@ -106,7 +100,6 @@ export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) 
       entry.id = ${entryId} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
     `, trx),
   });
-  return { message: 'Logged hours deleted' };
 }
 
 /**
@@ -115,7 +108,7 @@ export async function deleteHours(id: HoursRow['id'], user: AccessTokenPayload) 
  * @param existing - Saved entry fields used when the edit omits them.
  * @example mergeHoursEdit({ id, note: 'Updated' }, existing) // keeps the saved source and work date
  */
-function mergeHoursEdit({ id: _id, date, ...changes }: Partial<HoursRow>, existing: HoursRow) {
+function mergeHoursEdit({ id: _id, date, ...changes }: Partial<Hours>, existing: Hours) {
   const existingSource = existing.sessionId ? 'session' : 'regular';
 
   const source = changes.type ?? existingSource;
@@ -178,7 +171,7 @@ async function resolveHoursScope(input: ReturnType<typeof validateHoursRecord>, 
   };
 
   // 2. Load the assigned session.
-  const rows = await trx<Pick<SessionRow, 'programId' | 'date'>[]>`
+  const rows = await trx<Pick<Session, 'programId' | 'date'>[]>`
     SELECT
       session.program_id,
       session.date
@@ -200,31 +193,4 @@ async function resolveHoursScope(input: ReturnType<typeof validateHoursRecord>, 
     ...rows[0], category: 'session' as const,
     sessionId: input.sessionId,
   };
-}
-
-/**
- * Finds the one eligible cycle covering a work date.
- * @param date - Validated work date.
- * @param programId - Program whose assignments limit eligible cycles.
- * @param query - Defaults to the shared client; pass trx for a transaction.
- * @example resolveCycleForDate(date, programId, trx) // cycle ID, or 409
- */
-async function resolveCycleForDate(date: HoursRow['date'], programId: HoursRow['programId'], query = sql) {
-  // 1. Find the eligible cycle for the work date.
-  const rows = await query<{ id: string }[]>`
-    SELECT cycle.id
-    FROM program_cycles cycle
-    WHERE ${date}::date BETWEEN cycle.starts_on AND cycle.ends_on
-      AND EXISTS (
-        SELECT 1
-        FROM program_cycle_assignments assignment
-        WHERE assignment.program_id = ${programId}
-          AND assignment.cycle_id = cycle.id
-      )
-    ORDER BY cycle.starts_on, cycle.id
-    LIMIT 2
-  `;
-  if (!rows.length) throw new ConflictError('No cycle covers the selected work date');
-  if (rows.length > 1) throw new ConflictError('Multiple cycles cover the selected work date');
-  return rows[0].id;
 }

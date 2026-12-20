@@ -1,5 +1,6 @@
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from './HoursBreakdownAction';
+import '../HoursDashboard.css';
 
 /**
  * Shows the standard Hours dashboard with its independently owned breakdown action.
@@ -11,14 +12,14 @@ export function HoursSummary({ loading = false }: { loading?: boolean }) {
     total: 12,
     title: 'Zoe Wilson',
     subtitle: 'Oct 1–14',
-    breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 12 }],
+    breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 12 }],
   };
 
   return <div style={{ width: 'min(100%, 360px)' }}>
     <Dashboard
       title="Hours This Pay Period"
       loading={loading}
-      className="dashboard--short"
+      className="hours-summary"
       details={[
         { label: 'Current Pay Period', value: data?.subtitle },
         { label: 'Hours', value: data?.total.toFixed(2) },

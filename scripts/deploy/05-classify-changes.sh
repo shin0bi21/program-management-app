@@ -9,7 +9,8 @@ classify_changes() {
   if revision_changed "$FRONTEND_REVISION" \
     frontend/src frontend/public frontend/index.html frontend/package.json \
     frontend/package-lock.json frontend/vite.config.ts frontend/tsconfig.json \
-    frontend/tsconfig.node.json; then
+    frontend/tsconfig.node.json backend/src/common/contracts \
+    ':(glob)backend/src/features/**/contracts/**'; then
     FRONTEND_CHANGED=true
   fi
 
@@ -54,7 +55,7 @@ classify_infrastructure_changes() {
         ;;
       docker-compose.dev.yml|eslint.config.js|package.json|package-lock.json|tsconfig.json)
         ;;
-      scripts/tests/*|scripts/dev/*|scripts/reports/*|scripts/ci/*|scripts/patterns/*|scripts/scaffold/*|scripts/shared/*|"")
+      scripts/dev/*|scripts/reports/*|scripts/ci/*|scripts/scaffold/*|scripts/shared/*|"")
         ;;
       *)
         echo "Conservative full deploy: unclassified production path '$path'."

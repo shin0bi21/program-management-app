@@ -7,7 +7,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { getSessionRows } from '../sessionRowQuery.ts';
 import { buildSessionFilters } from '../sessionRowQuery.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SetAttendanceInput } from '../../session.schemas.ts';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../contracts/session.schemas.ts';
 
 /**
  * Saves a session roster and returns affected records.
@@ -18,25 +18,20 @@ import type { SetAttendanceInput } from '../../session.schemas.ts';
  */
 export async function setSessionAttendance(
   sessionId: string,
-  data: SetAttendanceInput,
+  data: SetSessionAttendanceInput,
   user: AccessTokenPayload,
 ) {
   return transaction(user.userId, async trx => {
     // 1. Lock the session.
-    const sessions = await trx<{ id: string; programId: string; cycleId: string; enrollmentRequired: boolean }[]>`
-      SELECT
-        session.id,
-        session.program_id,
-        session.cycle_id,
-
-        program.enrollment_required
+    const [lockedSession] = await trx<{ enrollmentRequired: boolean }[]>`
+      SELECT program.enrollment_required
       FROM program_sessions session
       INNER JOIN programs program ON program.id = session.program_id
       WHERE session.id = ${sessionId}
         AND ${programAccessScope(user, sql`session.program_id`)}
       FOR UPDATE OF session
     `;
-    if (!sessions.length) throw new NotFoundError('Session not found');
+    if (!lockedSession) throw new NotFoundError('Session not found');
 
     // 2. Check the submitted roster and remove omitted attendance.
     const submittedIds = data.records.map(record => record.youthId);
@@ -47,7 +42,7 @@ export async function setSessionAttendance(
     `;
     const affectedYouthIds = [...new Set([...submittedIds, ...previousAttendance.map(record => record.youthId)])];
 
-    if (!sessions[0].enrollmentRequired) {
+    if (!lockedSession.enrollmentRequired) {
       if (data.records.some(record => record.status !== 'present')) {
         throw new ConflictError('Open sessions only record whether a youth attended');
       }
@@ -101,8 +96,8 @@ export async function setSessionAttendance(
     const updatedYouth = user.permissions.includes('read:youth_profiles')
       ? await getYouthRows(trx`youth.id = ANY(${trx.array(affectedYouthIds)}::uuid[])`, trx)
       : undefined;
-    const updatedProgramCycle = user.permissions.includes('read:programs')
-      ? (await getProgramCycleRowsByKeys(trx, user, [sessions[0]]))[0]
+    const updatedProgramCycle = user.permissions.includes('read:programs') && session.cycleId
+      ? (await getProgramCycleRowsByKeys(trx, user, [{ programId: session.programId, cycleId: session.cycleId }]))[0]
       : undefined;
     return { roster, session, updatedYouth, updatedProgramCycle };
   });
@@ -126,7 +121,7 @@ export async function getSessionRoster(sessionId: string, query = sql) {
 
   // 2. Load the saved roster for open sessions.
   if (!sessions[0].enrollmentRequired) {
-    return query`
+    return query<SessionRosterMember[]>`
       SELECT
         youth.id AS youth_id,
         youth.first_name,
@@ -142,7 +137,7 @@ export async function getSessionRoster(sessionId: string, query = sql) {
   }
 
   // 3. Include eligible youth and previously recorded attendees.
-  return query`
+  return query<SessionRosterMember[]>`
     SELECT
       youth.id AS youth_id,
       youth.first_name,
@@ -154,12 +149,8 @@ export async function getSessionRoster(sessionId: string, query = sql) {
     INNER JOIN LATERAL (
       SELECT enrollment.youth_id
       FROM program_enrollments enrollment
-      WHERE enrollment.program_id = session.program_id AND enrollment.cycle_id = session.cycle_id
-        AND enrollment.enrolled_on <= session.date
-        AND (
-          enrollment.withdrawn_on IS NULL
-          OR enrollment.withdrawn_on > session.date
-        )
+      WHERE enrollment.program_id = session.program_id
+        AND enrollment.effective_period @> session.date
       UNION
       SELECT recorded_attendance.youth_id
       FROM attendance_records recorded_attendance

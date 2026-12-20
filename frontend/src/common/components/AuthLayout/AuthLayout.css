@@ -164,6 +164,10 @@
 }
 
 .auth-form .field-error {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-danger);
+  font-size: 0.8rem;
   font-weight: 500;
 }
 
@@ -180,7 +184,7 @@
   border-top: 1px solid var(--ink-12);
 }
 
-.auth-links--centered {
+.auth-links.centered {
   justify-content: center;
 }
 

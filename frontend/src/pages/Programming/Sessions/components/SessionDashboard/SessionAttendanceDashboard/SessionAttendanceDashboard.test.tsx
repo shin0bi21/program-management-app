@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
 import { getSessionRoster } from '../../../api/sessions.api';
-import type { SessionRosterMember } from '../../../types';
+import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionAttendanceDashboard from './SessionAttendanceDashboard';
 
 vi.mock('../../../api/sessions.api', () => ({ getSessionRoster: vi.fn() }));

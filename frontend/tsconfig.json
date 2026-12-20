@@ -15,8 +15,13 @@
     "jsx": "react-jsx",
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+    // The backend's contracts live outside this package; resolve their packages from this one.
+    "paths": {
+      "zod": ["./node_modules/zod"]
+    }
   },
-  "include": ["src"],
+  "include": ["src", "../backend/src/features/**/contracts/**/*.ts", "../backend/src/common/contracts/**/*.ts"],
+  "exclude": ["../backend/src/**/*.test.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

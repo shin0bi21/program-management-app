@@ -1,8 +1,5 @@
-import type { ReactElement, ReactNode } from 'react';
 import Checklist from '../../../../../../common/components/Checklist/Checklist';
-import FormFieldGroup from '../../../../../../common/components/FormField/FormFieldGroup';
-import type { Session } from '../../../../../../common/types/session';
-import type { SessionRosterMember } from '../../../types';
+import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 interface SessionYouthChecklistProps {
   enrollmentRequired: Session['enrollmentRequired'];
@@ -10,15 +7,13 @@ interface SessionYouthChecklistProps {
   selectedYouthIds: readonly string[];
   loading: boolean;
   error?: string;
-  disabled: boolean;
-  className?: string;
-  onToggle: (youthId: string) => void;
+  onChange: (youthIds: string[]) => void;
 }
 
 /**
  * Displays optional session roster checkboxes for linking youth to a note or attachment.
- * @param props - Session enrollment mode, loaded roster, selection state, and toggle callback.
- * @example <SessionYouthChecklist enrollmentRequired roster={roster} selectedYouthIds={ids} loading={false} disabled={false} onToggle={toggle} />
+ * @param props - Session enrollment mode, loaded roster, checked IDs, and the callback receiving the complete selection.
+ * @example <SessionYouthChecklist enrollmentRequired roster={roster} selectedYouthIds={ids} loading={false} onChange={setIds} />
  */
 export default function SessionYouthChecklist({
   enrollmentRequired,
@@ -26,33 +21,21 @@ export default function SessionYouthChecklist({
   selectedYouthIds,
   loading,
   error,
-  disabled,
-  className = 'session-note-youth',
-  onToggle,
-}: SessionYouthChecklistProps): ReactElement {
-  let content: ReactNode;
-  if (loading) {
-    content = <p>Loading youth…</p>;
-  } else if (error) {
-    content = <p className="form-error" role="alert">{error}</p>;
-  } else if (roster.length > 0) {
-    content = (
+  onChange,
+}: SessionYouthChecklistProps) {
+  return (
+    <fieldset className="form-field-group">
+      <legend>Link youth</legend>
       <Checklist
         variant="form"
         ariaLabel="Link youth"
         options={roster.map(youth => ({ id: youth.youthId, label: `${youth.firstName} ${youth.lastName}` }))}
         value={selectedYouthIds}
-        onToggle={onToggle}
-        disabled={disabled}
+        onChange={onChange}
+        loading={loading}
+        error={error}
+        emptyMessage={enrollmentRequired ? 'No youth are enrolled in this cycle.' : 'No youth have checked into this session yet.'}
       />
-    );
-  } else {
-    content = <p>{enrollmentRequired ? 'No youth are enrolled in this cycle.' : 'No youth have checked into this session yet.'}</p>;
-  }
-
-  return (
-    <FormFieldGroup label="Link youth" className={className} disabled={disabled}>
-      {content}
-    </FormFieldGroup>
+    </fieldset>
   );
 }

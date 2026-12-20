@@ -1,68 +1,50 @@
-import type { ReactElement } from 'react';
-
 import FormField from '../../../../../common/components/FormField/FormField';
-import Modal from '../../../../../common/components/Modal/Modal';
-import type { HomepageImage } from '../../../common/homepageImage';
+import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useHomepageImageModal from './hooks/useHomepageImageModal';
 
-interface HomepageImageModalProps {
-  image: HomepageImage | null;
-  isOpen: boolean;
-  onClose: () => void;
-  onSaved: (image: HomepageImage) => Promise<void>;
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { SaveHomepageImageInput } from '../../api/manageHomepage.api';
+
+export interface HomepageImageModalProps {
+  image?: HomepageImage;
+  onSave: (input: SaveHomepageImageInput, imageId?: HomepageImage['id']) => Promise<void>;
 }
 
-/**
- * Mounts a supplied caption editor or empty upload form while the dialog is open.
- * @param props - Saved edit snapshot, dialog visibility, and close/reconciliation callbacks.
- * @example <HomepageImageModal image={image} isOpen onClose={close} onSaved={saveImage} />
- */
-export default function HomepageImageModal({ isOpen, ...props }: HomepageImageModalProps): ReactElement | null {
-  return isOpen ? <ImageForm key={props.image?.id ?? 'new'} {...props} /> : null;
+/** Supplies the upload or caption-edit form and its save action. */
+export default function HomepageImageModal(data: HomepageImageModalProps) {
+  return <Modal
+    data={data}
+    title="Manage Images"
+    content={ImageForm}
+    onSave={input => data.onSave(input, data.image?.id)}
+    successMessage={() => data.image ? 'Updated successfully.' : 'Added successfully.'}
+  />;
 }
 
-/**
- * Owns one supplied caption or empty upload until close or completed save feedback.
- * @param props - Saved image, if editing, and close/reconciliation callbacks.
- * @example <ImageForm image={image} onClose={close} onSaved={saveImage} />
- */
-function ImageForm({ image, onClose, onSaved }: Omit<HomepageImageModalProps, 'isOpen'>) {
-  const workflow = useHomepageImageModal({ image, onSaved });
+/** Validates the mounted image draft before submitting it. */
+function ImageForm(props: ModalContentProps<HomepageImageModalProps, SaveHomepageImageInput>) {
+  const form = useHomepageImageModal(props.data);
 
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title="Manage Images"
-      formId="homepage-image-form"
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
-    >
-      <form id="homepage-image-form" onSubmit={workflow.submit}>
-        {!image && (
-          <FormField id="homepage-image-file" label="Image">
-            <input
-              id="homepage-image-file"
-              {...workflow.register('image')}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={workflow.isFormLocked}
-              required
-            />
-          </FormField>
-        )}
-        <FormField id="homepage-image-caption" label="Caption">
-          <textarea
-            id="homepage-image-caption"
-            {...workflow.register('caption')}
-            rows={3}
-            maxLength={500}
-            required
-            disabled={workflow.isFormLocked}
-          />
-        </FormField>
-      </form>
-    </Modal>
-  );
+  return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    {!props.data.image && (
+      <FormField id="homepage-image-file" label="Image" error={form.errors.image?.message}>
+        <input
+          id="homepage-image-file"
+          {...form.register('image')}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          required
+        />
+      </FormField>
+    )}
+    <FormField id="homepage-image-caption" label="Caption" error={form.errors.caption?.message}>
+      <textarea
+        id="homepage-image-caption"
+        {...form.register('caption')}
+        rows={3}
+        maxLength={300}
+        required
+      />
+    </FormField>
+  </form>;
 }

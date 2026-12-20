@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import { renderTableCell } from '../../../../../tests/tableTestUtils';
-import type { Lead } from '../../../types';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import useLeadTable from './useLeadTable';
 
 const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));

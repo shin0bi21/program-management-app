@@ -3,7 +3,8 @@ import { useDataBuffer } from '../../../../../../common/components/TimelineCalen
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
-import type { Task, TaskCalendarCache, TaskFilters } from '../../../types';
+import type { TaskCalendarCache } from '../../../types';
+import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 /**
  * Loads complete task rows into the calendar range buffer.

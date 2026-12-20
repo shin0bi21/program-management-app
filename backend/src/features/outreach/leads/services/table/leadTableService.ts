@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { LeadQuery } from '../../lead.schemas.ts';
+import type { LeadQuery } from '../../contracts/lead.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { getLeadRows } from '../leadRowQuery.ts';
 import { buildLeadFilters } from '../leadRowQuery.ts';

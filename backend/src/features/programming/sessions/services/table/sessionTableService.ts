@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { SessionTableQuery } from '../../session.schemas.ts';
+import type { SessionTableQuery } from '../../contracts/session.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildSessionFilters, getSessionRows } from '../sessionRowQuery.ts';
 
@@ -23,7 +23,7 @@ export function getSessionTableData(user: AccessTokenPayload, filterValues: Sess
     date: sql`"row".date`,
     time: sql`"row".start_time`,
     type: sql`LOWER("row".session_type::text)`,
-    status: sql`"row".state`,
+    status: sql`"row".status`,
   }[filterValues.sort]!;
 
   // 3. Return the requested page.

@@ -1,8 +1,7 @@
-import type { ReactElement, ReactNode } from 'react';
-
 import Button from '../../../../../common/components/Button/Button';
 import ProgramCard from './ProgramCard/ProgramCard';
-import type { HomepageProgram } from '../../types';
+import type { HomepageProgram } from '../../../../../../../backend/src/features/homepage/contracts/public.schemas';
+import './ProgrammingSection.css';
 
 interface ProgrammingSectionProps {
   programs: HomepageProgram[];
@@ -23,7 +22,7 @@ export default function ProgrammingSection({
   loading = false,
   error = null,
   onRetry,
-}: ProgrammingSectionProps): ReactElement {
+}: ProgrammingSectionProps) {
   return (
     <section id="programming" className="offerings-section" aria-labelledby="offerings-title">
       <div className="section-inner">
@@ -59,7 +58,7 @@ function renderProgramGrid({
   programs,
   loading,
   error,
-}: Required<Omit<ProgrammingSectionProps, 'onRetry'>>): ReactNode {
+}: Required<Omit<ProgrammingSectionProps, 'onRetry'>>) {
   if (loading) return <p className="program-empty" role="status">Loading programs…</p>;
   if (programs.length) return programs.map((program) => <ProgramCard key={program.id} program={program} />);
   if (error) return null;

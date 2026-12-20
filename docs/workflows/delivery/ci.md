@@ -13,7 +13,7 @@ and the privately maintained production runbooks for releases.
 
 | Workflow | Trigger | Responsibility | Merge role |
 |---|---|---|---|
-| [CI](../../../.github/workflows/ci.yml) | Pull requests to `develop` or `main` | Merge-path policy, changed-path classification, affected static and pattern checks, backend/frontend verification, and conditional production validation | Required merge gate |
+| [CI](../../../.github/workflows/ci.yml) | Pull requests to `develop` or `main` | Merge-path policy, changed-path classification, affected static and migration-history checks, backend/frontend verification, and conditional production validation | Required merge gate |
 | [Playwright](../../../.github/workflows/playwright.yml) | Weekly schedule; manual dispatch | Real-browser component behavior and failure traces | Separate browser signal, not part of ordinary PR CI |
 | [Documentation](../../../.github/workflows/docs.yml) | Pull requests to `develop` or `main` changing `docs/`, the root README, or the docs workflow | Starlight static build and search index | Separate docs validation; no publishing or application deployment |
 | [Deploy Production](../../../.github/workflows/deploy.yml) | Push to `main` | Production synchronization, deployment, and public-route verification | Deployment only; never implied by feature shipping |
@@ -24,7 +24,7 @@ For pull requests to `develop`, the main CI workflow classifies the diff once, t
 
 ```text
 change classification
-  ├── static and changed pattern checks
+  ├── static and migration-history checks
   ├── related or full backend verification
   ├── related or full frontend tests + build
   └── conditional production image and Compose validation
@@ -41,7 +41,9 @@ protection a stable required-check identity.
 for GitHub Actions and the local changed-suite runner.
 
 Production images use application-local build contexts (`backend/` and `frontend/`),
-with each application's Dockerfile and `.dockerignore`.
+with each application's Dockerfile and `.dockerignore`. The frontend build mounts
+`backend/src/` through a named `backend-source` build context so feature and shared
+contract imports resolve.
 
 ### Changed-Path Routing
 
@@ -50,21 +52,24 @@ The shared selector applies these rules locally and in CI:
 - Documentation-only changes skip paid application jobs.
 - Documentation and Starlight changes run the separate docs workflow. Its Node 24
   install and build use `docs/package-lock.json`, independently of app dependencies.
-- Repository automation changes run static and changed pattern checks.
+- Repository automation changes run static checks.
 - Root script TypeScript configuration runs static checks. Each application owns its compiler settings; changing an application TypeScript config runs its full suite and production image build.
 - Backend source and test paths select related tests through Vitest's dependency graph (`vitest related`).
 - Shared test setup, database changes, dependencies, configuration, other backend inputs, and deleted graph inputs run the full backend suite.
 - Frontend source changes use Vitest's dependency graph to select changed owners and importing consumers; dependency, configuration, and runner changes run all frontend tests.
+- Changes in feature `contracts/` directories and `backend/src/common/contracts/` follow the backend rules and also run the full frontend suite and frontend image build.
 - Changed production inputs select deployment planning, image builds, and Compose validation.
 - Unrecognized paths on pull requests to `develop` fail closed to the full local application plan until deliberately classified.
 
 Jobs use job-level conditions rather than workflow path filters so required check names remain present while unrelated application runners are skipped. Local changed-suite selection still includes application checks when comparing against `main`.
 
-## Pattern Checks
+## Quality Checks
 
-The quality job checks dependency direction, centralized frontend HTTP, audit
-columns, and migration immutability. The checker does not enforce
-all architecture conventions or require test files.
+The quality job runs [static checks](../../../scripts/ci/check-static.ts) and
+the [migration history check](../../../scripts/ci/check-migrations.ts). Within
+the static checks, [ESLint](../../../eslint.config.js) enforces frontend import
+direction, centralized frontend HTTP, and data-service transactions. These
+checks do not enforce all architecture conventions or require test files.
 
 ## Diagnose a Failed Check
 
@@ -72,7 +77,7 @@ all architecture conventions or require test files.
 2. Run its [repository test runner](testing.md#choose-a-runner). For migration,
    generated-type, build, image, Compose, or nginx failures, use the exact
    command in the failed workflow step. [Start the Containers](../../local-development/04-containers.md)
-   covers containers and dependencies; [Database](../../backend/database.md#apply-local-migrations)
+   covers containers and dependencies; [Database](../../backend/01-database.md#apply-local-migrations)
    owns migration commands.
 3. Push a fix for a reproducible failure. Use **Re-run failed jobs** for an
    infrastructure or transient failure after confirming the commit has not
@@ -98,7 +103,7 @@ changes.
 | Owner | Responsibility |
 |---|---|
 | `.github/workflows/` | Jobs, services, permissions, caching, artifacts, and triggers |
-| `scripts/ci/` | Changed-path classification, static checks, and deployment safety tests |
+| `scripts/ci/` | Changed-path classification, static and migration-history checks, and deployment safety tests |
 | Package scripts | Framework commands |
 
 A wrapper is useful when it provides a shared command, prepares the environment,

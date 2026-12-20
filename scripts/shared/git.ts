@@ -1,8 +1,6 @@
-// Shared Git helpers for repository analysis and pattern-check scripts.
+// Shared Git helpers for repository analysis and CI scripts.
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, statSync } from 'node:fs';
-import { resolve } from 'node:path';
 import process from 'node:process';
 
 /**
@@ -28,7 +26,7 @@ export function gitText(repoRoot: string, args: string[]): string {
 
 /**
  * Resolves the comparison base: environment override, origin/develop, remote HEAD, or HEAD.
- * @example resolveDefaultBase('/repo', 'CHECK_PATTERNS_BASE_REF') // 'origin/develop'
+ * @example resolveDefaultBase('/repo', 'CHECK_MIGRATIONS_BASE_REF') // 'origin/develop'
  */
 export function resolveDefaultBase(repoRoot: string, envVarName: string): string {
   const override = process.env[envVarName];
@@ -59,25 +57,4 @@ export function resolveMergeBase(repoRoot: string, baseRef: string): string {
   } catch {
     throw new Error(`Base revision '${baseRef}' does not exist.`);
   }
-}
-
-/**
- * Lists existing tracked and nonignored untracked regular files in one NUL-delimited Git call.
- * @example listRepositoryFiles('/repo') // repository-relative POSIX paths
- */
-export function listRepositoryFiles(repoRoot: string): string[] {
-  const output = gitRaw(repoRoot, ['ls-files', '--cached', '--others', '--exclude-standard', '-z']);
-  const seen = new Set<string>();
-  const files: string[] = [];
-
-  for (const file of output.split('\0')) {
-    if (!file || seen.has(file)) continue;
-    seen.add(file);
-    const absolute = resolve(repoRoot, file);
-    if (existsSync(absolute) && statSync(absolute).isFile()) {
-      files.push(file);
-    }
-  }
-
-  return files;
 }

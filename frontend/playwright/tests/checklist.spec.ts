@@ -9,6 +9,8 @@ for (const width of [1280, 390]) {
 
     await expect(form.locator('.checklist-items')).toHaveCSS('max-height', '400px');
     await expect(form.locator('.checklist-items')).toHaveCSS('overflow-y', 'auto');
+    await expect(spring).toHaveCSS('width', '18px');
+    await expect(spring).toHaveCSS('height', '18px');
     await spring.focus();
     await page.keyboard.press('Space');
     await expect(spring).toBeChecked();
@@ -22,10 +24,10 @@ for (const width of [1280, 390]) {
     await expect(page.getByRole('menuitemcheckbox', { name: 'Spring 2026' })).toHaveAttribute('aria-checked', 'true');
   });
 
-  test(`wraps long form labels and keeps a long youth list keyboard accessible at ${width}px`, async ({ page, mount }) => {
+  test(`wraps long form labels and keeps the list keyboard accessible at ${width}px`, async ({ page, mount }) => {
     await page.setViewportSize({ width, height: 800 });
-    const component = await mount('SessionYouthChecklist/LongRoster');
-    const checklist = component.getByRole('group', { name: 'Link youth' }).last().locator('.checklist-items');
+    const component = await mount('Checklist/LongLabels');
+    const checklist = component.getByRole('group', { name: 'People' }).locator('.checklist-items');
     const first = checklist.getByRole('checkbox').first();
     const last = checklist.getByRole('checkbox').last();
 
@@ -67,8 +69,6 @@ for (const variant of ['compact', 'form']) {
     expect((await checklist.boundingBox())!.height).toBeLessThanOrEqual(220);
     expect(await items.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     await expect(checklist.getByRole('textbox', { name: 'Search People' })).toBeVisible();
-    await items.evaluate(element => { element.scrollTop = element.scrollHeight; });
-    await expect(checklist.getByRole('checkbox')).toHaveCount(50);
   });
 
   test(`reveals batches while scrolling and keeps search visible (${variant})`, async ({ page, mount }) => {

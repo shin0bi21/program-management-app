@@ -80,7 +80,7 @@
   font-weight: 600;
 }
 
-.floating-select-option--active {
+.floating-select-option.active {
   background: var(--accent-10);
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
@@ -102,7 +102,7 @@
   color: var(--color-accent);
 }
 
-.floating-menu-panel .floating-select-option-action--danger:hover {
+.floating-menu-panel .floating-select-option-action.danger:hover {
   color: var(--color-danger-btn);
 }
 

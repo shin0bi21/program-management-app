@@ -1,18 +1,11 @@
 import { useCallback, useState } from 'react';
 
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Hours } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 interface UseHoursSelectionOptions {
   staff: readonly StaffReference[];
   currentUserId?: Hours['staffId'];
-}
-
-export interface HoursSelection {
-  selectedRowId: Hours['id'] | null;
-  selectedStaff: StaffReference | null;
-  selectRow: (row: Hours) => void;
-  selectStaff: (staffId: Hours['staffId']) => void;
 }
 
 /**
@@ -23,7 +16,7 @@ export interface HoursSelection {
 export default function useHoursSelection({
   staff,
   currentUserId,
-}: UseHoursSelectionOptions): HoursSelection {
+}: UseHoursSelectionOptions) {
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 

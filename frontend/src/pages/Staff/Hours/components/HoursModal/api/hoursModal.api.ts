@@ -1,8 +1,5 @@
-import type { Session } from '../../../../../../common/types/session';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Hours } from '../../../types';
-
-type SessionOption = Pick<Session, 'id' | 'date' | 'title'>;
+import type { Hours, HoursSessionOption } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 /**
  * Loads assigned sessions available for logging on a date.
@@ -15,7 +12,7 @@ export function getHoursSessions(
   staffId: Hours['staffId'],
   date: Hours['date'],
   opts?: RequestOptions,
-): Promise<SessionOption[]> {
+): Promise<HoursSessionOption[]> {
   const params = new URLSearchParams({ staffId, date });
-  return apiClient.get<SessionOption[]>(`/hours/sessions?${params}`, opts);
+  return apiClient.get<HoursSessionOption[]>(`/hours/sessions?${params}`, opts);
 }

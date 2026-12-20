@@ -1,6 +1,7 @@
 import { BadRequestError } from '../errors.ts';
 import { sql } from '../db/client.ts';
 import type { PendingQuery, Row } from 'postgres';
+import type { CursorPage } from '../contracts/validation/queryParams.ts';
 
 export const BATCH_SIZE = 50;
 
@@ -18,11 +19,6 @@ interface QueryPagination {
   cursor?: string;
 }
 
-interface QueryPage<T> {
-  rows: Omit<T, 'cursorValue'>[];
-  nextCursor: string | null;
-}
-
 /**
  * Returns up to 50 rows from an already scoped and filtered query.
  * Rows must have UUID IDs; sort expressions reference the `row` alias and
@@ -38,7 +34,7 @@ interface QueryPage<T> {
 export async function paginateQuery<T extends { id: string }>(
   rowsQuery: PendingQuery<T[]>,
   pagination: QueryPagination,
-): Promise<QueryPage<T>> {
+): Promise<CursorPage<T>> {
   // 1. Match the cursor boundary to the selected sort and UUID tie-breaker.
   const cursor = decodeCursor(pagination.cursor);
   const { sortValue, direction } = pagination;
@@ -63,8 +59,14 @@ export async function paginateQuery<T extends { id: string }>(
     LIMIT ${BATCH_SIZE + 1}
   `;
 
-  // 3. Remove the extra row and derive the next cursor.
-  return cursorPage(rows, BATCH_SIZE);
+  // 3. Drop the extra row and the reserved sort column, and derive the next cursor.
+  const hasMore = rows.length > BATCH_SIZE;
+  const visible = hasMore ? rows.slice(0, BATCH_SIZE) : rows;
+  const last = visible.at(-1);
+  const nextCursor = hasMore && last ? encodeCursor({ value: last.cursorValue, id: last.id }) : null;
+  // Each row is T plus cursor_value, so removing that column leaves T, including row unions.
+  const pageRows = visible.map(({ cursorValue: _cursorValue, ...row }) => row as unknown as T);
+  return { rows: pageRows, nextCursor };
 }
 
 /**
@@ -111,24 +113,4 @@ function decodeCursor(cursor?: string): ListCursor | null {
   } catch {
     throw new BadRequestError('Invalid pagination cursor');
   }
-}
-
-/**
- * Removes internal sort values and derives the next cursor from an extra-row query.
- * @param rows - Ordered rows including up to one extra row beyond the page size.
- * @param limit - Validated positive page size.
- * @example cursorPage([], 50) // { rows: [], nextCursor: null }
- */
-function cursorPage<T extends { id: string; cursorValue: ListCursor['value'] }>(rows: T[], limit: number) {
-  const hasMore = rows.length > limit;
-  const visible = hasMore ? rows.slice(0, limit) : rows;
-  const pageRows = visible.map(({ cursorValue: _cursorValue, ...row }) => row);
-
-  const last = visible.at(-1);
-  let nextCursor: string | null = null;
-  if (hasMore && last) {
-    nextCursor = encodeCursor({ value: last.cursorValue, id: last.id });
-  }
-
-  return { rows: pageRows, nextCursor };
 }

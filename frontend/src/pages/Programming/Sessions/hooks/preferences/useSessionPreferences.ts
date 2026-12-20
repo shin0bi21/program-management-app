@@ -1,8 +1,6 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import { SESSION_TYPES } from '../../../../../common/types/session';
-import type { DateRange } from '../../../../../common/utils/dateRange';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
@@ -10,21 +8,20 @@ import {
   availableIds,
   preferenceIds,
   preferenceOptions,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import type { PageView } from '../../../../../common/components/PageContainer/PageContainer.types';
-import { SESSION_STATUS_FILTERS, type SessionFilters } from '../../types';
-import type { SessionReferences } from '../data/useSessionReferenceData';
+import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { sessionTypeSchema } from '../../../../../../../backend/src/common/contracts/validation/programming';
+import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 export interface SavedSessionPreferences {
   search: string;
   filters: Omit<SessionFilters, 'search'>;
 }
 
-interface SessionPreferences extends PagePreferences<SessionFilters> {
-  dateRange: DateRange | undefined;
-  view: PageView;
-  setView: (view: PageView) => void;
+interface SessionReferences {
+  sessionData: ReferenceDataQuery<SessionReferenceData>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
 }
 
 /**
@@ -34,18 +31,19 @@ interface SessionPreferences extends PagePreferences<SessionFilters> {
  */
 export default function useSessionPreferences(
   references: SessionReferences,
-): SessionPreferences {
+) {
   const { sessionData, cycleData } = references;
   const programs = sessionData.data?.programs;
   const sessionTypes = sessionData.data?.sessionTypes;
+  const statuses = sessionData.data?.statuses;
   const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
   const availableProgramIds = availableIds(programs, loadingDependencies || Boolean(sessionData.error));
   const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
-  const availableSessionTypes = !loadingDependencies && !sessionData.error
-    ? (sessionTypes ?? []).map(type => type.id)
-    : null;
+  const sessionOptionsReady = !loadingDependencies && !sessionData.error;
+  const availableSessionTypes = sessionOptionsReady ? (sessionTypes ?? []).map(type => type.id) : null;
+  const availableStatuses = sessionOptionsReady ? (statuses ?? []).map(status => status.id) : null;
 
   const { view, setView } = useViewPreference('session-filters', 'calendar');
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
@@ -54,8 +52,8 @@ export default function useSessionPreferences(
     filters: {
       programIds: preferenceIds(availableProgramIds),
       cycleIds: preferenceIds(availableCycleIds),
-      sessionTypes: preferenceOptions(SESSION_TYPES, [], availableSessionTypes),
-      statuses: preferenceOptions(SESSION_STATUS_FILTERS),
+      sessionTypes: preferenceOptions(sessionTypeSchema.options, [], availableSessionTypes),
+      statuses: preferenceOptions(sessionStatusSchema.options, [], availableStatuses),
     },
   });
 
@@ -63,8 +61,8 @@ export default function useSessionPreferences(
     programFilter(programs),
     cycleFilter(cycleData.data),
     { id: 'sessionTypes' as const, label: 'Type', options: (sessionTypes ?? []).map(({ id, name }) => ({ id, label: name })) },
-    { id: 'statuses' as const, label: 'Status', options: [{ id: 'upcoming', label: 'Upcoming' }, { id: 'completed', label: 'Completed' }] },
-  ], [cycleData.data, programs, sessionTypes]);
+    { id: 'statuses' as const, label: 'Status', options: (statuses ?? []).map(({ id, name }) => ({ id, label: name })) },
+  ], [cycleData.data, programs, sessionTypes, statuses]);
 
   const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),
@@ -84,12 +82,12 @@ export default function useSessionPreferences(
     setView,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

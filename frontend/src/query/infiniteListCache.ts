@@ -1,5 +1,5 @@
 import { hashKey, replaceEqualDeep, type InfiniteData, type QueryClient, type QueryKey } from '@tanstack/react-query';
-import type { CursorPage } from './types';
+import type { CursorPage } from '../../../backend/src/common/contracts/validation/queryParams';
 import { compareListSortValues, hasMisplacedListRows, type ListOrdering } from './listOrdering';
 
 type InfiniteListData<T> = InfiniteData<CursorPage<T>>;
@@ -181,7 +181,7 @@ export function reconcileInfiniteListRead<T extends CachedRow>(
   queryClient: QueryClient,
   queryKey: QueryKey,
   load: () => Promise<CursorPage<T>>,
-): Promise<CursorPage<T>> {
+) {
   registerInfiniteListQuery(queryClient, queryKey);
   return load();
 }
@@ -200,7 +200,7 @@ export function reconcileInfiniteListData<T extends CachedRow>(
   queryKey: QueryKey,
   previous: unknown,
   incoming: unknown,
-): InfiniteListData<T> {
+) {
   const data = incoming as InfiniteListData<T>;
   const queryHash = listQueryHash(queryClient, queryKey);
   const tracker = pendingReads.get(queryClient);

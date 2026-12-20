@@ -40,7 +40,7 @@ test('previews a drag without changing distributed widths, then commits once', a
 
   await expect(component.getByTestId('resize-commits')).toHaveText('1');
   await expect(component.locator('.table-resize-guide')).toHaveCount(0);
-  await expect(component.locator('.table-wrapper')).not.toHaveClass(/table-wrapper--resizing/);
+  await expect(component.locator('.table-wrapper')).not.toHaveClass(/resizing/);
   expect((await box(header)).width).toBeCloseTo(before[0] + 60, 0);
   const after = await cellWidths(component);
   after.slice(1).forEach((width, index) => expect(width).toBeCloseTo(before[index + 1], 0));
@@ -136,8 +136,8 @@ test('keeps the guide under the pointer when the viewport scrolls during a drag'
   await wrapper.evaluate(element => element.scrollTo({ left: 25, top: 80 }));
   await expect.poll(async () => (await box(component.locator('.table-resize-guide'))).x).toBeCloseTo(beforeScroll.x, 0);
   const guide = await box(component.locator('.table-resize-guide'));
-  const viewport = await box(wrapper);
-  expect(guide.y).toBeCloseTo(viewport.y + 1, 0);
+  const viewportTop = await wrapper.evaluate(element => element.getBoundingClientRect().top + element.clientTop);
+  expect(guide.y).toBeCloseTo(viewportTop, 0);
   await page.mouse.up();
 
   await expect(component.getByTestId('resize-commits')).toHaveText('1');

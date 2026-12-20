@@ -17,12 +17,11 @@ import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Hours from './Hours';
 import type HoursCalendar from './components/HoursCalendar/HoursCalendar';
-import type HoursModal from './components/HoursModal/HoursModal';
 import type HoursTable from './components/HoursTable/HoursTable';
 import type HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import type HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
-import { deleteHours, getHoursReferenceData } from './api/hours.api';
-import type { SavedHoursPreferences } from './hooks/preferences/useHoursPreferences';
+import { getHoursReferenceData } from './api/hours.api';
+import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -33,7 +32,6 @@ vi.mock('../../../common/components/PageContainer/PageContainer', async importOr
 const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof HoursCalendar> | null,
   table: null as ComponentProps<typeof HoursTable> | null,
-  modal: null as ComponentProps<typeof HoursModal> | null,
   payPeriod: null as ComponentProps<typeof HoursPayPeriodDashboard> | null,
   cycleSummary: null as ComponentProps<typeof HoursCycleDashboard> | null,
 }));
@@ -53,12 +51,6 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
 }));
 vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
   default: () => [],
-}));
-vi.mock('./components/HoursModal/HoursModal', () => ({
-  default: (props: ComponentProps<typeof HoursModal>) => {
-    children.modal = props;
-    return props.target ? <div role="dialog" aria-label="Hours editor" /> : null;
-  },
 }));
 vi.mock('./components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard', () => ({
   default: (props: ComponentProps<typeof HoursPayPeriodDashboard>) => {
@@ -83,7 +75,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
 
-const preferenceState: { value: Partial<SavedHoursPreferences> } = { value: {} };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const auth: AuthContextValue = {
   isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
   loading: false, login: vi.fn(), logout: vi.fn(),
@@ -97,7 +89,7 @@ describe('Hours', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, modal: null, payPeriod: null, cycleSummary: null,
+      calendar: null, table: null, payPeriod: null, cycleSummary: null,
     });
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
@@ -117,7 +109,7 @@ describe('Hours', () => {
       types: [{ id: 'regular', name: 'Regular' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active',
+      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
   });
 
@@ -130,8 +122,7 @@ describe('Hours', () => {
     expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('does not mount unbounded views when cycles are %s', async state => {
-    localStorage.setItem('page-view:v1:staff-1:hours-filters', JSON.stringify({ view: 'table' }));
+  it.each(['empty', 'failed'])('keeps the table available when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
@@ -140,11 +131,10 @@ describe('Hours', () => {
       expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
     } else {
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
-      await waitFor(() => expect(screen.queryByText('Loading page preferences…')).not.toBeInTheDocument());
-      expect(screen.queryByText('No cycles available.')).not.toBeInTheDocument();
     }
-    expect(screen.queryByTestId('hours-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
+    act(() => pagePreferences().setView!('table'));
+    expect(await screen.findByTestId('hours-table')).toBeInTheDocument();
   });
 
   // Controls and views.
@@ -164,10 +154,9 @@ describe('Hours', () => {
 
     await screen.findByTestId('hours-calendar');
     expect(children.calendar?.selection.selectedStaff?.id).toBe(coworker.id);
-    expect(children.payPeriod?.staff?.id).toBe(coworker.id);
   });
 
-  it('supplies restored filters and derived cycle bounds to both views', async () => {
+  it('supplies restored filters to both views and cycle bounds to the calendar', async () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
 
@@ -178,7 +167,6 @@ describe('Hours', () => {
     await screen.findByTestId('hours-table');
 
     expect(children.table?.filters).toEqual(expect.objectContaining({ cycleIds: ['cycle-1'] }));
-    expect(children.table?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
   });
 
   // Selection and coordination.
@@ -207,20 +195,17 @@ describe('Hours', () => {
 
     openAddHours();
 
-    expect(screen.getByRole('dialog', { name: 'Hours editor' })).toBeInTheDocument();
-    expect(children.modal?.target).toEqual({ mode: 'add', context: { type: 'regular' } });
+    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
   });
 
-  it('wires the delete confirmation modal', async () => {
-    vi.mocked(deleteHours).mockResolvedValue({ message: 'Deleted' });
+  it('opens the delete confirmation from the calendar', async () => {
     renderHours();
     await screen.findByTestId('hours-calendar');
     const calendar = children.calendar!;
 
     act(() => calendar.actions.delete(entry));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(deleteHours).toHaveBeenCalledWith(entry.id));
+    expect(screen.getByRole('dialog', { name: 'Delete logged hours' })).toBeInTheDocument();
   });
 });
 

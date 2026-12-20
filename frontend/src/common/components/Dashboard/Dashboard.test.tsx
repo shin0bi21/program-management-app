@@ -26,6 +26,7 @@ describe('Dashboard', () => {
       title="Hours summary"
       details={[{ label: 'Cycle', value: 'Summer' }, { label: 'Hours', value: null }]}
     >Hours unavailable</Dashboard>);
+    expect(screen.getByRole('article', { name: 'Hours summary' })).toBeInTheDocument();
     expect(screen.getByText('—')).toBeInTheDocument();
     expect(screen.getByText('Hours unavailable')).toBeInTheDocument();
 

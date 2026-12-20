@@ -1,23 +1,10 @@
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
+import type { z } from 'zod';
 
+import { resetPasswordFormSchema, resetPasswordSchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import { resetPassword } from '../../../../auth/auth.api';
-import { getErrorMessage } from '../../../../http/errors';
-
-interface ResetPasswordFormData {
-  newPassword: string;
-  confirmPassword: string;
-}
-
-const resetPasswordSchema = z.object({
-  newPassword: z.string().min(8, 'Password must be at least 8 characters'),
-  confirmPassword: z.string().min(8, 'Password must be at least 8 characters'),
-}).refine((data) => data.newPassword === data.confirmPassword, {
-  message: 'Passwords do not match',
-  path: ['confirmPassword'],
-}) satisfies z.ZodType<ResetPasswordFormData, ResetPasswordFormData>;
 
 /**
  * Validates and saves one mounted password draft using the supplied recovery token.
@@ -26,33 +13,19 @@ const resetPasswordSchema = z.object({
  * @example useResetPassword(token, finishReset) // initializes empty password fields
  */
 export function useResetPassword(token: string, onSuccess: () => void) {
-  const [error, setError] = useState('');
-  const form = useForm<ResetPasswordFormData>({
-    resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { newPassword: '', confirmPassword: '' },
+  const form = useForm({
+    resolver: zodResolver(resetPasswordFormSchema),
+    defaultValues: { token, newPassword: '', confirmPassword: '' },
+  });
+  const save = useMutation({
+    mutationFn: ({ token, newPassword }: z.output<typeof resetPasswordSchema.body>) => resetPassword(token, newPassword),
+    onSuccess,
   });
 
-  /**
-   * Saves the validated replacement, retaining failed values for correction.
-   * @param data - Matching password values accepted by the form resolver.
-   * @example onSubmit({ newPassword: 'replacement', confirmPassword: 'replacement' })
-   */
-  const onSubmit = async (data: ResetPasswordFormData) => {
-    if (!token) {
-      setError('Invalid or missing reset token');
-      return;
-    }
-
-    setError('');
-    try {
-      await resetPassword(token, data.newPassword);
-    } catch (cause) {
-      setError(getErrorMessage(cause, 'Failed to reset password'));
-      return;
-    }
-
-    onSuccess();
+  return {
+    register: form.register,
+    errors: form.formState.errors,
+    save,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
-
-  return { form, error, onSubmit };
 }

@@ -1,15 +1,9 @@
+import type { SetSessionAttachmentInput, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
-import type { SessionAttachment } from '../../../../types';
 
-type SessionAttachmentInput = Pick<SessionAttachment, 'title' | 'description'> & {
-  youthIds: string[];
-};
+type CreateSessionAttachmentInput = SetSessionAttachmentInput & { file: File };
 
-type CreateSessionAttachmentInput = SessionAttachmentInput & {
-  file: File;
-};
-
-export type SaveSessionAttachmentInput = CreateSessionAttachmentInput | SessionAttachmentInput;
+export type SaveSessionAttachmentInput = CreateSessionAttachmentInput | SetSessionAttachmentInput;
 
 /**
  * Loads attachments linked to a saved session.
@@ -44,12 +38,12 @@ export function createSessionAttachment(
  * @param sessionId - Session owning the attachment.
  * @param attachmentId - Saved attachment ID to update.
  * @param data - Replacement title, description, and linked youth IDs.
- * @example updateSessionAttachment('session-1', 'attachment-1', data)
+ * @example setSessionAttachment('session-1', 'attachment-1', data)
  */
-export function updateSessionAttachment(
+export function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
-  data: SessionAttachmentInput,
+  data: SetSessionAttachmentInput,
 ): Promise<SessionAttachment> {
   return apiClient.put<SessionAttachment>(
     `/sessions/${sessionId}/attachments/${attachmentId}`,

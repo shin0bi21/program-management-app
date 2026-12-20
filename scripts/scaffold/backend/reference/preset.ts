@@ -1,0 +1,48 @@
+// Reference-value outline printed by the backend reference scaffold.
+
+/**
+ * Returns the options, contract, row-label, and service outline for one reference value.
+ * @param domain - Feature domain in camelCase, such as task.
+ * @param field - Row field in camelCase, such as priority.
+ * @example renderReference('task', 'priority') // TASK_PRIORITY_OPTIONS labeled as priority_label
+ */
+export function renderReference(domain: string, field: string): string {
+  const Domain = domain[0].toUpperCase() + domain.slice(1);
+  const Field = field[0].toUpperCase() + field.slice(1);
+  const options = `${snake(domain)}_${snake(field)}_OPTIONS`.toUpperCase();
+  const plural = field.endsWith('s') ? `${field}es` : field.endsWith('y') ? `${field.slice(0, -1)}ies` : `${field}s`;
+
+  return `// services/${domain}ReferenceData.ts: the value's one options list; its names are the labels.
+export const ${options} = [
+  { id: 'first_value', name: 'First Value' },
+  { id: 'second_value', name: 'Second Value' },
+] satisfies ${Domain}ReferenceData['${plural}'];
+
+// contracts/${domain}.schemas.ts: the IDs, the served options, and the row label.
+export const ${domain}${Field}Schema = z.enum(['first_value', 'second_value']);
+// In the row schema; make both nullable when the value can be absent.
+  ${field}: ${domain}${Field}Schema,
+  ${field}Label: z.string(),
+// In the reference-data response.
+  ${plural}: z.array(optionSchema(${domain}${Field}Schema)),
+
+// services/${domain}RowQuery.ts: label the stored column inside SQL so rows and search share it.
+const ${field}Label = referenceLabel(${options}, sql\`${domain}.${snake(field)}\`);
+// A derived value labels its SQL fragment instead:
+//   const ${domain}${Field} = sql\`CASE WHEN ... THEN 'first_value' ELSE 'second_value' END\`;
+//   const ${field}Label = referenceLabel(${options}, ${domain}${Field});
+// In the row projection, beside the value:
+      ${domain}.${snake(field)},
+      \${${field}Label} AS ${snake(field)}_label,
+// In the search text, when people search by the displayed label:
+  \${${field}Label}
+
+// services/${domain}Service.ts: serve the options with the feature's reference data.
+return { ...referenceData, ${plural}: ${options} };
+`;
+}
+
+/** Converts camelCase to snake_case. @example snake('dueDate') // 'due_date' */
+function snake(value: string): string {
+  return value.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+}

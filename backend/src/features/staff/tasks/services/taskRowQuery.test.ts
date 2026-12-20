@@ -49,7 +49,7 @@ describe('Task row filters', () => {
     await seedTask(fixture, { title: 'General outreach' });
 
     const titleMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'workshop' }));
-    const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'Planning / Prep' }));
+    const categoryMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({ ...emptyTaskFilters, search: 'planning / prep' }));
     const staffMatches = await getTaskRows(firstStaff.auth, buildTaskFilters({
       ...emptyTaskFilters, search: 'workshop', staffIds: [secondStaff.userId, unrelatedStaff.userId],
     }));
@@ -59,28 +59,28 @@ describe('Task row filters', () => {
     expect(staffMatches.map(row => row.id)).toEqual([secondId]);
   });
 
-  it('filters tasks by the same status shown on their rows', async () => {
+  it('labels task schedules and filters tasks by the same status shown on their rows', async () => {
     const { firstStaff, date, nextDate } = fixture;
     const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
       SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
     `;
     const cases = [
-      { state: 'open', schedule: 'upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
-      { state: 'open', schedule: 'in_progress', statusLabel: 'Open', startDate: date, dueDate: date },
-      { state: 'open', schedule: 'overdue', statusLabel: 'Open', startDate: dates.yesterday, dueDate: dates.yesterday },
-      { state: 'closed', schedule: null, statusLabel: 'Closed', startDate: date, dueDate: date },
+      { status: 'open', schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
+      { status: 'open', schedule: 'in_progress', scheduleLabel: 'In Progress', statusLabel: 'Open', startDate: date, dueDate: date },
+      { status: 'open', schedule: 'overdue', scheduleLabel: 'Overdue', statusLabel: 'Open', startDate: dates.yesterday, dueDate: dates.yesterday },
+      { status: 'closed', schedule: null, scheduleLabel: null, statusLabel: 'Closed', startDate: date, dueDate: date },
     ] as const;
     const rows = [];
-    for (const { state, schedule, statusLabel, startDate, dueDate } of cases) {
-      const id = await seedTask(fixture, { state, startDate, dueDate });
-      rows.push({ id, state, status: state, schedule, statusLabel });
+    for (const { status, schedule, scheduleLabel, statusLabel, startDate, dueDate } of cases) {
+      const id = await seedTask(fixture, { status, startDate, dueDate });
+      rows.push({ id, status, schedule, scheduleLabel, statusLabel });
     }
 
-    for (const state of ['open', 'closed'] as const) {
-      const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [state] });
+    for (const status of ['open', 'closed'] as const) {
+      const appliedFilters = buildTaskFilters({ ...emptyTaskFilters, statuses: [status] });
 
       const matches = await getTaskRows(firstStaff.auth, appliedFilters);
-      const expected = rows.filter(row => row.state === state);
+      const expected = rows.filter(row => row.status === status);
       expect(matches).toHaveLength(expected.length);
       expect(matches).toEqual(expect.arrayContaining(expected.map(row => expect.objectContaining(row))));
     }

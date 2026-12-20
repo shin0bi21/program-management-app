@@ -15,17 +15,6 @@ interface UseFloatingMenuOptions extends PlacementOptions {
   dismissOnViewportChange?: boolean;
 }
 
-interface UseFloatingMenuReturn {
-  isOpen: boolean;
-  open: () => void;
-  openAtRect: (rect: DOMRect) => void;
-  openAtPoint: (x: number, y: number) => void;
-  close: () => void;
-  toggle: () => void;
-  position: FloatingPosition | null;
-  menuRef: RefObject<HTMLDivElement>;
-}
-
 /**
  * Opens and positions a floating popup, closes it on outside clicks, and returns focus to its trigger.
  * Render the panel with menuRef while open to measure its size and focus its first enabled menu item.
@@ -39,7 +28,7 @@ export function useFloatingMenu(
   triggerRef: RefObject<HTMLElement | null>,
   placement: Placement = { side: 'bottom', align: 'start' },
   options: UseFloatingMenuOptions = {},
-): UseFloatingMenuReturn {
+) {
   const [position, setPosition] = useState<FloatingPosition | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 

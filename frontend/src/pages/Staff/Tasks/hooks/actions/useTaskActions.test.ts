@@ -2,14 +2,20 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteTask, setTask, updateTaskPlacement, updateTaskState } from '../../api/tasks.api';
-import type { Task } from '../../types';
+import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { TaskModalData } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/tasks.api', () => ({
-  deleteTask: vi.fn(), setTask: vi.fn(), updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(),
+  deleteTask: vi.fn(), setTask: vi.fn(), setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(),
 }));
 
 const task = makeTask();
@@ -19,9 +25,9 @@ describe('useTaskActions', () => {
 
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
-    vi.mocked(updateTaskPlacement).mockResolvedValue(moved);
-    const closed = { ...moved, state: 'closed' as const, status: 'closed' as const, schedule: null, statusLabel: 'Closed' };
-    vi.mocked(updateTaskState).mockResolvedValue(closed);
+    vi.mocked(setTaskPlacement).mockResolvedValue(moved);
+    const closed = { ...moved, status: 'closed' as const, schedule: null, scheduleLabel: null, statusLabel: 'Closed' };
+    vi.mocked(setTaskStatus).mockResolvedValue(closed);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
@@ -31,12 +37,12 @@ describe('useTaskActions', () => {
         task, { start: '2026-08-11', end: '2026-08-13' }, 'move', 'staff-2',
       );
     });
-    await act(async () => rendered.result.current.setState(moved, 'closed'));
+    await act(async () => rendered.result.current.setStatus(moved, 'closed'));
 
-    expect(updateTaskPlacement).toHaveBeenCalledWith('task-1', {
+    expect(setTaskPlacement).toHaveBeenCalledWith('task-1', {
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
     });
-    expect(updateTaskState).toHaveBeenCalledWith('task-1', 'closed');
+    expect(setTaskStatus).toHaveBeenCalledWith('task-1', 'closed');
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(closed);
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(closed);
@@ -48,7 +54,7 @@ describe('useTaskActions', () => {
   });
 
   it('reports focused action errors without synchronizing stale data', async () => {
-    vi.mocked(updateTaskPlacement).mockRejectedValue(new Error('offline'));
+    vi.mocked(setTaskPlacement).mockRejectedValue(new Error('offline'));
     const rendered = renderActions();
 
     let returnedTask: Task | null | undefined;
@@ -65,7 +71,7 @@ describe('useTaskActions', () => {
     expect(returnedTask).toBeNull();
   });
 
-  it('deletes the task after confirmation, closes a matching edit modal, and notifies the page', async () => {
+  it('deletes the task after confirmation and notifies the page', async () => {
     vi.mocked(deleteTask).mockResolvedValue();
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
@@ -74,29 +80,28 @@ describe('useTaskActions', () => {
       rendered.result.current.edit(task);
       rendered.result.current.delete(task);
     });
-    expect(rendered.result.current.confirmation.action?.title).toBe('Delete Task');
+    expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete Task' }));
 
-    await act(async () => rendered.result.current.confirmation.action!.onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(deleteTask).toHaveBeenCalledWith('task-1');
-    expect(rendered.result.current.taskModal.target).toBeNull();
     expect(rendered.calendar.remove).toHaveBeenCalledWith('task-1');
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
   });
 
   it('does not reconcile failed status or deletion actions', async () => {
-    vi.mocked(updateTaskState).mockRejectedValueOnce(new Error('state failed'));
+    vi.mocked(setTaskStatus).mockRejectedValueOnce(new Error('status failed'));
     vi.mocked(deleteTask).mockRejectedValueOnce(new Error('delete failed'));
     const rendered = renderActions();
 
-    await act(async () => rendered.result.current.setState(task, 'closed'));
+    await act(async () => rendered.result.current.setStatus(task, 'closed'));
     expect(rendered.result.current.actionError).toBe('Unable to update task status.');
     expect(rendered.onTaskSynced).not.toHaveBeenCalled();
 
     act(() => rendered.result.current.delete(task));
     await act(async () => {
-      await expect(rendered.result.current.confirmation.action!.onConfirm()).rejects.toThrow('delete failed');
+      await expect((openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm()).rejects.toThrow('delete failed');
     });
     expect(rendered.onTaskRemoved).not.toHaveBeenCalled();
   });
@@ -111,7 +116,10 @@ describe('useTaskActions', () => {
     };
 
     act(() => rendered.result.current.add({}));
-    await act(async () => rendered.result.current.taskModal.save(input));
+    await act(async () => {
+      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      await opening.onSave(input, opening.task);
+    });
 
     expect(setTask).toHaveBeenLastCalledWith(input, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
@@ -119,7 +127,10 @@ describe('useTaskActions', () => {
 
     invalidate.mockClear();
     act(() => rendered.result.current.edit(task));
-    await act(async () => rendered.result.current.taskModal.save(input));
+    await act(async () => {
+      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      await opening.onSave(input, opening.task);
+    });
 
     expect(setTask).toHaveBeenLastCalledWith(input, task.id);
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(task);

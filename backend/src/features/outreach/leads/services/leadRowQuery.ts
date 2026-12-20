@@ -1,30 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { ContactType, DiscoverySource, LeadOrigin, LeadStatus, LeadSubmitterRole } from '../../../../common/types/database.ts';
-import type { LeadQuery } from '../lead.schemas.ts';
+import type { Lead, LeadQuery } from '../contracts/lead.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
-
-export interface LeadRow {
-  id: string;
-  youthFirstName: string;
-  youthLastName: string;
-  submittedByRole: LeadSubmitterRole;
-  school: string;
-  status: LeadStatus;
-  statusUpdatedAt: Date;
-  dateOfBirth: string | null;
-  contactPhoneNumber: string;
-  contactRelationship: ContactType;
-  discoverySource: DiscoverySource;
-  notes: string | null;
-  origin: LeadOrigin;
-  convertedYouthId: string | null;
-  createdAt: Date;
-  createdBy: string | null;
-
-  age: number | null;
-  recommendedProgramId: string | null;
-  recommendedProgram: string | null;
-}
 
 /**
  * Builds canonical lead rows with current age and the recommended enrollment program.
@@ -36,7 +12,7 @@ export interface LeadRow {
 export function getLeadRows(appliedFilters = sql`TRUE`, query = sql) {
   // 1. Load intake details and the first age-eligible enrollment program.
   const leadAge = query`EXTRACT(YEAR FROM AGE(CURRENT_DATE, lead.date_of_birth))::int`;
-  return query<LeadRow[]>`
+  return query<Lead[]>`
     SELECT
       lead.id,
       lead.youth_first_name,
@@ -53,7 +29,6 @@ export function getLeadRows(appliedFilters = sql`TRUE`, query = sql) {
       lead.origin,
       lead.converted_youth_id,
       lead.created_at,
-      lead.created_by,
 
       ${leadAge} AS age,
       recommended_program.id AS recommended_program_id,

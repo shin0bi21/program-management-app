@@ -12,9 +12,10 @@ import {
   hoursCycleSummaryQuerySchema,
   hoursParamsSchema,
   hoursPayPeriodQuerySchema,
+  hoursReferenceDataSchema,
   hoursSessionQuerySchema,
   hoursTableQuerySchema,
-} from '../hours.schemas.ts';
+} from '../contracts/hours.schemas.ts';
 import { hoursBodyStaffGuard, hoursOverviewGuard, hoursQueryStaffGuard } from '../policies/hours.policies.ts';
 
 /**
@@ -30,7 +31,7 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
     getHoursCalendarData(request.user, request.query)
   ));
   app.get('/table', { preValidation: read, schema: hoursTableQuerySchema }, request => getHoursTableData(request.user, request.query));
-  app.get('/reference-data', { preValidation: read }, async () => getHoursReferenceData());
+  app.get('/reference-data', { preValidation: read, schema: hoursReferenceDataSchema }, async () => getHoursReferenceData());
   app.get('/pay-period', { preValidation: read, preHandler: hoursOverviewGuard, schema: hoursPayPeriodQuerySchema }, request => (
     getHoursPayPeriodData(request.query)
   ));
@@ -47,7 +48,10 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
   app.patch('/:id', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: editHoursSchema }, request => (
     setHours({ ...request.body, id: request.params.id }, request.user)
   ));
-  app.delete('/:id', { preValidation: write, schema: hoursParamsSchema }, request => deleteHours(request.params.id, request.user));
+  app.delete('/:id', { preValidation: write, schema: hoursParamsSchema }, async (request, reply) => {
+    await deleteHours(request.params.id, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default hoursRoutes;

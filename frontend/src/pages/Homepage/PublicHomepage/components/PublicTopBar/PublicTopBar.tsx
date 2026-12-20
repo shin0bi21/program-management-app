@@ -1,4 +1,4 @@
-import { useRef, type ReactElement } from 'react';
+import { useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import logoUrl from '../../../../../assets/logo.webp';
 import logo160Url from '../../../../../assets/logo-160.webp';
@@ -16,7 +16,7 @@ import './PublicTopBar.css';
  * Renders the sticky public homepage navigation bar with section links, mobile menu, and account CTA.
  * @example <PublicTopBar />
  */
-export default function PublicTopBar(): ReactElement {
+export default function PublicTopBar() {
   const { isAuthenticated } = useAuth();
   const location = useLocation();
   const activeSectionId = getHomepageSectionByPath(location.pathname)?.id;
@@ -41,7 +41,7 @@ export default function PublicTopBar(): ReactElement {
   };
 
   return (
-    <header className={`public-topbar${scrolled ? ' public-topbar--scrolled' : ''}`}>
+    <header className={`public-topbar${scrolled ? ' scrolled' : ''}`}>
       <Link
         to="/"
         className="topbar-logo-btn"
@@ -63,7 +63,7 @@ export default function PublicTopBar(): ReactElement {
           <Link
             key={id}
             to={path}
-            className={`topbar-link${activeSectionId === id ? ' topbar-link--active' : ''}`}
+            className={`topbar-link${activeSectionId === id ? ' active' : ''}`}
             aria-current={activeSectionId === id ? 'page' : undefined}
             onClick={close}
           >
@@ -81,7 +81,7 @@ export default function PublicTopBar(): ReactElement {
           aria-haspopup="menu"
           onClick={toggle}
         >
-          <span className={`hamburger-icon${menuOpen ? ' hamburger-icon--open' : ''}`}>
+          <span className={`hamburger-icon${menuOpen ? ' open' : ''}`}>
             <span /><span /><span />
           </span>
         </button>
@@ -98,7 +98,7 @@ export default function PublicTopBar(): ReactElement {
                 key={id}
                 to={path}
                 role="menuitem"
-                className={activeSectionId === id ? 'topbar-mobile-link--active' : undefined}
+                className={activeSectionId === id ? 'active' : undefined}
                 aria-current={activeSectionId === id ? 'page' : undefined}
                 onClick={close}
               >

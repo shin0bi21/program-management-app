@@ -1,4 +1,4 @@
-import type { Session } from '../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { intersectDateRanges, type DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import { applySessionFilters, type SessionQueryInput } from '../../../api/sessions.api';

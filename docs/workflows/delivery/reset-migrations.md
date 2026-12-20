@@ -83,8 +83,8 @@ ledger and apply any newer increments, and re-verifies status afterward.
 
 ## Subsequent Changes
 
-Add new [schema or data migrations](../../backend/database.md#create-a-migration)
-as usual. The CI immutability check in `scripts/patterns/run-pattern-checks.ts`
+Add new [schema or data migrations](../../backend/01-database.md#create-a-migration)
+as usual. The CI immutability check in `scripts/ci/check-migrations.ts`
 uses `baseline.json.replaces` to allow retiring only checksum-verified files
 during a collapse PR while rejecting accidental edits or deletions. Include
 retirement of any tests that execute only covered historical migrations in the

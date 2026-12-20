@@ -1,19 +1,11 @@
 import { useCallback, useState } from 'react';
-import type { Lead } from '../../types';
-
-export interface LeadSelection {
-  selectedLead: Lead | null;
-  selectedLeadId: Lead['id'] | null;
-  selectLead: (lead: Lead | null) => void;
-  updateSelectedLead: (lead: Lead) => void;
-  removeSelectedLead: (leadId: Lead['id']) => void;
-}
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 /**
  * Keeps the clicked lead as dashboard context across table filters.
  * @example selection.selectLead(row) // dashboard requests use row.id
  */
-export default function useLeadSelection(): LeadSelection {
+export default function useLeadSelection() {
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
 
   const selectLead = useCallback((lead: Lead | null) => setSelectedLead(lead), []);

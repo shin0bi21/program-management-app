@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { HoursCalendarQuery } from '../../hours.schemas.ts';
-import { buildHoursFilters, getHoursRows, type HoursRow } from '../hoursRowQuery.ts';
+import type { Hours, HoursCalendarQuery } from '../../contracts/hours.schemas.ts';
+import { buildHoursFilters, getHoursRows } from '../hoursRowQuery.ts';
 
 /**
  * Lists hours matching the calendar filters.
@@ -11,7 +11,7 @@ import { buildHoursFilters, getHoursRows, type HoursRow } from '../hoursRowQuery
  */
 export async function getHoursCalendarData(user: AccessTokenPayload, query: HoursCalendarQuery) {
   // 1. Load hours matching the calendar filters.
-  return sql<HoursRow[]>`
+  return sql<Hours[]>`
     ${getHoursRows(user, sql`
       ${query.start && query.end
         ? sql`entry.date BETWEEN ${query.start}::date AND ${query.end}::date`

@@ -1,28 +1,25 @@
 import { getHoursTableData } from '../api/hoursTable.api';
-import type { HoursFilters, HoursSortKey, Hours } from '../../../types';
+import type { HoursFilters, HoursSortKey, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { DateRange } from '../../../../../../common/utils/dateRange';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 
 /**
  * Loads complete Hours rows for the applied table controls.
  * @param queryKey - Hours list-only key prefix.
  * @param filters - Applied page filters.
- * @param dateRange - Date bounds derived from cycles.
  * @param sorting - Server table order.
- * @example useHoursTableData(['hours', 'table'], filters, dateRange, sorting)
+ * @example useHoursTableData(['hours', 'table'], filters, sorting)
  */
 export default function useHoursTableData(
   queryKey: readonly unknown[],
   filters: HoursFilters,
-  dateRange: DateRange,
   sorting: ListSort<HoursSortKey>,
 ) {
   return useInfiniteListQuery<Hours>({
     ordering: { direction: sorting.direction, getValue: item => getHoursSortValue(item, sorting.key) },
-    queryKey: [...queryKey, filters, dateRange, sorting],
+    queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(
-      { filters, dateRange },
+      filters,
       { signal },
       { ...sorting, cursor: pageParam },
     ),
@@ -36,7 +33,7 @@ export default function useHoursTableData(
  * @param key - Column selected for ordering.
  * @example getHoursSortValue(item, 'hours') // numeric hours
  */
-function getHoursSortValue(item: Hours, key: HoursSortKey): Hours[HoursSortKey] {
+function getHoursSortValue(item: Hours, key: HoursSortKey) {
   const value = item[key];
   return typeof value === 'string' ? value.toLowerCase() : value;
 }

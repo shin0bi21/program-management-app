@@ -1,70 +1,21 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import useViewFileModal from './useViewFileModal';
 
 type ViewFileModalOptions = Parameters<typeof useViewFileModal>[0];
 
 describe('useViewFileModal', () => {
-  it('loads a previewable file and returns a complete viewer prop bundle', async () => {
-    const loadFile = vi.fn<ViewFileModalOptions['loadFile']>().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' }));
-    const { result } = renderHook(() => useViewFileModal(options({ loadFile })));
+  it('loads a previewable file and aborts the request on unmount', async () => {
+    const file = new Blob(['pdf'], { type: 'application/pdf' });
+    const loadFile = vi.fn<ViewFileModalOptions['loadFile']>().mockResolvedValue(file);
+    const { result, unmount } = renderHook(() => useViewFileModal(options({ loadFile })));
 
     expect(result.current.loading).toBe(true);
-    await waitFor(() => expect(result.current.file).toBeInstanceOf(Blob));
+    await waitFor(() => expect(result.current).toEqual({ file, loading: false, error: null }));
+    const signal = loadFile.mock.calls[0][0];
 
-    expect(loadFile).toHaveBeenCalledWith(expect.any(AbortSignal));
-    expect(result.current).toEqual(expect.objectContaining({
-      isOpen: true,
-      title: 'Report',
-      mimeType: 'application/pdf',
-      loading: false,
-      error: null,
-    }));
-  });
-
-  it('cancels stale loads and releases the viewer request on unmount', async () => {
-    let resolveFirst: ((file: Blob) => void) | undefined;
-    const firstLoad = new Promise<Blob>(resolve => { resolveFirst = resolve; });
-    const secondFile = new Blob(['second'], { type: 'application/pdf' });
-    const loadFile = vi.fn<ViewFileModalOptions['loadFile']>()
-      .mockReturnValueOnce(firstLoad)
-      .mockResolvedValueOnce(secondFile);
-    const { result, rerender, unmount } = renderHook(
-      ({ requestKey }) => useViewFileModal(options({ requestKey, loadFile })),
-      { initialProps: { requestKey: 'file-1' } },
-    );
-
-    rerender({ requestKey: 'file-2' });
-    expect(result.current.file).toBeNull();
-
-    await waitFor(() => expect(result.current.file).toBeInstanceOf(Blob));
-    act(() => resolveFirst?.(new Blob(['first'], { type: 'application/pdf' })));
-    expect(result.current.file).toBe(secondFile);
-
-    const signal = loadFile.mock.calls[1][0];
     unmount();
     expect(signal.aborted).toBe(true);
-  });
-
-  it('hides the previous file synchronously when the request key changes', async () => {
-    let resolveSecond: ((file: Blob) => void) | undefined;
-    const firstFile = new Blob(['first'], { type: 'application/pdf' });
-    const secondFile = new Blob(['second'], { type: 'application/pdf' });
-    const loadFile = vi.fn<ViewFileModalOptions['loadFile']>()
-      .mockResolvedValueOnce(firstFile)
-      .mockReturnValueOnce(new Promise<Blob>(resolve => { resolveSecond = resolve; }));
-    const { result, rerender } = renderHook(
-      ({ requestKey }) => useViewFileModal(options({ requestKey, loadFile })),
-      { initialProps: { requestKey: 'file-1' } },
-    );
-
-    await waitFor(() => expect(result.current.file).toBe(firstFile));
-
-    rerender({ requestKey: 'file-2' });
-    expect(result.current.file).toBeNull();
-
-    act(() => resolveSecond?.(secondFile));
-    await waitFor(() => expect(result.current.file).toBe(secondFile));
   });
 
   it('skips loading unsupported files and formats load failures', async () => {
@@ -86,14 +37,11 @@ describe('useViewFileModal', () => {
 /**
  * Supplies a mounted PDF viewer with optional resource-specific overrides.
  * @param overrides - Preview inputs required by the current example.
- * @example options().requestKey // file-1
+ * @example options().mimeType // application/pdf
  */
 function options(overrides: Partial<ViewFileModalOptions> = {}) {
   return {
-    requestKey: 'file-1',
-    title: 'Report',
     mimeType: 'application/pdf',
-    onClose: vi.fn(),
     loadFile: vi.fn().mockResolvedValue(new Blob(['pdf'], { type: 'application/pdf' })),
     formatLoadError: () => 'Could not load file.',
     ...overrides,

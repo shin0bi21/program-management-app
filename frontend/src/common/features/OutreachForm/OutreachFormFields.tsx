@@ -2,7 +2,8 @@ import { Controller, type Control, type FieldErrors, type FieldValues, type Path
 import type { ReactNode } from 'react';
 import FloatingSelect from '../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../components/FormField/FormField';
-import type { OutreachFormValues } from './outreachFormSchema';
+import type { z } from 'zod';
+import type { leadDataSchema } from '../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import { getDate } from '../../utils/date';
 import './OutreachForm.css';
 
@@ -20,19 +21,23 @@ const discoverySourceOptions = [
   { id: 'other', name: 'Other' },
 ] as const;
 
+type OutreachFormValues = z.input<typeof leadDataSchema>;
+
+interface OutreachFormFieldsProps<T extends OutreachFormValues, TOutput extends FieldValues> {
+  idPrefix: string;
+  register: UseFormRegister<T>;
+  control: Control<T, unknown, TOutput>;
+  errors: FieldErrors<T>;
+  programField?: ReactNode;
+  disabled?: boolean;
+}
+
 /**
  * Displays intake fields with supplied form registration, validation, and submission locking.
  * @param props - Form controls, ID namespace, optional program choice, and locked state.
  * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
  */
-export default function OutreachFormFields<T extends OutreachFormValues & FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: {
-  idPrefix: string;
-  register: UseFormRegister<T>;
-  control: Control<T>;
-  errors: FieldErrors<T>;
-  programField?: ReactNode;
-  disabled?: boolean;
-}) {
+export default function OutreachFormFields<T extends OutreachFormValues, TOutput extends FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: OutreachFormFieldsProps<T, TOutput>) {
   /** Namespaces a field's DOM ID. @example id('school') // lead-school */
   const id = (field: keyof OutreachFormValues) => `${idPrefix}-${field}`;
   /** Restricts registration to intake fields shared by the supplied form. @example field('school') // school */
@@ -40,7 +45,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
 
   return <>
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-youth-title`}>
-      <h3 id={`${idPrefix}-youth-title`} className="outreach-form-section-title">Youth Information</h3>
+      <h3 id={`${idPrefix}-youth-title`} className="form-section-title">Youth Information</h3>
       <div className="form-row">
         <FormField id={id('youthFirstName')} label="First Name *" error={errors.youthFirstName?.message as string | undefined}><input id={id('youthFirstName')} autoComplete="given-name" disabled={disabled} {...register(field('youthFirstName'))} /></FormField>
         <FormField id={id('youthLastName')} label="Last Name *" error={errors.youthLastName?.message as string | undefined}><input id={id('youthLastName')} autoComplete="family-name" disabled={disabled} {...register(field('youthLastName'))} /></FormField>
@@ -53,7 +58,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
     </section>
 
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-contact-title`}>
-      <h3 id={`${idPrefix}-contact-title`} className="outreach-form-section-title">Primary Contact</h3>
+      <h3 id={`${idPrefix}-contact-title`} className="form-section-title">Primary Contact</h3>
       <div className="form-row">
         <FormField id={id('contactPhoneNumber')} label="Phone Number *" error={errors.contactPhoneNumber?.message as string | undefined}><input id={id('contactPhoneNumber')} type="tel" disabled={disabled} {...register(field('contactPhoneNumber'))} /></FormField>
         <Controller
@@ -94,7 +99,7 @@ export default function OutreachFormFields<T extends OutreachFormValues & FieldV
       />
     </div>
 
-    <div className="outreach-form-section outreach-form-section--continuation">
+    <div className="outreach-form-section continuation">
       <FormField id={id('notes')} label="Anything else we should know?" error={errors.notes?.message as string | undefined}><textarea id={id('notes')} rows={5} maxLength={500} disabled={disabled} {...register(field('notes'))} /></FormField>
     </div>
   </>;

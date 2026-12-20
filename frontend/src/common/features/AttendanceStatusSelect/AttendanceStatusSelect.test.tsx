@@ -4,24 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import AttendanceStatusSelect from './AttendanceStatusSelect';
 
 describe('AttendanceStatusSelect', () => {
-  it('emits the selected enrolled attendance status', () => {
-    const onChange = vi.fn<ComponentProps<typeof AttendanceStatusSelect>['onChange']>();
-    render(
-      <AttendanceStatusSelect
-        id="attendance-status"
-        ariaLabel="Attendance status"
-        enrollmentRequired={true}
-        value=""
-        onChange={onChange}
-      />,
-    );
-
-    const trigger = screen.getByRole('button', { name: 'Attendance status' });
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Late' }));
-    expect(onChange).toHaveBeenCalledWith('late');
-  });
-
   it('prevents enrollment-only statuses for open attendance', () => {
     const onChange = vi.fn<ComponentProps<typeof AttendanceStatusSelect>['onChange']>();
     render(

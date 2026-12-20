@@ -1,6 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
-import { ForbiddenError, NotFoundError } from '../../../../common/errors.ts';
+import { ForbiddenError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth.ts';
+import { staffRoleSchema } from '../contracts/account.schemas.ts';
 
 /**
  * Rejects saving an employee account with a role outside administrator authority.
@@ -9,7 +10,7 @@ import type { AccessTokenPayload, UserRole } from '../../../../common/types/auth
  * @example assertAccountCreationAccess(admin, 'staff')
  */
 export function assertAccountCreationAccess(user: AccessTokenPayload, role: UserRole) {
-  if (user.role !== 'admin' || !['admin', 'project_manager', 'staff'].includes(role)) {
+  if (user.role !== 'admin' || !staffRoleSchema.safeParse(role).success) {
     throw new ForbiddenError('Insufficient permissions for this account');
   }
 }
@@ -28,36 +29,9 @@ export function assertAccountRoleAccess(user: AccessTokenPayload, accountRole: s
 }
 
 /**
- * Rejects management of an existing account outside the user's role hierarchy; unknown accounts are 404.
- * @param user - Signed-in user.
- * @param accountId - Account the user wants to change.
- * @example await assertAccountManagementAccess(staffUser, youthAccountId)
- */
-async function assertAccountManagementAccess(user: AccessTokenPayload, accountId: string) {
-  const [account] = await sql<{ role: UserRole }[]>`
-    SELECT role.name AS role
-    FROM users account_user
-    INNER JOIN user_roles role ON role.id = account_user.role_id
-    INNER JOIN user_credentials credentials ON credentials.user_id = account_user.id
-    WHERE account_user.id = ${accountId}
-    LIMIT 1
-  `;
-  if (!account) throw new NotFoundError('Account not found');
-  assertAccountRoleAccess(user, account.role);
-}
-
-/**
  * Restricts accounts to roles the user may manage: administrators manage every role; others manage youth.
  * @example sql`WHERE ${accountRoleScope(user, sql`role.name`)}`
  */
 export function accountRoleScope(user: AccessTokenPayload, role: ReturnType<typeof sql>) {
   return user.role === 'admin' ? sql`TRUE` : sql`${role} = 'youth'`;
-}
-
-/**
- * Route guard for `/:id` status changes and invitation revocation.
- * @example app.patch('/:id', { preHandler: accountGuard, ... }, handler)
- */
-export function accountGuard(request: { user: AccessTokenPayload; params: { id: string } }) {
-  return assertAccountManagementAccess(request.user, request.params.id);
 }

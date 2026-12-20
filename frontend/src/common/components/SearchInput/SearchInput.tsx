@@ -1,4 +1,4 @@
-import { useRef, useState, type InputHTMLAttributes, type KeyboardEvent, type ReactElement } from 'react';
+import { useRef, useState, type InputHTMLAttributes, type KeyboardEvent } from 'react';
 import { faMagnifyingGlass, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../Button/Button';
@@ -32,7 +32,7 @@ export default function SearchInput({
   disabled,
   onKeyDown,
   ...inputProps
-}: SearchInputProps): ReactElement {
+}: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const searchValue = draft ?? appliedValue ?? '';
@@ -78,7 +78,7 @@ export default function SearchInput({
           type="button"
           variant="ghost"
           size="sm"
-          className="search-input__apply"
+          className="apply"
           aria-label="Search"
           title="Search"
           disabled={disabled}
@@ -87,7 +87,7 @@ export default function SearchInput({
           <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" />
         </Button>
       )}
-      <label className="search-input__field">
+      <label className="field">
         <span className="sr-only">{label}</span>
         <input
           ref={inputRef}
@@ -107,7 +107,7 @@ export default function SearchInput({
         type="button"
         variant="ghost"
         size="sm"
-        className="search-input__clear"
+        className="clear"
         aria-label="Clear search"
         title="Clear search"
         disabled={disabled || (!searchValue && !appliedValue)}

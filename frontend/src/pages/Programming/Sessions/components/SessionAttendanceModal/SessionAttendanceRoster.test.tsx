@@ -14,35 +14,30 @@ const roster = [{
 
 describe('SessionAttendanceRoster', () => {
   it('renders the roster-specific empty state', () => {
-    render(<SessionAttendanceRoster
-      roster={[]}
-      selections={{}}
-      disabled={false}
-      onStatusChange={vi.fn()}
-    />);
+    render(
+      <SessionAttendanceRoster
+        roster={[]}
+        statuses={{}}
+        onStatusChange={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText('No youth were enrolled for this session.')).toBeInTheDocument();
   });
 
-  it('forwards enrolled status changes and disables the control while saving', () => {
+  it('emits the youth ID and new status when enrolled attendance changes', () => {
     const onStatusChange = vi.fn<ComponentProps<typeof SessionAttendanceRoster>['onStatusChange']>();
-    const view = render(<SessionAttendanceRoster
-      roster={roster}
-      selections={{ 'youth-1': 'present' }}
-      disabled={false}
-      onStatusChange={onStatusChange}
-    />);
+    render(
+      <SessionAttendanceRoster
+        roster={roster}
+        statuses={{ 'youth-1': 'present' }}
+        onStatusChange={onStatusChange}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Attendance for Maya Thompson' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Late' }));
-    expect(onStatusChange).toHaveBeenCalledWith('youth-1', 'late');
 
-    view.rerender(<SessionAttendanceRoster
-      roster={roster}
-      selections={{ 'youth-1': 'late' }}
-      disabled
-      onStatusChange={onStatusChange}
-    />);
-    expect(screen.getByRole('button', { name: 'Attendance for Maya Thompson' })).toBeDisabled();
+    expect(onStatusChange).toHaveBeenCalledWith('youth-1', 'late');
   });
 });

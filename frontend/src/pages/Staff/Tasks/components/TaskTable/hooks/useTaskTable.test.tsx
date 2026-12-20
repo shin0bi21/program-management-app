@@ -28,10 +28,10 @@ describe('useTaskTable', () => {
     expect(renderTableCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
     const due = rendered.result.current.find(column => column.id === 'dueDate')!;
     expect(renderTableCell(due, task)).toBe('Aug 12, 2026');
-    const overdue = render(<>{renderTableCell(due, makeTask({ schedule: 'overdue' }))}</>);
-    expect(overdue.getByText('Overdue')).toHaveClass('label--negative');
+    const overdue = render(<>{renderTableCell(due, makeTask({ schedule: 'overdue', scheduleLabel: 'Overdue' }))}</>);
+    expect(overdue.getByText('Overdue')).toHaveClass('text-danger');
     expect(overdue.container).toHaveTextContent('Aug 12, 2026');
-    expect(renderTableCell(due, makeTask({ state: 'closed' }))).toBe('Aug 12, 2026');
+    expect(renderTableCell(due, makeTask({ status: 'closed' }))).toBe('Aug 12, 2026');
   });
 
   it('adds the action column for writers and wires its task and action contract', () => {
@@ -49,7 +49,7 @@ describe('useTaskTable', () => {
 
 function renderTable(canWrite: boolean) {
   const actions = {
-    setState: vi.fn().mockResolvedValue(undefined),
+    setStatus: vi.fn().mockResolvedValue(undefined),
     edit: vi.fn(),
     delete: vi.fn(),
   };

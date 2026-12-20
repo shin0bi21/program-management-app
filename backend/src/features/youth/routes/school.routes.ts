@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../common/http/authHooks.ts';
 import { deleteSchool, setSchool } from '../services/youthSchoolService.ts';
-import { schoolParamsSchema, setSchoolSchema } from '../school.schemas.ts';
+import { schoolParamsSchema, setSchoolSchema } from '../contracts/school.schemas.ts';
 
 /**
  * School saves and deletes under `/api/schools`.
@@ -16,9 +16,9 @@ const schoolRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, schema: { ...schoolParamsSchema, ...setSchoolSchema } }, request => (
     setSchool(request.body, request.user.userId, request.params.id)
   ));
-  app.delete('/:id', { preValidation: write, schema: schoolParamsSchema }, async request => {
+  app.delete('/:id', { preValidation: write, schema: schoolParamsSchema }, async (request, reply) => {
     await deleteSchool(request.params.id, request.user.userId);
-    return { success: true };
+    return reply.code(204).send();
   });
 };
 

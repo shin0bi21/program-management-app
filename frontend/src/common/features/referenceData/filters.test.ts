@@ -14,7 +14,7 @@ describe('referenceData filterDefinitions', () => {
       label: 'Cycle',
       options: [{ id: 'c-1', label: 'Fall 2026' }],
     });
-    expect(staffFilter([{ id: 's-1', name: 'Zoe Wilson' }])).toEqual({
+    expect(staffFilter([{ id: 's-1', firstName: 'Zoe', lastName: 'Wilson' }])).toEqual({
       id: 'staffIds',
       label: 'Staff',
       options: [{ id: 's-1', label: 'Zoe Wilson' }],

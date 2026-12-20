@@ -13,6 +13,10 @@
   overflow-y: auto;
 }
 
+.modal-overlay[hidden] {
+  display: none;
+}
+
 .modal-container {
   background: var(--color-white);
   border-radius: 12px;
@@ -60,6 +64,17 @@
   flex: 1;
 }
 
+.modal-body > .form-description,
+.modal-body form > .form-description {
+  margin-bottom: var(--space-4);
+}
+
+.modal-body .empty-state {
+  padding: 28px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
 /* Custom scrollbar for modal body */
 .modal-body::-webkit-scrollbar {
   width: 8px;
@@ -67,6 +82,10 @@
 
 .modal-body::-webkit-scrollbar-track {
   background: var(--color-surface);
+  border-radius: 4px;
+}
+
+.modal-body::-webkit-scrollbar-thumb {
   background: #888;
   border-radius: 4px;
 }
@@ -75,8 +94,18 @@
   background: #555;
 }
 
+.modal-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .modal-footer {
+  min-width: 0;
+  margin: 0;
   padding: 1rem;
+  border: 0;
   border-top: 1px solid var(--ink-08);
   background-color: var(--color-surface);
   border-radius: 0 0 0.75rem 0.75rem;
@@ -86,51 +115,7 @@
   gap: 0.75rem;
 }
 
-/* Status indicator */
-.modal-status {
-  padding: 1rem 2rem;
-  border-bottom: 1px solid var(--ink-08);
-  flex-shrink: 0;
-  animation: slideDown 0.2s ease-out;
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.modal-status-content {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.95rem;
-  font-weight: 500;
-  position: relative;
-}
-
-.modal-status-submitting {
-  background-color: var(--color-info-bg);
-  color: var(--color-info);
-}
-
-.modal-status-success {
-  background-color: var(--color-status-active-bg);
-  color: var(--color-status-active);
-}
-
-.modal-status-error {
-  background-color: var(--color-danger-bg);
-  color: var(--color-danger-dark);
-}
-
-.modal-status-icon {
-  font-size: 1.2rem;
-  font-weight: bold;
+.modal-body > .message-overlay.inline {
+  max-height: none;
+  margin-bottom: var(--space-2);
 }

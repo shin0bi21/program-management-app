@@ -1,76 +1,55 @@
-import type { ReactElement } from 'react';
 import FormField from '../../../../../../../common/components/FormField/FormField';
-import Modal from '../../../../../../../common/components/Modal/Modal';
-import type { Session } from '../../../../../../../common/types/session';
-import type { SessionAttachment } from '../../../../types';
-import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
+import Modal, { type ModalContentProps } from '../../../../../../../common/components/Modal/Modal';
 import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/SessionYouthChecklist';
 import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
-import { getErrorMessage } from '../../../../../../../http/errors';
-import './SessionAttachmentModal.css';
+import type { Session, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 
-interface SessionAttachmentModalProps {
+export interface SessionAttachmentModalProps {
   queryKey: readonly unknown[];
   session: Session;
   attachment?: SessionAttachment | null;
-  onSave: (data: SaveSessionAttachmentInput) => Promise<void>;
-  onClose: () => void;
+  onSave: (input: SaveSessionAttachmentInput) => Promise<void>;
 }
 
-/**
- * Owns attachment fields and upload selection until close or successful completion.
- * Callers mount this modal only while open (e.g. `{editorTarget && <SessionAttachmentModal key={targetKey} ... />}`).
- * @param props - Saved session/attachment, roster query scope, and save/close callbacks.
- * @example <SessionAttachmentModal queryKey={['sessions']} session={session} onSave={save} onClose={close} />
- */
-export default function SessionAttachmentModal({
-  queryKey,
-  session,
-  attachment = null,
-  onSave,
-  onClose,
-}: SessionAttachmentModalProps): ReactElement {
-  const workflow = useSessionAttachmentModal({ queryKey, session, attachment, onSave });
-  const { roster, rosterQuery, selectedYouthIds, register, submitStatus, action, statusMessages, isFormLocked, toggleYouth, submit } = workflow;
+/** Supplies the attachment upload or metadata editor. */
+export default function SessionAttachmentModal(data: SessionAttachmentModalProps) {
+  return <Modal
+    data={data}
+    title={data.attachment ? 'Edit Attachment' : 'Add Attachment'}
+    content={AttachmentForm}
+    onSave={input => data.onSave(input)}
+    successMessage={() => data.attachment ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
 
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={attachment ? 'Edit Attachment' : 'Add Attachment'}
-      formId="session-attachment-form"
-      status={submitStatus}
-      statusMessages={statusMessages}
-      action={action}
-    >
-      <form id="session-attachment-form" aria-busy={isFormLocked} onSubmit={submit}>
-        <FormField id="session-attachment-title" label="Title">
-          <input id="session-attachment-title" {...register('title')} maxLength={160} disabled={isFormLocked} required />
-        </FormField>
-        {!attachment && <FormField id="session-attachment-file" label="File">
-          <input
-            id="session-attachment-file"
-            {...register('file')}
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx"
-            disabled={isFormLocked}
-            required
-          />
-        </FormField>}
-        <FormField id="session-attachment-description" label="Description (optional)">
-          <textarea id="session-attachment-description" {...register('description')} rows={4} maxLength={5000} disabled={isFormLocked} />
-        </FormField>
-        <SessionYouthChecklist
-          className="session-attachment-youth"
-          enrollmentRequired={session.enrollmentRequired}
-          roster={roster}
-          selectedYouthIds={selectedYouthIds}
-          loading={rosterQuery.isLoading}
-          error={rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined}
-          disabled={isFormLocked}
-          onToggle={toggleYouth}
-        />
-      </form>
-    </Modal>
-  );
+/** Validates the mounted attachment draft and its optional youth links. */
+function AttachmentForm(props: ModalContentProps<SessionAttachmentModalProps, SaveSessionAttachmentInput>) {
+  const form = useSessionAttachmentModal(props.data);
+
+  return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    <FormField id="session-attachment-title" label="Title" error={form.errors.title?.message}>
+      <input id="session-attachment-title" {...form.register('title')} maxLength={160} required />
+    </FormField>
+    {!props.data.attachment && <FormField id="session-attachment-file" label="File" error={form.errors.file?.message}>
+      <input
+        id="session-attachment-file"
+        {...form.register('file')}
+        type="file"
+        accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx"
+        required
+      />
+    </FormField>}
+    <FormField id="session-attachment-description" label="Description (optional)" error={form.errors.description?.message}>
+      <textarea id="session-attachment-description" {...form.register('description')} rows={4} maxLength={5000} />
+    </FormField>
+    <SessionYouthChecklist
+      enrollmentRequired={props.data.session.enrollmentRequired}
+      roster={form.roster}
+      selectedYouthIds={form.draft.youthIds}
+      loading={form.rosterLoading}
+      error={form.rosterError}
+      onChange={form.selectYouthIds}
+    />
+  </form>;
 }

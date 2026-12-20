@@ -1,56 +1,43 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { useMutation } from '@tanstack/react-query';
+import type { z } from 'zod';
 
+import { loginSchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
 import { login } from '../../../../auth/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint } from '../../../../auth/deviceFingerprint';
-import { getErrorMessage } from '../../../../http/errors';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
 
-interface LoginFormData {
-  email: string;
-  password: string;
-}
-
-const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-}) satisfies z.ZodType<LoginFormData, LoginFormData>;
-
+/**
+ * Signs one mounted login form in, then opens the user's last page or two-factor verification.
+ * @example const login = useLogin(); <form onSubmit={login.submit}>
+ */
 export const useLogin = () => {
-  const [error, setError] = useState('');
   const navigate = useNavigate();
   const { login: updateAuthState } = useAuth();
-
-  const form = useForm<LoginFormData>({
-    resolver: zodResolver(loginSchema),
+  const form = useForm({
+    resolver: zodResolver(loginSchema.body),
+    defaultValues: { email: '', password: '' },
   });
-
-  const onSubmit = async (data: LoginFormData) => {
-    setError('');
-
-    try {
-      const deviceFingerprint = getDeviceFingerprint();
-      const response = await login(data.email, data.password, deviceFingerprint);
-
-      if (response.token) {
+  const save = useMutation({
+    mutationFn: async ({ email, password }: z.output<typeof loginSchema.body>) => {
+      const response = await login(email, password, getDeviceFingerprint());
+      if ('token' in response) {
         setAuthData(response.token, response.user);
         updateAuthState();
         navigate(getLastAuthPath(response.user.id));
-      } else if (response.requiresVerification) {
+      } else {
         navigate('/verify-password', { state: { userId: response.userId } });
       }
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Login failed. Please try again.'));
-    }
-  };
+    },
+  });
 
   return {
-    form,
-    error,
-    onSubmit,
+    register: form.register,
+    errors: form.formState.errors,
+    save,
+    submit: form.handleSubmit(input => save.mutate(input)),
   };
 };

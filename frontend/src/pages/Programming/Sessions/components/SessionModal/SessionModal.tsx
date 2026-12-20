@@ -1,67 +1,91 @@
-import type { ReactElement } from 'react';
-import type { SessionType } from '../../types';
+import type { CreateSessionInput, Session, SessionReferenceData, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
-import Modal from '../../../../../common/components/Modal/Modal';
-import useSessionModal, { type SessionModalOptions } from './hooks/useSessionModal';
+import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
+import type { AddSessionFormContext } from '../../types';
+import useSessionModal from './hooks/useSessionModal';
 
-export interface SessionModalProps extends SessionModalOptions {
-  sessionTypes: SessionType[];
-  onClose: () => void;
+export type SessionModalTarget =
+  | { mode: 'add'; context: AddSessionFormContext }
+  | { mode: 'edit'; session: Session };
+
+export interface SessionModalProps {
+  target: SessionModalTarget;
+  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
 }
 
-/**
- * Adds or edits a session; program selection and its schedule defaults are available when adding.
- * @param props - Active add/edit target, page references, and save/close callbacks.
- * @example <SessionModal target={{ mode: 'add', context: {} }} programs={programs} sessionTypes={types} onSave={save} onClose={close} />
- */
-export default function SessionModal({ onClose, sessionTypes, ...options }: SessionModalProps): ReactElement {
-  const workflow = useSessionModal(options);
-  const isEdit = options.target.mode === 'edit';
+/** Supplies the add or edit session form and its save callback. */
+export default function SessionModal(data: SessionModalProps) {
+  const session = data.target.mode === 'edit' ? data.target.session : undefined;
 
   return <Modal
-    isOpen
-    onClose={onClose}
-    title={isEdit ? 'Edit Session' : 'Add Session'}
-    formId="session-form"
-    submitDisabled={!workflow.draft.sessionType || (!isEdit && !workflow.program)}
-    status={workflow.submitStatus}
-    statusMessages={workflow.statusMessages}
-    action={workflow.action}
-  >
-    <form id="session-form" onSubmit={workflow.submit}>
-      {!isEdit && <FormField id="session-program" label="Program">
-        <FloatingSelect id="session-program" value={workflow.draft.programId} onChange={workflow.selectProgram}
-          disabled={workflow.isFormLocked} options={options.programs.map(({ id, title }) => ({ id, label: title }))} />
-      </FormField>}
-      <FormField id="session-type" label="Type">
-        <FloatingSelect id="session-type" value={workflow.draft.sessionType}
-          onChange={value => workflow.setValue('sessionType', sessionTypes.find(type => type.id === value)?.id ?? '')}
-          disabled={workflow.isFormLocked}
-          options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
+    data={data}
+    title={session ? 'Edit Session' : 'Add Session'}
+    content={SessionContent}
+    onSave={({ programId, description, ...fields }: CreateSessionInput) => (
+      data.onSave({ ...fields, description: description || null, ...(!session && { programId }) }, session?.id)
+    )}
+    successMessage={() => session ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
+
+/** Mounts the session draft when the scheduling choices are available. */
+function SessionContent(props: ModalContentProps<SessionModalProps, CreateSessionInput>) {
+  const references = useSessionSchedulingReferences();
+  if (references.error) return <MessageOverlay inline messages={[{
+    message: 'Could not load Sessions reference data.',
+    action: { label: 'Retry', onClick: references.refetch },
+  }]} />;
+  if (!references.data) return <p role="status">Loading session options…</p>;
+
+  return <SessionForm {...props} data={{ target: props.data.target, ...references.data }} />;
+}
+
+/** Displays the initialized session draft with its loaded choices. */
+function SessionForm(props: ModalContentProps<Pick<SessionModalProps, 'target'> & SessionReferenceData, CreateSessionInput>) {
+  const form = useSessionModal(props.data);
+  const { programs, sessionTypes, target } = props.data;
+  const isEdit = target.mode === 'edit';
+
+  return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    {!isEdit && <FormField id="session-program" label="Program" error={form.errors.programId?.message}>
+      <FloatingSelect id="session-program" value={form.draft.programId} onChange={form.selectProgramId}
+        options={programs.map(({ id, title }) => ({ id, label: title }))} />
+    </FormField>}
+
+    <FormField id="session-type" label="Type" error={form.errors.sessionType?.message}>
+      <FloatingSelect id="session-type" value={form.draft.sessionType ?? ''}
+        onChange={form.selectSessionType}
+        options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
+    </FormField>
+
+    <FormField id="session-title" label="Title" error={form.errors.title?.message}>
+      <input id="session-title" required maxLength={160}
+        {...form.register('title')} />
+    </FormField>
+
+    <FormField id="session-date" label="Session Date" error={form.errors.date?.message}>
+      <input id="session-date" type="date" required
+        {...form.register('date')} />
+    </FormField>
+
+    <div className="form-pair">
+      <FormField id="session-start-time" label="Start Time" error={form.errors.startTime?.message}>
+        <input id="session-start-time" type="time" required
+        {...form.register('startTime')} />
       </FormField>
-      <FormField id="session-title" label="Title">
-        <input id="session-title" required maxLength={160}
-          disabled={workflow.isFormLocked} {...workflow.register('title')} />
+
+      <FormField id="session-end-time" label="End Time" error={form.errors.endTime?.message}>
+        <input id="session-end-time" type="time" required
+        {...form.register('endTime')} />
       </FormField>
-      <FormField id="session-date" label="Session Date">
-        <input id="session-date" type="date" required
-          disabled={workflow.isFormLocked} {...workflow.register('date')} />
-      </FormField>
-      <div className="form-row session-time-row">
-        <FormField id="session-start-time" label="Start Time">
-          <input id="session-start-time" type="time" required
-          disabled={workflow.isFormLocked} {...workflow.register('startTime')} />
-        </FormField>
-        <FormField id="session-end-time" label="End Time">
-          <input id="session-end-time" type="time" required
-          disabled={workflow.isFormLocked} {...workflow.register('endTime')} />
-        </FormField>
-      </div>
-      <FormField id="session-description" label="Description">
-        <textarea id="session-description" maxLength={5000}
-          disabled={workflow.isFormLocked} {...workflow.register('description')} />
-      </FormField>
-    </form>
-  </Modal>;
+    </div>
+
+    <FormField id="session-description" label="Description" error={form.errors.description?.message}>
+      <textarea id="session-description" maxLength={5000}
+        {...form.register('description')} />
+    </FormField>
+  </form>;
 }

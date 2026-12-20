@@ -2,18 +2,9 @@ import { useMemo } from 'react';
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import {
   preferenceOptions,
-  type PagePreferences,
 } from '../../../../../common/features/Preferences/preferences';
-import {
-  USER_ROLE_LABELS,
-  USER_ROLES,
-  USER_STATUSES,
-  type UserFilters,
-  type UserRole,
-  type UserStatus,
-} from '../../types';
-
-type UserPreferences = PagePreferences<UserFilters>;
+import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { USER_ROLE_LABELS } from '../../types';
 
 /**
  * Restores saved account search and filters and supplies applied request filters.
@@ -22,12 +13,12 @@ type UserPreferences = PagePreferences<UserFilters>;
  */
 export default function useUserPreferences(
   isAdmin: boolean,
-): UserPreferences {
+) {
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: 'account-filters',
     filters: {
-      statuses: preferenceOptions<UserStatus>(USER_STATUSES),
-      roles: preferenceOptions<UserRole>(isAdmin ? USER_ROLES : []),
+      statuses: preferenceOptions(accountStatusSchema.options),
+      roles: preferenceOptions(isAdmin ? accountRoleSchema.options : []),
     },
   });
 
@@ -40,11 +31,11 @@ export default function useUserPreferences(
     ...(isAdmin ? [{
       id: 'roles' as const,
       label: 'Role',
-      options: USER_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
+      options: accountRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
     }] : []),
   ], [isAdmin]);
 
-  const appliedFilters = useMemo<UserFilters>(
+  const appliedFilters = useMemo<AccountFilters>(
     () => ({ search: preferences.search, ...preferences.filters }),
     [preferences.filters, preferences.search],
   );
@@ -55,12 +46,12 @@ export default function useUserPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

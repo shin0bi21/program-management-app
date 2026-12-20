@@ -1,50 +1,39 @@
 import { sql } from '../../../../common/db/client.ts';
 import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies.ts';
-import { getMatchingReferenceIds } from '../../../../common/services/referenceOptions.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import { resolveCycleDateRange } from '../../../programming/programs/services/cycles/cycleDateRange.ts';
-import type { SetTaskInput, TaskListQuery, TaskState } from '../task.schemas.ts';
+import type { Task, TaskFilters, TaskListQuery } from '../contracts/task.schemas.ts';
 import {
   TASK_CATEGORY_OPTIONS,
+  TASK_SCHEDULE_OPTIONS,
   TASK_STATUS_OPTIONS,
 } from './taskReferenceData.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 
-export interface TaskRow {
-  id: string;
-  staffId: string;
-  title: string;
-  programId: string;
-  category: SetTaskInput['category'];
-  startDate: string;
-  dueDate: string;
-  state: TaskState;
-  status: TaskState;
-  details: string | null;
+const categoryLabel = referenceLabel(TASK_CATEGORY_OPTIONS, sql`task.category`);
+const statusLabel = referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`);
 
-  firstName: string;
-  lastName: string;
-
-  program: string;
-
-  categoryLabel: string;
-  schedule: 'upcoming' | 'in_progress' | 'overdue' | null;
-  statusLabel: string;
-  writable: boolean;
-}
-
-const categoryLabels = Object.fromEntries(TASK_CATEGORY_OPTIONS.map(option => [option.id, option.name]));
-const statusLabels = Object.fromEntries(TASK_STATUS_OPTIONS.map(option => [option.id, option.name]));
+/** Text a task search matches against, including the displayed category label. */
+const taskSearchValue = sql`CONCAT_WS(' ',
+  task.title,
+  task.details,
+  program.title,
+  staff.first_name,
+  staff.last_name,
+  ${categoryLabel}
+)`;
 
 /** Groups open tasks by their start and due dates. */
 const taskSchedule = sql`
   CASE
-    WHEN task.state <> 'open' THEN NULL
+    WHEN task.status <> 'open' THEN NULL
     WHEN task.start_date > CURRENT_DATE THEN 'upcoming'
     WHEN task.due_date < CURRENT_DATE THEN 'overdue'
     ELSE 'in_progress'
   END
 `;
+const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
 
 /**
  * Builds canonical task rows within the user's readable staff scope.
@@ -56,7 +45,7 @@ const taskSchedule = sql`
  */
 export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
   // 1. Read complete task records within the user's staff scope.
-  return query<TaskRow[]>`
+  return query<Task[]>`
     SELECT
       task.id,
       task.staff_id,
@@ -65,8 +54,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       task.category,
       task.start_date,
       task.due_date,
-      task.state,
-      task.state AS status,
+      task.status,
       task.details,
 
       staff.first_name,
@@ -74,9 +62,10 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
 
       program.title AS program,
 
-      ${query.json(categoryLabels)}::jsonb ->> task.category AS category_label,
+      ${categoryLabel} AS category_label,
       ${taskSchedule} AS schedule,
-      ${query.json(statusLabels)}::jsonb ->> task.state AS status_label,
+      ${scheduleLabel} AS schedule_label,
+      ${statusLabel} AS status_label,
       ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id
@@ -85,11 +74,6 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
       AND (${appliedFilters})
   `;
 }
-
-type TaskFilters = Pick<
-  TaskListQuery,
-  'staffIds' | 'programIds' | 'categories' | 'statuses' | 'search'
->;
 
 /**
  * Builds filters for table and calendar items.
@@ -110,15 +94,10 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     filters.push(sql`task.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);
   }
   if (filterValues.statuses.length) {
-    filters.push(sql`task.state = ANY(${sql.array(filterValues.statuses)}::text[])`);
+    filters.push(sql`task.status = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
-    const search = normalizeSearch(filterValues.search);
-    const matchingCategories = getMatchingReferenceIds(TASK_CATEGORY_OPTIONS, filterValues.search);
-    filters.push(sql`(
-      CONCAT_WS(' ', task.title, task.details, program.title, staff.first_name, staff.last_name) ILIKE ${search} ESCAPE '\\'
-      OR task.category::text = ANY(${sql.array(matchingCategories)}::text[])
-    )`);
+    filters.push(sql`${taskSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);
   }
 
   // 2. Apply the selected filters.

@@ -1,87 +1,59 @@
 import Button from '../../components/Button/Button';
 import LoadingSpinner from '../../components/LoadingSpinner/LoadingSpinner';
-import Modal from '../../components/Modal/Modal';
+import Modal, { type ModalContentProps } from '../../components/Modal/Modal';
+import MessageOverlay from '../../components/MessageOverlay/MessageOverlay';
+import useViewFileModal from './hooks/useViewFileModal';
 import useFilePreview from './hooks/useFilePreview';
 import './ViewFileModal.css';
 
-export interface ViewFileModalProps {
-  isOpen: boolean;
+export type ViewFileData = Parameters<typeof useViewFileModal>[0] & {
   title: string;
-  file: Blob | null;
-  mimeType: string;
-  loading?: boolean;
-  error?: string | null;
   downloadName?: string;
   downloadLabel?: string;
   onDownload?: () => void | Promise<void>;
-  onClose: () => void;
-  maxWidth?: string;
+};
+
+/** Opens a preview for the supplied file request. */
+export default function ViewFileModal({ maxWidth = '900px', ...data }: ViewFileData & { maxWidth?: string }) {
+  return <Modal data={data} title={data.title} content={FilePreview} maxWidth={maxWidth} />;
 }
 
-/**
- * Mounts file preview controls and resources only while the viewer is open.
- * @param props - Visibility, supplied file, loading state, and viewer callbacks.
- * @example <ViewFileModal isOpen={isOpen} file={file} mimeType="application/pdf" title="Report" onClose={close} />
- */
-export default function ViewFileModal({ isOpen, ...props }: ViewFileModalProps) {
-  return isOpen ? <FilePreview {...props} /> : null;
-}
-
-/**
- * Owns preview URLs and image zoom for one mounted viewer interaction.
- * @param props - Supplied file and the display/download controls for it.
- * @example <FilePreview file={file} mimeType="application/pdf" title="Report" onClose={close} />
- */
-function FilePreview({
-  title,
-  file,
-  mimeType,
-  loading = false,
-  error = null,
-  downloadName,
-  downloadLabel = 'Download',
-  onDownload,
-  onClose,
-  maxWidth = '900px',
-}: Omit<ViewFileModalProps, 'isOpen'>) {
+/** Loads and previews the file supplied when the viewer opens. */
+function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
+  const { title, mimeType, downloadName, downloadLabel = 'Download', onDownload } = data;
+  const { file, loading, error } = useViewFileModal(data);
   const preview = useFilePreview(file, mimeType);
-  const { imageRef, previewUrl, isImage, canPreview } = preview;
+  const { imageRef, previewUrl, isImage, canPreview, isZoomReady } = preview;
 
   const downloadAction = previewUrl && downloadName ? (
-    <a className="btn view-file-modal__download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
+    <a className="btn download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
   ) : onDownload ? (
     <Button onClick={() => void onDownload()}>{downloadLabel}</Button>
   ) : null;
 
-  return <Modal
-    isOpen
-    onClose={onClose}
-    title={title}
-    maxWidth={maxWidth}
-    footer={<div className="view-file-modal__footer">
+  return <div className="view-file-modal">
+    <div className="controls">
       {isImage && previewUrl && <div role="toolbar" aria-label="Image zoom controls">
-        <Button size="sm" variant="secondary" onClick={preview.zoomOut}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomOut}>
           Zoom out
         </Button>
-        <Button size="sm" variant="secondary" onClick={preview.resetZoom}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.resetZoom}>
           Reset
         </Button>
-        <Button size="sm" variant="secondary" onClick={preview.zoomIn}>
+        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomIn}>
           Zoom in
         </Button>
       </div>}
-      <div className="view-file-modal__actions">
-        <Button variant="secondary" onClick={onClose}>Close</Button>
+      <div className="actions">
         {downloadAction}
       </div>
-    </div>}
-  >
-    <div className="view-file-modal__preview">
-      {loading ? <div className="view-file-modal__loading" role="status">
+    </div>
+    <div className="preview">
+      {loading ? <div className="loading" role="status">
         <LoadingSpinner />
         <span>Loading preview…</span>
       </div> : error ? (
-        <p className="form-error" role="alert">{error}</p>
+        <MessageOverlay inline messages={[error]} />
       ) : previewUrl && isImage ? (
         <img ref={imageRef} src={previewUrl} alt={title} />
       ) : previewUrl && canPreview ? (
@@ -90,5 +62,5 @@ function FilePreview({
         <p>This file type cannot be previewed here. Download it to open it.</p>
       ) : null}
     </div>
-  </Modal>;
+  </div>;
 }

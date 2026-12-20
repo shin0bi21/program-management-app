@@ -5,29 +5,24 @@ import Label, { type LabelTone } from '../../../../../common/components/Label/La
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../common/utils/date';
-import {
-  EDITABLE_LEAD_STATUSES,
-  type Lead,
-  type LeadActions,
-  type LeadOrigin,
-  type LeadStatus,
-} from '../../../types';
+import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
+import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
 const statusTones = {
-  new: 'attention',
-  contacted: 'neutral',
+  new: 'warning',
+  contacted: 'muted',
   eligible: 'info',
-  ineligible: 'negative',
-  deferred: 'attention',
-  closed: 'neutral',
-  signed_up: 'positive',
+  ineligible: 'danger',
+  deferred: 'warning',
+  closed: 'muted',
+  signed_up: 'success',
 } as const satisfies Record<LeadStatus, LabelTone>;
 
 interface UseLeadTableOptions {
   origin: LeadOrigin;
   canWrite: boolean;
-  actions: Pick<LeadActions, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
+  actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
 }
 
 /**
@@ -39,10 +34,10 @@ export default function useLeadTable({
   origin,
   canWrite,
   actions,
-}: UseLeadTableOptions): TableColumnDef<Lead>[] {
+}: UseLeadTableOptions) {
   const { edit, delete: deleteLead, signUp, setStatus } = actions;
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Lead>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: lead => lead.youthFirstName },
     { id: 'lastName', header: 'Last Name', accessorFn: lead => lead.youthLastName },
     ...(origin === 'external' ? [{
@@ -77,7 +72,7 @@ export default function useLeadTable({
           items.push(
             { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => deleteLead(lead) },
             { id: 'sign-up', label: 'Sign Up', groupStart: true, onClick: () => signUp(lead) },
-            ...EDITABLE_LEAD_STATUSES.filter(status => status !== lead.status).map((status, index) => ({
+            ...editableLeadStatusSchema.options.filter(status => status !== lead.status).map((status, index) => ({
               id: status,
               label: `Mark ${formatLeadLabel(status)}`,
               groupStart: index === 0,

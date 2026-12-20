@@ -1,36 +1,22 @@
 import ViewFileModal from '../ViewFileModal/ViewFileModal';
-import useViewFileModal from '../ViewFileModal/hooks/useViewFileModal';
+import { getAttendanceReportPdf } from './api/attendance.api';
+import type { AttendanceReport } from '../../../../../backend/src/common/contracts/attendance.schemas';
 
-import { getAttendanceReportPdf, type AttendanceGroup } from './api/attendance.api';
-
-interface ViewAttendanceModalProps {
-  data: AttendanceGroup;
-  onClose: () => void;
-}
-
-/**
- * Renders and previews the complete attendance supplied by its opening dashboard.
- * @param props - Loaded cycle attendance and the callback clearing the report target.
- * @example <ViewAttendanceModal data={attendance} onClose={closeReport} />
- */
-export default function ViewAttendanceModal({ data, onClose }: ViewAttendanceModalProps) {
-  const { programCycle } = data;
+/** Supplies the file viewer with the attendance report for one group. */
+export default function ViewAttendanceModal({ attendance }: { attendance: AttendanceReport }) {
+  const { programCycle } = attendance;
   const filename = `${programCycle.program} - ${programCycle.cycle} Attendance Report.pdf`
     .replace(/[\\/:*?"<>|]+/g, '-')
     .replace(/\s+/g, ' ')
     .trim();
 
-  const viewFileModal = useViewFileModal({
-    requestKey: `${programCycle.programId}:${programCycle.cycleId}`,
-    title: `${programCycle.cycle} Attendance Report`,
-    maxWidth: '1100px',
-    mimeType: 'application/pdf',
-    downloadName: filename,
-    downloadLabel: 'Download PDF',
-    onClose,
-    loadFile: signal => getAttendanceReportPdf(data, { signal }),
-    formatLoadError: () => 'Could not load attendance report.',
-  });
-
-  return <ViewFileModal {...viewFileModal} />;
+  return <ViewFileModal
+    maxWidth="1100px"
+    title={`${programCycle.cycle} Attendance Report`}
+    mimeType="application/pdf"
+    downloadName={filename}
+    downloadLabel="Download PDF"
+    loadFile={signal => getAttendanceReportPdf(attendance, { signal })}
+    formatLoadError={() => 'Could not load attendance report.'}
+  />;
 }

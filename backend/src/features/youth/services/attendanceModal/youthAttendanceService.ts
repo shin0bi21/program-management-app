@@ -1,62 +1,23 @@
 import { lockAssignmentProgram } from '../../../programming/programs/services/programCycles/assignmentService.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
-import { getSessionRows, type SessionRow } from '../../../programming/sessions/services/sessionRowQuery.ts';
-import { buildSessionFilters } from '../../../programming/sessions/services/sessionRowQuery.ts';
+import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/services/sessionRowQuery.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AttendanceReportInput } from '../../../programming/programs/programCycle.schemas.ts';
-import type { SetAttendanceInput } from '../../youth.schemas.ts';
-
-type AttendanceStatus = 'present' | 'late' | 'absent' | 'excused';
-type YouthRow = { id: string; firstName: string; lastName: string };
-interface AttendanceSessionRow {
-  id: string;
-  title: string;
-  date: string;
-  startTime: string;
-  completed: boolean;
-  cancelledAt: string | null;
-  sessionType: string;
-
-  youthId: string;
-
-  status: AttendanceStatus | null;
-  notes: string | null;
-}
-interface SessionNoteRow {
-  id: string;
-  sessionId: string;
-  category: 'general' | 'attendance' | 'behaviour' | 'achievement';
-  details: string;
-  createdAt: string;
-  createdByName: string | null;
-  youth: Array<{ youthId: string; firstName: string; lastName: string }>;
-}
-
-export interface AttendanceFilters {
-  youthIds?: string[];
-  sessionId?: string;
-  programId?: string;
-  cycleId?: string;
-}
-
-export interface AttendanceGroup {
-  programCycle: AttendanceReportInput['programCycle'];
-  averageAttendance: number | null;
-  youth: Array<YouthRow & {
-    presentCount: number;
-    lateCount: number;
-    absentCount: number;
-    sessions: Array<Omit<AttendanceSessionRow, 'youthId'> & { sessionNotes: SessionNoteRow[] }>;
-  }>;
-}
+import type {
+  Attendance,
+  AttendanceGroup,
+  AttendanceQuery,
+  SetYouthAttendanceInput,
+  SetYouthAttendanceResult,
+} from '../../../../common/contracts/attendance.schemas.ts';
+import type { Session } from '../../../programming/sessions/contracts/session.schemas.ts';
 
 /**
- * Loads saved attendance grouped by program/cycle, with the same records for every filter.
+ * Loads saved attendance grouped by program and the selected or assigned cycle dates.
  * @param user - Signed-in account whose program assignments limit discovery.
  * @param filterValues - Requested youth IDs and optional session/program/cycle IDs; an empty youth list matches no records.
  * @param query - Database client; pass trx to read authoritative saved attendance before commit.
@@ -65,9 +26,9 @@ export interface AttendanceGroup {
  */
 export async function getAttendance(
   user: AccessTokenPayload,
-  filterValues: AttendanceFilters = {},
+  filterValues: AttendanceQuery = {},
   query = sql,
-): Promise<{ groups: AttendanceGroup[] }> {
+): Promise<Attendance> {
   const { youthIds, sessionId, programId, cycleId } = filterValues;
 
   // 1. Read saved attendance with its session, program, cycle and youth details.
@@ -75,7 +36,7 @@ export async function getAttendance(
   if (youthIds) filters.push(query`attendance.youth_id = ANY(${query.array(youthIds)}::uuid[])`);
   if (sessionId) filters.push(query`session.id = ${sessionId}`);
   if (programId) filters.push(query`session.program_id = ${programId}`);
-  if (cycleId) filters.push(query`session.cycle_id = ${cycleId}`);
+  if (cycleId) filters.push(query`cycle.id IS NOT NULL`);
   let appliedFilters = query`TRUE`;
   for (const filter of filters) appliedFilters = query`${appliedFilters} AND ${filter}`;
 
@@ -83,7 +44,7 @@ export async function getAttendance(
     WITH records AS (
       SELECT
         attendance.youth_id, attendance.status, attendance.notes,
-        session.id, session.program_id, session.cycle_id, session.title,
+        session.id, session.program_id, cycle.id AS cycle_id, session.title,
         session.date, to_char(session.start_time, 'HH24:MI') AS start_time,
         session.cancelled_at, session.session_type,
         youth.first_name, youth.last_name,
@@ -92,6 +53,18 @@ export async function getAttendance(
       FROM attendance_records attendance
       INNER JOIN program_sessions session ON session.id = attendance.session_id
       INNER JOIN users youth ON youth.id = attendance.youth_id
+      LEFT JOIN LATERAL (
+        SELECT id
+        FROM program_cycles
+        WHERE session.date BETWEEN starts_on AND ends_on
+          ${cycleId ? query`AND id = ${cycleId}` : query`AND EXISTS (
+            SELECT 1
+            FROM program_cycle_assignments assignment
+            WHERE assignment.program_id = session.program_id AND assignment.cycle_id = program_cycles.id
+          )`}
+        ORDER BY starts_on DESC, id
+        LIMIT 1
+      ) cycle ON TRUE
       WHERE ${appliedFilters}
     ),
     notes AS (
@@ -100,7 +73,7 @@ export async function getAttendance(
         JSON_AGG(JSON_BUILD_OBJECT(
           'id', note.id, 'sessionId', note.session_id, 'category', note.category,
           'details', note.details, 'createdAt', note.created_at,
-          'createdByName', CONCAT_WS(' ', author.first_name, author.last_name),
+          'createdBy', CONCAT_WS(' ', author.first_name, author.last_name),
           'youth', (
             SELECT JSON_AGG(JSON_BUILD_OBJECT(
               'youthId', youth.id, 'firstName', youth.first_name, 'lastName', youth.last_name
@@ -148,9 +121,9 @@ export async function getAttendance(
       ) ORDER BY participant.first_name, participant.last_name, participant.youth_id) AS youth
     FROM participants participant
     INNER JOIN programs program ON program.id = participant.program_id
-    INNER JOIN program_cycles cycle ON cycle.id = participant.cycle_id
+    LEFT JOIN program_cycles cycle ON cycle.id = participant.cycle_id
     GROUP BY participant.program_id, participant.cycle_id, program.title, program.enrollment_required, cycle.title, cycle.starts_on
-    ORDER BY cycle.starts_on DESC, participant.program_id, participant.cycle_id
+    ORDER BY cycle.starts_on DESC NULLS LAST, participant.program_id, participant.cycle_id
   `;
   return { groups };
 }
@@ -168,22 +141,29 @@ export async function setAttendance(
   youthId: string,
   programId: string,
   cycleId: string,
-  data: SetAttendanceInput,
+  data: SetYouthAttendanceInput,
   user: AccessTokenPayload,
-) {
+): Promise<SetYouthAttendanceResult> {
   return transaction(user.userId, async trx => {
     // 1. Lock the program assignment.
     await lockAssignmentProgram(trx, programId, user);
-    const [programCycle] = await trx<{ enrollmentRequired: boolean; enrolledOn: string | null; withdrawnOn: string | null }[]>`
-      SELECT program.enrollment_required, enrollment.enrolled_on, enrollment.withdrawn_on
+    const [programCycle] = await trx<{
+      enrollmentRequired: boolean;
+      enrolledOn: string | null;
+      withdrawnOn: string | null;
+      startsOn: string;
+      endsOn: string;
+    }[]>`
+      SELECT program.enrollment_required, enrollment.enrolled_on, enrollment.withdrawn_on, cycle.starts_on, cycle.ends_on
       FROM program_cycle_assignments assignment
       INNER JOIN programs program ON program.id = assignment.program_id
+      INNER JOIN program_cycles cycle ON cycle.id = assignment.cycle_id
       LEFT JOIN program_enrollments enrollment
         ON enrollment.program_id = assignment.program_id AND enrollment.cycle_id = assignment.cycle_id
         AND enrollment.youth_id = ${youthId}
       WHERE assignment.program_id = ${programId} AND assignment.cycle_id = ${cycleId}
         AND ${programAccessScope(user, trx`assignment.program_id`)}
-      FOR UPDATE OF assignment
+      FOR UPDATE OF assignment, cycle
     `;
     if (!programCycle) throw new NotFoundError('Program cycle not found');
 
@@ -192,7 +172,8 @@ export async function setAttendance(
       SELECT session.id, session.date, attendance.id AS attendance_id
       FROM program_sessions session
       LEFT JOIN attendance_records attendance ON attendance.session_id = session.id AND attendance.youth_id = ${youthId}
-      WHERE session.program_id = ${programId} AND session.cycle_id = ${cycleId}
+      WHERE session.program_id = ${programId}
+        AND session.date BETWEEN ${programCycle.startsOn}::date AND ${programCycle.endsOn}::date
       ORDER BY session.id
       FOR UPDATE OF session
     `;
@@ -245,7 +226,7 @@ export async function setAttendance(
     const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
     if (!youth) throw new NotFoundError('Youth profile not found');
     const updatedSessions = user.permissions.includes('read:sessions')
-      ? await trx<SessionRow[]>`
+      ? await trx<Session[]>`
           SELECT session.*
           FROM (${buildSessionFilters(getSessionRows(user, trx), { ids: [...sessionIds] }, trx)}) session
           ORDER BY session.id

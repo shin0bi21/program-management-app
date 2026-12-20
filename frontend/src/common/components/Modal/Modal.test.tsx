@@ -1,284 +1,162 @@
-// Scope: verifies Modal-owned dismissal, submission feedback messages, built-in form footer, nested-dialog coordination, and delayed-success closure.
-import type { ComponentProps } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect, useState } from 'react';
+import { screen, waitForElementToBeRemoved, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
-import Modal from './Modal';
+import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
+import Modal, { type ModalContentProps } from './Modal';
+import useOpenModal from './hooks/useOpenModal';
 
-describe('Modal submission feedback', () => {
-  it.each([
-    ['submitting', 'Saving task…', 'status'],
-    ['error', 'Could not save task.', 'alert'],
-  ] as const)('shows the message for %s', (status, message, role) => {
-    render(
-      <Modal
-        isOpen
-        onClose={vi.fn()}
-        title="Task"
-        status={status}
-        statusMessages={{ submitting: 'Saving task…', error: 'Could not save task.' }}
-        successDelay={0}
-      >
-        Content
-      </Modal>,
-    );
+it('submits once, locks the open draft while saving, and starts fresh after success', async () => {
+  const user = userEvent.setup();
+  let finishSave: () => void = () => {};
+  const onSave = vi.fn<(name: string) => Promise<void>>().mockImplementation(() => new Promise(resolve => {
+    finishSave = resolve;
+  }));
+  const unmountContent = vi.fn();
+  const mountContent = vi.fn(() => unmountContent);
+  renderWithQueryClient(<Editor onSave={onSave} mountContent={mountContent} />);
 
-    expect(screen.getByRole(role)).toHaveTextContent(message);
-  });
+  expect(mountContent).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(mountContent).toHaveBeenCalledOnce();
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  await user.clear(name);
+  await user.type(name, 'Updated');
+  await user.click(screen.getByRole('button', { name: 'Save' }));
 
-  it.each([
-    ['add', 'Added successfully.'],
-    ['update', 'Updated successfully.'],
-    ['delete', 'Deleted successfully.'],
-  ] as const)('shows the standard success message for %s', (action, message) => {
-    render(<Modal isOpen onClose={vi.fn()} title="Task" status="success" action={action} successDelay={0}>Content</Modal>);
+  expect(onSave).toHaveBeenCalledExactlyOnceWith('Updated', undefined);
+  expect(name).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: 'Dismiss messages' })).not.toBeInTheDocument();
 
-    expect(screen.getByRole('status')).toHaveTextContent(message);
-  });
+  // Reopening while locked must not clobber the active save.
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(name).toHaveValue('Updated');
+  expect(name).toBeDisabled();
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
-  it('prefers a custom success message over the standard action message', () => {
-    render(
-      <Modal
-        isOpen
-        onClose={vi.fn()}
-        title="Account"
-        status="success"
-        action="add"
-        statusMessages={{ success: 'Invitation sent!' }}
-        successDelay={0}
-      >
-        Content
-      </Modal>,
-    );
+  finishSave();
+  await waitForElementToBeRemoved(() => screen.queryByRole('dialog'), { timeout: 2000 });
+  expect(name).not.toBeInTheDocument();
+  expect(unmountContent).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('Invitation sent!');
-  });
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Original');
+  expect(mountContent).toHaveBeenCalledTimes(2);
 });
 
+it('shows the same error again on retry after dismissal and discards the draft on Escape', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn<(name: string) => Promise<void>>()
+    .mockRejectedValueOnce(new Error('Name is unavailable'))
+    .mockRejectedValueOnce(new Error('Name is unavailable'));
+  renderWithQueryClient(<Editor onSave={onSave} />);
 
-describe('Modal success lifecycle', () => {
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  await user.clear(name);
+  await user.type(name, 'Unsaved{Enter}');
 
-  it('closes 1000 ms after success by default', () => {
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const { rerender } = render(
-      <Modal isOpen onClose={onClose} title="Save" status="submitting">
-        Content
-      </Modal>,
-    );
+  expect(await screen.findByRole('alert')).toHaveTextContent('Name is unavailable');
+  expect(name).toHaveValue('Unsaved');
+  expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Submitting...');
-    act(() => vi.advanceTimersByTime(2000));
-    expect(onClose).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Dismiss messages' }));
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
-    rerender(
-      <Modal isOpen onClose={onClose} title="Save" status="success">
-        Content
-      </Modal>,
-    );
-    expect(screen.getByRole('status')).toHaveTextContent('Success!');
-    act(() => vi.advanceTimersByTime(999));
-    expect(onClose).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Name is unavailable');
 
-    act(() => vi.advanceTimersByTime(1));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('allows disabling automatic closure with a zero delay', () => {
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    render(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={0}>
-        Content
-      </Modal>,
-    );
-
-    act(() => vi.runAllTimers());
-
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('starts a fresh success delay on each opening and cancels it while closed', () => {
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const { rerender } = render(
-      <Modal isOpen={false} onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-
-    act(() => vi.advanceTimersByTime(1000));
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    act(() => vi.advanceTimersByTime(250));
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(
-      <Modal isOpen={false} onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    act(() => vi.advanceTimersByTime(1000));
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    act(() => vi.advanceTimersByTime(499));
-    expect(onClose).not.toHaveBeenCalled();
-
-    act(() => vi.advanceTimersByTime(1));
-    expect(onClose).toHaveBeenCalledOnce();
-
-    act(() => vi.advanceTimersByTime(1000));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('closes once through the latest callback after the success delay', () => {
-    const firstClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const latestClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const { rerender } = render(
-      <Modal isOpen onClose={firstClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-
-    rerender(
-      <Modal isOpen onClose={latestClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    act(() => vi.advanceTimersByTime(499));
-
-    expect(latestClose).not.toHaveBeenCalled();
-
-    act(() => vi.advanceTimersByTime(1));
-
-    expect(firstClose).not.toHaveBeenCalled();
-    expect(latestClose).toHaveBeenCalledOnce();
-  });
-
-  it('cancels delayed closure when success ends or the modal unmounts', () => {
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const { rerender, unmount } = render(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-
-    rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="idle" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    act(() => vi.advanceTimersByTime(500));
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(
-      <Modal isOpen onClose={onClose} title="Saved" status="success" successDelay={500}>
-        Content
-      </Modal>,
-    );
-    unmount();
-    act(() => vi.runAllTimers());
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('supports a non-dismissible dialog without losing shared dialog semantics', () => {
-    render(
-      <Modal isOpen onClose={vi.fn()} title="Session expired" dismissible={false}>
-        Sign in again
-      </Modal>,
-    );
-
-    expect(screen.getByRole('dialog', { name: 'Session expired' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
-  });
+  await user.keyboard('{Escape}');
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Original');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
-describe('Modal Escape ownership', () => {
-  it.each(['idle', 'submitting'] as const)('contains child-modal Escape during %s', status => {
-    const onParentClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const onChildClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    render(<Modal isOpen title="Parent" onClose={onParentClose}>
-      <Modal isOpen title="Child" onClose={onChildClose} status={status} successDelay={0}>
-        <input aria-label="Child name" />
-      </Modal>
-    </Modal>);
+it('unmounts an open instance when its caller changes scope', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn<(name: string) => Promise<void>>();
+  const view = renderWithQueryClient(<Editor onSave={onSave} scope="first" />);
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const draft = screen.getByRole('textbox', { name: 'Name' });
 
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Child name' }), { key: 'Escape' });
+  view.rerender(<Editor onSave={onSave} scope="second" />);
 
-    expect(onParentClose).not.toHaveBeenCalled();
-    expect(onChildClose).toHaveBeenCalledTimes(status === 'idle' ? 1 : 0);
-  });
-
-  it('ignores keys outside the dialog and retains explicit dismissal guards', () => {
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
-    const { rerender } = render(<Modal isOpen title="Editor" onClose={onClose}>Content</Modal>);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(<Modal isOpen title="Editor" onClose={onClose} disableClose>Content</Modal>);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-
-    rerender(<Modal isOpen title="Editor" onClose={onClose} dismissible={false}>Content</Modal>);
-    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-  });
+  expect(draft).not.toBeInTheDocument();
 });
 
-describe('Modal form footer', () => {
-  it('connects the submit button to its form and closes from Cancel', async () => {
-    const user = userEvent.setup();
-    const onClose = vi.fn<ComponentProps<typeof Modal>['onClose']>();
+it('resumes the original draft and restores focus after a child closes', async () => {
+  const user = userEvent.setup();
+  renderWithQueryClient(<Editor onSave={vi.fn()} />);
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  const parent = screen.getByRole('dialog', { name: 'Editor' });
+  const name = within(parent).getByRole('textbox', { name: 'Name' });
+  await user.clear(name);
+  await user.type(name, 'Still editing');
+  const handoff = within(parent).getByRole('button', { name: 'Open child' });
+  await user.click(handoff);
 
-    render(
-      <Modal isOpen title="Edit item" formId="example-form" onClose={onClose}>
-        <form id="example-form" />
-      </Modal>,
-    );
+  expect(screen.getByRole('dialog', { name: 'Child' })).toBeVisible();
+  expect(parent).not.toBeVisible();
+  await user.keyboard('{Escape}');
 
-    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('form', 'example-form');
-    await user.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onClose).toHaveBeenCalledOnce();
-  });
-
-  it('disables both actions while a submission is in progress or complete', () => {
-    const { rerender } = render(
-      <Modal isOpen title="Edit item" formId="example-form" status="submitting" onClose={vi.fn()}>
-        <form id="example-form" />
-      </Modal>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-
-    rerender(
-      <Modal isOpen title="Edit item" formId="example-form" status="success" successDelay={0} onClose={vi.fn()}>
-        <form id="example-form" />
-      </Modal>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
-
-  it('can disable only submit for form-specific validation', () => {
-    render(
-      <Modal isOpen title="Edit item" formId="example-form" submitDisabled onClose={vi.fn()}>
-        <form id="example-form" />
-      </Modal>,
-    );
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-  });
+  expect(screen.queryByRole('dialog', { name: 'Child' })).not.toBeInTheDocument();
+  expect(within(parent).getByRole('textbox', { name: 'Name' })).toBe(name);
+  expect(name).toHaveValue('Still editing');
+  expect(handoff).toHaveFocus();
 });
+
+it('keeps Save visible and disabled until the body supplies a ready form', async () => {
+  const user = userEvent.setup();
+  const onSave = vi.fn<(name: string) => Promise<void>>().mockResolvedValue(undefined);
+  renderWithQueryClient(<Editor onSave={onSave} waitForForm />);
+
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+
+  await user.click(screen.getByRole('button', { name: 'Load fields' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  expect(onSave).toHaveBeenCalledExactlyOnceWith('Original', undefined);
+});
+
+interface EditorProps {
+  onSave: (name: string) => Promise<void>;
+  mountContent?: () => () => void;
+  waitForForm?: boolean;
+}
+
+function Editor({ scope, ...props }: EditorProps & { scope?: string }) {
+  const openModal = useOpenModal(scope);
+  return <button type="button" onClick={() => openModal(EditorModal, props)}>Edit</button>;
+}
+
+function EditorModal({ onSave, mountContent, waitForForm = false }: EditorProps) {
+  useEffect(() => mountContent?.(), [mountContent]);
+
+  return <Modal data={undefined} title="Editor" content={waitForForm ? DelayedEditorForm : EditorForm} onSave={onSave} />;
+}
+
+function EditorForm({ formId, formRef, onSave }: ModalContentProps<undefined, string>) {
+  const openModal = useOpenModal();
+  return <form id={formId} ref={formRef} onSubmit={event => {
+    event.preventDefault();
+    onSave(String(new FormData(event.currentTarget).get('name')));
+  }}>
+    <input aria-label="Name" name="name" defaultValue="Original" />
+    <button type="button" onClick={() => openModal(ChildModal, {})}>Open child</button>
+  </form>;
+}
+
+function ChildModal() {
+  return <Modal data={undefined} title="Child" content={() => <p>Child content</p>} />;
+}
+
+function DelayedEditorForm(props: ModalContentProps<undefined, string>) {
+  const [ready, setReady] = useState(false);
+
+  return ready ? <EditorForm {...props} /> : <button type="button" onClick={() => setReady(true)}>Load fields</button>;
+}

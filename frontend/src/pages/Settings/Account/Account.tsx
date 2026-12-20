@@ -1,16 +1,15 @@
-import type { ReactElement } from 'react';
 import { getErrorMessage } from '../../../http/errors';
-import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import PageMessageOverlay from '../../../common/components/PageMessageOverlay/PageMessageOverlay';
+import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import useAccountData from './hooks/data/useAccountData';
-import { USER_ROLE_LABELS, USER_ROLES, type UserRole } from '../Users/types';
+import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { USER_ROLE_LABELS } from '../Users/types';
 import './Account.css';
 
 /**
  * Displays the current account identity and assigned programs.
  * @example <Account />
  */
-export default function Account(): ReactElement {
+export default function Account() {
   // Page data.
   const { name, email, role, programData } = useAccountData();
   const programNames = (programData.data ?? []).map(program => program.title).join(', ');
@@ -21,8 +20,7 @@ export default function Account(): ReactElement {
     action: { label: 'Retry', onClick: () => { void programData.refetch(); } },
   } : null;
 
-  // Page body.
-  const body = (
+  return <PageContainer title="My Account" ariaLabel="My Account" messages={[programError]}>
     <div className="account-card">
       <div className="account-field">
         <span className="account-label">Name</span>
@@ -43,13 +41,7 @@ export default function Account(): ReactElement {
         </span>
       </div>
     </div>
-  );
-
-  return <main className="page-container">
-    <PageHeader title="My Account" />
-    {body}
-    <PageMessageOverlay messages={[programError]} />
-  </main>;
+  </PageContainer>;
 }
 
 /**
@@ -58,6 +50,6 @@ export default function Account(): ReactElement {
  * @example isUserRole('project_manager') // true
  * @example isUserRole('—') // false
  */
-function isUserRole(role: string): role is UserRole {
-  return (USER_ROLES as readonly string[]).includes(role);
+function isUserRole(role: string): role is AccountRole {
+  return accountRoleSchema.safeParse(role).success;
 }

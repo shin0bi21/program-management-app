@@ -38,6 +38,7 @@ interface ItemProps<TRow, TItemData> {
 
   // Details content
   detailTitle: ReactNode;
+  detailBadges?: ReactNode;
   details: readonly ItemDetail[];
 
   // Menu actions
@@ -69,6 +70,7 @@ export default function Item<TRow, TItemData>({
 
   // Details content
   detailTitle,
+  detailBadges,
   details,
 
   // Menu actions
@@ -134,7 +136,12 @@ export default function Item<TRow, TItemData>({
           className="calendar-item-details"
           style={{ top: itemDetails.position.top, left: itemDetails.position.left }}
         >
-          {detailTitle != null && <strong>{detailTitle}</strong>}
+          {detailTitle != null && (
+            <strong className={detailBadges ? 'title' : undefined}>
+              {detailTitle}
+              {detailBadges && <span className="badges">{detailBadges}</span>}
+            </strong>
+          )}
           <dl>
             {details.map(detail => (
               <div

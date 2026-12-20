@@ -1,15 +1,10 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
-import SchoolModal from '../../../common/features/SchoolModal/SchoolModal';
-import useSchoolModal from '../../../common/features/SchoolModal/hooks/useSchoolModal';
-import YouthModal from '../../Youth/components/YouthModal/YouthModal';
-import { USER_TABLE_KEYS } from './types';
-import AccountModal from './components/AccountModal/AccountModal';
+import { accountSortKeySchema } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import UserTable from './components/UserTable/UserTable';
 import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
@@ -21,7 +16,7 @@ const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
  * Composes account preferences, permitted invitation actions, and mounted editors.
  * @example <Users /> // account records and invitation workflows
  */
-export default function Users(): ReactElement {
+export default function Users() {
   // Permissions and services.
   const { role, permissions } = useAuth();
   const isAdmin = role === 'admin';
@@ -33,7 +28,7 @@ export default function Users(): ReactElement {
   const preferences = useUserPreferences(isAdmin);
   const tablePreferences = useTablePreferences({
     key: 'account-filters',
-    tableKeys: USER_TABLE_KEYS,
+    tableKeys: accountSortKeySchema.options,
     defaultSorting: { key: 'name', direction: 'asc' },
   });
 
@@ -41,24 +36,9 @@ export default function Users(): ReactElement {
   const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
-  const schoolModal = useSchoolModal();
-  const closeYouthInvite = () => {
-    schoolModal.close();
-    actions.youthInviteModal.close();
-  };
 
   // Table configuration.
-  const columns = useUserTable({
-    canWrite,
-    isAdmin,
-    onEdit: actions.edit,
-    onRevoke: actions.revoke,
-    onToggleStatus: actions.toggleStatus,
-  });
-
-  const editedAccount = actions.accountModal.target?.mode === 'edit'
-    ? actions.accountModal.target.account
-    : undefined;
+  const columns = useUserTable({ canWrite, isAdmin, actions });
 
   // Page messages.
   const pageMessages = [preferences.error];
@@ -73,37 +53,7 @@ export default function Users(): ReactElement {
     />
   );
 
-  // Actions and dialogs.
-  const accountModal = canManageStaff && actions.accountModal.target && (
-    <AccountModal
-      key={editedAccount?.id ?? 'new'}
-      account={editedAccount}
-      onClose={actions.accountModal.close}
-      onSave={actions.accountModal.save}
-    />
-  );
-
-  const youthInviteModal = actions.youthInviteModal.open && (
-    <YouthModal
-      inviteYouth
-      suspended={schoolModal.action !== null}
-      onManageSchool={schoolModal.open}
-      onClose={closeYouthInvite}
-      onSave={actions.youthInviteModal.save}
-    />
-  );
-
-  const schoolDialog = (
-    <SchoolModal workflow={schoolModal} />
-  );
-
-  const confirmationModal = (
-    <ConfirmModal
-      action={actions.confirmation.action}
-      onClose={actions.confirmation.close}
-    />
-  );
-
+  // Invitation actions.
   let addAction: ReactNode = null;
   if (canManageStaff && canInviteYouth) {
     addAction = <ActionsMenu
@@ -119,8 +69,7 @@ export default function Users(): ReactElement {
     addAction = <Button onClick={actions.add}>+ Add</Button>;
   }
 
-  return <>
-    <PageContainer
+  return <PageContainer
       title="Users"
       ariaLabel="Account records"
       loadingLabel="Loading saved account preferences…"
@@ -134,10 +83,5 @@ export default function Users(): ReactElement {
       tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
-    />
-    {accountModal}
-    {youthInviteModal}
-    {schoolDialog}
-    {confirmationModal}
-  </>;
+  />;
 }

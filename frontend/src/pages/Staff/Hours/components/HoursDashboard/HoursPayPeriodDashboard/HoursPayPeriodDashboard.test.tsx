@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getHoursPayPeriodData, type HoursPayPeriodData } from './api/hoursPayPeriod.api';
+import { getHoursPayPeriodData } from './api/hoursPayPeriod.api';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursPayPeriodDashboard from './HoursPayPeriodDashboard';
@@ -12,7 +13,7 @@ const staff = makeStaffReference();
 const baseProps = { queryKey: ['hours'], staff };
 const payPeriod = {
   periodStart: '2026-08-02', periodEnd: '2026-08-15', totalHours: 12,
-  breakdown: [{ category: 'meeting' as const, label: 'Meeting', hours: 12 }],
+  breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 12 }],
 };
 
 describe('HoursPayPeriodDashboard', () => {
@@ -35,7 +36,7 @@ describe('HoursPayPeriodDashboard', () => {
   });
 
   it('replaces stale totals while loading a newly selected staff member', async () => {
-    let resolveNext!: (data: HoursPayPeriodData) => void;
+    let resolveNext!: (data: HoursPayPeriod) => void;
     vi.mocked(getHoursPayPeriodData)
       .mockResolvedValueOnce(payPeriod)
       .mockReturnValueOnce(new Promise(resolve => { resolveNext = resolve; }));
@@ -44,7 +45,7 @@ describe('HoursPayPeriodDashboard', () => {
 
     rerender(<HoursPayPeriodDashboard
       {...baseProps}
-      staff={{ ...staff, id: 'staff-2', name: 'Jordan Lee' }}
+      staff={{ ...staff, id: 'staff-2', firstName: 'Jordan', lastName: 'Lee' }}
     />);
 
     expect(screen.queryByText('12.00')).not.toBeInTheDocument();

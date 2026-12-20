@@ -2,19 +2,16 @@ import { useCallback, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
+import HoursModal from '../../components/HoursModal/HoursModal';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
+import type { SetHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
-import type {
-  AddHoursFormContext,
-  Hours,
-  HoursActions,
-  HoursCalendarCache,
-  HoursFormTarget,
-} from '../../types';
+import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
 
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
@@ -29,8 +26,9 @@ interface UseHoursActionsOptions {
 export default function useHoursActions({
   hoursQueryKey,
   hoursTableQueryKey,
-}: UseHoursActionsOptions): HoursActions {
+}: UseHoursActionsOptions) {
   const queryClient = useQueryClient();
+  const openModal = useOpenModal();
   const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
 
   // Cache reconciliation.
@@ -38,8 +36,8 @@ export default function useHoursActions({
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
 
-  const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {
-    if (operation === 'create') {
+  const syncHours = useCallback((entry: Hours, reloadTable = false) => {
+    if (reloadTable) {
       void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
     } else {
       replaceInfiniteListRow(queryClient, hoursTableQueryKey, entry);
@@ -48,24 +46,25 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  // Modal workflow (add, edit, save).
-  const [hoursModalTarget, setHoursModalTarget] = useState<HoursFormTarget | null>(null);
-  const editedItemId = hoursModalTarget?.mode === 'edit' ? hoursModalTarget.item.id : undefined;
+  const saveHours = useCallback(async (input: SetHoursInput, item?: Hours) => {
+    const patch = item
+      ? Object.fromEntries(Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value))
+      : input;
+    if (!Object.keys(patch).length) return;
+
+    const saved = await setHours(patch, item?.id);
+    // Changing staff or date can move the entry into or out of filtered results.
+    const reloadTable = !item || saved.staffId !== item.staffId || saved.date !== item.date;
+    syncHours(saved, reloadTable);
+  }, [syncHours]);
 
   const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
-    setHoursModalTarget({ mode: 'add', context });
-  }, []);
+    openModal(HoursModal, { context, onSave: saveHours });
+  }, [openModal, saveHours]);
 
-  const openEditHoursModal = useCallback((target: Hours) => {
-    setHoursModalTarget({ mode: 'edit', item: target });
-  }, []);
-
-  const closeHoursModal = useCallback(() => setHoursModalTarget(null), []);
-
-  const saveHours = useCallback(async (input: Partial<Hours>) => {
-    const saved = await setHours(input, editedItemId);
-    syncHours(saved, editedItemId ? 'update' : 'create');
-  }, [editedItemId, syncHours]);
+  const openEditHoursModal = useCallback((item: Hours) => {
+    openModal(HoursModal, { item, onSave: saveHours });
+  }, [openModal, saveHours]);
 
   // Placement workflow (drag-and-drop move).
   const [actionError, setActionError] = useState<string | null>(null);
@@ -77,7 +76,7 @@ export default function useHoursActions({
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated);
+      syncHours(updated, updated.date !== previous.date);
     } catch {
       calendarCacheRef.current?.upsert(previous);
       setActionError('Unable to move logged hours. The hours were returned to their original day.');
@@ -85,43 +84,27 @@ export default function useHoursActions({
   }, [syncHours]);
 
   // Delete workflow (confirmation and removal).
-  const [confirmation, setConfirmation] = useState<ConfirmAction | null>(null);
-
   const deleteHoursAction = useCallback(async (target: Hours) => {
     await deleteHours(target.id);
     removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
-    setHoursModalTarget(current => (
-      current?.mode === 'edit' && current.item.id === target.id ? null : current
-    ));
     calendarCacheRef.current?.remove(target.id);
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
   const requestDelete = useCallback((target: Hours) => {
-    setConfirmation({
+    openModal(ConfirmModal, {
       title: 'Delete logged hours',
       message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
       action: 'delete',
       onConfirm: () => deleteHoursAction(target),
     });
-  }, [deleteHoursAction]);
-
-  const closeConfirmation = useCallback(() => setConfirmation(null), []);
+  }, [openModal, deleteHoursAction]);
 
   return {
     add: openAddHoursModal,
     edit: openEditHoursModal,
     move: moveHours,
     delete: requestDelete,
-    modal: {
-      target: hoursModalTarget,
-      save: saveHours,
-      close: closeHoursModal,
-    },
-    confirmation: {
-      action: confirmation,
-      close: closeConfirmation,
-    },
     actionError,
     calendarCacheRef,
   };

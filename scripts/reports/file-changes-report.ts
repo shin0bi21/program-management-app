@@ -68,7 +68,7 @@ interface Snapshot {
   verification: {
     plan: TestPlan;
     commands: Array<{ command: string; value?: string }>;
-    requiresPatternCheck: boolean;
+    requiresMigrationCheck: boolean;
     requiresDiffCheck: boolean;
   };
   stashes: StashEntry[];
@@ -217,7 +217,7 @@ export function inspectChanges({
     verification: {
       plan: testPlan,
       commands,
-      requiresPatternCheck: paths.length > 0,
+      requiresMigrationCheck: paths.some(path => path.startsWith('backend/db/')),
       requiresDiffCheck: paths.length > 0,
     },
     stashes,

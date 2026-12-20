@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
 /**
- * Plans a non-trivial form modal, workflow hook, and test outlines without writing files.
+ * Plans a non-trivial form modal, its form hook, and test outlines without writing files.
  * Rejects unsupported owner paths/names through the shared context validators.
  * @param ownerPath - Repository-relative page or shared-feature directory that owns the modal.
  * @param name - PascalCase domain component name ending in Modal, such as NoteModal.
@@ -27,53 +27,45 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
   );
   const hookName = `use${name}`;
   const title = name.replace(/Modal$/, '');
-  const submitStatusImport = context.relativeImport(
-    join(directory, 'hooks'),
-    join(context.frontendRoot, 'common/components/Modal/submitStatus'),
-  );
-  const errorHelperImport = context.relativeImport(
-    join(directory, 'hooks'),
-    join(context.frontendRoot, 'http/errors'),
-  );
+  const featuresRoot = join(context.repoRoot, 'backend/src/features');
+  const viewContracts = context.relativeImport(directory, featuresRoot);
+  const hookContracts = context.relativeImport(join(directory, 'hooks'), featuresRoot);
 
   const component = context.sourceFile(
     join(directory, `${name}.tsx`),
     `
-    import type { ReactElement } from 'react';
     import FormField from '${fieldImport}';
-    import Modal from '${modalImport}';
+    import Modal, { type ModalContentProps } from '${modalImport}';
+    import type { ${title}, Set${title}Input } from '${viewContracts}/<feature>/contracts/<item>.schemas';
+    import ${hookName} from './hooks/${hookName}';
 
-    import ${hookName}, { type Use${name}Options } from './hooks/${hookName}';
-
-    interface ${name}Props extends Use${name}Options {
-      onClose: () => void;
+    export interface ${name}Props {
+      record?: ${title};
+      onSave: (input: Set${title}Input, record?: ${title}) => Promise<void>;
     }
 
     /**
-     * Owns one mounted ${name} draft until close or successful save completion.
-     * Callers mount this modal only while open (e.g. \`{target && <${name} key={targetKey} ... />}\`).
-     * @example <${name} onSave={saveItem} onClose={closeModal} />
+     * Supplies the ${title} form and save action for one opening.
+     * @example openModal(${name}, { record, onSave: save })
      */
-    export default function ${name}({ onSave, onClose }: ${name}Props): ReactElement {
-      // TODO: For add/edit modals, accept a non-null discriminated target prop (e.g. { mode: 'add' } | { mode: 'edit'; item }) and let the caller guard and key it.
-      const workflow = ${hookName}({ onSave });
+    export default function ${name}(data: ${name}Props) {
+      return <Modal
+        data={data}
+        title={data.record ? 'Edit ${title}' : 'Add ${title}'}
+        content={${title}Form}
+        onSave={(input, { record, onSave }) => onSave(input, record)}
+      />;
+    }
 
-      return (
-        <Modal
-          isOpen
-          title="${title}"
-          formId="${name}-form"
-          status={workflow.submitStatus}
-          statusMessages={workflow.statusMessages}
-          onClose={onClose}
-        >
-          <form id="${name}-form" onSubmit={workflow.submit}>
-            <FormField id="${name}-title" label="Title">
-              <input id="${name}-title" required disabled={workflow.isFormLocked} {...workflow.register('title')} />
-            </FormField>
-          </form>
-        </Modal>
-      );
+    /** Renders the mounted draft and validates it before saving. */
+    function ${title}Form(props: ModalContentProps<${name}Props, Set${title}Input>) {
+      const form = ${hookName}(props.data);
+
+      return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+        <FormField id="${name}-title" label="Title" error={form.errors.title?.message}>
+          <input id="${name}-title" required {...form.register('title')} />
+        </FormField>
+      </form>;
     }
     `,
   );
@@ -82,64 +74,24 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     join(directory, `hooks/${hookName}.ts`),
     `
     import { useForm } from 'react-hook-form';
-    import { getFormSubmitStatus } from '${submitStatusImport}';
-    import { getErrorMessage } from '${errorHelperImport}';
+    import { zodResolver } from '@hookform/resolvers/zod';
 
-    // TODO: Prefer Partial<Domain> (or Pick<Domain, ...>) directly at onSave when saving a canonical domain record; keep a named input type only for distinct shapes.
-    interface ${title}Input {
-      title: string;
-    }
+    // TODO: Point at the feature's existing request contract.
+    import { set${title}Schema } from '${hookContracts}/<feature>/contracts/<item>.schemas';
+    import type { ${name}Props } from '../${name}';
 
-    interface ${name}Draft {
-      title: string;
-    }
-
-    export interface Use${name}Options {
-      onSave: (input: ${title}Input) => Promise<void>;
-    }
-
-    /**
-     * Owns the mounted ${name} draft, validation, feedback, and save handoff.
-     * @example ${hookName}({ onSave }) // submits validated payload through the opening owner
-     */
-    export default function ${hookName}({ onSave }: Use${name}Options) {
-      // TODO: Initialize once from the supplied edit record or add defaults.
-      // Name incoming context by its domain fields and match defaultValues to the form's DOM order.
-      // This form mounts while open; close/save completion unmounts its draft and feedback.
-      const { register, handleSubmit, setError, formState } = useForm<${name}Draft>({
-        defaultValues: { title: '' },
-      });
-      const error = formState.errors.root?.submission?.message;
-      const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-
-      // TODO: Replace the example field and wire domain validation and remote option lookups.
-      // Put modal-exclusive option-lookup endpoints in a colocated api/ directory and import them directly in this hook instead of passing loader props through the modal.
-      // Load only selector choices not already supplied; do not fetch an already-loaded edit record again.
-      // Delegate persistence and cache/view sync to the opening owner's onSave callback.
-      const submit = handleSubmit(async draft => {
-        const title = draft.title.trim();
-        if (!title) {
-          setError('root.submission', { message: 'Title is required.' });
-          return;
-        }
-
-        try {
-          await onSave({ title });
-        } catch (cause) {
-          setError('root.submission', { message: getErrorMessage(cause, 'Unable to save ${title.toLowerCase()}.') });
-        }
+    /** Initializes and validates the mounted ${title} draft. */
+    export default function ${hookName}({ record }: Pick<${name}Props, 'record'>) {
+      // Load any choices the form needs from their owner. Return their loading and error states.
+      const form = useForm({
+        resolver: zodResolver(set${title}Schema.body),
+        defaultValues: { title: record?.title ?? '' },
       });
 
       return {
-        register,
-        submit,
-        isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-        submitStatus,
-        statusMessages: {
-          submitting: 'Saving ${title.toLowerCase()}…',
-          success: '${title} saved.',
-          error,
-        },
+        register: form.register,
+        errors: form.formState.errors,
+        handleSubmit: form.handleSubmit,
       };
     }
     `,
@@ -149,11 +101,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     `
     import { describe, it } from 'vitest';
 
-    // Shared Modal tests cover feedback rendering, dismissal, and delayed close.
+    // Open with renderOpenModal from the frontend test helpers.
+    // Cover this form's fields and payload. Modal owns lifecycle coverage.
 
     describe('${name}', () => {
-      it.todo('prevents editing context-locked values');
-      it.todo('emits domain values while leaving workflow transitions to the hook');
+      it.todo('renders the domain fields and submits the expected payload');
     });
     `,
   );
@@ -162,9 +114,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
     `
     import { describe, it } from 'vitest';
 
+    // Await select<Field> calls: useController's onChange resolves after validation.
+
     describe('${hookName}', () => {
-      it.todo('initializes supplied edit data or add defaults with contextual locks');
-      it.todo('validates and submits the exact command');
+      it.todo('initializes supplied edit data or add defaults');
+      it.todo('saves the exact payload; the contract owns validation and Modal owns save feedback');
     });
     `,
   );

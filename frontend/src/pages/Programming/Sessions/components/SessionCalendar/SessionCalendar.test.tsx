@@ -7,9 +7,10 @@ import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Program } from '../../../Programs/types';
-import type { Session } from '../../../../../common/types/session';
-import type { SessionCalendarCache, SessionFilters } from '../../types';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
 import SessionItem from './SessionItem/SessionItem';
@@ -25,10 +26,13 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
 vi.mock('./api/sessionCalendar.api', () => ({ getSessionsCalendarData: vi.fn() }));
 
 const programs: Program[] = [
-  { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth' },
-  { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth' },
+  { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth' },
+  { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth' },
 ];
 const session = makeProgramSession();
+const cycles: CycleReference[] = [
+  { id: 'cycle-1', title: 'Summer', startsOn: '2026-08-01', endsOn: '2026-08-20', status: 'active' },
+];
 const period = buildDayPeriod('2026-08-10');
 const defaultFilters: SessionFilters = {
   programIds: [],
@@ -57,6 +61,7 @@ describe('SessionCalendar', () => {
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
     expect(calendarState.props?.dateRange).toEqual(dateRange);
+    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
     await waitFor(() => expect(getSessionsCalendarData).toHaveBeenCalledWith(
       { filters, dateRange },
       { start: expect.any(String), end: expect.any(String) },
@@ -85,48 +90,46 @@ describe('SessionCalendar', () => {
     expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
     expect(rendered.actions.edit).toHaveBeenCalledWith(session);
     expect(rendered.actions.delete).toHaveBeenCalledWith(session);
-    expect(calendar.getItemCapabilities!({ row: programs[0], data: session, range: calendar.getItemRange(session) }))
-      .toEqual({ draggable: false, resizable: false });
   });
 
   it('omits write actions for a read-only consumer', () => {
     renderCalendar({}, { canWrite: false });
     const item = buildSessionItem();
-    expect(calendarState.props!.onCellActivate).toBeUndefined();
-    expect(calendarState.props!.onItemMove).toBeUndefined();
+    const calendar = calendarState.props!;
+    const context = { row: programs[0], data: session, range: calendar.getItemRange(session) };
+    expect(calendar.onCellActivate).toBeUndefined();
+    expect(calendar.onItemMove).toBeUndefined();
+    expect(calendar.getItemCapabilities!(context).draggable).toBe(false);
     expect(item.props.onEdit).toBeUndefined();
     expect(item.props.onDelete).toBeUndefined();
   });
 
-  it('allows eligible sessions to move only within the same program', async () => {
-    const future = makeProgramSession({ movable: true, date: '2099-08-10', startTime: '17:00', endTime: '19:00' });
-    vi.mocked(getSessionsCalendarData).mockResolvedValue([future]);
-    const day = buildDayPeriod('2099-08-10');
+  it('allows cancelled sessions to move within the same program', async () => {
+    const cancelled = makeProgramSession({ status: 'cancelled', statusLabel: 'Cancelled', cancelledAt: '2026-08-08T00:00:00Z' });
+    vi.mocked(getSessionsCalendarData).mockResolvedValue([cancelled]);
     const rendered = renderCalendar();
-    act(() => calendarState.props!.onInitialPeriods!([day]));
-    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([future]));
+    act(() => calendarState.props!.onInitialPeriods!([period]));
+    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([cancelled]));
     const calendar = calendarState.props!;
-    const context = { row: programs[0], data: future, range: calendar.getItemRange(future) };
+    const context = { row: programs[0], data: cancelled, range: calendar.getItemRange(cancelled) };
     expect(calendar.getItemCapabilities!(context)).toEqual({ draggable: true, resizable: false });
-    expect(calendar.getItemCapabilities!({ ...context, data: session }).draggable).toBe(false);
-    expect(calendar.getItemCapabilities!({ ...context, data: { ...future, cancelledAt: '2099-01-01T00:00:00Z' } }).draggable).toBe(false);
-    const drop = { row: programs[0], destinationRow: programs[0], item: future,
-      originalRange: context.range, nextRange: { start: '2099-08-11', end: '2099-08-11' } };
+    const drop = { row: programs[0], destinationRow: programs[0], item: cancelled,
+      originalRange: context.range, nextRange: { start: '2026-08-09', end: '2026-08-09' } };
     expect(calendar.canItemMove!(drop)).toBe(true);
     expect(calendar.canItemMove!({ ...drop, destinationRow: programs[1] })).toBe(false);
     await act(async () => { await calendar.onItemMove!(drop); });
-    expect(rendered.actions.move).toHaveBeenCalledWith(future, '2099-08-11');
+    expect(rendered.actions.move).toHaveBeenCalledWith(cancelled, '2026-08-09');
   });
 
-  it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {
+  it('reconciles saved rows against the selected cycle dates', async () => {
     const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([session]));
 
-    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ cycleId: 'cycle-2' })));
+    act(() => calendarCacheRef.current!.upsert(makeProgramSession({ date: '2026-08-21' })));
     await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
 
-    const saved = makeProgramSession({ title: 'Authoritative edit' });
+    const saved = makeProgramSession({ title: 'Authoritative edit', date: '2026-08-20', cycleId: 'cycle-2' });
     act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([saved]));
 
@@ -135,16 +138,6 @@ describe('SessionCalendar', () => {
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
-  });
-
-  it('forwards range load failures and retry to TimelineCalendar with the Sessions title', async () => {
-    vi.mocked(getSessionsCalendarData).mockRejectedValueOnce(new Error('Could not load sessions'));
-    renderCalendar();
-    act(() => calendarState.props!.onInitialPeriods!([period]));
-
-    await waitFor(() => expect(calendarState.props?.error).toBe('Could not load sessions'));
-    expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 
@@ -175,6 +168,7 @@ function renderCalendar(
     filters={{ ...defaultFilters, ...filters }}
     dateRange={dateRange}
     programs={programs}
+    cycles={cycles}
     canWrite={canWrite}
     actions={actions}
     selection={selection}

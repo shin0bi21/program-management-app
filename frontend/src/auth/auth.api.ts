@@ -1,25 +1,7 @@
 import { apiClient } from '../http/client';
-import type { AuthUser } from './storage';
+import type { AuthSession, LoginResponse } from '../../../backend/src/features/auth/contracts/auth.schemas';
 
 const NO_AUTH = { auth: false } as const;
-
-interface LoginSuccessResponse {
-  message: string;
-  token: string;
-  user: AuthUser;
-  requiresVerification?: never;
-  userId?: never;
-}
-
-interface LoginVerificationResponse {
-  message: string;
-  requiresVerification: true;
-  userId: string;
-  token?: never;
-  user?: never;
-}
-
-type LoginResponse = LoginSuccessResponse | LoginVerificationResponse;
 
 /**
  * Checks credentials and returns either an authenticated session or a verification challenge.
@@ -40,11 +22,6 @@ export function login(
   );
 }
 
-interface AuthVerifyResponse {
-  token: string;
-  user: AuthUser;
-}
-
 /**
  * Exchanges an emailed verification code for an authenticated session.
  * @param userId - Account awaiting verification after sign-in.
@@ -61,7 +38,7 @@ export function verify2FA(
   deviceFingerprint?: string,
   deviceName?: string,
 ) {
-  return apiClient.post<AuthVerifyResponse>('/auth/verify', { userId, code, trustDevice, deviceFingerprint, deviceName }, NO_AUTH);
+  return apiClient.post<AuthSession>('/auth/verify', { userId, code, trustDevice, deviceFingerprint, deviceName }, NO_AUTH);
 }
 
 /**

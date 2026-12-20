@@ -6,7 +6,8 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
-RUN npm run build
+# Mount the source tree so relative imports resolve to the feature-owned contracts.
+RUN --mount=type=bind,from=backend-source,target=/backend/src npm run build
 
 FROM nginx:alpine
 COPY --from=build /app/dist /usr/share/nginx/html

@@ -1,134 +1,50 @@
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-import type { ProgramModalTarget, ProgramSaveInput, ProgramWeekday } from '../../../types';
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../../http/errors';
-
-interface ProgramDraft {
-  title: string;
-  description: string;
-  minAge: string;
-  maxAge: string;
-  defaultDayOfWeek: ProgramWeekday | '';
-  defaultStartTime: string;
-  defaultEndTime: string;
-  enrollmentRequired: boolean;
-}
-
-export interface UseProgramModalOptions {
-  target: ProgramModalTarget;
-  onSave: (data: ProgramSaveInput) => Promise<void>;
-}
-
-type ParsedAges =
-  | { error: string }
-  | { minAge: number | null; maxAge: number | null };
+import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
- * Owns one mounted program editor and delegates validated saves to the page owner.
- * @param options - Active add/edit target and save callback.
- * @example useProgramModal({ target: { mode: 'add' }, onSave }) // empty new-program draft
+ * Initializes one program draft and validates its fields before submission.
+ * @param options - Saved program when editing.
+ * @example useProgramModal({}) // empty new-program draft
  */
-export default function useProgramModal({ target, onSave }: UseProgramModalOptions) {
-  const program = target.mode === 'edit' ? target.program : null;
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm<ProgramDraft>({
+export default function useProgramModal({ program }: { program?: Program }) {
+  const form = useForm({
+    resolver: zodResolver(setProgramSchema.body),
     defaultValues: {
       title: program?.title ?? '',
       description: program?.description ?? '',
-      minAge: program?.minAge == null ? '' : String(program.minAge),
-      maxAge: program?.maxAge == null ? '' : String(program.maxAge),
-      defaultDayOfWeek: program?.defaultDayOfWeek ?? '',
-      defaultStartTime: program?.defaultStartTime ?? '',
-      defaultEndTime: program?.defaultEndTime ?? '',
+      minAge: program?.minAge ?? null,
+      maxAge: program?.maxAge ?? null,
+      defaultDayOfWeek: program?.defaultDayOfWeek ?? null,
+      defaultStartTime: program?.defaultStartTime ?? null,
+      defaultEndTime: program?.defaultEndTime ?? null,
       enrollmentRequired: program?.enrollmentRequired ?? false,
     },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
+  const { field: defaultDayOfWeekField } = useController({ control: form.control, name: 'defaultDayOfWeek' });
+  const { field: enrollmentRequiredField } = useController({ control: form.control, name: 'enrollmentRequired' });
+  const draft = form.watch();
 
-  const submit = handleSubmit(async values => {
-    const title = values.title.trim();
-    if (!title) {
-      setError('root.submission', { message: 'Program title is required.' });
-      return;
-    }
+  /**
+   * Selects the default session day; clearing it also blanks both default times,
+   * because the three schedule defaults save together or not at all.
+   * @example selectDefaultDayOfWeek('') // clears the day, start time, and end time
+   */
+  const selectDefaultDayOfWeek = (day: string) => {
+    defaultDayOfWeekField.onChange(day || null);
+    if (day) return;
 
-    const ages = parseAges(values);
-    if ('error' in ages) {
-      setError('root.submission', { message: ages.error });
-      return;
-    }
-    const defaults = [values.defaultDayOfWeek, values.defaultStartTime, values.defaultEndTime];
-    if (defaults.some(Boolean) && !defaults.every(Boolean)) {
-      setError('root.submission', { message: 'Set the default day, start time, and end time, or leave all three blank.' });
-      return;
-    }
-    if (values.defaultStartTime && values.defaultEndTime <= values.defaultStartTime) {
-      setError('root.submission', { message: 'Default end time must be after the start time.' });
-      return;
-    }
+    form.setValue('defaultStartTime', null);
+    form.setValue('defaultEndTime', null);
+  };
 
-    try {
-      await onSave({
-        title,
-        description: values.description.trim() || null,
-        enrollmentRequired: values.enrollmentRequired,
-        minAge: ages.minAge,
-        maxAge: ages.maxAge,
-        defaultDayOfWeek: values.defaultDayOfWeek || null,
-        defaultStartTime: values.defaultStartTime || null,
-        defaultEndTime: values.defaultEndTime || null,
-      });
-    } catch (cause) {
-      setError('root.submission', {
-        message: getErrorMessage(
-          cause,
-          program ? 'Could not update program' : 'Could not create program',
-        ),
-      });
-    }
-  });
-
-  const action: ModalAction = program ? 'update' : 'add';
   return {
     draft,
-    register,
-    submitStatus,
-    action,
-    statusMessages: {
-      submitting: program ? `Updating ${draft.title.trim()}...` : `Adding ${draft.title.trim()}...`,
-      error,
-    },
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
-    setValue,
-    submit,
+    register: form.register,
+    errors: form.formState.errors,
+    selectDefaultDayOfWeek,
+    selectEnrollmentRequired: enrollmentRequiredField.onChange,
+    handleSubmit: form.handleSubmit,
   };
-}
-
-/** Validates the optional paired age limits as whole years from zero through thirty. @example parseAges({ minAge: '', maxAge: '' }) */
-function parseAges(draft: Pick<ProgramDraft, 'minAge' | 'maxAge'>): ParsedAges {
-  const hasMinAge = draft.minAge !== '';
-  const hasMaxAge = draft.maxAge !== '';
-  if (hasMinAge !== hasMaxAge) {
-    return { error: 'Minimum and maximum age must both be provided.' };
-  }
-  if (!hasMinAge) return { minAge: null, maxAge: null };
-
-  const minAge = Number(draft.minAge);
-  const maxAge = Number(draft.maxAge);
-  if (
-    !Number.isInteger(minAge)
-    || !Number.isInteger(maxAge)
-    || minAge < 0
-    || minAge > 30
-    || maxAge < 0
-    || maxAge > 30
-  ) {
-    return { error: 'Ages must be whole numbers from 0 to 30.' };
-  }
-  if (minAge > maxAge) {
-    return { error: 'Minimum age cannot be greater than maximum age.' };
-  }
-  return { minAge, maxAge };
 }

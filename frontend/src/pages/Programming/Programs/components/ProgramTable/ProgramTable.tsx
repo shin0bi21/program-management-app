@@ -1,17 +1,16 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../../common/components/Table/Table';
-import usePageMessageReporter from '../../../../../common/components/PageMessageOverlay/usePageMessageReporter';
-import type { Program, ProgramCycleAssignmentsState, ProgramFilters, ProgramTableRow } from '../../types';
+import type { ProgramScope } from '../../../../../../../backend/src/common/contracts/programScope.schemas';
+import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import useProgramTableData from './hooks/useProgramTableData';
-import useProgramTable from './hooks/useProgramTable';
+import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
+import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 
 interface ProgramTableProps {
-  assignments: ProgramCycleAssignmentsState;
+  assignments: ReturnType<typeof useProgramCycleAssignments>;
   queryKey: readonly unknown[];
-  filters: ProgramFilters;
+  scope: ProgramScope | undefined;
   canWrite: boolean;
-  onEdit: (program: Program) => void;
-  onManageCycles: (program: Program) => void;
+  actions: UseProgramTableOptions['actions'];
   selectedProgramId: string | undefined;
   onProgramSelect: (program: ProgramTableRow) => void;
 }
@@ -24,21 +23,14 @@ interface ProgramTableProps {
 export default function ProgramTable({
   assignments,
   queryKey,
-  filters,
+  scope,
   canWrite,
-  onEdit,
-  onManageCycles,
+  actions,
   selectedProgramId,
   onProgramSelect,
-}: ProgramTableProps): ReactElement {
-  const query = useProgramTableData(queryKey, filters);
-  const columns = useProgramTable({ onEdit, onManageCycles, canWrite, status: assignments });
-
-  usePageMessageReporter(
-    undefined,
-    assignments.error,
-    { label: 'Retry', onClick: assignments.refresh },
-  );
+}: ProgramTableProps) {
+  const query = useProgramTableData(queryKey, scope);
+  const columns = useProgramTable({ actions, canWrite, status: assignments });
 
   return <Table
     label="Programs"

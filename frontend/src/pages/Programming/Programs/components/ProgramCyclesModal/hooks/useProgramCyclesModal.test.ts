@@ -1,52 +1,38 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ProgramCycleAssignment } from '../../../types';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import useProgramCyclesModal from './useProgramCyclesModal';
 
-type SaveCycles = Parameters<typeof useProgramCyclesModal>[0]['onSave'];
+type SaveCycles = (input: { cycleIds: string[] }) => void;
 
-const assignments = [{ programId: 'program-1', cycleId: 'cycle-1' }] as ProgramCycleAssignment[];
+const assignment: ProgramCycleAssignment = {
+  programId: 'program-1',
+  program: 'Skills',
+  cycleId: 'cycle-1',
+  cycle: 'Fall',
+  status: 'upcoming',
+  startsOn: '2026-09-01',
+  endsOn: '2026-12-01',
+  enrollmentRequired: true,
+  minAge: null,
+  maxAge: null,
+  enrolledCount: 0,
+  uniqueAttendeeCount: 0,
+};
+const assignments = [assignment, { ...assignment, programId: 'program-2', cycleId: 'cycle-3' }];
 
 describe('useProgramCyclesModal', () => {
-  it('saves the supplied program assignments atomically', async () => {
-    const pending = deferred();
-    const onSave = vi.fn<SaveCycles>(() => pending.promise);
+  it('starts from the program assignments and saves the replacement cycle IDs', async () => {
+    const onSave = vi.fn<SaveCycles>();
     const { result } = renderHook(() => useProgramCyclesModal({
-      programId: 'program-1', assignments, cyclesReady: true, onSave,
+      program: { id: 'program-1' }, assignments,
     }));
-    expect(result.current.selectedCycleIds).toEqual(['cycle-1']);
+    expect(result.current.draft.cycleIds).toEqual(['cycle-1']);
 
-    act(() => { result.current.toggleCycle('cycle-1'); result.current.toggleCycle('cycle-2'); });
-    await act(async () => {
-      void result.current.submit();
-    });
-    expect(onSave).toHaveBeenCalledTimes(1);
-    expect(onSave).toHaveBeenCalledWith(['cycle-2']);
-    expect(result.current.isFormLocked).toBe(true);
-    await act(async () => pending.resolve());
+    await act(() => result.current.selectCycleIds(['cycle-2']));
+    await act(() => result.current.handleSubmit(onSave)());
 
-    expect(result.current.selectedCycleIds).toEqual(['cycle-2']);
-    expect(result.current.submitStatus).toBe('success');
-  });
-
-  it('preserves the draft and displays the authoritative rejection for a used assignment', async () => {
-    const onSave = vi.fn<SaveCycles>().mockRejectedValueOnce(new Error('This assignment has sessions and cannot be removed.'));
-    const { result } = renderHook(() => useProgramCyclesModal({
-      programId: 'program-1', assignments, cyclesReady: true, onSave,
-    }));
-    act(() => result.current.toggleCycle('cycle-1'));
-    await act(async () => result.current.submit());
-
-    expect(result.current.statusMessages.error).toBe('This assignment has sessions and cannot be removed.');
-    expect(result.current.selectedCycleIds).toEqual([]);
-    expect(result.current.isFormLocked).toBe(false);
+    expect(onSave.mock.lastCall?.[0]).toEqual({ cycleIds: ['cycle-2'] });
   });
 });
-
-/** Holds the assignment save pending until the test resolves it. @example const pending = deferred(); pending.resolve() */
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>(done => { resolve = done; });
-  return { promise, resolve };
-}

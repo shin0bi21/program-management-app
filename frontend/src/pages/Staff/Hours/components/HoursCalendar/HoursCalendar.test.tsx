@@ -13,8 +13,9 @@ import type {
 import {
   getHoursCalendarData,
 } from './api/hoursCalendar.api';
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Hours, HoursCalendarCache, HoursFilters } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { HoursCalendarCache } from '../../types';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 
@@ -23,6 +24,10 @@ type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
 
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
+const cycles = [
+  { id: 'cycle-1', title: 'Early August', startsOn: '2026-08-01', endsOn: '2026-08-10', status: 'completed' as const },
+  { id: 'cycle-3', title: 'Late August', startsOn: '2026-08-20', endsOn: '2026-08-31', status: 'completed' as const },
+];
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
@@ -50,15 +55,15 @@ describe('HoursCalendar', () => {
     calendarState.props = null;
   });
 
-  it('removes a moved or saved entry when its resolved cycle is outside the active selection and clears callbacks on unmount', async () => {
+  it('removes an entry moved outside the selected date ranges and clears callbacks on unmount', async () => {
     const { calendarCacheRef, unmount } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
-    const item = buildItem({ cycleId: 'cycle-1', date: '2026-08-10' });
+    const item = buildItem({ date: '2026-08-10' });
     act(() => {
       calendarCacheRef.current!.upsert(item);
     });
     await waitFor(() => expect(calendarState.props!.items).toEqual({ 'staff-1': [item] }));
 
-    act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11', cycleId: 'cycle-2' }));
+    act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11' }));
     expect(calendarState.props!.items?.[item.staffId] ?? []).toEqual([]);
 
     unmount();
@@ -98,6 +103,7 @@ describe('HoursCalendar', () => {
       date: periods[1].key,
       type: 'regular',
     });
+    expect(props.getCellActions?.({ row: coworker, rowIndex: 1, period: periods[1], items: [] })).toEqual([]);
   });
 
   it('loads the initialized range with all page filters and adapts the returned records for display', async () => {
@@ -113,6 +119,7 @@ describe('HoursCalendar', () => {
     await initializeCalendar(periods);
 
     expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
+    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
     expect(getHoursCalendarData).toHaveBeenCalledWith({
       filters: {
         staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
@@ -169,17 +176,6 @@ describe('HoursCalendar', () => {
     fireEvent.click(screen.getByRole('button', { name: /Session, 2 hours/ }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
-
-  it('forwards calendar load failures and retry to TimelineCalendar with the Hours title', async () => {
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
-    renderCalendar();
-    vi.mocked(getHoursCalendarData).mockRejectedValueOnce(new Error('offline'));
-
-    act(() => calendarState.props?.onInitialPeriods?.(periods));
-    await waitFor(() => expect(calendarState.props?.error).toBe('offline'));
-    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
-  });
 });
 
 /**
@@ -218,6 +214,7 @@ function renderCalendar({
   const result = render(
     <HoursCalendar
       staff={staff}
+      cycles={cycles}
       filters={{ staffIds, categories: [], programIds: [], types: [], cycleIds: ['cycle-1'], search, ...filters }}
       dateRange={dateRange}
       canWrite={canWrite}

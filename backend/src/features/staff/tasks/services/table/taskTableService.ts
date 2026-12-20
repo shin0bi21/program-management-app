@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { TaskListQuery } from '../../task.schemas.ts';
+import type { TaskListQuery } from '../../contracts/task.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { getTaskRows } from '../taskRowQuery.ts';
 import { buildTaskFilters, resolveTaskDateRange } from '../taskRowQuery.ts';

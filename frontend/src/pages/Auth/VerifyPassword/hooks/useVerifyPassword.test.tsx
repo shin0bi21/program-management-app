@@ -1,10 +1,11 @@
 import type { PropsWithChildren } from 'react';
 import { MemoryRouter } from 'react-router-dom';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resend2FA, verify2FA } from '../../../../auth/auth.api';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
+import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useVerifyPassword } from './useVerifyPassword';
 
 const authLogin = vi.hoisted(() => vi.fn());
@@ -27,8 +28,9 @@ vi.mock('react-router-dom', async () => ({
   useNavigate: () => navigate,
 }));
 
+const userId = '00000000-0000-4000-8000-000000000001';
 const user = {
-  id: 'user-1',
+  id: userId,
   firstName: 'Test',
   lastName: 'User',
   email: 'test@example.com',
@@ -40,84 +42,58 @@ describe('useVerifyPassword', () => {
     vi.mocked(getLastAuthPath).mockReturnValue('/programming/sessions');
   });
 
-  it('returns to login when verification has no user context', () => {
-    renderVerification();
-
-    expect(navigate).toHaveBeenCalledWith('/login');
-  });
-
-  it.each([{ userId: 42 }, { userId: '   ' }, 'invalid context'])(
-    'rejects malformed verification context %j before making auth requests',
-    async state => {
+  it.each([null, { userId: 42 }, { userId: 'user-1' }, 'invalid context'])(
+    'returns to login without resending for verification context %j',
+    state => {
       const { result } = renderVerification(state);
 
-      await act(async () => {
-        await result.current.onSubmit({ code: '123456', trustDevice: false });
-        await result.current.handleResendCode();
-      });
+      act(() => result.current.resendCode());
 
       expect(navigate).toHaveBeenCalledWith('/login');
-      expect(verify2FA).not.toHaveBeenCalled();
       expect(resend2FA).not.toHaveBeenCalled();
     },
   );
 
   it('verifies a trusted device, stores auth, and restores the saved route', async () => {
-    vi.mocked(verify2FA).mockResolvedValue({ token: 'token', user });
-    const { result } = renderVerification({ userId: 'user-1' });
+    vi.mocked(verify2FA).mockResolvedValue({ message: 'Login successful', token: 'token', user });
+    const { result } = renderVerification({ userId });
 
-    await act(() => result.current.onSubmit({ code: '123456', trustDevice: true }));
+    await act(() => result.current.save.mutateAsync({ userId, code: '123456', trustDevice: true }));
 
-    expect(verify2FA).toHaveBeenCalledWith(
-      'user-1',
-      '123456',
-      true,
-      'device-fingerprint',
-      'Test Browser',
-    );
+    expect(verify2FA).toHaveBeenCalledWith(userId, '123456', true, 'device-fingerprint', 'Test Browser');
     expect(setAuthData).toHaveBeenCalledWith('token', user);
     expect(authLogin).toHaveBeenCalledOnce();
-    expect(getLastAuthPath).toHaveBeenCalledWith('user-1');
+    expect(getLastAuthPath).toHaveBeenCalledWith(userId);
     expect(navigate).toHaveBeenCalledWith('/programming/sessions');
   });
 
   it('resends the code and starts a new cooldown window', async () => {
     vi.mocked(resend2FA).mockResolvedValue({});
-    const { result } = renderVerification({ userId: 'user-1' });
+    const { result } = renderVerification({ userId });
 
-    await act(() => result.current.handleResendCode());
+    act(() => result.current.resendCode());
 
-    expect(resend2FA).toHaveBeenCalledWith('user-1');
-    expect(result.current.message).toBe('New verification code sent to your email');
-    expect(result.current.resendCooldown).toBe(60);
+    await waitFor(() => expect(result.current.resendCooldown).toBe(60));
+    expect(resend2FA).toHaveBeenCalledExactlyOnceWith(userId);
     expect(result.current.timeRemaining).toBe(300);
-    expect(result.current.isResending).toBe(false);
-  });
-
-  it('exposes verification failures without storing a session', async () => {
-    vi.mocked(verify2FA).mockRejectedValue(new Error('Invalid verification code'));
-    const { result } = renderVerification({ userId: 'user-1' });
-
-    await act(() => result.current.onSubmit({ code: '000000', trustDevice: false }));
-
-    expect(result.current.error).toBe('Invalid verification code');
-    expect(setAuthData).not.toHaveBeenCalled();
-    expect(authLogin).not.toHaveBeenCalled();
   });
 });
 
-function renderVerification(state: unknown = null) {
+/**
+ * Mounts the hook on the verification route with the supplied navigation state.
+ * @example renderVerification({ userId }) // a valid sign-in awaiting its code
+ */
+function renderVerification(state: unknown) {
+  const QueryClientWrapper = createQueryClientWrapper(createTestQueryClient());
   function wrapper({ children }: PropsWithChildren) {
     return (
-      <MemoryRouter initialEntries={[{
-        pathname: '/verify-password',
-        state,
-      }]}
-      >
-        {children}
-      </MemoryRouter>
+      <QueryClientWrapper>
+        <MemoryRouter initialEntries={[{ pathname: '/verify-password', state }]}>
+          {children}
+        </MemoryRouter>
+      </QueryClientWrapper>
     );
   }
 
-  return renderHook(() => useVerifyPassword(), { wrapper });
+  return renderHook(useVerifyPassword, { wrapper });
 }

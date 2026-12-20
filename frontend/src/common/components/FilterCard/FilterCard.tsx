@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronRight, faFilter } from '@fortawesome/free-solid-svg-icons';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
@@ -26,7 +26,7 @@ interface FilterCardProps {
  * @param props.onClearAll - When provided, shows Clear all; the caller clears values for every group when invoked.
  * @example With values={{ status: ['active'] }}, uncheck Active and choose Apply to call onApply('status', []).
  */
-export default function FilterCard({ categories, values, onApply, onClearAll }: FilterCardProps): ReactElement {
+export default function FilterCard({ categories, values, onApply, onClearAll }: FilterCardProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { isOpen, open, close, position, menuRef } = useFloatingMenu(
     triggerRef,
@@ -72,7 +72,7 @@ export default function FilterCard({ categories, values, onApply, onClearAll }: 
       className="filter-card-trigger"
     >
       <FontAwesomeIcon icon={faFilter} />
-      <span className="filter-card-trigger__label">Filters</span>
+      <span className="caption">Filters</span>
       {appliedCount > 0 && (
         <span className="filter-card-count" aria-label={`${appliedCount} active filters`}>
           {appliedCount}

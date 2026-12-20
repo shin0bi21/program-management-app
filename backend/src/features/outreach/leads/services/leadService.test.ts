@@ -3,10 +3,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SetLeadInput } from '../lead.schemas.ts';
+import type { SetLeadInput } from '../contracts/lead.schemas.ts';
 import { getProgramCycleRows } from '../../../programming/programs/services/programCycles/programCycleRowQuery.ts';
 import { deleteLeadNote, setLeadNote } from './notes/leadNoteService.ts';
-import { createExternalLead, deleteLead, setLead, signUpLead, updateLeadStatus } from './leadService.ts';
+import { createExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './leadService.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
@@ -137,11 +137,11 @@ describe('leadService', () => {
       const created = await setLead(baseInput, staffUser);
       createdLeadIds.push(created.id);
 
-      const updated = await updateLeadStatus(created.id, { status }, staffUser.userId);
+      const updated = await setLeadStatus(created.id, status, staffUser.userId);
       expect(updated).toEqual(expect.objectContaining({
         id: created.id,
         status,
-        statusUpdatedAt: expect.any(Date),
+        statusUpdatedAt: expect.any(String),
       }));
 
       const [{ count }] = await sql<{ count: number }[]>`
@@ -158,7 +158,7 @@ describe('leadService', () => {
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
 
     await deleteLeadNote(created.id, note.id, staffUser.userId);
-    expect(await deleteLead(created.id, staffUser.userId)).toEqual({ id: created.id });
+    await deleteLead(created.id, staffUser.userId);
     expect(await sql`SELECT id FROM leads WHERE id = ${created.id}`).toHaveLength(0);
   });
 
@@ -212,7 +212,7 @@ describe('leadService', () => {
     expect(contact).toEqual({ phoneNumber: baseInput.contactPhoneNumber });
 
     await expect(signUpLead(created.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser)).rejects.toBeInstanceOf(ConflictError);
-    await expect(updateLeadStatus(created.id, { status: 'contacted' }, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
+    await expect(setLeadStatus(created.id, 'contacted', staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
 
     const corrections: SetLeadInput = {

@@ -14,7 +14,7 @@ export function isDateRange(value: unknown): value is DateRange {
 }
 
 /** Returns the overlap, or null for disjoint ranges. @example intersectDateRanges({ start: '2026-05-01', end: '2026-05-03' }) // unchanged range */
-export function intersectDateRanges(requested: DateRange, bounds?: DateRange): DateRange | null {
+export function intersectDateRanges(requested: DateRange, bounds?: DateRange) {
   if (!bounds) return requested;
   const start = requested.start > bounds.start ? requested.start : bounds.start;
   const end = requested.end < bounds.end ? requested.end : bounds.end;
@@ -28,7 +28,7 @@ export function intersectDateRanges(requested: DateRange, bounds?: DateRange): D
  * @returns The original date when no bounds apply, or the nearest allowed business date.
  * @example Navigating to May 4 with May 1–3 bounds returns May 3.
  */
-export function getBoundedDate(date: string, dateRange?: DateRange): string {
+export function getBoundedDate(date: string, dateRange?: DateRange) {
   if (!dateRange) return date;
 
   if (date < dateRange.start) return dateRange.start;

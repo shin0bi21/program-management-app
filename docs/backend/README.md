@@ -1,69 +1,67 @@
 # Backend
 
-The backend is a Fastify 5 and TypeScript HTTP API. Zod route schemas validate request input through `fastify-type-provider-zod`, postgres.js connects services to PostgreSQL, and each layer has one direction of responsibility.
+The backend is a Fastify 5 and TypeScript HTTP API. Zod route schemas validate
+request input through `fastify-type-provider-zod`, and postgres.js connects
+services to PostgreSQL.
 
 ```text
 HTTP request → hooks (auth, permission, limiter) → schema → route guards → handler → service → PostgreSQL
                                                                                   ↘ report renderer → PDF
 ```
 
-Routes depend on policies and services; services do not depend on routes. Handlers stay one call to a service owner and contain no business logic or SQL.
-
-<a id="guides"></a>
-
-## Find the Right Guide
-
-| What are you changing? | Guide |
-|---|---|
-| Route ownership and request and response contracts | [API overview](api.md) |
-| Shared filter and selector lookups | [Reference Data](reference-data.md) |
-| Request hooks, route guards, and ordering | [Middleware](middleware.md) |
-| Authentication, tokens, and RBAC | [Auth](auth.md) |
-| Product access, record scope, and policy enforcement | [Authorization and Policies](authorization.md) |
-| Services, commands, transactions, and report rendering | [Services](services.md) |
-| Persistence and migrations | [Database](database.md) |
-| Business audit events and mutation scaffolds | [Record Audited Changes](database.md#record-audited-changes) |
-| Typed errors and request failures | [Errors](errors.md) |
-| Backend test ownership | [Testing](testing.md) and [test scaffolds](testing.md#scaffold-a-backend-test) |
-| Google integrations (Sheets, future Google APIs) | [Google](integrations/google.md) |
+Routes depend on policies and services; services never depend on routes.
 
 ## Development Flow
 
-1. Define stored data, invariants, authorized users, record scope, API shapes, and important failures.
-2. Add a forward-only migration when persistence changes and regenerate database types through the migration workflow.
-3. Add or change the policy when access depends on the record: a route guard for the requested target, a SQL scope helper for row queries.
-4. Put SQL, business rules, transactions, locking, and external coordination in the service owner.
-5. Define the route schema and compose the route with the standard [hook order](middleware.md#request-ordering).
-6. Register new route plugins in `backend/src/app.ts`.
-7. Verify behavior with colocated tests; related-test selection follows Vitest's import graph.
-8. Restart after TypeScript changes and run the focused runner.
+Make a backend change in this order. Each step has one guide.
 
-## Scaffold an Existing Feature
+1. Define the contract: stored data, invariants, who may act on which records,
+   API shapes, and important failures.
+2. [Change the database](01-database.md) when persistence changes.
+3. [Control access](02-access.md) with a permission and, when access depends on
+   the record, a policy.
+4. [Write the service](03-services.md) that owns the SQL, business rules, and
+   transactions.
+5. [Expose the route](04-routes.md) with its schema, hooks, and guards.
+6. [Handle failures](05-errors.md) with typed errors and safe messages.
+7. [Test the change](06-testing.md) beside its owner, then
+   [restart the backend](../local-development/04-containers.md#which-command-to-use)
+   and run the focused runner.
 
-From the repository root, run `npm run --silent scaffold:backend -- --help` to list the presets. Choose [test](testing.md#scaffold-a-backend-test) for a service, query, policy, or route suite. Choose [audit](database.md#scaffold-an-audited-mutation) for a business mutation. The [backend scaffold index](../../scripts/scaffold/backend/index.ts) prints an outline to adapt in the owning feature.
+Shared filter and selector lookups follow [Reference Data](reference-data.md).
+Google API scripts follow [Google Integrations](integrations/google.md).
 
 ## Layers
 
-| Layer | Responsibility |
+| Path | Owns |
 |---|---|
-| `backend/src/app.ts` | Application composition: plugins, request IDs, schema compilers, health check, error handling, and route registration |
-| `backend/src/index.ts` | Listening and process lifecycle |
-| `backend/src/common/http/` | Auth hooks, rate limits, multipart uploads, file replies, and the error handler |
-| `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and the program-cycle route guard |
-| `backend/src/common/services/` | Cross-feature services: the data service (transactions and record saves), cursor pagination, uploads, and reference options |
-| `backend/src/common/validation/` | Cross-feature Zod helpers for dates and query parameters |
-| `backend/src/common/db/` | Shared PostgreSQL client and transaction helpers |
-| `backend/src/features/` | One folder per page: `routes/`, `policies/`, `services/`, and its schemas |
-| `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
+| `backend/src/app.ts` | Plugins (helmet, CORS, cookies, multipart, rate limits), request IDs, schema compilers, the health check, the not-found and error handlers, and route registration |
+| `backend/src/index.ts` | Listening and the process lifecycle |
+| `backend/src/common/http/` | Auth hooks, rate limiters, multipart uploads, file replies, and the error handler |
+| `backend/src/common/policies/` | Shared SQL scope helpers, program access checks, and shared route guards |
+| `backend/src/common/services/` | The data service (transactions and record saves), cursor pagination, uploads, and reference options |
+| `backend/src/common/db/` | The shared PostgreSQL client |
+| `backend/src/common/contracts/` | Schemas and validators shared across features |
+| `backend/src/common/errors.ts` | Typed errors, failure classification, and safe diagnostics |
 | `backend/src/common/types/` | Runtime-independent contracts and generated database types |
+| `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
+| `backend/src/features/` | One folder per page, laid out below |
+| `backend/db/` | Schema and data migrations, the migration runner, and seed scripts |
+| `backend/integrations/` | Script-only external API utilities |
 
 ## Feature Structure
 
-Each feature folder matches a frontend page. Services break down by the page's components, matching the frontend's `components/` folders:
+Each feature owns its routes, policies, services, and
+[contracts](../coding-standards/typescript-contracts.md#shared-contracts).
+Features can sit under a product area such as `staff` or `programming`. Services
+break down by page component, matching the frontend's `components/` folders.
 
 ```text
 backend/src/features/<product-area>/<feature>/
-├── example.schemas.ts          # Zod route schemas and their inferred request types
+├── example.permissions.ts      # the feature's permission names
+├── contracts/
+│   ├── example.schemas.ts      # request validation, response schemas, and inferred types
+│   └── example.schemas.test.ts
 ├── routes/
 │   ├── example.routes.ts       # endpoints: hooks, schema, handler
 │   └── example.routes.test.ts  # HTTP wiring: auth, guards, validation, status codes
@@ -71,12 +69,36 @@ backend/src/features/<product-area>/<feature>/
 │   ├── example.policies.ts     # route guards owned by this page
 │   └── example.policies.test.ts
 └── services/
-    ├── exampleService.ts       # writes shared by the page
     ├── exampleRowQuery.ts      # canonical row projection, filters, and read scope
+    ├── exampleService.ts       # record reads, saves, focused commands, and deletion
+    ├── exampleReferenceData.ts # the feature's own option lists
     ├── calendar/exampleCalendarService.ts
     ├── table/exampleTableService.ts
     ├── dashboard/exampleDashboardService.ts
-    └── modal/exampleModalService.ts
+    ├── modal/exampleModalService.ts
+    └── shared/                 # technical helpers several services use
 ```
 
-For example, Staff Hours has `services/calendar/`, `services/table/`, `services/dashboard/`, and `services/modal/`, matching `HoursCalendar`, `HoursTable`, `HoursDashboard`, and `HoursModal`. A query shared by several components stays at the top of `services/`. Group features under stable product areas such as `staff`, `programming`, `youth`, `outreach`, and `settings`. Migrations stay in `backend/db/schema/migrations/` and `backend/db/data/migrations/`.
+For example, Staff Hours has `services/calendar/`, `services/table/`,
+`services/dashboard/`, and `services/modal/`, matching `HoursCalendar`,
+`HoursTable`, `HoursDashboard`, and `HoursModal`. A query several components share
+stays at the top of `services/`, and pure calculations go in `<purpose>Utils.ts`.
+
+## Scaffold a Feature Owner
+
+From the repository root, list the presets:
+
+```bash
+npm run --silent scaffold:backend -- --help
+```
+
+| Command | Prints |
+|---|---|
+| `test <service\|query\|policy\|route>` | Vitest cases for a service, query, policy, or route suite |
+| `mutation <save\|update\|delete> <table>` | A data-service full save, existing-only command, or deletion |
+| `reference <domain> <field>` | A labeled [reference value](reference-data.md#label-reference-values): options, contract fields, row label, and service return |
+
+Each preset prints an outline to adapt in the owning feature. Replace its
+placeholder imports, fixtures, row query, fields, values, and constraint names with the
+feature's own, and keep the cases the owner needs. Mutation outlines assume a
+signed-in actor and a UUID primary key.

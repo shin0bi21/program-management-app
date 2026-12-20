@@ -29,10 +29,10 @@ describe('TaskItem', () => {
   });
 
   it('uses the green Closed badge and calendar color for a closed task', () => {
-    render(<TaskItem task={makeTask({ state: 'closed' })} />);
+    render(<TaskItem task={makeTask({ status: 'closed' })} />);
 
-    expect(screen.getByRole('button', { name: /Prepare workshop, Closed/ })).toHaveClass('task-item--closed');
-    expect(within(showDetails()).getByText('Closed')).toHaveClass('label--positive');
+    expect(screen.getByRole('button', { name: /Prepare workshop, Closed/ })).toHaveClass('task-item', 'closed');
+    expect(within(showDetails()).getByText('Closed')).toHaveClass('text-success');
   });
 
   it('shows Operations as the program for an internal task', () => {

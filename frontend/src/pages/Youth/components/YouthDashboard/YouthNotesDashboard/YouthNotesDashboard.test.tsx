@@ -3,7 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getYouthProfileNotes } from '../../../api/youth.api';
-import type { YouthProfileNote } from '../../../types';
+import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import YouthNotesDashboard from './YouthNotesDashboard';
 
 vi.mock('../../../api/youth.api', () => ({ getYouthProfileNotes: vi.fn() }));
@@ -22,7 +22,7 @@ describe('YouthNotesDashboard', () => {
     const note: YouthProfileNote = {
       id: 'profile-note-1', youthId: 'youth-1', category: 'general',
       details: 'Youth profile note', createdAt: '2026-07-21T23:00:00.000Z',
-      createdByName: 'Bilal Khan',
+      createdBy: 'Bilal Khan',
     };
     vi.mocked(getYouthProfileNotes).mockResolvedValue([note]);
     const onSelectProfileNote = vi.fn<ComponentProps<typeof YouthNotesDashboard>['onSelectProfileNote']>();

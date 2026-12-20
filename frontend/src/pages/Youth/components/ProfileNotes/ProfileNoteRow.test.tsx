@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { YouthProfileNote } from '../../types';
+import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
 import ProfileNoteRow from './ProfileNoteRow';
 
 const note: YouthProfileNote = {
@@ -11,7 +11,7 @@ const note: YouthProfileNote = {
   category: 'preference',
   details: 'Learning preferences',
   createdAt: '2026-08-19T12:00:00.000Z',
-  createdByName: 'Admin User',
+  createdBy: 'Admin User',
 };
 
 describe('ProfileNoteRow', () => {

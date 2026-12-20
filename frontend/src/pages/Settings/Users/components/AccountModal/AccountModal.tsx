@@ -1,97 +1,61 @@
-import type { ReactElement } from 'react';
-import { Controller } from 'react-hook-form';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
-import FormFieldGroup from '../../../../../common/components/FormField/FormFieldGroup';
-import Modal from '../../../../../common/components/Modal/Modal';
-import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import { STAFF_ROLES, USER_ROLE_LABELS } from '../../types';
+import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
+import { staffRoleSchema, type SetAccountInput } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { USER_ROLE_LABELS } from '../../types';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
-import './AccountModal.css';
 
-interface AccountModalProps extends UseAccountModalOptions {
-  onClose: () => void;
+/** Supplies the staff-account fields and action for an invitation or edit. */
+export default function AccountModal(data: UseAccountModalOptions) {
+  return <Modal
+    data={data}
+    title={data.account ? 'Edit Account' : 'Invite Staff Account'}
+    content={AccountForm}
+    onSave={input => data.onSave(input)}
+    successMessage={() => data.account ? 'Updated successfully.' : 'Invitation sent!'}
+  />;
 }
 
-/**
- * Owns staff-account fields and selector choices until close or save completion.
- * Callers mount this modal only while open (e.g. `{target && <AccountModal key={targetKey} ... />}`).
- * @param props - Optional saved non-youth account and save/close actions.
- * @example <AccountModal account={account} onClose={close} onSave={save} />
- */
-export default function AccountModal({ account, onClose, onSave }: AccountModalProps): ReactElement {
-  const { data: programs = [], isLoading: programsLoading } = useProgramReferences();
-  const workflow = useAccountModal({ account, onSave });
-  const isEdit = account !== undefined;
+/** Validates the mounted account draft with its program selections. */
+function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccountInput>) {
+  const form = useAccountModal(props.data);
 
-  return (
-    <Modal
-      isOpen
-      onClose={onClose}
-      title={isEdit ? 'Edit Account' : 'Invite Staff Account'}
-      formId="account-form"
-      status={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={isEdit ? 'update' : undefined}
-    >
-      <form id="account-form" onSubmit={workflow.submit}>
-        <div className="form-row">
-          <FormField id="firstName" label="First Name *" error={workflow.errors.firstName?.message}>
-            <input id="firstName" type="text" disabled={workflow.isFormLocked} {...workflow.register('firstName')} />
-          </FormField>
-          <FormField id="lastName" label="Last Name *" error={workflow.errors.lastName?.message}>
-            <input id="lastName" type="text" disabled={workflow.isFormLocked} {...workflow.register('lastName')} />
-          </FormField>
-        </div>
-        <div className="form-row">
-          <FormField id="email" label="Email *" error={workflow.errors.email?.message}>
-            <input id="email" type="email" disabled={workflow.isFormLocked} {...workflow.register('email')} />
-          </FormField>
-          <Controller
-            name="role"
-            control={workflow.control}
-            render={({ field }) => (
-              <FormField id="role" label="Role" error={workflow.errors.role?.message}>
-                <FloatingSelect
-                  id="role"
-                  ariaLabel="Role"
-                  value={field.value ?? ''}
-                  options={STAFF_ROLES.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
-                  onChange={field.onChange}
-                  disabled={workflow.isFormLocked}
-                />
-              </FormField>
-            )}
-          />
-        </div>
-        <FormFieldGroup label="Programs">
-          {programsLoading && (
-            <span className="account-programs__empty">Loading programs…</span>
-          )}
-          {!programsLoading && programs.length === 0 && (
-            <span className="account-programs__empty">No assignable programs.</span>
-          )}
-          {!programsLoading && programs.length > 0 && (
-            <Controller
-              name="programIds"
-              control={workflow.control}
-              render={({ field }) => (
-                <Checklist
-                  variant="form"
-                  ariaLabel="Programs"
-                  options={programs.map(({ id, title }) => ({ id, label: title }))}
-                  value={field.value}
-                  onToggle={value => field.onChange(field.value.includes(value)
-                    ? field.value.filter(id => id !== value)
-                    : [...field.value, value])}
-                  disabled={workflow.isFormLocked}
-                />
-              )}
-            />
-          )}
-        </FormFieldGroup>
-      </form>
-    </Modal>
-  );
+  return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    <div className="form-pair">
+      <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
+        <input id="firstName" type="text" {...form.register('firstName')} />
+      </FormField>
+      <FormField id="lastName" label="Last Name *" error={form.errors.lastName?.message}>
+        <input id="lastName" type="text" {...form.register('lastName')} />
+      </FormField>
+    </div>
+    <div className="form-pair">
+      <FormField id="email" label="Email *" error={form.errors.email?.message}>
+        <input id="email" type="email" {...form.register('email')} />
+      </FormField>
+      <FormField id="role" label="Role" error={form.errors.role?.message}>
+        <FloatingSelect
+          id="role"
+          ariaLabel="Role"
+          value={form.draft.role ?? ''}
+          options={staffRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
+          onChange={form.selectRole}
+        />
+      </FormField>
+    </div>
+    <fieldset className="form-field-group">
+      <legend>Programs</legend>
+      <Checklist
+        variant="form"
+        ariaLabel="Programs"
+        options={form.programs.map(({ id, title }) => ({ id, label: title }))}
+        value={form.draft.programIds ?? []}
+        onChange={form.selectProgramIds}
+        loading={form.programsLoading}
+        error={form.programsError}
+        emptyMessage="No assignable programs."
+      />
+    </fieldset>
+  </form>;
 }

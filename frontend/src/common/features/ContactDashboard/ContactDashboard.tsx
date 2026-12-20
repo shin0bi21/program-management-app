@@ -1,6 +1,6 @@
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Dashboard } from '../../components/Dashboard/Dashboard';
-import type { ContactRelationship } from '../../types/contact';
+import type { ContactRelationship } from '../../../../../backend/src/common/contracts/validation/contact';
 import './ContactDashboard.css';
 
 interface ContactDashboardProps {
@@ -17,7 +17,7 @@ interface ContactDashboardProps {
  * @param value - Stored relationship value, or empty/null when unrecorded.
  * @example formatRelationship('guardian') // 'Guardian'
  */
-function formatRelationship(value?: ContactRelationship | null): string {
+function formatRelationship(value?: ContactRelationship | null) {
   return value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ') : '—';
 }
 
@@ -26,7 +26,7 @@ function formatRelationship(value?: ContactRelationship | null): string {
  * @param props - Primary contact summary, selection state, and optional header action.
  * @example <ContactDashboard contact={{ phoneNumber: '555-0100', relationship: 'parent' }} selected />
  */
-export default function ContactDashboard({ contact, selected, action }: ContactDashboardProps): ReactElement {
+export default function ContactDashboard({ contact, selected, action }: ContactDashboardProps) {
   return (
     <Dashboard
       title="Primary Contact"
@@ -35,7 +35,7 @@ export default function ContactDashboard({ contact, selected, action }: ContactD
       action={action}
     >
       {contact ? (
-        <p className="contact-dashboard__summary">
+        <p className="summary">
           <span>{contact.phoneNumber || '—'}</span>
           <span>{formatRelationship(contact.relationship)}</span>
         </p>

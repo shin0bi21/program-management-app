@@ -1,6 +1,6 @@
 import { getYouthTableData } from '../api/youthTable.api';
 import type { ListSort } from '../../../../../common/components/Table/Table.types';
-import type { YouthFilters, YouthSortKey, YouthProfile } from '../../../types';
+import type { YouthFilters, YouthSortKey, YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
 
 /**

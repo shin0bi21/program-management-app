@@ -1,8 +1,7 @@
-import type { ReactElement } from 'react';
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
-import type { SessionNote } from '../../../types';
-import { getSessionNoteCategoryLabel } from '../../../utils/sessionNoteCategories';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { getSessionNoteCategoryLabel } from '../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 
 interface SessionNoteDetailsProps {
@@ -16,18 +15,18 @@ interface SessionNoteDetailsProps {
  */
 export default function SessionNoteDetails({
   note,
-}: SessionNoteDetailsProps): ReactElement {
+}: SessionNoteDetailsProps) {
   return (
     <NoteDetails
       categoryLabel={<NoteCategoryLabel category={note.category} label={getSessionNoteCategoryLabel(note.category)} />}
       createdAt={note.createdAt}
-      createdByName={note.createdByName}
+      createdBy={note.createdBy}
       details={note.details}
     >
       {note.youth.length > 0 && (
-        <section className="session-note-details__youth">
+        <section className="session-youth">
           <h3>Linked youth</h3>
-          <div className="session-note-details__youth-list">
+          <div className="session-youth-list">
             {note.youth.map(youth => (
               <span key={youth.youthId}>{youth.firstName} {youth.lastName}</span>
             ))}

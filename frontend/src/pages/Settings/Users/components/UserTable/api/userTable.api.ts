@@ -1,6 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import type { User, UserFilters, UserSortKey } from '../../../types';
+import type { CursorRequest } from '../../../../../../query/types';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
+import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 
 /**
  * Loads one filtered account page in the requested table order.
@@ -10,10 +11,10 @@ import type { User, UserFilters, UserSortKey } from '../../../types';
  * @example getUserTableData({}, { signal }, { key: 'name', direction: 'asc' }) // { rows, nextCursor }
  */
 export function getUserTableData(
-  filters: Partial<UserFilters>,
+  filters: Partial<AccountFilters>,
   opts: RequestOptions | undefined,
-  pagination: CursorRequest<UserSortKey>,
-): Promise<CursorPage<User>> {
+  pagination: CursorRequest<AccountSortKey>,
+): Promise<CursorPage<Account>> {
   const params = new URLSearchParams();
   if (filters.search?.trim()) params.set('search', filters.search.trim());
   if (filters.roles?.length) params.set('roles', filters.roles.join(','));
@@ -24,5 +25,5 @@ export function getUserTableData(
   if (pagination.cursor) params.set('cursor', pagination.cursor);
 
   const path = `/accounts?${params.toString()}`;
-  return apiClient.get<CursorPage<User>>(path, opts);
+  return apiClient.get<CursorPage<Account>>(path, opts);
 }

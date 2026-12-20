@@ -1,23 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Session } from '../../../../../common/types/session';
-import type { Program } from '../../../Programs/types';
+import type { Session } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 interface UseSessionSelectionOptions {
   programs?: readonly Program[];
   programsReady?: boolean;
-}
-
-export interface SessionSelection {
-  selectedSessionId: string | null;
-  selectedSession: Session | null;
-  selectedProgramId: string | null;
-  selectedProgram: Program | null;
-  selectProgram: (program: Program, source?: 'row' | 'item') => void;
-  selectSession: (session: Session) => void;
-  clearSelectedSession: () => void;
-  removeSelectedSession: (sessionId: string) => void;
-  syncSelectedSession: (session: Session) => void;
 }
 
 /**
@@ -29,7 +17,7 @@ export interface SessionSelection {
 export default function useSessionSelection({
   programs = [],
   programsReady = false,
-}: UseSessionSelectionOptions = {}): SessionSelection {
+}: UseSessionSelectionOptions = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedRecord, setSelectedRecord] = useState<Session | null>(null);
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(null);

@@ -1,94 +1,13 @@
-import type { MutableRefObject } from 'react';
-import type { ConfirmAction } from '../../../common/components/ConfirmModal/types';
-
-export const HOURS_CATEGORIES = [
-  'session',
-  'planning_prep',
-  'meeting',
-  'accounting',
-  'marketing',
-  'outreach',
-  'maintenance',
-  'other',
-] as const;
-
-export type HoursCategory = typeof HOURS_CATEGORIES[number];
-
-export const HOURS_TYPES = ['session', 'regular'] as const;
-type HoursType = typeof HOURS_TYPES[number];
-
-export interface Hours {
-  id: string;
-  staffId: string;
-  programId: string;
-  category: HoursCategory;
-  date: string;
-  hours: number;
-  note: string;
-  sessionId: string | null;
-
-  firstName: string;
-  lastName: string;
-
-  program: string;
-
-  cycleId: string;
-  cycle: string;
-  cycleStartsOn: string;
-  cycleEndsOn: string;
-
-  sessionTitle: string | null;
-
-  categoryLabel: string;
-  type: HoursType;
-}
-
-// Table and filter values.
-export const HOURS_TABLE_KEYS = ['firstName', 'lastName', 'date', 'program', 'cycle', 'category', 'hours', 'note'] as const;
-export type HoursSortKey = typeof HOURS_TABLE_KEYS[number];
+import type { Hours } from '../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
 
-export type HoursFormTarget =
-  | { mode: 'add'; context: Partial<AddHoursFormContext> }
-  | { mode: 'edit'; item: Hours };
-
-export type SaveHoursHandler = (input: Partial<Hours>) => Promise<void>;
-
-export interface HoursActions {
-  add: (context: Partial<AddHoursFormContext>) => void;
-  edit: (item: Hours) => void;
-  move: (item: Hours, date: Hours['date']) => Promise<void>;
-  delete: (item: Hours) => void;
-  modal: {
-    target: HoursFormTarget | null;
-    save: SaveHoursHandler;
-    close: () => void;
-  };
-  confirmation: {
-    action: ConfirmAction | null;
-    close: () => void;
-  };
-  actionError: string | null;
-  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
-}
-
-export interface HoursFilters {
-  staffIds: Hours['staffId'][];
-  categories: HoursCategory[];
-  programIds: Hours['programId'][];
-  types: Hours['type'][];
-  cycleIds: Hours['cycleId'][];
-  search: string;
+export interface HoursFormData {
+  item?: Hours;
+  context?: Partial<AddHoursFormContext>;
 }
 
 export interface HoursCalendarCache {
   upsert: (item: Hours) => void;
   remove: (itemId: Hours['id']) => void;
-}
-
-export interface HoursBreakdownItem {
-  category: Hours['category'];
-  label: string;
-  hours: number;
 }

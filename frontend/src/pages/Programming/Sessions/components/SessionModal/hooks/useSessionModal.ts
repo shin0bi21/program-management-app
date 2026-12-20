@@ -1,93 +1,58 @@
-import { useForm } from 'react-hook-form';
-import type { Program } from '../../../../Programs/types';
-import { getFormSubmitStatus, type ModalAction } from '../../../../../../common/components/Modal/submitStatus';
-import { getErrorMessage } from '../../../../../../http/errors';
-import type { SetSessionInput } from '../../../api/sessions.api';
-import type { Session } from '../../../../../../common/types/session';
-import type { SessionModalState } from '../../../types';
-import { nextSessionDate } from '../../../utils/sessionSchedule';
+import { useController, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 
-type ActiveSessionModalTarget = Exclude<SessionModalState, null>;
+import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionModalTarget } from '../SessionModal';
 
-export interface SessionModalOptions {
-  target: ActiveSessionModalTarget;
-  programs: Program[];
-  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
+export interface UseSessionModalOptions {
+  target: SessionModalTarget;
+  programs: SessionReferenceData['programs'];
 }
 
 /**
  * Initializes one session draft from a saved session or the selected program's defaults.
- * @param options - Page-owned programs, active add/edit modal target, and save callback.
- * @example useSessionModal({ target: { mode: 'edit', session }, programs, onSave })
+ * An edit saves without its program ID; a new session saves with the chosen program.
+ * @param options - Page-owned programs, active add/edit modal target.
+ * @example useSessionModal({ target: { mode: 'edit', session }, programs })
  */
 export default function useSessionModal({
   target,
   programs,
-  onSave,
-}: SessionModalOptions) {
+}: UseSessionModalOptions) {
   const session = target.mode === 'edit' ? target.session : undefined;
-  const contextDate = target.mode === 'add' ? target.context.date : undefined;
+  const calendarDate = target.mode === 'add' ? target.context.date : undefined;
 
-  const { register, watch, setValue, handleSubmit, setError, formState } = useForm({
+  const form = useForm<CreateSessionInput>({
+    resolver: zodResolver(createSessionSchema.body),
     defaultValues: createSessionDraft(target, programs),
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const draft = watch();
-  const program = programs.find(candidate => candidate.id === draft.programId);
+  const { field: sessionTypeField } = useController({ control: form.control, name: 'sessionType' });
+  const draft = form.watch();
 
-  const selectProgram = (id: string) => {
+  /**
+   * Chooses a program and applies its scheduling defaults while preserving a calendar or manually entered date.
+   * @example selectProgramId('program-2') // updates the program and its default times
+   */
+  const selectProgramId = (id: string) => {
     if (session || id === draft.programId) return;
     const nextProgram = programs.find(candidate => candidate.id === id);
     if (!nextProgram) return;
 
-    setValue('programId', id);
-    setValue('date', contextDate ?? nextSessionDate(nextProgram) ?? '');
-    setValue('startTime', nextProgram.defaultStartTime ?? '');
-    setValue('endTime', nextProgram.defaultEndTime ?? '');
+    form.setValue('programId', id);
+    if (!calendarDate && !form.getFieldState('date').isDirty) {
+      form.setValue('date', nextProgram.nextSessionDate ?? '');
+    }
+    form.setValue('startTime', nextProgram.defaultStartTime ?? '');
+    form.setValue('endTime', nextProgram.defaultEndTime ?? '');
   };
 
-  const submit = handleSubmit(async draft => {
-    const program = programs.find(candidate => candidate.id === draft.programId);
-    if ((!session && !program) || !draft.title.trim() || !draft.sessionType) {
-      setError('root.submission', { type: 'blocked' });
-      return;
-    }
-    if (draft.startTime && draft.endTime && draft.endTime <= draft.startTime) {
-      setError('root.submission', { message: 'End time must be after start time.' });
-      return;
-    }
-
-    try {
-      const fields = {
-        sessionType: draft.sessionType,
-        title: draft.title.trim(),
-        description: draft.description.trim() || null,
-        date: draft.date,
-        startTime: draft.startTime,
-        endTime: draft.endTime,
-      };
-      await onSave(session ? fields : { ...fields, programId: draft.programId }, session?.id);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, session ? 'Could not update session' : 'Could not add session') });
-    }
-  });
-
-  const action: ModalAction = session ? 'update' : 'add';
   return {
-    program,
     draft,
-    register,
-    setValue,
-    selectProgram,
-    submitStatus,
-    action,
-    statusMessages: {
-      submitting: session ? 'Updating session...' : 'Adding session...',
-      error,
-    },
-    submit,
-    isFormLocked: submitStatus === 'submitting' || submitStatus === 'success',
+    register: form.register,
+    errors: form.formState.errors,
+    selectProgramId,
+    selectSessionType: sessionTypeField.onChange,
+    handleSubmit: form.handleSubmit,
   };
 }
 
@@ -97,20 +62,19 @@ export default function useSessionModal({
  * @param programs - Available programs supplying default schedule times.
  * @example createSessionDraft({ mode: 'edit', session }, programs)
  */
-function createSessionDraft(target: ActiveSessionModalTarget, programs: Program[]) {
+function createSessionDraft(target: SessionModalTarget, programs: UseSessionModalOptions['programs']) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const programId = target.mode === 'add' ? target.context.programId : undefined;
   const date = target.mode === 'add' ? target.context.date : undefined;
   const program = target.mode === 'add'
     ? programs.find(candidate => candidate.id === programId)
     : undefined;
-  const sessionType: Session['sessionType'] | '' = session?.sessionType ?? '';
 
   return {
     programId: session?.programId ?? programId ?? '',
-    sessionType,
+    sessionType: session?.sessionType,
     title: session?.title ?? '',
-    date: session?.date ?? date ?? (program ? nextSessionDate(program) : null) ?? '',
+    date: session?.date ?? date ?? program?.nextSessionDate ?? '',
     startTime: session?.startTime ?? program?.defaultStartTime ?? '',
     endTime: session?.endTime ?? program?.defaultEndTime ?? '',
     description: session?.description ?? '',

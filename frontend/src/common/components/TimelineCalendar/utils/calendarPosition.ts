@@ -1,15 +1,12 @@
 import { isDateKey } from '../../../utils/date';
 
-interface CalendarPosition {
-  date: string;
-  offset: number;
-}
-
 /**
- * Restores a saved date/offset and removes malformed stored values.
- * Example: an absent or invalid saved value returns fallbackDate with offset zero.
+ * Restores the saved visible date and scroll offset, removing a malformed stored value.
+ * @param storageKey - localStorage key for this calendar; omit to always start at fallbackDate.
+ * @param fallbackDate - Date key used when nothing valid is saved.
+ * @example loadCalendarPosition('tasks-calendar', '2026-08-19') // { date: '2026-08-19', offset: 0 } when nothing is saved
  */
-export function loadCalendarPosition(storageKey: string | undefined, fallbackDate: string): CalendarPosition {
+export function loadCalendarPosition(storageKey: string | undefined, fallbackDate: string) {
   if (!storageKey) return { date: fallbackDate, offset: 0 };
 
   const stored = localStorage.getItem(storageKey);
@@ -37,7 +34,10 @@ export function loadCalendarPosition(storageKey: string | undefined, fallbackDat
 
 /**
  * Persists the visible date key and offset when storage is configured.
- * Requires: dateKey is valid and offset is nonnegative; e.g. saveCalendarPosition(key, '2026-08-19', 37).
+ * @param storageKey - localStorage key for this calendar; omit to skip saving.
+ * @param dateKey - Valid date key of the first visible period.
+ * @param offset - Nonnegative pixel offset into that period.
+ * @example saveCalendarPosition('tasks-calendar', '2026-08-19', 37)
  */
 export function saveCalendarPosition(
   storageKey: string | undefined,

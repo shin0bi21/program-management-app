@@ -1,5 +1,6 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { Lead, LeadNote } from '../../../../types';
+import type { Lead } from '../../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
 
 /**
  * Loads follow-up notes recorded for a saved lead.
@@ -14,28 +15,20 @@ export function getLeadNotes(leadId: Lead['id'], opts?: RequestOptions): Promise
 }
 
 /**
- * Creates a follow-up note for a saved lead and returns the saved note.
- * @param leadId - Saved lead ID receiving the note.
- * @param details - Trimmed follow-up note text.
- * @example createLeadNote('lead-1', 'Called guardian.')
- */
-export function createLeadNote(leadId: Lead['id'], details: LeadNote['details']): Promise<LeadNote> {
-  return apiClient.post<LeadNote>(`/leads/${leadId}/notes`, { details });
-}
-
-/**
- * Updates an existing follow-up note and returns the saved note.
+ * Creates or replaces a follow-up note for a saved lead and returns the saved note.
  * @param leadId - Saved lead ID owning the note.
- * @param noteId - Saved note ID to update.
- * @param details - Replacement follow-up note text.
- * @example updateLeadNote('lead-1', 'note-1', 'Left voicemail.')
+ * @param details - Trimmed follow-up note text.
+ * @param noteId - Existing note ID; omit to create.
+ * @example setLeadNote('lead-1', 'Left voicemail.', 'note-1')
  */
-export function updateLeadNote(
+export function setLeadNote(
   leadId: Lead['id'],
-  noteId: LeadNote['id'],
   details: LeadNote['details'],
+  noteId?: LeadNote['id'],
 ): Promise<LeadNote> {
-  return apiClient.put<LeadNote>(`/leads/${leadId}/notes/${noteId}`, { details });
+  return noteId
+    ? apiClient.put<LeadNote>(`/leads/${leadId}/notes/${noteId}`, { details })
+    : apiClient.post<LeadNote>(`/leads/${leadId}/notes`, { details });
 }
 
 /**
@@ -44,6 +37,6 @@ export function updateLeadNote(
  * @param noteId - Saved note ID to delete.
  * @example deleteLeadNote('lead-1', 'note-1')
  */
-export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']): Promise<Pick<LeadNote, 'id'>> {
-  return apiClient.delete<Pick<LeadNote, 'id'>>(`/leads/${leadId}/notes/${noteId}`);
+export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']) {
+  return apiClient.delete<void>(`/leads/${leadId}/notes/${noteId}`);
 }

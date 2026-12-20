@@ -1,68 +1,63 @@
-.task-overview-dashboard.dashboard--details .dashboard__details {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.dashboard.task-overview {
+  flex-direction: row;
+  gap: var(--space-4);
+  height: var(--dashboard-height-short);
+  color: var(--color-ink);
+}
+
+.task-overview > .content > dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: var(--space-3);
+  margin: 0;
 }
 
-/* The summary displays Open, Upcoming, In Progress, and Overdue in order. */
-.task-overview-dashboard .dashboard__details > div:nth-child(2) dt,
-.task-overview-dashboard .dashboard__details > div:nth-child(2) dd {
-  color: var(--color-info);
+.task-overview dt {
+  font-size: 0.74rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
 }
 
-.task-overview-dashboard .dashboard__details > div:nth-child(3) dt,
-.task-overview-dashboard .dashboard__details > div:nth-child(3) dd {
-  color: var(--color-status-warn);
+.task-overview dd {
+  margin-top: 7px;
+  font-weight: 750;
+  line-height: 1;
+  overflow-wrap: anywhere;
 }
 
-.task-overview-dashboard .dashboard__details > div:nth-child(4) dt,
-.task-overview-dashboard .dashboard__details > div:nth-child(4) dd {
-  color: var(--color-danger-dark);
+.task-overview > .actions {
+  flex: none;
+  align-self: flex-start;
 }
 
-.task-overview-dashboard__report {
+.task-breakdown .report {
   display: grid;
   margin: 0;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-5);
+  color: var(--color-ink);
 }
 
-.task-overview-dashboard__report div {
+.task-breakdown .report div {
   display: grid;
   gap: 2px;
 }
 
-.task-overview-dashboard__report dt {
+.task-breakdown .report dt {
   grid-row: 2;
-  color: var(--color-muted);
   font-size: 0.85rem;
   font-weight: 500;
 }
 
-.task-overview-dashboard__report dd {
+.task-breakdown .report dd {
   grid-row: 1;
   margin: 0;
-  color: var(--color-ink);
   font-size: 1.75rem;
   font-weight: 750;
   line-height: 1;
 }
 
-.task-overview-dashboard__report-upcoming dt,
-.task-overview-dashboard__report-upcoming dd {
-  color: var(--color-info);
-}
-
-.task-overview-dashboard__report-in_progress dt,
-.task-overview-dashboard__report-in_progress dd {
-  color: var(--color-status-warn);
-}
-
-.task-overview-dashboard__report-overdue dt,
-.task-overview-dashboard__report-overdue dd {
-  color: var(--color-danger-dark);
-}
-
-.task-overview-dashboard__task-lists {
+.task-breakdown .task-lists {
   display: grid;
   gap: var(--space-3);
   margin-top: var(--space-5);
@@ -70,7 +65,7 @@
   border-top: var(--border-line-soft);
 }
 
-.task-overview-dashboard__task-section {
+.task-breakdown .task-section {
   padding: var(--space-4);
   border: var(--border-line-soft);
   border-left-width: 4px;
@@ -78,108 +73,88 @@
   background: var(--color-surface-warm);
 }
 
-.task-overview-dashboard__task-section h3 {
+.task-breakdown .task-section h3 {
   margin: 0 0 var(--space-3);
-  color: var(--color-muted);
   font-size: 0.85rem;
   font-weight: 650;
 }
 
-.task-overview-dashboard__task-section ul {
+.task-breakdown .task-section ul {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.task-overview-dashboard__task-section--upcoming {
+.task-breakdown .task-section.upcoming {
   border-left-color: var(--color-info);
   background: var(--color-info-bg);
 }
 
-.task-overview-dashboard__task-section--upcoming h3,
-.task-overview-dashboard__task-section--upcoming .task-overview-dashboard__task-date {
-  color: var(--color-info);
-}
-
-.task-overview-dashboard__task-section--in_progress {
+.task-breakdown .task-section.in_progress {
   border-left-color: var(--color-status-warn-border);
   background: var(--color-status-warn-bg);
 }
 
-.task-overview-dashboard__task-section--in_progress h3,
-.task-overview-dashboard__task-section--in_progress .task-overview-dashboard__task-date {
-  color: var(--color-status-warn);
-}
-
-.task-overview-dashboard__task-section--overdue {
+.task-breakdown .task-section.overdue {
   border-left-color: var(--color-danger-dark);
   background: var(--color-danger-bg);
 }
 
-.task-overview-dashboard__task-section--overdue h3,
-.task-overview-dashboard__task-section--overdue .task-overview-dashboard__task-date {
-  color: var(--color-danger-dark);
-}
-
-.task-overview-dashboard__task-section li {
+.task-breakdown .task-section li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
-.task-overview-dashboard__task-section li + li {
+.task-breakdown .task-section li + li {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
   border-top: var(--border-line-soft);
 }
 
-.task-overview-dashboard__task-description {
+.task-breakdown .task-description {
   display: grid;
   min-width: 0;
   gap: var(--space-1);
   overflow-wrap: anywhere;
 }
 
-.task-overview-dashboard__task-description span {
+.task-breakdown .task-description span {
   color: var(--color-muted);
   font-size: 0.82rem;
 }
 
-.task-overview-dashboard__task-section li strong {
+.task-breakdown .task-section li strong {
   min-width: 0;
   font-size: 0.85rem;
   font-weight: 400;
 }
 
-.task-overview-dashboard__task-date,
-.task-overview-dashboard__task-section p {
+.task-breakdown .task-date,
+.task-breakdown .task-section p {
   font-size: 0.82rem;
 }
 
-.task-overview-dashboard__task-date {
+.task-breakdown .task-date {
   flex: 0 0 auto;
   max-width: 55%;
   text-align: right;
   font-weight: 500;
 }
 
-.task-overview-dashboard__task-date--due-this-week {
+.task-breakdown .task-date.due-this-week {
   font-weight: 700;
 }
 
-.task-overview-dashboard__task-section p {
+.task-breakdown .task-section p {
   margin: 0;
   color: var(--color-muted);
 }
 
 @media (max-width: 520px) {
-  .task-overview-dashboard.dashboard--details .dashboard__details {
-    grid-template-columns: 1fr;
-  }
-
-  .task-overview-dashboard__report {
+  .task-breakdown .report {
     grid-template-columns: 1fr;
   }
 }

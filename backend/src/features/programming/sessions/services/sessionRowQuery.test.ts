@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
-import { sql } from '../../../../common/test/db.ts';
-import { buildSessionFilters, type SessionRow } from './sessionRowQuery.ts';
+import crypto from 'crypto';
+import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
+import type { Session } from '../contracts/session.schemas.ts';
+import { buildSessionFilters, getSessionRows } from './sessionRowQuery.ts';
 
 const firstId = '00000000-0000-4000-8000-000000000011';
 const secondId = '00000000-0000-4000-8000-000000000012';
@@ -32,13 +35,56 @@ it('intersects IDs with other filters and cannot introduce rows absent from the 
   expect(excludedRows).toEqual([]);
 });
 
+it('labels and filters sessions by the status shown on their rows', async () => {
+  const account = await seedTestUser({ role: 'admin' });
+  const user: AccessTokenPayload = {
+    userId: account.userId, email: account.email, role: account.role,
+    permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+  };
+  const [program] = await sql<{ id: string }[]>`
+    INSERT INTO programs (title) VALUES (${`Session statuses ${crypto.randomUUID()}`}) RETURNING id
+  `;
+  const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
+    SELECT (CURRENT_DATE - 7)::text AS starts_on, (CURRENT_DATE + 7)::text AS ends_on
+  `;
+  const { cycleId } = await seedTestProgramCycle({ programId: program.id, ...dates });
+
+  try {
+    const sessions = await sql<{ id: string }[]>`
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time, cancelled_at)
+      VALUES
+        (${program.id}, 'Upcoming', CURRENT_DATE, TIME '17:00', TIME '18:00', NULL),
+        (${program.id}, 'Completed', CURRENT_DATE - 1, TIME '17:00', TIME '18:00', NULL),
+        (${program.id}, 'Cancelled', CURRENT_DATE + 1, TIME '17:00', TIME '18:00', NOW())
+      RETURNING id
+    `;
+    const ids = sessions.map(session => session.id);
+    const cases = [
+      { title: 'Upcoming', status: 'upcoming', statusLabel: 'Upcoming' },
+      { title: 'Completed', status: 'completed', statusLabel: 'Completed' },
+      { title: 'Cancelled', status: 'cancelled', statusLabel: 'Cancelled' },
+    ] as const;
+
+    for (const row of cases) {
+      const matches = await buildSessionFilters(getSessionRows(user), { ids, statuses: [row.status] });
+
+      expect(matches).toEqual([expect.objectContaining(row)]);
+    }
+  } finally {
+    await sql`DELETE FROM program_sessions WHERE program_id = ${program.id}`;
+    await deleteTestProgramCycle(program.id, cycleId);
+    await sql`DELETE FROM programs WHERE id = ${program.id}`;
+    await deleteTestUser(user.userId);
+  }
+});
+
 /**
  * Supplies canonical session rows with two IDs for isolated SQL filter assertions.
  * @returns An unexecuted projection with no persistent fixture records.
  * @example await sessionRows() // Alpha (Regular) and Beta (Guest Speaker)
  */
 function sessionRows() {
-  return sql<SessionRow[]>`
+  return sql<Session[]>`
     SELECT
       fixture.id,
       fixture.title,
@@ -53,8 +99,8 @@ function sessionRows() {
       '00000000-0000-4000-8000-000000000002'::uuid AS program_id,
       'Program'::text AS program,
       TRUE AS enrollment_required,
-      'upcoming'::text AS state,
-      TRUE AS movable
+      'upcoming'::text AS status,
+      'Upcoming'::text AS status_label
     FROM (VALUES
       (${firstId}::uuid, 'Alpha', 'Regular'::session_type),
       (${secondId}::uuid, 'Beta', 'Guest Speaker'::session_type)

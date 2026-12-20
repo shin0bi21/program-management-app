@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { getPreference, setPreference, type PreferenceKey } from './api/preferences.api';
+import { getPreference, setPreference } from './api/preferences.api';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 import {
   equalPreferenceValues,
   isPreferenceObject,
   normalizePreferences,
   preferenceText,
   type InferPreferenceRules,
-  type PreferenceRules,
 } from '../preferences';
 
 interface SaveQueue<T> {
@@ -18,7 +18,10 @@ interface SaveQueue<T> {
   saving: boolean;
 }
 
-interface UseAccountPreferencesOptions<F extends PreferenceRules> {
+/** Account filters are saved as lists, which is the shape the preference contract stores. */
+type AccountFilterRules = Record<string, (value: unknown) => string[]>;
+
+interface UseAccountPreferencesOptions<F extends AccountFilterRules> {
   key: PreferenceKey;
   filters: F;
   waiting?: boolean;
@@ -36,10 +39,10 @@ interface AccountPreferencePatch<Filters> {
 
 const normalizeSearch = preferenceText();
 
-function normalizeAccountPreferences<F extends PreferenceRules>(
+function normalizeAccountPreferences<F extends AccountFilterRules>(
   filters: F,
   stored: unknown,
-): SavedAccountPreferences<InferPreferenceRules<F>> {
+) {
   const source = isPreferenceObject(stored) ? stored : {};
   const record: SavedAccountPreferences<InferPreferenceRules<F>> = {
     search: normalizeSearch(source.search),
@@ -56,7 +59,7 @@ function normalizeAccountPreferences<F extends PreferenceRules>(
  * @param options - Preference key, filter normalization rules, and dependency readiness flag.
  * @example useAccountPreferences({ key: 'youth-profile-filters', filters: { programIds: preferenceIds(ids) } })
  */
-export default function useAccountPreferences<F extends PreferenceRules>({
+export default function useAccountPreferences<F extends AccountFilterRules>({
   key,
   filters,
   waiting = false,

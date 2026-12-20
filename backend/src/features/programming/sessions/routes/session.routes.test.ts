@@ -113,7 +113,8 @@ describe('Session saves', () => {
     expect(updated.json()).toEqual(expect.objectContaining({ title: 'Updated worksheet', youth: [expect.objectContaining({ youthId })] }));
 
     const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/attachments/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
-    expect(removed.statusCode).toBeLessThan(300);
+    expect(removed.statusCode).toBe(204);
+    expect(removed.body).toBe('');
     expect(await sql`SELECT id FROM session_attachments WHERE id = ${created.json().id}`).toEqual([]);
     expect(await sql`SELECT youth_id FROM session_attachment_has_youth WHERE attachment_id = ${created.json().id}`).toEqual([]);
   });
@@ -137,12 +138,14 @@ describe('Session saves', () => {
     }));
 
     const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-    expect(unlinked.statusCode).toBe(200);
+    expect(unlinked.statusCode).toBe(204);
+    expect(unlinked.body).toBe('');
     const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } });
     expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, youth: [] })]);
 
     const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
-    expect(removed.statusCode).toBe(200);
+    expect(removed.statusCode).toBe(204);
+    expect(removed.body).toBe('');
     expect((await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } })).json()).toEqual([]);
   });
 });

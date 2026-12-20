@@ -1,4 +1,4 @@
-import type { Session } from '../../common/types/session';
+import type { Session } from '../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 
 export function makeProgramSession(overrides: Partial<Session> = {}): Session {
   return {
@@ -15,8 +15,8 @@ export function makeProgramSession(overrides: Partial<Session> = {}): Session {
     endTime: '15:00',
     cancelledAt: null,
     description: null,
-    state: 'upcoming',
-    movable: false,
+    status: 'upcoming',
+    statusLabel: 'Upcoming',
     ...overrides,
   };
 }

@@ -1,29 +1,27 @@
-import type { ReactElement } from 'react';
 import AttendanceStatusSelect from '../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect';
-import type { AttendanceStatus } from '../../../../../common/features/AttendanceStatusSelect/types';
-import type { SessionRosterMember } from '../../types';
+import type { AttendanceStatus } from '../../../../../../../backend/src/common/contracts/validation/programming';
+import type { SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import './SessionAttendanceRoster.css';
 
 interface SessionAttendanceRosterProps {
   roster: SessionRosterMember[];
-  selections: Record<string, AttendanceStatus | ''>;
-  disabled: boolean;
+  statuses: Record<string, AttendanceStatus | ''>;
   onStatusChange: (youthId: string, status: AttendanceStatus | '') => void;
 }
 
 /**
  * Displays enrolled session roster members with per-youth attendance status selectors.
- * @param props - Roster rows, draft status map, disabled state, and change handler.
- * @example <SessionAttendanceRoster roster={roster} selections={selections} disabled={false} onStatusChange={update} />
+ * @param props - Roster rows, draft status map, and change handler.
+ * @example <SessionAttendanceRoster roster={roster} statuses={statuses} onStatusChange={selectStatus} />
  */
 export default function SessionAttendanceRoster({
   roster,
-  selections,
-  disabled,
+  statuses,
   onStatusChange,
-}: SessionAttendanceRosterProps): ReactElement {
+}: SessionAttendanceRosterProps) {
   if (!roster.length) {
     return (
-      <p className="page-empty">
+      <p className="empty-state">
         No youth were enrolled for this session.
       </p>
     );
@@ -32,15 +30,14 @@ export default function SessionAttendanceRoster({
   return (
     <div className="attendance-roster">
       {roster.map(member => (
-        <div key={member.youthId} className="attendance-roster__row">
+        <div key={member.youthId} className="row">
           <span>{member.firstName} {member.lastName}</span>
           <AttendanceStatusSelect
             id={`attendance-${member.youthId}`}
             ariaLabel={`Attendance for ${member.firstName} ${member.lastName}`}
             enrollmentRequired={true}
-            value={selections[member.youthId] ?? ''}
+            value={statuses[member.youthId] ?? ''}
             onChange={value => onStatusChange(member.youthId, value)}
-            disabled={disabled}
           />
         </div>
       ))}

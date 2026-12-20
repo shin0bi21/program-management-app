@@ -1,7 +1,7 @@
 import { getTaskTableData } from '../api/taskTable.api';
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Task, TaskFilters, TaskSortKey } from '../../../types';
+import type { Task, TaskFilters, TaskSortKey } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 /**
  * Loads complete task rows in the selected server order.
@@ -33,7 +33,7 @@ export default function useTaskTableData(
  * @param key - Selected table column.
  * @example getTaskSortValue(task, 'title') // lower-case title
  */
-function getTaskSortValue(task: Task, key: TaskSortKey): string | null {
+function getTaskSortValue(task: Task, key: TaskSortKey) {
   return {
     firstName: task.firstName.toLowerCase(),
     lastName: task.lastName.toLowerCase(),

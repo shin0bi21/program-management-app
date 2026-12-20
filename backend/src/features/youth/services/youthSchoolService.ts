@@ -1,17 +1,13 @@
 import { sql } from '../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../common/errors.ts';
-import type { SetSchoolInput } from '../school.schemas.ts';
+import type { SchoolReference } from '../../referenceData/contracts/referenceData.schemas.ts';
+import type { SetSchoolInput } from '../contracts/school.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../common/services/dataService.ts';
 
 const SCHOOL_CONSTRAINTS: ConstraintErrors = {
   schools_name_key: 'A school with this name already exists',
   fk_youth_profiles_school: 'School cannot be deleted because youth profiles reference it',
 };
-
-interface SchoolRow {
-  id: string;
-  name: string;
-}
 
 /**
  * Creates a school or renames the required target, auditing the change.
@@ -22,7 +18,7 @@ interface SchoolRow {
  * @returns The saved school's ID and name after the write commits.
  * @example await setSchool({ name: 'Central School' }, userId) // { id: newId, name: 'Central School' }
  */
-export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolRow> {
+export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolReference> {
   return saveData({
     table: 'schools',
     userId,
@@ -58,5 +54,5 @@ export async function deleteSchool(id: string, userId: string): Promise<void> {
  * @example const [school] = await getSchoolRows(trx, id)
  */
 function getSchoolRows(query: typeof sql, id: string) {
-  return query<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id}`;
+  return query<SchoolReference[]>`SELECT id, name FROM schools WHERE id = ${id}`;
 }

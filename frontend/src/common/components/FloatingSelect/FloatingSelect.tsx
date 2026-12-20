@@ -1,34 +1,23 @@
-import { useRef, type ReactNode } from 'react';
+import { useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import SelectOptions from './SelectOptions';
+import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
 import './FloatingSelect.css';
-
-export interface FloatingSelectOption {
-  id: string;
-  label: string;
-  className?: string;
-}
-
-export interface FloatingSelectOptionAction {
-  label: string;
-  icon?: ReactNode;
-  variant?: 'default' | 'danger';
-  onSelect: () => void;
-}
 
 interface FloatingSelectProps {
   id: string;
   value: string;
   options: readonly FloatingSelectOption[];
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
   'aria-describedby'?: string;
   'aria-invalid'?: boolean | 'false' | 'true';
   disabled?: boolean;
+  loading?: boolean;
   search?: boolean;
   className?: string;
   action?: {
@@ -43,7 +32,8 @@ interface FloatingSelectProps {
  * @param props.id - Connects the button to its form label.
  * @param props.value - Selected option ID; the placeholder appears when no option matches.
  * @param props.options - Available choices with unique IDs and display labels, such as programs or staff members.
- * @param props.onChange - Receives the chosen ID before the popup closes; update value to display it.
+ * @param props.onChange - Receives the chosen ID before the popup closes; update value to display it. Omit it for a fixed choice, which shows disabled.
+ * @param props.loading - Shows "Loading…" and disables the field while its choices load.
  * @param props.search - Adds a field to find an existing option; typing alone does not select it.
  * @param props.action - Optional action above the choices; closes the popup before invoking onSelect.
  * @param props.optionActions - Extra actions for an option, such as Edit or Delete.
@@ -59,6 +49,7 @@ export default function FloatingSelect({
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
   disabled = false,
+  loading = false,
   search = false,
   className,
   action,
@@ -83,7 +74,7 @@ export default function FloatingSelect({
    * @example select('program-1') calls onChange('program-1') before closing.
    */
   const select = (nextValue: string) => {
-    onChange(nextValue);
+    onChange?.(nextValue);
     close();
   };
 
@@ -99,7 +90,7 @@ export default function FloatingSelect({
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
         aria-invalid={ariaInvalid}
-        disabled={disabled}
+        disabled={disabled || loading || !onChange}
         onClick={toggle}
         onKeyDown={event => {
           if (search && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
@@ -108,8 +99,8 @@ export default function FloatingSelect({
           }
         }}
       >
-        <span className={selected ? undefined : 'floating-select-placeholder'}>
-          {selected?.label ?? placeholder}
+        <span className={selected && !loading ? undefined : 'floating-select-placeholder'}>
+          {loading ? 'Loading…' : (selected?.label ?? placeholder)}
         </span>
         <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
       </button>
@@ -170,7 +161,7 @@ export default function FloatingSelect({
                         type="button"
                         role="menuitem"
                         aria-label={`${optionAction.label} ${option.label}`}
-                        className={`floating-select-option-action${optionAction.variant === 'danger' ? ' floating-select-option-action--danger' : ''}`}
+                        className={`floating-select-option-action${optionAction.variant === 'danger' ? ' danger' : ''}`}
                         onClick={() => {
                           close();
                           optionAction.onSelect();

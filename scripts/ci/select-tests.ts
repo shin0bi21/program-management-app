@@ -216,10 +216,17 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/patterns/')
-      || file.startsWith('scripts/reports/')) {
+    if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/reports/')) {
       plan.static = true;
       continue;
+    }
+
+    // The frontend also builds and validates with the backend's contracts; the backend
+    // rules below still route the change through the backend dependency graph.
+    if (/^backend\/src\/(?:common\/contracts\/|features\/(?:[^/]+\/)+contracts\/)/.test(file)) {
+      plan.frontend = true;
+      plan.frontendMode = 'full';
+      plan.frontendImage = true;
     }
 
     // Application sources and test files go directly to Vitest's dependency graph.

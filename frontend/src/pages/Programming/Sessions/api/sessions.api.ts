@@ -1,51 +1,22 @@
-import type { AttendanceStatus } from '../../../../common/features/AttendanceStatusSelect/types';
-import type { Session } from '../../../../common/types/session';
-import type { DateRange } from '../../../../common/utils/dateRange';
-import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { YouthProfile } from '../../../Youth/types';
-import type { Program, ProgramCycleAssignment } from '../../Programs/types';
 import type {
+  DeleteSessionResult,
+  Session,
   SessionFilters,
   SessionNote,
+  SessionReferenceData,
   SessionRosterMember,
-  SessionType,
-} from '../types';
-
-type SessionFields = Pick<Session, 'sessionType' | 'title' | 'date' | 'startTime' | 'endTime' | 'description'>;
-type CreateSessionInput = Pick<Session, 'programId' | 'sessionType' | 'title'> & Partial<SessionFields>;
-
-export type SetSessionInput = CreateSessionInput | Partial<SessionFields>;
-
-interface DeletedSessionResult {
-  id: string;
-  updatedProgramCycles?: ProgramCycleAssignment[];
-}
-
-export interface SessionReferenceData {
-  programs: Program[];
-  sessionTypes: SessionType[];
-}
+  SetSessionAttendanceInput,
+  SetSessionAttendanceResult,
+  SetSessionInput,
+  SetSessionNoteInput,
+} from '../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { DateRange } from '../../../../common/utils/dateRange';
+import { apiClient, type RequestOptions } from '../../../../http/client';
 
 export interface SessionQueryInput {
   filters: SessionFilters;
   dateRange: DateRange;
 }
-
-export interface SessionAttendanceResult {
-  roster: SessionRosterMember[];
-  session: Session;
-  updatedYouth?: YouthProfile[];
-  updatedProgramCycle?: ProgramCycleAssignment;
-}
-
-export type SessionAttendanceRecord = Pick<SessionRosterMember, 'youthId'> & {
-  status: AttendanceStatus;
-  notes?: SessionRosterMember['notes'];
-};
-
-export type SessionNoteInput = Pick<SessionNote, 'category' | 'details'> & {
-  youthIds: string[];
-};
 
 /**
  * Loads shared session scheduling programs and types.
@@ -73,8 +44,8 @@ export function setSession(data: SetSessionInput, id?: Session['id']): Promise<S
  * @param sessionId - Saved session ID to delete.
  * @example deleteSession('session-1')
  */
-export function deleteSession(sessionId: string): Promise<DeletedSessionResult> {
-  return apiClient.delete<DeletedSessionResult>(`/sessions/${sessionId}`);
+export function deleteSession(sessionId: string): Promise<DeleteSessionResult> {
+  return apiClient.delete<DeleteSessionResult>(`/sessions/${sessionId}`);
 }
 
 /**
@@ -95,9 +66,9 @@ export function getSessionRoster(sessionId: string, opts?: RequestOptions): Prom
  */
 export function setSessionAttendance(
   sessionId: string,
-  records: SessionAttendanceRecord[],
-): Promise<SessionAttendanceResult> {
-  return apiClient.put<SessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+  records: SetSessionAttendanceInput['records'],
+): Promise<SetSessionAttendanceResult> {
+  return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
 }
 
 /**
@@ -111,24 +82,16 @@ export function getSessionNotes(sessionId: string, opts?: RequestOptions): Promi
 }
 
 /**
- * Creates a session note and returns the saved record.
- * @param sessionId - Session receiving the note.
- * @param data - Category, details, and linked youth IDs.
- * @example createSessionNote('session-1', { category: 'general', details: 'Note', youthIds: [] })
- */
-export function createSessionNote(sessionId: string, data: SessionNoteInput): Promise<SessionNote> {
-  return apiClient.post<SessionNote>(`/sessions/${sessionId}/notes`, data);
-}
-
-/**
- * Updates an existing session note and returns the saved record.
+ * Creates or replaces a session note and returns the saved record.
  * @param sessionId - Session owning the note.
- * @param noteId - Saved note ID to update.
- * @param data - Replacement category, details, and linked youth IDs.
- * @example updateSessionNote('session-1', 'note-1', data)
+ * @param data - Category, details, and linked youth IDs.
+ * @param noteId - Existing note ID; omit to create.
+ * @example setSessionNote('session-1', { category: 'general', details: 'Note', youthIds: [] })
  */
-export function updateSessionNote(sessionId: string, noteId: string, data: SessionNoteInput): Promise<SessionNote> {
-  return apiClient.put<SessionNote>(`/sessions/${sessionId}/notes/${noteId}`, data);
+export function setSessionNote(sessionId: string, data: SetSessionNoteInput, noteId?: string): Promise<SessionNote> {
+  return noteId
+    ? apiClient.put<SessionNote>(`/sessions/${sessionId}/notes/${noteId}`, data)
+    : apiClient.post<SessionNote>(`/sessions/${sessionId}/notes`, data);
 }
 
 /**
@@ -158,7 +121,7 @@ export function unlinkSessionNoteYouth(sessionId: string, noteId: string, youthI
  * @param filters - Applied page search and selected filter IDs.
  * @example applySessionFilters(params, filters) // empty selections add no restriction
  */
-export function applySessionFilters(params: URLSearchParams, filters: SessionFilters): void {
+export function applySessionFilters(params: URLSearchParams, filters: SessionFilters) {
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
   if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
   if (filters.sessionTypes.length) params.set('sessionTypes', filters.sessionTypes.join(','));

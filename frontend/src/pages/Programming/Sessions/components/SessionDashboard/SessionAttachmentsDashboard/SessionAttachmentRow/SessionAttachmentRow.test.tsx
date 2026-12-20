@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../types';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionAttachmentRow from './SessionAttachmentRow';
 
 const attachment: SessionAttachment = {
@@ -14,7 +14,7 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-08-19T12:00:00.000Z',
-  createdByName: 'Admin User',
+  createdBy: 'Admin User',
   youth: [],
 };
 

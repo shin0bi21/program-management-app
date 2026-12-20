@@ -4,36 +4,43 @@ import type { ReactNode } from 'react';
 import { formatShortDate } from '../../../utils/date';
 import './NoteDetails.css';
 
-export default function NoteDetails({
-  categoryLabel,
-  createdAt,
-  createdByName,
-  context,
-  details,
-  children,
-}: {
+interface NoteDetailsProps {
   categoryLabel: ReactNode;
   createdAt: string;
-  createdByName: string | null;
+  createdBy: string | null;
   context?: ReactNode;
   details?: string | null;
   children?: ReactNode;
-}) {
+}
+
+/**
+ * Displays a note's category, author, and date above its optional context, details, and actions.
+ * @param props.createdBy - Author's display name; shows "Staff" when the author is unavailable.
+ * @example <NoteDetails categoryLabel={label} createdAt={note.createdAt} createdBy={note.createdBy} details={note.details} />
+ */
+export default function NoteDetails({
+  categoryLabel,
+  createdAt,
+  createdBy,
+  context,
+  details,
+  children,
+}: NoteDetailsProps) {
   return (
     <div className="note-details">
-      <div className="note-details__meta">
+      <div className="meta">
         {categoryLabel}
         <span>
           <FontAwesomeIcon icon={faUser} aria-hidden="true" />
-          {createdByName || 'Staff'}
+          {createdBy || 'Staff'}
         </span>
         <span>
           <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />
           {formatShortDate(createdAt)}
         </span>
       </div>
-      {context && <div className="note-details__context">{context}</div>}
-      {details && <div className="note-details__body"><p>{details}</p></div>}
+      {context && <div className="context">{context}</div>}
+      {details && <div className="note-body"><p>{details}</p></div>}
       {children}
     </div>
   );

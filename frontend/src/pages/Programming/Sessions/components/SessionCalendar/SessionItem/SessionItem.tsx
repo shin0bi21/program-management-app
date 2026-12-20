@@ -1,14 +1,11 @@
-import type { ReactElement } from 'react';
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
-import type { Session } from '../../../../../../common/types/session';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import './SessionItem.css';
-
-const statusLabels = { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' } as const;
 
 interface SessionItemProps<TRow, TItemData> {
   calendar?: ItemCalendarProps<TRow, TItemData>;
@@ -30,25 +27,22 @@ export default function SessionItem<TRow, TItemData>({
   selected = false,
   onEdit,
   onDelete,
-}: SessionItemProps<TRow, TItemData>): ReactElement {
+}: SessionItemProps<TRow, TItemData>) {
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);
-  const status = statusLabels[session.state];
 
   return <Item
     calendar={calendar}
     id={session.id}
     selected={selected}
-    ariaLabel={`${session.title}, ${session.program}, ${session.cycle}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${status}`}
+    ariaLabel={`${session.title}, ${session.program}, ${session.cycle ?? 'Outside cycle dates'}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`}
     summary={session.title}
-    detailTitle={<span className="session-item__detail-title">
-      <span>{session.title}</span>
-      <span className="session-item__detail-badges">
-        <SessionTypeLabel name={session.sessionType} />
-        <StatusLabel status={session.state} label={status} />
-      </span>
-    </span>}
+    detailTitle={session.title}
+    detailBadges={<>
+      <SessionTypeLabel name={session.sessionType} />
+      <StatusLabel status={session.status} label={session.statusLabel} />
+    </>}
     details={[
       { label: 'Program', value: session.program },
       { label: 'Cycle', value: session.cycle },
@@ -58,6 +52,6 @@ export default function SessionItem<TRow, TItemData>({
     ]}
     onEdit={onEdit}
     onDelete={onDelete}
-    className={`session-item--${session.state}`}
+    className={`session-item ${session.status}`}
   />;
 }

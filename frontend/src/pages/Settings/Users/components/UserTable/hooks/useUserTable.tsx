@@ -1,33 +1,33 @@
-import { useMemo, type ReactElement } from 'react';
+import { useMemo } from 'react';
 
 import Label, { type LabelTone } from '../../../../../../common/components/Label/Label';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import { USER_ROLE_LABELS, type User, type UserStatus } from '../../../types';
+import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
+import { USER_ROLE_LABELS } from '../../../types';
+import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
 interface UseUserTableOptions {
   canWrite: boolean;
   isAdmin: boolean;
-  onEdit: (account: User) => void;
-  onRevoke: (account: User) => void;
-  onToggleStatus: (account: User) => void;
+  actions: Pick<ReturnType<typeof useAccountActions>, 'edit' | 'revoke' | 'setStatus'>;
 }
 
 /**
  * Builds account table columns and permitted row actions for the Users table.
- * @param options - Permissions and row action handlers.
- * @example const columns = useUserTable({ canWrite, isAdmin, onEdit, onRevoke, onToggleStatus })
+ * @param options - Permissions and page-coordinated account actions.
+ * @example const columns = useUserTable({ canWrite, isAdmin, actions })
  */
 export default function useUserTable({
   canWrite,
   isAdmin,
-  onEdit,
-  onRevoke,
-  onToggleStatus,
-}: UseUserTableOptions): TableColumnDef<User>[] {
-  return useMemo<TableColumnDef<User>[]>(() => {
-    const accountColumns: TableColumnDef<User>[] = [
+  actions,
+}: UseUserTableOptions) {
+  const { edit, revoke, setStatus } = actions;
+
+  return useMemo<TableColumnDef<Account>[]>(() => {
+    const accountColumns: TableColumnDef<Account>[] = [
       {
         id: 'name',
         header: 'Name',
@@ -67,32 +67,32 @@ export default function useUserTable({
         ariaLabel={`More actions for ${account.firstName} ${account.lastName}`}
         items={[
           ...(isAdmin && account.role !== 'youth'
-            ? [{ id: 'edit', label: 'Edit', onClick: () => onEdit(account) }]
+            ? [{ id: 'edit', label: 'Edit', onClick: () => edit(account) }]
             : []),
           ...(account.status === 'invited'
-            ? [{ id: 'revoke', label: 'Revoke Invite', variant: 'danger' as const, onClick: () => onRevoke(account) }]
+            ? [{ id: 'revoke', label: 'Revoke Invite', variant: 'danger' as const, onClick: () => revoke(account) }]
             : []),
           ...(account.status === 'active'
-            ? [{ id: 'deactivate', label: 'Deactivate', variant: 'danger' as const, onClick: () => onToggleStatus(account) }]
+            ? [{ id: 'deactivate', label: 'Deactivate', variant: 'danger' as const, onClick: () => setStatus(account, 'inactive') }]
             : []),
           ...(account.status === 'inactive'
-            ? [{ id: 'activate', label: 'Activate', onClick: () => onToggleStatus(account) }]
+            ? [{ id: 'activate', label: 'Activate', onClick: () => setStatus(account, 'active') }]
             : []),
         ]}
       />,
     }];
-  }, [canWrite, isAdmin, onEdit, onRevoke, onToggleStatus]);
+  }, [canWrite, edit, isAdmin, revoke, setStatus]);
 }
 
-function titleCase(value: string): string {
+function titleCase(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-function statusLabel(status: UserStatus): ReactElement {
-  const tones: Record<UserStatus, LabelTone> = {
-    active: 'positive',
-    inactive: 'negative',
-    invited: 'attention',
+function statusLabel(status: AccountStatus) {
+  const tones: Record<AccountStatus, LabelTone> = {
+    active: 'success',
+    inactive: 'danger',
+    invited: 'warning',
   };
 
   return <Label tone={tones[status]}>{titleCase(status)}</Label>;

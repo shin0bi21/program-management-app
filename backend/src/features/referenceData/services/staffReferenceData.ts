@@ -2,7 +2,7 @@ import { sql } from '../../../common/db/client.ts';
 import { ForbiddenError } from '../../../common/errors.ts';
 import { staffWriteScope, staffReadScope } from '../../../common/policies/staff.policies.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
-import type { StaffReferenceFeature } from '../referenceData.schemas.ts';
+import type { StaffReference, StaffReferenceFeature } from '../contracts/referenceData.schemas.ts';
 
 /**
  * Lists active staff visible to the user with feature-specific write access.
@@ -21,7 +21,7 @@ export function getStaffReferenceData(user: AccessTokenPayload, feature: StaffRe
     : staffWriteScope(user, 'write:hours', sql`staff.id`);
 
   // 2. Load active staff within the shared visibility policy.
-  return sql<Array<{ id: string; firstName: string; lastName: string; role: string; name: string; writable: boolean }>>`
+  return sql<StaffReference[]>`
     SELECT
       staff.id,
       staff.first_name,
@@ -29,7 +29,6 @@ export function getStaffReferenceData(user: AccessTokenPayload, feature: StaffRe
 
       role.name AS role,
 
-      CONCAT(staff.first_name, ' ', staff.last_name) AS name,
       (${writable}) AS writable
     FROM users staff
     INNER JOIN user_roles role ON role.id = staff.role_id

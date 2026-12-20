@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionAttachment } from '../../../../types';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from './sessionAttachmentDownload';
 
@@ -14,7 +14,7 @@ const attachment: SessionAttachment = {
   mimeType: 'image/png',
   fileSize: 5,
   createdAt: '2026-11-10T15:00:00.000Z',
-  createdByName: null,
+  createdBy: 'Jordan Lee',
   youth: [],
 };
 

@@ -1,5 +1,5 @@
 import type { FilterCardCategory } from '../../components/FilterCard/types';
-import type { CycleReference, NamedReference, ProgramReference, SchoolReference } from './api/referenceData.api';
+import type { CycleReference, ProgramReference, SchoolReference, StaffReference } from '../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /**
  * Builds the shared Program filter category from program reference items.
@@ -34,12 +34,12 @@ export function cycleFilter(
  * @example staffFilter(staffData.data)
  */
 export function staffFilter(
-  staff: readonly NamedReference[] | undefined,
+  staff: readonly Pick<StaffReference, 'id' | 'firstName' | 'lastName'>[] | undefined,
 ): FilterCardCategory<'staffIds'> {
   return {
     id: 'staffIds',
     label: 'Staff',
-    options: (staff ?? []).map(({ id, name }) => ({ id, label: name })),
+    options: (staff ?? []).map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` })),
   };
 }
 

@@ -1,32 +1,21 @@
 import type { PendingQuery } from 'postgres';
-import type { SessionType } from '../../../../common/types/programming.ts';
 import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { SessionTableQuery } from '../session.schemas.ts';
+import type { Session, SessionTableQuery } from '../contracts/session.schemas.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
+import { SESSION_STATUS_OPTIONS } from './sessionReferenceData.ts';
 
-/** Session details shared by table, calendar, and mutation responses. */
-export interface SessionRow {
-  id: string;
-  cycleId: string;
-  title: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  sessionType: SessionType;
-  cancelledAt: Date | null;
-  description: string | null;
-
-  cycle: string;
-
-  programId: string;
-  program: string;
-  enrollmentRequired: boolean;
-
-  state: 'upcoming' | 'completed' | 'cancelled';
-  movable: boolean;
-}
+/** Places a session as cancelled, completed before today, or upcoming. */
+const sessionStatus = sql`
+  CASE
+    WHEN session.cancelled_at IS NOT NULL THEN 'cancelled'
+    WHEN session.date < CURRENT_DATE THEN 'completed'
+    ELSE 'upcoming'
+  END
+`;
+const statusLabel = referenceLabel(SESSION_STATUS_OPTIONS, sessionStatus);
 
 /**
  * Builds rows for table and calendar items.
@@ -38,10 +27,9 @@ export function getSessionRows(
   user: AccessTokenPayload,
   query = sql,
 ) {
-  return query<SessionRow[]>`
+  return query<Session[]>`
     SELECT
       session.id,
-      session.cycle_id,
       session.title,
       session.date,
       to_char(session.start_time, 'HH24:MI') AS start_time,
@@ -50,21 +38,23 @@ export function getSessionRows(
       session.cancelled_at,
       session.description,
 
+      cycle.id AS cycle_id,
       cycle.title AS cycle,
 
       program.id AS program_id,
       program.title AS program,
       program.enrollment_required,
 
-      CASE
-        WHEN session.cancelled_at IS NOT NULL THEN 'cancelled'
-        WHEN session.date < CURRENT_DATE THEN 'completed'
-        ELSE 'upcoming'
-      END AS state,
-      session.cancelled_at IS NULL
-        AND session.date > CURRENT_DATE AS movable
+      ${sessionStatus} AS status,
+      ${statusLabel} AS status_label
     FROM program_sessions session
-    INNER JOIN program_cycles cycle ON cycle.id = session.cycle_id
+    LEFT JOIN LATERAL (
+      SELECT id, title
+      FROM program_cycles
+      WHERE session.date BETWEEN starts_on AND ends_on
+      ORDER BY starts_on DESC, id
+      LIMIT 1
+    ) cycle ON TRUE
     INNER JOIN programs program ON program.id = session.program_id
     WHERE ${programAccessScope(user, query`session.program_id`)}
   `;
@@ -85,7 +75,7 @@ interface SessionRowFilters extends Partial<Pick<SessionTableQuery,
  * @example buildSessionFilters(getSessionRows(user), { ids: [sessionId] }) // only that accessible session
  */
 export function buildSessionFilters(
-  rowsQuery: PendingQuery<SessionRow[]>,
+  rowsQuery: PendingQuery<Session[]>,
   filterValues: SessionRowFilters,
   query = sql,
 ) {
@@ -103,17 +93,18 @@ export function buildSessionFilters(
     filters.push(query`session.program_id = ANY(${query.array(filterValues.programIds)}::uuid[])`);
   }
   if (filterValues.cycleIds?.length) {
-    filters.push(query`session.cycle_id = ANY(${query.array(filterValues.cycleIds)}::uuid[])`);
+    filters.push(query`EXISTS (
+      SELECT 1
+      FROM program_cycles selected_cycle
+      WHERE selected_cycle.id = ANY(${query.array(filterValues.cycleIds)}::uuid[])
+        AND session.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
+    )`);
   }
   if (filterValues.sessionTypes?.length) {
     filters.push(query`session.session_type = ANY(${query.array(filterValues.sessionTypes)}::session_type[])`);
   }
-  if (filterValues.statuses?.length === 1) {
-    if (filterValues.statuses[0] === 'completed') {
-      filters.push(query`session.date < CURRENT_DATE`);
-    } else {
-      filters.push(query`session.date >= CURRENT_DATE`);
-    }
+  if (filterValues.statuses?.length) {
+    filters.push(query`session.status = ANY(${query.array(filterValues.statuses)}::text[])`);
   }
   if (filterValues.search) {
     const search = normalizeSearch(filterValues.search);
@@ -135,7 +126,7 @@ export function buildSessionFilters(
     `;
   }
 
-  return query<SessionRow[]>`
+  return query<Session[]>`
     SELECT session.*
     FROM (${rowsQuery}) session
     WHERE ${appliedFilters}

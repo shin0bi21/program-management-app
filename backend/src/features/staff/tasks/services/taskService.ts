@@ -2,10 +2,10 @@ import { sql } from '../../../../common/db/client.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { AssignedTaskQuery, SetTaskInput, TaskPlacementInput } from '../task.schemas.ts';
+import type { AssignedTaskQuery, SetTaskInput, SetTaskPlacementInput, Task, TaskStatus } from '../contracts/task.schemas.ts';
 import { staffWriteScope } from '../../../../common/policies/staff.policies.ts';
-import { getTaskRows, type TaskRow } from './taskRowQuery.ts';
-import { TASK_CATEGORY_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
+import { getTaskRows } from './taskRowQuery.ts';
+import { TASK_CATEGORY_OPTIONS, TASK_SCHEDULE_OPTIONS, TASK_STATUS_OPTIONS } from './taskReferenceData.ts';
 import { assertStaffActive } from '../../staffChecks.ts';
 
 const TASK_CONSTRAINTS: ConstraintErrors = {
@@ -19,22 +19,22 @@ const TASK_CONSTRAINTS: ConstraintErrors = {
  * @example getAssignedTasks(user, { staffId }) // open schedule
  */
 export async function getAssignedTasks(user: AccessTokenPayload, query: AssignedTaskQuery) {
-  // 1. Load tasks in the requested staff and state scope.
-  return sql<TaskRow[]>`
+  // 1. Load open tasks for the requested staff member.
+  return sql<Task[]>`
     ${getTaskRows(user, sql`
       ${query.staffId ? sql`task.staff_id = ${query.staffId}` : sql`TRUE`}
-      AND task.state = 'open'
+      AND task.status = 'open'
     `)}
     ORDER BY task.due_date, task.title, task.id
   `;
 }
 
 /**
- * Lists task categories and displayed statuses.
- * @example getTaskReferenceData() // categories and statuses
+ * Lists task categories, statuses, and open-task schedule groups.
+ * @example getTaskReferenceData() // categories, statuses, and schedules
  */
 export function getTaskReferenceData() {
-  return { categories: TASK_CATEGORY_OPTIONS, statuses: TASK_STATUS_OPTIONS };
+  return { categories: TASK_CATEGORY_OPTIONS, statuses: TASK_STATUS_OPTIONS, schedules: TASK_SCHEDULE_OPTIONS };
 }
 
 /**
@@ -58,7 +58,7 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
       // 1. Check the selected staff member.
       await assertStaffActive(input.staffId, trx);
 
-      // 2. Save the task. A new task starts open; an edit keeps its state.
+      // 2. Save the task. A new task starts open; an edit keeps its status.
       return upsertRecord(trx, 'tasks', {
         staffId: input.staffId,
         title: input.title,
@@ -67,7 +67,7 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
         startDate: input.startDate,
         dueDate: input.dueDate,
         details: input.details,
-      }, { id, createOnly: { state: 'open' } });
+      }, { id, createOnly: { status: 'open' } });
     },
   });
 }
@@ -77,11 +77,11 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
  * @param id - Task to change.
  * @param input - Validated dates and optional assignee.
  * @param user - User whose write access is checked.
- * @example updateTaskPlacement(taskId, input, user)
+ * @example setTaskPlacement(taskId, input, user)
  */
-export async function updateTaskPlacement(
+export async function setTaskPlacement(
   id: string,
-  input: TaskPlacementInput,
+  input: SetTaskPlacementInput,
   user: AccessTokenPayload,
 ) {
   return saveData({
@@ -112,11 +112,11 @@ export async function updateTaskPlacement(
 /**
  * Reopens or closes a task and returns its saved record.
  * @param id - Task to change.
- * @param state - Requested lifecycle state.
+ * @param status - Requested status.
  * @param user - User whose write access is checked.
- * @example updateTaskState(taskId, 'closed', user)
+ * @example setTaskStatus(taskId, 'closed', user)
  */
-export async function updateTaskState(id: string, state: TaskRow['state'], user: AccessTokenPayload) {
+export async function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenPayload) {
   return saveData({
     table: 'tasks',
     userId: user.userId,
@@ -127,15 +127,15 @@ export async function updateTaskState(id: string, state: TaskRow['state'], user:
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
     `, trx),
     write: async (trx, previous) => {
-      // 1. Check the requested state.
-      if (state === previous.state) {
-        throw new ConflictError('Task already has the requested state');
+      // 1. Check the requested status.
+      if (status === previous.status) {
+        throw new ConflictError('Task already has the requested status');
       }
 
-      // 2. Save the task state.
+      // 2. Save the task status.
       return trx<{ id: string }[]>`
         UPDATE tasks
-        SET state = ${state}
+        SET status = ${status}
         WHERE id = ${id}
         RETURNING id
       `;

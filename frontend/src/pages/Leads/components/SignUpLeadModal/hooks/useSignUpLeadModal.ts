@@ -1,62 +1,41 @@
 import { useMemo, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useController, useForm } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
-import { getFormSubmitStatus } from '../../../../../common/components/Modal/submitStatus';
-import type { ProgramCycleAssignment } from '../../../../Programming/Programs/types';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
-import type { LeadEnrollmentTarget } from '../../../api/leads.api';
-import type { Lead } from '../../../types';
+import type { SignUpLeadModalProps } from '../SignUpLeadModal';
 
 const noProgramCycles: ProgramCycleAssignment[] = [];
 
 interface SignUpLeadFormValues {
-  selectedPairKey: string;
+  /** `${programId}:${cycleId}` of the chosen enrollment, or '' to sign up without enrolling. */
+  programCycleKey: string;
 }
 
-interface UseSignUpLeadModalOptions {
-  queryKey: readonly unknown[];
-  lead: Lead;
-  onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
-}
-
-/**
- * Owns a lead's enrollment choice and delegates profile creation to its opening owner.
- * The opening modal mounts a new instance for each lead.
- * @param options - Current lead, assignment query key, and owner save callback.
- * @example useSignUpLeadModal({ queryKey, lead, onSave })
- */
-export default function useSignUpLeadModal({
-  queryKey,
-  lead,
-  onSave,
-}: UseSignUpLeadModalOptions) {
-  const { watch, setValue, handleSubmit, setError, formState } = useForm<SignUpLeadFormValues>({
+/** Loads program cycles and resolves the selected enrollment from the mounted form. */
+export default function useSignUpLeadModal({ queryKey, lead }: Pick<SignUpLeadModalProps, 'queryKey' | 'lead'>) {
+  const form = useForm<SignUpLeadFormValues>({
     defaultValues: {
-      selectedPairKey: '',
+      programCycleKey: '',
     },
   });
-  const error = formState.errors.root?.submission?.message;
-  const submitStatus = getFormSubmitStatus(formState.isSubmitting, formState.isSubmitSuccessful, error);
-  const { selectedPairKey } = watch();
+  const { field: programCycleKeyField } = useController({ control: form.control, name: 'programCycleKey' });
+  const draft = form.watch();
   const age = getAge(lead.dateOfBirth);
-  const [successMessage, setSuccessMessage] = useState('');
   const [showAllPrograms, setShowAllPrograms] = useState(false);
 
-  const {
-    data: programCycles = noProgramCycles,
-    error: programCyclesError,
-    isLoading: loading,
-  } = useQuery({
+  const programCyclesQuery = useQuery({
     queryKey: [...queryKey, 'all-programs'],
     queryFn: ({ signal }) => getProgramCycleAssignments(undefined, {}, { signal }),
     select: rows => rows.filter(programCycle => (
-      programCycle.state !== 'completed' && programCycle.enrollmentRequired
+      programCycle.status !== 'completed' && programCycle.enrollmentRequired
     )),
   });
+  const programCycles = programCyclesQuery.data ?? noProgramCycles;
 
   const visibleProgramCycles = useMemo(() => {
     if (age === null) return [];
@@ -70,55 +49,23 @@ export default function useSignUpLeadModal({
       : ageEligible.filter(programCycle => programCycle.programId === lead.recommendedProgramId);
   }, [programCycles, lead.recommendedProgramId, showAllPrograms, age]);
 
-  /**
-   * Submits the selected enrollment to the opening owner and reports feedback.
-   * @example await submit() // reports save feedback
-   */
-  const submit = handleSubmit(async ({ selectedPairKey }) => {
-    const selectedProgramCycle = visibleProgramCycles.find(
-      programCycle => `${programCycle.programId}:${programCycle.cycleId}` === selectedPairKey,
-    );
-    const youthName = `${lead.youthFirstName} ${lead.youthLastName}`;
-    setSuccessMessage('');
-
-    try {
-      const enrollment: LeadEnrollmentTarget | null = selectedProgramCycle
-        ? { programId: selectedProgramCycle.programId, cycleId: selectedProgramCycle.cycleId }
-        : null;
-      await onSave(enrollment);
-    } catch (cause) {
-      setError('root.submission', { message: getErrorMessage(cause, 'Unable to create youth profile') });
-      return;
-    }
-
-    setSuccessMessage(
-      selectedProgramCycle
-        ? `Youth profile successfully created and added to ${selectedProgramCycle.program} - ${selectedProgramCycle.cycle}.`
-        : `Youth profile successfully created for ${youthName}.`,
-    );
-  });
-
-  const isFormLocked = submitStatus === 'submitting' || submitStatus === 'success';
-  const statusMessages = {
-    submitting: `Creating youth profile for ${lead.youthFirstName} ${lead.youthLastName}...`,
-    success: successMessage,
-    error,
-  };
-
+  /** Finds a visible program cycle by its option key; a hidden or unset key enrolls nowhere. */
+  const findProgramCycle = (programCycleKey: string) => visibleProgramCycles.find(
+    programCycle => `${programCycle.programId}:${programCycle.cycleId}` === programCycleKey,
+  );
   return {
-    selectedPairKey,
-    selectProgramCycle: (key: string) => setValue('selectedPairKey', key),
+    draft,
     programCycles,
     visibleProgramCycles,
     showAllPrograms,
-    setShowAllPrograms,
-    loading,
-    loadError: programCyclesError
-      ? getErrorMessage(programCyclesError, 'Unable to load program cycles')
-      : '',
-    submitStatus,
-    statusMessages,
-    isFormLocked,
-    submit,
+    programCyclesLoading: programCyclesQuery.isLoading,
+    programCyclesError: programCyclesQuery.error
+      ? getErrorMessage(programCyclesQuery.error, 'Could not load program cycles')
+      : undefined,
+    selectProgramCycleKey: programCycleKeyField.onChange,
+    selectShowAllPrograms: setShowAllPrograms,
+    handleSubmit: (onSubmit: (cycle: ProgramCycleAssignment | null) => void) => form.handleSubmit(({ programCycleKey }) => {
+      onSubmit(findProgramCycle(programCycleKey) ?? null);
+    }),
   };
 }

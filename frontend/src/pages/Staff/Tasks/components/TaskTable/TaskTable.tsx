@@ -1,18 +1,17 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { TaskSelection } from '../../hooks/selection/useTaskSelection';
-import { TASK_TABLE_KEYS, type Task, type TaskFilters, type TaskSortKey } from '../../types';
 import useTaskTableData from './hooks/useTaskTableData';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useTaskSelection from '../../hooks/selection/useTaskSelection';
+import { taskSortKeySchema, type Task, type TaskFilters, type TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
   columns: TableColumnDef<Task>[];
   filters: TaskFilters;
   today: string;
-  preferences: Pick<TablePreferences<TaskSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
-  selection: Pick<TaskSelection, 'selectedTaskId' | 'selectTask'>;
+  preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
+  selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedTaskId' | 'selectTask'>;
 }
 
 /**
@@ -22,7 +21,7 @@ interface TaskTableProps {
  */
 export default function TaskTable({
   queryKey, columns, filters, today, preferences, selection,
-}: TaskTableProps): ReactElement {
+}: TaskTableProps) {
   const query = useTaskTableData(queryKey, filters, preferences.sorting, today);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
@@ -41,7 +40,7 @@ export default function TaskTable({
     selectedKey={selection.selectedTaskId}
     onRowSelect={selection.selectTask}
     sorting={preferences.sorting}
-    sortableColumns={TASK_TABLE_KEYS}
+    sortableColumns={taskSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

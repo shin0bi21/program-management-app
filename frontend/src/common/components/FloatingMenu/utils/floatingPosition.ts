@@ -40,7 +40,7 @@ function resolveSide(
   heightEstimate: number,
   widthEstimate: number,
   offset: number,
-): Side {
+) {
   switch (preferred) {
     case 'bottom':
       return window.innerHeight - rect.bottom - offset < heightEstimate && rect.top - offset >= heightEstimate
@@ -77,7 +77,7 @@ function resolveAlignment(
   rect: DOMRect,
   heightEstimate: number,
   widthEstimate: number,
-): Alignment {
+) {
   const isVerticalSide = side === 'top' || side === 'bottom';
 
   if (isVerticalSide) {
@@ -120,7 +120,7 @@ function computePosition(
   offset: number,
   widthEstimate: number,
   heightEstimate: number,
-): FloatingPosition {
+) {
   let top = 0;
   let left = 0;
 
@@ -177,7 +177,7 @@ export function calculateFloatingPosition(
   anchor: HTMLElement,
   placement: Placement = { side: 'bottom', align: 'start' },
   options: PlacementOptions = {},
-): FloatingPosition {
+) {
   return calculateFloatingPositionFromRect(anchor.getBoundingClientRect(), placement, options);
 }
 
@@ -192,7 +192,7 @@ export function calculateFloatingPositionFromRect(
   rect: DOMRect,
   placement: Placement = { side: 'bottom', align: 'start' },
   options: PlacementOptions = {},
-): FloatingPosition {
+) {
   const offset = options.offset ?? DEFAULT_OFFSET;
   const widthEstimate = options.widthEstimate ?? DEFAULT_WIDTH_ESTIMATE;
   const heightEstimate = options.heightEstimate ?? DEFAULT_HEIGHT_ESTIMATE;
@@ -217,7 +217,7 @@ export function calculateFloatingPositionFromPoint(
   y: number,
   placement: Placement = { side: 'bottom', align: 'start' },
   options: PlacementOptions = {},
-): FloatingPosition {
+) {
   const point = new DOMRect(x, y, 0, 0);
   return calculateFloatingPositionFromRect(point, placement, options);
 }

@@ -1,8 +1,7 @@
-import type { DateRange } from './dateRange';
-import type { CycleReference } from '../features/referenceData/api/referenceData.api';
+import type { CycleReference } from '../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
 /** Uses every available cycle when no cycle IDs are selected; no matching cycles means no range. */
-export function getCycleDateRange(cycles: readonly CycleReference[], cycleIds: readonly string[] = []): DateRange | undefined {
+export function getCycleDateRange(cycles: readonly CycleReference[], cycleIds: readonly string[] = []) {
   const includedCycles = cycleIds.length
     ? cycles.filter(cycle => cycleIds.includes(cycle.id))
     : cycles;

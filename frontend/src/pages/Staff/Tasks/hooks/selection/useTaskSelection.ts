@@ -1,22 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Task } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface UseTaskSelectionOptions {
   staff: StaffReference[];
   staffReady: boolean;
-}
-
-export interface TaskSelection {
-  selectedStaffId: Task['staffId'] | null;
-  selectedStaff: StaffReference | null;
-  selectedTaskId: Task['id'] | null;
-  selectedTask: Task | null;
-  selectTask: (task: Task) => void;
-  selectStaff: (staffId: Task['staffId']) => void;
-  removeSelectedTask: (taskId: Task['id']) => void;
-  onTaskSynced: (task: Task) => void;
 }
 
 /**
@@ -27,7 +16,7 @@ export interface TaskSelection {
 export default function useTaskSelection({
   staff,
   staffReady,
-}: UseTaskSelectionOptions): TaskSelection {
+}: UseTaskSelectionOptions) {
   const [staffId, setStaffId] = useState<string | null>(null);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const selectedStaffId = selectedTask?.staffId ?? staffId;

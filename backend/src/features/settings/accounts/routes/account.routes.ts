@@ -1,12 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
-import { revokeAccountInvite, setAccount, toggleAccountStatus } from '../services/accountService.ts';
+import { revokeAccountInvite, setAccount, setAccountStatus } from '../services/accountService.ts';
 import { getAccountTableData } from '../services/table/accountTableService.ts';
-import { accountParamsSchema, accountQuerySchema, setAccountSchema } from '../account.schemas.ts';
-import { accountGuard } from '../policies/account.policies.ts';
+import { accountParamsSchema, accountQuerySchema, setAccountSchema, setAccountStatusSchema } from '../contracts/account.schemas.ts';
 
 /**
- * Account listing, creates and full saves, active-status toggles, and invitation revocation under `/api/accounts`.
+ * Account listing, creates and full saves, active-status changes, and invitation revocation under `/api/accounts`.
  * @example await app.register(accountRoutes, { prefix: '/api/accounts' });
  */
 const accountRoutes: FastifyPluginAsyncZod = async app => {
@@ -20,12 +19,12 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountSchema } }, request => (
     setAccount(request.body, request.user, request.params.id)
   ));
-  app.patch('/:id', { preValidation: write, preHandler: accountGuard, schema: accountParamsSchema }, request => (
-    toggleAccountStatus(request.params.id, request.user)
+  app.patch('/:id/status', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountStatusSchema } }, request => (
+    setAccountStatus(request.params.id, request.body.status, request.user)
   ));
-  app.delete('/:id', { preValidation: write, preHandler: accountGuard, schema: accountParamsSchema }, async request => {
+  app.delete('/:id', { preValidation: write, schema: accountParamsSchema }, async (request, reply) => {
     await revokeAccountInvite(request.params.id, request.user);
-    return { message: 'Account invitation successfully revoked' };
+    return reply.code(204).send();
   });
 };
 

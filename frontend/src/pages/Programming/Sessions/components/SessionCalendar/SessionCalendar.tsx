@@ -1,19 +1,19 @@
-import { useEffect, useMemo, type MutableRefObject, type ReactElement } from 'react';
+import { useEffect, useMemo, type MutableRefObject } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
-  ItemCapabilityContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
-import type { Program } from '../../../Programs/types';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import type { Session } from '../../../../../common/types/session';
-import type { SessionSelection } from '../../hooks/selection/useSessionSelection';
-import type { SessionActions, SessionCalendarCache, SessionFilters } from '../../types';
+import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionCalendarCache } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
-import './SessionCalendar.css';
+import type useSessionActions from '../../hooks/actions/useSessionActions';
+import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
 const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
@@ -21,9 +21,10 @@ interface SessionCalendarProps {
   filters: SessionFilters;
   dateRange: DateRange;
   programs: Program[];
+  cycles: readonly CycleReference[];
   canWrite: boolean;
-  actions: Pick<SessionActions, 'add' | 'edit' | 'delete' | 'move'>;
-  selection: Pick<SessionSelection, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
+  actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
 }
 
@@ -35,16 +36,17 @@ export default function SessionCalendar({
   filters,
   dateRange,
   programs,
+  cycles,
   canWrite,
   actions,
   selection,
   calendarCacheRef,
-}: SessionCalendarProps): ReactElement {
+}: SessionCalendarProps) {
   const { programIds } = filters;
   const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
-  const calendar = useSessionCalendarData(filters, dateRange, calendarCacheRef);
+  const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef);
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
@@ -73,18 +75,6 @@ export default function SessionCalendar({
   }
 
   /**
-   * Allows dragging upcoming, active sessions.
-   * @example getItemCapabilities(context) // draggable flag and resizing disabled
-   */
-  function getItemCapabilities({ data: session }: ItemCapabilityContext<Program, Session>) {
-    const draggable = canWrite
-      && !session.cancelledAt
-      && session.movable;
-
-    return { draggable, resizable: false };
-  }
-
-  /**
    * Reports the requested date to the session mutation owner.
    * @example moveSession(context) // saves the new start day
    */
@@ -93,38 +83,36 @@ export default function SessionCalendar({
   }
 
   return (
-    <div className="sessions-calendar-view">
-      <TimelineCalendar
-        ariaLabel="Sessions calendar"
-        dateRange={dateRange}
-        positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
-        onPeriodsBuilt={calendar.onPeriodsBuilt}
-        onInitialPeriods={calendar.initialize}
-        onPeriodsReset={calendar.reset}
-        error={calendar.error}
-        errorTitle="Sessions calendar unavailable"
-        onRetry={calendar.retry}
+    <TimelineCalendar
+      ariaLabel="Sessions calendar"
+      dateRange={dateRange}
+      positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
+      onPeriodsBuilt={calendar.onPeriodsBuilt}
+      onInitialPeriods={calendar.initialize}
+      onPeriodsReset={calendar.reset}
+      error={calendar.error}
+      errorTitle="Sessions calendar unavailable"
+      onRetry={calendar.retry}
 
-        rows={visiblePrograms}
-        rowHeader="Program"
-        getRowId={getProgramId}
-        renderRow={renderProgramRow}
-        selectedRowId={selectedProgramId}
-        onRowSelect={selectProgram}
+      rows={visiblePrograms}
+      rowHeader="Program"
+      getRowId={getProgramId}
+      renderRow={renderProgramRow}
+      selectedRowId={selectedProgramId}
+      onRowSelect={selectProgram}
 
-        items={calendar.items}
-        getItemId={getSessionId}
-        getItemRange={getSessionRange}
-        buildItem={buildItem}
+      items={calendar.items}
+      getItemId={getSessionId}
+      getItemRange={getSessionRange}
+      buildItem={buildItem}
 
-        getItemCapabilities={getItemCapabilities}
-        onItemActivate={({ data: session }) => selectSession(session)}
-        onItemMove={canWrite ? moveSession : undefined}
-        canItemMove={canMoveWithinProgram}
+      getItemCapabilities={() => ({ draggable: canWrite, resizable: false })}
+      onItemActivate={({ data: session }) => selectSession(session)}
+      onItemMove={canWrite ? moveSession : undefined}
+      canItemMove={canMoveWithinProgram}
 
-        onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
-      />
-    </div>
+      onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
+    />
   );
 }
 

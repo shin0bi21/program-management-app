@@ -1,17 +1,6 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type {
-  Hours,
-  HoursCategory,
-  HoursFilters,
-} from '../types';
-
-type DeleteHoursResult = { message: string };
-
-export interface HoursReferenceData {
-  categories: Array<{ id: HoursCategory; name: string }>;
-  types: Array<{ id: Hours['type']; name: string }>;
-}
+import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 
 export interface HoursQueryInput {
   filters: HoursFilters;
@@ -33,7 +22,7 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
  * @param id - Saved entry ID to update; omit it to create an entry.
  * @example setHours(input, itemId) // omit the ID to create
  */
-export function setHours(input: Partial<Hours>, id?: Hours['id']): Promise<Hours> {
+export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours> {
   if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
 
   return apiClient.post<Hours>('/hours', input);
@@ -44,8 +33,8 @@ export function setHours(input: Partial<Hours>, id?: Hours['id']): Promise<Hours
  * @param id - Saved entry ID to delete.
  * @example deleteHours(itemId)
  */
-export function deleteHours(id: Hours['id']): Promise<DeleteHoursResult> {
-  return apiClient.delete<DeleteHoursResult>(`/hours/${id}`);
+export function deleteHours(id: Hours['id']): Promise<void> {
+  return apiClient.delete<void>(`/hours/${id}`);
 }
 
 /**
@@ -54,7 +43,7 @@ export function deleteHours(id: Hours['id']): Promise<DeleteHoursResult> {
  * @param filters - Applied restrictions; empty selections leave that field unrestricted.
  * @example applyHoursFilters(params, filters) // empty selections add no restriction
  */
-export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters): void {
+export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters) {
   if (filters.staffIds.length) params.set('staffIds', filters.staffIds.join(','));
   if (filters.categories.length) params.set('categories', filters.categories.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));

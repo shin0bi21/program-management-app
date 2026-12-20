@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import './Label.css';
 
-export type LabelTone = 'positive' | 'negative' | 'neutral' | 'attention' | 'info';
+export type LabelTone = 'success' | 'danger' | 'muted' | 'warning' | 'info';
 
 interface LabelProps {
   children: ReactNode;
@@ -12,9 +12,9 @@ interface LabelProps {
 /**
  * Displays a short text badge, optionally colored by its meaning.
  * Category badges can omit tone and supply their own color styles through className.
- * @example <Label tone="negative">Overdue</Label> displays Overdue in the negative palette.
+ * @example <Label tone="danger">Overdue</Label> displays Overdue in the danger palette.
  */
 export default function Label({ children, tone, className = '' }: LabelProps) {
-  const classes = ['label', tone && `label--${tone}`, className].filter(Boolean).join(' ');
+  const classes = ['label', tone && `text-${tone}`, className].filter(Boolean).join(' ');
   return <span className={classes}>{children}</span>;
 }

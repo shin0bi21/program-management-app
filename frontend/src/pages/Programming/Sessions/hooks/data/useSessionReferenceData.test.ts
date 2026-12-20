@@ -10,7 +10,7 @@ vi.mock('../../../../../common/features/referenceData/api/referenceData.api', ()
 vi.mock('../../api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
 
 const cycles = [{
-  id: 'cycle-1', title: 'Summer', startsOn: '2026-07-01', endsOn: '2026-09-01', state: 'active' as const,
+  id: 'cycle-1', title: 'Summer', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' as const,
 }];
 
 describe('useSessionReferenceData', () => {
@@ -20,6 +20,7 @@ describe('useSessionReferenceData', () => {
     vi.mocked(getSessionReferenceData).mockResolvedValue({
       programs: [],
       sessionTypes: [{ id: 'Regular', name: 'Regular' }],
+      statuses: [{ id: 'upcoming', name: 'Upcoming' }],
     });
   });
 

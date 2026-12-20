@@ -10,7 +10,7 @@ interface JwtPayload {
  * @param value - One unpadded base64url segment of a token.
  * @example decodeBase64Url('eyJleHAiOjF9') // '{"exp":1}'
  */
-function decodeBase64Url(value: string): string {
+function decodeBase64Url(value: string) {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
   const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
   const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
@@ -24,7 +24,7 @@ function decodeBase64Url(value: string): string {
  * @returns The payload claims, or null when the token is malformed.
  * @example decodeToken('header.eyJleHAiOjF9.signature') // { exp: 1 }
  */
-export function decodeToken(token: string): JwtPayload | null {
+export function decodeToken(token: string) {
   try {
     const [, encodedPayload] = token.split('.');
     if (!encodedPayload) return null;
@@ -40,7 +40,7 @@ export function decodeToken(token: string): JwtPayload | null {
  * @returns Expiry time in milliseconds, or null when the token is unreadable or has no numeric `exp`.
  * @example getTokenExpiry(tokenWithExp1700000000) // 1700000000000
  */
-function getTokenExpiry(token: string): number | null {
+function getTokenExpiry(token: string) {
   const payload = decodeToken(token);
   if (!payload || typeof payload.exp !== 'number') return null;
   return payload.exp * 1000;
@@ -51,7 +51,7 @@ function getTokenExpiry(token: string): number | null {
  * @param token - Encoded JWT.
  * @example isTokenExpired(token) // true from the exact expiry instant
  */
-export function isTokenExpired(token: string): boolean {
+export function isTokenExpired(token: string) {
   const expiry = getTokenExpiry(token);
   return expiry === null || expiry <= Date.now();
 }
@@ -62,7 +62,7 @@ export function isTokenExpired(token: string): boolean {
  * @returns Remaining milliseconds, zero once expired, or null when the expiry is unknown.
  * @example getTimeUntilExpiry(token) // 5000 five seconds before expiry
  */
-export function getTimeUntilExpiry(token: string): number | null {
+export function getTimeUntilExpiry(token: string) {
   const expiry = getTokenExpiry(token);
   if (expiry === null) return null;
   return Math.max(0, expiry - Date.now());

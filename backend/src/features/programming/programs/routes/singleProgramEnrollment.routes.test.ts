@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import type { ProgramCycleKey } from '../services/programCycles/programCycleRowQuery.ts';
-import type { ProgramCycleRosterYouthRow } from '../services/rosterModal/programRosterService.ts';
+import type { ProgramCycleKey, ProgramRosterYouth } from '../contracts/programCycle.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
@@ -74,14 +73,14 @@ describe('Single enrolled program per youth', () => {
 
     const roster = await app.inject({ method: 'GET', url: `/api/programs/${pairs[1].programId}/cycles/${pairs[1].cycleId}/roster`, headers: { authorization: `Bearer ${token}` } });
     expect(roster.statusCode).toBe(200);
-    expect(roster.json().map((row: ProgramCycleRosterYouthRow) => row.id)).not.toContain(youthIds[0]);
-    expect(roster.json().map((row: ProgramCycleRosterYouthRow) => row.id)).toContain(youthIds[1]);
+    expect(roster.json().map((row: ProgramRosterYouth) => row.id)).not.toContain(youthIds[0]);
+    expect(roster.json().map((row: ProgramRosterYouth) => row.id)).toContain(youthIds[1]);
 
     const rejected = await enroll(pairs[1], youthIds);
     expect(rejected.statusCode).toBe(409);
 
     const retained = await app.inject({ method: 'GET', url: `/api/programs/${pairs[0].programId}/cycles/${pairs[0].cycleId}/roster`, headers: { authorization: `Bearer ${token}` } });
-    expect(retained.json().map((row: ProgramCycleRosterYouthRow) => row.id)).toContain(youthIds[0]);
+    expect(retained.json().map((row: ProgramRosterYouth) => row.id)).toContain(youthIds[0]);
     expect((await enroll(pairs[0], [])).statusCode).toBe(200);
     expect((await enroll(pairs[1])).statusCode).toBe(200);
     expect((await enroll(pairs[0])).statusCode).toBe(409);

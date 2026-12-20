@@ -1,29 +1,25 @@
 import type { ListSort } from '../../../../../../common/components/Table/Table.types';
-import type { Session } from '../../../../../../common/types/session';
-import type { DateRange } from '../../../../../../common/utils/dateRange';
+import type { Session, SessionFilters, SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { SessionFilters, SessionSortKey } from '../../../types';
 import { getSessionTableData } from '../api/sessionTable.api';
 
 /**
  * Loads complete paginated session rows.
  * @param queryKey - List-only session query prefix.
  * @param filters - Applied page filters.
- * @param dateRange - Date bounds derived from cycles.
  * @param sorting - Server-compatible table order.
- * @example useSessionTableData(['sessions', 'table'], filters, dateRange, sorting)
+ * @example useSessionTableData(['sessions', 'table'], filters, sorting)
  */
 export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
-  dateRange: DateRange,
   sorting: ListSort<SessionSortKey>,
 ) {
   return useInfiniteListQuery<Session>({
     ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
-    queryKey: [...queryKey, filters, dateRange, sorting],
+    queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(
-      { filters, dateRange },
+      filters,
       { signal },
       { ...sorting, cursor: pageParam },
     ),
@@ -37,12 +33,12 @@ export default function useSessionTableData(
  * @param key - Active table sort column.
  * @example getSessionSortValue(session, 'date') // session.date
  */
-function getSessionSortValue(session: Session, key: SessionSortKey): string {
+function getSessionSortValue(session: Session, key: SessionSortKey) {
   switch (key) {
     case 'program':
       return session.program.toLowerCase();
     case 'cycle':
-      return session.cycle.toLowerCase();
+      return session.cycle?.toLowerCase() ?? null;
     case 'title':
       return session.title.toLowerCase();
     case 'date':
@@ -52,6 +48,6 @@ function getSessionSortValue(session: Session, key: SessionSortKey): string {
     case 'type':
       return session.sessionType.toLowerCase();
     case 'status':
-      return session.state;
+      return session.status;
   }
 }

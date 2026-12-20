@@ -182,7 +182,6 @@ export interface ProgramSessions {
   cancelled_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  cycle_id: string;
   date: string;
   description: string | null;
   end_time: string;
@@ -265,7 +264,7 @@ export interface Tasks {
   program_id: string;
   staff_id: string;
   start_date: string;
-  state: Generated<string>;
+  status: Generated<string>;
   title: string;
 }
 
@@ -273,7 +272,6 @@ export interface TimeEntries {
   category: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  cycle_id: string;
   date: string;
   hours: Numeric;
   id: Generated<string>;

@@ -1,4 +1,4 @@
-import type { ProgramRosterYouth } from '../../pages/Programming/Programs/api/programCycleAssignments.api';
+import type { ProgramRosterYouth } from '../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
 
 export function makeProgramRosterYouth(overrides: Partial<ProgramRosterYouth> = {}): ProgramRosterYouth {
   return {

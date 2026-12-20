@@ -1,11 +1,11 @@
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import UnavailableState from '../../../../../common/components/UnavailableState/UnavailableState';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 
-import type { HomepageImage } from '../../../common/homepageImage';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
 
 import './HomepageImageList.css';
 
@@ -37,7 +37,7 @@ export default function HomepageImageList({
   onReorder,
   canWrite,
   mutationsPending,
-}: HomepageImageListProps): ReactElement {
+}: HomepageImageListProps) {
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
   const [dragOverImageId, setDragOverImageId] = useState<string | null>(null);
 
@@ -51,10 +51,13 @@ export default function HomepageImageList({
       {loading ? (
         <p className="homepage-management-empty">Loading images…</p>
       ) : error ? (
-        <UnavailableState title="Homepage images unavailable" onRetry={onRetry} />
+        <MessageOverlay inline messages={[{
+          message: 'Homepage images unavailable',
+          action: { label: 'Retry', onClick: onRetry },
+        }]} />
       ) : images.length ? (
         <>
-          <div className="homepage-image-list__header" aria-hidden="true">
+          <div className="header" aria-hidden="true">
             <span />
             <span>Image</span>
             <span>Caption</span>
@@ -65,8 +68,8 @@ export default function HomepageImageList({
               key={image.id}
               role="listitem"
               className={`homepage-image-row${
-                draggedImageId === image.id ? ' homepage-image-row--dragging' : ''
-              }${dragOverImageId === image.id ? ' homepage-image-row--drag-over' : ''}`}
+                draggedImageId === image.id ? ' dragging' : ''
+              }${dragOverImageId === image.id ? ' drag-over' : ''}`}
               draggable={canWrite && !mutationsPending}
               onDragStart={(event) => {
                 if (!canWrite || mutationsPending) return;
@@ -91,16 +94,16 @@ export default function HomepageImageList({
               }}
               onDragEnd={clearDragState}
             >
-              <span className="homepage-image-row__drag-handle" aria-hidden="true">
+              <span className="drag-handle" aria-hidden="true">
                 <FontAwesomeIcon icon={faGripVertical} />
               </span>
               <img
-                className="homepage-image-row__thumbnail"
+                className="thumbnail"
                 src={image.thumbnailUrl}
                 alt=""
                 draggable={false}
               />
-              <span className="homepage-image-row__caption" title={image.caption}>
+              <span className="caption" title={image.caption}>
                 {image.caption}
               </span>
               {canWrite && <ActionsMenu

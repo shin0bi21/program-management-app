@@ -1,25 +1,22 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import { getLeadNotes } from '../api/leadNotes.api';
-import type { Lead, LeadNote } from '../../../../types';
+import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
 import useLeadNotes from './useLeadNotes';
 
 vi.mock('../api/leadNotes.api', () => ({
   getLeadNotes: vi.fn(),
-  createLeadNote: vi.fn(),
-  updateLeadNote: vi.fn(),
+  setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
 
 const LEADS_QUERY_KEY = ['leads'] as const;
-const lead = { id: 'lead-1', youthFirstName: 'Avery', youthLastName: 'Outreach' } as Lead;
-const otherLead = { ...lead, id: 'lead-2', youthFirstName: 'Taylor' };
 const note: LeadNote = {
-  id: 'note-1', leadId: lead.id, category: 'follow_up', details: 'Called guardian.',
+  id: 'note-1', leadId: 'lead-1', category: 'follow_up', details: 'Called guardian.',
   createdAt: '2026-08-07T13:00:00.000Z',
-  createdByName: 'Quinton Macnevin',
+  createdBy: 'Quinton Macnevin',
 };
 
 describe('useLeadNotes', () => {
@@ -28,23 +25,20 @@ describe('useLeadNotes', () => {
     vi.mocked(getLeadNotes).mockResolvedValue([note]);
   });
 
-  it('loads the selected lead and clears opened details when selection changes', async () => {
+  it('loads notes for the selected lead and requests the new selection when it changes', async () => {
     const { result, rerender } = renderHook(
-      ({ selectedLead }: { selectedLead: Lead | null }) => useLeadNotes(selectedLead, LEADS_QUERY_KEY),
-      { initialProps: { selectedLead: lead as Lead | null }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
+      ({ leadId }) => useLeadNotes(leadId, LEADS_QUERY_KEY),
+      { initialProps: { leadId: note.leadId }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
     );
 
     await waitFor(() => expect(result.current.notes).toEqual([note]));
-    act(() => result.current.openDetails(note));
-    expect(result.current.selectedNote).toEqual(note);
 
     vi.mocked(getLeadNotes).mockResolvedValue([]);
-    rerender({ selectedLead: otherLead });
+    rerender({ leadId: 'lead-2' });
 
-    await waitFor(() => expect(result.current.selectedNote).toBeNull());
-    expect(getLeadNotes).toHaveBeenLastCalledWith(
-      otherLead.id,
+    await waitFor(() => expect(getLeadNotes).toHaveBeenLastCalledWith(
+      'lead-2',
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
-    );
+    ));
   });
 });

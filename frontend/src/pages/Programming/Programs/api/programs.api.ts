@@ -1,22 +1,26 @@
 import { apiClient } from '../../../../http/client';
-import type { CycleReference } from '../../../../common/features/referenceData/api/referenceData.api';
-import type { Program, ProgramSaveInput } from '../types';
-import type { ProgramCycleAssignmentChanges } from './programCycleAssignments.api';
+import type { CycleReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type {
+  Program,
+  ProgramCycleChanges,
+  SetProgramInput,
+  SetProgramResult,
+} from '../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /** Creates or updates a program and returns the saved record with assignment changes. @example setProgram(data, 'program-1') */
 export function setProgram(
-  data: ProgramSaveInput,
+  data: SetProgramInput,
   programId?: Program['id'],
-): Promise<ProgramCycleAssignmentChanges & { program: Program }> {
+): Promise<SetProgramResult> {
   return programId
-    ? apiClient.put<ProgramCycleAssignmentChanges & { program: Program }>(`/programs/${programId}`, data)
-    : apiClient.post<ProgramCycleAssignmentChanges & { program: Program }>('/programs', data);
+    ? apiClient.put<SetProgramResult>(`/programs/${programId}`, data)
+    : apiClient.post<SetProgramResult>('/programs', data);
 }
 
 /** Replaces the complete set of cycles assigned to one program atomically. @example setProgramCycles('program-1', ['cycle-1']) */
 export function setProgramCycles(
   programId: Program['id'],
   cycleIds: CycleReference['id'][],
-): Promise<ProgramCycleAssignmentChanges> {
-  return apiClient.put<ProgramCycleAssignmentChanges>(`/programs/${programId}/cycles`, { cycleIds });
+): Promise<ProgramCycleChanges> {
+  return apiClient.put<ProgramCycleChanges>(`/programs/${programId}/cycles`, { cycleIds });
 }

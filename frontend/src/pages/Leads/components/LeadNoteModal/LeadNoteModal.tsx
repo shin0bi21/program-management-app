@@ -1,45 +1,42 @@
-import type { ReactElement } from 'react';
-import NoteModal from '../../../../common/features/Notes/NoteModal/NoteModal';
-
-import type { LeadNote } from '../../types';
+import type { LeadNote } from '../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
+import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
 
 import useLeadNoteModal from './hooks/useLeadNoteModal';
 
 interface LeadNoteModalProps {
   note?: LeadNote;
-  onClose: () => void;
   onSave: (details: LeadNote['details']) => Promise<void>;
 }
 
 /**
- * Adds or edits a follow-up note for a lead while the editor is mounted.
- * @param props - Optional saved note and close/save callbacks.
- * @example <LeadNoteModal note={note} onClose={close} onSave={save} />
+ * Supplies the follow-up note editor and its submit action for one opening.
+ * @param data - The note being edited, if any, and the action that saves its text.
+ * @example openModal(LeadNoteModal, { note, onSave: saveNote })
  */
-export default function LeadNoteModal({
-  note,
-  onClose,
-  onSave,
-}: LeadNoteModalProps): ReactElement {
-  const workflow = useLeadNoteModal({ note, onSave });
+export default function LeadNoteModal(data: LeadNoteModalProps) {
+  return <Modal
+    data={data}
+    title={data.note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
+    content={LeadNoteForm}
+    onSave={details => data.onSave(details)}
+    successMessage={() => data.note ? 'Updated successfully.' : 'Added successfully.'}
+  />;
+}
 
-  return (
-    <NoteModal
-      isOpen
-      title={note ? 'Edit Follow-up Note' : 'Add Follow-up Note'}
-      formId="lead-note-form"
-      categoryLabel="Category"
-      category="follow_up"
-      categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
-      categoryDisabled
-      detailsField={workflow.detailsField}
-      submitStatus={workflow.submitStatus}
-      statusMessages={workflow.statusMessages}
-      action={workflow.action}
-      maxLength={500}
-      onCategoryChange={() => undefined}
-      onSubmit={workflow.submit}
-      onClose={onClose}
-    />
-  );
+/** Validates the follow-up draft and submits its text with the fixed category. */
+function LeadNoteForm(props: ModalContentProps<LeadNoteModalProps, LeadNote['details']>) {
+  const form = useLeadNoteModal(props.data);
+
+  return <NoteForm
+    formId={props.formId}
+    formRef={props.formRef}
+    categoryLabel="Category"
+    category="follow_up"
+    categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
+    detailsField={form.register('details')}
+    errors={form.errors}
+    maxLength={500}
+    onSubmit={form.handleSubmit(({ details }) => props.onSave(details))}
+  />;
 }

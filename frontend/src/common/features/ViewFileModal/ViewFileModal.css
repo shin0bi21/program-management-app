@@ -1,4 +1,4 @@
-.view-file-modal__preview {
+.view-file-modal .preview {
   display: grid;
   place-items: center;
   min-height: 320px;
@@ -8,59 +8,60 @@
   background: var(--color-page-surface);
 }
 
-.view-file-modal__preview img,
-.view-file-modal__preview iframe {
+.view-file-modal .preview img,
+.view-file-modal .preview iframe {
   width: 100%;
   height: min(70vh, 800px);
   border: 0;
 }
 
-.view-file-modal__preview img {
+.view-file-modal .preview img {
   object-fit: contain;
 }
 
-.view-file-modal__loading,
-.view-file-modal__footer,
-.view-file-modal__actions,
-.view-file-modal__footer > [role='toolbar'] {
+.view-file-modal .loading,
+.view-file-modal .controls,
+.view-file-modal .actions,
+.view-file-modal .controls > [role='toolbar'] {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.view-file-modal__loading {
+.view-file-modal .loading {
   color: var(--color-muted);
 }
 
-.view-file-modal__footer {
+.view-file-modal .controls {
   justify-content: space-between;
   width: 100%;
+  margin-bottom: var(--space-2);
 }
 
-.view-file-modal__actions {
+.view-file-modal .actions {
   margin-left: auto;
 }
 
-.view-file-modal__download {
+.view-file-modal .download {
   text-decoration: none;
 }
 
 @media (max-width: 768px) {
-  .view-file-modal__preview {
+  .view-file-modal .preview {
     min-height: 220px;
   }
 
-  .view-file-modal__preview img,
-  .view-file-modal__preview iframe {
+  .view-file-modal .preview img,
+  .view-file-modal .preview iframe {
     height: 65vh;
   }
 
-  .view-file-modal__footer,
-  .view-file-modal__actions {
+  .view-file-modal .controls,
+  .view-file-modal .actions {
     flex-wrap: wrap;
   }
 
-  .view-file-modal__actions {
+  .view-file-modal .actions {
     justify-content: flex-end;
   }
 }

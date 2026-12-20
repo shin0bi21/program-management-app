@@ -1,32 +1,19 @@
-.calendar-item.task-item--upcoming {
+.calendar-item.task-item.upcoming {
   border-color: var(--color-info);
   background: var(--color-info-bg);
 }
 
-.calendar-item.task-item--in_progress {
+.calendar-item.task-item.in_progress {
   border-color: var(--color-status-warn-border);
   background: var(--color-status-warn-bg);
 }
 
-.calendar-item.task-item--overdue {
+.calendar-item.task-item.overdue {
   border-color: var(--color-danger-dark);
   background: var(--color-danger-bg);
 }
 
-.calendar-item.task-item--closed {
+.calendar-item.task-item.closed {
   border-color: var(--color-success);
   background: var(--color-success-bg);
-}
-
-.task-item__detail-title {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.task-item__detail-labels {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
 }

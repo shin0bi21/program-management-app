@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../http/client';
-import type { YouthProfile } from '../types';
+import type { YouthProfile } from '../../../../../backend/src/features/youth/contracts/youth.schemas';
 import { setYouth, setYouthContacts } from './youth.api';
 
 vi.mock('../../../http/client', () => ({

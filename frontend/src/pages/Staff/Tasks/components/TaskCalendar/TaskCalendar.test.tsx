@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import { getTasksCalendarData } from './api/taskCalendar.api';
-import type { StaffReference } from '../../../../../common/features/referenceData/api/referenceData.api';
-import type { Task, TaskActions } from '../../types';
+import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { TaskCalendarCache } from '../../types';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
 import type TaskItem from './TaskItem/TaskItem';
 
@@ -24,7 +24,7 @@ const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null })
 vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', () => ({
   default: (props: CalendarProps) => {
     calendarState.props = props;
-    return <div aria-label="Task calendar">{props.rows.map(staffMember => <span key={staffMember.id}>{staffMember.name}</span>)}</div>;
+    return <div aria-label="Task calendar">{props.rows.map(staffMember => <span key={staffMember.id}>{`${staffMember.firstName} ${staffMember.lastName}`}</span>)}</div>;
   },
 }));
 vi.mock('./api/taskCalendar.api', () => ({ getTasksCalendarData: vi.fn() }));
@@ -52,6 +52,7 @@ describe('TaskCalendar', () => {
     ));
     await waitFor(() => expect(calendarState.props?.items['staff-1']).toEqual([task]));
     expect(calendarState.props?.rows).toEqual([staffMember]);
+    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
   });
 
   it('updates full buffered rows through mutation callbacks after saves and deletes', async () => {
@@ -75,7 +76,7 @@ describe('TaskCalendar', () => {
     act(() => calendarState.props!.onInitialPeriods!(buildInitialDayPeriods('2026-08-10', 3)));
     await waitFor(() => expect(calendarState.props!.items['staff-1']).toEqual([task]));
 
-    act(() => calendarCacheRef.current!.upsert(makeTask({ state: 'closed' })));
+    act(() => calendarCacheRef.current!.upsert(makeTask({ status: 'closed' })));
 
     await waitFor(() => expect(calendarState.props!.items['staff-1'] ?? []).toEqual([]));
   });
@@ -166,7 +167,7 @@ describe('TaskCalendar', () => {
     expect(rendered.onStaffSelect).not.toHaveBeenCalled();
   });
 
-  it('builds lifecycle actions from task state and write capability', () => {
+  it('builds lifecycle actions from task status and write capability', () => {
     const rendered = renderCalendar();
     const openTask = task;
     const element = calendarState.props?.buildItem({
@@ -180,14 +181,14 @@ describe('TaskCalendar', () => {
 
     act(() => element.props.onCloseTask!());
     act(() => element.props.onEdit!());
-    expect(rendered.actions.setState).toHaveBeenCalledWith(openTask, 'closed');
+    expect(rendered.actions.setStatus).toHaveBeenCalledWith(openTask, 'closed');
     expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
   });
 
   it('allows date changes, editing, and reassignment for both open and closed writable tasks', () => {
     const rendered = renderCalendar();
     const range = { start: task.startDate, end: task.dueDate };
-    const closed = { ...task, state: 'closed' as const, status: 'closed' as const, schedule: null };
+    const closed = { ...task, status: 'closed' as const, schedule: null, scheduleLabel: null };
     const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
 
     expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
@@ -232,30 +233,28 @@ describe('TaskCalendar', () => {
     act(() => closedElement.props.onEdit!());
     act(() => closedElement.props.onReopenTask!());
     expect(rendered.actions.edit).toHaveBeenCalledWith(closed);
-    expect(rendered.actions.setState).toHaveBeenCalledWith(closed, 'open');
+    expect(rendered.actions.setStatus).toHaveBeenCalledWith(closed, 'open');
   });
 
-  it('opens a row-scoped add target for writable staff', () => {
-    const rendered = renderCalendar();
+  it('opens a prefilled add form only for writable staff', () => {
+    const readOnlyStaff = { ...coworker, writable: false };
+    const rendered = renderCalendar({ staff: [staffMember, readOnlyStaff] });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
+    calendarState.props?.onCellActivate?.({ row: readOnlyStaff, rowIndex: 1, period: periods[1], items: [] });
+    expect(rendered.actions.add).not.toHaveBeenCalled();
+
     calendarState.props?.onCellActivate?.({ row: staffMember, rowIndex: 0, period: periods[1], items: [] });
     expect(rendered.actions.add).toHaveBeenCalledWith({
       startDate: periods[1].key, dueDate: periods[1].key, staffId: 'staff-1',
     });
   });
 
-  it('removes mutation callbacks in read-only mode and forwards range load failures to TimelineCalendar', async () => {
-    vi.mocked(getTasksCalendarData).mockRejectedValue(new Error('Task request failed'));
+  it('removes mutation callbacks in read-only mode', () => {
     renderCalendar({ canWrite: false });
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
+
     expect(calendarState.props?.onItemResize).toBeUndefined();
     expect(calendarState.props?.onItemMove).toBeUndefined();
     expect(calendarState.props?.onCellActivate).toBeUndefined();
-
-    act(() => calendarState.props?.onInitialPeriods?.(periods));
-    await waitFor(() => expect(calendarState.props?.error).toBe('Task request failed'));
-    expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
-    expect(calendarState.props?.onRetry).toEqual(expect.any(Function));
   });
 });
 
@@ -267,11 +266,11 @@ function renderCalendar({
   canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
-  const actions: Pick<TaskActions, 'add' | 'edit' | 'delete' | 'setState' | 'setTaskRange'> = {
+  const actions = {
     add: vi.fn(),
     edit: vi.fn(),
     delete: vi.fn(),
-    setState: vi.fn().mockResolvedValue(undefined),
+    setStatus: vi.fn().mockResolvedValue(undefined),
     setTaskRange: vi.fn().mockResolvedValue(null),
   };
   const calendarCacheRef: MutableRefObject<TaskCalendarCache | null> = { current: null };

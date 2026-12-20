@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LightMyRequestResponse } from 'fastify';
-import type { ProgramCycleKey, ProgramCycleRow } from '../services/programCycles/programCycleRowQuery.ts';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
@@ -201,7 +201,7 @@ describe('Program cycle roster eligibility', () => {
     const response = await enroll([youth.minimum, youth.maximum]);
     expect(response.statusCode).toBe(200);
     const listed = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: ageLimitedProgramId } });
-    expect(listed.json().find((row: ProgramCycleRow) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.json().programCycle);
+    expect(listed.json().find((row: ProgramCycleAssignment) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.json().programCycle);
     expect(response.json().updatedYouth).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.minimum }), expect.objectContaining({ id: youth.maximum }),
     ]));

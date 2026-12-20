@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -16,10 +16,9 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
-import type TaskModal from './components/TaskModal/TaskModal';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import { deleteTask, getTaskReferenceData } from './api/tasks.api';
-import type { SavedTaskPreferences } from './hooks/preferences/useTaskPreferences';
+import { getTaskReferenceData } from './api/tasks.api';
+import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -30,7 +29,6 @@ vi.mock('../../../common/components/PageContainer/PageContainer', async importOr
 const children = vi.hoisted(() => ({
   calendar: null as ComponentProps<typeof TaskCalendar> | null,
   table: null as ComponentProps<typeof TaskTable> | null,
-  taskModal: null as ComponentProps<typeof TaskModal> | null,
   overview: null as ComponentProps<typeof TaskOverviewDashboard> | null,
 }));
 
@@ -47,12 +45,6 @@ vi.mock('./components/TaskTable/TaskTable', () => ({
     return <div data-testid="task-table" />;
   },
 }));
-vi.mock('./components/TaskModal/TaskModal', () => ({
-  default: (props: ComponentProps<typeof TaskModal>) => {
-    children.taskModal = props;
-    return <div role="dialog" aria-label="Task editor" />;
-  },
-}));
 vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard', () => ({
   default: (props: ComponentProps<typeof TaskOverviewDashboard>) => {
     children.overview = props;
@@ -64,14 +56,14 @@ vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
 }));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  updateTaskPlacement: vi.fn(), updateTaskState: vi.fn(), deleteTask: vi.fn(),
+  setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 
-const preferenceState: { value: Partial<SavedTaskPreferences> } = { value: {} };
+const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
@@ -85,23 +77,23 @@ describe('Tasks', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, taskModal: null, overview: null,
+      calendar: null, table: null, overview: null,
     });
-    preferenceState.value = {};
+    preferenceState.value = null;
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
     localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
     vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', state: 'active',
+      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
     }]);
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember]);
     vi.mocked(getProgramReferences).mockResolvedValue([]);
     vi.mocked(getTaskReferenceData).mockResolvedValue({
       categories: [{ id: 'planning_prep', name: 'Planning / Prep' }],
       statuses: [{ id: 'open', name: 'Open' }],
+      schedules: [{ id: 'upcoming', name: 'Upcoming' }, { id: 'in_progress', name: 'In Progress' }, { id: 'overdue', name: 'Overdue' }],
     });
-    vi.mocked(deleteTask).mockResolvedValue();
   });
 
   // Entry and readiness.
@@ -162,23 +154,19 @@ describe('Tasks', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
 
-    expect(screen.getByRole('dialog', { name: 'Task editor' })).toBeInTheDocument();
-    expect(children.taskModal?.target).toEqual({ mode: 'add', context: {} });
+    expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
   });
 
-  it('wires the delete confirmation modal', async () => {
+  it('opens the delete confirmation from the calendar', async () => {
     localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;
 
     act(() => calendar.actions.delete(task));
-    const confirmation = screen.getByRole('dialog', { name: 'Delete Task' });
-    fireEvent.click(within(confirmation).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith(task.id));
+    expect(screen.getByRole('dialog', { name: 'Delete Task' })).toBeInTheDocument();
   });
-
 });
 
 /** Opens Tasks with real page preferences and an isolated query cache.

@@ -6,7 +6,7 @@
   padding: 6px;
 }
 
-.column-visibility-menu__title {
+.column-visibility-menu .title {
   padding: 8px 10px 6px;
   color: var(--color-muted);
   font-size: 0.75rem;
@@ -15,14 +15,14 @@
   text-transform: uppercase;
 }
 
-.column-visibility-menu__option {
+.column-visibility-menu .option {
   display: flex !important;
   align-items: center;
   justify-content: flex-start !important;
   gap: 10px;
 }
 
-.column-visibility-menu__checkbox {
+.column-visibility-menu .checkbox {
   display: inline-grid;
   width: 18px;
   height: 18px;
@@ -34,13 +34,13 @@
   font-size: 0.65rem;
 }
 
-.column-visibility-menu__checkbox.checked {
+.column-visibility-menu .checkbox.checked {
   border-color: var(--color-ink);
   background: var(--color-ink);
 }
 
 @media (max-width: 1000px) {
-  .column-visibility-menu-trigger__label {
+  .column-visibility-menu-trigger .caption {
     display: none;
   }
 }

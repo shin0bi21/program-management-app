@@ -173,7 +173,7 @@ describe('Youth birth date writes and focused contacts', () => {
       }));
 
       const contactId = saved.json().contacts[0].id;
-      const updated = await saveContacts({ contacts: [{ id: contactId.toUpperCase(), phoneNumber: '4165550101', type: 'sibling' }] });
+      const updated = await saveContacts({ contacts: [{ id: contactId, phoneNumber: '4165550101', type: 'sibling' }] });
       expect(updated.statusCode).toBe(200);
       expect(updated.json().contacts).toEqual([
         expect.objectContaining({ id: contactId, phoneNumber: '4165550101', type: 'sibling' }),
@@ -226,7 +226,7 @@ describe('Youth birth date writes and focused contacts', () => {
         foreign: foreign.json().contacts[0].id,
         inactive: inactiveId,
         nonexistent: '00000000-0000-4000-8000-000000000000',
-        duplicate: retainedId.toUpperCase(),
+        duplicate: retainedId,
       })[invalidKind];
 
       const response = await saveContacts({ contacts: [

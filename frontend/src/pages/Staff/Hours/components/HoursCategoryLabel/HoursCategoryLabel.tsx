@@ -1,6 +1,5 @@
-import type { ReactElement } from 'react';
 import Label from '../../../../../common/components/Label/Label';
-import type { Hours } from '../../types';
+import type { Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
 import '../../utils/hoursCategoryColors.css';
 import './HoursCategoryLabel.css';
 
@@ -12,11 +11,11 @@ interface HoursCategoryLabelProps {
  * Displays the saved work category in Hours tables and calendars.
  * @example <HoursCategoryLabel item={entry} />
  */
-export default function HoursCategoryLabel({ item }: HoursCategoryLabelProps): ReactElement {
+export default function HoursCategoryLabel({ item }: HoursCategoryLabelProps) {
   const { category, categoryLabel } = item;
 
   return (
-    <Label className={`hours-category-label hours-category--${category}`}>
+    <Label className={`hours-category-label hours-category ${category}`}>
       {categoryLabel}
     </Label>
   );

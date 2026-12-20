@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
   private fallbackRef = createRef<HTMLElement>();
 
-  static getDerivedStateFromError(): State {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 
@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         aria-labelledby="app-error-boundary-title"
         tabIndex={-1}
       >
-        <div className="app-error-boundary__content">
+        <div className="content">
           <h1 id="app-error-boundary-title">Something went wrong</h1>
           <p>An unexpected error occurred. Please reload the page.</p>
           <button type="button" onClick={() => window.location.reload()}>

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   deleteYouthProfileNote,
   setYouthProfileNote,
-  type SetYouthProfileNoteInput,
 } from '../../api/youth.api';
-import type { YouthProfile, YouthProfileNote } from '../../types';
-import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
+import ProfileNoteModal, { type ProfileNoteModalProps } from './ProfileNoteModal';
+import ProfileNoteDetailsModal from './ProfileNoteDetailsModal';
 
 /**
  * Identifies the saved profile notes for one youth.
@@ -15,56 +17,39 @@ import type { ConfirmAction } from '../../../../common/components/ConfirmModal/t
  */
 export const profileNotesQueryKey = (youthId: string | null) => ['youth-profile-notes', youthId] as const;
 
-/** Youth whose note editor is open, with the saved note being edited or `'new'`. */
-export interface ProfileNoteEditorTarget {
-  youthId: YouthProfile['id'];
-  note: YouthProfileNote | 'new';
-}
-
 /**
- * Owns page-spanning profile-note dialogs, note writes, and saved-note cache updates.
- * @param selectedYouthId - Current selection used by dashboard actions; row actions may supply another ID.
+ * Opens profile-note dialogs and reconciles saved notes for their youth.
+ * @param selectedYouthId - Current selection. A row can supply a different youth ID when adding.
  * @example useProfileNotes(selectedYouthId).openEditor('new', row.id)
  */
 export default function useProfileNotes(selectedYouthId: string | null) {
   const queryClient = useQueryClient();
-  const [editorTarget, setEditorTarget] = useState<ProfileNoteEditorTarget | null>(null);
-  const [selectedNote, setSelectedNote] = useState<YouthProfileNote | null>(null);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const openModal = useOpenModal(selectedYouthId ?? undefined);
 
-  useEffect(() => {
-    setEditorTarget(current => current?.youthId === selectedYouthId ? current : null);
-    setSelectedNote(null);
-    setConfirmAction(null);
-  }, [selectedYouthId]);
+  /** Supplies the note and binds the save to its youth and note IDs. */
+  const editorProps = useCallback((youthId: string, note?: YouthProfileNote): ProfileNoteModalProps => ({
+    note,
+    onSave: async (input: SetYouthProfileNoteInput) => {
+      const saved = await setYouthProfileNote(youthId, input, note?.id);
 
-  const closeDetails = useCallback(() => setSelectedNote(null), []);
+      queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(youthId), current => {
+        const notes = current ?? [];
+        const exists = notes.some(item => item.id === saved.id);
+        return exists ? notes.map(item => item.id === saved.id ? saved : item) : [saved, ...notes];
+      });
+    },
+  }), [queryClient]);
 
+  /** Opens a blank or saved note from the page or dashboard row. */
   const openEditor = useCallback((note: YouthProfileNote | 'new', youthId = selectedYouthId) => {
     if (!youthId) throw new Error('A selected youth profile is required to edit profile notes');
-    setEditorTarget({ youthId, note });
-    if (note !== 'new') setSelectedNote(null);
-  }, [selectedYouthId]);
 
-  const saveNote = useCallback(async (input: SetYouthProfileNoteInput) => {
-    if (!editorTarget) throw new Error('An open profile note editor is required to save a profile note');
-    const editedNoteId = editorTarget.note === 'new' ? undefined : editorTarget.note.id;
-    const note = await setYouthProfileNote(editorTarget.youthId, input, editedNoteId);
+    openModal(ProfileNoteModal, editorProps(youthId, note === 'new' ? undefined : note));
+  }, [editorProps, openModal, selectedYouthId]);
 
-    queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(editorTarget.youthId), current => {
-      const notes = current ?? [];
-      const existingIndex = notes.findIndex(item => item.id === note.id);
-      return existingIndex === -1
-        ? [note, ...notes]
-        : notes.map(item => item.id === note.id ? note : item);
-    });
-
-    if (editedNoteId) setSelectedNote(note);
-  }, [editorTarget, queryClient]);
-
-  const requestDelete = useCallback((note: YouthProfileNote) => {
-    setSelectedNote(note);
-    setConfirmAction({
+  /** Confirms deletion from the dashboard row and removes the saved note from the cache. */
+  const requestDelete = (note: YouthProfileNote) => {
+    openModal(ConfirmModal, {
       title: 'Delete Profile Note',
       message: 'Delete this profile note? This cannot be undone.',
       action: 'delete',
@@ -73,21 +58,13 @@ export default function useProfileNotes(selectedYouthId: string | null) {
         queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(note.youthId), current =>
           current?.filter(candidate => candidate.id !== note.id) ?? [],
         );
-        setSelectedNote(current => current?.id === note.id ? null : current);
       },
     });
-  }, [queryClient]);
+  };
 
   return {
-    editorTarget,
-    selectedNote,
-    confirmAction,
     openEditor,
-    closeEditor: () => setEditorTarget(null),
-    openDetails: setSelectedNote,
-    closeDetails,
-    saveNote,
+    openDetails: (note: YouthProfileNote) => openModal(ProfileNoteDetailsModal, note),
     requestDelete,
-    closeConfirmation: () => setConfirmAction(null),
   };
 }

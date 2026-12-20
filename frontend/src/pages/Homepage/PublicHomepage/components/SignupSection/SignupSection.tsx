@@ -1,17 +1,19 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import Button from '../../../../../common/components/Button/Button';
 import OutreachFormFields from '../../../../../common/features/OutreachForm/OutreachFormFields';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
+import { getErrorMessage } from '../../../../../http/errors';
 import { useSignupSection } from './hooks/useSignupSection';
+import './SignupSection.css';
 
 /**
  * Displays signup and replaces each accepted form with feedback for 2500 milliseconds.
  * Starting another entry mounts a fresh form after that feedback ends.
  * @example <SignupSection />
  */
-export default function SignupSection(): ReactElement {
+export default function SignupSection() {
   const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
@@ -52,20 +54,23 @@ interface SignupFormProps {
  * @param props.onSuccess - Ends this form instance and shows the section's feedback.
  * @example <SignupForm onSuccess={showFeedback} />
  */
-function SignupForm({ onSuccess }: SignupFormProps): ReactElement {
-  const { register, control, errors, handleSubmit, onValid, error, isFormLocked } = useSignupSection(onSuccess);
+function SignupForm({ onSuccess }: SignupFormProps) {
+  const form = useSignupSection(onSuccess);
+  const isFormLocked = form.save.isPending;
 
   return (
-    <form className="cohort-inline-form" onSubmit={handleSubmit(onValid)}>
+    <form className="cohort-inline-form" onSubmit={form.submit}>
       <fieldset className="cohort-inline-form-fields" disabled={isFormLocked}>
-        {!isFormLocked && error && <div className="form-error" role="alert">{error}</div>}
-        <input type="text" hidden tabIndex={-1} autoComplete="off" aria-hidden="true" {...register('website')} />
+        {!isFormLocked && form.save.error && (
+          <div className="form-error" role="alert">{getErrorMessage(form.save.error, 'Unable to submit the form right now.')}</div>
+        )}
+        <input type="text" hidden tabIndex={-1} autoComplete="off" aria-hidden="true" {...form.register('website')} />
         <div className="outreach-form-section">
           <Controller
             name="submittedByRole"
-            control={control}
+            control={form.control}
             render={({ field }) => (
-              <FormField id="cohort-submittedByRole" label="Who is filling out this form? *" error={errors.submittedByRole?.message}>
+              <FormField id="cohort-submittedByRole" label="Who is filling out this form? *" error={form.errors.submittedByRole?.message}>
                 <FloatingSelect
                   id="cohort-submittedByRole"
                   ariaLabel="Who is filling out this form?"
@@ -82,7 +87,7 @@ function SignupForm({ onSuccess }: SignupFormProps): ReactElement {
             )}
           />
         </div>
-        <OutreachFormFields idPrefix="cohort" register={register} control={control} errors={errors} disabled={isFormLocked} />
+        <OutreachFormFields idPrefix="cohort" register={form.register} control={form.control} errors={form.errors} disabled={isFormLocked} />
         <div className="cohort-inline-form-actions">
           <Button type="submit" disabled={isFormLocked}>
             {isFormLocked ? 'Submitting...' : 'Submit'}

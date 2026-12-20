@@ -6,11 +6,12 @@ import { sql } from '../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../common/types/auth.ts';
 import type {
-  CreateHomepageImageInput,
+  HomepageImage,
   ReorderHomepageImagesInput,
-  UpdateHomepageImageInput,
-} from '../homepage.schemas.ts';
-import { getHomepageImageRows, type HomepageImageRow } from './homepageImageRowQuery.ts';
+  SetHomepageImageInput,
+} from '../contracts/homepage.schemas.ts';
+import type { HomepageProgram, PublicLeadInput } from '../contracts/public.schemas.ts';
+import { getHomepageImageRows } from './homepageImageRowQuery.ts';
 import { createExternalLead } from '../../outreach/leads/services/leadService.ts';
 import { deleteData, saveData, transaction } from '../../../common/services/dataService.ts';
 import {
@@ -43,18 +44,6 @@ interface HomepageProgramRow {
   sessionTitle: string | null;
   sessionDate: string | null;
 }
-
-type PublicLeadInput = {
-  youthFirstName: string;
-  youthLastName: string;
-  dateOfBirth: string;
-  school: string;
-  submittedByRole: 'youth' | 'parent' | 'guardian';
-  discoverySource: 'online' | 'friend_family' | 'school' | 'community_outreach' | 'other';
-  contactPhoneNumber: string;
-  contactRelationship: 'parent' | 'sibling' | 'guardian';
-  notes?: string;
-};
 
 /**
  * Lists homepage photos and their variant URLs in display order.
@@ -116,21 +105,12 @@ export async function getHomepageImageFile(
 }
 
 /**
- * Trims a validated public form submission and saves it as a lead.
+ * Saves a validated public form submission as a lead from its submitter.
  * @param data - Validated youth and contact details, including the submitter relationship.
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
-export async function submitPublicLead(data: PublicLeadInput) {
-  return createExternalLead({
-    youthFirstName: data.youthFirstName.trim(),
-    youthLastName: data.youthLastName.trim(),
-    dateOfBirth: data.dateOfBirth,
-    school: data.school.trim(),
-    discoverySource: data.discoverySource,
-    contactPhoneNumber: data.contactPhoneNumber.trim(),
-    contactRelationship: data.contactRelationship,
-    notes: data.notes?.trim() || null,
-  }, data.submittedByRole);
+export async function submitPublicLead({ submittedByRole, website: _website, ...lead }: PublicLeadInput) {
+  return createExternalLead(lead, submittedByRole);
 }
 
 /**
@@ -142,7 +122,7 @@ export async function submitPublicLead(data: PublicLeadInput) {
  * @example await createHomepageImage(data, file, user) // complete row with generated URLs
  */
 export async function createHomepageImage(
-  data: CreateHomepageImageInput,
+  data: SetHomepageImageInput,
   file: UploadedFile | undefined,
   user: AccessTokenPayload,
 ) {
@@ -221,9 +201,9 @@ export async function createHomepageImage(
  * @param imageId - Image whose saved caption and alt text change.
  * @param data - Validated replacement caption.
  * @param user - Authorized user recorded on the update.
- * @example await updateHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
+ * @example await setHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
-export async function updateHomepageImage(imageId: string, data: UpdateHomepageImageInput, user: AccessTokenPayload) {
+export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: AccessTokenPayload) {
   return saveData({
     table: 'homepage_images',
     userId: user.userId,
@@ -323,7 +303,7 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
  * @example await readHomepageImages() // includes variant URLs and saved captions
  */
 function readHomepageImages() {
-  return sql<HomepageImageRow[]>`
+  return sql<HomepageImage[]>`
     ${getHomepageImageRows()}
     ORDER BY image.display_order, image.created_at
   `;
@@ -376,15 +356,7 @@ async function readHomepagePrograms() {
   `;
 
   // 2. Group session rows under each program, retaining empty programs.
-  const programs = new Map<string, {
-    id: string;
-    title: string;
-    description: string | null;
-    enrollmentRequired: boolean;
-    minAge: number | null;
-    maxAge: number | null;
-    sessions: Array<{ id: string; title: string; date: string }>;
-  }>();
+  const programs = new Map<string, HomepageProgram>();
 
   for (const row of rows) {
     let program = programs.get(row.programId);

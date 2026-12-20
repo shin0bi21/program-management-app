@@ -1,7 +1,22 @@
 import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
-import type { InfiniteListQueryResult } from '../../../query/hooks/useInfiniteListQuery';
 
 type SortDirection = 'asc' | 'desc';
+
+/** The cursor-list state Table reads, as useInfiniteListQuery returns it. */
+export interface TableQuery<T> {
+  rows: T[];
+  loading: boolean;
+  refreshing: boolean;
+  loadingNextPage: boolean;
+  hasNextPage: boolean;
+  loadNextPage: () => void;
+  retryNextPage: () => void;
+  nextPageError: string;
+  retry: () => void;
+  error: string;
+  /** Offers a first-page refresh when an edited row no longer fits its position. */
+  refreshNotice?: { refreshing: boolean; onRefresh: () => void };
+}
 
 /** One server-supported ordering used by list queries and saved preferences. */
 export interface ListSort<TKey extends string = string> {
@@ -27,7 +42,7 @@ export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
  * @returns The nonempty explicit ID, otherwise the accessor key without rewriting dotted paths.
  * @example getTableColumnId({ id: 'name', header: 'Name' }) returns 'name'.
  */
-export function getTableColumnId<T>(column: ColumnDef<T, unknown>): string {
+export function getTableColumnId<T>(column: ColumnDef<T, unknown>) {
   if ('columns' in column && column.columns !== undefined) {
     throw new Error('Table columns must be flat; grouped columns are not supported');
   }
@@ -41,7 +56,7 @@ export function getTableColumnId<T>(column: ColumnDef<T, unknown>): string {
  * Throws for a non-string header (or an invalid column ID while constructing that error).
  * @example getTableColumnHeader({ id: 'actions', header: '' }) returns ''.
  */
-export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>): string {
+export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>) {
   if (typeof column.header === 'string') return column.header;
   throw new Error(`Table column ${getTableColumnId(column)} must define a string header`);
 }
@@ -50,7 +65,7 @@ export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>): string {
  * Allows column hiding unless explicitly disabled by its owner.
  * @example getTableColumnCanHide({ id: 'actions', enableHiding: false }) returns false.
  */
-export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>): boolean {
+export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>) {
   return column.enableHiding !== false;
 }
 
@@ -64,7 +79,7 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
    * The cursor list from useInfiniteListQuery. Table shows its rows, loading states, and next
    * page, and reports its errors and out-of-order notice to the page messages.
    */
-  query: InfiniteListQueryResult<T>;
+  query: TableQuery<T>;
   /** Search or filters are applied, so an empty list says no records match them. */
   filtered?: boolean;
 
@@ -97,6 +112,7 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
   hiddenColumnKeys?: string[];
 
   // Layout
+  /** Optional height cap when the parent does not constrain the table. */
   maxHeight?: string;
 }
 

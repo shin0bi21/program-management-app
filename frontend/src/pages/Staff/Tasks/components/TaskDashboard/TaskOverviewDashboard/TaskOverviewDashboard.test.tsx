@@ -1,15 +1,22 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { renderWithQueryClient as render } from '../../../../../../tests/queryClientTestUtils';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
-import type { Task } from '../../../types';
 import TaskOverviewDashboard from './TaskOverviewDashboard';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };
 const staff = makeStaffReference();
-const cardProps = { queryKey: ['tasks'], staff };
+const schedules: TaskReferenceData['schedules'] = [
+  { id: 'upcoming', name: 'Upcoming' },
+  { id: 'in_progress', name: 'In Progress' },
+  { id: 'overdue', name: 'Overdue' },
+];
+const taskData = { data: { categories: [], statuses: [], schedules }, isLoading: false, error: null, refetch: vi.fn() };
+const cardProps = { queryKey: ['tasks'], staff, taskData };
 const baseTask = makeTask();
 
 describe('TaskOverviewDashboard', () => {
@@ -18,9 +25,15 @@ describe('TaskOverviewDashboard', () => {
     vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData });
   });
 
-  it('counts open tasks and shows their categories grouped by schedule', () => {
-    const upcomingTask = makeTask({ id: 'upcoming', title: 'Staff support', schedule: 'upcoming', startDate: '2026-08-13', dueDate: '2026-08-14' });
-    const overdueTask = makeTask({ id: 'overdue', title: 'Send reminder', schedule: 'overdue', startDate: '2026-08-05', dueDate: '2026-08-06' });
+  it('counts open tasks and shows their categories grouped under served schedule labels', () => {
+    const upcomingTask = makeTask({
+      id: 'upcoming', title: 'Staff support', schedule: 'upcoming', scheduleLabel: 'Upcoming',
+      startDate: '2026-08-13', dueDate: '2026-08-14',
+    });
+    const overdueTask = makeTask({
+      id: 'overdue', title: 'Send reminder', schedule: 'overdue', scheduleLabel: 'Overdue',
+      startDate: '2026-08-05', dueDate: '2026-08-06',
+    });
     vi.mocked(useTaskOverviewData).mockReturnValue({ ...overviewData, tasks: [overdueTask, baseTask, upcomingTask] });
     render(<TaskOverviewDashboard {...cardProps} />);
 
@@ -31,7 +44,7 @@ describe('TaskOverviewDashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
 
-    const dialog = screen.getByRole('dialog', { name: staff.name });
+    const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
     const summary = within(dialog).getByLabelText('Task summary');
     expect(within(summary).getByText('Open').nextSibling).toHaveTextContent('3');
     for (const [task, name] of [[overdueTask, 'Overdue'], [baseTask, 'In Progress'], [upcomingTask, 'Upcoming']] as const) {
@@ -51,6 +64,23 @@ describe('TaskOverviewDashboard', () => {
     expect(screen.getByText('No upcoming tasks.')).toBeInTheDocument();
     expect(screen.getByText('No tasks in progress.')).toBeInTheDocument();
     expect(screen.getByText('No overdue tasks.')).toBeInTheDocument();
+  });
+
+  it('retries schedule options and enables the breakdown after recovery', () => {
+    const { rerender } = render(<TaskOverviewDashboard
+      {...cardProps}
+      taskData={{ ...taskData, data: undefined, error: new Error('Offline') }}
+    />);
+
+    const breakdown = screen.getByRole('button', { name: 'See Breakdown' });
+    expect(breakdown).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(taskData.refetch).toHaveBeenCalledOnce();
+    expect(overviewData.retry).not.toHaveBeenCalled();
+
+    rerender(<TaskOverviewDashboard {...cardProps} />);
+
+    expect(breakdown).toBeEnabled();
   });
 
   it('closes the breakdown and disables its action when staff selection is cleared', () => {

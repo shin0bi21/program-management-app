@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
+import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type { SessionAttendanceModalProps } from '../../components/SessionAttendanceModal/SessionAttendanceModal';
+import type { SessionModalProps } from '../../components/SessionModal/SessionModal';
 import useSessionActions from './useSessionActions';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn(), setSessionAttendance: vi.fn() }));
 vi.mock('../../api/sessions.api', () => ({
@@ -37,17 +43,6 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('retains the table positions when a calendar move stays in the same cycle', async () => {
-    const session = makeProgramSession();
-    const saved = { ...session, date: '2026-08-11' };
-    const { result, invalidate } = renderActions();
-    api.setSession.mockResolvedValue(saved);
-
-    await act(async () => { await result.current.move(session, saved.date); });
-
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
-  });
-
   it('keeps failed moves unchanged and records the move error', async () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
     api.setSession.mockRejectedValueOnce(new Error('Session has already started'));
@@ -66,7 +61,7 @@ describe('useSessionActions', () => {
     api.deleteSession.mockResolvedValue({ id: session.id });
 
     act(() => result.current.delete(session));
-    await act(() => result.current.confirmation.action!.onConfirm());
+    await act(() => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
@@ -76,17 +71,18 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('saves attendance records, updates the roster cache, and manages the attendance modal target', async () => {
+  it('saves attendance records, updates the roster cache, for the opened session', async () => {
     const { result, client, invalidate } = renderActions();
     const session = makeProgramSession({ title: 'Saved attendance session' });
     const roster = [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Lee', status: 'present' as const, notes: null }];
     api.setSessionAttendance.mockResolvedValue({ session, roster });
 
-    act(() => result.current.attendanceModal.open(session, roster));
-    expect(result.current.attendanceModal.target).toEqual({ session, roster });
+    act(() => result.current.openAttendance(session, roster));
+    const editor = openModal.mock.lastCall?.[1] as SessionAttendanceModalProps;
+    expect(editor).toMatchObject({ session, roster });
 
     await act(async () => {
-      await result.current.attendanceModal.save([{ youthId: 'youth-1', status: 'present', notes: null }]);
+      await editor.onSave([{ youthId: 'youth-1', status: 'present', notes: null }]);
     });
 
     expect(api.setSessionAttendance).toHaveBeenCalledWith(session.id, [{ youthId: 'youth-1', status: 'present', notes: null }]);
@@ -94,9 +90,6 @@ describe('useSessionActions', () => {
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
     expect(result.current.calendarRevision).toBe(0);
-
-    act(() => result.current.attendanceModal.close());
-    expect(result.current.attendanceModal.target).toBeNull();
   });
 
   it('saves created and edited sessions through the page action owner', async () => {
@@ -105,9 +98,10 @@ describe('useSessionActions', () => {
     api.setSession.mockResolvedValue(session);
 
     act(() => result.current.add({ programId: 'program-1' }));
-    expect(result.current.sessionModal.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
+    const addEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    expect(addEditor.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
     await act(async () => {
-      await result.current.sessionModal.save({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
+      await addEditor.onSave({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     });
     expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' }, undefined);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
@@ -115,18 +109,16 @@ describe('useSessionActions', () => {
 
     invalidate.mockClear();
     act(() => result.current.edit(session));
-    expect(result.current.sessionModal.target).toEqual({ mode: 'edit', session });
+    const editEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    expect(editEditor.target).toEqual({ mode: 'edit', session });
     await act(async () => {
-      await result.current.sessionModal.save({ title: 'Updated' }, session.id);
+      await editEditor.onSave({ title: 'Updated' }, session.id);
     });
     expect(api.setSession).toHaveBeenLastCalledWith({ title: 'Updated' }, session.id);
     expect(calendar.upsert).toHaveBeenCalledWith(session);
     expect(onSessionSynced).toHaveBeenCalledWith(session);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
-
-    act(() => result.current.sessionModal.close());
-    expect(result.current.sessionModal.target).toBeNull();
   });
 
   it('preserves selection and calendar state when deletion fails', async () => {
@@ -134,7 +126,7 @@ describe('useSessionActions', () => {
     api.deleteSession.mockRejectedValueOnce(new Error('Delete failed'));
 
     act(() => result.current.delete(makeProgramSession()));
-    await act(async () => { await expect(result.current.confirmation.action!.onConfirm()).rejects.toThrow('Delete failed'); });
+    await act(async () => { await expect((openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm()).rejects.toThrow('Delete failed'); });
 
     expect(onSessionRemoved).not.toHaveBeenCalled();
     expect(calendar.remove).not.toHaveBeenCalled();

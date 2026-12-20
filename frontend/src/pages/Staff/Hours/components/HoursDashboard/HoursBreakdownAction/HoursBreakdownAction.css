@@ -1,13 +1,13 @@
-.hours-breakdown__modal-subtitle,
-.hours-breakdown__no-breakdown {
+.hours-breakdown .subtitle,
+.hours-breakdown .empty {
   color: var(--color-muted);
 }
 
-.hours-breakdown__modal-subtitle {
+.hours-breakdown .subtitle {
   margin: 0;
 }
 
-.hours-breakdown__segments {
+.hours-breakdown .segments {
   display: flex;
   height: 10px;
   margin-top: var(--space-5);
@@ -16,17 +16,17 @@
   background: var(--ink-08);
 }
 
-.hours-breakdown__segments span {
+.hours-breakdown .segments span {
   min-width: 0;
 }
 
-.hours-breakdown__breakdown {
+.hours-breakdown .categories {
   display: grid;
   gap: var(--space-3);
   margin: var(--space-5) 0 0;
 }
 
-.hours-breakdown__breakdown-row {
+.hours-breakdown .category-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -37,24 +37,24 @@
   background: var(--hours-category-bg);
 }
 
-.hours-breakdown__breakdown dt {
+.hours-breakdown .categories dt {
   font-weight: 650;
 }
 
-.hours-breakdown__breakdown dd {
+.hours-breakdown .categories dd {
   margin: 0;
   font-weight: 700;
 }
 
-.hours-breakdown__segments .hours-breakdown__segment {
+.hours-breakdown .segments .segment {
   background: var(--hours-category-color);
 }
 
-.hours-breakdown__no-breakdown {
+.hours-breakdown .empty {
   margin: var(--space-5) 0 0;
 }
 
-.hours-breakdown__total {
+.hours-breakdown .total {
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
@@ -65,6 +65,6 @@
   line-height: 1.2;
 }
 
-.hours-breakdown__total-label {
+.hours-breakdown .total-label {
   color: var(--color-muted);
 }

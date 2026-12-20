@@ -3,8 +3,9 @@ import { useEffect } from 'react';
 import { render, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { z } from 'zod';
+import type { leadDataSchema } from '../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 import OutreachFormFields from './OutreachFormFields';
-import type { OutreachFormValues } from './outreachFormSchema';
 
 describe('OutreachFormFields', () => {
   afterEach(() => vi.useRealTimers());
@@ -21,14 +22,13 @@ describe('OutreachFormFields', () => {
     expect(input).toHaveAttribute('max', '2026-10-27');
   });
 
-  it('associates controlled select errors with the visible trigger', async () => {
+  it('shows the relationship validation message on the relationship field', async () => {
     render(<TestForm showRelationshipError />);
 
-    const error = await screen.findByRole('alert');
-    const relationship = screen.getByRole('button', { name: 'Relationship' });
-
-    expect(relationship).toHaveAttribute('aria-invalid', 'true');
-    expect(relationship).toHaveAttribute('aria-describedby', error.id);
+    expect(await screen.findByRole('button', {
+      name: 'Relationship',
+      description: 'Relationship is required',
+    })).toBeInTheDocument();
   });
 });
 
@@ -38,7 +38,7 @@ describe('OutreachFormFields', () => {
  * @example <TestForm showRelationshipError /> // associates the message with its trigger
  */
 function TestForm({ showRelationshipError = false }: { showRelationshipError?: boolean }) {
-  const { control, formState: { errors }, register, setError } = useForm<OutreachFormValues>();
+  const { control, formState: { errors }, register, setError } = useForm<z.input<typeof leadDataSchema>>();
 
   useEffect(() => {
     if (showRelationshipError) {

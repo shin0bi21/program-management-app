@@ -1,26 +1,24 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import type { ProgramFilters, ProgramTableRow } from '../../../types';
+import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 
 /**
- * Loads one paginated slice of programs in the requested table order.
- * @param filters - Assigned-program scope applied by the page.
+ * Loads one page of programs in the server's default title order.
+ * @param scope - Assignment scope selected by the page.
  * @param opts - Request cancellation options.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getProgramTableData({ assignedOnly: true }, { signal }, { key: 'title', direction: 'asc' })
+ * @param cursor - Continuation token returned by the previous page.
+ * @example getProgramTableData('assigned', { signal }, cursor)
  */
 export function getProgramTableData(
-  filters: ProgramFilters,
+  scope: ProgramScope | undefined,
   opts: RequestOptions | undefined,
-  pagination: CursorRequest<'title'>,
+  cursor?: string | null,
 ): Promise<CursorPage<ProgramTableRow>> {
-  const params = new URLSearchParams({
-    sort: pagination.key,
-    direction: pagination.direction,
-  });
-  if (filters.assignedOnly) params.set('scope', 'assigned');
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
+  const params = new URLSearchParams();
+  if (scope) params.set('scope', scope);
+  if (cursor) params.set('cursor', cursor);
 
-  const path = `/programs/list?${params}`;
-  return apiClient.get<CursorPage<ProgramTableRow>>(path, opts);
+  const query = params.toString();
+  return apiClient.get<CursorPage<ProgramTableRow>>(query ? `/programs/list?${query}` : '/programs/list', opts);
 }

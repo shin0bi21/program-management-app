@@ -1,15 +1,14 @@
-import type { ReactElement } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import type { TablePreferences } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import { USER_TABLE_KEYS, type User, type UserFilters, type UserSortKey } from '../../types';
+import { accountSortKeySchema, type Account, type AccountFilters, type AccountSortKey } from '../../../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import useUserTableData from './hooks/useUserTableData';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
-  filters: UserFilters;
-  columns: TableColumnDef<User>[];
-  preferences: Pick<TablePreferences<UserSortKey>, 'hiddenColumns' | 'sorting' | 'setSorting' | 'columnWidths' | 'setColumnWidths'>;
+  filters: AccountFilters;
+  columns: TableColumnDef<Account>[];
+  preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
 }
 
 /**
@@ -22,7 +21,7 @@ export default function UserTable({
   filters,
   columns,
   preferences,
-}: UserTableProps): ReactElement {
+}: UserTableProps) {
   const query = useUserTableData(queryKey, filters, preferences.sorting);
   const hasFilters = Boolean(filters.search || filters.roles.length || filters.statuses.length);
 
@@ -34,7 +33,7 @@ export default function UserTable({
     query={query}
     filtered={hasFilters}
     sorting={preferences.sorting}
-    sortableColumns={USER_TABLE_KEYS}
+    sortableColumns={accountSortKeySchema.options}
     onSortingChange={preferences.setSorting}
     columnWidths={preferences.columnWidths}
     onColumnWidthsChange={preferences.setColumnWidths}

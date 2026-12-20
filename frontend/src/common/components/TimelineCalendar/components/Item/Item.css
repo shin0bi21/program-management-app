@@ -66,6 +66,19 @@
   font-size: 0.86rem;
 }
 
+.calendar-item-details > .title {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.calendar-item-details .badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
 .calendar-item-details dl,
 .calendar-item-details dd {
   margin: 0;

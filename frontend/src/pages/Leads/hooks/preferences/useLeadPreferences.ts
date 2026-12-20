@@ -1,24 +1,15 @@
 import { useMemo } from 'react';
-import type { ProgramReference } from '../../../../common/features/referenceData/api/referenceData.api';
+import type { ProgramReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
 import {
   availableIds,
   preferenceOptions,
   preferenceIds,
-  type PagePreferences,
 } from '../../../../common/features/Preferences/preferences';
-import {
-  EXTERNAL_LEAD_SUBMITTER_ROLES,
-  LEAD_STATUSES,
-  type LeadFilters,
-  type LeadOrigin,
-  type LeadPreferenceKey,
-  type LeadSubmitterRole,
-} from '../../types';
+import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
-
-type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'search' | 'origins'>>;
 
 /**
  * Restores lead preferences and supplies applied filters restricted to the selected origin.
@@ -31,32 +22,32 @@ type LeadPreferences = PagePreferences<LeadFilters, Omit<LeadFilters, 'search' |
  */
 export default function useLeadPreferences(
   origin: LeadOrigin,
-  preferenceKey: LeadPreferenceKey,
+  preferenceKey: PreferenceKey,
   programs: ProgramReference[],
   programsLoading: boolean,
   programsError: string | null,
-): LeadPreferences {
+) {
   const availableProgramIds = availableIds(programs, programsLoading || Boolean(programsError));
 
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: preferenceKey,
     waiting: programsLoading,
     filters: {
-      statuses: preferenceOptions(LEAD_STATUSES),
+      statuses: preferenceOptions(leadStatusSchema.options),
       programIds: preferenceIds(availableProgramIds),
       submitterRoles: preferenceOptions<LeadSubmitterRole>(
-        origin === 'external' ? EXTERNAL_LEAD_SUBMITTER_ROLES : [],
+        origin === 'external' ? externalLeadSubmitterRoleSchema.options : [],
       ),
     },
   });
 
   const filterDefinitions = useMemo(() => [
     programFilter(programs),
-    { id: 'statuses' as const, label: 'Status', options: LEAD_STATUSES.map(status => ({ id: status, label: formatLeadLabel(status) })) },
+    { id: 'statuses' as const, label: 'Status', options: leadStatusSchema.options.map(status => ({ id: status, label: formatLeadLabel(status) })) },
     ...(origin === 'external' ? [{
       id: 'submitterRoles' as const,
       label: 'Filled Out By',
-      options: EXTERNAL_LEAD_SUBMITTER_ROLES.map(role => ({ id: role, label: formatLeadLabel(role) })),
+      options: externalLeadSubmitterRoleSchema.options.map(role => ({ id: role, label: formatLeadLabel(role) })),
     }] : []),
   ], [origin, programs]);
 
@@ -71,12 +62,12 @@ export default function useLeadPreferences(
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

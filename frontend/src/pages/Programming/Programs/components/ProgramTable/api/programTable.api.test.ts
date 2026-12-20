@@ -16,10 +16,10 @@ describe('programTable API', () => {
     const page = { rows: [], nextCursor: 'next' };
     vi.mocked(apiClient.get).mockResolvedValueOnce(page);
 
-    expect(await getProgramTableData({ assignedOnly: true }, { signal }, { key: 'title', direction: 'asc', cursor: 'previous' })).toBe(page);
-    expect(apiClient.get).toHaveBeenCalledWith('/programs/list?sort=title&direction=asc&scope=assigned&cursor=previous', { signal });
+    expect(await getProgramTableData('assigned', { signal }, 'previous')).toBe(page);
+    expect(apiClient.get).toHaveBeenCalledWith('/programs/list?scope=assigned&cursor=previous', { signal });
 
-    getProgramTableData({}, undefined, { key: 'title', direction: 'desc' });
-    expect(apiClient.get).toHaveBeenLastCalledWith('/programs/list?sort=title&direction=desc', undefined);
+    getProgramTableData(undefined, undefined);
+    expect(apiClient.get).toHaveBeenLastCalledWith('/programs/list', undefined);
   });
 });

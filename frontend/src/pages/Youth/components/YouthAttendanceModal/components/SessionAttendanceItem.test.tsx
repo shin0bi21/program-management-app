@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { SessionNote } from '../../../../Programming/Sessions/types';
+import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionAttendanceItem from './SessionAttendanceItem';
 
 vi.mock('../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect', () => ({
@@ -11,7 +11,7 @@ vi.mock('../../../../../common/features/AttendanceStatusSelect/AttendanceStatusS
 const note = {
   id: 'note-1', sessionId: 'session-1', category: 'general', details: 'Checked in.',
   createdAt: '2026-08-19T17:00:00.000Z',
-  createdByName: null, youth: [],
+  createdBy: 'Jordan Lee', youth: [],
 } satisfies SessionNote;
 
 describe('SessionAttendanceItem', () => {

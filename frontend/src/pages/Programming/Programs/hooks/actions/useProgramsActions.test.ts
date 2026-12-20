@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../types';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 
@@ -15,6 +15,7 @@ vi.mock('../../api/programs.api', () => ({
 const program: Program = {
   id: 'program-1',
   title: 'Alpha',
+  description: null,
   enrollmentRequired: true,
   minAge: 12,
   maxAge: 15,
@@ -23,29 +24,18 @@ const program: Program = {
   defaultEndTime: '19:30',
   type: 'youth',
 };
+const programInput = {
+  title: 'Alpha', description: null, enrollmentRequired: true,
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+};
 
 describe('useProgramsActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('distinguishes closed, create, and edit targets for the program modal', () => {
-    const client = createTestQueryClient();
-    const { result } = renderHook(() => useProgramsActions({
-      programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
-    }), { wrapper: createQueryClientWrapper(client) });
-
-    expect(result.current.programModal.target).toBeNull();
-    act(() => result.current.addProgram());
-    expect(result.current.programModal.target).toEqual({ mode: 'add' });
-    act(() => result.current.editProgram(program));
-    expect(result.current.programModal.target).toEqual({ mode: 'edit', program });
-    act(() => result.current.programModal.close());
-    expect(result.current.programModal.target).toBeNull();
-  });
-
   it('updates the selected program and refreshes its affected references', async () => {
     const client = createTestQueryClient();
     const tableKey = ['programs', 'table'];
-    const derivedKeys = [['programs', 'cycle-assignments'], referenceDataKeys.programs(false), referenceDataKeys.programs(true), referenceDataKeys.sessionScheduling];
+    const derivedKeys = [['programs', 'cycle-assignments'], referenceDataKeys.programs(), referenceDataKeys.programs('assigned'), referenceDataKeys.sessionScheduling];
     derivedKeys.forEach(key => client.setQueryData(key, []));
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     const saved = { ...program, title: 'Zulu' };
@@ -54,10 +44,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.editProgram(program));
-    await act(() => result.current.programModal.save({ title: 'Zulu' }));
+    await act(() => result.current.saveProgram(programInput, program));
 
-    expect(setProgram).toHaveBeenCalledWith({ title: 'Zulu' }, program.id);
+    expect(setProgram).toHaveBeenCalledWith(programInput, program.id);
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
     derivedKeys.forEach(key => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
@@ -74,10 +63,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.addProgram());
-    await act(() => result.current.programModal.save({ title: 'New program' }));
+    await act(() => result.current.saveProgram(programInput));
 
-    expect(setProgram).toHaveBeenCalledWith({ title: 'New program' });
+    expect(setProgram).toHaveBeenCalledWith(programInput, undefined);
     expect(client.getQueryData(tableKey)).toBe(rows);
     expect(client.getQueryState(tableKey)?.isInvalidated).toBe(true);
     expect(client.getQueryState(['programs', 'unrelated'])?.isInvalidated).toBe(false);
@@ -92,8 +80,7 @@ describe('useProgramsActions', () => {
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });
 
-    act(() => result.current.manageProgramCycles(program));
-    await act(() => result.current.assignmentsModal.save(['cycle-2']));
+    await act(() => result.current.saveProgramCycles(program, ['cycle-2']));
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });

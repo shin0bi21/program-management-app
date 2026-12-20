@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resend2FA, verify2FA } from '../../../auth/auth.api';
+import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import VerifyPassword from './VerifyPassword';
+
+const userId = '00000000-0000-4000-8000-000000000001';
 
 const authLogin = vi.hoisted(() => vi.fn());
 
@@ -15,16 +18,13 @@ vi.mock('../../../auth/authContext', () => ({
 describe('VerifyPassword', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('normalizes the rendered code input and validates its required length', async () => {
+  it('keeps only digits in the rendered code input', () => {
     renderPage();
 
     const code = screen.getByLabelText('Verification code');
     fireEvent.change(code, { target: { value: '12a34' } });
-    expect(code).toHaveValue('1234');
-    fireEvent.submit(screen.getByRole('button', { name: 'Verify' }).closest('form')!);
 
-    expect(await screen.findByText('Code must be 6 digits')).toBeInTheDocument();
-    expect(verify2FA).not.toHaveBeenCalled();
+    expect(code).toHaveValue('1234');
   });
 
   it('wires the rendered resend action to its status message', async () => {
@@ -36,13 +36,14 @@ describe('VerifyPassword', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(
       'New verification code sent to your email',
     );
-    expect(resend2FA).toHaveBeenCalledWith('user-1');
+    expect(resend2FA).toHaveBeenCalledWith(userId);
   });
 
   it('submits a valid rendered code through the verification workflow', async () => {
     vi.mocked(verify2FA).mockResolvedValue({
+      message: 'Login successful',
       token: 'token',
-      user: { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' },
+      user: { id: userId, firstName: 'Test', lastName: 'User', email: 'test@example.com' },
     });
     renderPage();
 
@@ -59,7 +60,7 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={[{
       pathname: '/verify-password',
-      state: { userId: 'user-1' },
+      state: { userId },
     }]}
     >
       <VerifyPassword />

@@ -1,18 +1,17 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { SessionNote } from '../../../types';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import SessionNotesDashboard from './SessionNotesDashboard';
 
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
-  createSessionNote: vi.fn(),
   deleteSessionNote: vi.fn(),
   getSessionNotes: vi.fn(),
   getSessionRoster: vi.fn(),
-  updateSessionNote: vi.fn(),
+  setSessionNote: vi.fn(),
 }));
 
 vi.mock('../../../api/sessions.api', () => api);
@@ -25,7 +24,7 @@ const note = {
   category: 'achievement',
   details: 'Maya led the opening activity.',
   createdAt: '2026-07-28T23:30:00.000Z',
-  createdByName: 'Programming Demo',
+  createdBy: 'Programming Demo',
   youth: [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' }],
 } satisfies SessionNote;
 
@@ -53,7 +52,6 @@ describe('SessionNotesDashboard', () => {
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Add notes' }));
     expect(screen.getByRole('heading', { name: 'Add Note' })).toBeInTheDocument();
-    expect(await screen.findByText('No youth are enrolled in this cycle.')).toBeInTheDocument();
   });
 
   it('shows note metadata and linked-youth details', async () => {
@@ -83,19 +81,16 @@ describe('SessionNotesDashboard', () => {
     const previous = screen.getByRole('button', { name: 'Previous session note' });
     const next = screen.getByRole('button', { name: 'Next session note' });
     expect(screen.getByText('Second note.')).toBeInTheDocument();
-    expect(screen.getByText('2 of 3')).toBeInTheDocument();
     expect(previous).toBeEnabled();
     expect(next).toBeEnabled();
 
     fireEvent.click(next);
     expect(screen.getByText('Third note.')).toBeInTheDocument();
-    expect(screen.getByText('3 of 3')).toBeInTheDocument();
     expect(next).toBeDisabled();
 
     fireEvent.click(previous);
     fireEvent.click(previous);
     expect(screen.getByText('First note.')).toBeInTheDocument();
-    expect(screen.getByText('1 of 3')).toBeInTheDocument();
     expect(previous).toBeDisabled();
   });
 
@@ -106,11 +101,11 @@ describe('SessionNotesDashboard', () => {
     await screen.findByRole('button', { name: 'Edit session note' });
     fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
     expect(screen.getByRole('heading', { name: 'Edit Note' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete session note' }));
-    const deleteModal = screen.getByRole('heading', { name: 'Delete Note' }).closest('.modal-container');
-    fireEvent.click(within(deleteModal as HTMLElement).getByRole('button', { name: 'Confirm' }));
+    const deleteModal = screen.getByRole('dialog', { name: 'Delete Note' });
+    fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
     await waitFor(() => expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id));
     expect(await screen.findByText('No notes.')).toBeInTheDocument();

@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiClient } from '../../../../../../http/client';
-import { createLeadNote, deleteLeadNote, getLeadNotes, updateLeadNote } from './leadNotes.api';
+import { deleteLeadNote, getLeadNotes, setLeadNote } from './leadNotes.api';
 
 vi.mock('../../../../../../http/client', () => ({
   apiClient: { delete: vi.fn(), get: vi.fn(), post: vi.fn(), put: vi.fn() },
@@ -23,12 +23,12 @@ describe('leadNotes API', () => {
   });
 
   it('creates, updates, and deletes Lead notes', () => {
-    createLeadNote('lead-1', 'Called guardian.');
-    updateLeadNote('lead-1', 'note-1', 'Left voicemail.');
+    setLeadNote('lead-1', 'Called guardian.');
+    setLeadNote('lead-1', 'Left voicemail.', 'note-1');
     deleteLeadNote('lead-1', 'note-1');
 
-    expect(apiClient.post).toHaveBeenCalledWith('/leads/lead-1/notes', { details: 'Called guardian.' });
-    expect(apiClient.put).toHaveBeenCalledWith('/leads/lead-1/notes/note-1', { details: 'Left voicemail.' });
+    expect(apiClient.post).toHaveBeenCalledExactlyOnceWith('/leads/lead-1/notes', { details: 'Called guardian.' });
+    expect(apiClient.put).toHaveBeenCalledExactlyOnceWith('/leads/lead-1/notes/note-1', { details: 'Left voicemail.' });
     expect(apiClient.delete).toHaveBeenCalledWith('/leads/lead-1/notes/note-1');
   });
 });

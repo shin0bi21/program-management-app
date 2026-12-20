@@ -1,6 +1,5 @@
-import type { ReactElement } from 'react';
 import { Dashboard } from '../../../../common/components/Dashboard/Dashboard';
-import type { Lead } from '../../types';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
 
 interface IntakeInformationDashboardProps {
   notes?: Lead['notes'];
@@ -15,10 +14,10 @@ interface IntakeInformationDashboardProps {
 export default function IntakeInformationDashboard({
   notes,
   selected,
-}: IntakeInformationDashboardProps): ReactElement {
+}: IntakeInformationDashboardProps) {
   return (
     <Dashboard title="Intake Information">
-      <p className={!selected || !notes?.trim() ? 'dashboard__empty' : undefined}>
+      <p className={!selected || !notes?.trim() ? 'empty' : undefined}>
         {!selected ? 'Select a lead to view intake information.' : notes?.trim() || 'No intake information recorded.'}
       </p>
     </Dashboard>

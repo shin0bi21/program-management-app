@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { SessionNote } from '../../../types';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionNoteRow from './SessionNoteRow';
 
 const note: SessionNote = {
@@ -10,7 +10,7 @@ const note: SessionNote = {
   category: 'achievement',
   details: 'Led the opening activity.',
   createdAt: '2026-08-19T17:00:00.000Z',
-  createdByName: 'Staff User',
+  createdBy: 'Staff User',
   youth: [],
 };
 

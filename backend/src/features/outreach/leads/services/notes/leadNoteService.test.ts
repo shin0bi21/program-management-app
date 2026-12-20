@@ -44,8 +44,8 @@ describe('leadNoteService', () => {
       leadId: lead.id,
       category: 'follow_up',
       details: 'Called and left a message.',
-      createdByName: expect.any(String),
-      createdAt: expect.any(Date),
+      createdBy: expect.any(String),
+      createdAt: expect.any(String),
     }));
 
     const edited = await setLeadNote(lead.id, { details: 'Corrected call details.' }, staffUser.userId, created.id);
@@ -66,7 +66,7 @@ describe('leadNoteService', () => {
     const [unchangedLead] = await sql<{ status: string }[]>`SELECT status FROM leads WHERE id = ${lead.id}`;
     expect(unchangedLead.status).toBe('new');
 
-    expect(await deleteLeadNote(lead.id, created.id, staffUser.userId)).toEqual({ id: created.id });
+    await deleteLeadNote(lead.id, created.id, staffUser.userId);
     expect(await getLeadNotes(lead.id)).toEqual([]);
 
     await expect(deleteLeadNote(lead.id, '00000000-0000-4000-8000-000000000000', staffUser.userId))
@@ -83,5 +83,6 @@ function seedLead(user: AccessTokenPayload) {
     contactPhoneNumber: '416-555-0199',
     contactRelationship: 'guardian',
     discoverySource: 'community_outreach',
+    notes: null,
   }, user);
 }

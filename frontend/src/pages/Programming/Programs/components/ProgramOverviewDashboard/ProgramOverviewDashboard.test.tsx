@@ -1,7 +1,9 @@
-import type { ComponentProps } from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Program, ProgramCycleAssignment } from '../../types';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 
@@ -10,11 +12,8 @@ vi.mock('@tanstack/react-query', async importOriginal => ({
   useQuery: () => ({ data: { groups: [{ programCycle, youth: [], averageAttendance: 75 }] }, error: null, refetch: vi.fn() }),
 }));
 vi.mock('../../hooks/data/useProgramCycleAssignments', () => ({ useProgramCycleAssignments: vi.fn() }));
-vi.mock('../ManageRosterModal/ManageRosterModal', () => ({
-  default: ({ assignment }: ComponentProps<typeof import('../ManageRosterModal/ManageRosterModal').default>) => assignment ? <div role="dialog" aria-label={`Roster for ${assignment.cycle}`} /> : null,
-}));
 vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
-  default: ({ data }: ComponentProps<typeof import('../../../../../common/features/Attendance/ViewAttendanceModal').default>) => <div role="dialog" aria-label={`Report for ${data.programCycle.cycle}`} />,
+  default: vi.fn(() => null),
 }));
 
 const program: Program = {
@@ -25,17 +24,17 @@ const program: Program = {
 const programCycle: ProgramCycleAssignment = {
   programId: program.id, program: program.title,
   enrollmentRequired: true, minAge: null, maxAge: null,
-  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', state: 'active',
+  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'active',
   enrolledCount: 12,
   uniqueAttendeeCount: 10,
 };
 const openProgramCycle: ProgramCycleAssignment = {
   ...programCycle, cycleId: 'cycle-2', cycle: 'Winter',
-  enrollmentRequired: false, startsOn: '2027-01-01', endsOn: '2027-04-01', state: 'upcoming',
+  enrollmentRequired: false, startsOn: '2027-01-01', endsOn: '2027-04-01', status: 'upcoming',
 };
 /** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
 const makeProps = () => ({
-  program, canManageRoster: true, canViewYouthReport: true,
+  program, canManageRoster: true, canViewYouthReport: true, onManageRoster: vi.fn(),
 });
 
 describe('ProgramOverviewDashboard', () => {
@@ -48,7 +47,9 @@ describe('ProgramOverviewDashboard', () => {
     const { rerender } = render(<ProgramOverviewDashboard {...props} program={null} />);
 
     expect(screen.getByRole('heading', { name: 'Program Overview' })).toBeInTheDocument();
-    expect(screen.getByText('Select a program to view its current cycle.')).toBeInTheDocument();
+    const metrics = within(screen.getByRole('region', { name: 'Program metrics' }));
+    expect(metrics.getAllByText('—')).toHaveLength(2);
+    expect(metrics.queryByText('Select a program to view its current cycle.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Roster' })).toBeDisabled();
 
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [], loading: true, ready: false, error: '', refresh: vi.fn() });
@@ -82,7 +83,10 @@ describe('ProgramOverviewDashboard', () => {
   it('shows the internal program overview without requesting youth cycle assignments', () => {
     render(<ProgramOverviewDashboard
       {...makeProps()}
-      program={{ id: 'operations', title: 'Operations', type: 'internal' }}
+      program={{
+        id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
+        minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+      }}
     />);
 
     expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
@@ -105,13 +109,13 @@ describe('ProgramOverviewDashboard', () => {
     const header = screen.getByRole('heading', { name: 'Art - Fall Overview' }).parentElement!;
     fireEvent.click(within(header).getByRole('button', { name: 'Manage Roster' }));
     fireEvent.click(within(header).getByRole('button', { name: 'Attendance Report' }));
-    expect(screen.getByRole('dialog', { name: 'Roster for Fall' })).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: 'Report for Fall' })).toBeInTheDocument();
+    expect(props.onManageRoster).toHaveBeenCalledWith(programCycle);
+    expect(vi.mocked(ViewAttendanceModal).mock.lastCall?.[0]).toEqual({ attendance: { programCycle, youth: [], averageAttendance: 75 } });
   });
 
   it('shows an empty state when only past and upcoming programCycles exist', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [
-      { ...programCycle, startsOn: '2026-01-01', endsOn: '2026-06-30', state: 'completed' }, openProgramCycle,
+      { ...programCycle, startsOn: '2026-01-01', endsOn: '2026-06-30', status: 'completed' }, openProgramCycle,
     ], loading: false, ready: true, error: '', refresh: vi.fn() });
     render(<ProgramOverviewDashboard {...makeProps()} />);
     expect(screen.getByText('No current cycle for this program.')).toBeInTheDocument();
@@ -120,7 +124,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('keeps the current drop-in report disabled', () => {
     vi.mocked(useProgramCycleAssignments).mockReturnValue({ assignments: [
-      { ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, state: 'active' },
+      { ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, status: 'active' },
     ], loading: false, ready: true, error: '', refresh: vi.fn() });
     render(<ProgramOverviewDashboard {...makeProps()} />);
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();

@@ -1,16 +1,16 @@
-import { useMemo } from 'react';
+import { useMemo, type ComponentProps } from 'react';
 
 import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { Task, TaskActions } from '../../../types';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
+import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface UseTaskTableOptions {
   canWrite: boolean;
-  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
+  actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }
 
 /**
@@ -21,14 +21,14 @@ interface UseTaskTableOptions {
 export default function useTaskTable({
   canWrite,
   actions,
-}: UseTaskTableOptions): TableColumnDef<Task>[] {
-  const { setState, edit, delete: deleteTask } = actions;
+}: UseTaskTableOptions) {
+  const { setStatus, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
-    () => ({ setState, edit, delete: deleteTask }),
-    [deleteTask, edit, setState],
+    () => ({ setStatus, edit, delete: deleteTask }),
+    [deleteTask, edit, setStatus],
   );
 
-  return useMemo(() => [
+  return useMemo<TableColumnDef<Task>[]>(() => [
     {
       id: 'firstName',
       header: 'First Name',
@@ -72,7 +72,7 @@ export default function useTaskTable({
       cell: ({ row }) => {
         const task = row.original;
         const date = formatShortDate(task.dueDate);
-        return task.schedule === 'overdue' ? <>{date} <Label tone="negative">Overdue</Label></> : date;
+        return task.schedule === 'overdue' ? <>{date} <Label tone="danger">{task.scheduleLabel}</Label></> : date;
       },
     },
     {

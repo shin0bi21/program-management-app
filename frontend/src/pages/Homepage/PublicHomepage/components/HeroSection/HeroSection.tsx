@@ -1,12 +1,12 @@
-import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
 import HeroPhoto from './HeroPhoto';
 import type { HeroImage } from './types';
+import './HeroSection.css';
 
-export interface HeroSectionProps {
+interface HeroSectionProps {
   photos: HeroImage[];
   loading?: boolean;
   error?: string | null;
@@ -26,7 +26,7 @@ export default function HeroSection({
   loading = false,
   error = null,
   onRetry,
-}: HeroSectionProps): ReactElement {
+}: HeroSectionProps) {
   const { activePhoto, hasMultiplePhotos, goToPreviousPhoto, goToNextPhoto } = useHeroPhotoCarousel({ photos });
   const hasVisibleCaption = !loading && !error && Boolean(activePhoto);
 
@@ -43,10 +43,10 @@ export default function HeroSection({
           space, mentorship as well as programming focused on life skills and job readiness.
         </p>
         <div className="hero-actions" aria-label="Get involved">
-          <Link className="hero-action hero-action--primary" to="/programming">
+          <Link className="hero-action primary" to="/programming">
             Explore Programs <span aria-hidden="true">→</span>
           </Link>
-          <Link className="hero-action hero-action--primary" to="/sign-up">
+          <Link className="hero-action primary" to="/sign-up">
             Sign Up <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -71,14 +71,10 @@ export default function HeroSection({
   );
 }
 
-interface HeroPhotoStageProps {
+interface HeroPhotoStageProps extends ReturnType<typeof useHeroPhotoCarousel> {
   loading: boolean;
   error: string | null;
   onRetry?: () => void;
-  activePhoto: HeroImage | null;
-  hasMultiplePhotos: boolean;
-  goToPreviousPhoto: () => void;
-  goToNextPhoto: () => void;
 }
 
 /**
@@ -93,7 +89,7 @@ function renderHeroPhotoStage({
   hasMultiplePhotos,
   goToPreviousPhoto,
   goToNextPhoto,
-}: HeroPhotoStageProps): ReactElement {
+}: HeroPhotoStageProps) {
   if (loading) {
     return (
       <div className="hero-photo-state" role="status">

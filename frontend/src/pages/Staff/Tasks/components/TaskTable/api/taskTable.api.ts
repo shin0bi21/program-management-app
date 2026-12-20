@@ -1,7 +1,8 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorPage, CursorRequest } from '../../../../../../query/types';
-import type { Task, TaskFilters } from '../../../types';
+import type { CursorRequest } from '../../../../../../query/types';
+import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
 import { applyTaskFilters } from '../../../api/tasks.api';
+import type { Task, TaskFilters, TaskSortKey } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 /**
  * Loads one cursor page of complete tasks in server filter and sort order.
@@ -13,7 +14,7 @@ import { applyTaskFilters } from '../../../api/tasks.api';
 export function getTaskTableData(
   filters: TaskFilters,
   opts: RequestOptions | undefined,
-  pagination: CursorRequest,
+  pagination: CursorRequest<TaskSortKey>,
 ): Promise<CursorPage<Task>> {
   const params = new URLSearchParams({
     sort: pagination.key, direction: pagination.direction,

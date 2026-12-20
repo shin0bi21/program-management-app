@@ -5,7 +5,7 @@ import { ReAuthProvider } from './ReAuthProvider';
 import { reAuthCoordinator } from './reAuthCoordinator';
 
 vi.mock('./components/ReLoginModal/ReLoginModal', () => ({
-  default: ({ isOpen, onReAuthenticated }: ComponentProps<typeof import('./components/ReLoginModal/ReLoginModal').default>) => isOpen ? <button onClick={onReAuthenticated}>Complete re-auth</button> : null,
+  default: ({ onReAuthenticated }: ComponentProps<typeof import('./components/ReLoginModal/ReLoginModal').default>) => <button onClick={onReAuthenticated}>Complete re-auth</button>,
 }));
 
 describe('ReAuthProvider', () => {
@@ -16,6 +16,7 @@ describe('ReAuthProvider', () => {
       </ReAuthProvider>,
     );
 
+    expect(screen.queryByRole('button', { name: 'Complete re-auth' })).not.toBeInTheDocument();
     let pending!: Promise<void>;
     act(() => {
       pending = reAuthCoordinator.requestReAuth();

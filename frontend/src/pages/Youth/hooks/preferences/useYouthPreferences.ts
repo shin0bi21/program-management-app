@@ -4,13 +4,17 @@ import { cycleFilter, programFilter, schoolFilter } from '../../../../common/fea
 import {
   availableIds,
   preferenceIds,
-  type PagePreferences,
 } from '../../../../common/features/Preferences/preferences';
-import type { YouthFilters } from '../../types';
+import type { YouthFilters } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
 
-import type { YouthReferences } from '../data/useYouthReferenceData';
+import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
+import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
-type YouthPreferences = PagePreferences<YouthFilters>;
+interface YouthReferences {
+  programData: ReferenceDataQuery<ProgramReference[]>;
+  cycleData: ReferenceDataQuery<CycleReference[]>;
+  schoolData: ReferenceDataQuery<SchoolReference[]>;
+}
 
 /**
  * Restores youth preferences and supplies applied filters.
@@ -21,7 +25,7 @@ export default function useYouthPreferences({
   programData,
   cycleData,
   schoolData,
-}: YouthReferences): YouthPreferences {
+}: YouthReferences) {
   const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
   const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
   const availableSchoolIds = availableIds(schoolData.data, schoolData.isLoading || Boolean(schoolData.error));
@@ -53,12 +57,12 @@ export default function useYouthPreferences({
     appliedFilters,
     search: {
       appliedValue: preferences.search,
-      apply: search => applyPreferences({ search }),
+      apply: (search: string) => applyPreferences({ search }),
     },
     filters: {
       values: preferences.filters,
       definitions: filterDefinitions,
-      apply: filters => applyPreferences({ filters }),
+      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
     },
   };
 }

@@ -1,27 +1,49 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
+import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal';
+import useOpenModal from '../../../components/Modal/hooks/useOpenModal';
+import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
+import SchoolModal from '../SchoolModal';
+import { deleteSchool, setSchool } from '../api/schoolModal.api';
 import type { SchoolAction, SchoolSelection } from '../types';
 
-interface SchoolSession {
-  action: SchoolAction;
-  selection: SchoolSelection;
-}
-
-/**
- * Keeps the active school action and the selector to update after saving.
- * Draft and submission state belong to the mounted SchoolModal form.
- * @example const workflow = useSchoolModal(); workflow.open({ type: 'add' }, selection)
- */
+/** Opens school management and forwards saved changes to the originating selector. */
 export default function useSchoolModal() {
-  const [session, setSession] = useState<SchoolSession | null>(null);
+  const queryClient = useQueryClient();
+  const openModal = useOpenModal();
 
-  /** Opens an action with its supplied school and selector. @example open({ type: 'edit', school }, selection) */
-  const open = (action: SchoolAction, selection: SchoolSelection) => setSession({ action, selection });
+  return (action: SchoolAction, selection: SchoolSelection) => {
+    if (action.type === 'delete') {
+      const { school } = action;
+      openModal(ConfirmModal, {
+        title: 'Delete School',
+        message: `Delete ${school.name}? Schools assigned to youth profiles cannot be deleted.`,
+        action: 'delete',
+        onConfirm: async () => {
+          await deleteSchool(school.id);
+          queryClient.setQueryData<SchoolReference[]>(referenceDataKeys.schools, current => (
+            current?.filter(candidate => candidate.id !== school.id) ?? []
+          ));
+          if (selection.schoolId === school.id) selection.onChange('');
+        },
+      });
+      return;
+    }
 
-  /** Closes the school interaction and unmounts its draft. @example close() */
-  const close = () => setSession(null);
-
-  return { session, action: session?.action ?? null, open, close };
+    const school = action.type === 'edit' ? action.school : undefined;
+    openModal(SchoolModal, {
+      school,
+      onSave: async name => {
+        const savedSchool = await setSchool({ name }, school?.id);
+        queryClient.setQueryData<SchoolReference[]>(referenceDataKeys.schools, current => {
+          const schools = current ?? [];
+          return schools.some(candidate => candidate.id === savedSchool.id)
+            ? schools.map(candidate => candidate.id === savedSchool.id ? savedSchool : candidate)
+            : [...schools, savedSchool];
+        });
+        if (action.type === 'add') selection.onChange(savedSchool.id);
+      },
+    });
+  };
 }
-
-export type SchoolModalState = ReturnType<typeof useSchoolModal>;

@@ -1,19 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
-import type { Programs } from '../../../../common/types/database.ts';
-import type { DbRow } from '../../../../common/types/db.ts';
-import type { ProgramListQuery } from '../program.schemas.ts';
-
-export type ProgramRow = DbRow<Pick<Programs,
-  'id' | 'title' | 'min_age' | 'max_age' | 'enrollment_required' | 'description'
-  | 'default_day_of_week' | 'default_start_time' | 'default_end_time'
->> & { type: 'youth' | 'internal' };
-
-export type YouthProgramRow = ProgramRow & {
-  type: 'youth';
-  enrollmentRequired: NonNullable<ProgramRow['enrollmentRequired']>;
-};
+import type { ProgramListQuery, ProgramTableRow } from '../contracts/program.schemas.ts';
 
 const programRowColumns = sql`
   p.id,
@@ -35,7 +23,7 @@ const programRowColumns = sql`
  * @example getProgramRows(appliedFilters, trx)
  */
 export function getProgramRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<ProgramRow[]>`
+  return query<ProgramTableRow[]>`
     SELECT ${programRowColumns}
     FROM programs p
     WHERE ${appliedFilters}

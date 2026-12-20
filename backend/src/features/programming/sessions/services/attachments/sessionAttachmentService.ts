@@ -8,8 +8,9 @@ import { assertSessionRosterYouth } from '../shared/sessionYouthEligibility.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type {
   CreateSessionAttachmentInput,
-  UpdateSessionAttachmentInput,
-} from '../../session.schemas.ts';
+  SessionAttachment,
+  SetSessionAttachmentInput,
+} from '../../contracts/session.schemas.ts';
 import {
   finalizeQuarantinedUpload,
   quarantineUpload,
@@ -29,20 +30,6 @@ const supportedTypes = new Map([
   ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx'],
 ]);
 
-/** Attachment metadata shared by list, upload, and metadata-update responses. */
-export interface SessionAttachmentRow {
-  id: string;
-  sessionId: string;
-  title: string;
-  description: string | null;
-  originalFilename: string;
-  mimeType: string;
-  fileSize: number;
-  createdAt: Date;
-  createdByName: string | null;
-  youth: { youthId: string; firstName: string; lastName: string }[];
-}
-
 /**
  * Lists attachments and linked youth for an accessible session.
  * File sizes are numeric bytes; the upload boundary limits files to 15 MB,
@@ -51,7 +38,7 @@ export interface SessionAttachmentRow {
  * @example getSessionAttachments(sessionId) // newest attachments first
  */
 export async function getSessionAttachments(sessionId: string) {
-  return sql<SessionAttachmentRow[]>`
+  return sql<SessionAttachment[]>`
     ${getSessionAttachmentRows(sql`sa.session_id = ${sessionId}`)}
     ORDER BY sa.created_at DESC
   `;
@@ -64,7 +51,7 @@ export async function getSessionAttachments(sessionId: string) {
  * @example getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx)
  */
 function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
-  return query<SessionAttachmentRow[]>`
+  return query<SessionAttachment[]>`
     SELECT
       sa.id,
       sa.session_id,
@@ -75,7 +62,7 @@ function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
       sa.file_size::integer AS file_size,
       sa.created_at,
 
-      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by_name,
+      CONCAT_WS(' ', author.first_name, author.last_name) AS created_by,
       COALESCE(JSON_AGG(JSON_BUILD_OBJECT(
         'youthId', youth.id, 'firstName', youth.first_name, 'lastName', youth.last_name
       ) ORDER BY youth.first_name, youth.last_name)
@@ -188,12 +175,12 @@ export async function createSessionAttachment(
  * @param attachmentId - Existing attachment; missing targets are not-found errors.
  * @param data - Validated replacement metadata and distinct roster youth IDs.
  * @param user - User checked for access and recorded as updater.
- * @example updateSessionAttachment(sessionId, attachmentId, data, user) // saved metadata
+ * @example setSessionAttachment(sessionId, attachmentId, data, user) // saved metadata
  */
-export async function updateSessionAttachment(
+export async function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
-  data: UpdateSessionAttachmentInput,
+  data: SetSessionAttachmentInput,
   user: AccessTokenPayload,
 ) {
   return saveData({
@@ -202,11 +189,13 @@ export async function updateSessionAttachment(
     id: attachmentId,
     notFound: 'Session attachment not found',
     read: (trx, id) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx),
-    write: async trx => {
+    write: async (trx, previous) => {
+      const linkedYouth = new Set(previous?.youth.map(youth => youth.youthId));
+      const addedYouth = data.youthIds.filter(youthId => !linkedYouth.has(youthId));
       await assertSessionRosterYouth(
         trx,
         sessionId,
-        data.youthIds,
+        addedYouth,
         'Session attachments can only reference youth in the session roster',
       );
       const written = await trx<{ id: string }[]>`
@@ -216,10 +205,14 @@ export async function updateSessionAttachment(
         WHERE id = ${attachmentId}
         RETURNING id
       `;
-      await trx`DELETE FROM session_attachment_has_youth WHERE attachment_id = ${attachmentId}`;
-      if (data.youthIds.length) {
+      await trx`
+        DELETE FROM session_attachment_has_youth
+        WHERE attachment_id = ${attachmentId}
+          AND NOT (youth_id = ANY(${trx.array(data.youthIds)}::uuid[]))
+      `;
+      if (addedYouth.length) {
         await trx`
-          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+          INSERT INTO session_attachment_has_youth ${trx(addedYouth.map(youthId => ({
             attachmentId,
             youthId,
           })))}

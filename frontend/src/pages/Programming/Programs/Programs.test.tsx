@@ -6,18 +6,14 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { setProgram } from './api/programs.api';
-import type { Program } from './types';
+import type { Program } from '../../../../../backend/src/features/programming/programs/contracts/program.schemas';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
-import type ProgramModal from './components/ProgramModal/ProgramModal';
-import type ProgramCyclesModal from './components/ProgramCyclesModal/ProgramCyclesModal';
 
 const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof ProgramTable> | null,
   overview: null as ComponentProps<typeof ProgramOverviewDashboard> | null,
-  programModal: null as ComponentProps<typeof ProgramModal> | null,
-  assignmentsModal: null as ComponentProps<typeof ProgramCyclesModal> | null,
 }));
 
 // Capture page contracts without loading child queries or rendering their forms.
@@ -31,18 +27,6 @@ vi.mock('./components/ProgramOverviewDashboard/ProgramOverviewDashboard', () => 
   default: (props: ComponentProps<typeof ProgramOverviewDashboard>) => {
     children.overview = props;
     return null;
-  },
-}));
-vi.mock('./components/ProgramModal/ProgramModal', () => ({
-  default: (props: ComponentProps<typeof ProgramModal>) => {
-    children.programModal = props;
-    return <div role="dialog" aria-label="Program editor" />;
-  },
-}));
-vi.mock('./components/ProgramCyclesModal/ProgramCyclesModal', () => ({
-  default: (props: ComponentProps<typeof ProgramCyclesModal>) => {
-    children.assignmentsModal = props;
-    return <div role="dialog" aria-label="Program assignments" />;
   },
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
@@ -59,7 +43,7 @@ const program: Program = {
   defaultEndTime: '19:30', type: 'youth',
 };
 const cycle = {
-  id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', state: 'upcoming' as const,
+  id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', status: 'upcoming' as const,
 };
 const assignmentChanges = { updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] };
 
@@ -67,7 +51,7 @@ describe('Programs', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     Object.assign(children, {
-      table: null, overview: null, programModal: null, assignmentsModal: null,
+      table: null, overview: null,
     });
     auth.permissions = ['read:programs', 'write:programs', 'write:enrollments', 'read:youth_profiles', 'read:attendance', 'read:sessions'];
     vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
@@ -75,17 +59,6 @@ describe('Programs', () => {
   });
 
   // Entry and readiness.
-  it('retries cycle loading without forwarding the click event as an abort signal', async () => {
-    vi.mocked(getCycleReferences).mockRejectedValueOnce(new Error('Cycle service unavailable')).mockResolvedValueOnce([]);
-    renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Cycle service unavailable');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    await waitFor(() => expect(getCycleReferences).toHaveBeenCalledTimes(2));
-    expect(getCycleReferences).toHaveBeenLastCalledWith({ signal: expect.any(AbortSignal) });
-  });
-
   it('allows roster management for assigned staff without program editing', async () => {
     auth.permissions = ['read:programs', 'write:enrollments', 'read:youth_profiles'];
     renderPage();
@@ -124,13 +97,9 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
 
-    act(() => children.table!.onManageCycles(program));
-    expect(screen.getByRole('dialog', { name: 'Program assignments' })).toBeInTheDocument();
-    expect(children.assignmentsModal?.program).toBe(program);
-    await waitFor(() => expect(children.assignmentsModal?.cycles).toEqual([cycle]));
-    act(() => children.assignmentsModal!.onClose());
-
-    expect(screen.queryByRole('dialog', { name: 'Program assignments' })).not.toBeInTheDocument();
+    act(() => children.table!.actions.manageProgramCycles(program));
+    expect(await screen.findByRole('dialog', { name: `Assigned Cycles — ${program.title}` })).toBeInTheDocument();
+    expect(await screen.findByText(cycle.title)).toBeInTheDocument();
   });
 
   it('updates the selected program overview after editing', async () => {
@@ -139,17 +108,16 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
     act(() => children.table!.onProgramSelect!(program));
-    act(() => children.table!.onEdit(program));
+    act(() => children.table!.actions.editProgram(program));
 
-    await act(() => children.programModal!.onSave({ title: 'Updated Skills' }));
-    act(() => children.programModal!.onClose());
+    expect(screen.getByRole('textbox', { name: 'Program Title' })).toHaveValue(program.title);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(children.overview?.program).toBe(saved);
+    await waitFor(() => expect(children.overview?.program).toBe(saved));
     expect(children.table?.selectedProgramId).toBe(saved.id);
-    expect(screen.queryByRole('dialog', { name: 'Program editor' })).not.toBeInTheDocument();
   });
 
-  it('refreshes the program list after creation and returns to the page', async () => {
+  it('refreshes the program list after creation', async () => {
     vi.mocked(setProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, ...assignmentChanges });
     const { queryClient } = renderPage();
     await screen.findByTestId('program-table');
@@ -157,13 +125,10 @@ describe('Programs', () => {
     expect(screen.queryByRole('button', { name: 'Manage Cycles' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
-    expect(children.programModal?.target).toEqual({ mode: 'add' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Program Title' }), { target: { value: 'New program' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await act(() => children.programModal!.onSave({ title: 'Soft Skills' }));
-    act(() => children.programModal!.onClose());
-
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] });
-    expect(screen.queryByRole('dialog', { name: 'Program editor' })).not.toBeInTheDocument();
+    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] }));
   });
 });
 

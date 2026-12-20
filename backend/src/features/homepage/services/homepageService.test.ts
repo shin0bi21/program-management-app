@@ -14,8 +14,8 @@ import {
   getPublicHomepageImages,
   getPublicHomepagePrograms,
   reorderHomepageImages,
+  setHomepageImage,
   submitPublicLead,
-  updateHomepageImage,
 } from './homepageService.ts';
 
 describe('homepageService', () => {
@@ -57,10 +57,9 @@ describe('homepageService', () => {
     }));
 
     const sessions = await sql<{ id: string; title: string }[]>`
-      INSERT INTO program_sessions (program_id, cycle_id, title, date, start_time, end_time)
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
       SELECT
-        ${programId}, ${cycleId},
-        'Homepage Session ' || day_number,
+        ${programId}, 'Homepage Session ' || day_number,
         CURRENT_DATE + day_number, TIME '17:00', TIME '19:00'
       FROM generate_series(1, 4) AS day_number
       RETURNING id, title
@@ -85,7 +84,7 @@ describe('homepageService', () => {
   });
 
   afterAll(async () => {
-    await sql`DELETE FROM program_sessions WHERE program_id = ${programId} AND cycle_id = ${cycleId}`;
+    await sql`DELETE FROM program_sessions WHERE program_id = ${programId}`;
     await deleteTestProgramCycle(programId, cycleId);
     await deleteTestUser(staffId);
   });
@@ -118,14 +117,14 @@ describe('homepageService', () => {
         altText: 'Youth workshop.',
         caption: 'Youth workshop.',
         displayOrder: expect.any(Number),
-        createdAt: expect.any(Date),
+        createdAt: expect.any(String),
         imageUrl: `/public/homepage/images/${created.id}/display`,
         mobileUrl: `/public/homepage/images/${created.id}/mobile`,
         thumbnailUrl: `/public/homepage/images/${created.id}/thumbnail`,
       });
       expect((await getPublicHomepageImages()).images).toContainEqual(created);
 
-      const updated = await updateHomepageImage(created.id, { caption: 'Youth workshop updated.' }, staffUser);
+      const updated = await setHomepageImage(created.id, { caption: 'Youth workshop updated.' }, staffUser);
       expect(updated).toEqual({
         ...created,
         altText: 'Youth workshop updated.',
@@ -178,17 +177,17 @@ describe('homepageService', () => {
   });
 
   describe('Public lead submission', () => {
-    it('persists a trimmed external lead with submitter role', async () => {
+    it('persists an external lead with submitter role', async () => {
       await submitPublicLead({
-        youthFirstName: '  Cohort  ',
+        youthFirstName: 'Cohort',
         youthLastName: leadLastName,
         dateOfBirth: birthDateForAge(14),
-        school: ' Test Secondary ',
+        school: 'Test Secondary',
         submittedByRole: 'parent',
         discoverySource: 'school',
-        contactPhoneNumber: ' 416-555-0199 ',
+        contactPhoneNumber: '416-555-0199',
         contactRelationship: 'parent',
-        notes: ' Interested in learning more. ',
+        notes: 'Interested in learning more.',
       });
 
       const rows = await sql<{

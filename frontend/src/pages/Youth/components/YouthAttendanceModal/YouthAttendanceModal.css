@@ -1,4 +1,4 @@
-.youth-attendance-modal__summary {
+.youth-attendance-modal > .summary {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -6,35 +6,29 @@
   margin-bottom: var(--space-4);
 }
 
-.youth-attendance-modal__context {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.youth-attendance-modal__sessions {
+.youth-attendance-modal .sessions {
   display: grid;
   gap: var(--space-3);
 }
 
-.youth-attendance-modal__toolbar {
+.youth-attendance-modal .toolbar {
   display: flex;
   margin-left: auto;
 }
 
-.youth-attendance-modal__toolbar .btn,
-.youth-attendance-modal__notes-toggle {
+.youth-attendance-modal .toolbar .btn,
+.youth-attendance-modal .notes-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.youth-attendance-modal__all-notes-toggle svg {
+.youth-attendance-modal .all-notes-toggle svg {
   width: 1.4em;
   color: var(--color-accent);
 }
 
-.youth-attendance-modal__session {
+.youth-attendance-modal .session {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -43,44 +37,44 @@
   background: var(--color-card-surface);
 }
 
-.youth-attendance-modal__session-overview {
+.youth-attendance-modal .session-overview {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-4);
 }
 
-.youth-attendance-modal__session-details {
+.youth-attendance-modal .session-details {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
 }
 
-.youth-attendance-modal__session-details strong {
+.youth-attendance-modal .session-details strong {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.youth-attendance-modal__session-details > span:not(.label) {
+.youth-attendance-modal .session-details > span:not(.label) {
   color: var(--color-muted);
   font-size: 0.875rem;
 }
 
-.youth-attendance-modal__attendance {
+.youth-attendance-modal .attendance {
   flex: 0 0 180px;
   margin-left: auto;
   min-width: 0;
 }
 
-.youth-attendance-modal__attendance .floating-select-trigger {
+.youth-attendance-modal .attendance .floating-select-trigger {
   width: 100%;
   min-height: 36px;
 }
 
-.youth-attendance-modal__notes {
+.youth-attendance-modal .notes {
   display: grid;
   gap: var(--space-2);
   min-width: 0;
@@ -88,56 +82,49 @@
   border-top: var(--border-line-soft);
 }
 
-.youth-attendance-modal__notes-header {
+.youth-attendance-modal .notes-header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-.youth-attendance-modal__notes-header .btn {
+.youth-attendance-modal .notes-header .btn {
   min-height: 28px;
   padding: 0.2rem 0.45rem;
   font-size: 0.75rem;
 }
 
-.youth-attendance-modal__notes-header .btn:not(.youth-attendance-modal__notes-toggle) {
+.youth-attendance-modal .notes-header .btn:not(.notes-toggle) {
   margin-left: auto;
 }
 
-.youth-attendance-modal__notes-toggle {
+.youth-attendance-modal .notes-toggle {
   padding-left: 0;
   color: var(--color-ink);
   font-weight: 700;
 }
 
-.youth-attendance-modal__notes-label {
+.youth-attendance-modal .notes-label {
   font-size: 0.75rem;
 }
 
-.youth-attendance-modal__note-list {
+.youth-attendance-modal .note-list {
   display: grid;
   gap: var(--space-2);
 }
 
 @media (max-width: 560px) {
-  .youth-attendance-modal__session {
+  .youth-attendance-modal .session {
     gap: var(--space-2);
     padding: var(--space-3);
   }
 
-  .youth-attendance-modal__session-details {
+  .youth-attendance-modal .session-details {
     flex-wrap: wrap;
   }
 
-  .youth-attendance-modal__attendance {
+  .youth-attendance-modal .attendance {
     flex-basis: 100%;
     margin-left: 0;
   }
-}
-
-.youth-attendance-modal__fields {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
 }

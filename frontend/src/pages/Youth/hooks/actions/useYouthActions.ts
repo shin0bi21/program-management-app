@@ -1,13 +1,14 @@
-import { useCallback, useState } from 'react';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   setYouth,
   setYouthContacts,
-  type SetYouthContactInput,
-  type SetYouthInput,
 } from '../../api/youth.api';
-import { setAttendance, type YouthAttendanceResult } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { YouthModalTarget, YouthProfile } from '../../types';
+import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
+import type { SetYouthAttendanceResult } from '../../../../../../backend/src/common/contracts/attendance.schemas';
+import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
+import YouthModal from '../../components/YouthModal/YouthModal';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
@@ -18,7 +19,7 @@ interface UseYouthActionsOptions {
 }
 
 /**
- * Owns Youth profile, primary-contact and attendance writes, the youth editor target, and their cache reconciliation.
+ * Owns Youth profile, primary-contact and attendance writes and reconciles their cached results.
  * @param options.youthQueryKey - Youth query prefix shared with the attendance dashboard.
  * @param options.youthTableQueryKey - Youth table query prefix.
  * @param options.onYouthSynced - Updates the selected profile when its saved response arrives.
@@ -26,8 +27,7 @@ interface UseYouthActionsOptions {
  */
 export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSynced }: UseYouthActionsOptions) {
   const queryClient = useQueryClient();
-  const [youthModalTarget, setYouthModalTarget] = useState<YouthModalTarget | null>(null);
-  const editedYouth = youthModalTarget && youthModalTarget.mode !== 'add' ? youthModalTarget.youth : null;
+  const openModal = useOpenModal();
 
   // Cache synchronization.
   const syncSavedYouth = useCallback((savedYouth: YouthProfile) => {
@@ -35,7 +35,7 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     onYouthSynced(savedYouth);
   }, [queryClient, youthTableQueryKey, onYouthSynced]);
 
-  const syncAttendance = useCallback((saved: YouthAttendanceResult) => {
+  const syncAttendance = useCallback((saved: SetYouthAttendanceResult) => {
     syncSavedYouth(saved.updatedYouth);
     void queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', saved.updatedYouth.id] });
     for (const session of saved.updatedSessions ?? []) {
@@ -50,42 +50,38 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
   }, [queryClient, syncSavedYouth, youthQueryKey]);
 
   // Youth profile and primary-contact workflows.
-  const openAddYouth = useCallback(() => setYouthModalTarget({ mode: 'add' }), []);
-  const openEditYouth = useCallback((youth: YouthProfile) => setYouthModalTarget({ mode: 'edit', youth }), []);
-  const openContact = useCallback((youth: YouthProfile) => setYouthModalTarget({ mode: 'contact', youth }), []);
-  const closeYouthModal = useCallback(() => setYouthModalTarget(null), []);
-
-  const saveYouth = useCallback(async (input: SetYouthInput): Promise<void> => {
-    const saved = await setYouth(input, editedYouth?.id);
-    if (editedYouth) {
+  const saveYouth = useCallback(async (input: SetYouthInput, youth?: YouthProfile) => {
+    const saved = await setYouth(input, youth?.id);
+    if (youth) {
       syncSavedYouth(saved);
       return;
     }
 
     void queryClient.invalidateQueries({ queryKey: youthTableQueryKey });
-  }, [editedYouth, queryClient, syncSavedYouth, youthTableQueryKey]);
+  }, [queryClient, syncSavedYouth, youthTableQueryKey]);
 
-  const saveContacts = useCallback(async (contacts: SetYouthContactInput[]): Promise<void> => {
-    if (!editedYouth) throw new Error('Select a youth profile to update contacts.');
-
-    syncSavedYouth(await setYouthContacts(editedYouth.id, contacts));
-  }, [editedYouth, syncSavedYouth]);
+  const addYouth = useCallback(() => openModal(YouthModal, { onSave: saveYouth }), [openModal, saveYouth]);
+  const editYouth = useCallback((youthData: YouthProfile) => openModal(YouthModal, {
+    youthData,
+    onSave: input => saveYouth(input, youthData),
+  }), [openModal, saveYouth]);
+  const editContact = useCallback((youthData: YouthProfile) => openModal(YouthModal, {
+    mode: 'contact',
+    youthData,
+    onSave: async (contacts: SetYouthContactsInput['contacts']) => {
+      syncSavedYouth(await setYouthContacts(youthData.id, contacts));
+    },
+  }), [openModal, syncSavedYouth]);
 
   // Attendance workflow.
-  const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>): Promise<void> => {
+  const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>) => {
     syncAttendance(await setAttendance(...args));
   }, [syncAttendance]);
 
   return {
-    youthModal: {
-      target: youthModalTarget,
-      openAdd: openAddYouth,
-      openEdit: openEditYouth,
-      openContact,
-      save: saveYouth,
-      saveContacts,
-      close: closeYouthModal,
-    },
+    addYouth,
+    editYouth,
+    editContact,
     saveAttendance,
   };
 }

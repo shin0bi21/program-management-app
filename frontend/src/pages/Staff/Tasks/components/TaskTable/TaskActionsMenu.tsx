@@ -1,10 +1,10 @@
-import type { ReactElement } from 'react';
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { Task, TaskActions } from '../../types';
+import type useTaskActions from '../../hooks/actions/useTaskActions';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
 
 interface TaskActionsMenuProps {
   task: Task;
-  actions: Pick<TaskActions, 'setState' | 'edit' | 'delete'>;
+  actions: Pick<ReturnType<typeof useTaskActions>, 'setStatus' | 'edit' | 'delete'>;
 }
 
 /**
@@ -15,16 +15,16 @@ interface TaskActionsMenuProps {
 export default function TaskActionsMenu({
   task,
   actions,
-}: TaskActionsMenuProps): ReactElement | null {
-  const { setState, edit, delete: deleteTask } = actions;
+}: TaskActionsMenuProps) {
+  const { setStatus, edit, delete: deleteTask } = actions;
   if (!task.writable) return null;
 
   return <ActionsMenu
     ariaLabel={`Actions for ${task.title}`}
     items={[
-      task.state === 'open'
-        ? { id: 'close', label: 'Close task', onClick: () => void setState(task, 'closed') }
-        : { id: 'reopen', label: 'Reopen task', onClick: () => void setState(task, 'open') },
+      task.status === 'open'
+        ? { id: 'close', label: 'Close task', onClick: () => void setStatus(task, 'closed') }
+        : { id: 'reopen', label: 'Reopen task', onClick: () => void setStatus(task, 'open') },
       { id: 'edit', label: 'Edit', onClick: () => edit(task) },
       { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => deleteTask(task) },
     ]}

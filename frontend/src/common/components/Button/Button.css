@@ -9,9 +9,6 @@
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s, color 0.2s, border-color 0.2s, box-shadow 0.2s;
-}
-
-.btn {
   border: 1px solid var(--color-ink);
   background-color: var(--color-ink);
   color: var(--color-white);
@@ -23,13 +20,13 @@
   border-color: var(--color-accent);
 }
 
-.btn--secondary {
+.btn.secondary {
   border: 1px solid var(--ink-12);
   background: var(--color-surface);
   color: var(--color-ink);
 }
 
-.btn--secondary:hover {
+.btn.secondary:hover {
   background-color: var(--accent-12);
   border-color: var(--accent-50);
   color: var(--color-ink);
@@ -40,7 +37,36 @@
   box-shadow: 0 0 0 3px var(--accent-28);
 }
 
-.btn:disabled {
+.btn:is(.ghost, .ghost-danger) {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.btn:is(.ghost, .ghost-danger):hover {
+  background: var(--accent-12);
+  border-color: var(--accent-20);
+  color: var(--color-ink);
+}
+
+.btn.ghost-danger:not(:disabled) {
+  color: var(--color-danger-btn);
+}
+
+.btn.danger {
+  border: 1px solid var(--color-danger-btn);
+  background: var(--color-danger-btn);
+  color: var(--color-white);
+}
+
+.btn.danger:hover {
+  background: var(--color-danger-dark);
+  color: var(--color-white);
+  border-color: var(--color-danger-dark);
+}
+
+.btn:disabled,
+.btn.danger:disabled {
   background-color: var(--ink-35);
   border-color: var(--ink-20);
   color: rgba(255, 255, 255, 0.78);
@@ -48,8 +74,7 @@
   cursor: not-allowed;
 }
 
-.btn--secondary:disabled,
-.btn--ghost:disabled {
+.btn:is(.secondary, .ghost, .ghost-danger):disabled {
   background-color: var(--ink-04);
   border-color: var(--ink-12);
   color: var(--ink-40);
@@ -57,36 +82,21 @@
   cursor: not-allowed;
 }
 
-.btn--ghost {
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--color-ink);
-}
-
-.btn--ghost:hover {
-  background: var(--accent-12);
-  border-color: var(--accent-20);
-  color: var(--color-ink);
-}
-
-.btn--danger {
-  border: 1px solid var(--color-danger-btn);
-  background: var(--color-danger-btn);
-  color: var(--color-white);
-}
-
-.btn--danger:hover {
-  background: var(--color-danger-dark);
-  color: var(--color-white);
-  border-color: var(--color-danger-dark);
-}
-
-.btn--full {
+.btn.full-width {
   width: 100%;
 }
 
-.btn--sm {
+.btn.sm {
   padding: 0.35rem 0.85rem;
   border-radius: 5px;
   font-size: 0.875rem;
+}
+
+.btn.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 5px;
+  font-size: 0.7rem;
 }

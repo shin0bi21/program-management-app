@@ -137,7 +137,8 @@ describe('Schools API', () => {
       const schoolId = created.json().id;
 
       const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(res.statusCode).toBe(200);
+      expect(res.statusCode).toBe(204);
+      expect(res.body).toBe('');
       expect(await sql`SELECT id FROM schools WHERE id = ${schoolId}`).toHaveLength(0);
     });
 

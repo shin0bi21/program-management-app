@@ -8,7 +8,7 @@
   text-align: center;
 }
 
-.app-error-boundary__content {
+.app-error-boundary .content {
   width: min(100%, 480px);
 }
 

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { SessionNote } from '../../../types';
+import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
 import SessionNoteDetails from './SessionNoteDetails';
 
 const note: SessionNote = {
@@ -10,7 +10,7 @@ const note: SessionNote = {
   category: 'achievement',
   details: 'Led the opening activity.',
   createdAt: '2026-08-19T17:00:00.000Z',
-  createdByName: 'Staff User',
+  createdBy: 'Staff User',
   youth: [
     { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson' },
     { youthId: 'youth-2', firstName: 'Noah', lastName: 'Williams' },

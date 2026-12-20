@@ -1,13 +1,10 @@
-import type { KeyboardEvent, ReactElement } from 'react';
-import { useSelectOptions } from './hooks/useSelectOptions';
+import type { KeyboardEvent } from 'react';
+import { useSelectOptions, type UseSelectOptionsOptions } from './hooks/useSelectOptions';
 import SearchInput from '../SearchInput/SearchInput';
-import type { FloatingSelectOption, FloatingSelectOptionAction } from './FloatingSelect';
+import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
 
-interface SelectOptionsProps {
-  id: string;
+interface SelectOptionsProps extends UseSelectOptionsOptions {
   label: string;
-  value: string;
-  options: readonly FloatingSelectOption[];
   onSelect: (value: string) => void;
   onClose: () => void;
   action?: { label: string; onSelect: () => void };
@@ -33,7 +30,7 @@ export default function SelectOptions({
   optionActions,
   'aria-describedby': ariaDescribedBy,
   'aria-invalid': ariaInvalid,
-}: SelectOptionsProps): ReactElement {
+}: SelectOptionsProps) {
   const {
     changeSearch,
     matches,
@@ -119,7 +116,7 @@ export default function SelectOptions({
             id={`${listId}-${index}`}
             role="option"
             aria-selected={option.id === value}
-            className={`floating-select-option${index === activeIndex ? ' floating-select-option--active' : ''}${option.className ? ` ${option.className}` : ''}`}
+            className={`floating-select-option${index === activeIndex ? ' active' : ''}${option.className ? ` ${option.className}` : ''}`}
             onPointerMove={() => setActiveValue(option.id)}
             onMouseDown={event => event.preventDefault()}
             onClick={() => onSelect(option.id)}
@@ -138,7 +135,7 @@ export default function SelectOptions({
               key={optionAction.label}
               type="button"
               aria-label={`${optionAction.label} ${activeOption.label}`}
-              className={`floating-menu-action floating-select-option-action${optionAction.variant === 'danger' ? ' floating-select-option-action--danger' : ''}`}
+              className={`floating-menu-action floating-select-option-action${optionAction.variant === 'danger' ? ' danger' : ''}`}
               onClick={() => runAction(optionAction.onSelect)}
             >
               {optionAction.icon ?? optionAction.label}

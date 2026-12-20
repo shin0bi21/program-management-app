@@ -1,5 +1,5 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { YouthQuery } from '../../youth.schemas.ts';
+import type { YouthQuery } from '../../contracts/youth.schemas.ts';
 import { paginateQuery } from '../../../../common/services/cursorPagination.ts';
 import { buildYouthFilters } from '../youthRowQuery.ts';
 import { getYouthRows } from '../youthRowQuery.ts';
