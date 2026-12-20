@@ -1,5 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
@@ -79,12 +80,7 @@ export function buildHoursFilters(filterValues: HoursFilters) {
     filters.push(sql`entry.category::text = ANY(${sql.array(filterValues.categories)}::text[])`);
   }
   if (filterValues.cycleIds.length) {
-    filters.push(sql`EXISTS (
-      SELECT 1
-      FROM program_cycles selected_cycle
-      WHERE selected_cycle.id = ANY(${sql.array(filterValues.cycleIds)}::uuid[])
-        AND entry.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
-    )`);
+    filters.push(cycleOverlapFilter(filterValues.cycleIds, sql`entry.date`));
   }
   if (filterValues.search) {
     filters.push(sql`${hoursSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);

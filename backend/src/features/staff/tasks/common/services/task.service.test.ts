@@ -3,7 +3,7 @@ import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilter
 import { sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { buildTaskFilters, deleteTask, getTaskRows, resolveTaskDateRange, setTask, setTaskPlacement, setTaskStatus } from './task.service.ts';
+import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskPlacement, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
   let fixture: TaskFixture;
@@ -207,28 +207,6 @@ describe('Task service', () => {
         const expected = rows.filter(row => row.status === status);
         expect(matches).toHaveLength(expected.length);
         expect(matches).toEqual(expect.arrayContaining(expected.map(row => expect.objectContaining(row))));
-      }
-    });
-
-    it('intersects inclusive request bounds with the span of selected cycles', async () => {
-      const [early, late] = await sql<Array<{ id: string }>>`
-        INSERT INTO program_cycles (title, starts_on, ends_on)
-        VALUES ('Tasks early boundary', '2081-01-01', '2081-01-31'), ('Tasks late boundary', '2081-03-01', '2081-03-31')
-        RETURNING id
-      `;
-      try {
-        const request = { start: '2081-01-15', end: '2081-03-15' };
-
-        await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id, late.id] })).resolves.toEqual(request);
-        await expect(resolveTaskDateRange({ ...request, cycleIds: [early.id] }))
-          .resolves.toEqual({ start: request.start, end: '2081-01-31' });
-        await expect(resolveTaskDateRange({ cycleIds: [late.id] }))
-          .resolves.toEqual({ start: '2081-03-01', end: '2081-03-31' });
-        await expect(resolveTaskDateRange({ start: '2081-03-01', end: request.end, cycleIds: [early.id] })).resolves.toBeNull();
-        await expect(resolveTaskDateRange({ ...request, cycleIds: [crypto.randomUUID()] })).resolves.toBeNull();
-        await expect(resolveTaskDateRange({ ...request, cycleIds: [] })).resolves.toEqual(request);
-      } finally {
-        await sql`DELETE FROM program_cycles WHERE id IN (${early.id}, ${late.id})`;
       }
     });
   });

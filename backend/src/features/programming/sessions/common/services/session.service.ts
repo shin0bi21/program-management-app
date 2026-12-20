@@ -2,6 +2,7 @@ import type { PendingQuery } from 'postgres';
 import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
+import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
@@ -127,12 +128,7 @@ export function buildSessionFilters(
     filters.push(query`session.program_id = ANY(${query.array(filterValues.programIds)}::uuid[])`);
   }
   if (filterValues.cycleIds?.length) {
-    filters.push(query`EXISTS (
-      SELECT 1
-      FROM program_cycles selected_cycle
-      WHERE selected_cycle.id = ANY(${query.array(filterValues.cycleIds)}::uuid[])
-        AND session.date BETWEEN selected_cycle.starts_on AND selected_cycle.ends_on
-    )`);
+    filters.push(cycleOverlapFilter(filterValues.cycleIds, query`session.date`, query`session.date`, query));
   }
   if (filterValues.sessionTypes?.length) {
     filters.push(query`session.session_type = ANY(${query.array(filterValues.sessionTypes)}::session_type[])`);

@@ -26,7 +26,7 @@ describe('Task list service', () => {
     expect(page.nextCursor).toBeNull();
   });
 
-  it('uses the selected cycle span across years and includes tasks without matching program assignments', async () => {
+  it('matches only tasks overlapping the selected cycles and omits gaps between disjoint cycles', async () => {
     const { firstStaff, programId } = fixture;
     const [early, late] = await sql<Array<{ id: string }>>`
       INSERT INTO program_cycles (title, starts_on, ends_on)
@@ -40,12 +40,14 @@ describe('Task list service', () => {
       await seedTask(fixture, { startDate: '2082-03-01', dueDate: '2082-03-01' });
       const query: TaskListQuery = { ...emptyTaskFilters, cycleIds: [early.id, late.id], sort: 'startDate', direction: 'asc' };
 
-      const span = await getTaskTableData(firstStaff.auth, query);
+      const selected = await getTaskTableData(firstStaff.auth, query);
       const lateOnly = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [late.id] });
+      const all = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [] });
       const unknown = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [crypto.randomUUID()] });
 
-      expect(span.rows.map(row => row.id)).toEqual([first, gap, last]);
+      expect(selected.rows.map(row => row.id)).toEqual([first, last]);
       expect(lateOnly.rows.map(row => row.id)).toEqual([last]);
+      expect(all.rows.map(row => row.id)).toContain(gap);
       expect(unknown).toEqual({ rows: [], nextCursor: null });
     } finally {
       await sql`DELETE FROM program_cycles WHERE id IN (${early.id}, ${late.id})`;

@@ -1,11 +1,11 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import { resolveCycleDateRange } from '../../../../programming/programs/services/cycles/cycleDateRange.ts';
 import { HOURS_CATEGORY_OPTIONS } from '../../../hours/common/contracts/hours.schemas.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 import {
@@ -103,6 +103,9 @@ export function buildTaskFilters(filterValues: TaskFilters) {
   if (filterValues.statuses.length) {
     filters.push(sql`task.status = ANY(${sql.array(filterValues.statuses)}::text[])`);
   }
+  if (filterValues.cycleIds.length) {
+    filters.push(cycleOverlapFilter(filterValues.cycleIds, sql`task.start_date`, sql`task.due_date`));
+  }
   if (filterValues.search) {
     filters.push(sql`${taskSearchValue} ILIKE ${normalizeSearch(filterValues.search)} ESCAPE '\\'`);
   }
@@ -113,23 +116,6 @@ export function buildTaskFilters(filterValues: TaskFilters) {
     appliedFilters = sql`${appliedFilters} AND ${filter}`;
   }
   return appliedFilters;
-}
-
-/**
- * Limits the selected cycle dates to the requested range.
- * @param query - Validated cycle selections and optional paired date bounds.
- * @example resolveTaskDateRange(query) // intersected dates, or null
- */
-export async function resolveTaskDateRange(query: Pick<TaskFilters, 'cycleIds'> & { start?: string; end?: string }) {
-  // 1. Find the selected cycle dates.
-  const cycles = await resolveCycleDateRange(sql, query.cycleIds);
-  if (!cycles) return null;
-
-  // 2. Keep the dates within the requested range.
-  const start = query.start && query.start > cycles.start ? query.start : cycles.start;
-  const end = query.end && query.end < cycles.end ? query.end : cycles.end;
-
-  return start <= end ? { start, end } : null;
 }
 
 /**
