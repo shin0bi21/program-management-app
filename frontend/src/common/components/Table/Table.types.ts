@@ -112,6 +112,7 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
   hiddenColumnKeys?: string[];
 
   // Layout
+  /** Optional height cap when the parent does not constrain the table. */
   maxHeight?: string;
 }
 

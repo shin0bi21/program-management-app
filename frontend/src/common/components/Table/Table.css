@@ -1,11 +1,11 @@
 .table-wrapper {
   position: relative;
-  overflow-y: auto;
-  overflow-x: auto;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
   overscroll-behavior: none;
   background-color: var(--color-white);
-  border: 1px solid var(--ink-10);
-  border-radius: var(--radius-sm);
 }
 
 @media (max-width: 1000px) {
@@ -79,7 +79,8 @@
 }
 
 /* Loading, error, empty states */
-.table td.table-state-cell {
+.table td.table-state-cell,
+.table td.table-empty-cell {
   padding: 1rem;
   text-align: center;
   color: var(--color-muted);
@@ -93,13 +94,6 @@
 .table tbody .table-loading-row,
 .table tbody .table-empty-row {
   background-color: transparent;
-}
-
-.table td.table-empty-cell {
-  padding: 1rem;
-  text-align: center;
-  color: var(--color-muted);
-  font-size: 1rem;
 }
 
 /* Scrollbar styling */

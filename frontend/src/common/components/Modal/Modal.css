@@ -69,6 +69,12 @@
   margin-bottom: var(--space-4);
 }
 
+.modal-body .empty-state {
+  padding: 28px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
 /* Custom scrollbar for modal body */
 .modal-body::-webkit-scrollbar {
   width: 8px;

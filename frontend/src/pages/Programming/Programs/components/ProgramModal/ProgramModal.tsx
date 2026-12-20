@@ -41,7 +41,7 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
           {...form.register('description')}
         />
       </FormField>
-      <div className="form-row">
+      <div className="form-pair">
         <FormField id="program-min-age" label="Minimum Age" error={form.errors.minAge?.message}>
           <input
             id="program-min-age"
@@ -76,7 +76,7 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
           }))}
         />
       </FormField>
-      <div className="form-row">
+      <div className="form-pair">
         <FormField id="program-default-start" label="Default Start Time" error={form.errors.defaultStartTime?.message}>
           <input
             id="program-default-start"

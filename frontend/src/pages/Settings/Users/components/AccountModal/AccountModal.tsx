@@ -22,7 +22,7 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
   const form = useAccountModal(props.data);
 
   return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
-    <div className="form-row">
+    <div className="form-pair">
       <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
         <input id="firstName" type="text" {...form.register('firstName')} />
       </FormField>
@@ -30,7 +30,7 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
         <input id="lastName" type="text" {...form.register('lastName')} />
       </FormField>
     </div>
-    <div className="form-row">
+    <div className="form-pair">
       <FormField id="email" label="Email *" error={form.errors.email?.message}>
         <input id="email" type="email" {...form.register('email')} />
       </FormField>

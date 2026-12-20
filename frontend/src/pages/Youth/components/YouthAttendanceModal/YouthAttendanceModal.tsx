@@ -50,7 +50,7 @@ function YouthAttendanceContent(props: ModalContentProps<YouthAttendanceModalPro
     {group && participant && <YouthAttendanceForm {...props}
       data={{ ...props.data, participant, programCycle: { ...programCycle, enrollmentRequired: group.programCycle.enrollmentRequired } }}
       refresh={retry} ready={!error} />}
-    {!group && !loading && !error && <p className="page-empty">No attendance available.</p>}
+    {!group && !loading && !error && <p className="empty-state">No attendance available.</p>}
   </>;
 }
 
@@ -94,7 +94,7 @@ function YouthAttendanceForm(props: YouthAttendanceFormProps) {
     </div>
 
     {participant.sessions.length === 0 && (
-      <p className="page-empty">No sessions are available for this program and cycle.</p>
+      <p className="empty-state">No sessions are available for this program and cycle.</p>
     )}
 
     {participant.sessions.length > 0 && (

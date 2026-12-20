@@ -1,3 +1,13 @@
+.page-container {
+  position: relative;
+  margin-left: 160px;
+  min-height: 100vh;
+  padding: 1rem 1.5rem;
+  overflow-x: clip;
+  overscroll-behavior: none;
+  background: var(--color-white);
+}
+
 .page-messages {
   position: absolute;
   z-index: 20;
@@ -18,47 +28,63 @@
   flex-shrink: 0;
 }
 
-.dashboard-container + .page-table,
-.dashboard-container + .page-calendar {
+.dashboard-container + .card {
   margin-top: var(--space-4);
 }
 
-.page-table,
-.page-calendar {
+.page-container > .card {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
+  overflow: clip;
+  border: var(--border-line-soft);
+  border-radius: var(--radius-md);
+  background: var(--color-card-surface);
+  box-shadow: var(--shadow-card);
 }
 
-.page-table > .table-wrapper {
-  height: 100%;
-  max-height: 100% !important;
+.page-container > .card > .empty-state {
+  padding: 28px;
+  color: var(--color-muted);
+  text-align: center;
 }
 
-.page-container.fill-viewport {
+.page-container > .page-loading-status {
   display: flex;
-  min-height: 0;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
 }
 
-.page-container.fill-viewport > .page-table {
-  display: flex;
-}
-
-@media (min-width: 769px) {
+@media (min-width: 769px) and (max-width: 1000px) {
   .page-container.fill-viewport {
+    display: flex;
     height: 100dvh;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+}
+
+@media (min-width: 1001px) {
+  .page-container {
+    height: 100dvh;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
   }
 }
 
 @media (max-width: 768px) {
-  .page-container.fill-viewport {
-    overflow: visible;
+  .page-container {
+    margin-left: 0;
+    padding: 72px 20px 32px;
   }
 
-  .page-container.fill-viewport > .page-table {
-    flex: initial;
+  .page-container.fill-viewport {
+    overflow: visible;
   }
 }
 

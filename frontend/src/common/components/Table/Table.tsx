@@ -27,7 +27,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   columns,
   query,
   filtered = false,
-  maxHeight = 'calc(100dvh - 200px)',
+  maxHeight,
   selectedKey,
   scrollToSelected = false,
   onRowSelect,

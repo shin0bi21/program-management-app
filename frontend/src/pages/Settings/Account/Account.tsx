@@ -1,6 +1,5 @@
 import { getErrorMessage } from '../../../http/errors';
-import PageHeader from '../../../common/components/PageHeader/PageHeader';
-import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
+import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import useAccountData from './hooks/data/useAccountData';
 import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/settings/accounts/contracts/account.schemas';
 import { USER_ROLE_LABELS } from '../Users/types';
@@ -21,8 +20,7 @@ export default function Account() {
     action: { label: 'Retry', onClick: () => { void programData.refetch(); } },
   } : null;
 
-  // Page body.
-  const body = (
+  return <PageContainer title="My Account" ariaLabel="My Account" messages={[programError]}>
     <div className="account-card">
       <div className="account-field">
         <span className="account-label">Name</span>
@@ -43,13 +41,7 @@ export default function Account() {
         </span>
       </div>
     </div>
-  );
-
-  return <main className="page-container">
-    <PageHeader title="My Account" />
-    {body}
-    <MessageOverlay dismissLabel="Dismiss page messages" messages={[programError]} />
-  </main>;
+  </PageContainer>;
 }
 
 /**

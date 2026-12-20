@@ -51,7 +51,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
     {!contactOnly && (
       <fieldset className="form-field-group">
         <legend>General Information</legend>
-        <div className="form-row">
+        <div className="form-pair">
           <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
             <input id="firstName" type="text" {...form.register('firstName')} />
           </FormField>
@@ -60,7 +60,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
           </FormField>
         </div>
 
-        <div className="form-row">
+        <div className="form-pair">
           <FormField id="dateOfBirth" label="Date of Birth (optional)" error={form.errors.dateOfBirth?.message}>
             <input id="dateOfBirth" type="date" max={getDate(-1)} {...form.register('dateOfBirth')} />
           </FormField>

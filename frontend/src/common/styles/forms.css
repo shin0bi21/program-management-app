@@ -28,25 +28,8 @@
   }
 }
 
-.form-description {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.form-field,
 .form-field-group {
-  --form-field-label-gap: 0.25rem;
   margin-bottom: 1rem;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--form-field-label-gap);
-}
-
-.form-field-group {
   min-inline-size: 0;
   padding: 0;
   border: 0;
@@ -54,7 +37,7 @@
 
 .form-field-group > legend {
   padding: 0;
-  margin-bottom: var(--form-field-label-gap);
+  margin-bottom: 0.25rem;
 }
 
 .form-row .form-field {
@@ -69,37 +52,4 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-ink);
-}
-
-/* Form Inputs */
-.form-field input,
-.form-field select,
-.form-field textarea {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 0.95rem;
-  color: var(--color-ink);
-  background-color: var(--color-white);
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-}
-
-.form-field input:focus,
-.form-field select:focus,
-.form-field textarea:focus {
-  outline: none;
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--accent-18);
-}
-
-/* Field Validation Error */
-.field-error {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.8rem;
-  color: var(--color-danger);
 }

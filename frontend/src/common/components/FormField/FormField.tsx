@@ -3,6 +3,7 @@ import {
   isValidElement,
   type ReactElement,
 } from 'react';
+import './FormField.css';
 
 interface FormFieldProps {
   id: string;
@@ -34,7 +35,7 @@ export default function FormField({ id, label, error, children }: FormFieldProps
     <div className="form-field">
       <label htmlFor={id}>{label}</label>
       {control}
-      {error && <span id={errorId} className="field-error" role="alert">{error}</span>}
+      {error && <span id={errorId} className="error" role="alert">{error}</span>}
     </div>
   );
 }

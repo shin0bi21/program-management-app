@@ -3,12 +3,9 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
-  height: 100%;
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: var(--border-line-soft);
-  border-radius: var(--radius-sm);
 }
 
 .homepage-image-list .header,
