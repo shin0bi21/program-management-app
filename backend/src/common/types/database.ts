@@ -95,7 +95,7 @@ export interface Contacts {
 export interface Files {
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  file_size: Int8 | null;
+  file_size: Int8;
   filename: string;
   id: Generated<string>;
   mime_type: string;
