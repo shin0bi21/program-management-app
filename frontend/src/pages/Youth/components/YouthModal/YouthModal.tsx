@@ -50,7 +50,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
   return <form id={formId} ref={formRef} onSubmit={form.handleSubmit(onSave)}>
     {!contactOnly && (
       <fieldset className="form-field-group">
-        <legend>General Information</legend>
+        <legend className="form-section-title">General Information</legend>
         <div className="form-pair">
           <FormField id="firstName" label="First Name *" error={form.errors.firstName?.message}>
             <input id="firstName" type="text" {...form.register('firstName')} />
@@ -116,7 +116,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
     )}
 
     <fieldset className="form-field-group">
-      <legend>Primary Contact (optional)</legend>
+      <legend className="form-section-title">Primary Contact <span className="optional">(optional)</span></legend>
       {form.contacts.map((contact, index) => (
         <div key={contact.id} className="form-row">
           <FormField id={`phoneNumber-${index}`} label="Phone Number *" error={form.errors.contacts?.[index]?.phoneNumber?.message}>
