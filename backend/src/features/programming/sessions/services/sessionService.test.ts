@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
-import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
+import { NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import {
   deleteTestProgramCycle,
@@ -157,18 +157,15 @@ describe('setSession', () => {
     }
   });
 
-  it('only reschedules active sessions between future dates', async () => {
+  it('reschedules sessions across dates and preserves cancellation', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
-    for (const date of [dates.today, dates.past]) {
-      await expect(setSession({ id, date }, user)).rejects.toThrow('Session destination must be after today');
-    }
+    await expect(setSession({ id, date: dates.today }, user)).resolves.toMatchObject({ date: dates.today });
+    await expect(setSession({ id, date: dates.edit }, user)).resolves.toMatchObject({ date: dates.edit });
 
     await sql`UPDATE program_sessions SET cancelled_at = NOW() WHERE id = ${id}`;
-    await expect(setSession({ id, date: dates.edit }, user)).rejects.toBeInstanceOf(ConflictError);
-    for (const date of [dates.today, dates.past]) {
-      await sql`UPDATE program_sessions SET cancelled_at = NULL, date = ${date} WHERE id = ${id}`;
-      await expect(setSession({ id, date: dates.edit }, user)).rejects.toBeInstanceOf(ConflictError);
-    }
+    await expect(setSession({ id, date: dates.past }, user)).resolves.toMatchObject({
+      id, date: dates.past, status: 'cancelled', cancelledAt: expect.any(String),
+    });
   });
 
   it('keeps a session with recorded activity in its original cycle', async () => {

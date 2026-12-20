@@ -100,8 +100,7 @@ function sessionRows() {
       'Program'::text AS program,
       TRUE AS enrollment_required,
       'upcoming'::text AS status,
-      'Upcoming'::text AS status_label,
-      TRUE AS movable
+      'Upcoming'::text AS status_label
     FROM (VALUES
       (${firstId}::uuid, 'Alpha', 'Regular'::session_type),
       (${secondId}::uuid, 'Beta', 'Guest Speaker'::session_type)

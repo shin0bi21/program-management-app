@@ -99,6 +99,7 @@ describe('HoursCalendar', () => {
       date: periods[1].key,
       type: 'regular',
     });
+    expect(props.getCellActions?.({ row: coworker, rowIndex: 1, period: periods[1], items: [] })).toEqual([]);
   });
 
   it('loads the initialized range with all page filters and adapts the returned records for display', async () => {

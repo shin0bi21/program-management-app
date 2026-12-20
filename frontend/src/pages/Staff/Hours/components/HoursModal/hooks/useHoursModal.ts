@@ -9,7 +9,7 @@ import { getDate } from '../../../../../../common/utils/date';
 import { getHoursSessions } from '../api/hoursModal.api';
 import type { HoursFormData } from '../../../types';
 
-/** Initializes and validates the Hours draft for the supplied entry or calendar context. */
+/** Initializes an editable Hours draft from the saved entry or calendar defaults. */
 export default function useHoursModal({ item, context }: HoursFormData) {
   const form = useForm({
     resolver: zodResolver(hoursFormSchema),
@@ -33,32 +33,31 @@ export default function useHoursModal({ item, context }: HoursFormData) {
     queryFn: ({ signal }) => getHoursSessions(staffId, date, { signal }),
     enabled: draft.type === 'session' && Boolean(staffId) && Boolean(date),
   });
-  const sessions = sessionsQuery.data ?? [];
 
   /**
    * Chooses the staff member and clears a session chosen from the previous staff member's list.
    * @example selectStaffId('staff-2') // draft.sessionId becomes ''
    */
-  const selectStaffId = (staffId: string) => {
-    form.setValue('staffId', staffId);
+  const selectStaffId = (nextStaffId: string) => {
+    if (nextStaffId === form.getValues('staffId')) return;
+
+    form.setValue('staffId', nextStaffId);
     form.setValue('sessionId', '');
   };
 
   /**
-   * Chooses a session and moves the entry to that session's date; '' clears the choice.
-   * @example selectSessionId('session-1') // draft.date becomes session-1's date
+   * Chooses a session for the current staff member and date, or clears the choice.
+   * @example selectSessionId('session-1') // keeps the selected work date
    */
   const selectSessionId = (sessionId: string) => {
-    const session = sessions.find(option => option.id === sessionId);
     form.setValue('sessionId', sessionId);
-    if (session) form.setValue('date', session.date);
   };
 
   return {
     draft,
     register: form.register,
     errors: form.formState.errors,
-    sessions,
+    sessions: sessionsQuery.data ?? [],
     sessionsLoading: sessionsQuery.isLoading,
     sessionsError: sessionsQuery.error ? getErrorMessage(sessionsQuery.error, 'Could not load sessions') : undefined,
     selectStaffId,

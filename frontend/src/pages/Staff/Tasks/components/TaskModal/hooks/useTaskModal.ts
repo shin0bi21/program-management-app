@@ -25,22 +25,29 @@ export default function useTaskModal({ task, context }: TaskFormData) {
   const { field: categoryField } = useController({ control: form.control, name: 'category' });
 
   /**
-   * Chooses the start date and moves the due date to match it; a cleared start keeps the due date.
-   * @example selectStartDate('2026-09-20') // draft.dueDate becomes '2026-09-20'
+   * Registers a date field and moves the other date only when the range would be reversed.
+   * @example registerDate('dueDate') // an earlier due date pulls the start date back
    */
-  const selectStartDate = (startDate: string) => {
-    form.setValue('startDate', startDate);
-    if (startDate) form.setValue('dueDate', startDate);
-  };
+  function registerDate(field: 'startDate' | 'dueDate') {
+    return form.register(field, {
+      onChange: () => {
+        const { startDate, dueDate } = form.getValues();
+        if (!startDate || !dueDate || startDate <= dueDate) return;
+
+        if (field === 'startDate') form.setValue('dueDate', startDate);
+        else form.setValue('startDate', dueDate);
+      },
+    });
+  }
 
   return {
     draft: form.watch(),
     register: form.register,
+    registerDate,
     errors: form.formState.errors,
     selectStaffId: staffIdField.onChange,
     selectProgramId: programIdField.onChange,
     selectCategory: categoryField.onChange,
-    selectStartDate,
     handleSubmit: form.handleSubmit,
   };
 }

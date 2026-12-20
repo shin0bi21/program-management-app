@@ -39,7 +39,6 @@ export const sessionSchema = z.object({
   enrollmentRequired: z.boolean(),
   status: sessionStatusSchema,
   statusLabel: z.string(),
-  movable: z.boolean(),
 });
 
 /** A youth linked to a session note or attachment. */

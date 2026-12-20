@@ -86,37 +86,35 @@ describe('SessionCalendar', () => {
     expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
     expect(rendered.actions.edit).toHaveBeenCalledWith(session);
     expect(rendered.actions.delete).toHaveBeenCalledWith(session);
-    expect(calendar.getItemCapabilities!({ row: programs[0], data: session, range: calendar.getItemRange(session) }))
-      .toEqual({ draggable: false, resizable: false });
   });
 
   it('omits write actions for a read-only consumer', () => {
     renderCalendar({}, { canWrite: false });
     const item = buildSessionItem();
-    expect(calendarState.props!.onCellActivate).toBeUndefined();
-    expect(calendarState.props!.onItemMove).toBeUndefined();
+    const calendar = calendarState.props!;
+    const context = { row: programs[0], data: session, range: calendar.getItemRange(session) };
+    expect(calendar.onCellActivate).toBeUndefined();
+    expect(calendar.onItemMove).toBeUndefined();
+    expect(calendar.getItemCapabilities!(context).draggable).toBe(false);
     expect(item.props.onEdit).toBeUndefined();
     expect(item.props.onDelete).toBeUndefined();
   });
 
-  it('allows eligible sessions to move only within the same program', async () => {
-    const future = makeProgramSession({ movable: true, date: '2099-08-10', startTime: '17:00', endTime: '19:00' });
-    vi.mocked(getSessionsCalendarData).mockResolvedValue([future]);
-    const day = buildDayPeriod('2099-08-10');
+  it('allows cancelled sessions to move within the same program', async () => {
+    const cancelled = makeProgramSession({ status: 'cancelled', statusLabel: 'Cancelled', cancelledAt: '2026-08-08T00:00:00Z' });
+    vi.mocked(getSessionsCalendarData).mockResolvedValue([cancelled]);
     const rendered = renderCalendar();
-    act(() => calendarState.props!.onInitialPeriods!([day]));
-    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([future]));
+    act(() => calendarState.props!.onInitialPeriods!([period]));
+    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([cancelled]));
     const calendar = calendarState.props!;
-    const context = { row: programs[0], data: future, range: calendar.getItemRange(future) };
+    const context = { row: programs[0], data: cancelled, range: calendar.getItemRange(cancelled) };
     expect(calendar.getItemCapabilities!(context)).toEqual({ draggable: true, resizable: false });
-    expect(calendar.getItemCapabilities!({ ...context, data: session }).draggable).toBe(false);
-    expect(calendar.getItemCapabilities!({ ...context, data: { ...future, cancelledAt: '2099-01-01T00:00:00Z' } }).draggable).toBe(false);
-    const drop = { row: programs[0], destinationRow: programs[0], item: future,
-      originalRange: context.range, nextRange: { start: '2099-08-11', end: '2099-08-11' } };
+    const drop = { row: programs[0], destinationRow: programs[0], item: cancelled,
+      originalRange: context.range, nextRange: { start: '2026-08-09', end: '2026-08-09' } };
     expect(calendar.canItemMove!(drop)).toBe(true);
     expect(calendar.canItemMove!({ ...drop, destinationRow: programs[1] })).toBe(false);
     await act(async () => { await calendar.onItemMove!(drop); });
-    expect(rendered.actions.move).toHaveBeenCalledWith(future, '2099-08-11');
+    expect(rendered.actions.move).toHaveBeenCalledWith(cancelled, '2026-08-09');
   });
 
   it('reconciles saved rows through its cache adapter and excludes an unselected cycle', async () => {

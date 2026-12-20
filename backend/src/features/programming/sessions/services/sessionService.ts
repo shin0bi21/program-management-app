@@ -79,24 +79,16 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
         programId = previous.programId;
         const isDateOnlyUpdate = 'date' in input
           && Object.keys(input).every(field => field === 'id' || field === 'date');
-        if (isDateOnlyUpdate) {
-          if (!previous.movable) throw new ConflictError('Only non-cancelled sessions on future dates can be moved');
-          const date = input.date ?? previous.date;
-          const [{ today }] = await trx<{ today: string }[]>`SELECT CURRENT_DATE AS today`;
-          if (date <= today) throw new ConflictError('Session destination must be after today');
-          const { sessionType, title, startTime, endTime, description } = previous;
-          fields = { sessionType, title, date, startTime, endTime, description };
-        } else {
-          requiredCycleId = previous.cycleId;
-          fields = {
-            sessionType: input.sessionType ?? previous.sessionType,
-            title: input.title ?? previous.title,
-            date: input.date ?? previous.date,
-            startTime: input.startTime ?? previous.startTime,
-            endTime: input.endTime ?? previous.endTime,
-            description: input.description === undefined ? previous.description : input.description,
-          };
-        }
+        if (!isDateOnlyUpdate) requiredCycleId = previous.cycleId;
+
+        fields = {
+          sessionType: input.sessionType ?? previous.sessionType,
+          title: input.title ?? previous.title,
+          date: input.date ?? previous.date,
+          startTime: input.startTime ?? previous.startTime,
+          endTime: input.endTime ?? previous.endTime,
+          description: input.description === undefined ? previous.description : input.description,
+        };
       } else if ('programId' in input) {
         programId = input.programId;
         await lockAssignmentProgram(trx, programId, user);

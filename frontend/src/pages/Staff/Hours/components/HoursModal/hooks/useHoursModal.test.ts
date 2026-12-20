@@ -24,18 +24,19 @@ describe('useHoursModal', () => {
     expect(result.current.draft.date).toBe(date);
   });
 
-  it('loads sessions by staff and date and moves the entry to the chosen session date', async () => {
+  it('loads sessions by staff and date and clears the choice when staff changes', async () => {
     vi.mocked(getHoursSessions).mockResolvedValue([{
       id: 'session-1',
       title: 'Leadership',
-      date: '2026-08-20',
+      date: addContext.date,
     }]);
     const { result } = renderWorkflow({ context: { ...addContext, type: 'session' } });
 
     await waitFor(() => expect(result.current.sessions).toHaveLength(1));
     expect(getHoursSessions).toHaveBeenCalledWith(staffId, addContext.date, { signal: expect.any(AbortSignal) });
     act(() => result.current.selectSessionId('session-1'));
-    expect(result.current.draft).toMatchObject({ sessionId: 'session-1', date: '2026-08-20' });
+    act(() => result.current.selectStaffId(staffId));
+    expect(result.current.draft).toMatchObject({ sessionId: 'session-1', date: addContext.date });
 
     act(() => result.current.selectStaffId('staff-2'));
     expect(result.current.draft).toMatchObject({ staffId: 'staff-2', sessionId: '' });
