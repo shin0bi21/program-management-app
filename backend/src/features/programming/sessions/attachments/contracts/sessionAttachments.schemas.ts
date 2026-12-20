@@ -7,7 +7,7 @@ const sessionAttachmentSchema = z.object({
   sessionId: z.string(),
   title: z.string(),
   description: z.string().nullable(),
-  originalFilename: z.string(),
+  filename: z.string(),
   mimeType: z.string(),
   fileSize: z.number(),
   createdAt: z.string(),

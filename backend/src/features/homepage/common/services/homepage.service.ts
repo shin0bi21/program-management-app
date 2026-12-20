@@ -149,7 +149,7 @@ export async function createHomepageImage(
         `;
         const fileId = await insertFileRecord(trx, {
           storageKey,
-          originalFilename: file.filename,
+          filename: file.filename,
           mimeType: file.mimetype,
           fileSize: file.size,
           createdBy: user.userId,
