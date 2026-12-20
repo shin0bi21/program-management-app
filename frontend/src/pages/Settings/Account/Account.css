@@ -42,3 +42,55 @@
 .account-role {
   text-transform: capitalize;
 }
+
+.account-photo-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 4px;
+}
+
+.account-photo-preview,
+.account-photo-fallback {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.account-photo-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.account-photo-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.account-photo-button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--ink-12);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.account-photo-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.account-photo-remove {
+  color: var(--color-danger, #b91c1c);
+}
