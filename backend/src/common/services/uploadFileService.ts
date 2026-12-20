@@ -140,13 +140,13 @@ export async function removeUploadFiles(storageKeys: string[]): Promise<void> {
  * @param trx - Active transaction joining the owning domain write.
  * @param file - Storage key and validated upload metadata.
  * @returns The created `files.id`.
- * @example const fileId = await insertFileRecord(trx, { storageKey, originalFilename, mimeType, fileSize, createdBy })
+ * @example const fileId = await insertFileRecord(trx, { storageKey, filename, mimeType, fileSize, createdBy })
  */
 export async function insertFileRecord(
   trx: typeof sql,
   file: {
     storageKey: string;
-    originalFilename: string;
+    filename: string;
     mimeType: string;
     fileSize: number;
     createdBy: string;

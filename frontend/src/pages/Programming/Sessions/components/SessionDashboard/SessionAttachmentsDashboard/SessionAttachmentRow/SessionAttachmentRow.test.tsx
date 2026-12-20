@@ -10,7 +10,7 @@ const attachment: SessionAttachment = {
   sessionId: 'session-1',
   title: 'Workshop photo',
   description: 'Youth presenting their work.',
-  originalFilename: 'workshop.png',
+  filename: 'workshop.png',
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-08-19T12:00:00.000Z',

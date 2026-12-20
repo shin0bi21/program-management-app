@@ -32,7 +32,7 @@ const attachment: SessionAttachment = {
   sessionId: session.id,
   title: 'Workshop photo',
   description: null,
-  originalFilename: 'workshop.png',
+  filename: 'workshop.png',
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',
@@ -75,7 +75,7 @@ describe('SessionAttachmentViewerModal', () => {
       ...attachment,
       title: 'Workshop document',
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      originalFilename: 'workshop.docx',
+      filename: 'workshop.docx',
     };
     renderOpenModal(SessionAttachmentViewerModal, { attachment: documentAttachment });
 
