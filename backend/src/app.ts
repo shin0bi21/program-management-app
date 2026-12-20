@@ -64,6 +64,8 @@ export function buildApp() {
       if (!origin || allowedOrigins.has(origin)) callback(null, true);
       else callback(new Error('Not allowed by CORS'), false);
     },
+    // Required for cross-origin preflights (e.g. local dev on different ports); @fastify/cors defaults to GET, HEAD, POST.
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   });
   server.register(cookie);
