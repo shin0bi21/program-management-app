@@ -1,13 +1,18 @@
 # 3. Set Up Your Environment File
 
-In the VS Code terminal, create `.env` in the project root by copying the example:
+For a fresh local setup, create `.env` in the project root from `.env.example`.
+Run this from the VS Code terminal:
 
 ```bash
 cp .env.example .env
 ```
 
-Open the new `.env` file in VS Code. Only change the sign-in secrets and
-administrator details below. Leave all other settings as provided.
+Open the new `.env` file in VS Code. Keep the example database settings and set
+the local sign-in secrets and administrator details below. Server credentials
+belong in the server's environment.
+
+For an existing Docker database, use the local database name and credentials
+that PostgreSQL already has. See [Connect to the Local Database](05-database.md#if-the-connection-fails).
 
 ## Generate Your Sign-In Secrets
 
