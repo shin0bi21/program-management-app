@@ -1,13 +1,16 @@
-import crypto from 'crypto';
-import { mkdir, unlink, writeFile } from 'fs/promises';
-import path from 'path';
 import { sql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
 import { deleteData, saveData } from '../../../../../common/services/dataService.ts';
 import {
+  createStorageKey,
+  deleteFileRecord,
   finalizeQuarantinedUpload,
+  insertFileRecord,
   quarantineUpload,
+  removeUploadFiles,
+  resolveUploadPath,
   restoreQuarantinedUpload,
+  writeUploadFile,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../../common/services/uploadFileService.ts';
@@ -19,8 +22,6 @@ import type {
   SetSessionAttachmentInput,
 } from '../contracts/sessionAttachments.schemas.ts';
 
-const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
-const attachmentRoot = path.join(uploadRoot, 'sessions');
 const supportedTypes = new Map([
   ['application/pdf', '.pdf'],
   ['image/jpeg', '.jpg'],
@@ -57,9 +58,9 @@ function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
       sa.session_id,
       sa.title,
       sa.description,
-      sa.original_filename,
-      sa.mime_type,
-      sa.file_size::integer AS file_size,
+      f.original_filename,
+      f.mime_type,
+      f.file_size::integer AS file_size,
       sa.created_at,
 
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by,
@@ -68,11 +69,12 @@ function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
       ) ORDER BY youth.first_name, youth.last_name)
         FILTER (WHERE youth.id IS NOT NULL), '[]'::json) AS youth
     FROM session_attachments sa
+    INNER JOIN files f ON f.id = sa.file_id
     LEFT JOIN users author ON author.id = sa.created_by
     LEFT JOIN session_attachment_has_youth sahy ON sahy.attachment_id = sa.id
     LEFT JOIN users youth ON youth.id = sahy.youth_id
     WHERE ${appliedFilters}
-    GROUP BY sa.id, author.id
+    GROUP BY sa.id, f.id, author.id
   `;
 }
 
@@ -87,13 +89,14 @@ export async function getSessionAttachmentFile(
   attachmentId: string,
 ) {
   const rows = await sql<{ storageKey: string; title: string; mimeType: string }[]>`
-    SELECT storage_key, title, mime_type
-    FROM session_attachments
-    WHERE id = ${attachmentId} AND session_id = ${sessionId}
+    SELECT f.storage_key, sa.title, f.mime_type
+    FROM session_attachments sa
+    INNER JOIN files f ON f.id = sa.file_id
+    WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
   `;
   if (!rows.length) throw new NotFoundError('Session attachment not found');
   return {
-    path: path.join(attachmentRoot, rows[0].storageKey),
+    path: resolveUploadPath(rows[0].storageKey),
     filename: `${safeDownloadTitle(rows[0].title)}${supportedTypes.get(rows[0].mimeType) ?? ''}`,
     mimeType: rows[0].mimeType,
   };
@@ -119,10 +122,8 @@ export async function createSessionAttachment(
   if (!extension) throw new BadRequestError('Unsupported attachment file type');
 
   // 1. Store the validated file before saving its metadata.
-  const storageKey = `${crypto.randomUUID()}${extension}`;
-  const filePath = path.join(attachmentRoot, storageKey);
-  await mkdir(attachmentRoot, { recursive: true });
-  await writeFile(filePath, file.buffer, { flag: 'wx' });
+  const storageKey = createStorageKey('sessions', extension);
+  await writeUploadFile(storageKey, file.buffer);
 
   // 2. Save metadata and youth links, removing the stored file if the save fails.
   try {
@@ -140,15 +141,19 @@ export async function createSessionAttachment(
           'Session attachments can only reference youth in the session roster',
           { lockSession: true },
         );
+        const fileId = await insertFileRecord(trx, {
+          storageKey,
+          originalFilename: file.filename,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          createdBy: user.userId,
+        });
         const written = await trx<{ id: string }[]>`
           INSERT INTO session_attachments ${trx({
             sessionId,
+            fileId,
             title: data.title,
             description: data.description,
-            storageKey,
-            originalFilename: file.filename,
-            mimeType: file.mimetype,
-            fileSize: file.size,
           })}
           RETURNING id
         `;
@@ -164,7 +169,7 @@ export async function createSessionAttachment(
       },
     });
   } catch (error) {
-    await unlink(filePath).catch(() => {});
+    await removeUploadFiles([storageKey]);
     throw error;
   }
 }
@@ -230,14 +235,16 @@ export async function deleteSessionAttachment(
       userId: user.userId,
       id: attachmentId,
       notFound: 'Session attachment not found',
-      read: (trx, id) => trx<{ id: string; storageKey: string }[]>`
-        SELECT id, storage_key
-        FROM session_attachments
-        WHERE id = ${id} AND session_id = ${sessionId}
+      read: (trx, id) => trx<{ id: string; fileId: string; storageKey: string }[]>`
+        SELECT sa.id, sa.file_id, f.storage_key
+        FROM session_attachments sa
+        INNER JOIN files f ON f.id = sa.file_id
+        WHERE sa.id = ${id} AND sa.session_id = ${sessionId}
       `,
       write: async (trx, previous) => {
-        quarantined = await quarantineUpload(path.join(attachmentRoot, previous.storageKey));
+        quarantined = await quarantineUpload(resolveUploadPath(previous.storageKey));
         await trx`DELETE FROM session_attachments WHERE id = ${previous.id}`;
+        await deleteFileRecord(trx, previous.fileId);
       },
     });
   } catch (error) {

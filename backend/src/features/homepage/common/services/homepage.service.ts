@@ -1,7 +1,4 @@
-import crypto from 'crypto';
-import { access, mkdir, unlink, writeFile } from 'fs/promises';
 import path from 'path';
-import sharp from 'sharp';
 import { sql } from '../../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
@@ -14,15 +11,22 @@ import type { HomepageProgram, PublicLeadInput } from '../contracts/public.schem
 import { createExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
 import { deleteData, saveData, transaction } from '../../../../common/services/dataService.ts';
 import {
+  assertValidImage,
+  createStorageKey,
+  deleteFileRecord,
   finalizeQuarantinedUpload,
+  getOrCreateImageVariant,
+  insertFileRecord,
   quarantineUpload,
+  removeImageVariantCache,
+  removeUploadFiles,
+  resolveUploadPath,
   restoreQuarantinedUpload,
+  writeUploadFile,
+  type ImageVariant,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../common/services/uploadFileService.ts';
-
-const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
-const homepageUploadRoot = path.join(uploadRoot, 'homepage');
 
 const supportedImageTypes = new Map([
   ['image/jpeg', '.jpg'],
@@ -80,27 +84,18 @@ export async function getHomepageImageFile(
 ) {
   // 1. Find the stored original upload.
   const rows = await sql<{ storageKey: string | null }[]>`
-    SELECT storage_key
-    FROM homepage_images
-    WHERE id = ${imageId}
+    SELECT f.storage_key
+    FROM homepage_images hi
+    LEFT JOIN files f ON f.id = hi.file_id
+    WHERE hi.id = ${imageId}
   `;
   if (!rows.length || !rows[0].storageKey) {
     throw new NotFoundError('Homepage image file not found');
   }
 
-  // 2. Use the requested variant when it exists, otherwise serve the original.
-  const originalPath = path.join(homepageUploadRoot, rows[0].storageKey);
-  if (variant === 'original') return originalPath;
-  const variantPath = path.join(
-    homepageUploadRoot,
-    `${path.parse(rows[0].storageKey).name}-${variant}.webp`,
-  );
-  try {
-    await access(variantPath);
-    return variantPath;
-  } catch {
-    return originalPath;
-  }
+  // 2. Serve the original directly or lazily generate and cache the requested variant.
+  if (variant === 'original') return resolveUploadPath(rows[0].storageKey);
+  return getOrCreateImageVariant(rows[0].storageKey, variant);
 }
 
 /**
@@ -132,39 +127,13 @@ export async function createHomepageImage(
     throw new BadRequestError('Image must be a JPEG, PNG, or WebP file');
   }
 
-  // 2. Prepare the original and generated variant paths.
-  const storageKey = `${crypto.randomUUID()}${extension}`;
-  const storageStem = path.parse(storageKey).name;
-  const thumbnailKey = `${storageStem}-thumbnail.webp`;
-  const mobileKey = `${storageStem}-mobile.webp`;
-  const displayKey = `${storageStem}-display.webp`;
-  const filePath = path.join(homepageUploadRoot, storageKey);
-  const thumbnailPath = path.join(homepageUploadRoot, thumbnailKey);
-  const mobilePath = path.join(homepageUploadRoot, mobileKey);
-  const displayPath = path.join(homepageUploadRoot, displayKey);
-  await mkdir(homepageUploadRoot, { recursive: true });
-  let thumbnail: Buffer;
-  let mobile: Buffer;
-  let display: Buffer;
+  // 2. Validate that the uploaded bytes decode as an image before storing the original.
+  await assertValidImage(file.buffer);
 
-  // 3. Generate optimized variants before writing any files.
+  // 3. Store the original file and its records; variants are generated and cached on demand.
+  const storageKey = createStorageKey('homepage', extension);
   try {
-    const source = sharp(file.buffer, { failOn: 'warning' }).rotate();
-    [thumbnail, mobile, display] = await Promise.all([
-      source.clone().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 76 }).toBuffer(),
-      source.clone().resize({ width: 768, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer(),
-      source.clone().resize({ width: 1600, withoutEnlargement: true }).webp({ quality: 82 }).toBuffer(),
-    ]);
-  } catch {
-    throw new BadRequestError('Image file is invalid or unsupported');
-  }
-
-  // 4. Save files and return the inserted image, cleaning up if persistence fails.
-  try {
-    await writeFile(filePath, file.buffer, { flag: 'wx' });
-    await writeFile(thumbnailPath, thumbnail, { flag: 'wx' });
-    await writeFile(mobilePath, mobile, { flag: 'wx' });
-    await writeFile(displayPath, display, { flag: 'wx' });
+    await writeUploadFile(storageKey, file.buffer);
     return await saveData({
       table: 'homepage_images',
       userId: user.userId,
@@ -178,9 +147,16 @@ export async function createHomepageImage(
           SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
           FROM homepage_images
         `;
+        const fileId = await insertFileRecord(trx, {
+          storageKey,
+          originalFilename: file.filename,
+          mimeType: file.mimetype,
+          fileSize: file.size,
+          createdBy: user.userId,
+        });
         return trx<{ id: string }[]>`
           INSERT INTO homepage_images ${trx({
-            storageKey,
+            fileId,
             altText: data.caption,
             caption: data.caption,
             displayOrder,
@@ -190,7 +166,7 @@ export async function createHomepageImage(
       },
     });
   } catch (error) {
-    await Promise.all([filePath, thumbnailPath, mobilePath, displayPath].map(candidate => unlink(candidate).catch(() => {})));
+    await removeUploadFiles([storageKey]);
     throw error;
   }
 }
@@ -264,28 +240,37 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
 export async function deleteHomepageImage(imageId: string, userId: string) {
   // 1. Move the image files aside while the record is locked, and restore them if the deletion fails.
   const quarantined: Array<QuarantinedUpload | null> = [];
+  let deletedStorageKey: string | null = null;
   try {
     await deleteData({
       table: 'homepage_images',
       userId,
       id: imageId,
       notFound: 'Homepage image not found',
-      read: (trx, id) => trx<{ id: string; storageKey: string | null }[]>`
-        SELECT id, storage_key
-        FROM homepage_images
-        WHERE id = ${id}
+      read: (trx, id) => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
+        SELECT hi.id, hi.file_id, f.storage_key
+        FROM homepage_images hi
+        LEFT JOIN files f ON f.id = hi.file_id
+        WHERE hi.id = ${id}
       `,
       write: async (trx, previous) => {
+        deletedStorageKey = previous.storageKey;
         if (previous.storageKey) {
-          const stem = path.parse(previous.storageKey).name;
-          for (const key of [previous.storageKey, `${stem}-thumbnail.webp`, `${stem}-mobile.webp`, `${stem}-display.webp`]) {
-            quarantined.push(await quarantineUpload(path.join(homepageUploadRoot, key)));
+          const keys = [
+            previous.storageKey,
+            variantStorageKey(previous.storageKey, 'thumbnail'),
+            variantStorageKey(previous.storageKey, 'mobile'),
+            variantStorageKey(previous.storageKey, 'display'),
+          ];
+          for (const key of keys) {
+            quarantined.push(await quarantineUpload(resolveUploadPath(key)));
           }
         }
         await trx`
           DELETE FROM homepage_images
           WHERE id = ${previous.id}
         `;
+        if (previous.fileId) await deleteFileRecord(trx, previous.fileId);
       },
     });
   } catch (error) {
@@ -293,8 +278,9 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
     throw error;
   }
 
-  // 2. Remove the moved files once the deletion has committed.
+  // 2. Remove the moved files and any cached variants once the deletion has committed.
   await Promise.all(quarantined.map(finalizeQuarantinedUpload));
+  if (deletedStorageKey) await removeImageVariantCache(deletedStorageKey);
 }
 
 /**
@@ -306,6 +292,15 @@ function readHomepageImages() {
     ${getHomepageImageRows()}
     ORDER BY image.display_order, image.created_at
   `;
+}
+
+/**
+ * Builds the storage key for a generated WebP variant beside its original upload.
+ * @example variantStorageKey('homepage/abc.png', 'thumbnail') // 'homepage/abc-thumbnail.webp'
+ */
+function variantStorageKey(storageKey: string, variant: ImageVariant): string {
+  const parsed = path.posix.parse(storageKey);
+  return path.posix.join(parsed.dir, `${parsed.name}-${variant}.webp`);
 }
 
 /**
