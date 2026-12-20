@@ -34,7 +34,7 @@ export async function getAssignedTasks(user: AccessTokenPayload, query: Assigned
  * @example getTaskReferenceData() // categories, statuses, and schedules
  */
 export function getTaskReferenceData() {
-  return { categories: TASK_CATEGORY_OPTIONS, statuses: TASK_STATUS_OPTIONS, schedules: TASK_SCHEDULE_OPTIONS };
+  return { categories: [...TASK_CATEGORY_OPTIONS], statuses: TASK_STATUS_OPTIONS, schedules: TASK_SCHEDULE_OPTIONS };
 }
 
 /**

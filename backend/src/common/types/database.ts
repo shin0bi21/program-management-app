@@ -277,7 +277,6 @@ export interface TimeEntries {
   id: Generated<string>;
   note: string;
   program_id: string;
-  session_id: string | null;
   staff_id: string;
   task_id: string | null;
 }

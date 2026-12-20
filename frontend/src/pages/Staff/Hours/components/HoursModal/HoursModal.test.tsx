@@ -5,16 +5,14 @@ import { getUser } from '../../../../../auth/storage';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import { getHoursSessions } from './api/hoursModal.api';
 import HoursModal, { type HoursModalData } from './HoursModal';
 
-vi.mock('./api/hoursModal.api', () => ({ getHoursSessions: vi.fn() }));
 vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
 
-const zoe = makeStaffReference();
+const zoe = makeStaffReference({ id: '00000000-0000-4000-8000-000000000001' });
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
 const staff = [zoe, alex, makeStaffReference({ id: 'staff-3', firstName: 'Robin', lastName: 'Lee', writable: false })];
-const programs = [{ id: 'program-1', title: 'Soft Skills' }];
+const programs = [{ id: '00000000-0000-4000-8000-000000000002', title: 'Soft Skills' }];
 const categories = [
   { id: 'session' as const, name: 'Session' },
   { id: 'meeting' as const, name: 'Meeting' },
@@ -32,7 +30,6 @@ describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getUser).mockReturnValue({ id: zoe.id, firstName: 'Zoe', lastName: 'Wilson', email: 'zoe@example.com' });
-    vi.mocked(getHoursSessions).mockResolvedValue([]);
   });
 
   it('defaults to the signed-in staff member while keeping the choice editable', () => {
@@ -42,7 +39,7 @@ describe('HoursModal', () => {
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
   });
 
-  it('prefills calendar staff and offers permitted staff and regular-time categories', () => {
+  it('prefills calendar staff and offers permitted staff and Hours categories', () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
     const staffPicker = screen.getByRole('button', { name: 'Staff member' });
@@ -57,8 +54,8 @@ describe('HoursModal', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Meeting' })).toBeInTheDocument();
   });
 
-  it('prefills an editable date and staff picker for calendar session hours', () => {
-    openHoursModal({ context: { type: 'session', date: '2026-08-18', staffId: alex.id } });
+  it('keeps calendar date and staff editable', () => {
+    openHoursModal({ context: { date: '2026-08-18', staffId: alex.id } });
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     expect(screen.getByLabelText('Date')).toBeEnabled();
@@ -66,19 +63,19 @@ describe('HoursModal', () => {
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
   });
 
-  it('clears the old session when the work date changes', async () => {
-    const oldSession = { id: '00000000-0000-4000-8000-000000000021', title: 'Leadership', date: '2026-08-18' };
-    vi.mocked(getHoursSessions).mockResolvedValueOnce([oldSession]);
-    const item = makeHoursItem({ date: oldSession.date, sessionId: oldSession.id });
-    openHoursModal({ item });
+  it('lets staff edit the work date on a Session-category entry', async () => {
+    const item = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
+    const onSave = vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined);
+    openHoursModal({ item, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Session' })).toHaveTextContent(oldSession.title));
 
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Select a session')).toBeInTheDocument();
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
+      staffId: item.staffId, programId: item.programId, category: 'session', date: '2026-08-19', hours: item.hours, note: item.note,
+    }, item));
   });
 });
 

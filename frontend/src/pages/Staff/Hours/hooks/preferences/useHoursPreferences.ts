@@ -9,7 +9,7 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../../common/features/Preferences/preferences';
-import { hoursCategorySchema, hoursTypeSchema, type HoursFilters, type HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import { hoursCategorySchema, type HoursFilters, type HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 
@@ -35,7 +35,6 @@ export default function useHoursPreferences(
 ) {
   const { hoursData, staffData, programData, cycleData } = references;
   const categories = hoursData.data?.categories;
-  const types = hoursData.data?.types;
   const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
@@ -44,9 +43,6 @@ export default function useHoursPreferences(
   const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
   const availableCategories = !loadingDependencies && !hoursData.error
     ? (categories ?? []).map(category => category.id)
-    : null;
-  const availableTypes = !loadingDependencies && !hoursData.error
-    ? (types ?? []).map(type => type.id)
     : null;
 
   const { view, setView } = useViewPreference('hours-filters', 'calendar');
@@ -57,7 +53,6 @@ export default function useHoursPreferences(
       staffIds: preferenceIds(availableStaffIds),
       programIds: preferenceIds(availableProgramIds),
       categories: preferenceOptions(hoursCategorySchema.options, [], availableCategories),
-      types: preferenceOptions(hoursTypeSchema.options, [], availableTypes),
       cycleIds: preferenceIds(availableCycleIds),
     },
   });
@@ -66,9 +61,8 @@ export default function useHoursPreferences(
     staffFilter(staffData.data),
     programFilter(programData.data),
     cycleFilter(cycleData.data),
-    { id: 'types' as const, label: 'Type', options: (types ?? []).map(({ id, name }) => ({ id, label: name })) },
     { id: 'categories' as const, label: 'Category', options: (categories ?? []).map(({ id, name }) => ({ id, label: name })) },
-  ], [categories, cycleData.data, programData.data, staffData.data, types]);
+  ], [categories, cycleData.data, programData.data, staffData.data]);
 
   const appliedFilters = useMemo(
     () => ({ search: preferences.search, ...preferences.filters }),

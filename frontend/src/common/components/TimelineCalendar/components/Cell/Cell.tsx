@@ -1,64 +1,44 @@
-import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
-import useCellActions, { CELL_MENU_WIDTH, type UseCellActionsOptions } from './hooks/useCellActions/useCellActions';
+import type { KeyboardEvent } from 'react';
+import type { CalendarCellContext } from '../../types';
 
-interface CellProps<TRow, TItemData> extends UseCellActionsOptions<TRow, TItemData> {
+interface CellProps<TRow, TItemData> {
+  context: CalendarCellContext<TRow, TItemData>;
   rowId: string;
+  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
 }
 
 /**
- * Displays a resource/period cell with pointer and Enter/Space activation when actions are available.
- * A nonempty action list opens a menu instead of invoking onCellClick.
+ * Displays a resource/period cell with pointer and Enter/Space activation when an action is available.
  * @param props.context - The resource, period, and items occupying that period.
- * @example With Add task and Log hours actions, Enter opens a menu offering both choices.
+ * @example Pressing Enter on a writable day invokes its add action.
  */
 export default function Cell<TRow, TItemData>({
   context,
   rowId,
   onCellClick,
-  getCellActions,
 }: CellProps<TRow, TItemData>) {
-  const {
-    cellActions, hasCellActions, interactive, cellRef, cellMenu, handleClick, handleKeyDown, selectAction,
-  } = useCellActions({ context, onCellClick, getCellActions });
+  /**
+   * Activates the focused cell for Enter or Space.
+   * @example Pressing ArrowRight leaves the add action untouched.
+   */
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
 
-  let ariaLabel: string | undefined;
-
-  if (hasCellActions) ariaLabel = `Show actions for ${context.period.key}`;
-  else if (onCellClick) ariaLabel = `Add item for ${context.period.key}`;
+    event.preventDefault();
+    onCellClick?.(context);
+  }
 
   return (
     <div
-      ref={cellRef}
-      className={`cell${interactive ? ' interactive' : ''}`}
+      className={`cell${onCellClick ? ' interactive' : ''}`}
       data-period={context.period.key}
       data-row-id={rowId}
       role="gridcell"
-      tabIndex={interactive ? 0 : undefined}
-      onClick={interactive ? handleClick : undefined}
-      onKeyDown={interactive ? handleKeyDown : undefined}
-      aria-label={ariaLabel}
-      aria-haspopup={hasCellActions ? 'menu' : undefined}
-      aria-expanded={hasCellActions ? cellMenu.isOpen : undefined}
-    >
-      {cellMenu.position && (
-        <FloatingMenuPanel
-          menuRef={cellMenu.menuRef}
-          position={cellMenu.position}
-          onClose={cellMenu.close}
-          width={CELL_MENU_WIDTH}
-        >
-          {cellActions.map(action => (
-            <button
-              type="button"
-              role="menuitem"
-              key={action.id}
-              onClick={event => selectAction(event, action)}
-            >
-              {action.label}
-            </button>
-          ))}
-        </FloatingMenuPanel>
-      )}
-    </div>
+      tabIndex={onCellClick ? 0 : undefined}
+      onClick={onCellClick ? () => onCellClick(context) : undefined}
+      onKeyDown={onCellClick ? handleKeyDown : undefined}
+      aria-label={onCellClick ? `Add item for ${context.period.key}` : undefined}
+    />
   );
 }

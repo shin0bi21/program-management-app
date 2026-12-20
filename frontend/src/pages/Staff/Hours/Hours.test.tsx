@@ -94,7 +94,7 @@ describe('Hours', () => {
     auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
       search: '',
-      filters: { staffIds: [], programIds: [], categories: [], types: [], cycleIds: ['cycle-1'] },
+      filters: { staffIds: [], programIds: [], categories: [], cycleIds: ['cycle-1'] },
     };
 
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
@@ -106,7 +106,6 @@ describe('Hours', () => {
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getHoursReferenceData).mockResolvedValue({
       categories: [{ id: 'meeting', name: 'Meeting' }],
-      types: [{ id: 'regular', name: 'Regular' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([{
       id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
@@ -188,12 +187,12 @@ describe('Hours', () => {
   });
 
   // Commands and dialogs.
-  it('wires the page Add menu to the shared entry modal even with no staff options', async () => {
+  it('opens the entry modal from the Add button even with no staff options', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([]);
     renderHours();
     await screen.findByTestId('hours-calendar');
 
-    openAddHours();
+    fireEvent.click(screen.getByRole('button', { name: 'Add hours' }));
 
     expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
   });
@@ -226,13 +225,4 @@ function renderHours(authValue: AuthContextValue = auth) {
  */
 function pagePreferences() {
   return vi.mocked(PageContainer).mock.lastCall![0].preferences!;
-}
-
-/**
- * Opens regular-hours entry through the page-owned Add action.
- * @example openAddHours() // opens the Hours editor with a regular-hours target
- */
-function openAddHours() {
-  fireEvent.click(screen.getByRole('button', { name: 'Add hours' }));
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Log hours' }));
 }

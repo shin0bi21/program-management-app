@@ -11,7 +11,7 @@ import {
 } from '../../../../common/test/db.ts';
 import { sessionTypeSchema } from '../../../../common/contracts/validation/programming.ts';
 import { sessionStatusSchema } from '../contracts/session.schemas.ts';
-import { getSessionReferenceData, setSession } from './sessionService.ts';
+import { deleteSession, getSessionReferenceData, setSession } from './sessionService.ts';
 
 interface ScheduleDates {
   past: string;
@@ -172,28 +172,23 @@ describe('setSession', () => {
     expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
-  it('updates the work dates of linked hours when the session is rescheduled', async () => {
+  it('keeps logged Session hours when the session is moved and deleted', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
-      INSERT INTO time_entries (staff_id, program_id, session_id, category, date, hours, note)
-      VALUES
-        (${user.userId}, ${programId}, ${id}, 'session', ${dates.start}, 1.5, 'Delivery'),
-        (${user.userId}, ${programId}, ${id}, 'session', ${dates.start}, 2, 'Additional delivery'),
-        (${user.userId}, ${programId}, NULL, 'meeting', ${dates.start}, 1, 'Meeting')
+      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
     await setSession({ id, date: dates.outside }, user);
+    await deleteSession(id, user);
 
     const entries = await sql`
-      SELECT session_id, date, hours::double precision, note
+      SELECT staff_id, program_id, category, date, hours::double precision, note
       FROM time_entries
       WHERE program_id = ${programId}
-      ORDER BY hours
     `;
     expect(entries).toEqual([
-      { sessionId: null, date: dates.start, hours: 1, note: 'Meeting' },
-      { sessionId: id, date: dates.outside, hours: 1.5, note: 'Delivery' },
-      { sessionId: id, date: dates.outside, hours: 2, note: 'Additional delivery' },
+      { staffId: user.userId, programId, category: 'session', date: dates.start, hours: 1.5, note: 'Delivery' },
     ]);
   });
 

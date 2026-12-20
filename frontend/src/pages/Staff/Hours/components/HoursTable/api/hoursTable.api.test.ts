@@ -18,7 +18,6 @@ describe('hoursTable API', () => {
       staffIds: ['staff-1'],
       categories: ['outreach'],
       programIds: ['program-1'],
-      types: ['session'],
       cycleIds: ['cycle-1', 'cycle-2'],
       search: 'follow up',
     }, { signal }, {
@@ -28,7 +27,7 @@ describe('hoursTable API', () => {
     });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/hours/table?sort=date&direction=desc&cursor=cursor-1&staffIds=staff-1&categories=outreach&programIds=program-1&types=session&cycleIds=cycle-1%2Ccycle-2&search=follow+up',
+      '/hours/table?sort=date&direction=desc&cursor=cursor-1&staffIds=staff-1&categories=outreach&programIds=program-1&cycleIds=cycle-1%2Ccycle-2&search=follow+up',
       { signal },
     );
   });

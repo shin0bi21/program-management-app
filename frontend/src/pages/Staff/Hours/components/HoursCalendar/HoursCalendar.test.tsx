@@ -15,7 +15,7 @@ import {
 } from './api/hoursCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
 import type { HoursCalendarCache } from '../../types';
-import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 
@@ -70,40 +70,32 @@ describe('HoursCalendar', () => {
     expect(calendarCacheRef.current).toBeNull();
   });
 
-  it('filters staff and restricts dragging and cell actions by entry source', () => {
+  it('filters staff and offers dragging and logging for writable entries', () => {
     const onAdd = vi.fn<HoursCalendarActions['add']>();
     renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'], onAdd });
     const props = calendarState.props!;
     const periods = buildInitialDayPeriods('2026-08-10', 3);
-    const regularItem = buildItem();
-    const sessionItem = buildItem({ sessionId: 'session-1', sessionTitle: 'Confidence' });
+    const sessionHours = buildItem({ category: 'session' });
 
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
     expect(props.getItemCapabilities?.({
       row: staffMember,
-      data: regularItem,
+      data: sessionHours,
       range: { start: periods[1].key, end: periods[1].key },
     })).toEqual({ draggable: true });
-    expect(props.getItemCapabilities?.({
-      row: staffMember,
-      data: sessionItem,
-      range: { start: periods[1].key, end: periods[1].key },
-    })).toEqual({ draggable: false });
-
-    const actions = props.getCellActions?.({
+    expect(props.canActivateRowCells?.(staffMember)).toBe(true);
+    expect(props.canActivateRowCells?.(coworker)).toBe(false);
+    props.onCellActivate?.({
       row: staffMember,
       rowIndex: 0,
       period: periods[1],
       items: [],
     });
-    actions?.find(action => action.id === 'regular')?.onSelect();
     expect(onAdd).toHaveBeenCalledWith({
       staffId: 'staff-1',
       date: periods[1].key,
-      type: 'regular',
     });
-    expect(props.getCellActions?.({ row: coworker, rowIndex: 1, period: periods[1], items: [] })).toEqual([]);
   });
 
   it('loads the initialized range with all page filters and adapts the returned records for display', async () => {
@@ -112,7 +104,7 @@ describe('HoursCalendar', () => {
     renderCalendar({
       data: [item],
       search: 'workshop',
-      filters: { staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'], types: ['regular'] },
+      filters: { staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'] },
       dateRange: { start: '2026-08-01', end: '2026-08-31' },
     });
 
@@ -123,7 +115,7 @@ describe('HoursCalendar', () => {
     expect(getHoursCalendarData).toHaveBeenCalledWith({
       filters: {
         staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
-        types: ['regular'], cycleIds: ['cycle-1'], search: 'workshop',
+        cycleIds: ['cycle-1'], search: 'workshop',
       },
       dateRange: { start: '2026-08-01', end: '2026-08-31' },
     }, {
@@ -160,7 +152,7 @@ describe('HoursCalendar', () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
 
     expect(props.onItemMove).toBeUndefined();
-    expect(props.getCellActions).toBeUndefined();
+    expect(props.onCellActivate).toBeUndefined();
     const data = buildItem();
     const range = { start: periods[1].key, end: periods[1].key };
     expect(props.getItemCapabilities?.({ row: staffMember, data, range })).toEqual({ draggable: false });
@@ -215,7 +207,7 @@ function renderCalendar({
     <HoursCalendar
       staff={staff}
       cycles={cycles}
-      filters={{ staffIds, categories: [], programIds: [], types: [], cycleIds: ['cycle-1'], search, ...filters }}
+      filters={{ staffIds, categories: [], programIds: [], cycleIds: ['cycle-1'], search, ...filters }}
       dateRange={dateRange}
       canWrite={canWrite}
       actions={{

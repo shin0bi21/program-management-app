@@ -1,7 +1,7 @@
 import type { ItemCalendarProps } from '../../../../../../common/components/TimelineCalendar/types';
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import { formatHours } from '../../../../../../common/utils/date';
-import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import './HoursItem.css';
 
@@ -24,7 +24,6 @@ export default function HoursItem<TRow, TItemData>({ calendar, item, onEdit, onD
     ariaLabel={`${item.categoryLabel}, ${formatHours(item.hours)}`}
     leading={`${item.hours}h`}
     summary={<HoursCategoryLabel item={item} />}
-    detailTitle={item.sessionTitle}
     details={[
       { label: 'Program', value: item.program },
       { label: 'Category', value: item.categoryLabel },

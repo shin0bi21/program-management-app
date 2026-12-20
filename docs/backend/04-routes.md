@@ -8,10 +8,10 @@ routes need it; extract it to a service.
 ## Find a Route
 
 1. Find the route plugin's URL prefix in [backend/src/app.ts](../../backend/src/app.ts).
-2. Open the feature's `routes/<feature>.routes.ts` under
-   [backend/src/features/](../../backend/src/features/) for the HTTP method,
-   relative path, hooks, and guards. The prefix and relative path form the URL.
-3. Read the route's schema in the owning feature's `contracts/<name>.schemas.ts`
+2. Open the registered route file under [backend/src/features/](../../backend/src/features/).
+   Follow any capability plugin registration to the HTTP method, relative path,
+   hooks, and guards. The prefix and relative path form the URL.
+3. Read the route's `<name>.schemas.ts` in its feature or capability's `contracts/`
    ([shared contracts](../coding-standards/typescript-contracts.md#shared-contracts))
    for accepted input, then follow
    the handler to the service for business rules and the response.

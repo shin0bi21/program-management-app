@@ -183,12 +183,6 @@ export interface CalendarCellContext<TRow, TItemData> {
   items: readonly TItemData[];
 }
 
-export interface CalendarCellAction {
-  id: string;
-  label: string;
-  onSelect: () => void;
-}
-
 // Public calendar props
 /**
  * Resource rows and their source records; callers own persisted changes and controlled row selection.
@@ -245,7 +239,8 @@ export interface TimelineCalendarProps<TRow, TItemData> {
 
   // Cell actions
   onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
+  /** Returns false to make the row's day cells inactive. */
+  canActivateRowCells?: (row: TRow) => boolean;
 
   // Availability and error reporting
   error?: string | null;

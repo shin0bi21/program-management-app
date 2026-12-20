@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hoursCategorySchema } from '../../hours/contracts/hours.schemas.ts';
+import { hoursCategorySchema } from '../../hours/common/contracts/hours.schemas.ts';
 import { optionSchema } from '../../../referenceData/contracts/referenceData.schemas.ts';
 import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../../common/contracts/validation/dateRange.ts';
