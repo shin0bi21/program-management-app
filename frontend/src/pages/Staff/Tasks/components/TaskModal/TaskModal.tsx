@@ -1,7 +1,7 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import useTaskReferenceData from '../../hooks/data/useTaskReferenceData';
 import type { TaskFormData } from '../../types';
 import useTaskModal from './hooks/useTaskModal';

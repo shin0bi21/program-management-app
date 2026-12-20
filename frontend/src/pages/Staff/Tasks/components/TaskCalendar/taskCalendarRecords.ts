@@ -1,4 +1,4 @@
-import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /** Gets the stable task ID used by the calendar and its buffer. @example getTaskId(task) // task.id */
 export function getTaskId(task: Task) {

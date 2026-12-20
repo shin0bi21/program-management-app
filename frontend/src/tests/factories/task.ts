@@ -1,4 +1,4 @@
-import type { Task } from '../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /**
  * Builds a complete task with scenario overrides and matching closed fields.

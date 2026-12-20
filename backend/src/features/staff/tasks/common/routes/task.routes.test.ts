@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import crypto from 'crypto';
-import { buildApp } from '../../../../app.ts';
-import { deleteTestUser, seedTestUser } from '../../../../common/test/db.ts';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { buildApp } from '../../../../../app.ts';
+import { deleteTestUser, seedTestUser } from '../../../../../common/test/db.ts';
+import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -20,6 +20,11 @@ it('requires authentication and the matching capability on task reads and writes
     expect(unauthenticated.statusCode).toBe(401);
     expect(deniedRead.statusCode).toBe(403);
     expect(deniedWrite.statusCode).toBe(403);
+
+    for (const url of ['/api/tasks', '/api/tasks/list', '/api/tasks/calendar?start=2026-08-10&end=2026-08-10']) {
+      const response = await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${readOnly}` } });
+      expect(response.statusCode, url).toBe(200);
+    }
   } finally {
     await deleteTestUser(user.userId);
   }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { setTaskSchema, taskCalendarQuerySchema, taskListQuerySchema, taskParamsSchema } from './task.schemas.ts';
+import { setTaskSchema, taskFiltersSchema, taskParamsSchema } from './task.schemas.ts';
 
 const taskFields = {
   title: 'Workshop supplies',
@@ -45,12 +45,8 @@ it('rejects malformed task IDs', () => {
   ]));
 });
 
-it.each([
-  { name: 'list', schema: taskListQuerySchema },
-  { name: 'calendar', schema: taskCalendarQuerySchema },
-])('rejects invalid cycle IDs and the obsolete active status in $name filters', ({ schema }) => {
-  const range = { start: '2026-08-10', end: '2026-08-10' };
-  const result = schema.querystring.safeParse({ ...range, cycleIds: 'invalid', statuses: 'active' });
+it('rejects invalid cycle IDs and the obsolete active status in shared task filters', () => {
+  const result = taskFiltersSchema.safeParse({ cycleIds: 'invalid', statuses: 'active' });
 
   expect(result.error?.issues).toEqual(expect.arrayContaining([
     expect.objectContaining({ path: ['cycleIds', 0] }),

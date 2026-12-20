@@ -1,12 +1,10 @@
 import { z } from 'zod';
-import { hoursCategorySchema } from '../../hours/common/contracts/hours.schemas.ts';
-import { optionSchema } from '../../../referenceData/contracts/referenceData.schemas.ts';
-import { cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
-import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from '../../../../common/contracts/validation/dateRange.ts';
+import { hoursCategorySchema } from '../../../hours/common/contracts/hours.schemas.ts';
+import { optionSchema } from '../../../../referenceData/contracts/referenceData.schemas.ts';
+import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 
 export const taskStatusSchema = z.enum(['open', 'closed']);
 export const taskScheduleSchema = z.enum(['upcoming', 'in_progress', 'overdue']);
-export const taskSortKeySchema = z.enum(['firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status']);
 
 /** A complete task as every task read and save returns it. */
 export const taskSchema = z.object({
@@ -33,13 +31,6 @@ export const taskParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid task ID') }),
 };
 
-export const assignedTaskQuerySchema = {
-  querystring: z.object({
-    staffId: z.string().uuid('Invalid staff ID').optional(),
-  }),
-  response: { 200: z.array(taskSchema) },
-};
-
 export const taskReferenceDataSchema = {
   response: {
     200: z.object({
@@ -54,7 +45,7 @@ const commaSeparated = <T extends z.ZodTypeAny>(schema: T) => z.preprocess(value
   typeof value === 'string' && value ? value.split(',') : []
 ), z.array(schema));
 
-const taskFiltersSchema = z.object({
+export const taskFiltersSchema = z.object({
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
@@ -62,32 +53,6 @@ const taskFiltersSchema = z.object({
   statuses: commaSeparated(taskStatusSchema),
   search: z.string().trim().max(120).optional().default(''),
 });
-
-export const taskListQuerySchema = {
-  querystring: taskFiltersSchema.extend({
-    start: calendarDateSchema('Start date').optional(),
-    end: calendarDateSchema('End date').optional(),
-    ...cursorListFields(taskSortKeySchema.options, 'startDate', 'asc'),
-  }).refine(hasPairedCalendarBounds, {
-    message: 'Start and end dates must be provided together',
-    path: ['end'],
-  }).refine(hasOrderedCalendarBounds, {
-    message: 'End date must be on or after start date',
-    path: ['end'],
-  }),
-  response: { 200: cursorPageSchema(taskSchema) },
-};
-
-export const taskCalendarQuerySchema = {
-  querystring: taskFiltersSchema.extend({
-    start: calendarDateSchema('Start date'),
-    end: calendarDateSchema('End date'),
-  }).refine(hasOrderedCalendarBounds, {
-    message: 'End date must be on or after start date',
-    path: ['end'],
-  }),
-  response: { 200: z.array(taskSchema) },
-};
 
 export const setTaskSchema = {
   body: z.object({
@@ -125,10 +90,17 @@ export const setTaskPlacementSchema = {
 export type Task = z.infer<typeof taskSchema>;
 export type TaskReferenceData = z.infer<typeof taskReferenceDataSchema.response[200]>;
 export type TaskFilters = z.infer<typeof taskFiltersSchema>;
-export type TaskSortKey = z.infer<typeof taskSortKeySchema>;
-export type AssignedTaskQuery = z.infer<typeof assignedTaskQuerySchema.querystring>;
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
-export type TaskListQuery = z.infer<typeof taskListQuerySchema.querystring>;
-export type TaskCalendarQuery = z.infer<typeof taskCalendarQuerySchema.querystring>;
 export type SetTaskInput = z.infer<typeof setTaskSchema.body>;
 export type SetTaskPlacementInput = z.infer<typeof setTaskPlacementSchema.body>;
+
+export const TASK_STATUS_OPTIONS = [
+  { id: 'open', name: 'Open' },
+  { id: 'closed', name: 'Closed' },
+] satisfies TaskReferenceData['statuses'];
+
+export const TASK_SCHEDULE_OPTIONS = [
+  { id: 'upcoming', name: 'Upcoming' },
+  { id: 'in_progress', name: 'In Progress' },
+  { id: 'overdue', name: 'Overdue' },
+] satisfies TaskReferenceData['schedules'];

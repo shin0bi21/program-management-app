@@ -8,7 +8,7 @@ import type { StaffReference } from '../../../../../../../../backend/src/feature
 import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import './TaskOverviewDashboard.css';
 
 interface TaskOverviewDashboardProps {

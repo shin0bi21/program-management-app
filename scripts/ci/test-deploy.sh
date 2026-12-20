@@ -124,7 +124,7 @@ test_change_classification() {
   backend_sha="$(commit_test_state backend)"
   assert_plan backend-only "$backend_sha" "$frontend_sha" false true false false
 
-  write_test_file backend/src/features/staff/tasks/contracts/task.schemas.ts "export const contract = true;"
+  write_test_file backend/src/features/staff/tasks/common/contracts/task.schemas.ts "export const contract = true;"
   contracts_sha="$(commit_test_state contracts)"
   assert_plan contracts "$contracts_sha" "$backend_sha" true true false false
 

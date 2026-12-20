@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { hoursCalendarQuerySchema } from '../../../features/staff/hours/calendar/contracts/hoursCalendar.schemas.ts';
 import { hoursTableQuerySchema } from '../../../features/staff/hours/table/contracts/hoursTable.schemas.ts';
-import { taskCalendarQuerySchema, taskListQuerySchema } from '../../../features/staff/tasks/contracts/task.schemas.ts';
+import { taskCalendarQuerySchema } from '../../../features/staff/tasks/calendar/contracts/taskCalendar.schemas.ts';
+import { taskListQuerySchema } from '../../../features/staff/tasks/table/contracts/taskTable.schemas.ts';
 import { sessionCalendarQuerySchema, sessionTableQuerySchema } from '../../../features/programming/sessions/contracts/session.schemas.ts';
 import { calendarDateSchema, hasOrderedCalendarBounds, hasPairedCalendarBounds } from './dateRange.ts';
 

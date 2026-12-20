@@ -14,7 +14,7 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import { taskSortKeySchema } from '../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import { taskSortKeySchema } from '../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
