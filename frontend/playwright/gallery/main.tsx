@@ -6,7 +6,6 @@ import ModalProvider from '../../src/common/components/Modal/ModalProvider';
 import '../../src/index.css';
 import '../../src/common/styles/brand.css';
 import '../../src/common/styles/forms.css';
-import '../../src/common/styles/pages.css';
 import '../../src/common/components/Button/Button.css';
 
 type StoryComponent = React.ComponentType<Record<string, unknown>>;

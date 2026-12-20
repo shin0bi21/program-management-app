@@ -5,8 +5,11 @@
   margin-bottom: 1.25rem;
 }
 
-.page-header .page-title {
+.page-header .title {
+  margin: 0;
+  color: var(--color-ink);
   font-size: 1.75rem;
+  line-height: 1;
 }
 
 .page-header .btn {
@@ -27,7 +30,7 @@
   font-size: 0.875rem;
 }
 
-.page-header-controls {
+.page-header > .controls {
   display: flex;
   align-items: flex-end;
   gap: 0.5rem;
@@ -35,33 +38,33 @@
   margin-left: auto;
 }
 
-.page-title-row {
+.page-header > .title-row {
   display: flex;
   flex: 0 0 auto;
   align-items: flex-end;
   gap: 0.5rem;
 }
 
-.page-header-filters,
-.page-header-view,
-.page-header-columns {
+.page-header .controls > .filters,
+.page-header .controls > .view,
+.page-header .controls > .columns {
   flex: 0 0 auto;
 }
 
-.page-header-search {
+.page-header .controls > .search {
   flex: 1 1 500px;
   max-width: 500px;
   min-width: 0;
 }
 
-.page-header-search .search-input {
+.page-header .search .search-input {
   width: 100%;
   max-width: none;
   min-width: 0;
   margin: 0;
 }
 
-.page-header-search input {
+.page-header .search input {
   min-width: 0;
 }
 
@@ -70,23 +73,23 @@
     flex-wrap: wrap;
   }
 
-  .page-title-row {
+  .page-header > .title-row {
     flex: 1 1 auto;
     flex-wrap: wrap;
     order: 1;
   }
 
-  .page-header-controls {
+  .page-header > .controls {
     display: contents;
   }
 
-  .page-header-filters,
-  .page-header-view,
-  .page-header-columns {
+  .page-header .controls > .filters,
+  .page-header .controls > .view,
+  .page-header .controls > .columns {
     order: 2;
   }
 
-  .page-header-search {
+  .page-header .controls > .search {
     flex: 1 0 100%;
     max-width: none;
     order: 3;

@@ -69,7 +69,7 @@ Do not create hooks merely to rename state or forward props.
 ## Place Styles
 
 - Keep a component's stylesheet beside it (`<Component>.css`) and import it from that component. Classes used by one owner belong in that owner's stylesheet.
-- Reserve `common/styles/` for what every route shares: `brand.css` design tokens and semantic text colors, `forms.css` form primitives, and `pages.css` application-shell layout. `main.tsx` loads them once.
+- Reserve `common/styles/` for shared design tokens, semantic text colors, and form primitives. `main.tsx` loads them once. Keep page container styles beside `PageContainer.tsx`.
 - Scope short child classes to the component root, such as `.dashboard .header`. Add a state class to the element it describes, such as `.page-container.fill-viewport`.
 - Scope overrides of shared classes under the owner's root class so they do not leak once the owner's chunk loads.
 - Use `brand.css` tokens for colors, radii, spacing, and shadows instead of literal values, and reference only tokens that `brand.css` or a themed ancestor defines.

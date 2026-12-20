@@ -136,8 +136,8 @@ test('keeps the guide under the pointer when the viewport scrolls during a drag'
   await wrapper.evaluate(element => element.scrollTo({ left: 25, top: 80 }));
   await expect.poll(async () => (await box(component.locator('.table-resize-guide'))).x).toBeCloseTo(beforeScroll.x, 0);
   const guide = await box(component.locator('.table-resize-guide'));
-  const viewport = await box(wrapper);
-  expect(guide.y).toBeCloseTo(viewport.y + 1, 0);
+  const viewportTop = await wrapper.evaluate(element => element.getBoundingClientRect().top + element.clientTop);
+  expect(guide.y).toBeCloseTo(viewportTop, 0);
   await page.mouse.up();
 
   await expect(component.getByTestId('resize-commits')).toHaveText('1');

@@ -21,7 +21,7 @@ export default function SessionAttendanceRoster({
 }: SessionAttendanceRosterProps) {
   if (!roster.length) {
     return (
-      <p className="page-empty">
+      <p className="empty-state">
         No youth were enrolled for this session.
       </p>
     );

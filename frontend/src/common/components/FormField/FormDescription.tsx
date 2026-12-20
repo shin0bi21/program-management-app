@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import './FormDescription.css';
 
 interface FormDescriptionProps {
   children: ReactNode;

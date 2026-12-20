@@ -34,8 +34,9 @@ interface PageSearch {
 }
 
 type PageContent<Filters extends FilterCardValues> =
-  | { table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
-  | { table: ReactNode; calendar: ReactNode; preferences: PagePreferences<Filters> & { view: PageView; setView: (view: PageView) => void } };
+  | { children: ReactNode; table?: never; calendar?: never; preferences?: never }
+  | { children?: never; table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
+  | { children?: never; table: ReactNode; calendar: ReactNode; preferences: PagePreferences<Filters> & { view: PageView; setView: (view: PageView) => void } };
 
 type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
@@ -60,7 +61,7 @@ const VIEW_OPTIONS = [
 ];
 
 /**
- * Displays a collection page with a toolbar, dashboard container, and table or calendar.
+ * Displays a page with its header, messages, and content or collection views.
  * Actions and messages are available during preference restoration. The toolbar inputs,
  * dashboards, and data views mount when preferences are ready.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
@@ -69,6 +70,7 @@ const VIEW_OPTIONS = [
  * @param props.dashboardContainer - Dashboards displayed above the table or calendar.
  * @param props.columns - Table columns offered in the visibility menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
+ * @param props.children - Page content outside a collection view.
  * @param props.table - The page's table.
  * @param props.calendar - The page's alternative calendar view, when available.
  * @example With preferences.view='calendar', the calendar mounts and the table stays unmounted.
@@ -86,6 +88,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   search: searchConfig,
   columns,
   tablePreferences,
+  children,
   table,
   calendar,
 }: PageContainerProps<T, Filters>) {
@@ -95,7 +98,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
 
   const activeView = preferences?.view ?? 'table';
   const content = activeView === 'calendar' ? calendar : table;
-  const contentClassName = activeView === 'calendar' ? 'page-calendar' : 'page-table';
 
   /**
    * Updates the category that FilterCard applied or cleared.
@@ -155,7 +157,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
       {ready ? (
         <>
           {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-          <div className={contentClassName}>{content}</div>
+          {children !== undefined ? children : <div className="card">{content}</div>}
         </>
       ) : (
         <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>

@@ -1,10 +1,16 @@
 .timeline-calendar {
   --timeline-calendar-border: var(--ink-12);
   height: 100%;
-  min-height: 420px;
+  min-height: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 8px;
+}
+
+@media (max-width: 1000px) {
+  .timeline-calendar {
+    min-height: 420px;
+  }
 }
 
 .timeline-calendar > .header {
@@ -13,6 +19,7 @@
   justify-content: flex-start;
   align-items: center;
   gap: 8px;
+  padding: var(--space-2) var(--space-4);
 }
 
 .timeline-calendar > .header .year {
@@ -77,10 +84,12 @@
   min-height: 0;
   overflow: auto;
   position: relative;
-  border: 1px solid var(--timeline-calendar-border);
-  border-radius: 12px;
   background: var(--color-white);
   overscroll-behavior: none;
+}
+
+.timeline-calendar > .header + .body {
+  border-top: 1px solid var(--timeline-calendar-border);
 }
 
 .timeline-calendar > .body .grid-header,

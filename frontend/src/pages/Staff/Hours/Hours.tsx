@@ -98,7 +98,7 @@ export default function Hours() {
   );
   const calendar = (() => {
     if (cycleData.error) return null;
-    if (!preferences.dateRange) return <p>No cycles available.</p>;
+    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
     return (
       <HoursCalendar

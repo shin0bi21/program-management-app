@@ -97,7 +97,7 @@ export default function Sessions() {
   );
   const calendar = (() => {
     if (cycleData.error) return null;
-    if (!preferences.dateRange) return <p className="page-empty">No cycles available.</p>;
+    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
     return (
       <SessionCalendar

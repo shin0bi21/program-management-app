@@ -31,7 +31,7 @@ function RosterContent({ data, formId, formRef, onSave }: ModalContentProps<Mana
   if (!roster.ready) {
     return roster.error
       ? <p role="alert">{roster.error} <Button onClick={() => { void roster.refresh().catch(() => undefined); }}>Retry</Button></p>
-      : <p className="page-empty">Loading youth…</p>;
+      : <p className="empty-state">Loading youth…</p>;
   }
 
   return <RosterForm assignment={data.assignment} roster={roster} formId={formId} formRef={formRef} onSave={onSave} />;
@@ -74,7 +74,7 @@ function RosterForm(props: UseManageRosterModalOptions & {
           </label>
         ))}
         {props.roster.visibleYouth.length === 0 && !props.roster.error && (
-          <p className="page-empty">{props.roster.youth.length ? 'No youth match your search.' : 'No eligible youth found.'}</p>
+          <p className="empty-state">{props.roster.youth.length ? 'No youth match your search.' : 'No eligible youth found.'}</p>
         )}
       </div>
     </form>
