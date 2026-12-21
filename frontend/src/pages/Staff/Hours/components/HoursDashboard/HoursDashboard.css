@@ -31,6 +31,11 @@
 }
 
 @media (max-width: 768px) {
+  .dashboard.hours-summary {
+    height: auto;
+    min-height: var(--dashboard-height-short);
+  }
+
   .hours-summary > .content > dl {
     grid-template-columns: 1fr;
   }
