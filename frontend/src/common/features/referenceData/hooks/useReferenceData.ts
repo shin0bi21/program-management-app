@@ -14,7 +14,7 @@ export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading'
 
 export const referenceDataKeys = {
   cycles: ['reference-data', 'cycles'] as const,
-  programCategories: ['reference-data', 'program-categories'] as const,
+  programCategories: (programId?: string) => ['reference-data', 'program-categories', programId] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
   programs: (scope?: ProgramScope, includeInternal = false) => [
     'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
@@ -39,14 +39,24 @@ export function useCycleReferences() {
   });
 }
 
+interface ProgramCategoryReferenceOptions {
+  enabled?: boolean;
+}
+
 /**
- * Supplies all program categories in display order.
- * @example const { data: categories = [] } = useProgramCategoryReferences();
+ * Supplies program categories in display order, optionally scoped to one program's enabled set.
+ * @param programId - When supplied, restricts results to categories enabled for that program.
+ * @param options.enabled - Whether to load the choices now; callers waiting on a program selection pass false.
+ * @example const { data: categories = [] } = useProgramCategoryReferences(programId, { enabled: Boolean(programId) });
  */
-export function useProgramCategoryReferences() {
+export function useProgramCategoryReferences(
+  programId?: string,
+  { enabled = true }: ProgramCategoryReferenceOptions = {},
+) {
   return useQuery({
-    queryKey: referenceDataKeys.programCategories,
-    queryFn: ({ signal }) => getProgramCategoryReferences({ signal }),
+    queryKey: referenceDataKeys.programCategories(programId),
+    queryFn: ({ signal }) => getProgramCategoryReferences(programId, { signal }),
+    enabled,
   });
 }
 

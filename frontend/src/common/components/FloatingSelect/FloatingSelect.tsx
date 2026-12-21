@@ -1,9 +1,10 @@
-import { useCallback, useLayoutEffect, useRef } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useRef, type KeyboardEvent } from 'react';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
-import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
-import SelectOptions from './SelectOptions';
+import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
+import SearchInput from '../SearchInput/SearchInput';
+import { useSelectOptions } from './hooks/useSelectOptions';
 import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
 import './FloatingSelect.css';
 
@@ -18,9 +19,6 @@ interface FloatingSelectProps {
   'aria-invalid'?: boolean | 'false' | 'true';
   disabled?: boolean;
   loading?: boolean;
-  search?: boolean;
-  defaultOpen?: boolean;
-  onDismiss?: () => void;
   className?: string;
   action?: {
     label: string;
@@ -30,16 +28,9 @@ interface FloatingSelectProps {
 }
 
 /**
- * Displays a controlled single-choice field with an optional searchable popup.
- * @param props.id - Connects the button to its form label.
- * @param props.value - Selected option ID; the placeholder appears when no option matches.
- * @param props.options - Available choices with unique IDs and display labels, such as programs or staff members.
- * @param props.onChange - Receives the chosen ID before the popup closes; update value to display it. Omit it for a fixed choice, which shows disabled.
- * @param props.loading - Shows "Loading…" and disables the field while its choices load.
- * @param props.search - Adds a field to find an existing option; typing alone does not select it.
- * @param props.action - Optional action above the choices; closes the popup before invoking onSelect.
- * @param props.optionActions - Extra actions for an option, such as Edit or Delete.
- * @example <FloatingSelect id="program" value={programId} options={programOptions} onChange={setProgramId} search />
+ * Displays a single-choice field whose form input doubles as the live search field.
+ * Uses useSelectOptions (backed by useListItems) for 25-item bidirectional scroll batching around the selection.
+ * @example <FloatingSelect id="program" value={programId} options={programOptions} onChange={setProgramId} />
  */
 export default function FloatingSelect({
   id,
@@ -48,159 +39,199 @@ export default function FloatingSelect({
   onChange,
   placeholder = 'Select an option',
   ariaLabel,
-  'aria-describedby': ariaDescribedBy,
-  'aria-invalid': ariaInvalid,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   disabled = false,
   loading = false,
-  search = false,
-  defaultOpen = false,
-  onDismiss,
   className,
   action,
   optionActions,
 }: FloatingSelectProps) {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const didOpenRef = useRef(false);
-  const didSelectRef = useRef(false);
-  const wasOpenRef = useRef(false);
-  const triggerWidth = triggerRef.current?.getBoundingClientRect().width;
-  const { isOpen, open, toggle, close, position, menuRef } = useFloatingMenu(
-    triggerRef,
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const width = anchorRef.current?.getBoundingClientRect().width;
+  const { isOpen, open, close, position, menuRef } = useFloatingMenu(
+    anchorRef,
     { side: 'bottom', align: 'start' },
-    { widthEstimate: triggerWidth ?? 240, heightEstimate: 260 },
+    { widthEstimate: width ?? 240, heightEstimate: 260 },
   );
-
-  useLayoutEffect(() => {
-    if (defaultOpen && !didOpenRef.current) {
-      didOpenRef.current = true;
-      open();
-    }
-  }, [defaultOpen, open]);
-
-  useLayoutEffect(() => {
-    if (wasOpenRef.current && !isOpen) {
-      if (didSelectRef.current) didSelectRef.current = false;
-      else onDismiss?.();
-    }
-    wasOpenRef.current = isOpen;
-  }, [isOpen, onDismiss]);
+  const {
+    search,
+    changeSearch,
+    matches,
+    visibleMatches,
+    windowStart,
+    activeIndex,
+    activeOption,
+    activeId,
+    listId,
+    listRef,
+    handleScroll,
+    setActiveValue,
+    moveActiveOption,
+  } = useSelectOptions({ id, value, options, isOpen });
 
   const selected = options.find(option => option.id === value);
-  const fieldLabel = Array.from(triggerRef.current?.labels ?? [])
-    .map(item => item.textContent)
-    .join(' ');
-  const label = ariaLabel ?? (fieldLabel || placeholder);
+  const displayValue = loading ? '' : (isOpen ? search : selected?.label ?? '');
+  const actions = activeOption && optionActions ? optionActions(activeOption) : [];
+  const input = anchorRef.current?.querySelector('input');
+  const label = ariaLabel ?? (Array.from(input?.labels ?? []).map(item => item.textContent).join(' ') || placeholder);
+  const unavailable = disabled || loading || !onChange;
 
-  /**
-   * Reports the chosen option ID and dismisses this popup session.
-   * @param nextValue - ID of the option chosen from the displayed choices.
-   * @example select('program-1') calls onChange('program-1') before closing.
-   */
-  const select = useCallback((nextValue: string) => {
-    didSelectRef.current = true;
-    onChange?.(nextValue);
+  const openChoices = () => {
+    if (isOpen) return;
+    changeSearch('');
+    setActiveValue(value);
+    open();
+  };
+
+  const dismiss = () => {
     close();
-  }, [close, onChange]);
+    input?.focus();
+  };
+
+  const select = (optionId: string) => {
+    onChange?.(optionId);
+    dismiss();
+  };
+
+  const runAction = (onAction: () => void) => {
+    dismiss();
+    onAction();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing || event.key === 'Tab') return;
+    if (event.key === 'Escape' && !isOpen) return;
+    event.stopPropagation();
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (isOpen) moveActiveOption(event.key === 'ArrowDown' ? 1 : -1);
+      else openChoices();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!isOpen) openChoices();
+      else if (activeOption) select(activeOption.id);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      dismiss();
+    }
+  };
+
+  /** Connects the inline field to actions in the portalled popup. */
+  const handleTab = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!isOpen || event.key !== 'Tab') return;
+    const firstAction = menuRef.current?.querySelector('button:not(:disabled)');
+    if (!event.shiftKey && firstAction instanceof HTMLButtonElement) {
+      event.preventDefault();
+      firstAction.focus();
+    } else {
+      close();
+    }
+  };
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        id={id}
-        type="button"
-        className={`floating-select-trigger${className ? ` ${className}` : ''}`}
-        aria-haspopup={search ? 'dialog' : 'menu'}
-        aria-expanded={isOpen}
-        aria-label={ariaLabel}
-        aria-describedby={ariaDescribedBy}
-        aria-invalid={ariaInvalid}
-        disabled={disabled || loading || !onChange}
-        onClick={toggle}
-        onKeyDown={event => {
-          if (search && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-            event.preventDefault();
-            open();
-          }
+      <div
+        ref={anchorRef}
+        className="floating-select-field"
+        onKeyDown={handleTab}
+        onBlur={event => {
+          const next = event.relatedTarget;
+          if (next instanceof Node && (anchorRef.current?.contains(next) || menuRef.current?.contains(next))) return;
+          close();
         }}
       >
-        <span className={selected && !loading ? undefined : 'floating-select-placeholder'}>
-          {loading ? 'Loading…' : (selected?.label ?? placeholder)}
-        </span>
-        <FontAwesomeIcon icon={faChevronDown} aria-hidden="true" />
-      </button>
-
-      {position && (
+        <SearchInput
+          id={id}
+          type="search"
+          role="combobox"
+          label={ariaLabel}
+          autoComplete="off"
+          className={`floating-select-trigger floating-select-search${className ? ` ${className}` : ''}`}
+          value={displayValue}
+          showClear={false}
+          placeholder={loading ? 'Loading…' : placeholder}
+          disabled={unavailable}
+          aria-expanded={isOpen}
+          aria-autocomplete="list"
+          aria-controls={isOpen ? listId : undefined}
+          aria-activedescendant={isOpen ? activeId : undefined}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onFocus={event => event.currentTarget.select()}
+          onClick={openChoices}
+          onChange={text => {
+            changeSearch(text);
+            if (!isOpen) open();
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        <FontAwesomeIcon icon={faChevronDown} className="floating-select-chevron" aria-hidden="true" />
+      </div>
+      {position && !unavailable && (
         <FloatingMenuPanel
           menuRef={menuRef}
           position={position}
-          onClose={close}
+          onClose={dismiss}
+          keyboardMode="form"
+          ariaLabel={label}
+          width={width}
           className="floating-select-menu"
-          width={triggerWidth}
-          keyboardMode={search ? 'form' : 'menu'}
-          ariaLabel={search ? label : undefined}
         >
-          {search ? (
-            <SelectOptions
-              id={id}
-              label={label}
-              value={value}
-              options={options}
-              onSelect={select}
-              onClose={close}
-              action={action}
-              optionActions={optionActions}
-              aria-describedby={ariaDescribedBy}
-              aria-invalid={ariaInvalid}
-            />
-          ) : (
-            <>
-              {action && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="floating-select-action"
-                  onClick={() => {
-                    close();
-                    action.onSelect();
-                  }}
+          {action && (
+            <button
+              type="button"
+              className="floating-menu-action floating-select-action"
+              onClick={() => runAction(action.onSelect)}
+            >
+              {action.label}
+            </button>
+          )}
+          <div
+            ref={listRef}
+            id={listId}
+            role="listbox"
+            tabIndex={-1}
+            aria-label={label}
+            className="floating-select-options"
+            onScroll={handleScroll}
+          >
+            {visibleMatches.map((option, offset) => {
+              const index = windowStart + offset;
+              return (
+                <div
+                  key={option.id}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={option.id === value}
+                  className={`floating-select-option${index === activeIndex ? ' active' : ''}${option.className ? ` ${option.className}` : ''}`}
+                  onPointerMove={() => setActiveValue(option.id)}
+                  onMouseDown={event => event.preventDefault()}
+                  onClick={() => select(option.id)}
                 >
-                  {action.label}
+                  {option.label}
+                </div>
+              );
+            })}
+          </div>
+          {matches.length === 0 && (
+            <span role="status" className="floating-select-empty">No matching options.</span>
+          )}
+          {activeOption && actions.length > 0 && (
+            <div className="floating-select-option-actions" role="group" aria-label={`Actions for ${activeOption.label}`}>
+              {actions.map(optionAction => (
+                <button
+                  key={optionAction.label}
+                  type="button"
+                  aria-label={`${optionAction.label} ${activeOption.label}`}
+                  className={`floating-menu-action floating-select-option-action${optionAction.variant === 'danger' ? ' danger' : ''}`}
+                  onClick={() => runAction(optionAction.onSelect)}
+                >
+                  {optionAction.icon ?? optionAction.label}
                 </button>
-              )}
-              <div className="floating-select-options">
-                {options.map(option => (
-                  <div className="floating-select-option-row" key={option.id}>
-                    <button
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={option.id === value}
-                      className={`floating-select-option${option.className ? ` ${option.className}` : ''}`}
-                      onClick={() => select(option.id)}
-                    >
-                      {option.label}
-                    </button>
-                    {optionActions?.(option).map(optionAction => (
-                      <button
-                        key={optionAction.label}
-                        type="button"
-                        role="menuitem"
-                        aria-label={`${optionAction.label} ${option.label}`}
-                        className={`floating-select-option-action${optionAction.variant === 'danger' ? ' danger' : ''}`}
-                        onClick={() => {
-                          close();
-                          optionAction.onSelect();
-                        }}
-                      >
-                        {optionAction.icon ?? optionAction.label}
-                      </button>
-                    ))}
-                  </div>
-                ))}
-                {options.length === 0 && (
-                  <span className="floating-select-empty">No options available</span>
-                )}
-              </div>
-            </>
+              ))}
+            </div>
           )}
         </FloatingMenuPanel>
       )}

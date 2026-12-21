@@ -20,8 +20,8 @@ it('submits an invitation for the selected role', async () => {
   await user.type(screen.getByLabelText('First Name *'), 'Project');
   await user.type(screen.getByLabelText('Last Name *'), 'Manager');
   await user.type(screen.getByLabelText('Email *'), 'manager@example.com');
-  await user.click(screen.getByRole('button', { name: 'Role' }));
-  await user.click(screen.getByRole('menuitemradio', { name: 'Project Manager' }));
+  await user.click(screen.getByRole('combobox', { name: 'Role' }));
+  await user.click(screen.getByRole('option', { name: 'Project Manager' }));
   await user.click(screen.getByRole('button', { name: 'Save' }));
 
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({

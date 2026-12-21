@@ -83,6 +83,12 @@ describe('SearchInput', () => {
     expect(clear).toBeDisabled();
   });
 
+  it('omits the Clear button when showClear is false', () => {
+    render(<SearchInput label="Search records" appliedValue="Maya" showClear={false} onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+  });
+
   it('blurs on Escape, preserves its draft, bubbles Tab, and honors caller-prevented Enter', () => {
     const onParentKeyDown = vi.fn<NonNullable<ComponentProps<'div'>['onKeyDown']>>();
     const onApply = vi.fn<NonNullable<ComponentProps<typeof SearchInput>['onApply']>>();
