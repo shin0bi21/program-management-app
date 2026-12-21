@@ -20,7 +20,7 @@ export default function useProgramModal({ program }: { program?: Program }) {
       defaultStartTime: program?.defaultStartTime ?? null,
       defaultEndTime: program?.defaultEndTime ?? null,
       enrollmentRequired: program?.enrollmentRequired ?? false,
-      categoryIds: program?.categoryIds ?? ['session', 'planning_prep'],
+      categoryIds: program?.categoryIds ?? [],
     },
   });
   const { field: defaultDayOfWeekField } = useController({ control: form.control, name: 'defaultDayOfWeek' });

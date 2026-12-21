@@ -132,7 +132,7 @@ describe('Programs', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Program Title' }), { target: { value: 'New program' } });
-    await screen.findByLabelText('Session');
+    fireEvent.click(await screen.findByLabelText('Session'));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] }));
