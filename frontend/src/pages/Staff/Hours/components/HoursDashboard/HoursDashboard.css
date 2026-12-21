@@ -1,14 +1,23 @@
 .dashboard.hours-summary {
   flex-direction: row;
-  gap: var(--space-4);
-  height: var(--dashboard-height-short);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
+  height: auto;
+  min-height: var(--dashboard-height-short);
   color: var(--color-ink);
+}
+
+.hours-summary > .content {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-y: visible;
 }
 
 .hours-summary > .content > dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-5);
+  gap: var(--space-4);
   margin: 0;
 }
 
@@ -28,15 +37,4 @@
 .hours-summary > .actions {
   flex: none;
   align-self: flex-start;
-}
-
-@media (max-width: 768px) {
-  .dashboard.hours-summary {
-    height: auto;
-    min-height: var(--dashboard-height-short);
-  }
-
-  .hours-summary > .content > dl {
-    grid-template-columns: 1fr;
-  }
 }
