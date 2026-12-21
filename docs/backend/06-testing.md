@@ -1,7 +1,7 @@
 # 6. Test the Change
 
 Backend tests sit beside the code they test and run against the Docker test
-database. The [testing workflow](../workflows/delivery/testing.md) owns test
+database. The [testing workflow](../local-development/workflows/testing.md) owns test
 ownership, runner choice, and required checks; this guide covers what is specific
 to the backend.
 
@@ -92,7 +92,7 @@ removes each suite's audit rows when the suite finishes.
 
 ## Run the Focused Runner
 
-Use the [testing workflow](../workflows/delivery/testing.md) to choose the focused
+Use the [testing workflow](../local-development/workflows/testing.md) to choose the focused
 Docker-backed runner, required checks, and broader verification. Verify focused
 normal and shuffled runs (`--sequence.shuffle`) and `npm run test:related`
 selection. Exclude tests from production builds and source coverage.

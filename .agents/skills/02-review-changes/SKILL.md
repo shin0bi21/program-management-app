@@ -6,7 +6,7 @@ description: Review one restored concern on one selected branch and checkout aga
 # 02 Review Changes
 
 Own assessment of one restored concern on one branch. Follow
-[Testing](../../../docs/workflows/delivery/testing.md). Mapping owns concern
+[Testing](../../../docs/local-development/workflows/testing.md). Mapping owns concern
 boundaries and stash preparation; implementation owns fixes; shipping owns
 restoration and delivery; completion owns cleanup.
 
@@ -45,8 +45,8 @@ Follow the narrowest applicable contract; keep the rules in those owners:
 | Boundary types, inference, and data shapes | [TypeScript Contracts](../../../docs/coding-standards/typescript-contracts.md) |
 | Function purposes, contracts, examples, comments | [Code Documentation](../../../docs/coding-standards/documentation.md) |
 | Runnable scripts and helpers | [Script Structure](../../../docs/coding-standards/scripts.md) |
-| Tests and evidence reuse | [Testing](../../../docs/workflows/delivery/testing.md#test-ownership) |
-| Workflow or CI behavior | The affected [delivery guide](../../../docs/workflows/delivery/README.md) |
+| Tests and evidence reuse | [Testing](../../../docs/local-development/workflows/testing.md#test-ownership) |
+| Workflow or CI behavior | The affected [delivery guide](../../../docs/local-development/workflows/README.md) |
 
 For each affected responsibility, record a compact comparison:
 
@@ -86,7 +86,7 @@ Use the affected owner guides for mutation scope, permissions, concurrency, and
 other domain-specific cases. Trace the changed behavior across its actual
 callers and contracts; do not introduce a second generic policy checklist here.
 
-Review test scope and value against [Test Ownership](../../../docs/workflows/delivery/testing.md#test-ownership),
+Review test scope and value against [Test Ownership](../../../docs/local-development/workflows/testing.md#test-ownership),
 including existing tests in changed files. For each case, identify the owned
 behavior and meaningful regression it detects; report misplaced, redundant, or
 implementation-coupled coverage as findings, even when the suite passes.
