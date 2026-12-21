@@ -2,27 +2,47 @@
   "replaces": [
     {
       "version": "data/init.sql",
-      "checksum": "de162af0efa4a489cd1f2516d51b8cd76062c7732f4cb4e32377c62a3676b98a"
-    },
-    {
-      "version": "data/migrations/2026-12-15_1_seed_operations_program_case_insensitive_title.sql",
-      "checksum": "3cf82d682d42fd6267d508bef1903b84f92e517a55ce5fc4858445d2d2fbaf8b"
+      "checksum": "40aee31ea27ec711710f9ce48abed4429d8ad4acfcfb776d34bae885b87accc9"
     },
     {
       "version": "schema/init.sql",
-      "checksum": "c7c6e05aeef0f7996cbeea88ea391f1abe3c1eda8f79f9e61a3bdac99efa0009"
+      "checksum": "7674a3694e56a306e25f74c452b86559fd10af3ae451b5fbecbec42a5927f4ea"
     },
     {
-      "version": "schema/migrations/2026-12-13_1_transaction_audit.sql",
-      "checksum": "e8195c6d58125248c55045ca6b9c7cb42ad21834fabf322bfbd8fb203fa8cd72"
+      "version": "schema/migrations/2026-12-17_1_rename_task_state_to_status.sql",
+      "checksum": "766603f8e4b61da75992e5de7e401b245de327e21d1b5d17a04538922a7c54f7"
     },
     {
-      "version": "schema/migrations/2026-12-14_1_restrict_referenced_deletes.sql",
-      "checksum": "e21f39d4d0dec42237f8a14142947b7e35be4e70f772b88484fdbfe8e20b091b"
+      "version": "schema/migrations/2026-12-19_1_decouple_hours_and_sessions_from_cycles.sql",
+      "checksum": "aa0b656ec1aef0ef036c48d878b5042a754c4e23f25a57b162fd00863ffce2a2"
     },
     {
-      "version": "schema/migrations/2026-12-14_2_drop_audit_operation.sql",
-      "checksum": "ccb206e8c5650c1f25a084d84606de49098bcd9922d2c2dbe31821dbc9a5fecb"
+      "version": "schema/migrations/2026-12-20_1_remove_session_links_from_hours.sql",
+      "checksum": "5b11143cd40a0d30c9a42c61b532dc46a47fba2357b90173bafd3f2af8a9cae9"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_2_remove_task_links_from_hours.sql",
+      "checksum": "8cf8a8d7372a8b8146aa9b300352ec48f470a5131b55072402afea8188a2d773"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_3_centralize_files_table.sql",
+      "checksum": "79f543e8cd70903183e80ea17424fa306eb0ec27725c79562bfe8a7f823a5a1d"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_4_rename_files_original_filename.sql",
+      "checksum": "0bbd9768d157a1169e3f136e0ae7aa256462c9e6ef0a516e2be8a814535b8ba5"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_5_add_user_photo_file_id.sql",
+      "checksum": "7d444023879ec8ae053d77dca4d9b63db1d2a9d84de508421cab4c952dc77423"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_6_make_files_file_size_not_null.sql",
+      "checksum": "0b7fdee14089ef34cbb46dc41bde63786e1f805b58e492194349728dded5a08c"
+    },
+    {
+      "version": "schema/migrations/2026-12-20_7_create_staff_profiles.sql",
+      "checksum": "6d661a2fa1efcc59b5ae1adc27798596e98e4a568ac5756d4b54d34f65b0b348"
     }
   ]
 }
