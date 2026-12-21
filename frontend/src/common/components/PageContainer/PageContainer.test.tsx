@@ -79,6 +79,7 @@ describe('PageContainer', () => {
     const calendar = screen.getByText('Calendar content');
     expect(dashboardContainer).toHaveClass('dashboard-container');
     expect(within(dashboardContainer).getByText('Summary')).toBeInTheDocument();
+    expect(dashboardContainer.nextElementSibling).toHaveClass('page-body');
     expect(dashboardContainer.nextElementSibling).toContainElement(calendar);
     expect(screen.queryByText('Table content')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
