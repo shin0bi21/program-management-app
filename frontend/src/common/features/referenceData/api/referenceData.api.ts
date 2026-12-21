@@ -1,6 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type {
   CycleReference,
+  ProgramCategoryReference,
   ProgramReference,
   ProgramReferenceQuery,
   SchoolReference,
@@ -16,6 +17,15 @@ import type {
  */
 export function getCycleReferences(opts?: RequestOptions) {
   return apiClient.get<CycleReference[]>('/reference-data/cycles', opts);
+}
+
+/**
+ * Loads every program category in display order.
+ * @param opts - Request cancellation options.
+ * @example getProgramCategoryReferences({ signal }) // [{ id: 'session', name: 'Session' }, ...]
+ */
+export function getProgramCategoryReferences(opts?: RequestOptions) {
+  return apiClient.get<ProgramCategoryReference[]>('/reference-data/program-categories', opts);
 }
 
 /**

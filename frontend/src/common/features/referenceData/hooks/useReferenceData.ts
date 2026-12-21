@@ -2,6 +2,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { ProgramScope } from '../../../../../../backend/src/common/contracts/programScope.schemas';
 import {
   getCycleReferences,
+  getProgramCategoryReferences,
   getProgramReferences,
   getSchoolReferences,
   getStaffReferences,
@@ -13,6 +14,7 @@ export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading'
 
 export const referenceDataKeys = {
   cycles: ['reference-data', 'cycles'] as const,
+  programCategories: ['reference-data', 'program-categories'] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
   programs: (scope?: ProgramScope, includeInternal = false) => [
     'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
@@ -34,6 +36,17 @@ export function useCycleReferences() {
   return useQuery({
     queryKey: referenceDataKeys.cycles,
     queryFn: ({ signal }) => getCycleReferences({ signal }),
+  });
+}
+
+/**
+ * Supplies all program categories in display order.
+ * @example const { data: categories = [] } = useProgramCategoryReferences();
+ */
+export function useProgramCategoryReferences() {
+  return useQuery({
+    queryKey: referenceDataKeys.programCategories,
+    queryFn: ({ signal }) => getProgramCategoryReferences({ signal }),
   });
 }
 

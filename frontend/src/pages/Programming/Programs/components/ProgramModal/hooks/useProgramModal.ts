@@ -20,10 +20,12 @@ export default function useProgramModal({ program }: { program?: Program }) {
       defaultStartTime: program?.defaultStartTime ?? null,
       defaultEndTime: program?.defaultEndTime ?? null,
       enrollmentRequired: program?.enrollmentRequired ?? false,
+      categoryIds: program?.categoryIds ?? ['session', 'planning_prep'],
     },
   });
   const { field: defaultDayOfWeekField } = useController({ control: form.control, name: 'defaultDayOfWeek' });
   const { field: enrollmentRequiredField } = useController({ control: form.control, name: 'enrollmentRequired' });
+  const { field: categoryIdsField } = useController({ control: form.control, name: 'categoryIds' });
   const draft = form.watch();
 
   /**
@@ -45,6 +47,7 @@ export default function useProgramModal({ program }: { program?: Program }) {
     errors: form.formState.errors,
     selectDefaultDayOfWeek,
     selectEnrollmentRequired: enrollmentRequiredField.onChange,
+    selectCategoryIds: categoryIdsField.onChange,
     handleSubmit: form.handleSubmit,
   };
 }

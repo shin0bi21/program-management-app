@@ -62,6 +62,10 @@ export const cycleReferenceDataSchema = {
   response: { 200: z.array(cycleReferenceSchema) },
 };
 
+export const programCategoryReferenceDataSchema = {
+  response: { 200: z.array(optionSchema(programCategorySchema)) },
+};
+
 export const programReferenceDataSchema = {
   querystring: z.strictObject({
     scope: programScopeSchema.optional(),
@@ -84,6 +88,7 @@ export const youthReferenceDataSchema = {
 };
 
 export type ProgramCategory = z.infer<typeof programCategorySchema>;
+export type ProgramCategoryReference = z.infer<typeof programCategoryReferenceDataSchema.response[200]>[number];
 export type CycleReference = z.infer<typeof cycleReferenceSchema>;
 export type ProgramReference = z.infer<typeof programReferenceSchema>;
 export type ProgramReferenceQuery = z.infer<typeof programReferenceDataSchema.querystring>;
