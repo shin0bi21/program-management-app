@@ -3,7 +3,7 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { HoursFormData } from '../../types';
-import useHoursReferenceData from '../../hooks/data/useHoursReferenceData';
+import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useHoursModal from './hooks/useHoursModal';
 import './HoursModal.css';
 
@@ -25,10 +25,14 @@ export default function HoursModal(data: HoursModalData) {
 /** Displays the draft and loads the staff, program, and Hours options used by its fields. */
 function HoursForm(props: ModalContentProps<HoursModalData, CreateHoursInput>) {
   const form = useHoursModal(props.data);
-  const { staffData, programData, hoursData } = useHoursReferenceData();
+  const staffData = useStaffReferences('hours');
+  const programData = useProgramReferences({ includeInternal: true });
+  const programId = form.draft.programId;
+  const categoryData = useProgramCategoryReferences(programId, { enabled: Boolean(programId) });
   const staff = staffData.data?.filter(member => member.writable) ?? [];
   const programs = programData.data ?? [];
-  const categories = hoursData.data?.categories ?? [];
+  const categories = categoryData.data ?? [];
+  const categoryError = categoryData.error ? 'Could not load program categories.' : form.errors.category?.message;
 
   return (
     <form id={props.formId} ref={props.formRef} className="hours-form" onSubmit={form.handleSubmit(props.onSave)}>
@@ -54,12 +58,15 @@ function HoursForm(props: ModalContentProps<HoursModalData, CreateHoursInput>) {
             ariaLabel="Program"
           />
         </FormField>
-        <FormField id="hours-category" label="Category *" error={form.errors.category?.message}>
+        <FormField id="hours-category" label="Category *" error={categoryError}>
           <FloatingSelect
             id="hours-category"
             value={form.draft.category ?? ''}
             options={categories.map(({ id, name }) => ({ id, label: name }))}
             onChange={form.selectCategory}
+            placeholder={programId ? 'Select a category' : 'Select a program first'}
+            disabled={!programId || categories.length === 0 || Boolean(categoryData.error)}
+            loading={categoryData.isLoading}
             ariaLabel="Category"
           />
         </FormField>
