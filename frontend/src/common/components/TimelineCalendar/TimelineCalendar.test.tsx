@@ -1,5 +1,5 @@
 // Scope: verifies TimelineCalendar composition, grid semantics, selection, and item construction.
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDate } from '../../utils/date';
@@ -54,8 +54,9 @@ describe('TimelineCalendar', () => {
     delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo;
   });
 
-  it('contains body cells inside the required grid and row roles', () => {
-    renderCalendar();
+  it('keeps body cells in the grid and activates only eligible rows', () => {
+    const onCellActivate = vi.fn<NonNullable<CalendarProps['onCellActivate']>>();
+    renderCalendar({ rows, onCellActivate, canActivateRowCells: row => row.id === rows[0].id });
 
     const grid = screen.getByRole('grid', { name: 'Timeline calendar' });
     const cell = screen.getAllByRole('gridcell')[0];
@@ -66,6 +67,13 @@ describe('TimelineCalendar', () => {
     expect(grid).toContainElement(row);
     expect(screen.getByRole('columnheader', { name: 'Row' })).toBeInTheDocument();
     expect(screen.getByRole('rowheader', { name: 'Zoe Wilson' })).toBeInTheDocument();
+
+    const inactiveRow = screen.getByRole('row', { name: 'Alex Morgan' });
+    const inactiveCell = within(inactiveRow).getAllByRole('gridcell')[0];
+    expect(inactiveCell).not.toHaveAttribute('tabindex');
+    fireEvent.click(inactiveCell);
+    fireEvent.click(cell);
+    expect(onCellActivate).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ row: rows[0] }));
   });
 
   it('supports controlled row selection and selects an item owning row', () => {

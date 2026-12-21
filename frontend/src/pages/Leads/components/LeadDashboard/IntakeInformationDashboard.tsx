@@ -1,5 +1,5 @@
 import { Dashboard } from '../../../../common/components/Dashboard/Dashboard';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 interface IntakeInformationDashboardProps {
   notes?: Lead['notes'];

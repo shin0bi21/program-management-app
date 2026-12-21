@@ -6,7 +6,7 @@ import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPrefe
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
-import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
+import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
@@ -27,7 +27,7 @@ const savedPreference: { preference: PreferenceValue | null } = {
   preference: null,
 };
 const defaultFilters: SavedHoursPreferences['filters'] = {
-  staffIds: [], programIds: [], categories: [], types: [], cycleIds: [],
+  staffIds: [], programIds: [], categories: [], cycleIds: [],
 };
 
 const cycles = [
@@ -41,12 +41,11 @@ const categories = [
   { id: 'accounting' as const, name: 'Accounting' },
   { id: 'marketing' as const, name: 'Marketing' },
 ];
-const types = [{ id: 'session' as const, name: 'Session' }];
 const references = {
   staffData: { data: staff, isLoading: false, error: null },
   programData: { data: programs, isLoading: false, error: null },
   cycleData: { data: cycles, isLoading: false, error: null },
-  hoursData: { data: { categories, types }, isLoading: false, error: null },
+  hoursData: { data: { categories }, isLoading: false, error: null },
 } satisfies Parameters<typeof useHoursPreferences>[0];
 
 describe('useHoursPreferences', () => {
@@ -83,10 +82,10 @@ describe('useHoursPreferences', () => {
     rerender({ loading: false });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.view).toBe('table');
-    expect(result.current.filters.values).toEqual(expect.objectContaining({
+    expect(result.current.filters.values).toEqual({
       staffIds: ['staff-1'], programIds: ['program-1'], categories: ['meeting', 'accounting', 'marketing'],
-      types: ['session'], cycleIds: ['cycle-2'],
-    }));
+      cycleIds: ['cycle-2'],
+    });
   });
 
   it('preserves unverified selections during option and cycle outages and repairs them independently', async () => {
@@ -97,7 +96,6 @@ describe('useHoursPreferences', () => {
         staffIds: ['removed-staff'],
         programIds: ['removed-program'],
         categories: ['planning_prep'],
-        types: ['regular'],
         cycleIds: ['removed-cycle'],
       },
     };
@@ -115,12 +113,12 @@ describe('useHoursPreferences', () => {
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters).toMatchObject({
       staffIds: ['removed-staff'], programIds: ['removed-program'],
-      categories: ['planning_prep'], types: ['regular'], cycleIds: ['removed-cycle'],
+      categories: ['planning_prep'], cycleIds: ['removed-cycle'],
     });
 
     rerender({ optionsError: false, cyclesError: true });
     await waitFor(() => expect(result.current.appliedFilters).toMatchObject({
-      staffIds: [], programIds: [], categories: [], types: [],
+      staffIds: [], programIds: [], categories: [],
     }));
     expect(result.current.appliedFilters.cycleIds).toEqual(['removed-cycle']);
 

@@ -86,15 +86,15 @@ describe('Table', () => {
       sortableColumns: ['name', 'id'],
       onSortingChange,
     };
-    const { rerender } = render(<Table {...props} sorting={{ key: 'name', direction: 'asc' }} />);
+    const { rerender } = render(<Table {...props} sorting={[{ id: 'name', desc: false }]} />);
 
     expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveAttribute('aria-sort', 'ascending');
     fireEvent.click(screen.getByRole('button', { name: 'Name' }));
-    expect(onSortingChange).toHaveBeenLastCalledWith({ key: 'name', direction: 'desc' });
+    expect(onSortingChange).toHaveBeenLastCalledWith([{ id: 'name', desc: true }]);
 
-    rerender(<Table {...props} sorting={{ key: 'id', direction: 'desc' }} />);
+    rerender(<Table {...props} sorting={[{ id: 'id', desc: true }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Name' }));
-    expect(onSortingChange).toHaveBeenLastCalledWith({ key: 'name', direction: 'asc' });
+    expect(onSortingChange).toHaveBeenLastCalledWith([{ id: 'name', desc: false }]);
   });
 
   it('updates visible body cells when hiding columns, while keeping actions available', () => {
@@ -109,7 +109,7 @@ describe('Table', () => {
     const { rerender } = render(<Table {...props} />);
     expect(screen.getByRole('cell', { name: 'Active' })).toBeInTheDocument();
 
-    rerender(<Table {...props} hiddenColumnKeys={['status', 'actions']} />);
+    rerender(<Table {...props} columnVisibility={{ status: false, actions: false }} />);
 
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(screen.queryByRole('cell', { name: 'Active' })).not.toBeInTheDocument();
@@ -118,9 +118,9 @@ describe('Table', () => {
   });
 
   it.each([undefined, false, true])('requires table opt-in and a callback to resize (opt-in: %s)', enabled => {
-    const onColumnWidthsChange = enabled === true ? undefined : vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
+    const onColumnSizingChange = enabled === true ? undefined : vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>();
     render(<Table label="Accounts" columns={columns} query={makeListQuery([])}
-      enableColumnResizing={enabled} columnWidths={{ name: 180 }} onColumnWidthsChange={onColumnWidthsChange} />);
+      enableColumnResizing={enabled} columnSizing={{ name: 180 }} onColumnSizingChange={onColumnSizingChange} />);
 
     expect(screen.queryByRole('button', { name: /Resize .* column/ })).not.toBeInTheDocument();
     expect(screen.getByRole('table').querySelector('col')).toHaveStyle({ width: '180px' });
@@ -128,7 +128,7 @@ describe('Table', () => {
 
   it('offers resize handles only on resizable columns', () => {
     render(<Table label="Accounts" query={makeListQuery([])} enableColumnResizing
-      onColumnWidthsChange={vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>()}
+      onColumnSizingChange={vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>()}
       columns={[...columns, { id: 'actions', header: 'Actions', enableResizing: false }]} />);
 
     expect(screen.getAllByRole('button', { name: /^Resize .* column$/ })).toEqual([
@@ -143,26 +143,26 @@ describe('Table', () => {
       observe() { this.notify([{ contentRect: { width: 400 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
       disconnect() {}
     });
-    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
+    const onColumnSizingChange = vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>();
     render(<Table label="Accounts" columns={[
       { id: 'name', header: 'Name', cell: () => null },
       { id: 'hidden', header: 'Hidden', cell: () => null },
       { id: 'actions', header: '', size: 40, enableResizing: false, cell: () => null },
-    ]} query={makeListQuery([])} hiddenColumnKeys={['hidden']}
-      columnWidths={{ name: 360, hidden: 250 }} enableColumnResizing onColumnWidthsChange={onColumnWidthsChange} />);
+    ]} query={makeListQuery([])} columnVisibility={{ hidden: false }}
+      columnSizing={{ name: 360, hidden: 250 }} enableColumnResizing onColumnSizingChange={onColumnSizingChange} />);
 
     fireEvent.keyDown(screen.getByRole('button', { name: 'Resize Name column' }), { key: 'ArrowLeft' });
 
-    expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
+    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
   });
 
   it('does not rerender cells across three loaded pages during a drag', () => {
     const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
-    const onColumnWidthsChange = vi.fn<NonNullable<RowTableProps['onColumnWidthsChange']>>();
+    const onColumnSizingChange = vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>();
     render(<Table label="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
-      query={makeListQuery(data)} columnWidths={{ name: 150 }}
-      enableColumnResizing onColumnWidthsChange={onColumnWidthsChange} />);
+      query={makeListQuery(data)} columnSizing={{ name: 150 }}
+      enableColumnResizing onColumnSizingChange={onColumnSizingChange} />);
     expect(cell).toHaveBeenCalledTimes(150);
     cell.mockClear();
 
@@ -170,9 +170,9 @@ describe('Table', () => {
     for (let clientX = 160; clientX <= 250; clientX += 10) fireEvent.mouseMove(document, { clientX });
 
     expect(cell).not.toHaveBeenCalled();
-    expect(onColumnWidthsChange).not.toHaveBeenCalled();
+    expect(onColumnSizingChange).not.toHaveBeenCalled();
     fireEvent.mouseUp(document, { clientX: 250 });
-    expect(onColumnWidthsChange).toHaveBeenCalledExactlyOnceWith({ name: 250 });
+    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 250 });
   });
 
   it('keeps the header and renders a full-width row when data is empty', () => {

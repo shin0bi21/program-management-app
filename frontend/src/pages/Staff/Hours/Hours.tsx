@@ -1,4 +1,4 @@
-import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
+import Button from '../../../common/components/Button/Button';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
@@ -15,7 +15,7 @@ import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-import { hoursSortKeySchema } from '../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import { hoursSortKeySchema } from '../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 
 // Page-owned cache contracts.
 const HOURS_QUERY_KEY = ['hours'] as const;
@@ -38,7 +38,7 @@ export default function Hours() {
   const tablePreferences = useTablePreferences({
     key: 'hours-filters',
     tableKeys: hoursSortKeySchema.options,
-    defaultSorting: { key: 'date', direction: 'desc' },
+    defaultSorting: [{ id: 'date', desc: true }],
   });
 
   // Selection and actions.
@@ -115,15 +115,8 @@ export default function Hours() {
     );
   })();
 
-  const addHoursMenu = canWrite ? (
-    <ActionsMenu
-      triggerLabel="+ Add"
-      ariaLabel="Add hours"
-      items={[
-        { id: 'regular', label: 'Log hours', onClick: () => actions.add({ type: 'regular' }) },
-        { id: 'session', label: 'Log session', onClick: () => actions.add({ type: 'session' }) },
-      ]}
-    />
+  const addHoursAction = canWrite ? (
+    <Button aria-label="Add hours" onClick={() => actions.add({})}>+ Add</Button>
   ) : undefined;
 
   return <PageContainer
@@ -138,6 +131,6 @@ export default function Hours() {
     tablePreferences={tablePreferences}
     table={table}
     calendar={calendar}
-    actions={addHoursMenu}
+    actions={addHoursAction}
   />;
 }

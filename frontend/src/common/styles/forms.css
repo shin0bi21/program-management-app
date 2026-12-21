@@ -35,7 +35,7 @@
   border: 0;
 }
 
-.form-field-group > legend {
+.form-field-group > :where(legend) {
   padding: 0;
   margin-bottom: 0.25rem;
 }
@@ -47,9 +47,27 @@
 }
 
 .form-field label,
-.form-field-group > legend {
+.form-field-group > :where(legend) {
   display: flex;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-ink);
+}
+
+.form-section-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) 0 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.form-section-title .optional {
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
 }

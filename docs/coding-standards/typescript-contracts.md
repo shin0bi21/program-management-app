@@ -58,7 +58,7 @@ Document constraints and behavior that types cannot express using
   validate the response at runtime.
 
 ```ts
-import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
   const path = id ? `/tasks/${id}` : '/tasks';
@@ -78,15 +78,15 @@ response type that the URL cannot infer.
 - Raise concerns when an existing contract or dependency would require conflicting shapes or extra adapters. Propose the simpler contract instead of silently adding conversions, duplicate representations, or compatibility layers to keep implementation moving.
 - Resolve issues within the authorized scope and flag broader decisions for discussion.
 
-Follow [Dates and Times](../workflows/date-and-time.md) for canonical date/time shapes and
+Follow [Dates and Times](date-and-time.md) for canonical date/time shapes and
 the boundaries where timezone conversion is required.
 
 ## Shared Contracts
 
 The backend owns request validation and response shapes. The frontend imports
-the same schemas and inferred types. Keep feature-owned schemas in the feature's
-`contracts/` directory, such as
-[`features/staff/tasks/contracts/`](../../backend/src/features/staff/tasks/contracts).
+the same schemas and inferred types. Keep `.schemas.ts` files in their owning
+feature or capability's `contracts/` directory, such as
+[`features/staff/hours/table/contracts/`](../../backend/src/features/staff/hours/table/contracts).
 Put schemas and validators shared across features in
 [`backend/src/common/contracts/`](../../backend/src/common/contracts).
 
@@ -119,7 +119,8 @@ Put schemas and validators shared across features in
   column length it guards; a constraint failure reaches users as a server error,
   not a field message.
 - Import contracts with relative paths. Contract source imports `zod` and other
-  contracts. ESLint limits frontend imports from the backend to feature and shared
-  contract directories. The frontend resolves `zod` from its own dependencies.
+  contracts (`vitest` in tests). ESLint (`local/import-direction`) enforces both
+  that rule and limiting frontend imports from the backend to contract directories.
+  The frontend resolves `zod` from its own dependencies.
 - Test a contract rule once in `<name>.test.ts` beside it; the backend suite runs
   these tests.

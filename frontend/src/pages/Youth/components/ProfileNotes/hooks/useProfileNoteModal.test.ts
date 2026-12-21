@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import useProfileNoteModal from './useProfileNoteModal';
 
 const note: YouthProfileNote = {

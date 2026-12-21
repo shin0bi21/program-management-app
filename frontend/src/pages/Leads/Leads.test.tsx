@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Leads from './Leads';
-import type { LeadOrigin, Lead } from '../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { LeadOrigin, Lead } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from './api/leads.api';
@@ -153,7 +153,7 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign Up' }));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Program and cycle enrollment' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Program and cycle enrollment' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('416-555-0177')).toBeInTheDocument();

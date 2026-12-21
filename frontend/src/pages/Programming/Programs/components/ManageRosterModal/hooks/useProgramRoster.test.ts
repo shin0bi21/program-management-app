@@ -1,9 +1,9 @@
 import { createTestQueryClient, createQueryClientWrapper } from '../../../../../../tests/queryClientTestUtils';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
 import { useProgramRoster } from './useProgramRoster';
 
@@ -37,7 +37,7 @@ describe('useProgramRoster', () => {
     ]);
   });
 
-  it('loads assignment roster candidates and applies the supplied search', async () => {
+  it('loads assignment roster candidates', async () => {
     const { result, rerender } = renderHook(
       ({ target }: { target: ProgramCycleAssignment }) => useProgramRoster(target),
       { initialProps: { target: assignment }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
@@ -47,9 +47,7 @@ describe('useProgramRoster', () => {
     expect(getProgramRosterYouth).toHaveBeenCalledWith({ programId: assignment.programId, cycleId: assignment.cycleId }, { signal: expect.any(AbortSignal) });
     expect(result.current.youth.map((profile) => profile.id)).toEqual(['enrolled', 'available']);
 
-    act(() => result.current.setAppliedSearch('available'));
     rerender({ target: { ...assignment, cycle: 'Updated label' } });
-    expect(result.current.appliedSearch).toBe('available');
-    expect(result.current.visibleYouth.map(profile => profile.id)).toEqual(['available']);
+    expect(getProgramRosterYouth).toHaveBeenCalledTimes(1);
   });
 });

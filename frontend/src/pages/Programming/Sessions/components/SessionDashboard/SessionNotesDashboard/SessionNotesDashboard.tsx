@@ -1,4 +1,5 @@
-import type { SetSessionNoteInput, Session, SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SetSessionNoteInput, SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { useState, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';

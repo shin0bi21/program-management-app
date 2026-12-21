@@ -2,7 +2,7 @@
  * Shared database helpers for all test suites.
  * Provides: seedTestUser, deleteTestUser, and the fixture sql client.
  */
-import type { ProgramCycleKey } from '../../features/programming/programs/contracts/programCycle.schemas.ts';
+import type { ProgramCycleKey } from '../../features/programming/programs/common/contracts/programCycle.schemas.ts';
 import bcrypt from 'bcryptjs';
 import postgres from 'postgres';
 import { clientOptions } from '../db/client.ts';

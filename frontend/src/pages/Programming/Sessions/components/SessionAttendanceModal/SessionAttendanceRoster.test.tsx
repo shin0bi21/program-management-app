@@ -35,8 +35,8 @@ describe('SessionAttendanceRoster', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Attendance for Maya Thompson' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Late' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Attendance for Maya Thompson' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Late' }));
 
     expect(onStatusChange).toHaveBeenCalledWith('youth-1', 'late');
   });

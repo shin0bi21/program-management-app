@@ -4,6 +4,7 @@ import { faCheck, faColumns } from '@fortawesome/free-solid-svg-icons';
 import Button from '../Button/Button';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
+import type { VisibilityState } from '@tanstack/react-table';
 import {
   getTableColumnCanHide,
   getTableColumnHeader,
@@ -14,22 +15,22 @@ import './ColumnVisibilityMenu.css';
 
 interface ColumnVisibilityMenuProps<T> {
   columns: TableColumnDef<T, unknown>[];
-  hiddenColumnKeys: string[];
-  onHiddenColumnKeysChange: (keys: string[]) => void;
+  columnVisibility: VisibilityState;
+  onColumnVisibilityChange: (visibility: VisibilityState) => void;
 }
 
 /**
- * Displays controlled column visibility choices and prevents hiding the final visible hideable column.
- * Changes leave the menu open; the caller supplies the updated hidden column IDs.
+ * Displays controlled column visibility choices using TanStack VisibilityState and prevents hiding the final visible hideable column.
+ * Changes leave the menu open; the caller supplies the updated visibility map.
  * @param props.columns - Flat columns with stable IDs and string titles; enableHiding=false excludes a column.
- * @param props.hiddenColumnKeys - IDs of columns currently hidden, such as ['notes'].
- * @param props.onHiddenColumnKeysChange - Receives the requested list of hidden column IDs.
- * @example Unchecking Notes adds 'notes' to the hidden columns while leaving other columns visible.
+ * @param props.columnVisibility - Visibility map; omitted keys are visible and false hides a column.
+ * @param props.onColumnVisibilityChange - Receives the updated visibility map.
+ * @example Unchecking Notes sets columnVisibility.notes to false while leaving other columns visible.
  */
 export default function ColumnVisibilityMenu<T>({
   columns,
-  hiddenColumnKeys,
-  onHiddenColumnKeysChange,
+  columnVisibility,
+  onColumnVisibilityChange,
 }: ColumnVisibilityMenuProps<T>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hideableColumns = useMemo(
@@ -46,23 +47,23 @@ export default function ColumnVisibilityMenu<T>({
     },
   );
   const visibleCount = hideableColumns.filter(
-    column => !hiddenColumnKeys.includes(getTableColumnId(column)),
+    column => columnVisibility[getTableColumnId(column)] !== false,
   ).length;
 
   /**
    * Requests a visibility toggle unless it would hide the last hideable column.
    * @param key - ID of one of this menu's hideable columns.
-   * @example Toggling a hidden 'notes' removes it from hiddenColumnKeys.
+   * @example Toggling a hidden 'notes' removes its false entry from columnVisibility.
    */
   const toggleColumn = (key: string) => {
-    const hidden = hiddenColumnKeys.includes(key);
+    const hidden = columnVisibility[key] === false;
     if (!hidden && visibleCount === 1) return;
 
-    const nextHiddenColumnKeys = hidden
-      ? hiddenColumnKeys.filter(columnKey => columnKey !== key)
-      : [...hiddenColumnKeys, key];
+    const nextVisibility: VisibilityState = { ...columnVisibility };
+    if (hidden) delete nextVisibility[key];
+    else nextVisibility[key] = false;
 
-    onHiddenColumnKeysChange(nextHiddenColumnKeys);
+    onColumnVisibilityChange(nextVisibility);
   };
 
   return (
@@ -76,7 +77,7 @@ export default function ColumnVisibilityMenu<T>({
           <div className="title">Columns</div>
           {hideableColumns.map(column => {
             const key = getTableColumnId(column);
-            const visible = !hiddenColumnKeys.includes(key);
+            const visible = columnVisibility[key] !== false;
             const disableHide = visible && visibleCount === 1;
 
             return (

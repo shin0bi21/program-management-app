@@ -18,7 +18,7 @@ vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', (
 
 describe('useHoursReferenceData', () => {
   it('uses the Hours staff scope and requests Hours options', async () => {
-    vi.mocked(getHoursReferenceData).mockResolvedValue({ categories: [], types: [] });
+    vi.mocked(getHoursReferenceData).mockResolvedValue({ categories: [] });
     const client = createTestQueryClient();
 
     renderHook(

@@ -1,72 +1,50 @@
 ---
 name: 01-map-changes
-description: Identify independently reviewable concerns and, when splitting is authorized, isolate their files or hunks into named stashes. Own concern boundaries, ordering, and source inventory before review or shipping; do not create issues, branches, commits, or remote changes.
+description: Identify independently reviewable concerns and, when splitting is authorized, isolate multi-concern files or hunks into named stashes before review or shipping.
 ---
 
 # 01 Map Changes
 
-Own concern classification and stash preparation. A cohesive diff needs one
-concern; do not split by
-directory or manufacture groups that cannot stand alone.
+Classify changes into the fewest standalone concerns. A cohesive diff is one
+concern; do not split by directory or manufacture groups that cannot stand alone.
 
-A mapping prerequisite within review is read-only. An explicit request to split,
-isolate, or stash concerns authorizes stash preparation. Shipping authorization
-also permits this preparation when necessary. Mapping alone does not authorize
-review, implementation, shipping, or cleanup.
-
-Keep the whole inventory and all stash mutations in one ordered workflow. Do not
-delegate mutable Git operations or run concurrent concern classifiers.
+Read-only mapping is permitted whenever review or shipping needs it. Stash
+preparation requires authorization to split or ship. Do not create issues,
+branches, commits, or remote changes here. Keep all stash mutations in one
+serial workflow.
 
 ## 1. Inventory and classify
 
-1. Run node scripts/reports/file-changes-report.ts --json. Record its branch,
-   base, fingerprint, tracked/untracked paths, and existing stashes. Inspect
-   git worktree list --porcelain when drafts exist outside the main checkout.
-2. Reconstruct the request and acceptance scope. Read enough diff, owner guides,
-   callers, and tests to establish coupling; leave deep correctness and pattern
-   assessment to 02-review-changes.
-3. Assign each changed file or hunk to exactly one concern. Keep behavior,
-   necessary tests, migrations, and contract documentation together. Record
-   shared-file hunks, dependencies, generated files, unrelated work, and uncertain
-   ownership explicitly.
-4. Record the safest order, acceptance criteria, authoritative tests and reusable
-   evidence for each concern. Record existing issue/branch/source identifiers;
-   leave absent ones unknown. Do not create issues, branches, or worktrees.
+1. Run `node scripts/reports/file-changes-report.ts --json`. Record branch, base,
+   fingerprint, tracked/untracked paths, and existing stashes. Check
+   `git worktree list --porcelain` when drafts exist outside the main checkout.
+2. Read enough diff, owner guides, callers, and tests to establish coupling;
+   leave deep correctness and pattern review to `02-review-changes`.
+3. Assign each changed file or hunk to exactly one concern (keeping behavior,
+   tests, migrations, and contract docs together). Flag shared-file hunks,
+   dependencies, generated files, and unrelated work explicitly.
+4. Record the safest shipping order, acceptance scope, authoritative tests,
+   reusable evidence, and any existing issue/branch identifiers.
 
-## 2. Prepare concern stashes when authorized
+## 2. Isolate stashes (multi-concern or requested splits only)
 
-1. Protect the complete dirty input, including intended untracked files, with a
-   named recovery stash before changing the index or working tree. Preserve
-   existing staged/unstaged distinctions in the source record.
-2. Isolate each concern by exact paths or hunks. For overlapping files, use
-   patch/hunk separation rather than copying entire files. Do not rewrite code,
-   resolve product decisions, or include unrelated work to obtain a clean tree.
-3. Create a named stash per concern and record its immutable object ID, base,
-   path/hunk inventory, and dependencies. Use apply rather than pop when sources
-   must be retained; stash positions change as entries are added.
-4. Compare each saved diff with its assigned concern. Reconcile their combined
-   contents and retained leftovers against the initial inventory; account for
-   untracked files. Do not claim isolation succeeded with missing or duplicated
-   hunks. Keep the recovery source until 04-complete-changes verifies redundancy.
-5. Leave prepared concerns stashed. Record any intentionally retained edits.
-   Do not restore a concern for review or shipping in this phase.
+Skip stash creation for a clean input or a single concern that can move
+directly onto its branch. When isolating multiple concerns:
 
-A clean input needs no ceremonial stash. Existing commits and ambiguous recovery
-sources are inventoried rather than rewritten or discarded. Do not drop existing
-stashes or remove worktrees; post-merge cleanup belongs to 04-complete-changes.
+1. Save a named recovery stash covering the complete dirty input (including
+   intended untracked files) before modifying the index or working tree.
+2. Isolate each concern by exact paths or patch hunks into a named stash.
+   Record its immutable object ID, base, path/hunk inventory, and dependencies.
+   Use `apply` rather than `pop` so sources stay intact.
+3. Verify saved diffs cover every assigned hunk with no missing or duplicated
+   changes. Keep the recovery source until `04-complete-changes` verifies
+   redundancy. Do not drop existing stashes or remove worktrees.
 
 ## 3. Hand off
 
-Return ordered concerns with exact path/hunk ownership, dependencies, acceptance
-scope, test plan/evidence, source stash IDs and bases, retained edits, and unresolved
-ownership. Regenerate the snapshot after stash preparation and include both the
-initial and final fingerprints.
+Return the ordered concern map (ownership, dependencies, acceptance scope, test
+plan/evidence, stash IDs when created, retained edits, unresolved ownership)
+and the current fingerprint (regenerated only if stashes were created).
 
-Downstream phases reuse this map. A changed snapshot requires checking the
-difference; return to mapping only if concern boundaries or source assignments
-changed. Do not rediscover unchanged groups.
-
-Stop after the map/stash handoff unless the current request includes the next
-phase. The [AGENTS.md workflow](../../../AGENTS.md#canonical-documentation) prepares one issue branch and restores its
-concern before review; review does not assess all saved concerns in one pass.
-Shipping owns preparation and later commit/PR/checks/merge; completion owns cleanup.
+Downstream phases reuse this map without re-running discovery unless the
+snapshot changes. Stop here unless the request includes the next phase.

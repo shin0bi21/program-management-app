@@ -1,6 +1,6 @@
-import type { Hours } from '../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours } from '../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
-export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date' | 'type'>;
+export type AddHoursFormContext = Pick<Hours, 'staffId' | 'date'>;
 
 export interface HoursFormData {
   item?: Hours;

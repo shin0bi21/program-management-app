@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { LeadNote, SetLeadNoteInput } from '../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import type { LeadNote, SetLeadNoteInput } from '../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 import useLeadNoteModal from './useLeadNoteModal';
 
 const note: LeadNote = {

@@ -1,6 +1,6 @@
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
-import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import { getProgramTableData } from '../api/programTable.api';
 
 /**

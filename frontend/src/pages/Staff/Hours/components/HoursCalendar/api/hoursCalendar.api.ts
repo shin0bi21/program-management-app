@@ -1,7 +1,7 @@
 import { intersectDateRanges, type DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import { applyHoursFilters, type HoursQueryInput } from '../../../api/hours.api';
-import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 /**
  * Loads Hours entries within the visible and applied date ranges.

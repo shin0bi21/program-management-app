@@ -1,12 +1,12 @@
-import type { HomepagePermission } from '../../features/homepage/homepage.permissions.ts';
-import type { OutreachPermission } from '../../features/outreach/leads/lead.permissions.ts';
-import type { ProgramPermission } from '../../features/programming/programs/program.permissions.ts';
-import type { SessionPermission } from '../../features/programming/sessions/session.permissions.ts';
-import type { AccountPermission } from '../../features/settings/accounts/account.permissions.ts';
-import type { SettingsPermission } from '../../features/settings/preferences/preference.permissions.ts';
-import type { HoursPermission } from '../../features/staff/hours/hours.permissions.ts';
-import type { TaskPermission } from '../../features/staff/tasks/task.permissions.ts';
-import type { YouthPermission } from '../../features/youth/youth.permissions.ts';
+import type { HomepagePermission } from '../../features/homepage/common/policies/homepage.policies.ts';
+import type { OutreachPermission } from '../../features/outreach/leads/common/policies/lead.policies.ts';
+import type { ProgramPermission } from '../../features/programming/programs/common/policies/program.policies.ts';
+import type { SessionPermission } from '../../features/programming/sessions/common/policies/session.policies.ts';
+import type { AccountPermission } from '../../features/admin/accounts/common/policies/account.policies.ts';
+import type { SettingsPermission } from '../../features/settings/preferences/common/policies/preferences.policies.ts';
+import type { HoursPermission } from '../../features/staff/hours/common/policies/hours.policies.ts';
+import type { TaskPermission } from '../../features/staff/tasks/common/policies/task.policies.ts';
+import type { YouthPermission } from '../../features/youth/common/policies/youth.policies.ts';
 
 export type UserRole = string;
 

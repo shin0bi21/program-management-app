@@ -9,7 +9,7 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import type { SetHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
 
@@ -46,7 +46,7 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const saveHours = useCallback(async (input: SetHoursInput, item?: Hours) => {
+  const saveHours = useCallback(async (input: CreateHoursInput, item?: Hours) => {
     const patch = item
       ? Object.fromEntries(Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value))
       : input;

@@ -4,7 +4,7 @@ import type { PeriodRange } from '../../../../../../common/components/TimelineCa
 import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
 import type { TaskCalendarCache } from '../../../types';
-import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /**
  * Loads complete task rows into the calendar range buffer.

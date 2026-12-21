@@ -6,7 +6,7 @@ import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 import HomepageImageList from './components/HomepageImageList/HomepageImageList';
 import HomepageImageModal from './components/HomepageImageModal/HomepageImageModal';
 import useOpenModal from '../../../common/components/Modal/hooks/useOpenModal';
-import type { HomepageImage } from '../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { HomepageImage } from '../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import { useManagedHomepage } from './hooks/useManagedHomepage';
 
 /**

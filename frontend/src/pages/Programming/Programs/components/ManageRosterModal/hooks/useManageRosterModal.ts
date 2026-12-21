@@ -1,6 +1,6 @@
 import { useController, useForm } from 'react-hook-form';
 
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { useProgramRoster } from './useProgramRoster';
 
 export interface UseManageRosterModalOptions {

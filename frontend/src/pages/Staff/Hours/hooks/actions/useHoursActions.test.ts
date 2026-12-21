@@ -43,11 +43,12 @@ describe('useHoursActions', () => {
     });
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const input = {
-      type: 'regular' as const, staffId: 'staff-1', date: '2026-08-19', hours: 2, note: 'Planning',
+      staffId: 'staff-1', date: '2026-08-19', hours: 2, note: 'Planning',
+      programId: entry.programId, category: entry.category,
     };
 
-    act(() => rendered.result.current.add({ type: 'regular' }));
-    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ context: { type: 'regular' } }));
+    act(() => rendered.result.current.add({}));
+    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ context: {} }));
 
     await act(async () => (openModal.mock.lastCall?.[1] as HoursModalData).onSave(input));
     expect(setHours).toHaveBeenLastCalledWith(input, undefined);
@@ -62,7 +63,6 @@ describe('useHoursActions', () => {
 
     const edit = openModal.mock.lastCall?.[1] as HoursModalData;
     await act(async () => edit.onSave({
-      type: 'regular',
       staffId: entry.staffId,
       programId: entry.programId,
       category: entry.category,
@@ -142,8 +142,8 @@ describe('useHoursActions', () => {
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const item = makeHoursItem({ id: 'entry-1' });
     const input = {
-      type: 'regular' as const,
       staffId: 'staff-1',
+      programId: item.programId,
       category: 'planning_prep' as const,
       date: '2026-08-19',
       hours: 1,

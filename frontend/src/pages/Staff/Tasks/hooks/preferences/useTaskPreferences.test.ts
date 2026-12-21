@@ -6,7 +6,7 @@ import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferen
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
-import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
+import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),

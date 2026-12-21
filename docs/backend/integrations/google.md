@@ -21,7 +21,7 @@ with future services such as Gmail or Calendar placed beside it).
 4. Grant the service account access to the target resource (for Sheets, share the
    spreadsheet as Viewer for reads or Editor for writes). Keep the key and `.env` out of Git.
 5. Recreate the local backend container after changing `.env`, following
-   [Start the Containers](../../local-development/04-containers.md#which-command-to-use).
+   [Start the Containers](../../local-development/setup/04-containers.md#which-command-to-use).
 
 `GOOGLE_SERVICE_ACCOUNT_JSON` is required only when running Google integration scripts.
 Normal server operation does not need it.

@@ -74,7 +74,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
     `
     import { describe, it } from 'vitest';
 
-    // Follow docs/workflows/delivery/testing.md#test-ownership.
+    // Follow docs/local-development/workflows/testing.md#test-ownership.
     // Spy-wrap PageContainer to assert route wiring without re-testing PageContainer internals.
     describe('${name}', () => {
       it.todo('covers page-owned preferences, selection, and coordination where applicable');

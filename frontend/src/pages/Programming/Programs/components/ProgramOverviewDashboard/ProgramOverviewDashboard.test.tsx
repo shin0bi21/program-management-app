@@ -1,8 +1,8 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
@@ -18,7 +18,7 @@ vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => (
 
 const program: Program = {
   id: 'program-1', title: 'Art', description: 'Make art together.',
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
   enrollmentRequired: true, minAge: null, maxAge: null,
 };
 const programCycle: ProgramCycleAssignment = {

@@ -1,27 +1,31 @@
 import { getHoursTableData } from '../api/hoursTable.api';
-import type { HoursFilters, HoursSortKey, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
-import type { ListSort } from '../../../../../../common/components/Table/Table.types';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { HoursSortKey } from '../../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 
 /**
  * Loads complete Hours rows for the applied table controls.
  * @param queryKey - Hours list-only key prefix.
  * @param filters - Applied page filters.
- * @param sorting - Server table order.
+ * @param sorting - Selected TanStack sorting state.
  * @example useHoursTableData(['hours', 'table'], filters, sorting)
  */
 export default function useHoursTableData(
   queryKey: readonly unknown[],
   filters: HoursFilters,
-  sorting: ListSort<HoursSortKey>,
+  sorting: TableSortState<HoursSortKey>,
 ) {
+  const [{ id: key, desc }] = sorting;
+  const direction = desc ? 'desc' : 'asc';
+
   return useInfiniteListQuery<Hours>({
-    ordering: { direction: sorting.direction, getValue: item => getHoursSortValue(item, sorting.key) },
+    ordering: { direction, getValue: item => getHoursSortValue(item, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(
       filters,
       { signal },
-      { ...sorting, cursor: pageParam },
+      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load hours',
   });

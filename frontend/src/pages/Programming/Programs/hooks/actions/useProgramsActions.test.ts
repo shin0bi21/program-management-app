@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 
@@ -22,11 +22,12 @@ const program: Program = {
   defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
+  categoryIds: ['session', 'planning_prep'],
   type: 'youth',
 };
 const programInput = {
   title: 'Alpha', description: null, enrollmentRequired: true,
-  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session' as const, 'planning_prep' as const],
 };
 
 describe('useProgramsActions', () => {

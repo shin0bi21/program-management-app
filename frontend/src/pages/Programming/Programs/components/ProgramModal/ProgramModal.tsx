@@ -1,7 +1,11 @@
+import Button from '../../../../../common/components/Button/Button';
+import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import { programWeekdaySchema, type Program, type SetProgramInput } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import { useProgramCategoryReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { getErrorMessage } from '../../../../../http/errors';
+import { programWeekdaySchema, type Program, type SetProgramInput } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useProgramModal from './hooks/useProgramModal';
 
 export interface ProgramModalData {
@@ -22,9 +26,11 @@ export default function ProgramModal(data: ProgramModalData) {
 /** Renders the fields and submits the validated draft. */
 function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>) {
   const form = useProgramModal(props.data);
+  const categories = useProgramCategoryReferences();
+  const { data: categoryOptions = [], isLoading, error, refetch } = categories;
 
   return (
-    <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
+    <form id={props.formId} ref={isLoading || error ? undefined : props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
       <FormField id="program-title" label="Program Title" error={form.errors.title?.message}>
         <input
           id="program-title"
@@ -103,6 +109,22 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
           ]}
         />
       </FormField>
+      <fieldset className="form-field-group">
+        <legend>Categories</legend>
+        <Checklist
+          variant="form"
+          ariaLabel="Categories"
+          options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
+          value={form.draft.categoryIds}
+          onChange={form.selectCategoryIds}
+          loading={isLoading}
+          error={error && <>{getErrorMessage(error, 'Could not load categories')} <Button onClick={() => refetch()}>Retry categories</Button></>}
+          emptyMessage="No categories are available."
+        />
+        {form.errors.categoryIds?.message && (
+          <p className="field-error" role="alert">{form.errors.categoryIds.message}</p>
+        )}
+      </fieldset>
     </form>
   );
 }

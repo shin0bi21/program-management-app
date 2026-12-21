@@ -4,8 +4,8 @@ import type { PeriodRange } from '../../../../../../common/components/TimelineCa
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
 import type { HoursCalendarCache } from '../../../types';
-import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
-import type { CycleReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 /** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
 const getHoursItemId = (item: Hours) => item.id;

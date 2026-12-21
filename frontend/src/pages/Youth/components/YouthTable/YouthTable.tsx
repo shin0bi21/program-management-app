@@ -1,6 +1,6 @@
 import Table from '../../../../common/components/Table/Table';
 import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { youthSortKeySchema, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import { youthSortKeySchema, type YouthFilters, type YouthProfile, type YouthSortKey } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useYouthTableData from './hooks/useYouthTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 
@@ -30,7 +30,7 @@ export default function YouthTable({
     enableColumnResizing
     label="Youth profiles"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedProfileId}
@@ -38,7 +38,7 @@ export default function YouthTable({
     sorting={preferences.sorting}
     sortableColumns={youthSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

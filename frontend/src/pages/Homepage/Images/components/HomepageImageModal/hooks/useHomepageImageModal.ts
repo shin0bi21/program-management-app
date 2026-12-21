@@ -1,7 +1,7 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setHomepageImageSchema, type SetHomepageImageInput } from '../../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import { setHomepageImageSchema, type SetHomepageImageInput } from '../../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import type { HomepageImageModalProps } from '../HomepageImageModal';
 import type { SaveHomepageImageInput } from '../../../api/manageHomepage.api';
 

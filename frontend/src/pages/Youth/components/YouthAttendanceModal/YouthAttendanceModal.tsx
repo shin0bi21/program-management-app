@@ -7,7 +7,7 @@ import Modal, { type ModalContentProps } from '../../../../common/components/Mod
 import MessageOverlay from '../../../../common/components/MessageOverlay/MessageOverlay';
 import useYouthAttendanceData from '../YouthDashboard/YouthAttendanceDashboard/hooks/useYouthAttendanceData';
 import type { setAttendance } from './api/youthAttendance.api';
-import type { YouthProfile } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { YouthProfile } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
 import useYouthAttendanceModal from './hooks/useYouthAttendanceModal';
 import useYouthSessionNotes from './hooks/useYouthSessionNotes';

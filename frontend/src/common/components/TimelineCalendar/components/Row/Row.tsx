@@ -9,7 +9,6 @@ import type {
   ItemEnvironment,
   BuildItemContext,
   ItemDensity,
-  CalendarCellAction,
   CalendarCellContext,
   CalendarPeriod,
   ItemActivateContext,
@@ -62,7 +61,6 @@ interface RowProps<TRow, TItemData> {
 
   // Cell actions
   onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
 }
 
 type RowComponent = <TRow, TItemData>(
@@ -88,7 +86,7 @@ const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>)
     items, getItemRange, buildItem,
 
     // Cell actions
-    onCellClick, getCellActions,
+    onCellClick,
   } = props;
 
   /**
@@ -132,7 +130,6 @@ const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>)
           context={context}
           rowId={rowId}
           onCellClick={onCellClick}
-          getCellActions={getCellActions}
         />
       ))}
       {rowItems.length > 0 && (
@@ -201,7 +198,6 @@ function buildRowItems<TRow, TItemData>(
     const capabilities = getItemCapabilities?.({ row, data: item, range });
     const startsInWindow = range.start === periods[startIndex].key;
     const endsInWindow = range.end === periods[endIndex].key;
-    const fullyVisible = startsInWindow && endsInWindow;
     const density = getItemDensity(laneCount);
 
     const context: BuildItemContext<TRow, TItemData> = {
@@ -221,7 +217,7 @@ function buildRowItems<TRow, TItemData>(
           startsInWindow,
           endsInWindow,
         },
-        movable: itemMoveEnabled && (capabilities?.draggable ?? false) && fullyVisible,
+        movable: itemMoveEnabled && (capabilities?.draggable ?? false),
         resizable: itemResizeEnabled && (capabilities?.resizable ?? false),
         environment,
         onSelect,

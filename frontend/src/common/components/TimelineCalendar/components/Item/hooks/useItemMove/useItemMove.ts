@@ -1,4 +1,5 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
+import { Temporal } from 'temporal-polyfill';
 import type { ItemRange, ItemCalendarProps, ItemEnvironment } from '../../../../types';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
@@ -11,8 +12,6 @@ interface ActiveMove {
   startScrollLeft: number;
 
   // Original period placement
-  startIndex: number;
-  endIndex: number;
   originalRange: ItemRange;
 
   // Pending move result
@@ -50,11 +49,8 @@ export default function useItemMove<TRow, TItemData>(
 
     const { environment, layout } = calendar;
     const viewport = environment.viewportRef.current;
-    const periods = environment.getPeriods();
-    const startIndex = periods.findIndex(period => period.key === layout.start);
-    const endIndex = periods.findIndex(period => period.key === layout.end);
 
-    if (!viewport || startIndex < 0 || endIndex < 0) return;
+    if (!viewport) return;
 
     hideDetails();
 
@@ -64,8 +60,6 @@ export default function useItemMove<TRow, TItemData>(
       startX: event.clientX,
       startY: event.clientY,
       startScrollLeft: viewport.scrollLeft,
-      startIndex,
-      endIndex,
       originalRange: range,
       nextRange: range,
       delta: 0,
@@ -200,23 +194,25 @@ export default function useItemMove<TRow, TItemData>(
 }
 
 /**
- * Updates the supplied session's snapped range and row from pointer and scroll coordinates,
- * keeping the range inside the loaded periods.
- * @example With 100-pixel periods, a 140-pixel drag shifts the range one period.
+ * Updates the supplied session's shifted date range and destination row from pointer and scroll coordinates.
+ * @example With 100-pixel periods, a 140-pixel drag shifts the range one day.
  */
 function updateMoveDestination(current: ActiveMove, environment: ItemEnvironment, viewport: HTMLElement) {
   if (current.x === undefined || current.y === undefined) return;
 
-  const periods = environment.getPeriods();
-  const requested = Math.round((current.x - current.startX
+  const delta = Math.round((current.x - current.startX
     + viewport.scrollLeft - current.startScrollLeft) / environment.periodWidth);
-  const delta = Math.max(-current.startIndex, Math.min(periods.length - 1 - current.endIndex, requested));
   const row = document.elementFromPoint(current.x, current.y)?.closest<HTMLElement>('.row');
 
   current.delta = delta;
   current.nextRange = {
-    start: periods[current.startIndex + delta].key,
-    end: periods[current.endIndex + delta].key,
+    start: shiftDateKey(current.originalRange.start, delta),
+    end: shiftDateKey(current.originalRange.end, delta),
   };
   current.destinationRowId = row && viewport.contains(row) ? row.dataset.rowId : undefined;
+}
+
+/** Shifts a YYYY-MM-DD business date by whole calendar days without timezone conversion. */
+function shiftDateKey(dateKey: string, days: number) {
+  return Temporal.PlainDate.from(dateKey).add({ days }).toString();
 }

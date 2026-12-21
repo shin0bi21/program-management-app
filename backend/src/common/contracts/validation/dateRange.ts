@@ -45,3 +45,20 @@ export function hasPairedCalendarBounds(range: { start?: string; end?: string })
 export function hasOrderedCalendarBounds(range: { start?: string; end?: string }) {
   return !range.start || !range.end || range.start <= range.end;
 }
+
+/**
+ * Adds paired and ordered start/end date checks to a calendar or table query schema.
+ * @param schema - Zod schema carrying optional or required `start` and `end` date strings.
+ * @example withCalendarRange(sessionFiltersSchema.extend({ start, end }))
+ */
+export function withCalendarRange<T extends z.ZodType<{ start?: string; end?: string }>>(schema: T) {
+  return schema
+    .refine(hasPairedCalendarBounds, {
+      message: 'Start and end dates must be provided together',
+      path: ['end'],
+    })
+    .refine(hasOrderedCalendarBounds, {
+      message: 'Start date must be on or before end date',
+      path: ['end'],
+    });
+}

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import { getLeadNotes } from '../api/leadNotes.api';
-import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import type { LeadNote } from '../../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 import useLeadNotes from './useLeadNotes';
 
 vi.mock('../api/leadNotes.api', () => ({

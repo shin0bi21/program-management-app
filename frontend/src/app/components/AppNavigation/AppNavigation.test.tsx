@@ -56,7 +56,7 @@ describe('AppNavigation', () => {
     expect(screen.getByTestId('current-path')).toHaveTextContent('/');
   });
 
-  it('shows only My Account in application navigation for youth', () => {
+  it('shows only Settings in application navigation for youth', () => {
     authState.permissions = [];
     authState.role = 'youth';
     render(
@@ -66,12 +66,33 @@ describe('AppNavigation', () => {
     );
 
     expect(screen.queryByRole('button', { name: 'Homepage' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'My Account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveAttribute('aria-haspopup');
     expect(screen.queryByRole('button', { name: 'Youth' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Schools' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Leads' })).not.toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Users' })).not.toBeInTheDocument();
+  });
+
+  it('opens Users from Admin navigation when the user has account read access', async () => {
+    authState.permissions = ['read:accounts'];
+    authState.role = 'admin';
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/settings/account']}>
+        <AppNavigation />
+        <CurrentPath />
+      </MemoryRouter>,
+    );
+
+    const admin = screen.getByRole('button', { name: 'Admin' });
+    expect(admin).toHaveAttribute('aria-haspopup', 'menu');
+
+    await user.click(screen.getByRole('menuitem', { name: 'Users' }));
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin/users');
+    expect(admin).toHaveClass('active');
   });
 
   it('opens image management directly from Homepage and closes the mobile sidebar', async () => {

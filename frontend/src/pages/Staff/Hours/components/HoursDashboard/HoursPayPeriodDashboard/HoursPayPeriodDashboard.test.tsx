@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursPayPeriodData } from './api/hoursPayPeriod.api';
-import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/dashboard/contracts/hoursDashboard.schemas';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursPayPeriodDashboard from './HoursPayPeriodDashboard';
@@ -32,6 +32,7 @@ describe('HoursPayPeriodDashboard', () => {
     rerender(<HoursPayPeriodDashboard {...baseProps} />);
 
     expect(await screen.findByText('12.00')).toBeInTheDocument();
+    expect(screen.getByText('Aug 2 – 15')).toBeInTheDocument();
     expect(getHoursPayPeriodData).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
   });
 
