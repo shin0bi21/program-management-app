@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
-import TableNextPage from './components/TableNextPage/TableNextPage';
+import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
 import useTableModel from './hooks/useTableModel/useTableModel';
 import type { TableProps } from './Table.types';
 import './Table.css';
@@ -146,7 +146,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
-      <TableNextPage
+      <TableInfiniteScroll
         rootRef={wrapperRef}
         dataLength={data.length}
         hasNextPage={query.hasNextPage}
