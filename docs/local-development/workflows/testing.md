@@ -17,7 +17,7 @@ Use `-- --json` for the complete report or `-- --base <ref>` to change the compa
 | Frontend source | `npm --prefix frontend test -- --changed origin/develop` or pass affected test paths after `--` |
 | Backend source | `docker compose exec -T -e NODE_ENV=test backend npm run test:related -- <changed backend paths>` |
 | Browser behavior | `npm --prefix frontend run test:browser -- <affected spec>` |
-| Static checks | `node scripts/ci/check-static.ts` |
+| Static checks | `npm run lint && npm run typecheck` (plus `bash -n` and `shellcheck` on `scripts/**/*.sh`) |
 | Deployment checks | `bash scripts/ci/test-deploy.sh` |
 | Migration history | `node scripts/ci/check-migrations.ts` when `backend/db` changes |
 
