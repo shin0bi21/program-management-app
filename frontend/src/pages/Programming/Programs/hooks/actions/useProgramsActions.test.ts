@@ -22,11 +22,12 @@ const program: Program = {
   defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
+  categoryIds: ['session', 'planning_prep'],
   type: 'youth',
 };
 const programInput = {
   title: 'Alpha', description: null, enrollmentRequired: true,
-  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session' as const, 'planning_prep' as const],
 };
 
 describe('useProgramsActions', () => {

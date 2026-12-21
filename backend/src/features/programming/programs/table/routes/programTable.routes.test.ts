@@ -82,7 +82,7 @@ describe('Programs table list', () => {
 
   it('returns the same complete program projection as an authoritative update', async () => {
     const program = assigned[2];
-    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16 } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16, categoryIds: ['session', 'planning_prep'] } });
     expect(updated.statusCode).toBe(200);
 
     const response = await list(staffToken, { scope: 'assigned' });

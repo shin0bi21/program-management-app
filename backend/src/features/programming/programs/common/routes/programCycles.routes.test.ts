@@ -124,7 +124,7 @@ describe('Program cycle assignments', () => {
     expect(scopedPrograms.statusCode).toBe(200);
     expect(scopedPrograms.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
 
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, headers: { authorization: `Bearer ${managerToken}` }, payload: { title: 'Manager edited program' } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, headers: { authorization: `Bearer ${managerToken}` }, payload: { title: 'Manager edited program', categoryIds: ['session', 'planning_prep'] } })).statusCode).toBe(200);
     expect((await setCycles([cycleIds[0]], managerToken)).statusCode).toBe(200);
 
     const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleIds[0]}/roster`, headers: { authorization: `Bearer ${managerToken}` }, payload: { youthIds: [youthId] } });

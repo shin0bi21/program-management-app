@@ -11,7 +11,7 @@ const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
 const scope = 'assigned';
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, type: 'youth',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
 };
 const operations: ProgramTableRow = {
   id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,

@@ -136,7 +136,7 @@ describe('Single enrolled program per youth', () => {
     await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id)
       VALUES (${pairs[1].programId}, ${pairs[1].cycleId}, ${youthIds[0]})`;
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${pairs[1].programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Enrollment mode ${crypto.randomUUID()}`, enrollmentRequired: true } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${pairs[1].programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Enrollment mode ${crypto.randomUUID()}`, enrollmentRequired: true, categoryIds: ['session'] } });
     expect(updated.statusCode).toBe(409);
     expect((await enroll(pairs[1])).statusCode).toBe(409);
   });
@@ -205,7 +205,7 @@ describe('Single enrolled program per youth', () => {
     `;
 
     // Child refresh order visits the two shared cycles in opposite directions.
-    const responses = await Promise.all(pairs.map(pair => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Mode changed ${pair.programId}`, enrollmentRequired: true } })));
+    const responses = await Promise.all(pairs.map(pair => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Mode changed ${pair.programId}`, enrollmentRequired: true, categoryIds: ['session'] } })));
 
     expect(responses.map(response => response.statusCode)).toEqual([200, 200]);
     const programs = await sql`SELECT enrollment_required FROM programs WHERE id = ANY(${sql.array(pairs.map(pair => pair.programId))}::uuid[])`;

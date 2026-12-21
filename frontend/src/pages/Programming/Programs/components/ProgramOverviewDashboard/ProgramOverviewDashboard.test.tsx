@@ -18,7 +18,7 @@ vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => (
 
 const program: Program = {
   id: 'program-1', title: 'Art', description: 'Make art together.',
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
+  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
   enrollmentRequired: true, minAge: null, maxAge: null,
 };
 const programCycle: ProgramCycleAssignment = {

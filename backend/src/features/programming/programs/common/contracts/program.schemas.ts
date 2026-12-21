@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
+import { programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 
@@ -21,6 +22,7 @@ export const programSchema = z.object({
   defaultDayOfWeek: programWeekdaySchema.nullable(),
   defaultStartTime: z.string().nullable(),
   defaultEndTime: z.string().nullable(),
+  categoryIds: z.array(programCategorySchema),
 });
 
 /** Assignment rows and youth a program save changed, for the page to reconcile. */
@@ -39,6 +41,9 @@ const programBodySchema = z.object({
   enrollmentRequired: z.boolean().default(true),
   minAge: z.number().int().min(0).max(30).nullable().optional(),
   maxAge: z.number().int().min(0).max(30).nullable().optional(),
+  categoryIds: z.array(programCategorySchema)
+    .min(1, 'Select at least one category')
+    .refine(values => new Set(values).size === values.length, 'Category IDs must be unique'),
 }).strict().superRefine((data, context) => {
   const defaults = [data.defaultDayOfWeek, data.defaultStartTime, data.defaultEndTime];
   if (defaults.some(value => value === null) && defaults.some(value => value !== null)) {

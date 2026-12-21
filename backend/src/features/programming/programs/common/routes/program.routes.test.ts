@@ -53,6 +53,7 @@ describe('Programs API', () => {
         defaultDayOfWeek: 'wednesday',
         defaultStartTime: '17:30',
         defaultEndTime: '19:30',
+        categoryIds: ['session', 'planning_prep'],
       } });
 
     expect(res.statusCode).toBe(201);
@@ -65,6 +66,7 @@ describe('Programs API', () => {
       defaultDayOfWeek: 'wednesday',
       defaultStartTime: '17:30',
       defaultEndTime: '19:30',
+      categoryIds: ['session', 'planning_prep'],
     }));
     expect(res.json()).toEqual({
       program: res.json().program, updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [],
@@ -73,7 +75,7 @@ describe('Programs API', () => {
   });
 
   it('returns 404 for an unknown program ID', async () => {
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${crypto.randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Unknown ${createdName}` } });
+    const res = await app.inject({ method: 'PUT', url: `/api/programs/${crypto.randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Unknown ${createdName}`, categoryIds: ['session'] } });
 
     expect(res.statusCode).toBe(404);
   });
@@ -85,6 +87,7 @@ describe('Programs API', () => {
         enrollmentRequired: true,
         minAge: 15,
         maxAge: 19,
+        categoryIds: ['session', 'planning_prep', 'meeting'],
       } });
 
     expect(res.statusCode).toBe(200);
@@ -94,6 +97,7 @@ describe('Programs API', () => {
       enrollmentRequired: true,
       minAge: 15,
       maxAge: 19,
+      categoryIds: ['session', 'planning_prep', 'meeting'],
     }));
   });
 
@@ -110,7 +114,7 @@ describe('Programs API', () => {
     const title = `Renamed program ${Date.now()}`;
 
     try {
-      const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18 } });
+      const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
       expect(saved.statusCode).toBe(200);
       const programCycles = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: program.id } });
       const youthRows = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: 'Envelope Youth' } });
@@ -123,7 +127,7 @@ describe('Programs API', () => {
       expect(saved.json().removedProgramCycles).toEqual([]);
 
       const writer = generateToken(adminUserId, 'admin', undefined, ['write:programs']);
-      const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${writer}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18 } });
+      const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${writer}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
       expect(restricted.statusCode).toBe(200);
       expect(restricted.json().updatedProgramCycles).toEqual([]);
       expect(restricted.json().updatedYouth).toEqual([]);
@@ -142,7 +146,7 @@ describe('Programs API', () => {
   });
 
   it('defaults new programs to requiring enrollment', async () => {
-    const response = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Default enrollment ${Date.now()}` } });
+    const response = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Default enrollment ${Date.now()}`, categoryIds: ['session'] } });
 
     expect(response.statusCode).toBe(201);
 
@@ -154,6 +158,14 @@ describe('Programs API', () => {
     } finally {
       await sql`DELETE FROM programs WHERE id = ${response.json().program.id}`;
     }
+  });
+
+  it('requires at least one unique category when saving a program', async () => {
+    const empty = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'No categories', categoryIds: [] } });
+    const duplicate = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Duplicate categories', categoryIds: ['session', 'session'] } });
+
+    expect(empty.statusCode).toBe(400);
+    expect(duplicate.statusCode).toBe(400);
   });
 
   it.each(['yes', 'enrolled', 1, null])('rejects non-boolean enrollment requirement %p', async (enrollmentRequired) => {
