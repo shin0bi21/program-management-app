@@ -1,45 +1,30 @@
 # Refresh Local Data
 
+Use this guide for local verification, recovery, checksum checks, and local
+exports. Commands that connect directly to production over SSH live in the
+private operator runbook.
+
 ## Setup
 
 1. Complete [Start the Containers](../setup/04-containers.md).
    Keep your local `ADMIN_EMAIL` and `ADMIN_PASSWORD` available for verification.
-2. Open a terminal at the repository root. Use your server address and SSH key
-   path in `--host` and `--identity` below. Production data is unchanged.
-3. Start the local database:
+2. Start the local database:
 
    ```bash
    docker compose up -d db
    ```
 
-## Execution
+## Verify the Refreshed App
 
-If the command fails, stop and follow [Recovery](#recovery).
-
-### Refresh Local Data
-
-Replace your local development data with a fresh production copy:
-
-```bash
-bash scripts/dev/import-server-data.sh \
-  --host ubuntu@YOUR_SERVER_HOST \
-  --identity "$HOME/.ssh/YOUR_KEY.pem" \
-  --apply
-```
-
-Pass `--validate` instead of `--apply` to test the full download, restore, and
-migration without replacing your local database (run `--help` for all options).
-
-Wait for `Local refresh complete`. Save the printed `local_snapshot_backup_*`
-name; it identifies your previous local database for rollback.
-
-### Verify the Refreshed App
+After running the snapshot import from your private operator runbook and waiting
+for `Local refresh complete`:
 
 1. Reload <http://localhost:5173>.
 2. Sign in with your local `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 3. Check a few known records to confirm the refreshed data is available.
-4. Keep the retained backup until these checks pass. Remove older backups
-   deliberately using PostgreSQL tools when you no longer need rollback.
+4. Keep the retained `local_snapshot_backup_*` database until these checks pass.
+   Remove older backups deliberately using PostgreSQL tools when you no longer
+   need rollback.
 
 ## Recovery
 
@@ -99,21 +84,8 @@ snapshots). Do not use `docker compose down -v` while you still need a backup.
 
 ## Other Snapshot Operations
 
-These commands can be run independently of the refresh workflow. Run them from
-the repository root; return there after verifying a downloaded archive.
-
-### Download Only
-
-Save an archive without importing it. Keep downloaded production data outside Git
-and shared folders.
-
-```bash
-mkdir -p -m 700 "$HOME/Desktop/my-webapp-snapshots"
-bash scripts/dev/download-server-data.sh \
-  --host ubuntu@YOUR_SERVER_HOST \
-  --identity "$HOME/.ssh/YOUR_KEY.pem" \
-  --destination "$HOME/Desktop/my-webapp-snapshots"
-```
+Run these commands from the repository root; return there after verifying a
+downloaded archive.
 
 ### Verify a Downloaded Archive
 
