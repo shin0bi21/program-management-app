@@ -85,8 +85,8 @@ in `common/`. The `calendar/`, `table/`, and `dashboard/` folders own their rout
 contracts, and services. The table, calendar, and entry writes reuse the scoped
 row query in `common/services/hours.service.ts`.
 
-ESLint checks this layout in `npm run lint` and CI. Existing layer-first folders
-are exempt during migration. New capabilities use the layout above.
+ESLint checks this layout in `npm run lint` and CI. Only
+`backend/src/features/staff/staffChecks.ts` is currently ignored.
 
 ## Scaffold a Feature Owner
 
