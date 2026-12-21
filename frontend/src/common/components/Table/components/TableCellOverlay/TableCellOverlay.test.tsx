@@ -75,7 +75,7 @@ describe('TableCellOverlay', () => {
 
   it('focuses the view overlay on open so Escape and Enter work immediately', () => {
     const onClose = vi.fn();
-    const onPromoteToEdit = vi.fn();
+    const onSwitchToEditMode = vi.fn();
     const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
 
     render(
@@ -84,7 +84,7 @@ describe('TableCellOverlay', () => {
         mode="view"
         ariaLabel="Note"
         onClose={onClose}
-        onPromoteToEdit={onPromoteToEdit}
+        onSwitchToEditMode={onSwitchToEditMode}
       >
         <div>Note text</div>
       </TableCellOverlay>,
@@ -94,7 +94,7 @@ describe('TableCellOverlay', () => {
     expect(dialog).toHaveFocus();
 
     fireEvent.keyDown(dialog, { key: 'Enter' });
-    expect(onPromoteToEdit).toHaveBeenCalledOnce();
+    expect(onSwitchToEditMode).toHaveBeenCalledOnce();
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledExactlyOnceWith({ restoreFocus: true });
@@ -102,7 +102,7 @@ describe('TableCellOverlay', () => {
 
   it('dismisses view mode on outside pointerdown and ignores clicks when overlay text is selected', () => {
     const onClose = vi.fn();
-    const onPromoteToEdit = vi.fn();
+    const onSwitchToEditMode = vi.fn();
     const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
 
     render(
@@ -111,7 +111,7 @@ describe('TableCellOverlay', () => {
         mode="view"
         ariaLabel="Note"
         onClose={onClose}
-        onPromoteToEdit={onPromoteToEdit}
+        onSwitchToEditMode={onSwitchToEditMode}
       >
         <div>Note text</div>
       </TableCellOverlay>,
@@ -124,10 +124,52 @@ describe('TableCellOverlay', () => {
       anchorNode: textNode,
     } as unknown as Selection);
     fireEvent.click(dialog);
-    expect(onPromoteToEdit).not.toHaveBeenCalled();
+    expect(onSwitchToEditMode).not.toHaveBeenCalled();
 
     fireEvent.pointerDown(document.body);
     expect(onClose).toHaveBeenCalledExactlyOnceWith({ restoreFocus: false });
+  });
+
+  it('forwards table navigation keys only in view mode', () => {
+    const onNavigate = vi.fn();
+    const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
+
+    const { rerender } = render(
+      <TableCellOverlay anchorEl={cell} mode="view" ariaLabel="Note" onClose={vi.fn()} onNavigate={onNavigate}>
+        <div>Note text</div>
+      </TableCellOverlay>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Note' });
+    fireEvent.keyDown(dialog, { key: 'ArrowDown' });
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    expect(onNavigate).toHaveBeenNthCalledWith(1, 'ArrowDown');
+    expect(onNavigate).toHaveBeenNthCalledWith(2, 'ArrowRight');
+
+    onNavigate.mockClear();
+    rerender(
+      <TableCellOverlay anchorEl={cell} mode="edit" ariaLabel="Note" onClose={vi.fn()} onNavigate={onNavigate}>
+        <textarea defaultValue="Note text" />
+      </TableCellOverlay>,
+    );
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowDown' });
+    expect(onNavigate).not.toHaveBeenCalled();
+  });
+
+  it('positions below the cell and adds rounded menu styling when placement is "below"', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const cell = makeCell({ left: 200, right: 360, width: 160, top: 100, bottom: 144, height: 44 });
+
+    render(
+      <TableCellOverlay anchorEl={cell} mode="edit" placement="below" ariaLabel="Category" onClose={vi.fn()}>
+        <div>Options</div>
+      </TableCellOverlay>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Category' });
+    expect(dialog).toHaveClass('below');
+    expect(dialog).toHaveStyle({ left: '200px', top: '144px', width: '160px' });
   });
 });
 

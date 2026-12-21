@@ -36,7 +36,9 @@ export default function useHoursActions({
     void queryClient.invalidateQueries({ queryKey: [...hoursQueryKey, 'dashboard'] });
   }, [queryClient, hoursQueryKey]);
 
-  const syncHours = useCallback((entry: Hours, reloadTable = false) => {
+  const syncHours = useCallback((entry: Hours, previous?: Hours) => {
+    // Only creation and staff reassignment reload table membership; field edits stay in place for the out-of-order notice.
+    const reloadTable = !previous || entry.staffId !== previous.staffId;
     if (reloadTable) {
       void queryClient.invalidateQueries({ queryKey: hoursTableQueryKey });
     } else {
@@ -53,16 +55,12 @@ export default function useHoursActions({
     if (!Object.keys(patch).length) return;
 
     const saved = await setHours(patch, item?.id);
-    // Changing staff or date can move the entry into or out of filtered results.
-    const reloadTable = !item || saved.staffId !== item.staffId || saved.date !== item.date;
-    syncHours(saved, reloadTable);
+    syncHours(saved, item);
   }, [syncHours]);
 
   const patchHours = useCallback(async (item: Hours, patch: EditHoursInput) => {
     const saved = await setHours(patch, item.id);
-    // Changing staff can move the entry between staff-filtered views; date edits stay in place so out-of-order notice shows.
-    const reloadTable = saved.staffId !== item.staffId;
-    syncHours(saved, reloadTable);
+    syncHours(saved, item);
     return saved;
   }, [syncHours]);
 
@@ -84,7 +82,7 @@ export default function useHoursActions({
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated, updated.date !== previous.date);
+      syncHours(updated, previous);
     } catch {
       calendarCacheRef.current?.upsert(previous);
       setActionError('Unable to move logged hours. The hours were returned to their original day.');

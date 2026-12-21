@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import FloatingSelect from '../../../../../../common/components/FloatingSelect/FloatingSelect';
 import {
   TableInputEditor,
   TableInputOverlay,
@@ -10,34 +9,29 @@ import {
 } from '../../../../../../common/components/Table/components/TableInputCell/TableInputCell';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import type { Hours, HoursReferenceData } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type useHoursActions from '../../../hooks/actions/useHoursActions';
+import HoursCategoryEditor from '../components/HoursCategoryEditor/HoursCategoryEditor';
 
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  categories?: HoursReferenceData['categories'];
   actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete' | 'patch'>;
 }
 
 /**
  * Builds hours columns with single-line notes, preview/edit overlays, and actions for writable entries.
- * @param options - Staff permissions, category options, and edit/delete/patch callbacks.
+ * @param options - Staff permissions and edit/delete/patch callbacks.
  * @example Clicking a note opens its full text; double-clicking edits writable entries inline.
  */
 export default function useHoursTable({
   canWrite,
   staff,
-  categories,
   actions,
 }: UseHoursTableOptions) {
   const { edit, delete: deleteHours, patch } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
-  const categoryOptions = useMemo(
-    () => (categories ?? []).map(({ id, name }) => ({ id, label: name })),
-    [categories],
-  );
 
   return useMemo(() => {
     /**
@@ -97,21 +91,12 @@ export default function useHoursTable({
         cell: ({ row }) => <HoursCategoryLabel item={row.original} />,
         cellInteraction: {
           overlayLabel: 'Category',
-          canEdit: row => canEditRow(row) && categoryOptions.length > 0,
+          overlayPlacement: 'below',
+          canEdit: canEditRow,
           renderEditor: context => (
-            <FloatingSelect
-              id={`hours-category-${context.row.id}`}
-              value={context.row.category}
-              options={categoryOptions}
-              ariaLabel="Edit category"
-              disabled={context.disabled}
-              defaultOpen
-              onDismiss={context.cancel}
-              onChange={category => {
-                void context.commit(async () => {
-                  await patch(context.row, { category: category as Hours['category'] });
-                }, { restoreFocus: false });
-              }}
+            <HoursCategoryEditor
+              context={context}
+              onSave={category => patch(context.row, { category })}
             />
           ),
         },
@@ -174,5 +159,5 @@ export default function useHoursTable({
     }
 
     return tableColumns;
-  }, [canWrite, categoryOptions, deleteHours, edit, patch, staffById]);
+  }, [canWrite, deleteHours, edit, patch, staffById]);
 }

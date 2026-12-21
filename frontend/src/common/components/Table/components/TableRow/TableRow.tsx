@@ -1,6 +1,6 @@
 import { flexRender, type Cell, type Row } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { TableCellHandlers, TableNavigationKey } from '../../Table.types';
+import { isTableNavigationKey, type TableCellHandlers, type TableNavigationKey } from '../../Table.types';
 
 interface TableRowProps<T> {
   // Row data
@@ -80,14 +80,7 @@ function TableRowComponent<T>({
       return;
     }
 
-    if (
-      event.key === 'ArrowUp'
-      || event.key === 'ArrowDown'
-      || event.key === 'ArrowLeft'
-      || event.key === 'ArrowRight'
-      || event.key === 'Home'
-      || event.key === 'End'
-    ) {
+    if (isTableNavigationKey(event.key)) {
       event.preventDefault();
       onNavigate(rowIndex, event.key);
     }

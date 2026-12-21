@@ -6,6 +6,7 @@ import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
 import { ApiError } from '../../../http/errors';
 import Table from './Table';
+import { TableInputEditor } from './components/TableInputCell/TableInputCell';
 import type { TableColumnDef, TableProps } from './Table.types';
 
 interface Row {
@@ -343,7 +344,7 @@ describe('Table', () => {
           overlayLabel: 'Name',
           renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
           renderEditor: ({ row, cancel }) => (
-            <input aria-label={`Edit ${row.name}`} defaultValue={row.name} onBlur={cancel} />
+            <input aria-label={`Edit ${row.name}`} defaultValue={row.name} onBlur={() => cancel()} />
           ),
         },
       },
@@ -486,7 +487,7 @@ describe('Table', () => {
     expect(cell.mock.calls.map(([{ row }]) => row.original.id)).toEqual(['one']);
   });
 
-  it('bubbles commit validation and safe error messages into the overlay', async () => {
+  it('bubbles save validation and safe error messages into the overlay', async () => {
     const save = vi.fn<() => Promise<void>>()
       .mockRejectedValueOnce(new ApiError(400, 'Invalid', [{ field: 'name', message: 'Name is required' }]))
       .mockRejectedValueOnce(new ApiError(500, 'postgres://internal boom'));
@@ -497,8 +498,8 @@ describe('Table', () => {
         cell: ({ row }) => row.original.name,
         cellInteraction: {
           overlayLabel: 'Name',
-          renderEditor: ({ commit, disabled }) => (
-            <button disabled={disabled} onClick={() => void commit(save)}>Save</button>
+          renderEditor: ({ save: saveEdit, disabled }) => (
+            <button disabled={disabled} onClick={() => void saveEdit(save)}>Save</button>
           ),
         },
       },
@@ -527,5 +528,147 @@ describe('Table', () => {
     rerender(<Table label="Accounts" columns={stableColumns} query={makeListQuery([one, updatedTwo, three])} />);
 
     expect(cell.mock.calls.map(([{ row }]) => row.original.id)).toEqual(['two']);
+  });
+
+  it('opens a read-only preview on Enter and leaves ordinary cells to normal row behavior', () => {
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderPreview: ({ row }) => <div>Full: {row.name}</div>,
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    const { container } = render(
+      <Table label="Accounts" columns={interactiveColumns} query={makeListQuery([{ id: '1', name: 'Avery' }])} />,
+    );
+
+    const statusCell = screen.getByRole('cell', { name: 'Active' });
+    fireEvent.doubleClick(statusCell);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    const row = container.querySelector('tbody tr')!;
+    const nameCell = screen.getByRole('cell', { name: 'Avery' });
+    fireEvent.click(nameCell);
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Name' }), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(screen.getByRole('dialog', { name: 'Name' })).toHaveTextContent('Full: Avery');
+  });
+
+  it('ignores a late save response after cancelling and opening a newer editor', async () => {
+    let resolveFirst!: () => void;
+    const save = vi.fn<() => Promise<void>>()
+      .mockImplementationOnce(() => new Promise<void>(resolve => { resolveFirst = resolve; }));
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderEditor: ({ row, save: saveEdit, cancel }) => (
+            <>
+              <button onClick={() => void saveEdit(save)}>Save {row.name}</button>
+              <button onClick={() => cancel()}>Cancel {row.name}</button>
+            </>
+          ),
+        },
+      },
+    ];
+    render(<Table label="Accounts" columns={interactiveColumns} query={makeListQuery([
+      { id: '1', name: 'First' },
+      { id: '2', name: 'Second' },
+    ])} />);
+
+    fireEvent.doubleClick(screen.getByRole('cell', { name: 'First' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save First' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel First' }));
+
+    fireEvent.doubleClick(screen.getByRole('cell', { name: 'Second' }));
+    expect(screen.getByRole('button', { name: 'Save Second' })).toBeInTheDocument();
+
+    resolveFirst();
+    await Promise.resolve();
+    expect(screen.getByRole('button', { name: 'Save Second' })).toBeInTheDocument();
+  });
+
+  it('closes a clicked preview overlay and keeps keyboard navigation working for arrow keys', () => {
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    render(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery([{ id: '1', name: 'First' }, { id: '2', name: 'Second' }])}
+      onRowSelect={onSelect}
+    />);
+
+    const firstRow = screen.getByRole('row', { name: /First Active/ });
+    const secondRow = screen.getByRole('row', { name: /Second Active/ });
+    const firstNameCell = within(firstRow).getByRole('cell', { name: 'First' });
+    const firstStatusCell = within(firstRow).getByRole('cell', { name: 'Active' });
+
+    fireEvent.click(firstNameCell);
+    const dialog = screen.getByRole('dialog', { name: 'Name' });
+    fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+    expect(firstStatusCell).toHaveClass('focused');
+    expect(firstRow).toHaveFocus();
+
+    fireEvent.click(firstNameCell);
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Name' }), { key: 'ArrowDown' });
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+    expect(secondRow).toHaveFocus();
+    expect(within(secondRow).getByRole('cell', { name: 'Second' })).toHaveClass('focused');
+    expect(onSelect).toHaveBeenLastCalledWith({ id: '2', name: 'Second' });
+  });
+
+  it('discards edits on Escape inside the real Table overlay without triggering blur autosave', () => {
+    const onSave = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderEditor: context => (
+            <TableInputEditor
+              type="text"
+              context={context}
+              ariaLabel="Edit name"
+              value={context.row.name}
+              onSave={onSave}
+            />
+          ),
+        },
+      },
+    ];
+    render(<Table label="Accounts" columns={interactiveColumns} query={makeListQuery([{ id: '1', name: 'Original' }])} />);
+
+    fireEvent.doubleClick(screen.getByRole('cell', { name: 'Original' }));
+    const editor = screen.getByRole('textbox', { name: 'Edit name' });
+    fireEvent.change(editor, { target: { value: 'discard me' } });
+    fireEvent.keyDown(editor, { key: 'Escape' });
+
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Row } from '@tanstack/react-table';
 import { ApiError, NetworkError } from '../../../../../http/errors';
 import {
@@ -8,6 +8,7 @@ import {
   type TableCellOverlayMode,
   type TableCellPosition,
   type TableColumnDef,
+  type TableNavigationKey,
 } from '../../Table.types';
 
 interface ActiveOverlay extends TableCellPosition {
@@ -21,12 +22,13 @@ interface UseTableCellOverlayOptions<T extends { id: string }> {
   visibleColumnIds: string[];
   refreshing: boolean;
   setFocusedCell: (position: TableCellPosition | null) => void;
+  onNavigate: (rowIndex: number, key: TableNavigationKey) => void;
 }
 
 /**
- * Coordinates the table's single anchored cell overlay, its saving/error state, and stable cell handlers.
- * Closes the overlay when refreshing starts or when its row or column disappears.
- * Leaves an open edit overlay mounted on clicks elsewhere so blur auto-save and errors are preserved.
+ * Coordinates the table's single anchored cell overlay, saving/error state, and stable cell handlers.
+ * Uses a session token per open overlay so late responses from earlier edits cannot close or mutate a newer editor.
+ * Double-click and Enter share one activation path: open an allowed editor, else open an available preview.
  * @example const { cellHandlers, overlay } = useTableCellOverlay({ data, columns, visibleColumnIds, refreshing, setFocusedCell });
  */
 export default function useTableCellOverlay<T extends { id: string }>({
@@ -35,13 +37,14 @@ export default function useTableCellOverlay<T extends { id: string }>({
   visibleColumnIds,
   refreshing,
   setFocusedCell,
+  onNavigate,
 }: UseTableCellOverlayOptions<T>) {
   const [activeOverlay, setActiveOverlay] = useState<ActiveOverlay | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const activeOverlayRef = useRef<ActiveOverlay | null>(null);
   const savingRef = useRef(false);
-  const cancelledRef = useRef(false);
+  const sessionIdRef = useRef(0);
   activeOverlayRef.current = activeOverlay;
 
   const interactionsByColumnId = useMemo(() => {
@@ -60,6 +63,7 @@ export default function useTableCellOverlay<T extends { id: string }>({
 
   const closeOverlay = useCallback((options?: { restoreFocus?: boolean }) => {
     const current = activeOverlayRef.current;
+    sessionIdRef.current += 1;
     setActiveOverlay(null);
     resetFeedback();
     if (options?.restoreFocus && current) {
@@ -67,32 +71,36 @@ export default function useTableCellOverlay<T extends { id: string }>({
     }
   }, [resetFeedback]);
 
-  const cancelEdit = useCallback(() => {
-    cancelledRef.current = true;
-    closeOverlay({ restoreFocus: true });
+  const cancelEdit = useCallback((options?: { restoreFocus?: boolean }) => {
+    closeOverlay({ restoreFocus: options?.restoreFocus ?? true });
   }, [closeOverlay]);
 
-  const commitEdit = useCallback(async (
+  const saveEdit = useCallback(async (
     save: () => Promise<void>,
     options?: { restoreFocus?: boolean },
   ): Promise<boolean> => {
-    if (savingRef.current || cancelledRef.current) return false;
+    if (savingRef.current) return false;
 
+    const sessionId = sessionIdRef.current;
     savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
       await save();
-      if (!cancelledRef.current) closeOverlay({ restoreFocus: options?.restoreFocus ?? false });
+      if (sessionIdRef.current === sessionId) {
+        closeOverlay({ restoreFocus: options?.restoreFocus ?? false });
+      }
       return true;
     } catch (err) {
-      if (!cancelledRef.current) {
+      if (sessionIdRef.current === sessionId) {
         setError(formatCellSaveError(err));
       }
       return false;
     } finally {
-      savingRef.current = false;
-      if (!cancelledRef.current) setSaving(false);
+      if (sessionIdRef.current === sessionId) {
+        savingRef.current = false;
+        setSaving(false);
+      }
     }
   }, [closeOverlay]);
 
@@ -102,26 +110,42 @@ export default function useTableCellOverlay<T extends { id: string }>({
       closeOverlay();
       return;
     }
-    const columnVisible = visibleColumnIds.includes(activeOverlay.columnId);
-    const rowExists = data.some(item => item.id === activeOverlay.rowId);
-    if (!columnVisible || !rowExists) closeOverlay();
+
+    const isColumnVisible = visibleColumnIds.includes(activeOverlay.columnId);
+    const hasRow = data.some(item => item.id === activeOverlay.rowId);
+    if (!isColumnVisible || !hasRow) closeOverlay();
   }, [activeOverlay, closeOverlay, data, refreshing, visibleColumnIds]);
 
   const openEditor = useCallback((row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => {
     const interaction = interactionsByColumnId.get(columnId);
     if (!canEditCell(interaction, row.original)) return false;
 
-    cancelledRef.current = false;
+    sessionIdRef.current += 1;
     resetFeedback();
     setFocusedCell({ rowId: row.id, columnId });
     setActiveOverlay({ rowId: row.id, columnId, mode: 'edit', anchorEl: cellEl });
     return true;
   }, [interactionsByColumnId, resetFeedback, setFocusedCell]);
 
+  const activateCell = useCallback((row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => {
+    if (activeOverlayRef.current?.mode === 'edit') return false;
+    if (openEditor(row, columnId, cellEl)) return true;
+
+    const interaction = interactionsByColumnId.get(columnId);
+    if (!interaction?.renderPreview) return false;
+
+    sessionIdRef.current += 1;
+    resetFeedback();
+    setFocusedCell({ rowId: row.id, columnId });
+    setActiveOverlay({ rowId: row.id, columnId, mode: 'view', anchorEl: cellEl });
+    return true;
+  }, [interactionsByColumnId, openEditor, resetFeedback, setFocusedCell]);
+
   const onClick = useCallback((row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => {
     // Let an open editor finish its blur auto-save before switching overlays.
     if (activeOverlayRef.current?.mode === 'edit') return;
 
+    sessionIdRef.current += 1;
     resetFeedback();
     setFocusedCell({ rowId: row.id, columnId });
     const interaction = interactionsByColumnId.get(columnId);
@@ -132,40 +156,43 @@ export default function useTableCellOverlay<T extends { id: string }>({
     }
   }, [interactionsByColumnId, resetFeedback, setFocusedCell]);
 
-  const onDoubleClick = useCallback((row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => {
-    if (activeOverlayRef.current?.mode === 'edit') return;
-    openEditor(row, columnId, cellEl);
-  }, [openEditor]);
-
-  const onActivate = useCallback((row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => {
-    if (activeOverlayRef.current?.mode === 'edit') return false;
-    return openEditor(row, columnId, cellEl);
-  }, [openEditor]);
-
   const cellHandlers = useMemo<TableCellHandlers<T>>(
-    () => ({ onClick, onDoubleClick, onActivate }),
-    [onActivate, onClick, onDoubleClick],
+    () => ({ onClick, onDoubleClick: activateCell, onActivate: activateCell }),
+    [activateCell, onClick],
   );
 
-  const promoteToEdit = useCallback(() => {
-    cancelledRef.current = false;
+  const switchToEditMode = useCallback(() => {
+    sessionIdRef.current += 1;
     resetFeedback();
     setActiveOverlay(current => current ? { ...current, mode: 'edit' } : current);
   }, [resetFeedback]);
 
+  const navigateFromOverlay = useCallback((key: TableNavigationKey) => {
+    const current = activeOverlayRef.current;
+    if (!current) return;
+    const rowIndex = data.findIndex(item => item.id === current.rowId);
+    const isHorizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+    closeOverlay({ restoreFocus: isHorizontal });
+    if (rowIndex >= 0) onNavigate(rowIndex, key);
+  }, [closeOverlay, data, onNavigate]);
+
   const activeRow = activeOverlay ? data.find(item => item.id === activeOverlay.rowId) ?? null : null;
   const activeInteraction = activeOverlay ? interactionsByColumnId.get(activeOverlay.columnId) ?? null : null;
-  const content = activeOverlay && activeRow && activeInteraction
-    ? activeOverlay.mode === 'edit'
-      ? activeInteraction.renderEditor?.({
+
+  let content: ReactNode = null;
+  if (activeOverlay && activeRow && activeInteraction) {
+    if (activeOverlay.mode === 'edit') {
+      content = activeInteraction.renderEditor?.({
         row: activeRow,
         disabled: saving,
-        commit: commitEdit,
+        save: saveEdit,
         cancel: cancelEdit,
         setError,
-      })
-      : activeInteraction.renderPreview?.({ row: activeRow, close: closeOverlay })
-    : null;
+      });
+    } else {
+      content = activeInteraction.renderPreview?.({ row: activeRow, close: closeOverlay });
+    }
+  }
   const canPromoteToEdit = Boolean(
     activeOverlay?.mode === 'view'
     && activeRow
@@ -175,12 +202,14 @@ export default function useTableCellOverlay<T extends { id: string }>({
   const overlay = activeOverlay && content != null ? {
     anchorEl: activeOverlay.anchorEl,
     mode: activeOverlay.mode,
+    placement: activeInteraction?.overlayPlacement ?? 'cover',
     ariaLabel: activeInteraction?.overlayLabel,
     saving,
     error,
     content,
     onClose: closeOverlay,
-    onPromoteToEdit: canPromoteToEdit ? promoteToEdit : undefined,
+    onSwitchToEditMode: canPromoteToEdit ? switchToEditMode : undefined,
+    onNavigate: navigateFromOverlay,
   } : null;
 
   return { cellHandlers, overlay };

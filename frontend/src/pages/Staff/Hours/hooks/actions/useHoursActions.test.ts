@@ -115,7 +115,7 @@ describe('useHoursActions', () => {
       [entry],
     ]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'table'], ['hours', 'dashboard'],
+      ['hours', 'dashboard'],
     ]);
   });
 

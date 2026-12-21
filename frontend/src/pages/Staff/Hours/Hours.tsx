@@ -38,6 +38,7 @@ export default function Hours() {
   const tablePreferences = useTablePreferences({
     key: 'hours-filters',
     tableKeys: hoursSortKeySchema.options,
+    columnKeys: [...hoursSortKeySchema.options, 'note'],
     defaultSorting: { key: 'date', direction: 'desc' },
   });
 
@@ -55,7 +56,6 @@ export default function Hours() {
   const columns = useHoursTable({
     canWrite,
     staff: staffData.data,
-    categories: hoursData.data?.categories,
     actions,
   });
 

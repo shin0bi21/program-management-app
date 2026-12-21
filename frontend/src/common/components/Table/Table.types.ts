@@ -32,6 +32,7 @@ export interface TableCellPosition {
 }
 
 export type TableCellOverlayMode = 'view' | 'edit';
+export type TableCellOverlayPlacement = 'cover' | 'below';
 
 /** Cell pointer and keyboard activation handlers shared by TableBody and TableRow. */
 export interface TableCellHandlers<T> {
@@ -51,8 +52,8 @@ export interface TableCellEditorContext<T> {
   row: T;
   disabled: boolean;
   /** Runs the save request inside the overlay lifecycle; resolves true on success and false on error. */
-  commit: (save: () => Promise<void>, options?: { restoreFocus?: boolean }) => Promise<boolean>;
-  cancel: () => void;
+  save: (save: () => Promise<void>, options?: { restoreFocus?: boolean }) => Promise<boolean>;
+  cancel: (options?: { restoreFocus?: boolean }) => void;
   setError: (message: string | null) => void;
 }
 
@@ -63,6 +64,8 @@ export interface TableCellEditorContext<T> {
 export interface TableCellInteraction<T> {
   /** Accessible name for the portalled overlay dialog. */
   overlayLabel?: string;
+  /** Places the overlay directly over the cell (default) or below it like a dropdown menu. */
+  overlayPlacement?: TableCellOverlayPlacement;
   /** Returns false to keep the cell read-only for a row; defaults to true when renderEditor is provided. */
   canEdit?: (row: T) => boolean;
   /** Renders the read-only preview overlay on single click. */
@@ -165,3 +168,20 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
 }
 
 export type TableNavigationKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End';
+
+const TABLE_NAVIGATION_KEYS: ReadonlySet<string> = new Set<TableNavigationKey>([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+]);
+
+/**
+ * Checks whether a DOM keyboard event key navigates table rows or cells.
+ * @example isTableNavigationKey('ArrowDown') // true
+ */
+export function isTableNavigationKey(key: string): key is TableNavigationKey {
+  return TABLE_NAVIGATION_KEYS.has(key);
+}

@@ -10,17 +10,24 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import useViewportDismissal from '../../../FloatingMenu/hooks/useViewportDismissal';
-import type { TableCellOverlayMode } from '../../Table.types';
+import {
+  isTableNavigationKey,
+  type TableCellOverlayMode,
+  type TableCellOverlayPlacement,
+  type TableNavigationKey,
+} from '../../Table.types';
 import './TableCellOverlay.css';
 
 interface TableCellOverlayProps {
   anchorEl: HTMLTableCellElement;
   mode: TableCellOverlayMode;
+  placement?: TableCellOverlayPlacement;
   ariaLabel?: string;
   saving?: boolean;
   error?: string | null;
   onClose: (options?: { restoreFocus?: boolean }) => void;
-  onPromoteToEdit?: () => void;
+  onSwitchToEditMode?: () => void;
+  onNavigate?: (key: TableNavigationKey) => void;
   children: ReactNode;
 }
 
@@ -41,25 +48,27 @@ const VIEWPORT_MARGIN = 8;
 export default function TableCellOverlay({
   anchorEl,
   mode,
+  placement = 'cover',
   ariaLabel,
   saving = false,
   error = null,
   onClose,
-  onPromoteToEdit,
+  onSwitchToEditMode,
+  onNavigate,
   children,
 }: TableCellOverlayProps) {
   const overlayRef = useRef<HTMLDivElement>(null);
-  const [layout, setLayout] = useState<OverlayLayout>(() => computeOverlayLayout(anchorEl, null));
+  const [layout, setLayout] = useState<OverlayLayout>(() => computeOverlayLayout(anchorEl, null, placement));
 
   const reposition = useCallback(() => {
     setLayout(current => {
-      const next = computeOverlayLayout(anchorEl, overlayRef.current);
+      const next = computeOverlayLayout(anchorEl, overlayRef.current, placement);
       if (current.top === next.top && current.left === next.left && current.width === next.width) {
         return current;
       }
       return next;
     });
-  }, [anchorEl]);
+  }, [anchorEl, placement]);
 
   useLayoutEffect(() => {
     reposition();
@@ -111,24 +120,27 @@ export default function TableCellOverlay({
     if (event.key === 'Escape') {
       event.preventDefault();
       onClose({ restoreFocus: true });
-    } else if (event.key === 'Enter' && onPromoteToEdit) {
+    } else if (event.key === 'Enter' && onSwitchToEditMode) {
       event.preventDefault();
-      onPromoteToEdit();
+      onSwitchToEditMode();
+    } else if (isTableNavigationKey(event.key) && onNavigate) {
+      event.preventDefault();
+      onNavigate(event.key);
     }
   };
 
   const handleClick = (event: MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
-    if (mode !== 'view' || !onPromoteToEdit) return;
+    if (mode !== 'view' || !onSwitchToEditMode) return;
     const selection = window.getSelection();
     if (selection && !selection.isCollapsed && overlayRef.current?.contains(selection.anchorNode)) {
       return;
     }
-    onPromoteToEdit();
+    onSwitchToEditMode();
   };
 
   const handleDoubleClick = () => {
-    if (mode === 'view' && onPromoteToEdit) onPromoteToEdit();
+    if (mode === 'view' && onSwitchToEditMode) onSwitchToEditMode();
   };
 
   return createPortal(
@@ -137,7 +149,7 @@ export default function TableCellOverlay({
       role="dialog"
       aria-label={ariaLabel}
       tabIndex={mode === 'view' ? -1 : undefined}
-      className={`table-cell-overlay ${mode === 'edit' ? 'editing' : 'viewing'}`}
+      className={`table-cell-overlay ${mode === 'edit' ? 'editing' : 'viewing'}${placement === 'below' ? ' below' : ''}`}
       style={{ top: layout.top, left: layout.left, width: layout.width }}
       onClick={handleClick}
       onDoubleClick={event => {
@@ -163,17 +175,37 @@ export default function TableCellOverlay({
 function computeOverlayLayout(
   anchorEl: HTMLElement,
   overlayEl: HTMLElement | null,
+  placement: TableCellOverlayPlacement,
 ): OverlayLayout {
   const anchorRect = anchorEl.getBoundingClientRect();
   const maxWidth = Math.max(0, window.innerWidth - VIEWPORT_MARGIN * 2);
   const width = Math.min(anchorRect.width, maxWidth);
   const measuredHeight = overlayEl?.getBoundingClientRect().height ?? anchorRect.height;
 
+  const top = placement === 'below'
+    ? alignBelowWithinViewport(anchorRect.top, anchorRect.bottom, measuredHeight, window.innerHeight)
+    : alignWithinViewport(anchorRect.top, anchorRect.bottom, measuredHeight, window.innerHeight);
+
   return {
     left: alignWithinViewport(anchorRect.left, anchorRect.right, width, window.innerWidth),
-    top: alignWithinViewport(anchorRect.top, anchorRect.bottom, measuredHeight, window.innerHeight),
+    top,
     width,
   };
+}
+
+/**
+ * Places an overlay directly below the anchor edge, flipping above if it would overflow the viewport.
+ * @example alignBelowWithinViewport(100, 144, 160, 800) // 144
+ */
+function alignBelowWithinViewport(anchorTop: number, anchorBottom: number, size: number, viewportSize: number) {
+  if (anchorBottom + size <= viewportSize - VIEWPORT_MARGIN) {
+    return Math.max(VIEWPORT_MARGIN, anchorBottom);
+  }
+  if (anchorTop - size >= VIEWPORT_MARGIN) {
+    return anchorTop - size;
+  }
+  const maxStart = viewportSize - size - VIEWPORT_MARGIN;
+  return Math.max(VIEWPORT_MARGIN, Math.min(anchorBottom, maxStart));
 }
 
 /**

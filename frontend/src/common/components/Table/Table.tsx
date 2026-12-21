@@ -103,6 +103,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     visibleColumnIds,
     refreshing,
     setFocusedCell,
+    onNavigate: navigateRows,
   });
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
@@ -176,11 +177,13 @@ export default function Table<T extends { id: string }, TSortKey extends string 
         <TableCellOverlay
           anchorEl={overlay.anchorEl}
           mode={overlay.mode}
+          placement={overlay.placement}
           ariaLabel={overlay.ariaLabel}
           saving={overlay.saving}
           error={overlay.error}
           onClose={overlay.onClose}
-          onPromoteToEdit={overlay.onPromoteToEdit}
+          onSwitchToEditMode={overlay.onSwitchToEditMode}
+          onNavigate={overlay.onNavigate}
         >
           {overlay.content}
         </TableCellOverlay>

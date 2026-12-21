@@ -7,8 +7,8 @@ function makeContext(): TableCellEditorContext<unknown> {
   return {
     row: {},
     disabled: false,
-    commit: vi.fn(async (save: () => Promise<void>) => {
-      await save();
+    save: vi.fn(async (persist: () => Promise<void>) => {
+      await persist();
       return true;
     }),
     cancel: vi.fn(),
@@ -45,12 +45,12 @@ describe('TableInputCell', () => {
     expect(textarea).toHaveFocus();
 
     fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: true });
-    expect(context.commit).not.toHaveBeenCalled();
+    expect(context.save).not.toHaveBeenCalled();
 
     fireEvent.change(textarea, { target: { value: 'Updated' } });
     fireEvent.keyDown(textarea, { key: 'Enter' });
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith('Updated'));
-    expect(context.commit).toHaveBeenCalledWith(expect.any(Function), { restoreFocus: true });
+    expect(context.save).toHaveBeenCalledWith(expect.any(Function), { restoreFocus: true });
   });
 
   it('uses an input for type="number", validates synchronously, and auto-commits on blur', async () => {
@@ -80,12 +80,41 @@ describe('TableInputCell', () => {
     fireEvent.change(input, { target: { value: '3.5' } });
     fireEvent.blur(input);
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith('3.5'));
-    expect(context.commit).toHaveBeenCalledWith(expect.any(Function), { restoreFocus: false });
+    expect(context.save).toHaveBeenCalledWith(expect.any(Function), { restoreFocus: false });
   });
 
-  it('cancels on Escape and skips re-committing a failed draft on blur until edited', async () => {
+  it('closes immediately without saving when the value is unchanged', () => {
     const context = makeContext();
-    context.commit = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <TableInputEditor
+        type="text"
+        context={context}
+        ariaLabel="Edit note"
+        value="Original"
+        onSave={onSave}
+      />,
+    );
+
+    rerender(
+      <TableInputEditor
+        type="text"
+        context={context}
+        ariaLabel="Edit note"
+        value="Newer value from server"
+        onSave={onSave}
+      />,
+    );
+
+    fireEvent.blur(screen.getByRole('textbox', { name: 'Edit note' }));
+    expect(onSave).not.toHaveBeenCalled();
+    expect(context.save).not.toHaveBeenCalled();
+    expect(context.cancel).toHaveBeenCalledExactlyOnceWith({ restoreFocus: false });
+  });
+
+  it('cancels on Escape, skips re-saving a failed draft on blur, and lets Enter retry', async () => {
+    const context = makeContext();
+    context.save = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(
       <TableInputEditor
@@ -100,16 +129,15 @@ describe('TableInputCell', () => {
     const input = screen.getByLabelText('Edit date');
     fireEvent.change(input, { target: { value: '2026-08-20' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(context.commit).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(context.save).toHaveBeenCalledTimes(1));
 
     fireEvent.blur(input);
-    expect(context.commit).toHaveBeenCalledTimes(1);
+    expect(context.save).toHaveBeenCalledTimes(1);
 
-    fireEvent.change(input, { target: { value: '2026-08-21' } });
-    expect(context.setError).toHaveBeenCalledWith(null);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(context.save).toHaveBeenCalledTimes(2));
+
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(context.cancel).toHaveBeenCalledOnce();
-    fireEvent.blur(input);
-    expect(context.commit).toHaveBeenCalledTimes(1);
   });
 });

@@ -37,9 +37,15 @@ function tableColumnWidths(keys: readonly string[]) {
  * @param options - Stable preference key, current supported column keys, and default sort order.
  * @example useTablePreferences({ key: 'session-filters', tableKeys: ['cycle', 'title'], defaultSorting: { key: 'cycle', direction: 'asc' } })
  */
-export default function useTablePreferences<SortKey extends string>({ key, tableKeys, defaultSorting }: {
+export default function useTablePreferences<SortKey extends string>({
+  key,
+  tableKeys,
+  columnKeys = tableKeys,
+  defaultSorting,
+}: {
   key: PreferenceKey;
   tableKeys: readonly SortKey[];
+  columnKeys?: readonly string[];
   defaultSorting: ListSort<SortKey>;
 }) {
   const { preferences, applyPreferences } = useDevicePreferences({
@@ -47,8 +53,8 @@ export default function useTablePreferences<SortKey extends string>({ key, table
     key,
     fields: {
       sorting: tableSorting(tableKeys, defaultSorting),
-      columnWidths: tableColumnWidths(tableKeys),
-      hiddenColumns: preferenceIds(tableKeys),
+      columnWidths: tableColumnWidths(columnKeys),
+      hiddenColumns: preferenceIds(columnKeys),
     },
   });
 

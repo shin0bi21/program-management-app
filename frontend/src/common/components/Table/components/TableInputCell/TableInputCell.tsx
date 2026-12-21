@@ -62,6 +62,7 @@ export function TableInputEditor<T>({
   onSave,
 }: TableInputEditorProps<T>) {
   const [draft, setDraft] = useState(value);
+  const initialValueRef = useRef(value);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const failedRef = useRef<string | null>(null);
@@ -97,8 +98,16 @@ export function TableInputEditor<T>({
     if (isText && textareaRef.current) resizeToContent(textareaRef.current);
   }, [draft, isText]);
 
-  const submit = (restoreFocus: boolean) => {
-    if (context.disabled || cancelledRef.current || failedRef.current === draft) return;
+  const submit = (source: 'enter' | 'blur') => {
+    if (context.disabled || cancelledRef.current) return;
+    if (source === 'blur' && failedRef.current === draft) return;
+
+    const restoreFocus = source === 'enter';
+    if (draft === initialValueRef.current) {
+      cancelledRef.current = true;
+      context.cancel({ restoreFocus });
+      return;
+    }
 
     const validationError = validate?.(draft);
     if (validationError) {
@@ -107,7 +116,7 @@ export function TableInputEditor<T>({
       return;
     }
 
-    void context.commit(async () => { await onSave(draft); }, { restoreFocus }).then(saved => {
+    void context.save(async () => { await onSave(draft); }, { restoreFocus }).then(saved => {
       if (!saved) failedRef.current = draft;
     });
   };
@@ -122,13 +131,13 @@ export function TableInputEditor<T>({
     if (event.key === 'Escape') {
       event.preventDefault();
       cancelledRef.current = true;
-      context.cancel();
+      context.cancel({ restoreFocus: true });
       return;
     }
 
     if (event.key === 'Enter' && !(isText && event.shiftKey) && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      submit(true);
+      submit('enter');
     }
   };
 
@@ -143,7 +152,7 @@ export function TableInputEditor<T>({
         disabled={context.disabled}
         onChange={event => handleChange(event.target.value)}
         onKeyDown={handleKeyDown}
-        onBlur={() => submit(false)}
+        onBlur={() => submit('blur')}
       />
     );
   }
@@ -162,7 +171,7 @@ export function TableInputEditor<T>({
       disabled={context.disabled}
       onChange={event => handleChange(event.target.value)}
       onKeyDown={handleKeyDown}
-      onBlur={() => submit(false)}
+      onBlur={() => submit('blur')}
     />
   );
 }

@@ -6,6 +6,11 @@ import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useHoursTable from './useHoursTable';
 
+const useProgramCategoryReferences = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
+  useProgramCategoryReferences,
+}));
+
 const writable = makeStaffReference();
 const row = makeHoursItem({ id: 'entry-1' });
 const defaultActions = {
@@ -62,7 +67,7 @@ describe('useHoursTable', () => {
     const noteRow = makeHoursItem({ id: 'entry-1', note: 'Line one\nLine two' });
     const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(noteRow);
     const close = vi.fn();
-    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const save = vi.fn(async (persist: () => Promise<void>) => { await persist(); return true; });
     const setError = vi.fn();
     const { result: writableResult } = renderHook(() => useHoursTable({
       canWrite: true,
@@ -78,7 +83,7 @@ describe('useHoursTable', () => {
       {writableNote.cellInteraction?.renderEditor?.({
         row: noteRow,
         disabled: false,
-        commit,
+        save,
         cancel: close,
         setError,
       })}
@@ -105,7 +110,7 @@ describe('useHoursTable', () => {
     const hoursRow = makeHoursItem({ id: 'entry-1', hours: 2 });
     const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(hoursRow);
     const close = vi.fn();
-    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const save = vi.fn(async (persist: () => Promise<void>) => { await persist(); return true; });
     const setError = vi.fn();
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
@@ -118,7 +123,7 @@ describe('useHoursTable', () => {
     render(<>{hoursColumn.cellInteraction?.renderEditor?.({
       row: hoursRow,
       disabled: false,
-      commit,
+      save,
       cancel: close,
       setError,
     })}</>);
@@ -138,7 +143,7 @@ describe('useHoursTable', () => {
     const dateRow = makeHoursItem({ id: 'entry-1', date: '2026-08-19' });
     const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(dateRow);
     const close = vi.fn();
-    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const save = vi.fn(async (persist: () => Promise<void>) => { await persist(); return true; });
     const setError = vi.fn();
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
@@ -151,7 +156,7 @@ describe('useHoursTable', () => {
     render(<>{dateColumn.cellInteraction?.renderEditor?.({
       row: dateRow,
       disabled: false,
-      commit,
+      save,
       cancel: close,
       setError,
     })}</>);
@@ -167,19 +172,23 @@ describe('useHoursTable', () => {
     expect(onPatch).toHaveBeenCalledExactlyOnceWith(dateRow, { date: '2026-08-20' });
   });
 
-  it('enables inline category dropdown editing only when writable and categories are loaded', () => {
-    const categoryRow = makeHoursItem({ id: 'entry-1', category: 'meeting', categoryLabel: 'Meeting' });
+  it('enables inline category dropdown editing scoped to the row program', () => {
+    const categoryRow = makeHoursItem({ id: 'entry-1', programId: 'program-1', category: 'meeting', categoryLabel: 'Meeting' });
     const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(categoryRow);
     const close = vi.fn();
-    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const save = vi.fn(async (persist: () => Promise<void>) => { await persist(); return true; });
     const setError = vi.fn();
-    const { result } = renderHook(() => useHoursTable({
-      canWrite: true,
-      staff: [writable],
-      categories: [
+    useProgramCategoryReferences.mockReturnValue({
+      data: [
         { id: 'meeting', name: 'Meeting' },
         { id: 'planning_prep', name: 'Planning & Prep' },
       ],
+      isLoading: false,
+      error: null,
+    });
+    const { result } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
       actions: { ...defaultActions, patch: onPatch },
     }));
     const categoryColumn = result.current.find(column => column.id === 'category')!;
@@ -188,21 +197,44 @@ describe('useHoursTable', () => {
     render(<>{categoryColumn.cellInteraction?.renderEditor?.({
       row: categoryRow,
       disabled: false,
-      commit,
+      save,
       cancel: close,
       setError,
     })}</>);
 
+    expect(useProgramCategoryReferences).toHaveBeenCalledWith('program-1');
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Planning & Prep' }));
     expect(onPatch).toHaveBeenCalledExactlyOnceWith(categoryRow, { category: 'planning_prep' });
+  });
 
-    const { result: unloadedResult } = renderHook(() => useHoursTable({
+  it('keeps the category editor focusable and dismissible with Escape when category lookup fails', () => {
+    const categoryRow = makeHoursItem({ id: 'entry-1', programId: 'program-1', category: 'meeting', categoryLabel: 'Meeting' });
+    const cancel = vi.fn();
+    useProgramCategoryReferences.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('lookup failed'),
+    });
+    const { result } = renderHook(() => useHoursTable({
       canWrite: true,
       staff: [writable],
       actions: defaultActions,
     }));
-    const unloadedCategory = unloadedResult.current.find(column => column.id === 'category')!;
-    expect(unloadedCategory.cellInteraction?.canEdit?.(categoryRow)).toBe(false);
+    const categoryColumn = result.current.find(column => column.id === 'category')!;
+
+    render(<>{categoryColumn.cellInteraction?.renderEditor?.({
+      row: categoryRow,
+      disabled: false,
+      save: vi.fn(),
+      cancel,
+      setError: vi.fn(),
+    })}</>);
+
+    const menu = screen.getByRole('menu', { name: 'Edit category' });
+    expect(menu).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load categories.');
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(cancel).toHaveBeenCalledExactlyOnceWith({ restoreFocus: true });
   });
 
 });
