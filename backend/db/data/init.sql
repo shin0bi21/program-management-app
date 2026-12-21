@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 6SUK82WX61eCzzl3e3Aj7aV32UyH9LJc7EauuziG9Qt9xqc5zC5CKIV1l6mq28q
+\restrict 1D0mEhTXufUszR1r9vhAe1I6kXWeM4Y3oNiC1gI3NI0vQmhlOs3NbtEOjnfa5NP
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -136,7 +136,7 @@ INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 6SUK82WX61eCzzl3e3Aj7aV32UyH9LJc7EauuziG9Qt9xqc5zC5CKIV1l6mq28q
+\unrestrict 1D0mEhTXufUszR1r9vhAe1I6kXWeM4Y3oNiC1gI3NI0vQmhlOs3NbtEOjnfa5NP
 
 -- Seed required application records from tables that also hold business data.
 INSERT INTO public.programs (title, type, enrollment_required)

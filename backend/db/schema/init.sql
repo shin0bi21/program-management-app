@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict eECIOKag5oTaIiRXJiUzllVax8RqktpGLQRo0wrwcQmc22DaqP6cCQPRP8whTXT
+\restrict KbwRvHcYyBSRXmNS9p4XbmRVHCQBMhFsUcjV2Sm2OnQ6s95DN9g6PjCGBnq0hO6
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -210,78 +210,21 @@ $$;
 
 
 --
--- Name: enforce_cycle_dates_contain_sessions(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.enforce_cycle_dates_contain_sessions() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-  IF EXISTS (
-    SELECT 1
-    FROM program_sessions session
-    INNER JOIN programs program ON program.id = session.program_id
-    WHERE session.cycle_id = NEW.id
-      AND (
-        session.date < NEW.starts_on
-        OR session.date > NEW.ends_on
-      )
-  ) THEN
-    RAISE EXCEPTION 'Cycle dates must contain all existing sessions'
-      USING ERRCODE = '23514';
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
-
-
---
 -- Name: enforce_session_attachment_has_youth_in_roster(); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.enforce_session_attachment_has_youth_in_roster() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM session_attachments sa
-        INNER JOIN program_sessions cs ON cs.id = sa.session_id
-        INNER JOIN programs p ON p.id = cs.program_id
-        WHERE sa.id = NEW.attachment_id
-          AND (
-            (
-                p.enrollment_required
-                AND EXISTS (
-                    SELECT 1
-                    FROM program_enrollments ce
-                    WHERE ce.program_id = cs.program_id AND ce.cycle_id = cs.cycle_id
-                      AND ce.youth_id = NEW.youth_id
-                      AND ce.enrolled_on <= cs.date
-                      AND (
-                          ce.withdrawn_on IS NULL
-                          OR ce.withdrawn_on > cs.date
-                      )
-                )
-            )
-            OR (
-                NOT p.enrollment_required
-                AND EXISTS (
-                    SELECT 1
-                    FROM attendance_records ar
-                    WHERE ar.session_id = cs.id
-                      AND ar.youth_id = NEW.youth_id
-                      AND ar.status = 'present'
-                )
-            )
-          )
-    ) THEN
-        RAISE EXCEPTION 'Session attachments can only reference youth in the session roster'
-            USING ERRCODE = '23514';
-    END IF;
-
-    RETURN NEW;
+  IF NOT public.session_has_roster_youth(
+    (SELECT session_id FROM session_attachments WHERE id = NEW.attachment_id),
+    NEW.youth_id
+  ) THEN
+    RAISE EXCEPTION 'Session attachments can only reference youth in the session roster' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
 END;
 $$;
 
@@ -292,73 +235,15 @@ $$;
 
 CREATE FUNCTION public.enforce_session_note_has_youth_in_roster() RETURNS trigger
     LANGUAGE plpgsql
+    SET search_path TO 'public', 'pg_temp'
     AS $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1
-        FROM session_notes sn
-        INNER JOIN program_sessions cs ON cs.id = sn.session_id
-        INNER JOIN programs p ON p.id = cs.program_id
-        WHERE sn.id = NEW.note_id
-          AND (
-            (
-                p.enrollment_required
-                AND EXISTS (
-                    SELECT 1
-                    FROM program_enrollments ce
-                    WHERE ce.program_id = cs.program_id AND ce.cycle_id = cs.cycle_id
-                      AND ce.youth_id = NEW.youth_id
-                      AND ce.enrolled_on <= cs.date
-                      AND (
-                          ce.withdrawn_on IS NULL
-                          OR ce.withdrawn_on > cs.date
-                      )
-                )
-            )
-            OR (
-                NOT p.enrollment_required
-                AND EXISTS (
-                    SELECT 1
-                    FROM attendance_records ar
-                    WHERE ar.session_id = cs.id
-                      AND ar.youth_id = NEW.youth_id
-                      AND ar.status = 'present'
-                )
-            )
-          )
-    ) THEN
-        RAISE EXCEPTION 'Session notes can only reference youth in the session roster'
-            USING ERRCODE = '23514';
-    END IF;
-
-    RETURN NEW;
-END;
-$$;
-
-
---
--- Name: enforce_session_within_cycle_dates(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.enforce_session_within_cycle_dates() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$
-DECLARE
-  cycle_starts_on DATE;
-  cycle_ends_on DATE;
-BEGIN
-  SELECT cycle.starts_on, cycle.ends_on
-  INTO cycle_starts_on, cycle_ends_on
-  FROM program_cycles cycle
-  CROSS JOIN programs program
-  WHERE cycle.id = NEW.cycle_id AND program.id = NEW.program_id;
-
-  IF NEW.date < cycle_starts_on
-     OR NEW.date > cycle_ends_on THEN
-    RAISE EXCEPTION 'Session must fall within its program cycle date range'
-      USING ERRCODE = '23514';
+  IF NOT public.session_has_roster_youth(
+    (SELECT session_id FROM session_notes WHERE id = NEW.note_id),
+    NEW.youth_id
+  ) THEN
+    RAISE EXCEPTION 'Session notes can only reference youth in the session roster' USING ERRCODE = '23514';
   END IF;
-
   RETURN NEW;
 END;
 $$;
@@ -418,6 +303,36 @@ BEGIN
 
   RETURN NULL;
 END;
+$$;
+
+
+--
+-- Name: session_has_roster_youth(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.session_has_roster_youth(target_session_id uuid, target_youth_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE
+    SET search_path TO 'public', 'pg_temp'
+    AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM program_sessions session
+    INNER JOIN programs program ON program.id = session.program_id
+    WHERE session.id = target_session_id
+      AND CASE WHEN program.enrollment_required THEN EXISTS (
+        SELECT 1
+        FROM program_enrollments enrollment
+        WHERE enrollment.program_id = session.program_id
+          AND enrollment.youth_id = target_youth_id
+          AND enrollment.effective_period @> session.date
+      ) ELSE EXISTS (
+        SELECT 1
+        FROM attendance_records attendance
+        WHERE attendance.session_id = session.id
+          AND attendance.youth_id = target_youth_id
+          AND attendance.status = 'present'
+      ) END
+  );
 $$;
 
 
@@ -580,19 +495,36 @@ CREATE TABLE public.contacts (
 
 
 --
+-- Name: files; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.files (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    storage_key text NOT NULL,
+    filename character varying(255) CONSTRAINT files_original_filename_not_null NOT NULL,
+    mime_type character varying(255) NOT NULL,
+    file_size bigint NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT files_file_size_check CHECK (((file_size IS NULL) OR (file_size > 0))),
+    CONSTRAINT files_filename_check CHECK ((length(btrim((filename)::text)) > 0))
+);
+
+
+--
 -- Name: homepage_images; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.homepage_images (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
-    storage_key text,
     public_path text,
     alt_text character varying(300) NOT NULL,
     caption character varying(500) NOT NULL,
     display_order integer NOT NULL,
+    file_id uuid,
     created_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    CONSTRAINT homepage_images_check CHECK ((num_nonnulls(storage_key, public_path) = 1)),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT homepage_images_check CHECK ((num_nonnulls(file_id, public_path) = 1)),
     CONSTRAINT homepage_images_display_order_check CHECK ((display_order >= 0))
 );
 
@@ -703,7 +635,6 @@ COMMENT ON COLUMN public.program_enrollments.effective_period IS 'Trigger-mainta
 CREATE TABLE public.program_sessions (
     id uuid DEFAULT gen_random_uuid() CONSTRAINT cohort_sessions_id_not_null NOT NULL,
     program_id uuid NOT NULL,
-    cycle_id uuid NOT NULL,
     title character varying(160) NOT NULL,
     date date NOT NULL,
     start_time time without time zone NOT NULL,
@@ -814,14 +745,9 @@ CREATE TABLE public.session_attachments (
     session_id uuid NOT NULL,
     title character varying(160) NOT NULL,
     description text,
-    storage_key text NOT NULL,
-    original_filename character varying(255) NOT NULL,
-    mime_type character varying(255) NOT NULL,
-    file_size bigint NOT NULL,
+    file_id uuid NOT NULL,
     created_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    CONSTRAINT session_attachments_file_size_check CHECK ((file_size > 0)),
-    CONSTRAINT session_attachments_original_filename_check CHECK ((length(btrim((original_filename)::text)) > 0)),
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT session_attachments_title_check CHECK ((length(btrim((title)::text)) > 0))
 );
 
@@ -855,6 +781,26 @@ CREATE TABLE public.session_notes (
 
 
 --
+-- Name: staff_profiles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.staff_profiles (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    title character varying(120),
+    badge character varying(60),
+    education character varying(160),
+    school character varying(160),
+    bio text,
+    show_on_homepage boolean DEFAULT false NOT NULL,
+    display_order integer DEFAULT 0 NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT staff_profiles_display_order_check CHECK ((display_order >= 0))
+);
+
+
+--
 -- Name: system_revoked_tokens; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -881,14 +827,14 @@ CREATE TABLE public.tasks (
     category text NOT NULL,
     start_date date NOT NULL,
     due_date date NOT NULL,
-    state text DEFAULT 'open'::text CONSTRAINT tasks_status_not_null NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
     completed_at timestamp with time zone,
     details text,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
     CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT tasks_date_order_check CHECK ((start_date <= due_date)),
-    CONSTRAINT tasks_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text]))),
+    CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text]))),
     CONSTRAINT tasks_title_check CHECK ((length(TRIM(BOTH FROM title)) > 0))
 );
 
@@ -901,20 +847,15 @@ CREATE TABLE public.time_entries (
     id uuid DEFAULT gen_random_uuid() NOT NULL,
     staff_id uuid NOT NULL,
     date date CONSTRAINT time_entries_work_date_not_null NOT NULL,
-    cycle_id uuid NOT NULL,
     program_id uuid NOT NULL,
     category text CONSTRAINT time_entries_task_not_null NOT NULL,
     hours numeric(5,2) NOT NULL,
     note text NOT NULL,
-    session_id uuid,
-    task_id uuid,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
     CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT time_entries_hours_check CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric))),
-    CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0)),
-    CONSTRAINT time_entries_session_category_check CHECK (((session_id IS NULL) OR (category = 'session'::text))),
-    CONSTRAINT time_entries_single_source_check CHECK ((num_nonnulls(task_id, session_id) <= 1))
+    CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0))
 );
 
 
@@ -1097,8 +1038,9 @@ CREATE TABLE public.users (
     role_id uuid NOT NULL,
     first_name character varying(120) NOT NULL,
     last_name character varying(120) NOT NULL,
+    photo_file_id uuid,
     created_by uuid,
-    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
     CONSTRAINT users_first_name_check CHECK ((length(TRIM(BOTH FROM first_name)) > 0)),
     CONSTRAINT users_last_name_check CHECK ((length(TRIM(BOTH FROM last_name)) > 0))
 );
@@ -1212,6 +1154,22 @@ ALTER TABLE ONLY public.program_sessions
 
 ALTER TABLE ONLY public.contacts
     ADD CONSTRAINT contacts_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: files files_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.files
+    ADD CONSTRAINT files_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: files files_storage_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.files
+    ADD CONSTRAINT files_storage_key_key UNIQUE (storage_key);
 
 
 --
@@ -1343,14 +1301,6 @@ ALTER TABLE ONLY public.session_attachments
 
 
 --
--- Name: session_attachments session_attachments_storage_key_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.session_attachments
-    ADD CONSTRAINT session_attachments_storage_key_key UNIQUE (storage_key);
-
-
---
 -- Name: session_note_has_youth session_note_has_youth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1364,6 +1314,22 @@ ALTER TABLE ONLY public.session_note_has_youth
 
 ALTER TABLE ONLY public.session_notes
     ADD CONSTRAINT session_notes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: staff_profiles staff_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_profiles
+    ADD CONSTRAINT staff_profiles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: staff_profiles staff_profiles_user_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_profiles
+    ADD CONSTRAINT staff_profiles_user_id_key UNIQUE (user_id);
 
 
 --
@@ -1676,13 +1642,6 @@ CREATE INDEX idx_contacts_type ON public.contacts USING btree (type);
 
 
 --
--- Name: idx_homepage_images_display_order; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_homepage_images_display_order ON public.homepage_images USING btree (display_order, created_at);
-
-
---
 -- Name: idx_lead_notes_lead_id_created_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1760,13 +1719,6 @@ CREATE INDEX idx_program_sessions_date_time ON public.program_sessions USING btr
 
 
 --
--- Name: idx_program_sessions_program_cycle; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_program_sessions_program_cycle ON public.program_sessions USING btree (program_id, cycle_id);
-
-
---
 -- Name: idx_schema_migrations_applied_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1792,13 +1744,6 @@ CREATE INDEX idx_schools_name ON public.schools USING btree (name);
 --
 
 CREATE INDEX idx_session_attachment_has_youth_youth_id ON public.session_attachment_has_youth USING btree (youth_id);
-
-
---
--- Name: idx_session_attachments_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_session_attachments_session_id ON public.session_attachments USING btree (session_id, created_at DESC);
 
 
 --
@@ -1844,10 +1789,10 @@ CREATE INDEX idx_system_revoked_tokens_user_id ON public.system_revoked_tokens U
 
 
 --
--- Name: idx_tasks_category_state; Type: INDEX; Schema: public; Owner: -
+-- Name: idx_tasks_category_status; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE INDEX idx_tasks_category_state ON public.tasks USING btree (category, state);
+CREATE INDEX idx_tasks_category_status ON public.tasks USING btree (category, status);
 
 
 --
@@ -1879,13 +1824,6 @@ CREATE INDEX idx_time_entries_category_date ON public.time_entries USING btree (
 
 
 --
--- Name: idx_time_entries_cycle_date; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_time_entries_cycle_date ON public.time_entries USING btree (cycle_id, date);
-
-
---
 -- Name: idx_time_entries_program_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1893,24 +1831,10 @@ CREATE INDEX idx_time_entries_program_date ON public.time_entries USING btree (p
 
 
 --
--- Name: idx_time_entries_session_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_time_entries_session_id ON public.time_entries USING btree (session_id) WHERE (session_id IS NOT NULL);
-
-
---
 -- Name: idx_time_entries_staff_date; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX idx_time_entries_staff_date ON public.time_entries USING btree (staff_id, date);
-
-
---
--- Name: idx_time_entries_task_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_time_entries_task_id ON public.time_entries USING btree (task_id) WHERE (task_id IS NOT NULL);
 
 
 --
@@ -2124,10 +2048,10 @@ CREATE UNIQUE INDEX programs_title_key ON public.programs USING btree (lower((ti
 
 
 --
--- Name: uq_program_sessions_program_cycle_title_start; Type: INDEX; Schema: public; Owner: -
+-- Name: uq_program_sessions_program_title_start; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX uq_program_sessions_program_cycle_title_start ON public.program_sessions USING btree (program_id, cycle_id, title, date, start_time) NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX uq_program_sessions_program_title_start ON public.program_sessions USING btree (program_id, date, start_time, title);
 
 
 --
@@ -2149,6 +2073,13 @@ CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.attendanc
 --
 
 CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.contacts FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: files audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.files FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
 
 
 --
@@ -2240,6 +2171,13 @@ CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_n
 --
 
 CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.session_notes FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: staff_profiles audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.staff_profiles FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
 
 
 --
@@ -2348,6 +2286,13 @@ CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.contacts FOR EACH R
 
 
 --
+-- Name: files audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.files FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
 -- Name: homepage_images audit_stamp; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2436,6 +2381,13 @@ CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_note_has_yo
 --
 
 CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.session_notes FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: staff_profiles audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.staff_profiles FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
 
 
 --
@@ -2530,13 +2482,6 @@ CREATE TRIGGER cycle_dates_refresh_enrollments AFTER UPDATE OF starts_on, ends_o
 
 
 --
--- Name: program_cycles program_cycle_dates_contain_sessions; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER program_cycle_dates_contain_sessions BEFORE UPDATE OF starts_on, ends_on ON public.program_cycles FOR EACH ROW EXECUTE FUNCTION public.enforce_cycle_dates_contain_sessions();
-
-
---
 -- Name: program_enrollments program_enrollment_effective_period; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2548,13 +2493,6 @@ CREATE TRIGGER program_enrollment_effective_period BEFORE INSERT OR UPDATE ON pu
 --
 
 CREATE TRIGGER program_mode_refreshes_enrollments AFTER UPDATE OF enrollment_required ON public.programs FOR EACH ROW WHEN ((old.enrollment_required IS DISTINCT FROM new.enrollment_required)) EXECUTE FUNCTION public.refresh_enrollment_effective_periods();
-
-
---
--- Name: program_sessions program_sessions_within_cycle_dates; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER program_sessions_within_cycle_dates BEFORE INSERT OR UPDATE OF program_id, cycle_id, date ON public.program_sessions FOR EACH ROW EXECUTE FUNCTION public.enforce_session_within_cycle_dates();
 
 
 --
@@ -2593,6 +2531,14 @@ ALTER TABLE ONLY public.attendance_records
 
 ALTER TABLE ONLY public.program_enrollments
     ADD CONSTRAINT cohort_enrollments_youth_id_fkey FOREIGN KEY (youth_id) REFERENCES public.youth_profiles(user_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: files files_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.files
+    ADD CONSTRAINT files_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
 
 
 --
@@ -2668,14 +2614,6 @@ ALTER TABLE ONLY public.program_enrollments
 
 
 --
--- Name: program_sessions fk_program_sessions_assignment; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.program_sessions
-    ADD CONSTRAINT fk_program_sessions_assignment FOREIGN KEY (program_id, cycle_id) REFERENCES public.program_cycle_assignments(program_id, cycle_id) ON DELETE RESTRICT;
-
-
---
 -- Name: schools fk_schools_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2737,22 +2675,6 @@ ALTER TABLE ONLY public.tasks
 
 ALTER TABLE ONLY public.time_entries
     ADD CONSTRAINT fk_time_entries_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
-
-
---
--- Name: time_entries fk_time_entries_cycle; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.time_entries
-    ADD CONSTRAINT fk_time_entries_cycle FOREIGN KEY (cycle_id) REFERENCES public.program_cycles(id) ON DELETE RESTRICT;
-
-
---
--- Name: time_entries fk_time_entries_program_cycle; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.time_entries
-    ADD CONSTRAINT fk_time_entries_program_cycle FOREIGN KEY (program_id, cycle_id) REFERENCES public.program_cycle_assignments(program_id, cycle_id) ON DELETE RESTRICT;
 
 
 --
@@ -2828,6 +2750,14 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: users fk_users_photo_file; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.users
+    ADD CONSTRAINT fk_users_photo_file FOREIGN KEY (photo_file_id) REFERENCES public.files(id) ON DELETE SET NULL;
+
+
+--
 -- Name: youth_profiles fk_youth_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2857,6 +2787,14 @@ ALTER TABLE ONLY public.youth_profiles
 
 ALTER TABLE ONLY public.youth_profiles
     ADD CONSTRAINT fk_youth_profiles_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: homepage_images homepage_images_file_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.homepage_images
+    ADD CONSTRAINT homepage_images_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.files(id);
 
 
 --
@@ -2900,6 +2838,14 @@ ALTER TABLE ONLY public.program_cycle_assignments
 
 
 --
+-- Name: program_sessions program_sessions_program_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_sessions
+    ADD CONSTRAINT program_sessions_program_id_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: programs programs_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2921,6 +2867,14 @@ ALTER TABLE ONLY public.session_attachment_has_youth
 
 ALTER TABLE ONLY public.session_attachment_has_youth
     ADD CONSTRAINT session_attachment_has_youth_youth_id_fkey FOREIGN KEY (youth_id) REFERENCES public.youth_profiles(user_id) ON DELETE RESTRICT;
+
+
+--
+-- Name: session_attachments session_attachments_file_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_attachments
+    ADD CONSTRAINT session_attachments_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.files(id);
 
 
 --
@@ -2953,6 +2907,22 @@ ALTER TABLE ONLY public.session_note_has_youth
 
 ALTER TABLE ONLY public.session_notes
     ADD CONSTRAINT session_notes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.program_sessions(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: staff_profiles staff_profiles_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_profiles
+    ADD CONSTRAINT staff_profiles_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: staff_profiles staff_profiles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.staff_profiles
+    ADD CONSTRAINT staff_profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -2996,27 +2966,11 @@ ALTER TABLE ONLY public.time_entries
 
 
 --
--- Name: time_entries time_entries_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.time_entries
-    ADD CONSTRAINT time_entries_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.program_sessions(id) ON DELETE RESTRICT;
-
-
---
 -- Name: time_entries time_entries_staff_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.time_entries
     ADD CONSTRAINT time_entries_staff_id_fkey FOREIGN KEY (staff_id) REFERENCES public.users(id) ON DELETE RESTRICT;
-
-
---
--- Name: time_entries time_entries_task_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.time_entries
-    ADD CONSTRAINT time_entries_task_id_fkey FOREIGN KEY (task_id) REFERENCES public.tasks(id) ON DELETE RESTRICT;
 
 
 --
@@ -3127,5 +3081,5 @@ ALTER TABLE ONLY public.youth_profile_notes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict eECIOKag5oTaIiRXJiUzllVax8RqktpGLQRo0wrwcQmc22DaqP6cCQPRP8whTXT
+\unrestrict KbwRvHcYyBSRXmNS9p4XbmRVHCQBMhFsUcjV2Sm2OnQ6s95DN9g6PjCGBnq0hO6
 
