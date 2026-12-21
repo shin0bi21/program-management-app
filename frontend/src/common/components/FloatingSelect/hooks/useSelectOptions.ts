@@ -1,25 +1,32 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { useOptionSearch } from '../../../hooks/useOptionSearch';
+import { useLayoutEffect, useState } from 'react';
+import { useListItems } from '../../../hooks/useListItems';
 import type { FloatingSelectOption } from '../types';
 
 export interface UseSelectOptionsOptions {
   id: string;
   value: string;
   options: readonly FloatingSelectOption[];
+  isOpen?: boolean;
 }
 
 /**
- * Supplies the selector's search results and keyboard-highlighted choice.
- * @param options.options - Available choices, such as programs or staff members.
- * @param options.value - Initial highlight for this mounted popup; unavailable values fall back to the first match.
- * @param options.id - Select control ID used to derive listbox and active-descendant IDs.
- * @returns Search results and controls for searching/highlighting; highlighting does not select.
- * @example With two matches, moving past the second wraps to the first.
+ * Supplies the selector's search results, bidirectional 25-item scroll window centered on the selection,
+ * and keyboard-highlighted choice.
+ * @example With 120 choices and value at index 50, the initial window shows 25..75 and expands both ways on scroll.
  */
-export function useSelectOptions({ id, value, options }: UseSelectOptionsOptions) {
-  const { search, setSearch, matches } = useOptionSearch(options);
+export function useSelectOptions({ id, value, options, isOpen = true }: UseSelectOptionsOptions) {
+  const {
+    containerRef: listRef,
+    search,
+    setSearch,
+    matches,
+    items: visibleMatches,
+    start: windowStart,
+    ensureIndexVisible,
+    resetToAnchor,
+    handleScroll,
+  } = useListItems({ options, dynamicItems: true, anchorId: value });
   const [activeValue, setActiveValue] = useState<string | null>(value);
-  const listRef = useRef<HTMLDivElement>(null);
 
   const activeIndex = Math.max(0, matches.findIndex(option => option.id === activeValue));
   const activeOption = matches[activeIndex];
@@ -27,19 +34,28 @@ export function useSelectOptions({ id, value, options }: UseSelectOptionsOptions
   const activeId = activeOption ? `${listId}-${activeIndex}` : undefined;
 
   useLayoutEffect(() => {
-    if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
-  }, [activeId, search]);
+    if (isOpen && activeOption) {
+      ensureIndexVisible(activeIndex);
+      if (activeId) document.getElementById(activeId)?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeId, activeIndex, activeOption, ensureIndexVisible, isOpen, search]);
 
   /**
-   * Replaces search text and resets highlight/scroll to the first matching choice.
+   * Replaces search text; non-empty searches highlight the first match from the top,
+   * while clearing re-centers the window and highlight on the selected value.
    * @param nextSearch - Label text to match, ignoring letter case.
-   * @example Searching 'art' after scrolling starts the matching list at scrollTop=0.
+   * @example Searching 'art' highlights the first match; clearing returns to the selected option.
    */
   const changeSearch = (nextSearch: string) => {
     setSearch(nextSearch);
-    setActiveValue(null);
+    if (nextSearch) {
+      setActiveValue(null);
+      if (listRef.current) listRef.current.scrollTop = 0;
+      return;
+    }
 
-    if (listRef.current) listRef.current.scrollTop = 0;
+    setActiveValue(value);
+    resetToAnchor(value);
   };
 
   /**
@@ -51,6 +67,7 @@ export function useSelectOptions({ id, value, options }: UseSelectOptionsOptions
     if (matches.length === 0) return;
 
     const nextIndex = (activeIndex + offset + matches.length) % matches.length;
+    ensureIndexVisible(nextIndex);
     setActiveValue(matches[nextIndex].id);
   };
 
@@ -58,11 +75,14 @@ export function useSelectOptions({ id, value, options }: UseSelectOptionsOptions
     search,
     changeSearch,
     matches,
+    visibleMatches,
+    windowStart,
     activeIndex,
     activeOption,
     activeId,
     listId,
     listRef,
+    handleScroll,
     setActiveValue,
     moveActiveOption,
   };

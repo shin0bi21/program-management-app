@@ -16,8 +16,8 @@ describe('SessionNoteModal', () => {
     const onSave = vi.fn<ComponentProps<typeof SessionNoteModal>['onSave']>().mockResolvedValue(undefined);
     renderOpenModal(SessionNoteModal, { session, onSave });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Behaviour' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Behaviour' }));
     const noteInput = screen.getByRole('textbox', { name: 'Note *' });
     fireEvent.change(noteInput, { target: { value: 'Led discussion.' } });
 

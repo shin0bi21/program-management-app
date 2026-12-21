@@ -35,8 +35,8 @@ it('saves No as enrollmentRequired false', async () => {
   renderOpenModal(ProgramModal, { program, onSave });
   await screen.findByLabelText('Session');
 
-  await user.click(screen.getByRole('button', { name: 'Enrollment Required' }));
-  await user.click(screen.getByRole('menuitemradio', { name: 'No' }));
+  await user.click(screen.getByRole('combobox', { name: 'Enrollment Required' }));
+  await user.click(screen.getByRole('option', { name: 'No' }));
   await user.click(screen.getByRole('button', { name: 'Save' }));
 
   await waitFor(() => expect(onSave).toHaveBeenCalledWith(
