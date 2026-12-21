@@ -67,7 +67,7 @@ it('shows program type before ages and enrollment for youth and internal program
   };
   const youth: Program = {
     id: 'youth', title: 'Soft Skills', description: null, type: 'youth', enrollmentRequired: true,
-    minAge: 12, maxAge: 15, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+    minAge: 12, maxAge: 15, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session', 'planning_prep'],
   };
   const columns = result.current.filter(column => ['type', 'ages', 'enrollmentRequired', 'status'].includes(column.id ?? ''));
   const values = (row: ProgramTableRow) => columns.map(column => 'accessorFn' in column && column.accessorFn?.(row, 0));

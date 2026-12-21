@@ -12,7 +12,7 @@ vi.mock('../../../../../common/features/Preferences/account/api/preferences.api'
 const programs: SessionReferenceData['programs'] = [{
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00', defaultEndTime: '19:30', nextSessionDate: '2026-07-28', type: 'youth',
-  enrollmentRequired: true, minAge: 12, maxAge: 15,
+  enrollmentRequired: true, minAge: 12, maxAge: 15, categoryIds: ['session', 'planning_prep'],
 }];
 const cycles: CycleReference[] = [
   { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' },

@@ -22,7 +22,7 @@ describe('programs API', () => {
   it('creates and updates a program with the full contract input', () => {
     const input = {
       title: 'Future Ready', description: 'Career skills', enrollmentRequired: true, minAge: 12, maxAge: 15,
-      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+      defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session' as const, 'planning_prep' as const],
     };
     setProgram(input);
     setProgram(input, 'program-1');
