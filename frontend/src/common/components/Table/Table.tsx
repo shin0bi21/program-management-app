@@ -4,9 +4,8 @@ import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
-import useTableInfiniteScroll from './hooks/useTableInfiniteScroll/useTableInfiniteScroll';
+import TableNextPage from './components/TableNextPage/TableNextPage';
 import useTableModel from './hooks/useTableModel/useTableModel';
-import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 import type { TableProps } from './Table.types';
 import './Table.css';
 
@@ -60,13 +59,6 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     observer.observe(wrapper);
     return () => observer.disconnect();
   }, []);
-  const { navigateRows, tabbableIndex } = useTableNavigation({
-    data,
-    selectedKey,
-    scrollToSelected,
-    onRowSelect,
-    wrapperRef,
-  });
   const {
     headers,
     rows,
@@ -88,14 +80,6 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     onSortingChange,
     columnWidths,
     onColumnWidthsChange,
-  });
-  const sentinelRef = useTableInfiniteScroll({
-    rootRef: wrapperRef,
-    dataLength: data.length,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage,
-    refreshing,
-    onLoadNextPage: query.loadNextPage,
   });
 
   const messages = <MessageOverlay inline messages={[
@@ -143,6 +127,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           onResizeKeyDown={resizeByStep}
         />
         <TableBody
+          data={data}
           rows={rows}
           visibleColumnCount={headers.length}
           loading={loading}
@@ -150,9 +135,9 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           unavailable={unavailable}
           emptyMessage={emptyMessage}
           selectedKey={selectedKey}
-          tabbableIndex={tabbableIndex}
+          scrollToSelected={scrollToSelected}
+          wrapperRef={wrapperRef}
           onRowSelect={onRowSelect}
-          onNavigate={navigateRows}
         />
       </table>
       {resizeGuide && <div className="table-resize-guide" aria-hidden="true" style={resizeGuide} />}
@@ -161,8 +146,14 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
-      <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}
+      <TableNextPage
+        rootRef={wrapperRef}
+        dataLength={data.length}
+        hasNextPage={query.hasNextPage}
+        loadingNextPage={loadingNextPage}
+        refreshing={refreshing}
+        onLoadNextPage={query.loadNextPage}
+      />
     </div>
   );
 }

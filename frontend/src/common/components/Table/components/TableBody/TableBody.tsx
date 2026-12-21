@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import type { Row } from '@tanstack/react-table';
-import TableRow from '../TableRow/TableRow';
-import type { TableNavigationKey } from '../../Table.types';
 import LoadingSpinner from '../../../LoadingSpinner/LoadingSpinner';
+import TableRow from '../TableRow/TableRow';
+import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 
 interface TableBodyProps<T> {
+  data: T[];
   rows: Row<T>[];
   visibleColumnCount: number;
   loading: boolean;
@@ -12,9 +13,9 @@ interface TableBodyProps<T> {
   unavailable?: boolean;
   emptyMessage: string;
   selectedKey?: string | null;
-  tabbableIndex: number;
+  scrollToSelected: boolean;
+  wrapperRef: RefObject<HTMLDivElement>;
   onRowSelect?: (item: T) => void;
-  onNavigate: (rowIndex: number, key: TableNavigationKey) => void;
 }
 
 /**
@@ -23,7 +24,8 @@ interface TableBodyProps<T> {
  * @param props.rows - Loaded model rows in display order for keyboard navigation.
  * @example Two records render two rows; loading replaces both with a spinner spanning the visible columns.
  */
-export default function TableBody<T>({
+export default function TableBody<T extends { id: string }>({
+  data,
   rows,
   visibleColumnCount,
   loading,
@@ -31,11 +33,18 @@ export default function TableBody<T>({
   unavailable,
   emptyMessage,
   selectedKey,
-  tabbableIndex,
+  scrollToSelected,
+  wrapperRef,
   onRowSelect,
-  onNavigate,
 }: TableBodyProps<T>) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
+  const { navigateRows, tabbableIndex } = useTableNavigation({
+    data,
+    selectedKey,
+    scrollToSelected,
+    onRowSelect,
+    wrapperRef,
+  });
 
   useEffect(() => {
     const body = bodyRef.current;
@@ -73,7 +82,7 @@ export default function TableBody<T>({
         tabbable={index === tabbableIndex}
         rowIndex={index}
         onSelect={onRowSelect}
-        onNavigate={onNavigate}
+        onNavigate={navigateRows}
       />
     ));
   }
