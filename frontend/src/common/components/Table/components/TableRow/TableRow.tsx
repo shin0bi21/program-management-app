@@ -131,7 +131,21 @@ function TableRowComponent<T>({
   );
 }
 
-const TableRow = memo(TableRowComponent) as typeof TableRowComponent;
+const TableRow = memo(TableRowComponent, (prev, next) => (
+  prev.row.original === next.row.original
+  && prev.rowIndex === next.rowIndex
+  && prev.selected === next.selected
+  && prev.tabbable === next.tabbable
+  && prev.focusedColumnId === next.focusedColumnId
+  && prev.onSelect === next.onSelect
+  && prev.onNavigate === next.onNavigate
+  && prev.cellHandlers === next.cellHandlers
+  && prev.cells.length === next.cells.length
+  && prev.cells.every((cell, index) => (
+    cell.column.id === next.cells[index].column.id
+    && cell.column.columnDef === next.cells[index].column.columnDef
+  ))
+)) as typeof TableRowComponent;
 
 export default TableRow;
 

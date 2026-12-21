@@ -24,7 +24,6 @@ export function getHoursTableData(user: AccessTokenPayload, filterValues: HoursT
     cycle: sql`LOWER("row".cycle)`,
     category: sql`"row".category::text`,
     hours: sql`"row".hours`,
-    note: sql`LOWER("row".note)`,
   }[filterValues.sort]!;
 
   return paginateQuery(rowsQuery, {

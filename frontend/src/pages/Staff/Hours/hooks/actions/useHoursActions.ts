@@ -60,8 +60,8 @@ export default function useHoursActions({
 
   const patchHours = useCallback(async (item: Hours, patch: EditHoursInput) => {
     const saved = await setHours(patch, item.id);
-    // Changing staff or date can move the entry into or out of filtered results.
-    const reloadTable = saved.staffId !== item.staffId || saved.date !== item.date;
+    // Changing staff can move the entry between staff-filtered views; date edits stay in place so out-of-order notice shows.
+    const reloadTable = saved.staffId !== item.staffId;
     syncHours(saved, reloadTable);
     return saved;
   }, [syncHours]);

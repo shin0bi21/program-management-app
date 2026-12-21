@@ -190,6 +190,37 @@ describe('useHoursActions', () => {
       ['hours', 'dashboard'],
     ]);
   });
+
+  it('keeps inline date patches in place and reloads the table when staff changes', async () => {
+    const movedDate = { ...entry, date: '2026-08-20' };
+    const reassigned = { ...movedDate, staffId: 'staff-2' };
+    vi.mocked(setHours)
+      .mockResolvedValueOnce(movedDate)
+      .mockResolvedValueOnce(reassigned);
+    const rendered = renderActions();
+    const tableKey = ['hours', 'table', 'default'] as const;
+    rendered.client.setQueryData(tableKey, {
+      pages: [{ rows: [entry], nextCursor: null }],
+      pageParams: [null],
+    });
+    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
+
+    await act(async () => rendered.result.current.patch(entry, { date: '2026-08-20' }));
+    expect(rendered.client.getQueryData(tableKey)).toEqual({
+      pages: [{ rows: [movedDate], nextCursor: null }],
+      pageParams: [null],
+    });
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['hours', 'dashboard'],
+    ]);
+
+    invalidate.mockClear();
+    await act(async () => rendered.result.current.patch(movedDate, { staffId: 'staff-2' }));
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['hours', 'table'],
+      ['hours', 'dashboard'],
+    ]);
+  });
 });
 
 /** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */

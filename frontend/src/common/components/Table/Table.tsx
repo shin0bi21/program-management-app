@@ -177,6 +177,8 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           anchorEl={overlay.anchorEl}
           mode={overlay.mode}
           ariaLabel={overlay.ariaLabel}
+          saving={overlay.saving}
+          error={overlay.error}
           onClose={overlay.onClose}
           onPromoteToEdit={overlay.onPromoteToEdit}
         >

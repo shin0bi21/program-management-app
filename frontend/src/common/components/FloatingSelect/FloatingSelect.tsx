@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
@@ -19,6 +19,8 @@ interface FloatingSelectProps {
   disabled?: boolean;
   loading?: boolean;
   search?: boolean;
+  defaultOpen?: boolean;
+  onDismiss?: () => void;
   className?: string;
   action?: {
     label: string;
@@ -51,17 +53,38 @@ export default function FloatingSelect({
   disabled = false,
   loading = false,
   search = false,
+  defaultOpen = false,
+  onDismiss,
   className,
   action,
   optionActions,
 }: FloatingSelectProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const didOpenRef = useRef(false);
+  const didSelectRef = useRef(false);
+  const wasOpenRef = useRef(false);
   const triggerWidth = triggerRef.current?.getBoundingClientRect().width;
   const { isOpen, open, toggle, close, position, menuRef } = useFloatingMenu(
     triggerRef,
     { side: 'bottom', align: 'start' },
     { widthEstimate: triggerWidth ?? 240, heightEstimate: 260 },
   );
+
+  useLayoutEffect(() => {
+    if (defaultOpen && !didOpenRef.current) {
+      didOpenRef.current = true;
+      open();
+    }
+  }, [defaultOpen, open]);
+
+  useLayoutEffect(() => {
+    if (wasOpenRef.current && !isOpen) {
+      if (didSelectRef.current) didSelectRef.current = false;
+      else onDismiss?.();
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, onDismiss]);
+
   const selected = options.find(option => option.id === value);
   const fieldLabel = Array.from(triggerRef.current?.labels ?? [])
     .map(item => item.textContent)
@@ -73,10 +96,11 @@ export default function FloatingSelect({
    * @param nextValue - ID of the option chosen from the displayed choices.
    * @example select('program-1') calls onChange('program-1') before closing.
    */
-  const select = (nextValue: string) => {
+  const select = useCallback((nextValue: string) => {
+    didSelectRef.current = true;
     onChange?.(nextValue);
     close();
-  };
+  }, [close, onChange]);
 
   return (
     <>

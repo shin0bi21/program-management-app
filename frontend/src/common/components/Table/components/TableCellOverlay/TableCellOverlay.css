@@ -1,6 +1,7 @@
 .table-cell-overlay {
   position: fixed;
   z-index: 1000;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   background: var(--color-card-surface);
@@ -14,7 +15,7 @@
 
 .table-cell-overlay.editing {
   border-color: var(--color-accent-border);
-  box-shadow: 0 0 0 2px var(--accent-16), 0 8px 24px var(--ink-12);
+  box-shadow: 0 8px 24px var(--ink-12);
 }
 
 .table-cell-overlay.viewing {
@@ -24,4 +25,29 @@
 .table-cell-overlay.viewing:focus {
   outline: none;
   border-color: var(--accent-50);
+}
+
+.table-cell-editor-status,
+.table-cell-editor-error {
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.table-cell-editor-status {
+  color: var(--color-muted);
+}
+
+.table-cell-editor-error {
+  color: var(--color-danger-dark);
+  background: var(--color-danger-bg);
+  border-top: 1px solid var(--color-danger-border);
+}
+
+.table-cell-overlay .floating-select-trigger {
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  font: inherit;
 }

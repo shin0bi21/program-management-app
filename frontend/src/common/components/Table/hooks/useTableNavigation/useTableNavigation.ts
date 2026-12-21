@@ -26,6 +26,8 @@ export default function useTableNavigation<T extends { id: string }>({
   const [focusedCell, setFocusedCell] = useState<TableCellPosition | null>(null);
   const focusedCellRef = useRef<TableCellPosition | null>(null);
   focusedCellRef.current = focusedCell;
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const selectedIndex = selectedKey == null
     ? -1
     : data.findIndex(item => item.id === selectedKey);
@@ -56,11 +58,12 @@ export default function useTableNavigation<T extends { id: string }>({
   }, [data.length, scrollToSelected, selectedIndex, selectedKey, wrapperRef]);
 
   const navigateRows = useCallback((currentIndex: number, key: TableNavigationKey) => {
-    if (data.length === 0) return;
+    const rows = dataRef.current;
+    if (rows.length === 0) return;
 
     if (key === 'ArrowLeft' || key === 'ArrowRight') {
       if (!visibleColumnIds || visibleColumnIds.length === 0) return;
-      const row = data[currentIndex];
+      const row = rows[currentIndex];
       if (!row) return;
 
       const currentFocus = focusedCellRef.current;
@@ -79,11 +82,11 @@ export default function useTableNavigation<T extends { id: string }>({
 
     let nextIndex = currentIndex;
     if (key === 'ArrowUp') nextIndex = Math.max(0, currentIndex - 1);
-    if (key === 'ArrowDown') nextIndex = Math.min(data.length - 1, currentIndex + 1);
+    if (key === 'ArrowDown') nextIndex = Math.min(rows.length - 1, currentIndex + 1);
     if (key === 'Home') nextIndex = 0;
-    if (key === 'End') nextIndex = data.length - 1;
+    if (key === 'End') nextIndex = rows.length - 1;
 
-    const nextRow = data[nextIndex];
+    const nextRow = rows[nextIndex];
     onRowSelect?.(nextRow);
     setFocusedCell(current => current && (!visibleColumnIds || visibleColumnIds.includes(current.columnId))
       ? { rowId: nextRow.id, columnId: current.columnId }
@@ -91,7 +94,7 @@ export default function useTableNavigation<T extends { id: string }>({
     wrapperRef.current
       ?.querySelector<HTMLTableRowElement>(`tr[data-table-row-index="${nextIndex}"]`)
       ?.focus();
-  }, [data, onRowSelect, visibleColumnIds, wrapperRef]);
+  }, [onRowSelect, visibleColumnIds, wrapperRef]);
 
   return { navigateRows, tabbableIndex, focusedCell, setFocusedCell };
 }

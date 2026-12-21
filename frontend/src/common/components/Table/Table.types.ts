@@ -40,16 +40,20 @@ export interface TableCellHandlers<T> {
   onActivate: (row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => boolean;
 }
 
-/** Context passed to a column's read-only preview overlay. */
+/** Context passed to a column's read-only cell preview overlay. */
 export interface TableCellPreviewContext<T> {
   row: T;
   close: (options?: { restoreFocus?: boolean }) => void;
 }
 
-/** Context passed to a column's inline editor overlay. */
+/** Context passed to a column's inline cell editor; saving and errors are owned by the overlay. */
 export interface TableCellEditorContext<T> {
   row: T;
-  close: (options?: { restoreFocus?: boolean }) => void;
+  disabled: boolean;
+  /** Runs the save request inside the overlay lifecycle; resolves true on success and false on error. */
+  commit: (save: () => Promise<void>, options?: { restoreFocus?: boolean }) => Promise<boolean>;
+  cancel: () => void;
+  setError: (message: string | null) => void;
 }
 
 /**

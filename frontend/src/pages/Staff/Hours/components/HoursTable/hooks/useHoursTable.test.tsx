@@ -58,10 +58,12 @@ describe('useHoursTable', () => {
     expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
   });
 
-  it('enables inline note preview and editing only for writable staff and patches note updates', () => {
+  it('enables inline note preview and editing only for writable staff and patches note updates', async () => {
     const noteRow = makeHoursItem({ id: 'entry-1', note: 'Line one\nLine two' });
     const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(noteRow);
     const close = vi.fn();
+    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const setError = vi.fn();
     const { result: writableResult } = renderHook(() => useHoursTable({
       canWrite: true,
       staff: [writable],
@@ -73,11 +75,17 @@ describe('useHoursTable', () => {
     const { container } = render(<>
       {renderTableCell(writableNote, noteRow)}
       {writableNote.cellInteraction?.renderPreview?.({ row: noteRow, close })}
-      {writableNote.cellInteraction?.renderEditor?.({ row: noteRow, close })}
+      {writableNote.cellInteraction?.renderEditor?.({
+        row: noteRow,
+        disabled: false,
+        commit,
+        cancel: close,
+        setError,
+      })}
     </>);
 
-    expect(container.querySelector('.table-text-preview')?.textContent).toBe('Line one Line two');
-    expect(container.querySelector('.table-text-overlay')?.textContent).toBe('Line one\nLine two');
+    expect(container.querySelector('.table-input-preview')?.textContent).toBe('Line one Line two');
+    expect(container.querySelector('.table-input-overlay')?.textContent).toBe('Line one\nLine two');
 
     const editor = screen.getByRole('textbox', { name: 'Edit note' });
     fireEvent.change(editor, { target: { value: 'Updated note' } });
@@ -91,6 +99,110 @@ describe('useHoursTable', () => {
     }));
     const readOnlyNote = readOnlyResult.current.find(column => column.id === 'note')!;
     expect(readOnlyNote.cellInteraction?.canEdit?.(noteRow)).toBe(false);
+  });
+
+  it('enables inline hours editing for writable staff, validates numbers, and patches numeric updates', async () => {
+    const hoursRow = makeHoursItem({ id: 'entry-1', hours: 2 });
+    const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(hoursRow);
+    const close = vi.fn();
+    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const setError = vi.fn();
+    const { result } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
+      actions: { ...defaultActions, patch: onPatch },
+    }));
+    const hoursColumn = result.current.find(column => column.id === 'hours')!;
+    expect(hoursColumn.cellInteraction?.canEdit?.(hoursRow)).toBe(true);
+
+    render(<>{hoursColumn.cellInteraction?.renderEditor?.({
+      row: hoursRow,
+      disabled: false,
+      commit,
+      cancel: close,
+      setError,
+    })}</>);
+    const editor = screen.getByRole('spinbutton', { name: 'Edit hours' });
+
+    fireEvent.change(editor, { target: { value: '' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(setError).toHaveBeenLastCalledWith('Enter a valid number.');
+    expect(onPatch).not.toHaveBeenCalled();
+
+    fireEvent.change(editor, { target: { value: '3.25' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith(hoursRow, { hours: 3.25 });
+  });
+
+  it('enables inline date editing for writable staff, validates date, and patches ISO dates', () => {
+    const dateRow = makeHoursItem({ id: 'entry-1', date: '2026-08-19' });
+    const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(dateRow);
+    const close = vi.fn();
+    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const setError = vi.fn();
+    const { result } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
+      actions: { ...defaultActions, patch: onPatch },
+    }));
+    const dateColumn = result.current.find(column => column.id === 'date')!;
+    expect(dateColumn.cellInteraction?.canEdit?.(dateRow)).toBe(true);
+
+    render(<>{dateColumn.cellInteraction?.renderEditor?.({
+      row: dateRow,
+      disabled: false,
+      commit,
+      cancel: close,
+      setError,
+    })}</>);
+    const editor = screen.getByLabelText('Edit date');
+
+    fireEvent.change(editor, { target: { value: '' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(setError).toHaveBeenLastCalledWith('Select a valid date.');
+    expect(onPatch).not.toHaveBeenCalled();
+
+    fireEvent.change(editor, { target: { value: '2026-08-20' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith(dateRow, { date: '2026-08-20' });
+  });
+
+  it('enables inline category dropdown editing only when writable and categories are loaded', () => {
+    const categoryRow = makeHoursItem({ id: 'entry-1', category: 'meeting', categoryLabel: 'Meeting' });
+    const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(categoryRow);
+    const close = vi.fn();
+    const commit = vi.fn(async (save: () => Promise<void>) => { await save(); return true; });
+    const setError = vi.fn();
+    const { result } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
+      categories: [
+        { id: 'meeting', name: 'Meeting' },
+        { id: 'planning_prep', name: 'Planning & Prep' },
+      ],
+      actions: { ...defaultActions, patch: onPatch },
+    }));
+    const categoryColumn = result.current.find(column => column.id === 'category')!;
+    expect(categoryColumn.cellInteraction?.canEdit?.(categoryRow)).toBe(true);
+
+    render(<>{categoryColumn.cellInteraction?.renderEditor?.({
+      row: categoryRow,
+      disabled: false,
+      commit,
+      cancel: close,
+      setError,
+    })}</>);
+
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Planning & Prep' }));
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith(categoryRow, { category: 'planning_prep' });
+
+    const { result: unloadedResult } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
+      actions: defaultActions,
+    }));
+    const unloadedCategory = unloadedResult.current.find(column => column.id === 'category')!;
+    expect(unloadedCategory.cellInteraction?.canEdit?.(categoryRow)).toBe(false);
   });
 
 });

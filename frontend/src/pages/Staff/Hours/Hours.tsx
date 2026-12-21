@@ -55,6 +55,7 @@ export default function Hours() {
   const columns = useHoursTable({
     canWrite,
     staff: staffData.data,
+    categories: hoursData.data?.categories,
     actions,
   });
 

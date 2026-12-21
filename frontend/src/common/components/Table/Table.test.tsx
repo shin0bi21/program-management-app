@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
+import { ApiError } from '../../../http/errors';
 import Table from './Table';
 import type { TableColumnDef, TableProps } from './Table.types';
 
@@ -341,8 +342,8 @@ describe('Table', () => {
         cellInteraction: {
           overlayLabel: 'Name',
           renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
-          renderEditor: ({ row, close }) => (
-            <input aria-label={`Edit ${row.name}`} defaultValue={row.name} onBlur={() => close({ restoreFocus: false })} />
+          renderEditor: ({ row, cancel }) => (
+            <input aria-label={`Edit ${row.name}`} defaultValue={row.name} onBlur={cancel} />
           ),
         },
       },
@@ -483,5 +484,48 @@ describe('Table', () => {
 
     fireEvent.keyDown(firstRow, { key: 'ArrowRight' });
     expect(cell.mock.calls.map(([{ row }]) => row.original.id)).toEqual(['one']);
+  });
+
+  it('bubbles commit validation and safe error messages into the overlay', async () => {
+    const save = vi.fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new ApiError(400, 'Invalid', [{ field: 'name', message: 'Name is required' }]))
+      .mockRejectedValueOnce(new ApiError(500, 'postgres://internal boom'));
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderEditor: ({ commit, disabled }) => (
+            <button disabled={disabled} onClick={() => void commit(save)}>Save</button>
+          ),
+        },
+      },
+    ];
+    render(<Table label="Accounts" columns={interactiveColumns} query={makeListQuery([{ id: '1', name: 'First' }])} />);
+
+    fireEvent.doubleClick(screen.getByRole('cell', { name: 'First' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Name is required');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unable to save changes. Please try again.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('postgres');
+  });
+
+  it('rerenders only the changed row when one row record is replaced in data', () => {
+    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
+    const one = { id: 'one', name: 'Avery' };
+    const two = { id: 'two', name: 'Blair' };
+    const three = { id: 'three', name: 'Casey' };
+    const { rerender } = render(<Table label="Accounts" columns={stableColumns} query={makeListQuery([one, two, three])} />);
+    cell.mockClear();
+
+    const updatedTwo = { ...two, name: 'Blair Updated' };
+    rerender(<Table label="Accounts" columns={stableColumns} query={makeListQuery([one, updatedTwo, three])} />);
+
+    expect(cell.mock.calls.map(([{ row }]) => row.original.id)).toEqual(['two']);
   });
 });

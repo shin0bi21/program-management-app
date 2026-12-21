@@ -17,6 +17,8 @@ interface TableCellOverlayProps {
   anchorEl: HTMLTableCellElement;
   mode: TableCellOverlayMode;
   ariaLabel?: string;
+  saving?: boolean;
+  error?: string | null;
   onClose: (options?: { restoreFocus?: boolean }) => void;
   onPromoteToEdit?: () => void;
   children: ReactNode;
@@ -29,7 +31,6 @@ interface OverlayLayout {
 }
 
 const VIEWPORT_MARGIN = 8;
-const MIN_OVERLAY_WIDTH = 320;
 
 /**
  * Portals a cell preview or editor directly over its table cell, clamped within the viewport.
@@ -41,6 +42,8 @@ export default function TableCellOverlay({
   anchorEl,
   mode,
   ariaLabel,
+  saving = false,
+  error = null,
   onClose,
   onPromoteToEdit,
   children,
@@ -144,6 +147,8 @@ export default function TableCellOverlay({
       onKeyDown={handleKeyDown}
     >
       {children}
+      {saving && <div className="table-cell-editor-status" role="status">Saving…</div>}
+      {error && <div className="table-cell-editor-error" role="alert">{error}</div>}
     </div>,
     document.body,
   );
@@ -151,7 +156,7 @@ export default function TableCellOverlay({
 
 /**
  * Computes fixed coordinates aligned to the cell's left or right edge (and top or bottom edge),
- * expanding inward before falling back to viewport clamping.
+ * matching the cell width and clamping inside the viewport margins when needed.
  * View and edit modes share the exact same sizing so promoting never shifts or resizes the box.
  * @example computeOverlayLayout(cellEl, overlayEl)
  */
@@ -161,7 +166,7 @@ function computeOverlayLayout(
 ): OverlayLayout {
   const anchorRect = anchorEl.getBoundingClientRect();
   const maxWidth = Math.max(0, window.innerWidth - VIEWPORT_MARGIN * 2);
-  const width = Math.min(Math.max(anchorRect.width, MIN_OVERLAY_WIDTH), maxWidth);
+  const width = Math.min(anchorRect.width, maxWidth);
   const measuredHeight = overlayEl?.getBoundingClientRect().height ?? anchorRect.height;
 
   return {
@@ -174,7 +179,7 @@ function computeOverlayLayout(
 /**
  * Aligns an overlay edge to the cell's start edge (left/top), flips to the end edge (right/bottom)
  * when expanding forward would overflow, and clamps inside the viewport margins otherwise.
- * @example alignWithinViewport(820, 960, 320, 1000) // 640
+ * @example alignWithinViewport(820, 960, 200, 1000) // 760
  */
 function alignWithinViewport(start: number, end: number, size: number, viewportSize: number) {
   const maxStart = viewportSize - size - VIEWPORT_MARGIN;

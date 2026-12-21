@@ -20,7 +20,7 @@ describe('TableCellOverlay', () => {
       </TableCellOverlay>,
     );
     const viewDialog = screen.getByRole('dialog', { name: 'Note' });
-    expect(viewDialog).toHaveStyle({ left: '200px', top: '100px', width: '320px' });
+    expect(viewDialog).toHaveStyle({ left: '200px', top: '100px', width: '140px' });
 
     rerender(
       <TableCellOverlay anchorEl={cell} mode="edit" ariaLabel="Note" onClose={vi.fn()}>
@@ -28,13 +28,13 @@ describe('TableCellOverlay', () => {
       </TableCellOverlay>,
     );
     const editDialog = screen.getByRole('dialog', { name: 'Note' });
-    expect(editDialog).toHaveStyle({ left: '200px', top: '100px', width: '320px' });
+    expect(editDialog).toHaveStyle({ left: '200px', top: '100px', width: '140px' });
   });
 
-  it('aligns to the column right edge when expanding right would overflow the viewport', () => {
+  it('aligns to the column right edge when the cell extends past the right viewport margin', () => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
-    const cell = makeCell({ left: 820, right: 960, width: 140, top: 100, bottom: 144, height: 44 });
+    const cell = makeCell({ left: 820, right: 996, width: 176, top: 100, bottom: 144, height: 44 });
 
     render(
       <TableCellOverlay anchorEl={cell} mode="view" ariaLabel="Note" onClose={vi.fn()}>
@@ -43,9 +43,9 @@ describe('TableCellOverlay', () => {
     );
 
     expect(screen.getByRole('dialog', { name: 'Note' })).toHaveStyle({
-      left: '640px',
+      left: '820px',
       top: '100px',
-      width: '320px',
+      width: '176px',
     });
   });
 
