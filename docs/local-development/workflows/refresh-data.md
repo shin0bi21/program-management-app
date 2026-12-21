@@ -80,8 +80,10 @@ if docker compose -f docker-compose.dev.yml stop backend &&
 SELECT 1 / count(*) FROM pg_database WHERE datname = :'backup';
 
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS false', :'target') \gexec
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-WHERE datname = :'target' AND pid <> pg_backend_pid();
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'target'
+  AND pid <> pg_backend_pid();
 
 SELECT format('ALTER DATABASE %I RENAME TO %I', :'target', :'displaced') \gexec
 SELECT format('ALTER DATABASE %I RENAME TO %I', :'backup', :'target') \gexec

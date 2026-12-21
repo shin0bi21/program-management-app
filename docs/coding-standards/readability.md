@@ -56,3 +56,18 @@ return records.length === 0 ? 'empty' : 'ready';
   more clearly than another layer.
 - Add memoization, callback indirection, or caching only for a required identity
   contract or demonstrated benefit.
+
+## SQL Queries
+
+- Format multi-clause SQL one clause per line with each keyword inline with its
+  expression (not hanging alone on its own line).
+- Indent additional `AND` / `OR` conditions two spaces under `WHERE`.
+- In shell scripts, prefer `psql` heredocs (`<<'SQL'`) over inline `-c` strings
+  so multi-clause queries stay readable and `:'var'` bindings interpolate safely.
+
+```sql
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'database_name'
+  AND pid <> pg_backend_pid();
+```
