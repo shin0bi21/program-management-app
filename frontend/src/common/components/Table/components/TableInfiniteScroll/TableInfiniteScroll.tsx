@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { INFINITE_SCROLL_ROOT_MARGIN } from '../../../../table.utils';
+import { INFINITE_SCROLL_ROOT_MARGIN } from '../../table.utils';
 
-interface UseTableInfiniteScrollOptions {
+interface TableInfiniteScrollProps {
   rootRef: RefObject<HTMLDivElement>;
   dataLength: number;
   hasNextPage: boolean;
@@ -11,20 +11,20 @@ interface UseTableInfiniteScrollOptions {
 }
 
 /**
- * Requests the next page when the sentinel nears the scroll root's bottom edge.
+ * Requests the next page when the bottom sentinel nears the scroll root's bottom edge
+ * and displays the loading status outside the table body.
  * Observes only while another page exists and nothing is loading; each change re-observes,
  * so a sentinel still in view after a page loads requests the following page.
- * The page loader decides whether a request may start.
- * @example A 30-row page whose sentinel stays visible requests rows 31–60, then 61–90.
+ * @example <TableInfiniteScroll rootRef={wrapperRef} dataLength={data.length} hasNextPage={query.hasNextPage} ... />
  */
-export default function useTableInfiniteScroll({
+export default function TableInfiniteScroll({
   rootRef,
   dataLength,
   hasNextPage,
   loadingNextPage,
   refreshing,
   onLoadNextPage,
-}: UseTableInfiniteScrollOptions) {
+}: TableInfiniteScrollProps) {
   const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +38,13 @@ export default function useTableInfiniteScroll({
 
     observer.observe(sentinel);
     return () => observer.disconnect();
+    // Re-observe after row appends so a still-visible sentinel triggers the next page.
   }, [dataLength, hasNextPage, loadingNextPage, onLoadNextPage, refreshing, rootRef]);
 
-  return sentinelRef;
+  return (
+    <>
+      <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
+      {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}
+    </>
+  );
 }
