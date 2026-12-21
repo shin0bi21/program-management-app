@@ -10,6 +10,18 @@ export function optionSchema<T extends z.ZodType>(idSchema: T) {
   return z.object({ id: idSchema, name: z.string() });
 }
 
+export const programCategorySchema = z.enum([
+  'session',
+  'planning_prep',
+  'meeting',
+  'accounting',
+  'marketing',
+  'outreach',
+  'maintenance',
+  'purchasing',
+  'other',
+], { error: 'Select a category' });
+
 export const cycleStatusSchema = z.enum(['upcoming', 'active', 'completed']);
 
 /** A cycle with its inclusive date bounds and where today falls in them. */
@@ -71,6 +83,7 @@ export const youthReferenceDataSchema = {
   response: { 200: z.array(youthReferenceSchema) },
 };
 
+export type ProgramCategory = z.infer<typeof programCategorySchema>;
 export type CycleReference = z.infer<typeof cycleReferenceSchema>;
 export type ProgramReference = z.infer<typeof programReferenceSchema>;
 export type ProgramReferenceQuery = z.infer<typeof programReferenceDataSchema.querystring>;

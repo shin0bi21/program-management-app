@@ -84,6 +84,11 @@ describe('Program cycle assignments', () => {
       RETURNING id
     `;
 
+    await sql`
+      INSERT INTO program_has_categories (program_id, category_id)
+      VALUES (${programId}, 'planning_prep')
+      ON CONFLICT DO NOTHING
+    `;
     const [hours] = await sql<{ id: string }[]>`
       INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
       VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')

@@ -141,6 +141,14 @@ export interface Leads {
   youth_last_name: string;
 }
 
+export interface ProgramCategories {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  display_order: number;
+  id: string;
+  name: string;
+}
+
 export interface ProgramCycleAssignments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -171,6 +179,13 @@ export interface ProgramEnrollments {
   program_id: string;
   withdrawn_on: string | null;
   youth_id: string;
+}
+
+export interface ProgramHasCategories {
+  category_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  program_id: string;
 }
 
 export interface Programs {
@@ -446,9 +461,11 @@ export interface DB {
   homepage_images: HomepageImages;
   lead_notes: LeadNotes;
   leads: Leads;
+  program_categories: ProgramCategories;
   program_cycle_assignments: ProgramCycleAssignments;
   program_cycles: ProgramCycles;
   program_enrollments: ProgramEnrollments;
+  program_has_categories: ProgramHasCategories;
   program_sessions: ProgramSessions;
   programs: Programs;
   schema_migrations: SchemaMigrations;

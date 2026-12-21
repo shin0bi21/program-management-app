@@ -44,6 +44,10 @@ export async function createTaskFixture(): Promise<TaskFixture> {
     VALUES (${`Tasks ${crypto.randomUUID()}`}, FALSE)
     RETURNING id, title
   `;
+  await sql`
+    INSERT INTO program_has_categories (program_id, category_id)
+    SELECT ${program.id}, id FROM program_categories
+  `;
   const { cycleId } = await seedTestProgramCycle({ programId: program.id, startsOn: dates.startsOn, endsOn: dates.endsOn });
   await sql`
     INSERT INTO user_program_assignments (user_id, program_id)

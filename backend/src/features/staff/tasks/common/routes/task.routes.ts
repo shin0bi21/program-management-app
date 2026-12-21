@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
-import { HOURS_CATEGORY_OPTIONS } from '../../../hours/common/contracts/hours.schemas.ts';
+import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
 import taskCalendarRoutes from '../../calendar/routes/taskCalendar.routes.ts';
 import taskDashboardRoutes from '../../dashboard/routes/taskDashboard.routes.ts';
 import taskTableRoutes from '../../table/routes/taskTable.routes.ts';
@@ -31,7 +31,7 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
     preValidation: [authenticate, requirePermission('read:tasks'), app.limits.general],
     schema: taskReferenceDataSchema,
   }, async () => ({
-    categories: [...HOURS_CATEGORY_OPTIONS],
+    categories: await getProgramCategories(),
     statuses: TASK_STATUS_OPTIONS,
     schedules: TASK_SCHEDULE_OPTIONS,
   }));

@@ -1,6 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
+import { seedDefaultProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
 import { saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
@@ -92,7 +93,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       }
 
       // 2. Save the settings. The database rejects a title another program already uses, ignoring letter case.
-      return upsertRecord(trx, 'programs', {
+      const saved = await upsertRecord(trx, 'programs', {
         title: data.title.trim(),
         minAge: data.minAge ?? null,
         maxAge: data.maxAge ?? null,
@@ -102,6 +103,11 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
         defaultStartTime: data.defaultStartTime,
         defaultEndTime: data.defaultEndTime,
       }, { id });
+
+      if (!id) {
+        await seedDefaultProgramCategories(trx, saved[0].id, 'youth');
+      }
+      return saved;
     },
   });
 
