@@ -65,7 +65,8 @@ Jobs use job-level conditions rather than workflow path filters so required chec
 
 ## Quality Checks
 
-The quality job runs [static checks](../../../scripts/ci/check-static.ts), the
+The quality job runs `bash -n` and `shellcheck` on `scripts/**/*.sh`,
+`npm run lint`, `npm run typecheck`, the
 [migration history check](../../../scripts/ci/check-migrations.ts), and
 [deployment planning tests](../../../scripts/ci/test-deploy.sh). Within the
 static checks, [ESLint](../../../eslint.config.js) enforces import direction,

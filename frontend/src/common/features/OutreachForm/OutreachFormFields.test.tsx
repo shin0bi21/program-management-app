@@ -25,7 +25,7 @@ describe('OutreachFormFields', () => {
   it('shows the relationship validation message on the relationship field', async () => {
     render(<TestForm showRelationshipError />);
 
-    expect(await screen.findByRole('button', {
+    expect(await screen.findByRole('combobox', {
       name: 'Relationship',
       description: 'Relationship is required',
     })).toBeInTheDocument();

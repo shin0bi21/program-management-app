@@ -10,7 +10,7 @@ export function Searchable({ actions = false }: { actions?: boolean }) {
 
   return <div style={{ padding: 24, maxWidth: 360 }}>
     <FormField id="timezone" label="Timezone">
-      <FloatingSelect id="timezone" value={value} options={options} onChange={setValue} search
+      <FloatingSelect id="timezone" value={value} options={options} onChange={setValue}
         action={actions ? { label: 'Add timezone', onSelect: () => setLastAction('add') } : undefined}
         optionActions={actions ? option => [{ label: 'Edit', onSelect: () => setLastAction(option.id) }] : undefined} />
     </FormField>

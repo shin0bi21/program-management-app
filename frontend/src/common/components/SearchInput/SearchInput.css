@@ -1,4 +1,5 @@
 .search-input {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.25rem;
@@ -26,7 +27,7 @@
   box-sizing: border-box;
   width: 100%;
   height: 100%;
-  padding: 0 10px;
+  padding: 0 2rem 0 10px;
   border: 0;
   border-radius: 0;
   background: transparent;
@@ -55,10 +56,17 @@
 }
 
 .search-input .btn,
-.search-input .btn:hover,
-.search-input .btn:disabled {
+.search-input .btn.ghost,
+.search-input .btn.ghost:hover,
+.search-input .btn.ghost:disabled {
   border: 0;
   background: transparent;
+  box-shadow: none;
+}
+
+.search-input .btn:focus-visible {
+  color: var(--color-accent);
+  box-shadow: none;
 }
 
 .search-input .btn:hover:not(:disabled) {
@@ -66,13 +74,25 @@
 }
 
 .search-input .clear {
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.625rem;
+  height: 1.625rem;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.875rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.15s, color 0.2s, box-shadow 0.2s;
 }
 
-.search-input:hover .clear,
-.search-input:focus-within .clear {
+.search-input:hover .clear:not(:disabled),
+.search-input:focus-within .clear:not(:disabled) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -80,18 +100,6 @@
 .search-input input:focus {
   outline: none;
   box-shadow: none;
-}
-
-.search-input .sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @media (max-width: 980px) {

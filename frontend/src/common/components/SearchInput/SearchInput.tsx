@@ -5,8 +5,10 @@ import Button from '../Button/Button';
 import './SearchInput.css';
 
 interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'defaultValue' | 'onChange'> {
-  label: string;
+  label?: string;
+  value?: string;
   appliedValue?: string;
+  showClear?: boolean;
   onChange?: (search: string) => void;
   onApply?: (search: string) => void;
 }
@@ -24,7 +26,9 @@ interface SearchInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, '
  */
 export default function SearchInput({
   label,
+  value,
   appliedValue,
+  showClear = true,
   className = '',
   type = 'text',
   onApply,
@@ -35,16 +39,17 @@ export default function SearchInput({
 }: SearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<string | null>(null);
-  const searchValue = draft ?? appliedValue ?? '';
+  const searchValue = value ?? draft ?? appliedValue ?? '';
+  const hasContent = Boolean(searchValue || appliedValue);
 
   /**
    * Trims and displays submitted text, notifying the applied-search or live-filter callback.
-   * @param value - Text to submit; Clear supplies an empty string.
+   * @param text - Text to submit; Clear supplies an empty string.
    * @example applySearch("  Alex  ") submits "Alex"; applySearch("") clears the search.
    */
-  const applySearch = (value: string) => {
-    const search = value.trim();
-    setDraft(search);
+  const applySearch = (text: string) => {
+    const search = text.trim();
+    if (value === undefined) setDraft(search);
     if (onApply) onApply(search);
     else onChange?.(search);
   };
@@ -87,37 +92,39 @@ export default function SearchInput({
           <FontAwesomeIcon icon={faMagnifyingGlass} aria-hidden="true" />
         </Button>
       )}
-      <label className="field">
-        <span className="sr-only">{label}</span>
+      <span className="field">
         <input
           ref={inputRef}
           type={type}
+          aria-label={label}
           value={searchValue}
           disabled={disabled}
-          onKeyDown={handleKeyDown}
+          onKeyDown={inputProps.role === 'combobox' ? onKeyDown : handleKeyDown}
           onChange={event => {
             const search = event.target.value;
-            setDraft(search);
+            if (value === undefined) setDraft(search);
             onChange?.(search);
           }}
           {...inputProps}
         />
-      </label>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        className="clear"
-        aria-label="Clear search"
-        title="Clear search"
-        disabled={disabled || (!searchValue && !appliedValue)}
-        onClick={() => {
-          applySearch('');
-          inputRef.current?.focus();
-        }}
-      >
-        <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
-      </Button>
+      </span>
+      {showClear && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="clear"
+          aria-label="Clear search"
+          title="Clear search"
+          disabled={disabled || !hasContent}
+          onClick={() => {
+            applySearch('');
+            inputRef.current?.focus();
+          }}
+        >
+          <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 }

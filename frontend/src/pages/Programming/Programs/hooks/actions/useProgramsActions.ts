@@ -37,6 +37,7 @@ export default function useProgramsActions({
     if (program) {
       replaceInfiniteListRow(queryClient, programTableQueryKey, result.program);
       onProgramSynced(result.program);
+      void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programCategories(program.id) });
     } else {
       void queryClient.invalidateQueries({ queryKey: programTableQueryKey });
     }

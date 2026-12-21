@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { ReactNode } from 'react';
 
 import SearchInput from '../SearchInput/SearchInput';
-import { useChecklistItems } from './hooks/useChecklistItems';
+import { useListItems } from '../../hooks/useListItems';
 import './Checklist.css';
 
 interface ChecklistProps {
@@ -50,7 +50,13 @@ export default function Checklist({
   error,
   emptyMessage,
 }: ChecklistProps) {
-  const { itemsRef, setSearch, items, loadMoreItems, handleScroll } = useChecklistItems({
+  const {
+    containerRef: itemsRef,
+    setSearch,
+    items,
+    loadMoreAfter: loadMoreItems,
+    handleScroll,
+  } = useListItems({
     options,
     dynamicItems,
     searchEnabled,

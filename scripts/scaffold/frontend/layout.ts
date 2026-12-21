@@ -1,4 +1,8 @@
-// Frontend names and directories accepted by the scaffold presets.
+// Frontend names and directories shared by scaffold presets and ESLint boundary rules.
+export const FRONTEND_PAGES_ROOT = 'frontend/src/pages';
+export const FRONTEND_FEATURES_ROOT = 'frontend/src/common/features';
+export const FRONTEND_COMPONENTS_ROOT = 'frontend/src/common/components';
+
 const PASCAL_CASE = /^[A-Z][A-Za-z0-9]*$/;
 
 /** Checks a component or page name. @example isPascalCase('StaffHours') // true */
@@ -14,7 +18,7 @@ export function isDirectPageComponentsOwner(parts: string[]): boolean {
   // 1. Separate page segments from the components directory.
   const pageParts = parts.slice(3, -1);
   // 2. Accept only root pages or one route family with PascalCase names.
-  return parts.slice(0, 3).join('/') === 'frontend/src/pages'
+  return parts.slice(0, 3).join('/') === FRONTEND_PAGES_ROOT
     && parts.at(-1) === 'components'
     && (pageParts.length === 1 || pageParts.length === 2)
     && isPascalCasePath(pageParts);
@@ -46,7 +50,7 @@ function isPascalCasePath(parts: string[]): boolean {
  */
 export function isPageModalOwner(parts: string[]): boolean {
   // 1. Restrict modal ownership to a page components subtree.
-  if (parts.slice(0, 3).join('/') !== 'frontend/src/pages') return false;
+  if (parts.slice(0, 3).join('/') !== FRONTEND_PAGES_ROOT) return false;
 
   const ownerParts = parts.slice(3);
   const componentsIndex = ownerParts.indexOf('components');
@@ -77,7 +81,7 @@ function isModalPagePath(parts: string[]): boolean {
  */
 export function isFeatureModalOwner(parts: string[]): boolean {
   // 1. Accept the common-features root or a subtree beneath it.
-  if (parts.slice(0, 4).join('/') !== 'frontend/src/common/features') return false;
+  if (parts.slice(0, 4).join('/') !== FRONTEND_FEATURES_ROOT) return false;
 
   if (parts.length === 4) return true;
 

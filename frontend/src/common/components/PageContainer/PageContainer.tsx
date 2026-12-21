@@ -157,7 +157,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
       {ready ? (
         <>
           {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-          {children !== undefined ? children : <div className="card">{content}</div>}
+          {children !== undefined ? children : <div className="page-body">{content}</div>}
         </>
       ) : (
         <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>

@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
-import TableBody from './components/TableBody';
-import TableHeader from './components/TableHeader';
-import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
-import useTableModel from './hooks/useTableModel';
-import useTableNavigation from './hooks/useTableNavigation';
+import TableBody from './components/TableBody/TableBody';
+import TableHeader from './components/TableHeader/TableHeader';
+import useTableInfiniteScroll from './hooks/useTableInfiniteScroll/useTableInfiniteScroll';
+import useTableModel from './hooks/useTableModel/useTableModel';
+import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 import type { TableProps } from './Table.types';
 import './Table.css';
 

@@ -86,7 +86,7 @@ describe('LeadNotesDashboard', () => {
     await screen.findByText('Follow-up');
     expect(screen.getByRole('button', { name: 'Delete follow-up note' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Edit follow-up note' }));
-    expect(screen.getByRole('button', { name: 'Category' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeDisabled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: ' Reached guardian. ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 

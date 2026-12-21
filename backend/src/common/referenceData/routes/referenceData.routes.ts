@@ -26,7 +26,7 @@ const referenceDataRoutes: FastifyPluginAsyncZod = async app => {
   );
 
   app.get('/cycles', { preValidation: [authenticate, lookup, app.limits.general], schema: cycleReferenceDataSchema }, () => getCycleReferenceData());
-  app.get('/program-categories', { preValidation: [authenticate, lookup, app.limits.general], schema: programCategoryReferenceDataSchema }, () => getProgramCategories());
+  app.get('/program-categories', { preValidation: [authenticate, lookup, app.limits.general], schema: programCategoryReferenceDataSchema }, request => getProgramCategories(request.query.programId));
   // Assigned labels serve My Account; the service checks capability only for unrestricted labels.
   app.get('/programs', { preValidation: [authenticate, app.limits.general], schema: programReferenceDataSchema }, request => (
     getProgramReferenceData(request.user, request.query)

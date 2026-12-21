@@ -33,7 +33,7 @@ describe('FormField', () => {
       </FormField>,
     );
 
-    const trigger = screen.getByRole('button', { name: 'Role' });
+    const trigger = screen.getByRole('combobox', { name: 'Role' });
     const error = screen.getByRole('alert');
 
     expect(trigger).toHaveAttribute('aria-invalid', 'true');

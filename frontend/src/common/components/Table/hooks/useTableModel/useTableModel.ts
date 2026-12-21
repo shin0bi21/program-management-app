@@ -1,5 +1,5 @@
 import { useCallback, useMemo, type RefObject } from 'react';
-import useTableResize from './useTableResize';
+import useTableResize from '../useTableResize/useTableResize';
 import {
   functionalUpdate,
   getCoreRowModel,
@@ -15,13 +15,13 @@ import {
   getTableColumnId,
   type ListSort,
   type TableColumnDef,
-} from '../Table.types';
+} from '../../Table.types';
 import {
   DEFAULT_COLUMN_WIDTH,
   FIXED_COLUMN_WIDTH,
   MAX_COLUMN_WIDTH,
   MIN_COLUMN_WIDTH,
-} from '../table.utils';
+} from '../../table.utils';
 
 interface UseTableModelOptions<T, TSortKey extends string> {
   /** Scroll container that positions the resize guide. */
