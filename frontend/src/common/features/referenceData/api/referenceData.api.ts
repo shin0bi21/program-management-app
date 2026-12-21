@@ -1,13 +1,14 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type {
   CycleReference,
+  ProgramCategoryReference,
   ProgramReference,
   ProgramReferenceQuery,
   SchoolReference,
   StaffReference,
   StaffReferenceFeature,
   YouthReference,
-} from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+} from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 /**
  * Loads every cycle with its date bounds and state for filters and selectors.
@@ -16,6 +17,18 @@ import type {
  */
 export function getCycleReferences(opts?: RequestOptions) {
   return apiClient.get<CycleReference[]>('/reference-data/cycles', opts);
+}
+
+/**
+ * Loads enabled categories for one program, or the full catalog when no program is specified.
+ * @param programId - Selected program whose category settings apply.
+ * @param opts - Request cancellation options.
+ * @example getProgramCategoryReferences(programId, { signal }) // [{ id: 'session', name: 'Session' }, ...]
+ */
+export function getProgramCategoryReferences(programId?: string, opts?: RequestOptions): Promise<ProgramCategoryReference[]> {
+  const path = '/reference-data/program-categories';
+  const query = programId ? `?${new URLSearchParams({ programId })}` : '';
+  return apiClient.get<ProgramCategoryReference[]>(path + query, opts);
 }
 
 /**

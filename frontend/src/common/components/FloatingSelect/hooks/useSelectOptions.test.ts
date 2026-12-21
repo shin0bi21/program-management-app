@@ -32,3 +32,23 @@ it('drops an unavailable highlight when choices change and handles no matches', 
   expect(result.current.activeOption).toBeUndefined();
   expect(result.current.activeId).toBeUndefined();
 });
+
+it('re-centers the window and highlight on value when clearing search', () => {
+  const manyOptions = Array.from({ length: 120 }, (_, index) => ({
+    id: String(index),
+    label: `Option ${index + 1}`,
+  }));
+  const { result } = renderHook(() => useSelectOptions({
+    id: 'picker',
+    value: '80',
+    options: manyOptions,
+  }));
+
+  act(() => result.current.changeSearch('Option 1'));
+  expect(result.current.activeOption).toBe(manyOptions[0]);
+  expect(result.current.windowStart).toBe(0);
+
+  act(() => result.current.changeSearch(''));
+  expect(result.current.activeOption).toBe(manyOptions[80]);
+  expect(result.current.windowStart).toBe(55);
+});

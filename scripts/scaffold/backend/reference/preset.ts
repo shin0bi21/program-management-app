@@ -12,13 +12,12 @@ export function renderReference(domain: string, field: string): string {
   const options = `${snake(domain)}_${snake(field)}_OPTIONS`.toUpperCase();
   const plural = field.endsWith('s') ? `${field}es` : field.endsWith('y') ? `${field.slice(0, -1)}ies` : `${field}s`;
 
-  return `// services/${domain}ReferenceData.ts: the value's one options list; its names are the labels.
+  return `// common/contracts/${domain}.schemas.ts: the value's one options list, IDs, served options, and row label.
 export const ${options} = [
   { id: 'first_value', name: 'First Value' },
   { id: 'second_value', name: 'Second Value' },
 ] satisfies ${Domain}ReferenceData['${plural}'];
 
-// contracts/${domain}.schemas.ts: the IDs, the served options, and the row label.
 export const ${domain}${Field}Schema = z.enum(['first_value', 'second_value']);
 // In the row schema; make both nullable when the value can be absent.
   ${field}: ${domain}${Field}Schema,
@@ -26,7 +25,7 @@ export const ${domain}${Field}Schema = z.enum(['first_value', 'second_value']);
 // In the reference-data response.
   ${plural}: z.array(optionSchema(${domain}${Field}Schema)),
 
-// services/${domain}RowQuery.ts: label the stored column inside SQL so rows and search share it.
+// common/services/${domain}.service.ts: label the stored column inside SQL so rows and search share it.
 const ${field}Label = referenceLabel(${options}, sql\`${domain}.${snake(field)}\`);
 // A derived value labels its SQL fragment instead:
 //   const ${domain}${Field} = sql\`CASE WHEN ... THEN 'first_value' ELSE 'second_value' END\`;
@@ -37,7 +36,7 @@ const ${field}Label = referenceLabel(${options}, sql\`${domain}.${snake(field)}\
 // In the search text, when people search by the displayed label:
   \${${field}Label}
 
-// services/${domain}Service.ts: serve the options with the feature's reference data.
+// common/services/${domain}.service.ts: serve the options with the feature's reference data.
 return { ...referenceData, ${plural}: ${options} };
 `;
 }

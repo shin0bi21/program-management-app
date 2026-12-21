@@ -1,6 +1,6 @@
 import Table from '../../../../../common/components/Table/Table';
 import type { ProgramScope } from '../../../../../../../backend/src/common/contracts/programScope.schemas';
-import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
 import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';

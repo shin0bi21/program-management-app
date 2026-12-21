@@ -71,23 +71,23 @@ describe('YouthModal', () => {
 
     it('offers school creation only with school write permission', () => {
       const { unmount } = renderModal();
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
-      expect(screen.getByRole('menuitem', { name: '+ Add school' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
+      expect(screen.getByRole('button', { name: '+ Add school' })).toBeInTheDocument();
       unmount();
 
       authState.permissions = [];
       renderModal();
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
-      expect(screen.queryByRole('menuitem', { name: '+ Add school' })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
+      expect(screen.queryByRole('button', { name: '+ Add school' })).not.toBeInTheDocument();
     });
 
     it('shows edit and delete actions on each school option for writers', () => {
       schoolState.schools = [{ id: 'school-1', name: 'Central High' }];
       renderModal();
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
+      fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
 
-      expect(screen.getByRole('menuitem', { name: 'Edit Central High' })).toBeInTheDocument();
-      expect(screen.getByRole('menuitem', { name: 'Delete Central High' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Edit Central High' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete Central High' })).toBeInTheDocument();
     });
 
     it('includes the newly saved school in the youth submission', async () => {
@@ -95,8 +95,8 @@ describe('YouthModal', () => {
       renderModal();
       fillRequiredFields();
 
-      fireEvent.click(screen.getByRole('button', { name: 'School' }));
-      fireEvent.click(screen.getByRole('menuitem', { name: '+ Add school' }));
+      fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
+      fireEvent.click(screen.getByRole('button', { name: '+ Add school' }));
       fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
       submitForm();
 

@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /**
  * Initializes one program draft and validates its fields before submission.
@@ -20,10 +20,12 @@ export default function useProgramModal({ program }: { program?: Program }) {
       defaultStartTime: program?.defaultStartTime ?? null,
       defaultEndTime: program?.defaultEndTime ?? null,
       enrollmentRequired: program?.enrollmentRequired ?? false,
+      categoryIds: program?.categoryIds ?? [],
     },
   });
   const { field: defaultDayOfWeekField } = useController({ control: form.control, name: 'defaultDayOfWeek' });
   const { field: enrollmentRequiredField } = useController({ control: form.control, name: 'enrollmentRequired' });
+  const { field: categoryIdsField } = useController({ control: form.control, name: 'categoryIds' });
   const draft = form.watch();
 
   /**
@@ -45,6 +47,7 @@ export default function useProgramModal({ program }: { program?: Program }) {
     errors: form.formState.errors,
     selectDefaultDayOfWeek,
     selectEnrollmentRequired: enrollmentRequiredField.onChange,
+    selectCategoryIds: categoryIdsField.onChange,
     handleSubmit: form.handleSubmit,
   };
 }

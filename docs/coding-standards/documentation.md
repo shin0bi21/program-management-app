@@ -39,7 +39,7 @@ Follow the [Waterloo CS135 design recipe](https://student.cs.uwaterloo.ca/~cs135
 
 Apply the same purpose, contract, and example requirements to private helpers.
 The full design recipe is optional for helpers. An `@example` illustrates
-behavior; follow [Test Ownership](../workflows/delivery/testing.md#test-ownership)
+behavior; follow [Test Ownership](../local-development/workflows/testing.md#test-ownership)
 for executable coverage without exporting helpers solely for tests.
 
 ## Complete Example

@@ -1,4 +1,4 @@
-import type { SetHomepageImageInput, HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { SetHomepageImageInput, HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage } from '../../common/homepageImage';

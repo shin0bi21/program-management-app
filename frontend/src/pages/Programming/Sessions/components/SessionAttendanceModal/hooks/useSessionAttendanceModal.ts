@@ -1,9 +1,9 @@
 import { useController, useForm } from 'react-hook-form';
 
-import type { YouthReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { YouthReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/common/contracts/validation/programming';
-import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { SessionAttendanceModalProps } from '../SessionAttendanceModal';
 import { getErrorMessage } from '../../../../../../http/errors';
 

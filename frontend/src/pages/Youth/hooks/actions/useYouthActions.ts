@@ -1,4 +1,4 @@
-import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {

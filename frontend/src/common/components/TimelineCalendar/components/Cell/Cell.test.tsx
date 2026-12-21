@@ -1,9 +1,9 @@
-// This suite owns calendar-cell activation and action menus.
+// This suite owns calendar-cell activation.
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildDayPeriod } from '../../utils/periods';
-import type { CalendarCellAction, CalendarCellContext } from '../../types';
+import type { CalendarCellContext } from '../../types';
 import Cell from './Cell';
 
 interface TestRow { id: string }
@@ -35,32 +35,14 @@ describe('Cell', () => {
     />);
 
     const cell = screen.getByRole('gridcell', { name: 'Add item for 2026-08-10' });
+    fireEvent.keyDown(cell, { key: 'ArrowRight' });
+    expect(onCellClick).not.toHaveBeenCalled();
+
     fireEvent.click(cell);
     fireEvent.keyDown(cell, { key: 'Enter' });
-
-    expect(onCellClick).toHaveBeenCalledTimes(2);
-    expect(onCellClick).toHaveBeenLastCalledWith(expect.objectContaining({ period: context.period }));
-  });
-
-  it('opens cell actions instead of emitting the default cell activation', () => {
-    const onCellClick = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellClick']>>();
-    const onSelect = vi.fn<CalendarCellAction['onSelect']>();
-    render(<Cell<TestRow, TestItem>
-      context={{ ...context, items: [] }}
-      rowId={row.id}
-      onCellClick={onCellClick}
-      getCellActions={() => [{ id: 'add-task', label: 'Add task', onSelect }]}
-    />);
-
-    const cell = screen.getByRole('gridcell', { name: 'Show actions for 2026-08-10' });
-    expect(cell).toHaveAttribute('aria-haspopup', 'menu');
-    expect(cell).toHaveAttribute('aria-expanded', 'false');
-
     fireEvent.keyDown(cell, { key: ' ' });
-    expect(cell).toHaveAttribute('aria-expanded', 'true');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add task' }));
 
-    expect(onSelect).toHaveBeenCalledOnce();
-    expect(onCellClick).not.toHaveBeenCalled();
+    expect(onCellClick).toHaveBeenCalledTimes(3);
+    expect(onCellClick).toHaveBeenLastCalledWith(expect.objectContaining({ period: context.period }));
   });
 });

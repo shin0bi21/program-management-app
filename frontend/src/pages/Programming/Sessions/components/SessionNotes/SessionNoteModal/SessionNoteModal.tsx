@@ -1,6 +1,7 @@
 import NoteForm from '../../../../../../common/features/Notes/NoteForm/NoteForm';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
-import type { Session, SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import { sessionNoteCategoryOptions } from '../utils/sessionNoteCategories';
 import useSessionNoteModal from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';

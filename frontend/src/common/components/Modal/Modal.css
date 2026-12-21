@@ -28,11 +28,16 @@
   margin: auto;
 }
 
+.modal-header,
+.modal-body,
+.modal-footer {
+  padding: 1.25rem 2rem;
+}
+
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem;
   border-bottom: 1px solid var(--ink-08);
   flex-shrink: 0;
 }
@@ -58,8 +63,15 @@
   color: var(--color-ink);
 }
 
+.modal-container > .content {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .modal-body {
-  padding: 1rem 2rem;
   overflow-y: auto;
   flex: 1;
 }
@@ -104,7 +116,6 @@
 .modal-footer {
   min-width: 0;
   margin: 0;
-  padding: 1rem;
   border: 0;
   border-top: 1px solid var(--ink-08);
   background-color: var(--color-surface);
@@ -113,9 +124,4 @@
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-}
-
-.modal-body > .message-overlay.inline {
-  max-height: none;
-  margin-bottom: var(--space-2);
 }

@@ -86,8 +86,20 @@ jobs:
       - name: Install quality dependencies
         run: npm ci
 
-      - name: Run static checks
-        run: node scripts/ci/check-static.ts
+      - name: Check shell syntax and ShellCheck
+        run: |
+          shell_files="$(find scripts -type f -name '*.sh' | sort)"
+          test -n "$shell_files"
+          # shellcheck disable=SC2086
+          bash -n $shell_files
+          # shellcheck disable=SC2086
+          shellcheck $shell_files
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Type-check repository scripts
+        run: npm run typecheck
 
       - name: Check migration history
         env:

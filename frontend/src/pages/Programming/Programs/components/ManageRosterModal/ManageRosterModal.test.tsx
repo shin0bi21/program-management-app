@@ -50,16 +50,20 @@ describe('ManageRosterModal', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(assignment, ['youth-1', 'youth-2']));
   });
 
-  it('searches the eligible youth list', async () => {
+  it('filters eligible youth live while preserving already selected membership', async () => {
     const user = userEvent.setup();
-    renderRoster();
+    const onSave = vi.fn<ManageRosterModalData['onSave']>().mockResolvedValue(undefined);
+    renderRoster(onSave);
 
     await screen.findByRole('checkbox', { name: /Already Enrolled/ });
 
-    await user.type(screen.getByRole('textbox', { name: 'Search youth' }), 'central');
-    await user.keyboard('{Enter}');
+    await user.type(screen.getByRole('textbox', { name: 'Search Program cycle roster' }), 'central');
     expect(screen.queryByRole('checkbox', { name: /Already Enrolled/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Not Enrolled/ })).toBeInTheDocument();
+    const match = screen.getByRole('checkbox', { name: /Not Enrolled/ });
+    await user.click(match);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(assignment, ['youth-1', 'youth-2']));
   });
 
   it('shows roster loading failures as accessible errors', async () => {

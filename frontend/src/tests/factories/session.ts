@@ -1,4 +1,4 @@
-import type { Session } from '../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 
 export function makeProgramSession(overrides: Partial<Session> = {}): Session {
   return {

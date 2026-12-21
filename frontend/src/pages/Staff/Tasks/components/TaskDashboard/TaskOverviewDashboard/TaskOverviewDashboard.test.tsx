@@ -5,7 +5,7 @@ import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../../tests/factories/task';
 import TaskOverviewDashboard from './TaskOverviewDashboard';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
-import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 vi.mock('./hooks/useTaskOverviewData', () => ({ default: vi.fn() }));
 const overviewData = { tasks: [] as Task[], loading: false, error: null as string | null, retry: vi.fn() };
@@ -53,7 +53,7 @@ describe('TaskOverviewDashboard', () => {
       expect(item).toHaveTextContent(task.title);
       expect(item).toHaveTextContent(task.categoryLabel);
     }
-    expect(within(dialog).getByText('Aug 5 – 6, 2026')).toBeInTheDocument();
+    expect(within(dialog).getByText('Aug 5 – 6')).toBeInTheDocument();
   });
 
   it('shows an empty schedule for a staff member with no open tasks', () => {

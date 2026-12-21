@@ -2,7 +2,7 @@ import ViewFileModal from '../../../../../../../common/features/ViewFileModal/Vi
 import { getErrorMessage } from '../../../../../../../http/errors';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from '../utils/sessionAttachmentDownload';
-import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 
 /** Supplies the preview and download requests for the opened attachment. */
 export default function SessionAttachmentViewerModal({ attachment }: { attachment: SessionAttachment }) {

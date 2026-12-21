@@ -1,6 +1,6 @@
 import Button from '../../../../../common/components/Button/Button';
 import ProgramCard from './ProgramCard/ProgramCard';
-import type { HomepageProgram } from '../../../../../../../backend/src/features/homepage/contracts/public.schemas';
+import type { HomepageProgram } from '../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import './ProgrammingSection.css';
 
 interface ProgrammingSectionProps {

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import SignUpLeadModal from './SignUpLeadModal';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 
@@ -66,7 +66,7 @@ describe('SignUpLeadModal', () => {
     };
     renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead: user, onSave: vi.fn() });
 
-    await waitFor(() => expect(screen.getByRole('button', {
+    await waitFor(() => expect(screen.getByRole('combobox', {
       name: 'Program and cycle enrollment',
     })).toBeEnabled());
     expect(screen.getByText(
@@ -77,11 +77,11 @@ describe('SignUpLeadModal', () => {
   it('submits the selected enrollment and names it in the success message', async () => {
     const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
     renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
-    const picker = screen.getByRole('button', { name: 'Program and cycle enrollment' });
+    const picker = screen.getByRole('combobox', { name: 'Program and cycle enrollment' });
 
     await waitFor(() => expect(picker).toBeEnabled());
     fireEvent.click(picker);
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /Future Ready/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Future Ready/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Youth profile successfully created and added to Future Ready - Summer 2026.')).toBeVisible();
@@ -94,7 +94,7 @@ describe('SignUpLeadModal', () => {
     const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
     renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Program and cycle enrollment' })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Program and cycle enrollment' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(null));

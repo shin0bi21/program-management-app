@@ -13,30 +13,31 @@ describe('FloatingSelect', () => {
 
   it('filters loaded choices without changing the controlled selection and resets each open session', () => {
     const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    const { rerender } = render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={onChange} search />);
-    fireEvent.click(screen.getByRole('button', { name: 'School' }));
-    const input = screen.getByRole('combobox', { name: 'Search School' });
+    const { rerender } = render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={onChange} />);
+    const input = screen.getByRole('combobox', { name: 'School' });
+    fireEvent.click(input);
 
+    expect(input).toHaveAttribute('type', 'search');
     fireEvent.change(input, { target: { value: 'TWO' } });
     expect(screen.getAllByRole('option')).toHaveLength(1);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('option', { name: 'School Two' }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith('two');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'School' })).toHaveTextContent('School One');
+    expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('School One');
 
-    rerender(<FloatingSelect id="school" ariaLabel="School" value="two" options={options} onChange={onChange} search />);
-    fireEvent.click(screen.getByRole('button', { name: 'School' }));
-    expect(screen.getByRole('combobox')).toHaveValue('');
+    rerender(<FloatingSelect id="school" ariaLabel="School" value="two" options={options} onChange={onChange} />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
+    expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('');
     expect(screen.getByRole('option', { name: 'School Two' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
   it('shows no results and never commits arbitrary text on Enter or Escape', () => {
     const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    render(<FloatingSelect id="school" value="one" options={options} onChange={onChange} search />);
-    fireEvent.click(screen.getByRole('button'));
+    render(<FloatingSelect id="school" value="one" options={options} onChange={onChange} />);
     const input = screen.getByRole('combobox');
+    fireEvent.click(input);
 
     fireEvent.change(input, { target: { value: 'New school' } });
     expect(screen.getByRole('status')).toHaveTextContent('No matching options.');
@@ -46,24 +47,29 @@ describe('FloatingSelect', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button')).toHaveFocus();
+    expect(input).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('preserves field labels, errors, disabled state, and searchable option actions', () => {
+  it('preserves field labels, errors, disabled state, and option actions', () => {
     const onEdit = vi.fn<(optionId: string) => void>();
     const onAdd = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['action']>['onSelect']>();
     const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    const props = { id: 'school', value: 'one', options, onChange, search: true,
+    const props = {
+      id: 'school',
+      value: 'one',
+      options,
+      onChange,
       action: { label: 'Add school', onSelect: onAdd },
-      optionActions: (option: typeof options[number]) => [{ label: 'Edit', onSelect: () => onEdit(option.id) }] };
+      optionActions: (option: typeof options[number]) => [{ label: 'Edit', onSelect: () => onEdit(option.id) }],
+    };
     const { rerender } = render(<><label htmlFor="school">School</label><FloatingSelect {...props} disabled /></>);
     expect(screen.getByLabelText('School')).toBeDisabled();
 
     rerender(<><label htmlFor="school">School</label><FloatingSelect {...props} aria-invalid aria-describedby="error" />
       <span id="error">Choose a school</span></>);
     fireEvent.click(screen.getByLabelText('School'));
-    expect(screen.getByRole('combobox', { name: 'Search School' })).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('combobox', { name: 'School' })).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('combobox')).toHaveAccessibleDescription('Choose a school');
     fireEvent.click(screen.getByRole('button', { name: 'Edit School One' }));
     expect(onEdit).toHaveBeenCalledWith('one');
@@ -78,42 +84,24 @@ describe('FloatingSelect', () => {
   it('shows Loading… over any selection and disables the field while choices load', () => {
     render(<FloatingSelect id="school" value="one" options={options} onChange={vi.fn()} loading />);
 
-    expect(screen.getByRole('button', { name: 'Loading…' })).toBeDisabled();
+    const input = screen.getByRole('combobox');
+    expect(input).toBeDisabled();
+    expect(input).toHaveAttribute('placeholder', 'Loading…');
+    expect(input).toHaveValue('');
   });
 
   it('shows a fixed choice when no onChange is given', () => {
     render(<FloatingSelect id="school" value="one" options={options} />);
 
-    expect(screen.getByRole('button', { name: 'School One' })).toBeDisabled();
+    const input = screen.getByRole('combobox');
+    expect(input).toBeDisabled();
+    expect(input).toHaveValue('School One');
   });
 
-  it('selects an option and closes the menu', () => {
-    const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    render(<FloatingSelect id="school" value="" options={options} onChange={onChange} />);
+  it('omits the Clear button inside FloatingSelect', () => {
+    render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'School Two' }));
-
-    expect(onChange).toHaveBeenCalledWith('two');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  });
-
-  it('runs the optional inline action', () => {
-    const onSelect = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['action']>['onSelect']>();
-    render(
-      <FloatingSelect
-        id="school"
-        value=""
-        options={options}
-        onChange={vi.fn()}
-        action={{ label: '+ Add school', onSelect }}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));
-    const action = screen.getByRole('menuitem', { name: '+ Add school' });
-    fireEvent.click(action);
-    expect(onSelect).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
   });
 
   it('matches the menu width to the trigger width', () => {
@@ -130,18 +118,23 @@ describe('FloatingSelect', () => {
     } as DOMRect);
     render(<FloatingSelect id="school" value="" options={options} onChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));
-    expect(screen.getByRole('menu')).toHaveStyle({ width: '360px' });
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(screen.getByRole('dialog')).toHaveStyle({ width: '360px' });
   });
 
-  it('runs actions attached to an individual option', () => {
-    const onEdit = vi.fn<(optionId: string) => void>();
-    render(<FloatingSelect id="school" value="" options={options} onChange={vi.fn()} optionActions={option => [{ label: 'Edit', onSelect: () => onEdit(option.id) }]} />);
+  it('moves Tab focus from the field into a portalled action button', () => {
+    render(<FloatingSelect
+      id="school"
+      ariaLabel="School"
+      value=""
+      options={options}
+      onChange={vi.fn()}
+      action={{ label: 'Add school', onSelect: vi.fn() }}
+    />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Select an option' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit School One' }));
-
-    expect(onEdit).toHaveBeenCalledWith('one');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    const input = screen.getByRole('combobox', { name: 'School' });
+    fireEvent.click(input);
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(screen.getByRole('button', { name: 'Add school' })).toHaveFocus();
   });
 });

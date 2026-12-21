@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 
-import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
-import type { Program } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import type { Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 export interface UseProgramCyclesModalOptions {
   program: Pick<Program, 'id'>;

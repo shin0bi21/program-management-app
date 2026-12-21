@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import ConfirmModal from '../../../components/ConfirmModal/ConfirmModal';
 import useOpenModal from '../../../components/Modal/hooks/useOpenModal';
-import type { SchoolReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
 import SchoolModal from '../SchoolModal';
 import { deleteSchool, setSchool } from '../api/schoolModal.api';

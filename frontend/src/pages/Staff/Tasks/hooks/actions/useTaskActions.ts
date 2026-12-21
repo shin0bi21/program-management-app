@@ -7,7 +7,7 @@ import TaskModal from '../../components/TaskModal/TaskModal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
-import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { AddTaskFormContext, TaskCalendarCache } from '../../types';
 
 interface UseTaskActionsOptions {

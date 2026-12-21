@@ -16,12 +16,12 @@ describe('AttendanceStatusSelect', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Open attendance status' }));
-    expect(screen.queryByRole('menuitemradio', { name: 'Late' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitemradio', { name: 'Absent' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitemradio', { name: 'Excused' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('combobox', { name: 'Open attendance status' }));
+    expect(screen.queryByRole('option', { name: 'Late' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Absent' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Excused' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Not attended' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Not attended' }));
     expect(onChange).toHaveBeenCalledWith('');
   });
 });
