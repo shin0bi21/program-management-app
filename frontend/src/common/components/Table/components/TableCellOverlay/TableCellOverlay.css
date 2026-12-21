@@ -5,7 +5,7 @@
   flex-direction: column;
   background: var(--color-card-surface);
   border: 1px solid var(--ink-12);
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   box-shadow: 0 6px 20px var(--ink-12);
   max-height: calc(100vh - 16px);
   overflow: hidden;
