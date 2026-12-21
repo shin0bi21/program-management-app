@@ -1,6 +1,5 @@
 import { z } from 'zod';
-import { hoursCategorySchema } from '../../../hours/common/contracts/hours.schemas.ts';
-import { optionSchema } from '../../../../referenceData/common/contracts/referenceData.schemas.ts';
+import { optionSchema, programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 
@@ -13,7 +12,7 @@ export const taskSchema = z.object({
   staffId: z.string(),
   title: z.string(),
   programId: z.string(),
-  category: hoursCategorySchema,
+  category: programCategorySchema,
   startDate: z.string(),
   dueDate: z.string(),
   status: taskStatusSchema,
@@ -35,7 +34,7 @@ export const taskParamsSchema = {
 export const taskReferenceDataSchema = {
   response: {
     200: z.object({
-      categories: z.array(optionSchema(hoursCategorySchema)),
+      categories: z.array(optionSchema(programCategorySchema)),
       statuses: z.array(optionSchema(taskStatusSchema)),
       schedules: z.array(optionSchema(taskScheduleSchema)),
     }),
@@ -46,7 +45,7 @@ export const taskFiltersSchema = z.object({
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
-  categories: commaSeparated(hoursCategorySchema),
+  categories: commaSeparated(programCategorySchema),
   statuses: commaSeparated(taskStatusSchema),
   search: z.string().trim().max(120).optional().default(''),
 });
@@ -55,7 +54,7 @@ export const setTaskSchema = {
   body: z.object({
     title: z.string().trim().min(1, 'Title is required').max(255, 'Title cannot exceed 255 characters'),
     details: z.string().trim().max(2000, 'Details cannot exceed 2000 characters').nullable().optional().transform(value => value || null),
-    category: hoursCategorySchema,
+    category: programCategorySchema,
     programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
     startDate: calendarDateSchema('Start date'),
     dueDate: calendarDateSchema('Due date'),

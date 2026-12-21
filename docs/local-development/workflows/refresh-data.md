@@ -51,9 +51,10 @@ name; it identifies your previous local database for rollback.
 
 ### Check the Failure
 
-A download, restore, migration, or authentication-preparation failure happens
-before the database switch. The original development database stays in place,
-and staging and temporary downloads are cleaned up.
+A restore, migration, or authentication-preparation failure happens before the
+database switch. The original development database stays in place, and the
+staging database and temporary `.env` backup are cleaned up. The source archive
+is left untouched.
 
 A failed switch attempts to return the original database to its normal name.
 The script reports whether recovery succeeded and leaves the backend stopped
@@ -71,8 +72,8 @@ This stops the backend and preserves the current database under a separate name:
 ```bash
 snapshot_backup='local_snapshot_backup_REPLACE_WITH_PRINTED_NAME'
 
-if docker compose -f docker-compose.dev.yml stop backend &&
-  docker compose -f docker-compose.dev.yml exec -T db sh -c '
+if docker compose stop backend &&
+  docker compose exec -T db sh -c '
   exec psql -X --set=ON_ERROR_STOP=1 --username="$POSTGRES_USER" --dbname=postgres \
     --set=target="$POSTGRES_DB" --set=backup="$1" --set=displaced="${1}_replaced"
 ' sh "$snapshot_backup" <<'SQL'
@@ -91,7 +92,7 @@ SELECT format('ALTER DATABASE %I RENAME TO %I', :'backup', :'target') \gexec
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS true', :'target') \gexec
 SQL
 then
-  docker compose -f docker-compose.dev.yml up -d --no-deps --force-recreate backend
+  docker compose up -d --no-deps --force-recreate backend
 else
   printf 'Rollback failed; keep the backend stopped and inspect database names.\n' >&2
 fi
@@ -112,7 +113,7 @@ downloaded archive.
 
 ### Verify a Downloaded Archive
 
-Replace the filename below with the `.sha256` file printed by the download:
+Replace the filename below with the sibling `.sha256` file beside the archive:
 
 ```bash
 cd "$HOME/Desktop/my-webapp-snapshots"
@@ -133,3 +134,5 @@ docker compose run -T --rm --no-deps --user "$(id -u):$(id -g)" \
   -v "$snapshot_directory:/snapshots" backend \
   npm exec -- tsx db/scripts/snapshot-server-data.ts --output /snapshots/current.dump
 ```
+
+Remove `$snapshot_directory` after moving or verifying the exported dump.

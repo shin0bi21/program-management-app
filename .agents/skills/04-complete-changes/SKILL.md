@@ -1,69 +1,40 @@
 ---
 name: 04-complete-changes
-description: Close completed issues, delete merged concern branches, reconcile stashes and worktrees, and verify the final repository state after shipping. Use after each authorized concern merge and for final request reconciliation; does not authorize additional shipping or deployment.
+description: Close completed issues, verify merged branch and worktree removal, reconcile recovery stashes, and confirm final repository state after shipping.
 ---
 
 # 04 Complete Changes
 
-Own post-merge cleanup and overall reconciliation.
-[03-update-repo](../03-update-repo/SKILL.md)
-ends at verified merge to `develop` and hands this workflow the delivery evidence
-and recovery sources.
+Own post-merge cleanup and final request reconciliation after
+[03-update-repo](../03-update-repo/SKILL.md) merges to `develop`. Run after
+each concern merge in an end-to-end shipping request, or standalone. Do not
+start additional shipping or deployment here.
 
-Run after each merged concern within an authorized merge-and-cleanup or
-end-to-end shipping request, or for a standalone completion request. A request
-explicitly limited to committing, pushing, or merging stops at that operation.
-Reuse the original request, concern map, acceptance ledger, and delivery handoffs.
-Do not infer shipping or deployment authorization from completion.
+## 1. Verify merge and remove leftovers
 
-## 1. Complete the merged concern
-
-1. Run `node scripts/reports/file-changes-report.ts --json` and compare the
-   snapshot with the original inventory and latest concern handoffs.
-2. Verify the PR merge and issue acceptance criteria. Explicitly close the
-   completed issue when needed; keep broader issues open for unfinished scope.
-3. Verify the feature branch matches the merged PR head and has no extra work,
-   including after a squash merge. Reconcile its linked worktree's edits and
-   locally important ignored files, then remove the clean worktree before
-   deleting the local branch. Delete the branch locally and remotely and verify
-   both are absent. Verify linked-worktree removal with `git worktree list`.
-4. Reconcile safety stashes using the next section. Verify clean synchronized
-   `develop` before the next authorized concern ships. Preserve work and report
-   blockers before preparing another branch. Reuse unchanged test evidence.
+1. Verify the PR is merged into `develop` and acceptance criteria are met.
+   Explicitly close the completed issue if still open; keep broader issues open
+   for unfinished scope.
+2. Confirm the concern branch has no unmerged work (including after a squash
+   merge). If not already removed by `--delete-branch`, delete it locally and
+   remotely. For linked worktrees, verify locally important ignored files are
+   safe, remove the clean worktree, and confirm via `git worktree list`.
 
 ## 2. Reconcile recovery sources
 
-1. Inspect `git stash list` and `git worktree list --porcelain` alongside the
-   snapshot. Inspect tracked/untracked edits in relevant worktrees within the
-   authorized repository boundary; preserve locally important ignored files.
-2. Compare request-owned source contents with the merged results and retained
-   work. Merged branch ancestry or a clean main checkout alone is insufficient.
-3. Remove only verified redundant recovery sources belonging to the authorized
-   work. Preserve unrelated, mixed, uncertain, or deliberately deferred sources
-   and record their locations, ownership, and disposition. Never clear all
-   stashes or delete unrelated branches or issues as blanket cleanup.
+1. Inspect `git stash list` and `git worktree list --porcelain` once.
+2. Remove only request-owned stashes verified as redundant against the merged
+   result (merged ancestry or a clean checkout alone is insufficient).
+3. Preserve unrelated, mixed, or deferred sources and note their ownership.
+   Never clear all stashes or delete unrelated branches/issues.
 
-Keep Git and GitHub mutations sequential. Completion does not authorize creating
-new concern branches, committing, opening PRs, merging, or deploying unfinished
-work. Do not disturb retained edits to obtain a clean checkout.
+## 3. Confirm state and report
 
-## 3. Reconcile the request and report
-
-After the last authorized concern, compare the original request, concern map,
-acceptance ledger, initial inventory, and all delivery/cleanup handoffs. Account
-for every requested concern as shipped, retained, excluded, or blocked, with its
-issue, branch, PR, commit, acceptance status, and verification. Do not mark the
-overall request complete while required work remains.
-
-For a multi-concern shipping request, return this concern's cleanup checkpoint
-to the caller following the [AGENTS.md workflow](../../../AGENTS.md#canonical-documentation). The caller selects the next approved
-concern; completion does not invoke or orchestrate its preparation or review.
-
-Verify the current branch and upstream relationship. For fully shipped work,
-confirm clean, synchronized `develop`; otherwise explain retained changes or
-the blocker. Regenerate the snapshot after any cleanup mutation.
-
-Report shipped concerns with issue/PR links and commits, local and remote
-verification, final branch state, and every remaining requested change or
-recovery source. Distinguish completed scope from intentionally retained or
-blocked work. Stop after this report; deployment requires separate authorization.
+1. Verify `develop` is clean and equals `origin/develop` (run
+   `node scripts/reports/file-changes-report.ts --json` only after cleanup
+   mutations or when reconciling retained edits).
+2. Report each concern as shipped, retained, excluded, or blocked with its
+   issue/PR/commit, verification summary, final branch state, and any remaining
+   recovery sources.
+3. For multi-concern requests, return control to the caller for the next
+   concern. Stop after the report; deployment requires separate authorization.

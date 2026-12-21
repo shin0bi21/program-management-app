@@ -6,7 +6,6 @@ import { deleteData, saveData, upsertRecord } from '../../../../../common/servic
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import { HOURS_CATEGORY_OPTIONS } from '../../../hours/common/contracts/hours.schemas.ts';
 import { assertStaffActive } from '../../../staffChecks.ts';
 import {
   TASK_SCHEDULE_OPTIONS,
@@ -18,7 +17,6 @@ import {
   type TaskStatus,
 } from '../contracts/task.schemas.ts';
 
-const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`task.category`);
 const statusLabel = referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`);
 
 /** Text a task search matches against, including the displayed category label. */
@@ -28,7 +26,7 @@ const taskSearchValue = sql`CONCAT_WS(' ',
   program.title,
   staff.first_name,
   staff.last_name,
-  ${categoryLabel}
+  category.name
 )`;
 
 /** Groups open tasks by their start and due dates. */
@@ -69,7 +67,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
 
       program.title AS program,
 
-      ${categoryLabel} AS category_label,
+      category.name AS category_label,
       ${taskSchedule} AS schedule,
       ${scheduleLabel} AS schedule_label,
       ${statusLabel} AS status_label,
@@ -77,6 +75,7 @@ export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id
     INNER JOIN programs program ON program.id = task.program_id
+    INNER JOIN program_categories category ON category.id = task.category
     WHERE ${staffReadScope(user, query`task.staff_id`)}
       AND (${appliedFilters})
   `;
@@ -131,6 +130,9 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
     userId: user.userId,
     id,
     notFound: 'Task not found',
+    constraints: {
+      fk_tasks_program_category: 'This category is not enabled for the selected program.',
+    },
     read: (trx, taskId) => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
@@ -170,6 +172,9 @@ export async function setTaskPlacement(
     userId: user.userId,
     id,
     notFound: 'Task not found',
+    constraints: {
+      fk_tasks_program_category: 'This category is not enabled for the selected program.',
+    },
     read: (trx, taskId) => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
@@ -203,6 +208,9 @@ export async function setTaskStatus(id: string, status: TaskStatus, user: Access
     userId: user.userId,
     id,
     notFound: 'Task not found',
+    constraints: {
+      fk_tasks_program_category: 'This category is not enabled for the selected program.',
+    },
     read: (trx, taskId) => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
@@ -236,6 +244,9 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
     userId: user.userId,
     id,
     notFound: 'Task not found',
+    constraints: {
+      fk_tasks_program_category: 'This category is not enabled for the selected program.',
+    },
     read: (trx, taskId) => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
-import { hoursCategorySchema } from '../../common/contracts/hours.schemas.ts';
+import { programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
 /** Category totals, largest first. */
-const hoursBreakdownSchema = z.array(z.object({ category: hoursCategorySchema, categoryLabel: z.string(), hours: z.number() }));
+const hoursBreakdownSchema = z.array(z.object({ category: programCategorySchema, categoryLabel: z.string(), hours: z.number() }));
 
 export const hoursCycleSummaryQuerySchema = {
   querystring: z.object({

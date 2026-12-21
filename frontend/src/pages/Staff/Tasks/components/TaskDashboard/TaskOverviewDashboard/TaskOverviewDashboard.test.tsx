@@ -53,7 +53,7 @@ describe('TaskOverviewDashboard', () => {
       expect(item).toHaveTextContent(task.title);
       expect(item).toHaveTextContent(task.categoryLabel);
     }
-    expect(within(dialog).getByText('Aug 5 – 6, 2026')).toBeInTheDocument();
+    expect(within(dialog).getByText('Aug 5 – 6')).toBeInTheDocument();
   });
 
   it('shows an empty schedule for a staff member with no open tasks', () => {

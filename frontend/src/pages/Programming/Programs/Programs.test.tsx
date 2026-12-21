@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
+import { getCycleReferences, getProgramCategoryReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { setProgram } from './api/programs.api';
 import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
@@ -33,6 +33,7 @@ vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments
 vi.mock('./api/programs.api', () => ({ setProgram: vi.fn(), setProgramCycles: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(),
+  getProgramCategoryReferences: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
@@ -40,7 +41,7 @@ vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
 const program: Program = {
   id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
   minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00',
-  defaultEndTime: '19:30', type: 'youth',
+  defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
 };
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', status: 'upcoming' as const,
@@ -55,6 +56,10 @@ describe('Programs', () => {
     });
     auth.permissions = ['read:programs', 'write:programs', 'write:enrollments', 'read:youth_profiles', 'read:attendance', 'read:sessions'];
     vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
+    vi.mocked(getProgramCategoryReferences).mockResolvedValue([
+      { id: 'session', name: 'Session' },
+      { id: 'planning_prep', name: 'Planning / Prep' },
+    ]);
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([]);
   });
 
@@ -111,6 +116,7 @@ describe('Programs', () => {
     act(() => children.table!.actions.editProgram(program));
 
     expect(screen.getByRole('textbox', { name: 'Program Title' })).toHaveValue(program.title);
+    await screen.findByLabelText('Session');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(children.overview?.program).toBe(saved));
@@ -126,6 +132,7 @@ describe('Programs', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Program Title' }), { target: { value: 'New program' } });
+    fireEvent.click(await screen.findByLabelText('Session'));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] }));

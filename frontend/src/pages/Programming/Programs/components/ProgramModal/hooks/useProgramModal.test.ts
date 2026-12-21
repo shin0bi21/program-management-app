@@ -14,6 +14,7 @@ const program: Program = {
   defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00',
   defaultEndTime: '19:30',
+  categoryIds: ['session', 'planning_prep'],
   type: 'youth',
 };
 
@@ -32,6 +33,7 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'tuesday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
+      categoryIds: ['session', 'planning_prep'],
     });
 
     await act(() => result.current.selectEnrollmentRequired(false));
@@ -47,6 +49,7 @@ describe('useProgramModal', () => {
       defaultDayOfWeek: 'thursday',
       defaultStartTime: '17:00',
       defaultEndTime: '19:30',
+      categoryIds: ['session', 'planning_prep'],
     });
   });
 

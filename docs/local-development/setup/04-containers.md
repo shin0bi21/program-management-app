@@ -22,6 +22,7 @@ The local services have these container names:
 | `backend` | `backend` |
 | `db` | `database` |
 | `db_test` | `test_database` |
+| `nginx` | `nginx` |
 | `docs` | `docs` |
 
 ## Open the Application

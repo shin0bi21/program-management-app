@@ -20,7 +20,7 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 
 - Follow `pages → common/features → common/components`, with root infrastructure below these layers.
 - Never import a page from common code.
-- The `local/import-direction` rule in [ESLint](../../eslint.config.js) enforces these directions for common code.
+- The `local/import-direction` rule in [ESLint](../../eslint.config.js) enforces these directions for common code, limits frontend→backend imports to contracts, keeps contract source limited to `zod` and other contracts, and prevents `pages/<family>/common/` from importing route-private code.
 - Pages may import another page's route-owned code when that page remains the clearest owner.
 - Import contracts from their owner without circular dependencies or runtime dependencies back to parent components.
 
@@ -89,6 +89,7 @@ Do not create hooks merely to rename state or forward props.
 - Opening a child suspends the parent and retains its draft. Closing the child restores the parent and its focus.
 - The dedicated re-login dialog mounts only when authentication is required and closes after authentication succeeds.
 - Follow the [modal scaffold](../../scripts/scaffold/frontend/components/modal.ts) for the form structure. Test mounting, submission feedback, dismissal, and handoffs in the [shared Modal suite](../../frontend/src/common/components/Modal/Modal.test.tsx). Test inputs and saved outcomes with the feature that owns them.
+- ESLint (`local/modal-opening`, `local/form-modal-hook`, `local/form-modal-view`, `local/form-modal-record`) enforces opening via `useOpenModal()`, shared `Modal` caller props, form-modal hook return shape, view `form` binding, and target unions.
 
 ## Add Sidebar Navigation
 

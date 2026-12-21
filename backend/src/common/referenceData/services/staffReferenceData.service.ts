@@ -1,7 +1,7 @@
-import { sql } from '../../../../common/db/client.ts';
-import { ForbiddenError } from '../../../../common/errors.ts';
-import { staffWriteScope, staffReadScope } from '../../../../common/policies/staff.policies.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import { sql } from '../../db/client.ts';
+import { ForbiddenError } from '../../errors.ts';
+import { staffWriteScope, staffReadScope } from '../../policies/staff.policies.ts';
+import type { AccessTokenPayload } from '../../types/auth.ts';
 import type { StaffReference, StaffReferenceFeature } from '../contracts/referenceData.schemas.ts';
 
 /**

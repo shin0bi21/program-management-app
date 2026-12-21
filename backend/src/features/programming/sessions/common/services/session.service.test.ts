@@ -179,6 +179,11 @@ describe('setSession', () => {
   it('keeps logged Session hours when the session is moved and deleted', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
     await sql`
+      INSERT INTO program_has_categories (program_id, category_id)
+      VALUES (${programId}, 'session')
+      ON CONFLICT DO NOTHING
+    `;
+    await sql`
       INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;

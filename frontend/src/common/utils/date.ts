@@ -7,6 +7,12 @@ const shortDateFormatter = new TemporalIntl.DateTimeFormat('en-CA', {
   timeZone: 'America/Toronto',
 });
 
+const shortDateNoYearFormatter = new TemporalIntl.DateTimeFormat('en-CA', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'America/Toronto',
+});
+
 /**
  * Formats an hour duration with up to two decimal places and its unit.
  * @param hours - Recorded duration in hours.
@@ -30,13 +36,19 @@ export function formatShortDate(value: string | number | Date) {
 }
 
 /**
- * Formats an inclusive business-date range, collapsing repeated month and year labels.
+ * Formats an inclusive business-date range without years, collapsing repeated month labels.
  * @param start - First YYYY-MM-DD date in the range.
  * @param end - Last YYYY-MM-DD date, on or after start.
- * @example formatShortDateRange('2026-07-29', '2026-08-11') // 'Jul 29 – Aug 11, 2026'
+ * @example formatShortDateRange('2026-07-29', '2026-08-11') // 'Jul 29 – Aug 11'
+ * @example formatShortDateRange('2026-08-02', '2026-08-15') // 'Aug 2 – 15'
  */
 export function formatShortDateRange(start: string, end: string) {
-  return shortDateFormatter.formatRange(Temporal.PlainDate.from(start), Temporal.PlainDate.from(end)).replace('–', ' – ');
+  const startDate = Temporal.PlainDate.from(start);
+  const endDate = Temporal.PlainDate.from(end);
+  if (startDate.year === endDate.year && startDate.month === endDate.month) {
+    return `${shortDateNoYearFormatter.format(startDate)} – ${endDate.day}`;
+  }
+  return `${shortDateNoYearFormatter.format(startDate)} – ${shortDateNoYearFormatter.format(endDate)}`;
 }
 
 /**

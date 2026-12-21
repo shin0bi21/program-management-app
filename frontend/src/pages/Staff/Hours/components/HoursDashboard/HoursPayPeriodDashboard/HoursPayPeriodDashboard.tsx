@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';

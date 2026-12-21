@@ -4,7 +4,7 @@ import { generateToken } from '../../../../../common/test/fixtures/authFixtures.
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, hoursInput, type HoursFixture,
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';
-import { HOURS_CATEGORY_OPTIONS } from '../contracts/hours.schemas.ts';
+import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
 
 const app = buildApp();
 
@@ -24,7 +24,7 @@ describe('Hours HTTP boundary', () => {
     const writeOnly = generateToken(fixture.firstStaff.userId, 'staff', fixture.firstStaff.email, ['write:hours']);
     const referenceData = await app.inject({ method: 'GET', url: '/api/hours/reference-data', headers: { authorization: `Bearer ${readOnly}` } });
     expect(referenceData.statusCode).toBe(200);
-    expect(referenceData.json()).toEqual({ categories: HOURS_CATEGORY_OPTIONS });
+    expect(referenceData.json()).toEqual({ categories: await getProgramCategories() });
     expect((await app.inject({ method: 'GET', url: '/api/hours/table', headers: { authorization: `Bearer ${writeOnly}` } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/api/hours', headers: { authorization: `Bearer ${readOnly}` }, payload: hoursInput(fixture) })).statusCode).toBe(403);
   });

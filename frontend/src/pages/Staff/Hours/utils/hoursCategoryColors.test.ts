@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { hoursCategorySchema } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import { programCategorySchema } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 // Vitest does not process CSS, so read the stylesheet source directly.
 const colorsCss = readFileSync(join(__dirname, 'hoursCategoryColors.css'), 'utf8');
@@ -14,7 +14,7 @@ const rules = [...colorsCss.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\
   body,
 }));
 
-it.each(hoursCategorySchema.options)('defines shared colors for the %s category', category => {
+it.each(programCategorySchema.options)('defines shared colors for the %s category', category => {
   const rule = rules.find(({ selectors }) => selectors.includes(`.hours-category.${category}`));
 
   expect(rule?.body).toContain('--hours-category-color:');

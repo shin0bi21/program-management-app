@@ -11,9 +11,9 @@ const artProgramId = '00000000-0000-4000-8000-000000000001';
 const musicProgramId = '00000000-0000-4000-8000-000000000002';
 const programs: Parameters<typeof useSessionModal>[0]['programs'] = [
   { id: artProgramId, title: 'Art', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', nextSessionDate: '2026-11-03', description: null, type: 'youth' },
+    defaultDayOfWeek: 'tuesday', defaultStartTime: '17:30', defaultEndTime: '19:30', nextSessionDate: '2026-11-03', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth' },
   { id: musicProgramId, title: 'Music', enrollmentRequired: false, minAge: null, maxAge: null,
-    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', nextSessionDate: '2026-11-05', description: null, type: 'youth' },
+    defaultDayOfWeek: 'thursday', defaultStartTime: '16:00', defaultEndTime: '18:00', nextSessionDate: '2026-11-05', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth' },
 ];
 
 describe('useSessionModal', () => {

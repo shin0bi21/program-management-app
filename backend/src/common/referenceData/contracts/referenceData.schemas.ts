@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { programScopeSchema } from '../../../../common/contracts/programScope.schemas.ts';
+import { programScopeSchema } from '../../contracts/programScope.schemas.ts';
 
 /**
  * Describes one selectable reference option: its stored ID and display name.
@@ -9,6 +9,18 @@ import { programScopeSchema } from '../../../../common/contracts/programScope.sc
 export function optionSchema<T extends z.ZodType>(idSchema: T) {
   return z.object({ id: idSchema, name: z.string() });
 }
+
+export const programCategorySchema = z.enum([
+  'session',
+  'planning_prep',
+  'meeting',
+  'accounting',
+  'marketing',
+  'outreach',
+  'maintenance',
+  'purchasing',
+  'other',
+], { error: 'Select a category' });
 
 export const cycleStatusSchema = z.enum(['upcoming', 'active', 'completed']);
 
@@ -50,6 +62,10 @@ export const cycleReferenceDataSchema = {
   response: { 200: z.array(cycleReferenceSchema) },
 };
 
+export const programCategoryReferenceDataSchema = {
+  response: { 200: z.array(optionSchema(programCategorySchema)) },
+};
+
 export const programReferenceDataSchema = {
   querystring: z.strictObject({
     scope: programScopeSchema.optional(),
@@ -71,6 +87,8 @@ export const youthReferenceDataSchema = {
   response: { 200: z.array(youthReferenceSchema) },
 };
 
+export type ProgramCategory = z.infer<typeof programCategorySchema>;
+export type ProgramCategoryReference = z.infer<typeof programCategoryReferenceDataSchema.response[200]>[number];
 export type CycleReference = z.infer<typeof cycleReferenceSchema>;
 export type ProgramReference = z.infer<typeof programReferenceSchema>;
 export type ProgramReferenceQuery = z.infer<typeof programReferenceDataSchema.querystring>;

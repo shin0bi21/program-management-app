@@ -12,13 +12,12 @@ export function renderReference(domain: string, field: string): string {
   const options = `${snake(domain)}_${snake(field)}_OPTIONS`.toUpperCase();
   const plural = field.endsWith('s') ? `${field}es` : field.endsWith('y') ? `${field.slice(0, -1)}ies` : `${field}s`;
 
-  return `// common/services/${domain}ReferenceData.service.ts: the value's one options list; its names are the labels.
+  return `// common/contracts/${domain}.schemas.ts: the value's one options list, IDs, served options, and row label.
 export const ${options} = [
   { id: 'first_value', name: 'First Value' },
   { id: 'second_value', name: 'Second Value' },
 ] satisfies ${Domain}ReferenceData['${plural}'];
 
-// common/contracts/${domain}.schemas.ts: the IDs, the served options, and the row label.
 export const ${domain}${Field}Schema = z.enum(['first_value', 'second_value']);
 // In the row schema; make both nullable when the value can be absent.
   ${field}: ${domain}${Field}Schema,

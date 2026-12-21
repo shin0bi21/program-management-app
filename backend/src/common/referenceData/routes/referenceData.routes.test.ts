@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../../../../app.ts';
-import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { buildApp } from '../../../app.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../test/db.ts';
+import { generateToken } from '../../test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 

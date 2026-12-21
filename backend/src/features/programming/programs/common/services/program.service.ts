@@ -13,6 +13,8 @@ import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCyc
 const PROGRAM_CONSTRAINTS: ConstraintErrors = {
   programs_title_key: 'A program with this title already exists',
   program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
+  fk_tasks_program_category: 'Cannot remove a category that is already used by existing tasks',
+  fk_time_entries_program_category: 'Cannot remove a category that is already used by logged hours',
 };
 
 const programRowColumns = sql`
@@ -25,7 +27,14 @@ const programRowColumns = sql`
   p.description,
   p.default_day_of_week,
   to_char(p.default_start_time, 'HH24:MI') AS default_start_time,
-  to_char(p.default_end_time, 'HH24:MI') AS default_end_time
+  to_char(p.default_end_time, 'HH24:MI') AS default_end_time,
+  ARRAY(
+    SELECT enabled.category_id
+    FROM program_has_categories enabled
+    INNER JOIN program_categories category ON category.id = enabled.category_id
+    WHERE enabled.program_id = p.id
+    ORDER BY category.display_order, category.name
+  ) AS category_ids
 `;
 
 /**
@@ -92,7 +101,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       }
 
       // 2. Save the settings. The database rejects a title another program already uses, ignoring letter case.
-      return upsertRecord(trx, 'programs', {
+      const saved = await upsertRecord(trx, 'programs', {
         title: data.title.trim(),
         minAge: data.minAge ?? null,
         maxAge: data.maxAge ?? null,
@@ -102,6 +111,19 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
         defaultStartTime: data.defaultStartTime,
         defaultEndTime: data.defaultEndTime,
       }, { id });
+
+      const programId = saved[0].id;
+      await trx`
+        DELETE FROM program_has_categories
+        WHERE program_id = ${programId}
+          AND NOT (category_id = ANY(${trx.array(data.categoryIds)}::text[]))
+      `;
+      await trx`
+        INSERT INTO program_has_categories (program_id, category_id)
+        SELECT ${programId}, UNNEST(${trx.array(data.categoryIds)}::text[])
+        ON CONFLICT (program_id, category_id) DO NOTHING
+      `;
+      return saved;
     },
   });
 

@@ -125,6 +125,7 @@ Docker documents these errors under
    | `5173` | `frontend` | `"5173:5173"` | `"5174:5173"` |
    | `5001` | `backend` | `"5001:5001"` | `"5002:5001"` |
    | `9229` | `backend` | `"9229:9229"` | `"9230:9229"` |
+   | `80` | `nginx` | `"80:80"` | `"8080:80"` |
    | `4321` | `docs` | `"127.0.0.1:4321:4321"` | `"127.0.0.1:4322:4321"` |
 
    These are example replacement ports. If Docker reports that your replacement
@@ -190,9 +191,8 @@ If the backend exits during `db:migrate` or `seed:admin`:
 
 2. For a missing setting or invalid administrator value, open the root `.env`
    and correct the named value using [Set Up Your Environment File](03-environment.md).
-   Existing database passwords are not changed by editing `.env`; if the logs
-   report a database authentication failure, restore the credentials used when
-   that database was created.
+   If the logs report a database authentication failure, see
+   [If the Connection Fails](05-database.md#if-the-connection-fails).
 3. Save `.env` and retry backend startup with the updated settings:
 
    ```bash

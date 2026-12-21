@@ -32,6 +32,7 @@ describe('HoursPayPeriodDashboard', () => {
     rerender(<HoursPayPeriodDashboard {...baseProps} />);
 
     expect(await screen.findByText('12.00')).toBeInTheDocument();
+    expect(screen.getByText('Aug 2 – 15')).toBeInTheDocument();
     expect(getHoursPayPeriodData).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
   });
 
