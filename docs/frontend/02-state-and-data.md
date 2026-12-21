@@ -64,7 +64,7 @@ component → focused query hook → typed feature API → centralized HTTP clie
 
 ### Record Field Names
 
-Follow [Dates and Times](../workflows/date-and-time.md) for business-date and
+Follow [Dates and Times](../coding-standards/date-and-time.md) for business-date and
 clock-time shapes, input values, formatting, and event-timestamp boundaries.
 Calendar dates, including period bounds and navigation anchors, stay as
 `YYYY-MM-DD` strings; use `getDate` for local today.

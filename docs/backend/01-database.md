@@ -18,7 +18,7 @@ record's contract; services and routes rely on it.
 - Choose cascade, restrict, set-null, archive, or soft-delete behavior from the
   product's historical-record contract rather than convenience. Cascade only when
   dependent history may be removed.
-- Follow [Dates and Times](../workflows/date-and-time.md) for date and time
+- Follow [Dates and Times](../coding-standards/date-and-time.md) for date and time
   columns. Enforce Session date bounds, same-day time ordering, and whole-minute
   Session and program default times with database checks as well as request
   validation.
@@ -159,7 +159,7 @@ for the dry run.
 
 Once a migration is committed or applied to a shared environment, never edit or
 rename it; add a forward migration instead. The
-[reset migrations workflow](../workflows/delivery/reset-migrations.md) is the only
+[reset migrations workflow](../local-development/workflows/reset-migrations.md) is the only
 way to retire applied history. Keep independently shippable concerns in separate
 migrations.
 

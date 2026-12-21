@@ -78,7 +78,7 @@ response type that the URL cannot infer.
 - Raise concerns when an existing contract or dependency would require conflicting shapes or extra adapters. Propose the simpler contract instead of silently adding conversions, duplicate representations, or compatibility layers to keep implementation moving.
 - Resolve issues within the authorized scope and flag broader decisions for discussion.
 
-Follow [Dates and Times](../workflows/date-and-time.md) for canonical date/time shapes and
+Follow [Dates and Times](date-and-time.md) for canonical date/time shapes and
 the boundaries where timezone conversion is required.
 
 ## Shared Contracts

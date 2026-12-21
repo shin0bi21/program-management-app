@@ -32,7 +32,7 @@ setup has completed, the local administrator should appear in `users`.
 
 This connection is to your development database. The test database uses port
 `5433`; leave it separate from the database you use to run the application.
-Use a [project migration](../backend/01-database.md#create-a-migration) for schema changes.
+Use a [project migration](../../backend/01-database.md#create-a-migration) for schema changes.
 
 ## If the Connection Fails
 
