@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import useTableModel from './useTableModel';
-import type { TableColumnDef } from '../Table.types';
+import type { TableColumnDef } from '../../Table.types';
 
 interface Row {
   id: string;

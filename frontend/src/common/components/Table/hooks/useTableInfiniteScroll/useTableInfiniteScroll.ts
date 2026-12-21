@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import { INFINITE_SCROLL_ROOT_MARGIN } from '../table.utils';
+import { INFINITE_SCROLL_ROOT_MARGIN } from '../../table.utils';
 
 interface UseTableInfiniteScrollOptions {
   rootRef: RefObject<HTMLDivElement>;

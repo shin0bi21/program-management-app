@@ -9,7 +9,7 @@ import {
   type TouchEvent,
 } from 'react';
 import type { ColumnSizingInfoState, ColumnSizingState, Header, Updater } from '@tanstack/react-table';
-import { MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, RESIZE_KEYBOARD_STEP, clampColumnWidth } from '../table.utils';
+import { MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, RESIZE_KEYBOARD_STEP, clampColumnWidth } from '../../table.utils';
 
 const EMPTY_INFO: ColumnSizingInfoState = {
   startOffset: null, startSize: null, deltaOffset: null, deltaPercentage: null,

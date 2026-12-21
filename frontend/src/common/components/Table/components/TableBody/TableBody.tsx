@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { Row } from '@tanstack/react-table';
-import TableRow from './TableRow';
-import type { TableNavigationKey } from '../Table.types';
-import LoadingSpinner from '../../LoadingSpinner/LoadingSpinner';
+import TableRow from '../TableRow/TableRow';
+import type { TableNavigationKey } from '../../Table.types';
+import LoadingSpinner from '../../../LoadingSpinner/LoadingSpinner';
 
 interface TableBodyProps<T> {
   rows: Row<T>[];

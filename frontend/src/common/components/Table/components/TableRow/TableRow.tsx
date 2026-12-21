@@ -1,6 +1,6 @@
 import { flexRender, type Cell, type Row } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { TableNavigationKey } from '../Table.types';
+import type { TableNavigationKey } from '../../Table.types';
 
 interface TableRowProps<T> {
   row: Row<T>;
