@@ -5,8 +5,8 @@ import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import TableBody from './components/TableBody/TableBody';
 import TableCellOverlay from './components/TableCellOverlay/TableCellOverlay';
 import TableHeader from './components/TableHeader/TableHeader';
+import TableNextPage from './components/TableNextPage/TableNextPage';
 import useTableCellOverlay from './hooks/useTableCellOverlay/useTableCellOverlay';
-import useTableInfiniteScroll from './hooks/useTableInfiniteScroll/useTableInfiniteScroll';
 import useTableModel from './hooks/useTableModel/useTableModel';
 import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 import type { TableProps } from './Table.types';
@@ -105,14 +105,6 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     setFocusedCell,
     onNavigate: navigateRows,
   });
-  const sentinelRef = useTableInfiniteScroll({
-    rootRef: wrapperRef,
-    dataLength: data.length,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage,
-    refreshing,
-    onLoadNextPage: query.loadNextPage,
-  });
 
   const messages = <MessageOverlay inline messages={[
     query.error && {
@@ -194,8 +186,14 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
-      <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}
+      <TableNextPage
+        rootRef={wrapperRef}
+        dataLength={data.length}
+        hasNextPage={query.hasNextPage}
+        loadingNextPage={loadingNextPage}
+        refreshing={refreshing}
+        onLoadNextPage={query.loadNextPage}
+      />
     </div>
   );
 }
