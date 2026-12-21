@@ -95,7 +95,7 @@ export interface Contacts {
 export interface Files {
   created_at: Generated<Timestamp>;
   created_by: string | null;
-  file_size: Int8 | null;
+  file_size: Int8;
   filename: string;
   id: Generated<string>;
   mime_type: string;
@@ -248,6 +248,20 @@ export interface SessionNotes {
   details: string;
   id: Generated<string>;
   session_id: string;
+}
+
+export interface StaffProfiles {
+  badge: string | null;
+  bio: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  display_order: Generated<number>;
+  education: string | null;
+  id: Generated<string>;
+  school: string | null;
+  show_on_homepage: Generated<boolean>;
+  title: string | null;
+  user_id: string;
 }
 
 export interface SystemRevokedTokens {
@@ -443,6 +457,7 @@ export interface DB {
   session_attachments: SessionAttachments;
   session_note_has_youth: SessionNoteHasYouth;
   session_notes: SessionNotes;
+  staff_profiles: StaffProfiles;
   system_revoked_tokens: SystemRevokedTokens;
   tasks: Tasks;
   time_entries: TimeEntries;
