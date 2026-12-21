@@ -25,7 +25,7 @@ Make a backend change in this order. Each step has one guide.
 5. [Expose the route](04-routes.md) with its schema, hooks, and guards.
 6. [Handle failures](05-errors.md) with typed errors and safe messages.
 7. [Test the change](06-testing.md) beside its owner, then
-   [restart the backend](../local-development/04-containers.md#which-command-to-use)
+   [restart the backend](../local-development/setup/04-containers.md#which-command-to-use)
    and run the focused runner.
 
 Shared filter and selector lookups follow [Reference Data](reference-data.md).
@@ -53,40 +53,51 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 
 Each feature owns its routes, policies, services, and
 [contracts](../coding-standards/typescript-contracts.md#shared-contracts).
-Features can sit under a product area such as `staff` or `programming`. Services
-break down by page component, matching the frontend's `components/` folders.
+Features can sit under a product area such as `staff` or `programming`. Put shared
+code in `common/` and give each additional capability its own folder. Within each
+owner, use `contracts/` for `.schemas.ts`, `policies/` for `.policies.ts`,
+`routes/` for `.routes.ts`, and `services/` for `.service.ts`. Read and write
+services use the same suffix. Create a layer folder when it has a file to own.
+Keep `.test.ts` files beside their owners and register capability routes from the
+feature's route plugin.
 
 ```text
 backend/src/features/<product-area>/<feature>/
-├── example.permissions.ts      # the feature's permission names
-├── contracts/
-│   ├── example.schemas.ts      # request validation, response schemas, and inferred types
-│   └── example.schemas.test.ts
-├── routes/
-│   ├── example.routes.ts       # endpoints: hooks, schema, handler
-│   └── example.routes.test.ts  # HTTP wiring: auth, guards, validation, status codes
-├── policies/
-│   ├── example.policies.ts     # route guards owned by this page
-│   └── example.policies.test.ts
-└── services/
-    ├── exampleRowQuery.ts      # canonical row projection, filters, and read scope
-    ├── exampleService.ts       # record reads, saves, focused commands, and deletion
-    ├── exampleReferenceData.ts # the feature's own option lists
-    ├── calendar/exampleCalendarService.ts
-    ├── table/exampleTableService.ts
-    ├── dashboard/exampleDashboardService.ts
-    ├── modal/exampleModalService.ts
-    └── shared/                 # technical helpers several services use
+├── common/
+│   ├── contracts/example.schemas.ts
+│   ├── policies/example.policies.ts
+│   ├── routes/
+│   │   ├── example.routes.ts
+│   │   └── example.routes.test.ts
+│   └── services/
+│       ├── example.service.ts
+│       └── example.service.test.ts
+└── dashboard/
+    ├── contracts/exampleDashboard.schemas.ts
+    ├── routes/exampleDashboard.routes.ts
+    └── services/
+        ├── exampleDashboard.service.ts
+        └── exampleDashboard.service.test.ts
 ```
 
-For example, Staff Hours has `services/calendar/`, `services/table/`,
-`services/dashboard/`, and `services/modal/`, matching `HoursCalendar`,
-`HoursTable`, `HoursDashboard`, and `HoursModal`. A query several components share
-stays at the top of `services/`, and pure calculations go in `<purpose>Utils.ts`.
+Staff Hours places shared routes, policies, schemas, reference data, and services
+in `common/`. The `calendar/`, `table/`, and `dashboard/` folders own their routes,
+contracts, and services. The table, calendar, and entry writes reuse the scoped
+row query in `common/services/hours.service.ts`.
+
+ESLint checks this layout in `npm run lint` and CI. Only
+`backend/src/features/staff/staffChecks.ts` is currently ignored.
 
 ## Scaffold a Feature Owner
 
-From the repository root, list the presets:
+Preview a feature's shared and capability paths from the repository root:
+
+```bash
+npm run --silent scaffold:backend -- feature staff/schedules calendar table
+```
+
+The preview uses the same folder and suffix rules as ESLint. Use `--help` to list
+the other read-only presets:
 
 ```bash
 npm run --silent scaffold:backend -- --help
@@ -94,7 +105,7 @@ npm run --silent scaffold:backend -- --help
 
 | Command | Prints |
 |---|---|
-| `test <service\|query\|policy\|route>` | Vitest cases for a service, query, policy, or route suite |
+| `test <service\|query\|policy\|route>` | Colocated Vitest cases for a write service, read service, policy, or route suite |
 | `mutation <save\|update\|delete> <table>` | A data-service full save, existing-only command, or deletion |
 | `reference <domain> <field>` | A labeled [reference value](reference-data.md#label-reference-values): options, contract fields, row label, and service return |
 

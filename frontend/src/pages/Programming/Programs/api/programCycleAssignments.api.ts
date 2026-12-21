@@ -1,6 +1,7 @@
-import type { SetProgramRosterInput, ProgramCycleAssignment, ProgramCycleKey, ProgramRosterYouth, SetProgramRosterResult } from '../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { SetProgramRosterInput, ProgramRosterYouth, SetProgramRosterResult } from '../../../../../../backend/src/features/programming/programs/roster/contracts/programRoster.schemas';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Program } from '../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program } from '../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /**
  * Loads eligible roster candidates and current membership for one assignment.

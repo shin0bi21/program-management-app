@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import SessionModal from './SessionModal';
 
 const session = makeProgramSession({
@@ -27,9 +27,9 @@ describe('SessionModal', () => {
     const user = userEvent.setup();
     renderOpenModal(SessionModal, { target: { mode: 'edit', session }, onSave });
 
-    expect(screen.getByRole('button', { name: 'Type' })).toHaveTextContent('Regular');
-    await user.click(screen.getByRole('button', { name: 'Type' }));
-    await user.click(screen.getByRole('menuitemradio', { name: 'Guest Speaker' }));
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveValue('Regular');
+    await user.click(screen.getByRole('combobox', { name: 'Type' }));
+    await user.click(screen.getByRole('option', { name: 'Guest Speaker' }));
     await user.clear(screen.getByRole('textbox', { name: 'Title' }));
     await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Career Stories');
     await user.clear(screen.getByRole('textbox', { name: 'Description' }));

@@ -2,7 +2,7 @@ import type { ItemCalendarProps } from '../../../../../../common/components/Time
 import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import './SessionItem.css';

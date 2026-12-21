@@ -24,10 +24,10 @@ describe('TaskModal', () => {
       onSave: vi.fn(),
     });
 
-    const staffPicker = screen.getByRole('button', { name: 'Task staff' });
+    const staffPicker = screen.getByRole('combobox', { name: 'Task staff' });
     const startDate = screen.getByLabelText('Start date *');
     const dueDate = screen.getByLabelText('Due date *');
-    expect(staffPicker).toHaveTextContent('Zoe Wilson');
+    expect(staffPicker).toHaveValue('Zoe Wilson');
     expect(startDate).toHaveValue('2026-08-10');
     expect(dueDate).toHaveValue('2026-08-10');
     expect(dueDate).not.toHaveAttribute('min');
@@ -35,9 +35,9 @@ describe('TaskModal', () => {
     expect(dueDate).toBeRequired();
 
     fireEvent.click(staffPicker);
-    expect(screen.queryByRole('menuitemradio', { name: 'Robin Lee' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Alex Morgan' }));
-    expect(staffPicker).toHaveTextContent('Alex Morgan');
+    expect(screen.queryByRole('option', { name: 'Robin Lee' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Alex Morgan' }));
+    expect(staffPicker).toHaveValue('Alex Morgan');
 
     fireEvent.change(startDate, { target: { value: '2026-08-12' } });
     expect(dueDate).toHaveValue('2026-08-12');

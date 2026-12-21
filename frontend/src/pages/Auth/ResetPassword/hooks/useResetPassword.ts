@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
-import { resetPasswordFormSchema, resetPasswordSchema } from '../../../../../../backend/src/features/auth/contracts/auth.schemas';
+import { resetPasswordFormSchema, resetPasswordSchema } from '../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
 import { resetPassword } from '../../../../auth/auth.api';
 
 /**

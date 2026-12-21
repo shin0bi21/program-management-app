@@ -12,7 +12,7 @@ import {
   setTaskPlacement,
   setTaskStatus,
 } from './tasks.api';
-import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 vi.mock('../../../../http/client', () => ({
   apiClient: {

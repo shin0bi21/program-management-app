@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import { getSessionAttachmentFile } from '../api/sessionAttachments.api';
 import { downloadSessionAttachment } from './sessionAttachmentDownload';
 
@@ -10,7 +10,7 @@ const attachment: SessionAttachment = {
   sessionId: 'session-1',
   title: 'Workshop / Photos.',
   description: null,
-  originalFilename: 'photos.png',
+  filename: 'photos.png',
   mimeType: 'image/png',
   fileSize: 5,
   createdAt: '2026-11-10T15:00:00.000Z',

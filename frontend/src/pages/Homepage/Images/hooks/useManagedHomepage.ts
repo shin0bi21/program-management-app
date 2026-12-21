@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { getErrorMessage } from '../../../../http/errors';
-import type { HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
 import {
   createHomepageImage,

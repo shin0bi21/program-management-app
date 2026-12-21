@@ -1,8 +1,8 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
-import { documentationDirectories, generateContent } from './site/generate-content.ts';
-import convertMarkdownLinks from './site/convert-markdown-links.ts';
+import { documentationDirectories, generateContent } from './src/generate-content.ts';
+import convertMarkdownLinks from './src/convert-markdown-links.ts';
 import { fileURLToPath, URL } from 'node:url';
 import process from 'node:process';
 

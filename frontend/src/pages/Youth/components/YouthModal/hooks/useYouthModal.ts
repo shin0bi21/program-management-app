@@ -2,7 +2,7 @@ import { useController, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 
-import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
+import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 

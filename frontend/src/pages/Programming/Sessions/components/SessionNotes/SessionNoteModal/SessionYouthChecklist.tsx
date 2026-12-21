@@ -1,5 +1,6 @@
 import Checklist from '../../../../../../common/components/Checklist/Checklist';
-import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 
 interface SessionYouthChecklistProps {
   enrollmentRequired: Session['enrollmentRequired'];

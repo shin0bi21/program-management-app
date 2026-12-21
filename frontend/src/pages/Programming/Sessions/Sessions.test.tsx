@@ -6,7 +6,8 @@ import PageContainer from '../../../common/components/PageContainer/PageContaine
 import Modal from '../../../common/components/Modal/Modal';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionReferenceData, SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionReferenceData } from '../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
@@ -89,7 +90,7 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 const program: SessionReferenceData['programs'][number] = {
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
   defaultStartTime: '17:00', defaultEndTime: '19:30', nextSessionDate: '2026-07-28', type: 'youth',
-  enrollmentRequired: true, minAge: 12, maxAge: 15,
+  enrollmentRequired: true, minAge: 12, maxAge: 15, categoryIds: ['session', 'planning_prep'],
 };
 const session = makeProgramSession({ programId: program.id, program: program.title });
 const roster: SessionRosterMember[] = [

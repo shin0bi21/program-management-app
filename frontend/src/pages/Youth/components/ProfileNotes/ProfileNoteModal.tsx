@@ -1,4 +1,4 @@
-import { youthProfileNoteCategorySchema, type SetYouthProfileNoteInput, type YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import { youthProfileNoteCategorySchema, type SetYouthProfileNoteInput, type YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
 import useProfileNoteModal from './hooks/useProfileNoteModal';

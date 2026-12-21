@@ -1,7 +1,7 @@
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem';
 
 interface StoryStaff {
@@ -21,7 +21,6 @@ const firstItem: Hours = makeHoursItem({
   category: 'session',
   categoryLabel: 'Session',
 
-  sessionId: null, sessionTitle: null,
   hours: 2,
   note: 'Workshop delivery',
 });

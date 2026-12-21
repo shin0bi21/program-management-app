@@ -2,17 +2,19 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import type { ProgramScope } from '../../../../../../backend/src/common/contracts/programScope.schemas';
 import {
   getCycleReferences,
+  getProgramCategoryReferences,
   getProgramReferences,
   getSchoolReferences,
   getStaffReferences,
   getYouthReferences,
 } from '../api/referenceData.api';
-import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 
 export const referenceDataKeys = {
   cycles: ['reference-data', 'cycles'] as const,
+  programCategories: (programId?: string) => ['reference-data', 'program-categories', programId] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
   programs: (scope?: ProgramScope, includeInternal = false) => [
     'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
@@ -34,6 +36,27 @@ export function useCycleReferences() {
   return useQuery({
     queryKey: referenceDataKeys.cycles,
     queryFn: ({ signal }) => getCycleReferences({ signal }),
+  });
+}
+
+interface ProgramCategoryReferenceOptions {
+  enabled?: boolean;
+}
+
+/**
+ * Supplies program categories in display order, optionally scoped to one program's enabled set.
+ * @param programId - When supplied, restricts results to categories enabled for that program.
+ * @param options.enabled - Whether to load the choices now; callers waiting on a program selection pass false.
+ * @example const { data: categories = [] } = useProgramCategoryReferences(programId, { enabled: Boolean(programId) });
+ */
+export function useProgramCategoryReferences(
+  programId?: string,
+  { enabled = true }: ProgramCategoryReferenceOptions = {},
+) {
+  return useQuery({
+    queryKey: referenceDataKeys.programCategories(programId),
+    queryFn: ({ signal }) => getProgramCategoryReferences(programId, { signal }),
+    enabled,
   });
 }
 

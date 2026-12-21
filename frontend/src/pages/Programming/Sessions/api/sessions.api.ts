@@ -1,15 +1,6 @@
-import type {
-  DeleteSessionResult,
-  Session,
-  SessionFilters,
-  SessionNote,
-  SessionReferenceData,
-  SessionRosterMember,
-  SetSessionAttendanceInput,
-  SetSessionAttendanceResult,
-  SetSessionInput,
-  SetSessionNoteInput,
-} from '../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 

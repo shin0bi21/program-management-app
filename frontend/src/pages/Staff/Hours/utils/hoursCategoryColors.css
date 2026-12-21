@@ -21,7 +21,8 @@
   --hours-category-bg: var(--color-accent-soft);
 }
 
-.hours-category.maintenance {
+.hours-category.maintenance,
+.hours-category.purchasing {
   --hours-category-color: var(--color-status-upcoming);
   --hours-category-bg: var(--color-status-upcoming-bg);
 }

@@ -1,4 +1,4 @@
-import type { YouthProfile } from '../../../../backend/src/features/youth/contracts/youth.schemas';
+import type { YouthProfile } from '../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 /**
  * Creates a complete youth profile fixture with no active programs or contacts.

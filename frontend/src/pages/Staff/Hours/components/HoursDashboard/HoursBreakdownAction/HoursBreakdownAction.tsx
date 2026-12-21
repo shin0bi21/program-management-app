@@ -1,7 +1,7 @@
 import Button from '../../../../../../common/components/Button/Button';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
-import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/dashboard/contracts/hoursDashboard.schemas';
 import '../../../utils/hoursCategoryColors.css';
 import './HoursBreakdownAction.css';
 

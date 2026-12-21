@@ -1,4 +1,4 @@
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {

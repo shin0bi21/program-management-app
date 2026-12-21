@@ -2,9 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { setAuthData } from '../../../../../auth/storage';
-import useTablePreferences from './useTablePreferences';
+import useTablePreferences, { type TableSortState } from './useTablePreferences';
 
-const defaultSorting = { key: 'name' as const, direction: 'asc' as const };
+const defaultSorting: TableSortState<'name' | 'status'> = [{ id: 'name', desc: false }];
 const storageKey = 'table-preferences:v1:user-1:task-preferences';
 
 describe('useTablePreferences', () => {
@@ -14,40 +14,40 @@ describe('useTablePreferences', () => {
   });
   afterEach(() => localStorage.clear());
 
-  it('persists sorting, column widths, and hidden columns locally and scrubs obsolete columns', async () => {
+  it('persists TanStack sorting, column sizing, and visibility locally and scrubs obsolete columns', async () => {
     localStorage.setItem(storageKey, JSON.stringify({
-      sorting: { key: 'name', direction: 'sideways' },
-      columnWidths: { name: 180, status: -1, removed: 200 },
-      hiddenColumns: ['status', 'removed', 42],
+      sorting: [{ id: 'name', desc: 'sideways' }],
+      columnSizing: { name: 180, status: -1, removed: 200 },
+      columnVisibility: { status: false, removed: false, name: true },
     }));
 
     const { result, rerender } = setup();
     expect(result.current).toMatchObject({
       sorting: defaultSorting,
-      columnWidths: { name: 180 },
-      hiddenColumns: ['status'],
+      columnSizing: { name: 180 },
+      columnVisibility: { status: false },
     });
 
     act(() => {
-      result.current.setSorting({ key: 'status', direction: 'desc' });
-      result.current.setColumnWidths({ name: Infinity, status: 220, removed: 100 });
+      result.current.setSorting([{ id: 'status', desc: true }]);
+      result.current.setColumnSizing({ name: Infinity, status: 220, removed: 100 });
     });
     await waitFor(() => expect(result.current).toMatchObject({
-      sorting: { key: 'status', direction: 'desc' },
-      columnWidths: { status: 220 },
-      hiddenColumns: ['status'],
+      sorting: [{ id: 'status', desc: true }],
+      columnSizing: { status: 220 },
+      columnVisibility: { status: false },
     }));
     expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual({
-      sorting: { key: 'status', direction: 'desc' },
-      columnWidths: { status: 220 },
-      hiddenColumns: ['status'],
+      sorting: [{ id: 'status', desc: true }],
+      columnSizing: { status: 220 },
+      columnVisibility: { status: false },
     });
 
     rerender({ keys: ['name'] });
     expect(result.current).toMatchObject({
       sorting: defaultSorting,
-      columnWidths: {},
-      hiddenColumns: [],
+      columnSizing: {},
+      columnVisibility: {},
     });
   });
 });

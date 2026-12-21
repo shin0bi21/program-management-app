@@ -11,7 +11,6 @@ const item = makeHoursItem({
   category: 'session' as const,
   categoryLabel: 'Session',
 
-  sessionId: null, sessionTitle: null,
   hours: 2,
   note: 'Workshop delivery',
 });
@@ -48,19 +47,5 @@ describe('HoursItem', () => {
 
     const tooltip = await screen.findByRole('tooltip');
     expect(within(tooltip).getByText('Operations')).toBeInTheDocument();
-  });
-
-  it('keeps program and category details for session time', async () => {
-    render(<HoursItem item={{
-      ...item,
-      type: 'session',
-      sessionId: 'session-1',
-      sessionTitle: 'Healthy Relationships',
-    }} />);
-    fireEvent.mouseEnter(screen.getByRole('button'));
-
-    const tooltip = await screen.findByRole('tooltip');
-    expect(within(tooltip).getAllByText('Healthy Relationships')).toHaveLength(1);
-    expect(within(tooltip).getAllByText('Session')).toHaveLength(1);
   });
 });

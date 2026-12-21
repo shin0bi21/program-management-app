@@ -1,20 +1,36 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import {
+  functionalUpdate,
+  getCoreRowModel,
+  useReactTable,
+  type ColumnSizingState,
+  type SortingState,
+  type Updater,
+  type VisibilityState,
+} from '@tanstack/react-table';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
-import TableBody from './components/TableBody';
-import TableHeader from './components/TableHeader';
-import useTableInfiniteScroll from './hooks/useTableInfiniteScroll';
-import useTableModel from './hooks/useTableModel';
-import useTableNavigation from './hooks/useTableNavigation';
+import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import TableBody from './components/TableBody/TableBody';
+import TableHeader from './components/TableHeader/TableHeader';
+import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
+import useTableResize from './hooks/useTableResize/useTableResize';
+import {
+  getEffectiveColumnVisibility,
+  getMinimumResizeWidth,
+  normalizeTableColumns,
+  resolveColumnWidths,
+} from './table.utils';
 import type { TableProps } from './Table.types';
 import './Table.css';
 
-const EMPTY_KEYS: never[] = [];
-const EMPTY_WIDTHS: Record<string, number> = {};
+const EMPTY_SORT_KEYS: readonly string[] = [];
+const EMPTY_SORTING: SortingState = [];
+const EMPTY_SIZING: ColumnSizingState = {};
+const EMPTY_VISIBILITY: VisibilityState = {};
 
 /**
- * Displays a cursor list in columns with optional row selection, sorting controls, and column resizing.
+ * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
  * Displays load failures and keeps refresh warnings alongside the affected rows.
  * Sorting requests go to the caller; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
@@ -22,7 +38,7 @@ const EMPTY_WIDTHS: Record<string, number> = {};
  * @param props.query - Loaded rows and paging state from useInfiniteListQuery; row IDs identify rows.
  * @example Two task records and Name/Status columns produce two rows with each task's name and status.
  */
-export default function Table<T extends { id: string }, TSortKey extends string = string>({
+export default function Table<T extends { id: string }>({
   label,
   columns,
   query,
@@ -31,14 +47,14 @@ export default function Table<T extends { id: string }, TSortKey extends string 
   selectedKey,
   scrollToSelected = false,
   onRowSelect,
-  sorting,
-  sortableColumns = EMPTY_KEYS,
+  sorting = EMPTY_SORTING,
+  sortableColumns = EMPTY_SORT_KEYS,
   onSortingChange,
   enableColumnResizing = false,
-  columnWidths = EMPTY_WIDTHS,
-  onColumnWidthsChange,
-  hiddenColumnKeys = EMPTY_KEYS,
-}: TableProps<T, TSortKey>) {
+  columnSizing = EMPTY_SIZING,
+  onColumnSizingChange,
+  columnVisibility = EMPTY_VISIBILITY,
+}: TableProps<T>) {
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
   const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
@@ -60,43 +76,84 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     observer.observe(wrapper);
     return () => observer.disconnect();
   }, []);
-  const { navigateRows, tabbableIndex } = useTableNavigation({
+
+  const tanstackColumns = useMemo(
+    () => normalizeTableColumns(columns, sortableColumns),
+    [columns, sortableColumns],
+  );
+  const effectiveVisibility = useMemo(
+    () => getEffectiveColumnVisibility(columns, columnVisibility),
+    [columns, columnVisibility],
+  );
+  const getMinWidth = useCallback(
+    (columnId: string, widths: ColumnSizingState) => getMinimumResizeWidth(
+      columns,
+      columnVisibility,
+      viewportWidth,
+      columnId,
+      widths,
+    ),
+    [columns, columnVisibility, viewportWidth],
+  );
+
+  const canResize = enableColumnResizing && Boolean(onColumnSizingChange);
+  const resize = useTableResize({
+    viewportRef: wrapperRef,
+    widths: columnSizing,
+    onCommit: onColumnSizingChange,
+    getMinimumWidth: getMinWidth,
+    enabled: canResize,
+  });
+
+  // A drag release commits its previewed width; otherwise TanStack is resetting a column's size.
+  const handleColumnSizingChange = useCallback((updater: Updater<ColumnSizingState>) => {
+    if (!canResize || resize.commitResize()) return;
+    onColumnSizingChange?.(functionalUpdate(updater, columnSizing));
+  }, [canResize, columnSizing, onColumnSizingChange, resize]);
+
+  // Report a header's sort request; the caller updates sorting and reloads ordered rows.
+  const handleSortingChange = useCallback((updater: Updater<SortingState>) => {
+    const next = functionalUpdate(updater, sorting);
+    const [first] = next;
+    if (first && sortableColumns.includes(first.id)) {
+      onSortingChange?.([{ id: first.id, desc: first.desc }]);
+    }
+  }, [onSortingChange, sortableColumns, sorting]);
+
+  const table = useReactTable({
     data,
-    selectedKey,
-    scrollToSelected,
-    onRowSelect,
-    wrapperRef,
+    columns: tanstackColumns,
+    state: {
+      sorting,
+      columnSizing,
+      columnVisibility: effectiveVisibility,
+      columnSizingInfo: resize.info,
+    },
+    manualSorting: true,
+    autoResetPageIndex: false,
+    enableMultiSort: false,
+    // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
+    sortDescFirst: false,
+    enableSortingRemoval: false,
+    onSortingChange: handleSortingChange,
+    columnResizeMode: 'onEnd',
+    enableColumnResizing: canResize,
+    onColumnSizingInfoChange: resize.onSizingInfoChange,
+    onColumnSizingChange: handleColumnSizingChange,
+    getCoreRowModel: getCoreRowModel(),
+    getRowId: row => row.id,
   });
-  const {
-    headers,
-    rows,
-    isResizing,
-    resizeGuide,
-    startResize,
-    resizeByStep,
-    resolvedColumnWidths,
-    totalWidth,
-  } = useTableModel({
-    wrapperRef,
-    enableColumnResizing,
-    viewportWidth,
-    data,
-    columns,
-    hiddenColumnKeys,
-    sorting,
-    sortableColumns,
-    onSortingChange,
-    columnWidths,
-    onColumnWidthsChange,
-  });
-  const sentinelRef = useTableInfiniteScroll({
-    rootRef: wrapperRef,
-    dataLength: data.length,
-    hasNextPage: query.hasNextPage,
-    loadingNextPage,
-    refreshing,
-    onLoadNextPage: query.loadNextPage,
-  });
+
+  const leafColumns = table.getAllLeafColumns();
+  const { widths: resolvedColumnWidths, totalWidth } = useMemo(
+    () => resolveColumnWidths(leafColumns, viewportWidth),
+    // TanStack columns retain identity while their controlled sizing and visibility change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [leafColumns, columnSizing, effectiveVisibility, viewportWidth],
+  );
+  const headers = table.getHeaderGroups()[0].headers;
+  const rows = table.getRowModel().rows;
+  const isResizing = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
   const messages = <MessageOverlay inline messages={[
     query.error && {
@@ -139,10 +196,11 @@ export default function Table<T extends { id: string }, TSortKey extends string 
         </colgroup>
         <TableHeader
           headers={headers}
-          onResizeDrag={startResize}
-          onResizeKeyDown={resizeByStep}
+          onResizeDrag={resize.startResize}
+          onResizeKeyDown={resize.resizeByStep}
         />
         <TableBody
+          data={data}
           rows={rows}
           visibleColumnCount={headers.length}
           loading={loading}
@@ -150,19 +208,25 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           unavailable={unavailable}
           emptyMessage={emptyMessage}
           selectedKey={selectedKey}
-          tabbableIndex={tabbableIndex}
+          scrollToSelected={scrollToSelected}
+          wrapperRef={wrapperRef}
           onRowSelect={onRowSelect}
-          onNavigate={navigateRows}
         />
       </table>
-      {resizeGuide && <div className="table-resize-guide" aria-hidden="true" style={resizeGuide} />}
+      {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
       {refreshing && data.length > 0 && (
         <div className="table-refresh-status" role="status" aria-label="Updating rows">
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
-      <div ref={sentinelRef} className="table-scroll-sentinel" aria-hidden="true" />
-      {loadingNextPage && <div className="table-next-page-status" role="status">Loading more…</div>}
+      <TableInfiniteScroll
+        rootRef={wrapperRef}
+        dataLength={data.length}
+        hasNextPage={query.hasNextPage}
+        loadingNextPage={loadingNextPage}
+        refreshing={refreshing}
+        onLoadNextPage={query.loadNextPage}
+      />
     </div>
   );
 }

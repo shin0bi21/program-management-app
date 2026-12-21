@@ -1,3 +1,4 @@
+import type { VisibilityState } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
@@ -50,8 +51,8 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
   tablePreferences?: {
-    hiddenColumns: string[];
-    setHiddenColumns: (keys: string[]) => void;
+    columnVisibility: VisibilityState;
+    setColumnVisibility: (visibility: VisibilityState) => void;
   };
 };
 
@@ -145,8 +146,8 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
         columns={ready && activeView === 'table' && columns && tablePreferences
           ? <ColumnVisibilityMenu
             columns={columns}
-            hiddenColumnKeys={tablePreferences.hiddenColumns}
-            onHiddenColumnKeysChange={tablePreferences.setHiddenColumns}
+            columnVisibility={tablePreferences.columnVisibility}
+            onColumnVisibilityChange={tablePreferences.setColumnVisibility}
           />
           : undefined}
       />
@@ -157,7 +158,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
       {ready ? (
         <>
           {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-          {children !== undefined ? children : <div className="card">{content}</div>}
+          {children !== undefined ? children : <div className="page-body">{content}</div>}
         </>
       ) : (
         <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>

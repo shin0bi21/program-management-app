@@ -92,15 +92,25 @@ export interface Contacts {
   type: Generated<ContactType>;
 }
 
+export interface Files {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  file_size: Int8;
+  filename: string;
+  id: Generated<string>;
+  mime_type: string;
+  storage_key: string;
+}
+
 export interface HomepageImages {
   alt_text: string;
   caption: string;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   display_order: number;
+  file_id: string | null;
   id: Generated<string>;
   public_path: string | null;
-  storage_key: string | null;
 }
 
 export interface LeadNotes {
@@ -129,6 +139,14 @@ export interface Leads {
   submitted_by_role: Generated<LeadSubmitterRole>;
   youth_first_name: string;
   youth_last_name: string;
+}
+
+export interface ProgramCategories {
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  display_order: number;
+  id: string;
+  name: string;
 }
 
 export interface ProgramCycleAssignments {
@@ -161,6 +179,13 @@ export interface ProgramEnrollments {
   program_id: string;
   withdrawn_on: string | null;
   youth_id: string;
+}
+
+export interface ProgramHasCategories {
+  category_id: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  program_id: string;
 }
 
 export interface Programs {
@@ -218,12 +243,9 @@ export interface SessionAttachments {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   description: string | null;
-  file_size: Int8;
+  file_id: string;
   id: Generated<string>;
-  mime_type: string;
-  original_filename: string;
   session_id: string;
-  storage_key: string;
   title: string;
 }
 
@@ -241,6 +263,20 @@ export interface SessionNotes {
   details: string;
   id: Generated<string>;
   session_id: string;
+}
+
+export interface StaffProfiles {
+  badge: string | null;
+  bio: string | null;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  display_order: Generated<number>;
+  education: string | null;
+  id: Generated<string>;
+  school: string | null;
+  show_on_homepage: Generated<boolean>;
+  title: string | null;
+  user_id: string;
 }
 
 export interface SystemRevokedTokens {
@@ -277,9 +313,7 @@ export interface TimeEntries {
   id: Generated<string>;
   note: string;
   program_id: string;
-  session_id: string | null;
   staff_id: string;
-  task_id: string | null;
 }
 
 export interface UserAuthCodes {
@@ -385,6 +419,7 @@ export interface Users {
   first_name: string;
   id: Generated<string>;
   last_name: string;
+  photo_file_id: string | null;
   role_id: string;
 }
 
@@ -422,12 +457,15 @@ export interface DB {
   auth_log: AuthLog;
   base_table: BaseTable;
   contacts: Contacts;
+  files: Files;
   homepage_images: HomepageImages;
   lead_notes: LeadNotes;
   leads: Leads;
+  program_categories: ProgramCategories;
   program_cycle_assignments: ProgramCycleAssignments;
   program_cycles: ProgramCycles;
   program_enrollments: ProgramEnrollments;
+  program_has_categories: ProgramHasCategories;
   program_sessions: ProgramSessions;
   programs: Programs;
   schema_migrations: SchemaMigrations;
@@ -436,6 +474,7 @@ export interface DB {
   session_attachments: SessionAttachments;
   session_note_has_youth: SessionNoteHasYouth;
   session_notes: SessionNotes;
+  staff_profiles: StaffProfiles;
   system_revoked_tokens: SystemRevokedTokens;
   tasks: Tasks;
   time_entries: TimeEntries;

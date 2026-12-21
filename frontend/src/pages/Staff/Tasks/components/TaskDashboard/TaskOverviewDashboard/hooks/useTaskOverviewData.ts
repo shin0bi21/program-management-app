@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getAssignedTasks } from '../../../../api/tasks.api';
-import type { Task } from '../../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 const EMPTY_TASKS: Task[] = [];
 

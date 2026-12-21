@@ -2,7 +2,8 @@ import FormField from '../../../../../../../common/components/FormField/FormFiel
 import Modal, { type ModalContentProps } from '../../../../../../../common/components/Modal/Modal';
 import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/SessionYouthChecklist';
 import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
-import type { Session, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 
 export interface SessionAttachmentModalProps {

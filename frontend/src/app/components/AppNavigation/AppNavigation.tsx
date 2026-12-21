@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBullhorn, faBookOpen, faClock, faHouse } from '@fortawesome/free-solid-svg-icons';
+import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBullhorn, faBookOpen, faClock, faHouse, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import logoUrl from '../../../assets/logo.webp';
 import logo160Url from '../../../assets/logo-160.webp';
 import logo320Url from '../../../assets/logo-320.webp';
@@ -141,15 +141,25 @@ export default function AppNavigation() {
               )}
 
               <button
-                ref={refs.settings}
-                onClick={() => toggleMenu('settings')}
-                aria-haspopup="menu"
-                aria-expanded={menus.settings.isOpen}
-                className={`sidebar-link${active.settings || menus.settings.isOpen ? ' active' : ''}`}
+                onClick={() => go('/settings/account')}
+                className={`sidebar-link${active.settings ? ' active' : ''}`}
               >
                 <span className="sidebar-link-icon"><FontAwesomeIcon icon={faGear} /></span>
                 <span className="sidebar-link-label">Settings</span>
               </button>
+
+              {canManageUsers && (
+                <button
+                  ref={refs.admin}
+                  onClick={() => toggleMenu('admin')}
+                  aria-haspopup="menu"
+                  aria-expanded={menus.admin.isOpen}
+                  className={`sidebar-link${active.admin || menus.admin.isOpen ? ' active' : ''}`}
+                >
+                  <span className="sidebar-link-icon"><FontAwesomeIcon icon={faShieldHalved} /></span>
+                  <span>Admin</span>
+                </button>
+              )}
             </>
           )}
         </nav>
@@ -248,30 +258,21 @@ export default function AppNavigation() {
         </FloatingMenuPanel>
       )}
 
-      {/* Settings flyout — portalled via FloatingMenuPanel */}
-      {menus.settings.position && (
+      {/* Admin flyout — portalled via FloatingMenuPanel */}
+      {canManageUsers && menus.admin.position && (
         <FloatingMenuPanel
-          menuRef={menus.settings.menuRef}
-          position={menus.settings.position}
-          onClose={menus.settings.close}
+          menuRef={menus.admin.menuRef}
+          position={menus.admin.position}
+          onClose={menus.admin.close}
           className="settings-flyout"
         >
           <button
             role="menuitem"
-            onClick={() => go('/settings/account')}
-            className={`settings-flyout-item${isActive('/settings/account') ? ' active' : ''}`}
+            onClick={() => go('/admin/users')}
+            className={`settings-flyout-item${isActive('/admin/users') ? ' active' : ''}`}
           >
-            My Account
+            Users
           </button>
-          {canManageUsers && (
-            <button
-              role="menuitem"
-              onClick={() => go('/settings/users')}
-              className={`settings-flyout-item${isActive('/settings/users') ? ' active' : ''}`}
-            >
-              Users
-            </button>
-          )}
         </FloatingMenuPanel>
       )}
     </>

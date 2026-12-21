@@ -1,4 +1,4 @@
-import type { LeadNote } from '../../../../../../backend/src/features/outreach/leads/contracts/leadNote.schemas';
+import type { LeadNote } from '../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
 

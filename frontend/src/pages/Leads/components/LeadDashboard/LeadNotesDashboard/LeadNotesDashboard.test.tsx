@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import LeadNotesDashboard from './LeadNotesDashboard';
 
 const api = vi.hoisted(() => ({
@@ -86,7 +86,7 @@ describe('LeadNotesDashboard', () => {
     await screen.findByText('Follow-up');
     expect(screen.getByRole('button', { name: 'Delete follow-up note' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Edit follow-up note' }));
-    expect(screen.getByRole('button', { name: 'Category' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Category' })).toBeDisabled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: ' Reached guardian. ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
