@@ -1,7 +1,7 @@
-import { sql } from '../../../../common/db/client.ts';
-import { ForbiddenError } from '../../../../common/errors.ts';
-import { programAccessScope } from '../../../../common/policies/program.policies.ts';
-import type { AccessTokenPayload, Permission } from '../../../../common/types/auth.ts';
+import { sql } from '../../db/client.ts';
+import { ForbiddenError } from '../../errors.ts';
+import { programAccessScope } from '../../policies/program.policies.ts';
+import type { AccessTokenPayload, Permission } from '../../types/auth.ts';
 import type { ProgramReference, ProgramReferenceQuery } from '../contracts/referenceData.schemas.ts';
 
 const programLabelPermissions: readonly Permission[] = [

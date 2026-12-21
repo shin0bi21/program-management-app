@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
 import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';

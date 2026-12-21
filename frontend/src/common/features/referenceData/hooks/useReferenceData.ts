@@ -7,7 +7,7 @@ import {
   getStaffReferences,
   getYouthReferences,
 } from '../api/referenceData.api';
-import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 

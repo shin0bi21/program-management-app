@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requireAnyPermission, requirePermission } from '../../../../common/http/authHooks.ts';
+import { authenticate, requireAnyPermission, requirePermission } from '../../http/authHooks.ts';
 import { getCycleReferenceData } from '../services/cycleReferenceData.service.ts';
 import { getProgramReferenceData } from '../services/programReferenceData.service.ts';
 import { getSchoolReferenceData } from '../services/schoolReferenceData.service.ts';

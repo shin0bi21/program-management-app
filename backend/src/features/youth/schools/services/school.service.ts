@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
-import type { SchoolReference } from '../../../referenceData/common/contracts/referenceData.schemas.ts';
+import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
 
