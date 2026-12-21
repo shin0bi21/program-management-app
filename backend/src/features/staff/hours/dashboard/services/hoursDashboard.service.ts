@@ -1,12 +1,9 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
-import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
-import { HOURS_CATEGORY_OPTIONS, type Hours } from '../../common/contracts/hours.schemas.ts';
+import type { Hours } from '../../common/contracts/hours.schemas.ts';
 import type { HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../contracts/hoursDashboard.schemas.ts';
 
 type HoursCategoryTotal = Pick<Hours, 'category' | 'categoryLabel' | 'hours'>;
-
-const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`category`);
 
 /**
  * Summarizes accessible staff hours for the pay period containing the requested date.
@@ -35,13 +32,14 @@ export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
   // 2. Summarize every entry within the pay period, regardless of cycle membership.
   const rows = await sql<HoursCategoryTotal[]>`
     SELECT
-      category,
-      ${categoryLabel} AS category_label,
-      SUM(hours)::double precision AS hours
-    FROM time_entries
-    WHERE staff_id = ${query.staffId}
-      AND date BETWEEN ${payPeriod.periodStart}::date AND ${payPeriod.periodEnd}::date
-    GROUP BY category
+      entry.category,
+      category.name AS category_label,
+      SUM(entry.hours)::double precision AS hours
+    FROM time_entries entry
+    INNER JOIN program_categories category ON category.id = entry.category
+    WHERE entry.staff_id = ${query.staffId}
+      AND entry.date BETWEEN ${payPeriod.periodStart}::date AND ${payPeriod.periodEnd}::date
+    GROUP BY entry.category, category.name
   `;
   const breakdown = buildBreakdown(rows);
   return {
@@ -69,13 +67,14 @@ export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
   // 2. Average the cycle's category totals over its elapsed periods.
   const rows = await sql<HoursCategoryTotal[]>`
     SELECT
-      category,
-      ${categoryLabel} AS category_label,
-      SUM(hours)::double precision AS hours
-    FROM time_entries
-    WHERE staff_id = ${query.staffId}
-      AND date BETWEEN ${cycle.startsOn}::date AND ${cycle.endsOn}::date
-    GROUP BY category
+      entry.category,
+      category.name AS category_label,
+      SUM(entry.hours)::double precision AS hours
+    FROM time_entries entry
+    INNER JOIN program_categories category ON category.id = entry.category
+    WHERE entry.staff_id = ${query.staffId}
+      AND entry.date BETWEEN ${cycle.startsOn}::date AND ${cycle.endsOn}::date
+    GROUP BY entry.category, category.name
   `;
   const breakdown = buildBreakdown(rows, cycle.periodCount);
   return {

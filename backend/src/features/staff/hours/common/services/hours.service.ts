@@ -2,12 +2,9 @@ import { sql } from '../../../../../common/db/client.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
-import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import { HOURS_CATEGORY_OPTIONS, type CreateHoursInput, type EditHoursInput, type Hours, type HoursFilters } from '../contracts/hours.schemas.ts';
-
-const categoryLabel = referenceLabel(HOURS_CATEGORY_OPTIONS, sql`entry.category`);
+import type { CreateHoursInput, EditHoursInput, Hours, HoursFilters } from '../contracts/hours.schemas.ts';
 
 /** Searchable hours values shared by calendar and table collection reads. */
 const hoursSearchValue = sql`CONCAT_WS(' ',
@@ -16,7 +13,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
   program.title,
   cycle.title,
   entry.category::text,
-  ${categoryLabel},
+  category.name,
   entry.note,
   entry.date
 )`;
@@ -48,10 +45,11 @@ export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE
 
       cycle.title AS cycle,
 
-      ${categoryLabel} AS category_label
+      category.name AS category_label
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
+    INNER JOIN program_categories category ON category.id = entry.category
     LEFT JOIN LATERAL (
       SELECT title
       FROM program_cycles
@@ -113,6 +111,9 @@ export function setHours(input: CreateHoursInput | (EditHoursInput & { id: strin
     table: 'time_entries',
     userId: user.userId,
     notFound: 'Logged hours not found',
+    constraints: {
+      fk_time_entries_program_category: 'This category is not enabled for the selected program.',
+    },
     read: (trx: typeof sql, id: string) => getHoursRows(user, trx`
       entry.id = ${id} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
     `, trx),

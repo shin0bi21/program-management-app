@@ -60,6 +60,10 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     INSERT INTO programs (title, enrollment_required)
     VALUES (${`Hours ${crypto.randomUUID()}`}, FALSE) RETURNING id, title
   `;
+  await sql`
+    INSERT INTO program_has_categories (program_id, category_id)
+    SELECT ${program.id}, id FROM program_categories
+  `;
   const [operations] = await sql<Array<{ id: string }>>`
     SELECT id FROM programs WHERE type = 'internal' AND title = 'Operations'
   `;

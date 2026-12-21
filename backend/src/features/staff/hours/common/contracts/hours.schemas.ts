@@ -3,21 +3,10 @@ import { calendarDateSchema } from '../../../../../common/contracts/validation/d
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
-export const HOURS_CATEGORY_OPTIONS = [
-  { id: 'session', name: 'Session' },
-  { id: 'planning_prep', name: 'Planning / Prep' },
-  { id: 'meeting', name: 'Meeting' },
-  { id: 'accounting', name: 'Accounting' },
-  { id: 'marketing', name: 'Marketing' },
-  { id: 'outreach', name: 'Outreach' },
-  { id: 'maintenance', name: 'Maintenance' },
-  { id: 'other', name: 'Other' },
-] as const;
-
-export const hoursCategorySchema = z.enum(Array.from(HOURS_CATEGORY_OPTIONS, ({ id }) => id), { error: 'Select a category' });
+import { programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
 export const hoursReferenceDataSchema = {
-  response: { 200: z.object({ categories: z.array(optionSchema(hoursCategorySchema)) }) },
+  response: { 200: z.object({ categories: z.array(optionSchema(programCategorySchema)) }) },
 };
 
 const dateSchema = calendarDateSchema();
@@ -28,7 +17,7 @@ export const hoursSchema = z.object({
   staffId: z.string(),
   date: z.string(),
   programId: z.string(),
-  category: hoursCategorySchema,
+  category: programCategorySchema,
   hours: z.number(),
   note: z.string(),
   firstName: z.string(),
@@ -45,7 +34,7 @@ export const hoursParamsSchema = {
 
 export const hoursFiltersSchema = z.object({
   staffIds: commaSeparated(z.string().uuid('Invalid staff ID')),
-  categories: commaSeparated(hoursCategorySchema),
+  categories: commaSeparated(programCategorySchema),
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   search: z.string().trim().max(120).optional().default(''),
@@ -62,7 +51,7 @@ const hoursFields = z.strictObject({
   note: z.string().trim().min(1, 'Note is required').max(2000, 'Note cannot exceed 2000 characters'),
   date: dateSchema,
   programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
-  category: hoursCategorySchema,
+  category: programCategorySchema,
 });
 
 const hoursEditBody = hoursFields.partial().refine(

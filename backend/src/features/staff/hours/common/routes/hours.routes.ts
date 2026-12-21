@@ -2,7 +2,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
 import hoursCalendarRoutes from '../../calendar/routes/hoursCalendar.routes.ts';
 import hoursDashboardRoutes from '../../dashboard/routes/hoursDashboard.routes.ts';
-import { createHoursSchema, editHoursSchema, HOURS_CATEGORY_OPTIONS, hoursParamsSchema, hoursReferenceDataSchema } from '../contracts/hours.schemas.ts';
+import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
+import { createHoursSchema, editHoursSchema, hoursParamsSchema, hoursReferenceDataSchema } from '../contracts/hours.schemas.ts';
 import { deleteHours, setHours } from '../services/hours.service.ts';
 import { hoursBodyStaffGuard } from '../policies/hours.policies.ts';
 import hoursTableRoutes from '../../table/routes/hoursTable.routes.ts';
@@ -22,7 +23,7 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/reference-data', {
     preValidation: [authenticate, requirePermission('read:hours'), app.limits.general],
     schema: hoursReferenceDataSchema,
-  }, async () => ({ categories: [...HOURS_CATEGORY_OPTIONS] }));
+  }, async () => ({ categories: await getProgramCategories() }));
 
   app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: createHoursSchema }, async (request, reply) => (
     reply.code(201).send(await setHours(request.body, request.user))
