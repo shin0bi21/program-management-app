@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared server-snapshot transfer for import-server-data.sh and download-server-data.sh.
+# Shared server-snapshot transfer for download-server-data.sh.
 # Usage: snapshot_server_data HOST DESTINATION [IDENTITY] [CONTAINER]
 # Prints the published local archive path; caller owns retention of published files.
 # Runs in a subshell so its traps and private settings cannot replace caller handlers.

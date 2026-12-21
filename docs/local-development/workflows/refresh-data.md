@@ -1,12 +1,15 @@
 # Refresh Local Data
 
+Use this guide to import a local PostgreSQL archive (`.dump`), verify the
+refreshed app, recover from failures, verify checksums, and export a local
+snapshot. Commands that download live data over SSH live in the private operator
+runbook.
+
 ## Setup
 
-1. Complete [Start the Containers](../../local-development/04-containers.md).
+1. Complete [Start the Containers](../setup/04-containers.md).
    Keep your local `ADMIN_EMAIL` and `ADMIN_PASSWORD` available for verification.
-2. Open a terminal at the repository root. Use your server address and SSH key
-   path in `--host` and `--identity` below. Production data is unchanged.
-3. Start the local database:
+2. Start the local database:
 
    ```bash
    docker compose up -d db
@@ -16,30 +19,33 @@
 
 If the command fails, stop and follow [Recovery](#recovery).
 
-### Refresh Local Data
+### Import a Local Archive
 
-Replace your local development data with a fresh production copy:
+Replace your local development data from a `.dump` archive saved outside the
+repository (if a sibling `.sha256` file exists, its checksum is verified
+automatically):
 
 ```bash
 bash scripts/dev/import-server-data.sh \
-  --host ubuntu@YOUR_SERVER_HOST \
-  --identity "$HOME/.ssh/YOUR_KEY.pem" \
+  --archive "$HOME/Desktop/my-webapp-snapshots/production-YYYYMMDDTHHMMSSZ-SUFFIX.dump" \
   --apply
 ```
 
-Pass `--validate` instead of `--apply` to test the full download, restore, and
-migration without replacing your local database (run `--help` for all options).
+Pass `--validate` instead of `--apply` to test the full restore and migration
+without replacing your local database (run `--help` for all options). The source
+archive is never deleted.
 
 Wait for `Local refresh complete`. Save the printed `local_snapshot_backup_*`
 name; it identifies your previous local database for rollback.
 
-### Verify the Refreshed App
+## Verify the Refreshed App
 
 1. Reload <http://localhost:5173>.
 2. Sign in with your local `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 3. Check a few known records to confirm the refreshed data is available.
-4. Keep the retained backup until these checks pass. Remove older backups
-   deliberately using PostgreSQL tools when you no longer need rollback.
+4. Keep the retained `local_snapshot_backup_*` database until these checks pass.
+   Remove older backups deliberately using PostgreSQL tools when you no longer
+   need rollback.
 
 ## Recovery
 
@@ -74,8 +80,10 @@ if docker compose -f docker-compose.dev.yml stop backend &&
 SELECT 1 / count(*) FROM pg_database WHERE datname = :'backup';
 
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS false', :'target') \gexec
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-WHERE datname = :'target' AND pid <> pg_backend_pid();
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'target'
+  AND pid <> pg_backend_pid();
 
 SELECT format('ALTER DATABASE %I RENAME TO %I', :'target', :'displaced') \gexec
 SELECT format('ALTER DATABASE %I RENAME TO %I', :'backup', :'target') \gexec
@@ -99,21 +107,8 @@ snapshots). Do not use `docker compose down -v` while you still need a backup.
 
 ## Other Snapshot Operations
 
-These commands can be run independently of the refresh workflow. Run them from
-the repository root; return there after verifying a downloaded archive.
-
-### Download Only
-
-Save an archive without importing it. Keep downloaded production data outside Git
-and shared folders.
-
-```bash
-mkdir -p -m 700 "$HOME/Desktop/my-webapp-snapshots"
-bash scripts/dev/download-server-data.sh \
-  --host ubuntu@YOUR_SERVER_HOST \
-  --identity "$HOME/.ssh/YOUR_KEY.pem" \
-  --destination "$HOME/Desktop/my-webapp-snapshots"
-```
+Run these commands from the repository root; return there after verifying a
+downloaded archive.
 
 ### Verify a Downloaded Archive
 

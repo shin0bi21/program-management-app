@@ -76,11 +76,6 @@ automatically on its next `db:migrate`:
 - If any retired migration is missing or has a different checksum, `db:migrate`
   refuses and aborts with drift errors.
 
-During production deployment, `scripts/deploy/07-database-migrations.sh` takes
-its normal pre-migration snapshot, runs `--dry-run` (which reports the pending
-baseline adoption with 0 drift errors), runs `update-schemas.js` to adopt the
-ledger and apply any newer increments, and re-verifies status afterward.
-
 ## Subsequent Changes
 
 Add new [schema or data migrations](../../backend/01-database.md#create-a-migration)

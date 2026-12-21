@@ -25,7 +25,7 @@ Make a backend change in this order. Each step has one guide.
 5. [Expose the route](04-routes.md) with its schema, hooks, and guards.
 6. [Handle failures](05-errors.md) with typed errors and safe messages.
 7. [Test the change](06-testing.md) beside its owner, then
-   [restart the backend](../local-development/04-containers.md#which-command-to-use)
+   [restart the backend](../local-development/setup/04-containers.md#which-command-to-use)
    and run the focused runner.
 
 Shared filter and selector lookups follow [Reference Data](reference-data.md).

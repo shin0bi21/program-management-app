@@ -12,7 +12,7 @@ implementation or an explicit preparation request. Commit/PR/merge stages requir
 an explicit shipping request. Preparation never implies delivery approval. Each
 invocation handles one concern; the caller owns the serial loop over an approved map.
 
-Follow [`docs/workflows/delivery/testing.md`](../../../docs/workflows/delivery/testing.md) when selecting or evaluating local verification evidence.
+Follow [`docs/local-development/workflows/testing.md`](../../../docs/local-development/workflows/testing.md) when selecting or evaluating local verification evidence.
 
 Keep shipping single-threaded and serial. Do not delegate branch, worktree, stash, commit, pull-request, check-waiting, merge, or base-synchronization operations: they share mutable Git and GitHub state and must complete in one ordered workflow.
 
@@ -20,7 +20,7 @@ Return missing concern preparation to
 `01-map-changes` and missing assessment to `02-review-changes`; do not delegate mutable
 shipping operations or duplicate those phases here.
 
-Read [`docs/workflows/delivery/ci.md`](../../../docs/workflows/delivery/ci.md) when shipping a change to CI topology, required checks, or test-runner ownership.
+Read [`docs/local-development/workflows/ci.md`](../../../docs/local-development/workflows/ci.md) when shipping a change to CI topology, required checks, or test-runner ownership.
 
 ## Production boundary
 

@@ -225,4 +225,4 @@ Commands using `docker compose exec` require the named service to be running.
 
 These checks do not apply migrations, install packages, or restart services.
 For failures, use the matching fix above or the
-[local migration procedure](../backend/01-database.md#apply-local-migrations).
+[local migration procedure](../../backend/01-database.md#apply-local-migrations).

@@ -1,29 +1,24 @@
 #!/usr/bin/env bash
-# IMPORT SERVER DATA — prepare an isolated production copy before local cutover.
-# Flow: parse options → validate local target → download/restore → migrate & scrub auth
+# IMPORT SERVER DATA — prepare an isolated snapshot copy before local cutover.
+# Flow: parse options → validate local target & archive → restore → migrate & scrub auth
 # → switch databases & rotate local keys → verify health. EXIT cleanup owns rollback.
 
 # shellcheck disable=SC2016
 set -euo pipefail
-# Keep downloaded production archives and .env backups owner-only (0600/0700).
+# Keep temporary .env backups owner-only (0600/0700).
 umask 077
 # Container-side shell and Node snippets intentionally defer environment expansion.
 
 script_directory="$(cd "$(dirname "$0")" && pwd -P)"
 # shellcheck source=scripts/dev/helpers/common.sh
 source "$script_directory/helpers/common.sh"
-# shellcheck source=scripts/dev/helpers/snapshot-server-data.sh
-source "$script_directory/helpers/snapshot-server-data.sh"
 
-refresh_host=''
-refresh_identity=''
-refresh_container='myapp_backend'
+refresh_archive=''
 refresh_mode=''
 
 refresh_repo=''
 refresh_lock=''
 refresh_work=''
-refresh_archive=''
 refresh_stage=''
 refresh_backup=''
 refresh_target=''
@@ -45,11 +40,11 @@ main() {
   validate_local_environment
 
   # Runs in this shell, not $(...), so cleanup sees the staging names and private work directory.
-  download_and_verify_snapshot
+  verify_local_archive
   restore_and_prepare_staging "$refresh_archive"
 
   if [ "$refresh_mode" = --validate ]; then
-    printf 'Validation complete. Current local database and backend were not replaced. Temporary import and download will be removed.\n'
+    printf 'Validation complete. Current local database and backend were not replaced. Temporary import database will be removed.\n'
     exit 0
   fi
 
@@ -61,27 +56,17 @@ main() {
   fi
 
   printf 'Local refresh complete. Previous database retained as %s (connections disabled).\n' "$refresh_backup"
-  printf 'Temporary download removed on exit. Local login uses ADMIN_EMAIL and ADMIN_PASSWORD from your local .env.\n'
+  printf 'Source archive was left untouched. Local login uses ADMIN_EMAIL and ADMIN_PASSWORD from your local .env.\n'
 }
 
-# Parse and validate CLI arguments before acquiring locks or contacting production.
+# Parse and validate CLI arguments before acquiring locks or touching local Docker.
 # Example: parse_args "$@"
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
-      --host)
+      --archive)
         require_option_value "$1" "$#" "${2:-}"
-        refresh_host="$2"
-        shift 2
-        ;;
-      --identity)
-        require_option_value "$1" "$#" "${2:-}"
-        refresh_identity="$2"
-        shift 2
-        ;;
-      --container)
-        require_option_value "$1" "$#" "${2:-}"
-        refresh_container="$2"
+        refresh_archive="$2"
         shift 2
         ;;
       --validate|--apply)
@@ -99,28 +84,28 @@ parse_args() {
     esac
   done
 
-  [ -n "$refresh_host" ] || usage_error '--host is required'
+  [ -n "$refresh_archive" ] || usage_error '--archive is required'
   [ -n "$refresh_mode" ] || usage_error 'Choose --validate or --apply explicitly'
-  require_ssh_target "$refresh_host"
+  [ -f "$refresh_archive" ] && [ -r "$refresh_archive" ] \
+    || fail "Archive file does not exist or is not readable: $refresh_archive"
 }
 
-# Print source and import modes before allocating resources or contacting production.
+# Print source and import modes before allocating resources or modifying local state.
 # Example: bash scripts/dev/import-server-data.sh --help
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/dev/import-server-data.sh --host SSH_TARGET [--identity KEY_PATH] [--container NAME] (--validate | --apply)
+Usage: bash scripts/dev/import-server-data.sh --archive DUMP_PATH (--validate | --apply)
        bash scripts/dev/import-server-data.sh -h | --help
 
-Downloads live data into a private temporary file and prepares a new local database.
-  --host SSH_TARGET   Required SSH alias or user@hostname for the production server.
-  --identity PATH     Optional SSH private key path.
-  --container NAME    Remote backend container name (default: myapp_backend).
+Prepares a new local database from a local PostgreSQL custom archive (.dump).
+  --archive PATH      Required path to a downloaded PostgreSQL .dump archive.
+                      If a sibling PATH.sha256 file exists, its checksum is verified.
   --validate          Validate the complete import without replacing the current database.
   --apply             Switch the local backend to the prepared database and retain the old one.
   -h, --help          Show this help before starting the operation.
 
-Requires local Docker (running db service), node, ssh, and a local .env with ADMIN_EMAIL and ADMIN_PASSWORD.
-No Desktop archive is created. Real names and notes are retained; uploads are not copied.
+Requires local Docker (running db service), node, and a local .env with ADMIN_EMAIL and ADMIN_PASSWORD.
+The source archive is never deleted. Real names and notes are retained; uploads are not copied.
 USAGE
 }
 
@@ -140,7 +125,7 @@ acquire_refresh_lock() {
   printf '%s\n' "$$" > "$refresh_lock/pid"
 }
 
-# Verify the local DB target and required local admin credentials before touching production.
+# Verify the local DB target and required local admin credentials before modifying local state.
 # Example: validate_local_environment
 validate_local_environment() {
   refresh_target="$("${compose[@]}" exec -T db sh -c 'printf "%s" "$POSTGRES_DB"')"
@@ -164,10 +149,22 @@ for (const name of ["ADMIN_EMAIL", "ADMIN_PASSWORD"]) {
 ' "$refresh_target" >/dev/null
 }
 
-# Download the server archive into a private temp directory and verify its checksum and format.
-# Sets refresh_work, refresh_stage, refresh_backup, and refresh_archive for later steps and cleanup.
-# Example: download_and_verify_snapshot
-download_and_verify_snapshot() {
+# Verify the local archive header, optional sibling checksum, and pg_restore catalog.
+# Sets refresh_work, refresh_stage, refresh_backup, and normalized refresh_archive.
+# Example: verify_local_archive
+verify_local_archive() {
+  local archive_dir archive_name
+  archive_dir="$(cd "$(dirname "$refresh_archive")" && pwd -P)"
+  archive_name="$(basename "$refresh_archive")"
+  refresh_archive="$archive_dir/$archive_name"
+
+  [ "$(head -c 5 "$refresh_archive")" = 'PGDMP' ] \
+    || fail 'Archive file is not a PostgreSQL custom archive'
+
+  if [ -f "$refresh_archive.sha256" ]; then
+    verify_sha256_file "$archive_dir" "$archive_name.sha256" >&2
+  fi
+
   refresh_work="$(mktemp -d "${TMPDIR:-/tmp}/my-webapp-refresh.XXXXXX")"
 
   local suffix
@@ -175,8 +172,6 @@ download_and_verify_snapshot() {
   refresh_stage="local_snapshot_$suffix"
   refresh_backup="local_snapshot_backup_$suffix"
 
-  refresh_archive="$(snapshot_server_data "$refresh_host" "$refresh_work" "$refresh_identity" "$refresh_container")"
-  verify_sha256_file "$refresh_work" "${refresh_archive##*/}.sha256" >&2
   "${compose[@]}" exec -T db pg_restore --list < "$refresh_archive" >/dev/null
 }
 
@@ -343,8 +338,10 @@ set_connections() {
   psql_admin -v database_name="$1" -v allowed="$2" <<'SQL'
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS %s', :'database_name', :'allowed') \gexec
 
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-WHERE datname = :'database_name' AND pid <> pg_backend_pid();
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'database_name'
+  AND pid <> pg_backend_pid();
 SQL
 }
 
