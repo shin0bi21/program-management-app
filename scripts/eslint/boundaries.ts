@@ -2,12 +2,17 @@
 import type { Rule } from 'eslint';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { featureLayoutViolation } from '../scaffold/backend/layout.ts';
+import {
+  FRONTEND_COMPONENTS_ROOT,
+  FRONTEND_FEATURES_ROOT,
+  FRONTEND_PAGES_ROOT,
+} from '../scaffold/frontend/layout.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 
-export const PAGES = 'frontend/src/pages/';
-const COMMON_FEATURES = 'frontend/src/common/features/';
-const COMMON_COMPONENTS = 'frontend/src/common/components/';
+export const PAGES = `${FRONTEND_PAGES_ROOT}/`;
+const COMMON_FEATURES = `${FRONTEND_FEATURES_ROOT}/`;
+const COMMON_COMPONENTS = `${FRONTEND_COMPONENTS_ROOT}/`;
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
 export const CONTRACT_FILES = [
   'backend/src/common/contracts/**/*.ts',
