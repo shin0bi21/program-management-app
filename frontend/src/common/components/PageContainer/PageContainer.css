@@ -76,6 +76,11 @@
   .page-container.fill-viewport {
     overflow: visible;
   }
+
+  /* Cap body height on scrolling mobile layouts so long tables scroll internally instead of stretching the page. */
+  .page-container > .page-body {
+    max-height: 450px;
+  }
 }
 
 @media (max-width: 1000px) {
