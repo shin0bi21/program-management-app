@@ -63,6 +63,9 @@ export const cycleReferenceDataSchema = {
 };
 
 export const programCategoryReferenceDataSchema = {
+  querystring: z.strictObject({
+    programId: z.string().uuid('Invalid program ID').optional(),
+  }),
   response: { 200: z.array(optionSchema(programCategorySchema)) },
 };
 

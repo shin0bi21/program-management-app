@@ -20,12 +20,15 @@ export function getCycleReferences(opts?: RequestOptions) {
 }
 
 /**
- * Loads every program category in display order.
+ * Loads enabled categories for one program, or the full catalog when no program is specified.
+ * @param programId - Selected program whose category settings apply.
  * @param opts - Request cancellation options.
- * @example getProgramCategoryReferences({ signal }) // [{ id: 'session', name: 'Session' }, ...]
+ * @example getProgramCategoryReferences(programId, { signal }) // [{ id: 'session', name: 'Session' }, ...]
  */
-export function getProgramCategoryReferences(opts?: RequestOptions) {
-  return apiClient.get<ProgramCategoryReference[]>('/reference-data/program-categories', opts);
+export function getProgramCategoryReferences(programId?: string, opts?: RequestOptions): Promise<ProgramCategoryReference[]> {
+  const path = '/reference-data/program-categories';
+  const query = programId ? `?${new URLSearchParams({ programId })}` : '';
+  return apiClient.get<ProgramCategoryReference[]>(path + query, opts);
 }
 
 /**

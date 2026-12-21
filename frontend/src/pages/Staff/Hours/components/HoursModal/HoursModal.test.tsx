@@ -18,18 +18,21 @@ const categories = [
   { id: 'meeting' as const, name: 'Meeting' },
 ];
 
-vi.mock('../../hooks/data/useHoursReferenceData', () => ({
-  default: () => ({
-    staffData: { data: staff },
-    programData: { data: programs },
-    hoursData: { data: { categories } },
-  }),
+const useProgramCategoryReferences = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
+  useProgramCategoryReferences,
+  useStaffReferences: () => ({ data: staff }),
+  useProgramReferences: () => ({ data: programs }),
 }));
 
 describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getUser).mockReturnValue({ id: zoe.id, firstName: 'Zoe', lastName: 'Wilson', email: 'zoe@example.com' });
+    useProgramCategoryReferences.mockImplementation((programId?: string) => ({
+      data: programId ? categories : undefined,
+      isLoading: false,
+    }));
   });
 
   it('defaults to the signed-in staff member while keeping the choice editable', () => {
@@ -39,7 +42,7 @@ describe('HoursModal', () => {
     expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
   });
 
-  it('prefills calendar staff and offers permitted staff and Hours categories', () => {
+  it('prefills calendar staff and enables Categories only after selecting a program', () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
     const staffPicker = screen.getByRole('button', { name: 'Staff member' });
@@ -49,7 +52,16 @@ describe('HoursModal', () => {
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Alex Morgan' }));
     expect(staffPicker).toHaveTextContent('Alex Morgan');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
+    const categoryPicker = screen.getByRole('button', { name: 'Category' });
+    expect(categoryPicker).toBeDisabled();
+    expect(categoryPicker).toHaveTextContent('Select a program first');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Program' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Soft Skills' }));
+    expect(useProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { enabled: true });
+    expect(categoryPicker).toBeEnabled();
+
+    fireEvent.click(categoryPicker);
     expect(screen.getByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
     expect(screen.getByRole('menuitemradio', { name: 'Meeting' })).toBeInTheDocument();
   });

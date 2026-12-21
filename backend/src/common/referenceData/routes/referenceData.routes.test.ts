@@ -95,6 +95,17 @@ describe('Page-authorized reference data', () => {
     for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'status', 'title']);
   });
 
+  it('serves only enabled categories when Hours supplies a program', async () => {
+    await sql`INSERT INTO program_has_categories (program_id, category_id) VALUES (${assignedProgramId}, 'meeting')`;
+    const path = '/reference-data/program-categories';
+    const matching = await get(`${path}?programId=${assignedProgramId}`, ['read:hours']);
+    expect(matching.statusCode).toBe(200);
+    expect(matching.json()).toEqual([{ id: 'meeting', name: 'Meeting' }]);
+    expect((await get(`${path}?programId=${otherProgramId}`, ['read:hours'])).json()).toEqual([]);
+    expect((await get(path, ['read:programs'])).json()).toContainEqual({ id: 'session', name: 'Session' });
+    expect((await get(`${path}?programId=invalid`, ['read:hours'])).statusCode).toBe(400);
+  });
+
   it('validates scope and returns assigned labels through program policy', async () => {
     const assigned = await get('/reference-data/programs?scope=assigned', ['read:sessions']);
     expect(assigned.statusCode).toBe(200);
