@@ -11,6 +11,7 @@ const row = makeHoursItem({ id: 'entry-1' });
 const defaultActions = {
   edit: vi.fn(),
   delete: vi.fn(),
+  patch: vi.fn(),
 };
 
 describe('useHoursTable', () => {
@@ -30,7 +31,7 @@ describe('useHoursTable', () => {
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
       staff: [writable],
-      actions: { edit: onEdit, delete: onDelete },
+      actions: { edit: onEdit, delete: onDelete, patch: vi.fn() },
     }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
     render(<>{renderTableCell(actionsColumn, row)}</>);
@@ -55,6 +56,41 @@ describe('useHoursTable', () => {
     render(<>{renderTableCell(actionsColumn, row)}</>);
 
     expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
+  });
+
+  it('enables inline note preview and editing only for writable staff and patches note updates', () => {
+    const noteRow = makeHoursItem({ id: 'entry-1', note: 'Line one\nLine two' });
+    const onPatch = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['patch']>().mockResolvedValue(noteRow);
+    const close = vi.fn();
+    const { result: writableResult } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [writable],
+      actions: { ...defaultActions, patch: onPatch },
+    }));
+    const writableNote = writableResult.current.find(column => column.id === 'note')!;
+    expect(writableNote.cellInteraction?.canEdit?.(noteRow)).toBe(true);
+
+    const { container } = render(<>
+      {renderTableCell(writableNote, noteRow)}
+      {writableNote.cellInteraction?.renderPreview?.({ row: noteRow, close })}
+      {writableNote.cellInteraction?.renderEditor?.({ row: noteRow, close })}
+    </>);
+
+    expect(container.querySelector('.table-text-preview')?.textContent).toBe('Line one Line two');
+    expect(container.querySelector('.table-text-overlay')?.textContent).toBe('Line one\nLine two');
+
+    const editor = screen.getByRole('textbox', { name: 'Edit note' });
+    fireEvent.change(editor, { target: { value: 'Updated note' } });
+    fireEvent.keyDown(editor, { key: 'Enter' });
+    expect(onPatch).toHaveBeenCalledExactlyOnceWith(noteRow, { note: 'Updated note' });
+
+    const { result: readOnlyResult } = renderHook(() => useHoursTable({
+      canWrite: true,
+      staff: [{ ...writable, writable: false }],
+      actions: defaultActions,
+    }));
+    const readOnlyNote = readOnlyResult.current.find(column => column.id === 'note')!;
+    expect(readOnlyNote.cellInteraction?.canEdit?.(noteRow)).toBe(false);
   });
 
 });

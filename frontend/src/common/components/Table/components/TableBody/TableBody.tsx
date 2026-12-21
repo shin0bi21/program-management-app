@@ -1,20 +1,27 @@
 import { useEffect, useRef } from 'react';
 import type { Row } from '@tanstack/react-table';
-import TableRow from '../TableRow/TableRow';
-import type { TableNavigationKey } from '../../Table.types';
 import LoadingSpinner from '../../../LoadingSpinner/LoadingSpinner';
+import type { TableCellHandlers, TableCellPosition, TableNavigationKey } from '../../Table.types';
+import TableRow from '../TableRow/TableRow';
 
 interface TableBodyProps<T> {
+  // Rows & loading state
   rows: Row<T>[];
   visibleColumnCount: number;
   loading: boolean;
   refreshing: boolean;
   unavailable?: boolean;
   emptyMessage: string;
+
+  // Selection & focus
   selectedKey?: string | null;
+  focusedCell: TableCellPosition | null;
   tabbableIndex: number;
   onRowSelect?: (item: T) => void;
+
+  // Navigation & cell interactions
   onNavigate: (rowIndex: number, key: TableNavigationKey) => void;
+  cellHandlers: TableCellHandlers<T>;
 }
 
 /**
@@ -31,9 +38,11 @@ export default function TableBody<T>({
   unavailable,
   emptyMessage,
   selectedKey,
+  focusedCell,
   tabbableIndex,
   onRowSelect,
   onNavigate,
+  cellHandlers,
 }: TableBodyProps<T>) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
 
@@ -69,11 +78,13 @@ export default function TableBody<T>({
         key={row.id}
         row={row}
         cells={row.getVisibleCells()}
-        selected={selectedKey === row.id}
-        tabbable={index === tabbableIndex}
         rowIndex={index}
+        selected={selectedKey === row.id}
+        focusedColumnId={focusedCell?.rowId === row.id ? focusedCell.columnId : null}
+        tabbable={index === tabbableIndex}
         onSelect={onRowSelect}
         onNavigate={onNavigate}
+        cellHandlers={cellHandlers}
       />
     ));
   }

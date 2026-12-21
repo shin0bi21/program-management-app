@@ -166,6 +166,30 @@ describe('useHoursActions', () => {
     expect(rendered.calendar.remove).not.toHaveBeenCalled();
     expect(invalidate).not.toHaveBeenCalled();
   });
+
+  it('patches a single field in place and reconciles related summaries', async () => {
+    const edited = { ...entry, note: 'Inline edit' };
+    vi.mocked(setHours).mockResolvedValueOnce(edited);
+    const rendered = renderActions();
+    const tableKey = ['hours', 'table', 'default'] as const;
+    rendered.client.setQueryData(tableKey, {
+      pages: [{ rows: [entry], nextCursor: null }],
+      pageParams: [null],
+    });
+    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
+
+    await act(async () => rendered.result.current.patch(entry, { note: 'Inline edit' }));
+
+    expect(setHours).toHaveBeenCalledExactlyOnceWith({ note: 'Inline edit' }, 'entry-1');
+    expect(rendered.calendar.upsert).toHaveBeenCalledExactlyOnceWith(edited);
+    expect(rendered.client.getQueryData(tableKey)).toEqual({
+      pages: [{ rows: [edited], nextCursor: null }],
+      pageParams: [null],
+    });
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['hours', 'dashboard'],
+    ]);
+  });
 });
 
 /** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */

@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import TableBody from './components/TableBody/TableBody';
+import TableCellOverlay from './components/TableCellOverlay/TableCellOverlay';
 import TableHeader from './components/TableHeader/TableHeader';
+import useTableCellOverlay from './hooks/useTableCellOverlay/useTableCellOverlay';
 import useTableInfiniteScroll from './hooks/useTableInfiniteScroll/useTableInfiniteScroll';
 import useTableModel from './hooks/useTableModel/useTableModel';
 import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
@@ -14,7 +16,7 @@ const EMPTY_KEYS: never[] = [];
 const EMPTY_WIDTHS: Record<string, number> = {};
 
 /**
- * Displays a cursor list in columns with optional row selection, sorting controls, and column resizing.
+ * Displays a cursor list in columns with optional row selection, cell focus/overlays, sorting controls, and column resizing.
  * Displays load failures and keeps refresh warnings alongside the affected rows.
  * Sorting requests go to the caller; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
@@ -60,13 +62,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     observer.observe(wrapper);
     return () => observer.disconnect();
   }, []);
-  const { navigateRows, tabbableIndex } = useTableNavigation({
-    data,
-    selectedKey,
-    scrollToSelected,
-    onRowSelect,
-    wrapperRef,
-  });
+
   const {
     headers,
     rows,
@@ -88,6 +84,25 @@ export default function Table<T extends { id: string }, TSortKey extends string 
     onSortingChange,
     columnWidths,
     onColumnWidthsChange,
+  });
+  const visibleColumnIds = useMemo(
+    () => headers.map(header => header.column.id),
+    [headers],
+  );
+  const { navigateRows, tabbableIndex, focusedCell, setFocusedCell } = useTableNavigation({
+    data,
+    visibleColumnIds,
+    selectedKey,
+    scrollToSelected,
+    onRowSelect,
+    wrapperRef,
+  });
+  const { cellHandlers, overlay } = useTableCellOverlay({
+    data,
+    columns,
+    visibleColumnIds,
+    refreshing,
+    setFocusedCell,
   });
   const sentinelRef = useTableInfiniteScroll({
     rootRef: wrapperRef,
@@ -150,11 +165,24 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           unavailable={unavailable}
           emptyMessage={emptyMessage}
           selectedKey={selectedKey}
+          focusedCell={focusedCell}
           tabbableIndex={tabbableIndex}
           onRowSelect={onRowSelect}
           onNavigate={navigateRows}
+          cellHandlers={cellHandlers}
         />
       </table>
+      {overlay && (
+        <TableCellOverlay
+          anchorEl={overlay.anchorEl}
+          mode={overlay.mode}
+          ariaLabel={overlay.ariaLabel}
+          onClose={overlay.onClose}
+          onPromoteToEdit={overlay.onPromoteToEdit}
+        >
+          {overlay.content}
+        </TableCellOverlay>
+      )}
       {resizeGuide && <div className="table-resize-guide" aria-hidden="true" style={resizeGuide} />}
       {refreshing && data.length > 0 && (
         <div className="table-refresh-status" role="status" aria-label="Updating rows">

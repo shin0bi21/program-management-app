@@ -2,6 +2,11 @@ import { useMemo } from 'react';
 
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
+import {
+  TableTextAreaEditor,
+  TableTextOverlay,
+  TableTextPreview,
+} from '../../../../../../common/components/Table/components/TableTextCell/TableTextCell';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
@@ -11,30 +16,39 @@ import type useHoursActions from '../../../hooks/actions/useHoursActions';
 interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
-  actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete'>;
+  actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete' | 'patch'>;
 }
 
 /**
- * Builds hours columns with notes capped at 160px and actions for writable entries.
- * @param options - Staff permissions and edit/delete callbacks.
- * @example A long note scrolls within its cell while read-only staff entries omit actions.
+ * Builds hours columns with single-line notes, preview/edit overlays, and actions for writable entries.
+ * @param options - Staff permissions and edit/delete/patch callbacks.
+ * @example Clicking a note opens its full text; double-clicking edits writable entries inline.
  */
 export default function useHoursTable({
   canWrite,
   staff,
   actions,
 }: UseHoursTableOptions) {
-  const { edit, delete: deleteHours } = actions;
+  const { edit, delete: deleteHours, patch } = actions;
   const staffById = useMemo(() => new Map((staff ?? []).map(member => [member.id, member])), [staff]);
 
   return useMemo(() => {
+    /**
+     * Checks whether the signed-in user may edit the entry's owning staff member.
+     * @param row - Hours entry whose owning staff writability is checked.
+     * @example Returns false for read-only users or entries belonging to read-only staff.
+     */
+    function canEditRow(row: Hours) {
+      return canWrite && Boolean(staffById.get(row.staffId)?.writable);
+    }
+
     /**
      * Displays edit/delete actions when the entry's staff member is writable.
      * @param row - Hours entry and its owning staff member.
      * @example An entry belonging to a read-only staffMember returns null.
      */
     function renderActionsMenu(row: Hours) {
-      if (!staffById.get(row.staffId)?.writable) return null;
+      if (!canEditRow(row)) return null;
       return <ActionsMenu
         ariaLabel={`Actions for ${row.categoryLabel} on ${row.date}`}
         items={[
@@ -59,9 +73,22 @@ export default function useHoursTable({
         id: 'note',
         header: 'Note',
         accessorFn: row => row.note,
-        cell: ({ row }) => (
-          <div style={{ maxHeight: 160, overflowY: 'auto' }}>{row.original.note}</div>
-        ),
+        cell: ({ row }) => <TableTextPreview value={row.original.note} />,
+        cellInteraction: {
+          overlayLabel: 'Note',
+          canEdit: canEditRow,
+          renderPreview: ({ row }) => <TableTextOverlay value={row.note} />,
+          renderEditor: ({ row, close }) => (
+            <TableTextAreaEditor
+              ariaLabel="Edit note"
+              value={row.note}
+              onSave={async note => {
+                await patch(row, { note });
+              }}
+              onClose={close}
+            />
+          ),
+        },
       },
     ];
 
@@ -77,5 +104,5 @@ export default function useHoursTable({
     }
 
     return tableColumns;
-  }, [canWrite, deleteHours, edit, staffById]);
+  }, [canWrite, deleteHours, edit, patch, staffById]);
 }

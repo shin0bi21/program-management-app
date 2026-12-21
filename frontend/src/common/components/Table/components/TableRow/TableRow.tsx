@@ -1,33 +1,44 @@
 import { flexRender, type Cell, type Row } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { TableNavigationKey } from '../../Table.types';
+import type { TableCellHandlers, TableNavigationKey } from '../../Table.types';
 
 interface TableRowProps<T> {
+  // Row data
   row: Row<T>;
   cells: Cell<T, unknown>[];
+  rowIndex: number;
+
+  // Selection & focus
   selected: boolean;
   tabbable: boolean;
-  rowIndex: number;
+  focusedColumnId: string | null;
   onSelect?: (item: T) => void;
+
+  // Navigation & cell interactions
   onNavigate: (rowIndex: number, key: TableNavigationKey) => void;
+  cellHandlers: TableCellHandlers<T>;
 }
 
 /**
- * Displays one record's visible cells and supports selecting or navigating its row.
+ * Displays one record's visible cells and supports selecting, focusing cells, or navigating its row.
  * @param props.row - Table row containing the original record.
  * @param props.cells - Cells for columns that are currently visible.
+ * @param props.focusedColumnId - Column ID with the subtle cell focus border in this row, if any.
  * @param props.rowIndex - Zero-based position in the displayed records, used by the navigation callback.
- * @param props.onNavigate - Handles focus and optional selection after a row navigation key is pressed.
- * @example Pressing Enter on the row selects its record; Enter on its Edit button does not.
+ * @param props.onNavigate - Handles focus and optional selection after a row or cell navigation key is pressed.
+ * @param props.cellHandlers - Stable click, double-click, and Enter-activation handlers for cells.
+ * @example Pressing Enter on the row selects its record or edits a focused editable cell; Enter on its Edit button does not.
  */
 function TableRowComponent<T>({
   row,
   cells,
+  rowIndex,
   selected,
   tabbable,
-  rowIndex,
+  focusedColumnId,
   onSelect,
   onNavigate,
+  cellHandlers,
 }: TableRowProps<T>) {
   const item = row.original;
 
@@ -46,12 +57,22 @@ function TableRowComponent<T>({
   };
 
   /**
-   * Selects on Enter or Space, or delegates arrow/Home/End navigation, after preventing the default action.
+   * Handles row selection, cell editing activation on Enter, and arrow/Home/End navigation.
    * Keys from nested native controls and menu items are left untouched.
    * @example ArrowDown requests navigation from this rowIndex to the next row.
    */
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (isInteractiveTarget(event.target as HTMLElement)) return;
+
+    if (event.key === 'Enter' && focusedColumnId) {
+      const cellEl = event.currentTarget.querySelector<HTMLTableCellElement>(
+        `td[data-column-id="${escapeSelectorValue(focusedColumnId)}"]`,
+      );
+      if (cellEl && cellHandlers.onActivate(row, focusedColumnId, cellEl)) {
+        event.preventDefault();
+        return;
+      }
+    }
 
     if (onSelect && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
@@ -59,7 +80,14 @@ function TableRowComponent<T>({
       return;
     }
 
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End') {
+    if (
+      event.key === 'ArrowUp'
+      || event.key === 'ArrowDown'
+      || event.key === 'ArrowLeft'
+      || event.key === 'ArrowRight'
+      || event.key === 'Home'
+      || event.key === 'End'
+    ) {
       event.preventDefault();
       onNavigate(rowIndex, event.key);
     }
@@ -77,14 +105,28 @@ function TableRowComponent<T>({
       onClick={onSelect ? handleClick : undefined}
       onKeyDown={handleKeyDown}
     >
-      {cells.map(cell => (
-        <td
-          key={cell.id}
-          data-column-id={cell.column.id}
-        >
-          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-        </td>
-      ))}
+      {cells.map(cell => {
+        const isFocused = focusedColumnId === cell.column.id;
+        return (
+          <td
+            key={cell.id}
+            data-column-id={cell.column.id}
+            className={isFocused ? 'focused' : undefined}
+            onClick={event => {
+              if (!isInteractiveTarget(event.target as HTMLElement)) {
+                cellHandlers.onClick(row, cell.column.id, event.currentTarget);
+              }
+            }}
+            onDoubleClick={event => {
+              if (!isInteractiveTarget(event.target as HTMLElement)) {
+                cellHandlers.onDoubleClick(row, cell.column.id, event.currentTarget);
+              }
+            }}
+          >
+            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+          </td>
+        );
+      })}
     </tr>
   );
 }
@@ -100,4 +142,14 @@ export default TableRow;
  */
 function isInteractiveTarget(target: HTMLElement) {
   return Boolean(target.closest('button, a, input, select, textarea, [role="menuitem"]'));
+}
+
+/**
+ * Escapes an attribute value for CSS selector lookup when CSS.escape is available.
+ * @example escapeSelectorValue('note')
+ */
+function escapeSelectorValue(value: string) {
+  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+    ? CSS.escape(value)
+    : value;
 }

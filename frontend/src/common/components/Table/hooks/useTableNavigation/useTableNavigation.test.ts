@@ -84,6 +84,42 @@ describe('useTableNavigation', () => {
     rerender({ data: rows, selectedKey: 'two' });
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
   });
+
+  it('navigates horizontally within bounds, preserves column on row moves, and keeps navigateRows stable', () => {
+    const wrapper = makeWrapper();
+    const wrapperRef = { current: wrapper };
+    const visibleColumnIds = ['name', 'note'];
+    const { result, rerender } = renderHook(
+      ({ data, columns }) => useTableNavigation({
+        data,
+        visibleColumnIds: columns,
+        selectedKey: 'one',
+        scrollToSelected: false,
+        wrapperRef,
+      }),
+      { initialProps: { data: rows, columns: visibleColumnIds } },
+    );
+
+    const initialNavigate = result.current.navigateRows;
+    act(() => result.current.navigateRows(0, 'ArrowRight'));
+    expect(result.current.focusedCell).toEqual({ rowId: 'one', columnId: 'name' });
+    expect(result.current.navigateRows).toBe(initialNavigate);
+
+    act(() => result.current.navigateRows(0, 'ArrowRight'));
+    expect(result.current.focusedCell).toEqual({ rowId: 'one', columnId: 'note' });
+
+    act(() => result.current.navigateRows(0, 'ArrowRight'));
+    expect(result.current.focusedCell).toEqual({ rowId: 'one', columnId: 'note' });
+
+    act(() => result.current.navigateRows(0, 'ArrowDown'));
+    expect(result.current.focusedCell).toEqual({ rowId: 'two', columnId: 'note' });
+
+    act(() => result.current.navigateRows(1, 'ArrowLeft'));
+    expect(result.current.focusedCell).toEqual({ rowId: 'two', columnId: 'name' });
+
+    rerender({ data: rows, columns: ['note'] });
+    expect(result.current.focusedCell).toBeNull();
+  });
 });
 
 function makeWrapper() {

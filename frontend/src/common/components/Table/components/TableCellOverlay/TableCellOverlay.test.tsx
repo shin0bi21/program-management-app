@@ -1,0 +1,148 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import TableCellOverlay from './TableCellOverlay';
+
+describe('TableCellOverlay', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+  });
+
+  it('aligns to the column left edge when space allows and keeps identical size in view and edit modes', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
+
+    const { rerender } = render(
+      <TableCellOverlay anchorEl={cell} mode="view" ariaLabel="Note" onClose={vi.fn()}>
+        <div>Note text</div>
+      </TableCellOverlay>,
+    );
+    const viewDialog = screen.getByRole('dialog', { name: 'Note' });
+    expect(viewDialog).toHaveStyle({ left: '200px', top: '100px', width: '320px' });
+
+    rerender(
+      <TableCellOverlay anchorEl={cell} mode="edit" ariaLabel="Note" onClose={vi.fn()}>
+        <textarea defaultValue="Note text" />
+      </TableCellOverlay>,
+    );
+    const editDialog = screen.getByRole('dialog', { name: 'Note' });
+    expect(editDialog).toHaveStyle({ left: '200px', top: '100px', width: '320px' });
+  });
+
+  it('aligns to the column right edge when expanding right would overflow the viewport', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(800);
+    const cell = makeCell({ left: 820, right: 960, width: 140, top: 100, bottom: 144, height: 44 });
+
+    render(
+      <TableCellOverlay anchorEl={cell} mode="view" ariaLabel="Note" onClose={vi.fn()}>
+        <div>Note text</div>
+      </TableCellOverlay>,
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Note' })).toHaveStyle({
+      left: '640px',
+      top: '100px',
+      width: '320px',
+    });
+  });
+
+  it('aligns to the cell bottom edge when expanding down would overflow the viewport', () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(600);
+    const cell = makeCell({ left: 200, right: 520, width: 320, top: 520, bottom: 564, height: 44 });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('table-cell-overlay')) {
+        return rect({ left: 200, right: 520, width: 320, top: 520, bottom: 680, height: 160 });
+      }
+      return rect({ left: 200, right: 520, width: 320, top: 520, bottom: 564, height: 44 });
+    });
+
+    render(
+      <TableCellOverlay anchorEl={cell} mode="view" ariaLabel="Note" onClose={vi.fn()}>
+        <div>Tall note</div>
+      </TableCellOverlay>,
+    );
+
+    expect(screen.getByRole('dialog', { name: 'Note' })).toHaveStyle({
+      left: '200px',
+      top: '404px',
+      width: '320px',
+    });
+  });
+
+  it('focuses the view overlay on open so Escape and Enter work immediately', () => {
+    const onClose = vi.fn();
+    const onPromoteToEdit = vi.fn();
+    const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
+
+    render(
+      <TableCellOverlay
+        anchorEl={cell}
+        mode="view"
+        ariaLabel="Note"
+        onClose={onClose}
+        onPromoteToEdit={onPromoteToEdit}
+      >
+        <div>Note text</div>
+      </TableCellOverlay>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Note' });
+    expect(dialog).toHaveFocus();
+
+    fireEvent.keyDown(dialog, { key: 'Enter' });
+    expect(onPromoteToEdit).toHaveBeenCalledOnce();
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({ restoreFocus: true });
+  });
+
+  it('dismisses view mode on outside pointerdown and ignores clicks when overlay text is selected', () => {
+    const onClose = vi.fn();
+    const onPromoteToEdit = vi.fn();
+    const cell = makeCell({ left: 200, right: 340, width: 140, top: 100, bottom: 144, height: 44 });
+
+    render(
+      <TableCellOverlay
+        anchorEl={cell}
+        mode="view"
+        ariaLabel="Note"
+        onClose={onClose}
+        onPromoteToEdit={onPromoteToEdit}
+      >
+        <div>Note text</div>
+      </TableCellOverlay>,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Note' });
+    const textNode = dialog.firstElementChild!.firstChild!;
+    vi.spyOn(window, 'getSelection').mockReturnValue({
+      isCollapsed: false,
+      anchorNode: textNode,
+    } as unknown as Selection);
+    fireEvent.click(dialog);
+    expect(onPromoteToEdit).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(document.body);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({ restoreFocus: false });
+  });
+});
+
+function makeCell(bounds: { left: number; right: number; width: number; top: number; bottom: number; height: number }) {
+  const cell = document.createElement('td');
+  cell.getBoundingClientRect = () => rect(bounds);
+  document.body.append(cell);
+  return cell;
+}
+
+function rect(bounds: { left: number; right: number; width: number; top: number; bottom: number; height: number }): DOMRect {
+  return {
+    ...bounds,
+    x: bounds.left,
+    y: bounds.top,
+    toJSON: () => bounds,
+  };
+}

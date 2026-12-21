@@ -1,4 +1,5 @@
-import type { ColumnDef, ColumnSizingState } from '@tanstack/react-table';
+import type { ReactNode } from 'react';
+import type { ColumnDef, ColumnSizingState, Row } from '@tanstack/react-table';
 
 type SortDirection = 'asc' | 'desc';
 
@@ -24,6 +25,48 @@ export interface ListSort<TKey extends string = string> {
   direction: SortDirection;
 }
 
+/** Identifies one cell in the loaded table rows. */
+export interface TableCellPosition {
+  rowId: string;
+  columnId: string;
+}
+
+export type TableCellOverlayMode = 'view' | 'edit';
+
+/** Cell pointer and keyboard activation handlers shared by TableBody and TableRow. */
+export interface TableCellHandlers<T> {
+  onClick: (row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => void;
+  onDoubleClick: (row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => void;
+  onActivate: (row: Row<T>, columnId: string, cellEl: HTMLTableCellElement) => boolean;
+}
+
+/** Context passed to a column's read-only preview overlay. */
+export interface TableCellPreviewContext<T> {
+  row: T;
+  close: (options?: { restoreFocus?: boolean }) => void;
+}
+
+/** Context passed to a column's inline editor overlay. */
+export interface TableCellEditorContext<T> {
+  row: T;
+  close: (options?: { restoreFocus?: boolean }) => void;
+}
+
+/**
+ * Optional click-to-preview and double-click-to-edit overlays anchored to a cell.
+ * Use canEdit to disable editing per row (e.g. read-only records) without calling renderEditor speculatively.
+ */
+export interface TableCellInteraction<T> {
+  /** Accessible name for the portalled overlay dialog. */
+  overlayLabel?: string;
+  /** Returns false to keep the cell read-only for a row; defaults to true when renderEditor is provided. */
+  canEdit?: (row: T) => boolean;
+  /** Renders the read-only preview overlay on single click. */
+  renderPreview?: (context: TableCellPreviewContext<T>) => ReactNode;
+  /** Renders the inline editor overlay on click-in-preview, double-click, or Enter. */
+  renderEditor?: (context: TableCellEditorContext<T>) => ReactNode;
+}
+
 /**
  * Flat columns use unique, nonempty IDs shared by sorting, visibility, and saved widths.
  * Sortable IDs must match server sort keys; headers also label visibility and resize controls.
@@ -32,6 +75,7 @@ export interface ListSort<TKey extends string = string> {
 export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
   columns?: never;
   header: string;
+  cellInteraction?: TableCellInteraction<T>;
 } & (
   | { id: string }
   | { accessorKey: string; id?: string }
@@ -116,4 +160,4 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
   maxHeight?: string;
 }
 
-export type TableNavigationKey = 'ArrowUp' | 'ArrowDown' | 'Home' | 'End';
+export type TableNavigationKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End';

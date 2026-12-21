@@ -297,4 +297,191 @@ describe('Table', () => {
     expect(input).toHaveFocus();
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  it('focuses clicked cells, preserves row selection, and navigates horizontally with arrow keys', () => {
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
+    render(<Table
+      label="Accounts"
+      columns={columns}
+      query={makeListQuery([
+        { id: '1', name: 'First' },
+        { id: '2', name: 'Second' },
+      ])}
+      selectedKey="1"
+      onRowSelect={onSelect}
+    />);
+
+    const firstRow = screen.getByRole('row', { name: /First Active/ });
+    const secondRow = screen.getByRole('row', { name: /Second Active/ });
+    const firstNameCell = within(firstRow).getByRole('cell', { name: 'First' });
+    const firstStatusCell = within(firstRow).getByRole('cell', { name: 'Active' });
+    const secondStatusCell = within(secondRow).getByRole('cell', { name: 'Active' });
+
+    fireEvent.click(firstNameCell);
+    expect(firstNameCell).toHaveClass('focused');
+    expect(onSelect).toHaveBeenLastCalledWith({ id: '1', name: 'First' });
+
+    onSelect.mockClear();
+    fireEvent.keyDown(firstRow, { key: 'ArrowRight' });
+    expect(firstNameCell).not.toHaveClass('focused');
+    expect(firstStatusCell).toHaveClass('focused');
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(firstRow, { key: 'ArrowDown' });
+    expect(secondStatusCell).toHaveClass('focused');
+    expect(onSelect).toHaveBeenLastCalledWith({ id: '2', name: 'Second' });
+  });
+
+  it('opens a cell preview on click and promotes it to an editor on overlay click, double-click, or Enter', () => {
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
+          renderEditor: ({ row, close }) => (
+            <input aria-label={`Edit ${row.name}`} defaultValue={row.name} onBlur={() => close({ restoreFocus: false })} />
+          ),
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
+    render(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery([{ id: '1', name: 'First' }])}
+      onRowSelect={onSelect}
+    />);
+
+    const cell = screen.getByRole('cell', { name: 'First' });
+    fireEvent.click(cell);
+    const dialog = screen.getByRole('dialog', { name: 'Name' });
+    expect(dialog).toHaveTextContent('Preview: First');
+    expect(onSelect).toHaveBeenCalledWith({ id: '1', name: 'First' });
+
+    fireEvent.click(dialog);
+    const input = screen.getByRole('textbox', { name: 'Edit First' });
+    expect(input).toBeInTheDocument();
+
+    fireEvent.blur(input);
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+
+    fireEvent.doubleClick(cell);
+    const dblClickInput = screen.getByRole('textbox', { name: 'Edit First' });
+    fireEvent.blur(dblClickInput);
+
+    const row = screen.getByRole('row', { name: /First Active/ });
+    row.focus();
+    fireEvent.keyDown(row, { key: 'Enter' });
+    expect(screen.getByRole('textbox', { name: 'Edit First' })).toBeInTheDocument();
+  });
+
+  it('clears cell focus and closes overlays when the column is hidden', () => {
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    const { rerender } = render(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery([{ id: '1', name: 'First' }])}
+    />);
+
+    fireEvent.click(screen.getByRole('cell', { name: 'First' }));
+    expect(screen.getByRole('dialog', { name: 'Name' })).toBeInTheDocument();
+
+    rerender(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery([{ id: '1', name: 'First' }])}
+      hiddenColumnKeys={['name']}
+    />);
+
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+  });
+
+  it('keeps an open edit overlay mounted when clicking another cell', () => {
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderEditor: ({ row }) => <input aria-label={`Edit ${row.name}`} defaultValue={row.name} />,
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    render(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery([{ id: '1', name: 'First' }, { id: '2', name: 'Second' }])}
+    />);
+
+    fireEvent.doubleClick(screen.getByRole('cell', { name: 'First' }));
+    expect(screen.getByRole('textbox', { name: 'Edit First' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('cell', { name: 'Second' }));
+    expect(screen.getByRole('textbox', { name: 'Edit First' })).toBeInTheDocument();
+  });
+
+  it('closes an open overlay when the table begins refreshing', () => {
+    const interactiveColumns: TableColumnDef<Row>[] = [
+      {
+        id: 'name',
+        header: 'Name',
+        cell: ({ row }) => row.original.name,
+        cellInteraction: {
+          overlayLabel: 'Name',
+          renderPreview: ({ row }) => <div>Preview: {row.name}</div>,
+        },
+      },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    const data = [{ id: '1', name: 'First' }];
+    const { rerender } = render(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery(data)}
+    />);
+
+    fireEvent.click(screen.getByRole('cell', { name: 'First' }));
+    expect(screen.getByRole('dialog', { name: 'Name' })).toBeInTheDocument();
+
+    rerender(<Table
+      label="Accounts"
+      columns={interactiveColumns}
+      query={makeListQuery(data, { refreshing: true })}
+    />);
+    expect(screen.queryByRole('dialog', { name: 'Name' })).not.toBeInTheDocument();
+  });
+
+  it('skips rerendering unaffected rows when moving cell focus horizontally', () => {
+    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const stableColumns: TableColumnDef<Row>[] = [
+      { id: 'name', header: 'Name', cell },
+      { id: 'status', header: 'Status', cell: () => 'Active' },
+    ];
+    const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
+    render(<Table label="Accounts" columns={stableColumns} query={makeListQuery(data)} selectedKey="one" />);
+
+    const firstRow = screen.getByRole('row', { name: /Avery Active/ });
+    fireEvent.click(within(firstRow).getByRole('cell', { name: 'Avery' }));
+    cell.mockClear();
+
+    fireEvent.keyDown(firstRow, { key: 'ArrowRight' });
+    expect(cell.mock.calls.map(([{ row }]) => row.original.id)).toEqual(['one']);
+  });
 });

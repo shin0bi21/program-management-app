@@ -9,7 +9,7 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { CreateHoursInput, EditHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
 
@@ -58,6 +58,14 @@ export default function useHoursActions({
     syncHours(saved, reloadTable);
   }, [syncHours]);
 
+  const patchHours = useCallback(async (item: Hours, patch: EditHoursInput) => {
+    const saved = await setHours(patch, item.id);
+    // Changing staff or date can move the entry into or out of filtered results.
+    const reloadTable = saved.staffId !== item.staffId || saved.date !== item.date;
+    syncHours(saved, reloadTable);
+    return saved;
+  }, [syncHours]);
+
   const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
     openModal(HoursModal, { context, onSave: saveHours });
   }, [openModal, saveHours]);
@@ -103,6 +111,7 @@ export default function useHoursActions({
   return {
     add: openAddHoursModal,
     edit: openEditHoursModal,
+    patch: patchHours,
     move: moveHours,
     delete: requestDelete,
     actionError,
