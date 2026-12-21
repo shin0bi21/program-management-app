@@ -119,7 +119,8 @@ Put schemas and validators shared across features in
   column length it guards; a constraint failure reaches users as a server error,
   not a field message.
 - Import contracts with relative paths. Contract source imports `zod` and other
-  contracts. ESLint limits frontend imports from the backend to feature and shared
-  contract directories. The frontend resolves `zod` from its own dependencies.
+  contracts (`vitest` in tests). ESLint (`local/import-direction`) enforces both
+  that rule and limiting frontend imports from the backend to contract directories.
+  The frontend resolves `zod` from its own dependencies.
 - Test a contract rule once in `<name>.test.ts` beside it; the backend suite runs
   these tests.
