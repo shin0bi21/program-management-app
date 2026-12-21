@@ -338,8 +338,10 @@ set_connections() {
   psql_admin -v database_name="$1" -v allowed="$2" <<'SQL'
 SELECT format('ALTER DATABASE %I ALLOW_CONNECTIONS %s', :'database_name', :'allowed') \gexec
 
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-WHERE datname = :'database_name' AND pid <> pg_backend_pid();
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'database_name'
+  AND pid <> pg_backend_pid();
 SQL
 }
 
