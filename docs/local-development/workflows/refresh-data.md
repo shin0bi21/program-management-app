@@ -1,8 +1,9 @@
 # Refresh Local Data
 
-Use this guide for local verification, recovery, checksum checks, and local
-exports. Commands that connect directly to production over SSH live in the
-private operator runbook.
+Use this guide to import a local PostgreSQL archive (`.dump`), verify the
+refreshed app, recover from failures, verify checksums, and export a local
+snapshot. Commands that download live data over SSH live in the private operator
+runbook.
 
 ## Setup
 
@@ -14,10 +15,30 @@ private operator runbook.
    docker compose up -d db
    ```
 
-## Verify the Refreshed App
+## Execution
 
-After running the snapshot import from your private operator runbook and waiting
-for `Local refresh complete`:
+If the command fails, stop and follow [Recovery](#recovery).
+
+### Import a Local Archive
+
+Replace your local development data from a `.dump` archive saved outside the
+repository (if a sibling `.sha256` file exists, its checksum is verified
+automatically):
+
+```bash
+bash scripts/dev/import-server-data.sh \
+  --archive "$HOME/Desktop/my-webapp-snapshots/production-YYYYMMDDTHHMMSSZ-SUFFIX.dump" \
+  --apply
+```
+
+Pass `--validate` instead of `--apply` to test the full restore and migration
+without replacing your local database (run `--help` for all options). The source
+archive is never deleted.
+
+Wait for `Local refresh complete`. Save the printed `local_snapshot_backup_*`
+name; it identifies your previous local database for rollback.
+
+## Verify the Refreshed App
 
 1. Reload <http://localhost:5173>.
 2. Sign in with your local `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
