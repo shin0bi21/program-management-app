@@ -8,16 +8,17 @@
   color: var(--color-ink);
 }
 
-.hours-summary > .content {
-  flex: 1 1 180px;
+.dashboard.hours-summary > .content {
+  flex: 1 1 200px;
   min-width: 0;
   overflow-y: visible;
 }
 
-.hours-summary > .content > dl {
+.dashboard.hours-summary > .content > dl {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, auto));
+  justify-content: start;
+  gap: var(--space-3) clamp(var(--space-5), 18%, 6rem);
   margin: 0;
 }
 
