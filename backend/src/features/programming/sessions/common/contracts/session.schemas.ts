@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sessionTypeSchema } from '../../../../../common/contracts/validation/programming.ts';
 import { calendarDateSchema, clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
-import { optionSchema } from '../../../../referenceData/common/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { programSchema } from '../../../programs/common/contracts/program.schemas.ts';
 import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 

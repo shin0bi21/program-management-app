@@ -1,4 +1,4 @@
-import type { CycleReference } from '../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 /** Uses every available cycle when no cycle IDs are selected; no matching cycles means no range. */
 export function getCycleDateRange(cycles: readonly CycleReference[], cycleIds: readonly string[] = []) {

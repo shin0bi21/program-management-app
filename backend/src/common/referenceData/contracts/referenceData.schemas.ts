@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { programScopeSchema } from '../../../../common/contracts/programScope.schemas.ts';
+import { programScopeSchema } from '../../contracts/programScope.schemas.ts';
 
 /**
  * Describes one selectable reference option: its stored ID and display name.

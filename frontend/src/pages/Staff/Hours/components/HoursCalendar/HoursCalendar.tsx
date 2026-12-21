@@ -9,7 +9,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { CycleReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { CycleReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { HoursCalendarCache } from '../../types';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';

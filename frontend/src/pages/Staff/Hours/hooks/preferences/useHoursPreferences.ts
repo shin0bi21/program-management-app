@@ -11,7 +11,7 @@ import {
 } from '../../../../../common/features/Preferences/preferences';
 import { hoursCategorySchema, type HoursFilters, type HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/features/referenceData/common/contracts/referenceData.schemas';
+import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
 export interface SavedHoursPreferences {
   search: string;

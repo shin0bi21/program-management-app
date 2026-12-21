@@ -2,7 +2,7 @@
 
 Reference data supplies the small projections used by filters and selectors across
 route families. Each shared lookup has one query under
-`backend/src/features/referenceData/services/` and one HTTP adapter. Feature
+`backend/src/common/referenceData/services/` and one HTTP adapter. Feature
 services compose those lookups when necessary; they do not copy their SQL into each
 feature's reference endpoint. Frontend caching and reconciliation follow
 [Share Reference Lookups](../frontend/02-state-and-data.md#share-reference-lookups).
