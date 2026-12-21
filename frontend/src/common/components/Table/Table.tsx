@@ -5,7 +5,7 @@ import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import TableBody from './components/TableBody/TableBody';
 import TableCellOverlay from './components/TableCellOverlay/TableCellOverlay';
 import TableHeader from './components/TableHeader/TableHeader';
-import TableNextPage from './components/TableNextPage/TableNextPage';
+import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
 import useTableCellOverlay from './hooks/useTableCellOverlay/useTableCellOverlay';
 import useTableModel from './hooks/useTableModel/useTableModel';
 import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
@@ -186,7 +186,7 @@ export default function Table<T extends { id: string }, TSortKey extends string 
           <LoadingSpinner label="Updating rows…" />
         </div>
       )}
-      <TableNextPage
+      <TableInfiniteScroll
         rootRef={wrapperRef}
         dataLength={data.length}
         hasNextPage={query.hasNextPage}
