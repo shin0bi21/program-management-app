@@ -33,17 +33,10 @@ describe('formatShortDate', () => {
 });
 
 describe('formatShortDateRange', () => {
-  it('collapses repeated month and year information', () => {
-    expect(formatShortDateRange('2026-07-29', '2026-08-11')).toBe('Jul 29 – Aug 11, 2026');
-  });
-
-  it('preserves business-date years below 100', () => {
-    expect(formatShortDateRange('0099-12-30', '0100-01-02')).toBe('Dec 30, 99 – Jan 2, 100');
-  });
-
-  it('omits years when includeYear is false, including across year boundaries', () => {
-    expect(formatShortDateRange('2026-12-21', '2027-01-03', { includeYear: false })).toBe('Dec 21 – Jan 3');
-    expect(formatShortDateRange('2026-08-02', '2026-08-15', { includeYear: false })).toBe('Aug 2 – 15');
+  it('collapses repeated month labels and omits years, including across year boundaries', () => {
+    expect(formatShortDateRange('2026-08-02', '2026-08-15')).toBe('Aug 2 – 15');
+    expect(formatShortDateRange('2026-07-29', '2026-08-11')).toBe('Jul 29 – Aug 11');
+    expect(formatShortDateRange('2026-12-21', '2027-01-03')).toBe('Dec 21 – Jan 3');
   });
 });
 

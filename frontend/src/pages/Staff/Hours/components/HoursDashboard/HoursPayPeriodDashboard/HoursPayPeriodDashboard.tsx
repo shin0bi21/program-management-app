@@ -30,9 +30,7 @@ export default function HoursPayPeriodDashboard({
 
   const payPeriod = staffId && !queryError ? query.data : undefined;
   const loading = Boolean(staffId && !queryError && !payPeriod);
-  const payPeriodLabel = payPeriod
-    ? formatShortDateRange(payPeriod.periodStart, payPeriod.periodEnd, { includeYear: false })
-    : null;
+  const payPeriodLabel = payPeriod ? formatShortDateRange(payPeriod.periodStart, payPeriod.periodEnd) : null;
   const breakdownData = staff && payPeriod && payPeriodLabel ? {
     total: payPeriod.totalHours,
     title: `${staff.firstName} ${staff.lastName}`,
