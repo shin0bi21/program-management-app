@@ -40,6 +40,11 @@ describe('formatShortDateRange', () => {
   it('preserves business-date years below 100', () => {
     expect(formatShortDateRange('0099-12-30', '0100-01-02')).toBe('Dec 30, 99 – Jan 2, 100');
   });
+
+  it('omits years when includeYear is false, including across year boundaries', () => {
+    expect(formatShortDateRange('2026-12-21', '2027-01-03', { includeYear: false })).toBe('Dec 21 – Jan 3');
+    expect(formatShortDateRange('2026-08-02', '2026-08-15', { includeYear: false })).toBe('Aug 2 – 15');
+  });
 });
 
 describe('getDate', () => {
