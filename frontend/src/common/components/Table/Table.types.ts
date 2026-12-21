@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
-import type { ColumnDef, ColumnSizingState, Row } from '@tanstack/react-table';
-
-type SortDirection = 'asc' | 'desc';
+import type {
+  ColumnDef,
+  ColumnSizingState,
+  Row,
+  SortingState,
+  VisibilityState,
+} from '@tanstack/react-table';
 
 /** The cursor-list state Table reads, as useInfiniteListQuery returns it. */
 export interface TableQuery<T> {
@@ -17,12 +21,6 @@ export interface TableQuery<T> {
   error: string;
   /** Offers a first-page refresh when an edited row no longer fits its position. */
   refreshNotice?: { refreshing: boolean; onRefresh: () => void };
-}
-
-/** One server-supported ordering used by list queries and saved preferences. */
-export interface ListSort<TKey extends string = string> {
-  key: TKey;
-  direction: SortDirection;
 }
 
 /** Identifies one cell in the loaded table rows. */
@@ -120,7 +118,7 @@ export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>) {
   return column.enableHiding !== false;
 }
 
-export interface TableProps<T extends { id: string }, TSortKey extends string = string> {
+export interface TableProps<T extends { id: string }> {
   /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
   label: string;
   columns: TableColumnDef<T, unknown>[];
@@ -141,26 +139,26 @@ export interface TableProps<T extends { id: string }, TSortKey extends string = 
   /** Reports the original record from row activation or navigation; the caller updates selectedKey. */
   onRowSelect?: (item: T) => void;
 
-  // Sorting
+  // Sorting (TanStack SortingState)
   /** Current server order; Table never reorders the loaded rows. */
-  sorting?: ListSort<TSortKey>;
+  sorting?: SortingState;
   /** Column IDs allowed to request server sorting, independent of ColumnDef.enableSorting. */
-  sortableColumns?: readonly TSortKey[];
+  sortableColumns?: readonly string[];
   /** Requests ascending first, then toggles directions; the caller updates sorting and data. */
-  onSortingChange?: (sorting: ListSort<TSortKey>) => void;
+  onSortingChange?: (sorting: SortingState) => void;
 
-  // Column sizing and visibility
-  /** Opt-in; also requires controlled columnWidths and onColumnWidthsChange. */
+  // Column sizing and visibility (TanStack state)
+  /** Opt-in; also requires controlled columnSizing and onColumnSizingChange. */
   enableColumnResizing?: boolean;
   /**
    * Saved widths in CSS pixels for resizable column IDs; omitted entries use column defaults.
    * Rendering clamps each to its column's limits.
    */
-  columnWidths?: ColumnSizingState;
+  columnSizing?: ColumnSizingState;
   /** Receives a replacement width map, including retained hidden-column widths. */
-  onColumnWidthsChange?: (widths: ColumnSizingState) => void;
-  /** Column IDs to omit; enableHiding: false keeps a column visible regardless. */
-  hiddenColumnKeys?: string[];
+  onColumnSizingChange?: (sizing: ColumnSizingState) => void;
+  /** Visibility map; omitted keys are visible, false hides a column, and enableHiding: false keeps it visible. */
+  columnVisibility?: VisibilityState;
 
   // Layout
   /** Optional height cap when the parent does not constrain the table. */

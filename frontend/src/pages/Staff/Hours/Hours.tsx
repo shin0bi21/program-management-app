@@ -39,7 +39,7 @@ export default function Hours() {
     key: 'hours-filters',
     tableKeys: hoursSortKeySchema.options,
     columnKeys: [...hoursSortKeySchema.options, 'note'],
-    defaultSorting: { key: 'date', direction: 'desc' },
+    defaultSorting: [{ id: 'date', desc: true }],
   });
 
   // Selection and actions.

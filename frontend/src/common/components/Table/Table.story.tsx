@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import { useCallback, useRef, useState } from 'react';
-import type { ColumnSizingState } from '@tanstack/react-table';
+import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
 import Table from './Table';
 import '../PageContainer/PageContainer.css';
 import type { TableColumnDef } from './Table.types';
@@ -45,9 +45,9 @@ export function InfiniteScroll() {
         columns={columns}
         query={makeListQuery(rows, { hasNextPage: rows.length < 60, loadNextPage })}
         maxHeight="320px"
-        columnWidths={widths}
+        columnSizing={widths}
         enableColumnResizing
-        onColumnWidthsChange={setWidths}
+        onColumnSizingChange={setWidths}
       />
       <output data-testid="load-count">{loadCount}</output>
     </div>
@@ -120,16 +120,16 @@ export function ResizePreview() {
   const [widths, setWidths] = useState<ColumnSizingState>({ notes: 280 });
   const [commits, setCommits] = useState(0);
   const [narrow, setNarrow] = useState(false);
-  const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>([]);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
-    <button onClick={() => setHiddenColumnKeys(value => value.length ? [] : ['notes'])}>Toggle notes</button>
+    <button onClick={() => setColumnVisibility((value): VisibilityState => (value.notes === false ? {} : { notes: false }))}>Toggle notes</button>
     <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
       maxHeight="320px" selectedKey="1"
-      hiddenColumnKeys={hiddenColumnKeys} columnWidths={widths}
+      columnVisibility={columnVisibility} columnSizing={widths}
       enableColumnResizing
-      onColumnWidthsChange={next => {
+      onColumnSizingChange={next => {
         setCommits(value => value + 1);
         setWidths(next);
       }} />

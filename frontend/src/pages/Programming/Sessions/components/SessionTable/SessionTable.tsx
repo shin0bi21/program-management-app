@@ -43,7 +43,7 @@ export default function SessionTable({
     enableColumnResizing
     label="Sessions"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedSessionId}
@@ -52,7 +52,7 @@ export default function SessionTable({
     sorting={preferences.sorting}
     sortableColumns={sessionSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

@@ -30,7 +30,7 @@ export default function YouthTable({
     enableColumnResizing
     label="Youth profiles"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedProfileId}
@@ -38,7 +38,7 @@ export default function YouthTable({
     sorting={preferences.sorting}
     sortableColumns={youthSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

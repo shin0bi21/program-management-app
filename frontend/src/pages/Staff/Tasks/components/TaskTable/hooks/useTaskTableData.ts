@@ -1,5 +1,5 @@
 import { getTaskTableData } from '../api/taskTable.api';
-import type { ListSort } from '../../../../../../common/components/Table/Table.types';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { TaskSortKey } from '../../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
@@ -8,21 +8,24 @@ import type { TaskSortKey } from '../../../../../../../../backend/src/features/s
  * Loads complete task rows in the selected server order.
  * @param queryKey - List-only task query prefix.
  * @param filters - Applied page filters.
- * @param sorting - Server-compatible table order.
+ * @param sorting - Selected TanStack sorting state.
  * @param today - Current local calendar date used to refresh the task schedule.
  * @example useTaskTableData(['tasks', 'table'], filters, sorting, today)
  */
 export default function useTaskTableData(
   queryKey: readonly unknown[],
   filters: TaskFilters,
-  sorting: ListSort<TaskSortKey>,
+  sorting: TableSortState<TaskSortKey>,
   today: string,
 ) {
+  const [{ id: key, desc }] = sorting;
+  const direction = desc ? 'desc' : 'asc';
+
   return useInfiniteListQuery<Task>({
-    ordering: { direction: sorting.direction, getValue: task => getTaskSortValue(task, sorting.key) },
+    ordering: { direction, getValue: task => getTaskSortValue(task, key) },
     queryKey: [...queryKey, filters, sorting, today],
     queryFn: ({ signal, pageParam }) => getTaskTableData(
-      filters, { signal }, { ...sorting, cursor: pageParam },
+      filters, { signal }, { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load tasks',
   });

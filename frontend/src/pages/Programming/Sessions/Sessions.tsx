@@ -36,7 +36,7 @@ export default function Sessions() {
   const tablePreferences = useTablePreferences({
     key: 'session-filters',
     tableKeys: sessionSortKeySchema.options,
-    defaultSorting: { key: 'date', direction: 'desc' },
+    defaultSorting: [{ id: 'date', desc: true }],
   });
 
   // Selection and actions.
