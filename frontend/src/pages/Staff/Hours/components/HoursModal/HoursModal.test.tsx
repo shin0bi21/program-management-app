@@ -38,32 +38,32 @@ describe('HoursModal', () => {
   it('defaults to the signed-in staff member while keeping the choice editable', () => {
     openHoursModal();
 
-    expect(screen.getByRole('button', { name: 'Staff member' })).toHaveTextContent('Zoe Wilson');
-    expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Zoe Wilson');
+    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
   });
 
   it('prefills calendar staff and enables Categories only after selecting a program', () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
-    const staffPicker = screen.getByRole('button', { name: 'Staff member' });
-    expect(staffPicker).toHaveTextContent('Zoe Wilson');
+    const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
+    expect(staffPicker).toHaveValue('Zoe Wilson');
     fireEvent.click(staffPicker);
-    expect(screen.queryByRole('menuitemradio', { name: 'Robin Lee' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Alex Morgan' }));
-    expect(staffPicker).toHaveTextContent('Alex Morgan');
+    expect(screen.queryByRole('option', { name: 'Robin Lee' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('option', { name: 'Alex Morgan' }));
+    expect(staffPicker).toHaveValue('Alex Morgan');
 
-    const categoryPicker = screen.getByRole('button', { name: 'Category' });
+    const categoryPicker = screen.getByRole('combobox', { name: 'Category' });
     expect(categoryPicker).toBeDisabled();
-    expect(categoryPicker).toHaveTextContent('Select a program first');
+    expect(categoryPicker).toHaveAttribute('placeholder', 'Select a program first');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Program' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Soft Skills' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Program' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
     expect(useProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { enabled: true });
     expect(categoryPicker).toBeEnabled();
 
     fireEvent.click(categoryPicker);
-    expect(screen.getByRole('menuitemradio', { name: 'Session' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitemradio', { name: 'Meeting' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Session' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Meeting' })).toBeInTheDocument();
   });
 
   it('keeps calendar date and staff editable', () => {
@@ -71,8 +71,8 @@ describe('HoursModal', () => {
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     expect(screen.getByLabelText('Date')).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Staff member' })).toHaveTextContent('Alex Morgan');
-    expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Alex Morgan');
+    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
   });
 
   it('lets staff edit the work date on a Session-category entry', async () => {
@@ -81,7 +81,7 @@ describe('HoursModal', () => {
     openHoursModal({ item, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Staff member' })).toBeEnabled();
+    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
 
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
