@@ -41,7 +41,7 @@ export default function Youth() {
   const tablePreferences = useTablePreferences({
     key: 'youth-profile-filters',
     tableKeys: youthSortKeySchema.options,
-    defaultSorting: { key: 'firstName', direction: 'asc' },
+    defaultSorting: [{ id: 'firstName', desc: false }],
   });
 
   // Selection and selection-dependent workflow synchronization.

@@ -46,7 +46,7 @@ export default function Leads({ origin }: LeadsProps) {
   const tablePreferences = useTablePreferences({
     key: preferenceKey,
     tableKeys: leadSortKeySchema.options,
-    defaultSorting: { key: 'created', direction: 'desc' },
+    defaultSorting: [{ id: 'created', desc: true }],
   });
 
   // Selection and actions.

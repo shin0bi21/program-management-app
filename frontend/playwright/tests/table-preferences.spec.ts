@@ -39,7 +39,7 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
     await expect.poll(() => nameWidth(desktop)).toBeGreaterThan(desktopInitialWidth);
     const desktopSaved = await savedLayout(desktop);
     const desktopWidth = await nameWidth(desktop);
-    expect(desktopSaved.hiddenColumns).toEqual([]);
+    expect(desktopSaved.columnVisibility).toEqual({});
     expect(await savedLayout(mobile)).toBeNull();
 
     await mobile.getByRole('button', { name: 'Toggle status column' }).tap();
@@ -55,8 +55,8 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
     await expect.poll(() => nameWidth(mobile)).toBeLessThan(mobileInitialWidth);
     const mobileSaved = await savedLayout(mobile);
     const mobileWidth = await nameWidth(mobile);
-    expect(mobileSaved.hiddenColumns).toEqual(['status']);
-    expect(mobileSaved.columnWidths.name).toBeLessThan(desktopSaved.columnWidths.name);
+    expect(mobileSaved.columnVisibility).toEqual({ status: false });
+    expect(mobileSaved.columnSizing.name).toBeLessThan(desktopSaved.columnSizing.name);
 
     expect(await savedLayout(desktop)).toEqual(desktopSaved);
     expect(await nameWidth(desktop)).toBe(desktopWidth);
