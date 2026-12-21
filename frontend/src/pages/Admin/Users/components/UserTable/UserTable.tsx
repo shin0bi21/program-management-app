@@ -29,13 +29,13 @@ export default function UserTable({
     enableColumnResizing
     label="Accounts"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     sorting={preferences.sorting}
     sortableColumns={accountSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

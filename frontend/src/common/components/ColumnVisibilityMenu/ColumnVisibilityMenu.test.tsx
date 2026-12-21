@@ -1,3 +1,4 @@
+import type { VisibilityState } from '@tanstack/react-table';
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,13 +13,13 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
 
 describe('ColumnVisibilityMenu', () => {
   it('changes hideable data columns without exposing fixed action columns', () => {
-    const onHiddenColumnKeysChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onHiddenColumnKeysChange']>();
-    render(<ColumnVisibilityMenu columns={columns} hiddenColumnKeys={[]} onHiddenColumnKeysChange={onHiddenColumnKeysChange} />);
+    const onColumnVisibilityChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onColumnVisibilityChange']>();
+    render(<ColumnVisibilityMenu columns={columns} columnVisibility={{}} onColumnVisibilityChange={onColumnVisibilityChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
 
-    expect(onHiddenColumnKeysChange).toHaveBeenCalledWith(['status']);
+    expect(onColumnVisibilityChange).toHaveBeenCalledWith({ status: false });
     expect(screen.getAllByRole('menuitemcheckbox').map(option => option.textContent)).toEqual(['Name', 'Status']);
   });
 
@@ -27,26 +28,26 @@ describe('ColumnVisibilityMenu', () => {
       { id: 'name', header: 'Name', accessorFn: row => row.name, enableResizing: false },
     ];
 
-    render(<ColumnVisibilityMenu columns={fixedColumns} hiddenColumnKeys={[]} onHiddenColumnKeysChange={vi.fn()} />);
+    render(<ColumnVisibilityMenu columns={fixedColumns} columnVisibility={{}} onColumnVisibilityChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
 
     expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeInTheDocument();
   });
 
   it('does not allow the final visible data column to be hidden', () => {
-    const onHiddenColumnKeysChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onHiddenColumnKeysChange']>();
-    render(<ColumnVisibilityMenu columns={columns} hiddenColumnKeys={['status']} onHiddenColumnKeysChange={onHiddenColumnKeysChange} />);
+    const onColumnVisibilityChange = vi.fn<ComponentProps<typeof ColumnVisibilityMenu>['onColumnVisibilityChange']>();
+    render(<ColumnVisibilityMenu columns={columns} columnVisibility={{ status: false }} onColumnVisibilityChange={onColumnVisibilityChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
 
     expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeDisabled();
-    expect(onHiddenColumnKeysChange).not.toHaveBeenCalled();
+    expect(onColumnVisibilityChange).not.toHaveBeenCalled();
   });
 
   it('stays open after a selection updates its controlled value', () => {
     function Harness() {
-      const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>([]);
-      return <ColumnVisibilityMenu columns={columns} hiddenColumnKeys={hiddenColumnKeys} onHiddenColumnKeysChange={setHiddenColumnKeys} />;
+      const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+      return <ColumnVisibilityMenu columns={columns} columnVisibility={columnVisibility} onColumnVisibilityChange={setColumnVisibility} />;
     }
 
     render(<Harness />);

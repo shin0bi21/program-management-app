@@ -32,7 +32,7 @@ export default function HoursTable({
     enableColumnResizing
     label="Hours"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedRowId}
@@ -40,7 +40,7 @@ export default function HoursTable({
     sorting={preferences.sorting}
     sortableColumns={hoursSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

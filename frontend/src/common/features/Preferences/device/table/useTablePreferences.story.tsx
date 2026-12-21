@@ -23,16 +23,16 @@ function LocalLayoutTable() {
   const table = useTablePreferences({
     key: 'task-preferences',
     tableKeys: ['name', 'status', 'notes'] as const,
-    defaultSorting: { key: 'name', direction: 'asc' },
+    defaultSorting: [{ id: 'name', desc: false }],
   });
 
   return <div style={{ padding: 16, maxWidth: 900 }}>
-    <button onClick={() => table.setHiddenColumns(table.hiddenColumns.includes('status') ? [] : ['status'])}>
+    <button onClick={() => table.setColumnVisibility(table.columnVisibility.status === false ? {} : { status: false })}>
       Toggle status column
     </button>
     <Table label="Device table preferences" columns={columns} query={makeListQuery(rows)}
-      hiddenColumnKeys={table.hiddenColumns} columnWidths={table.columnWidths}
-      enableColumnResizing onColumnWidthsChange={table.setColumnWidths} />
+      columnVisibility={table.columnVisibility} columnSizing={table.columnSizing}
+      enableColumnResizing onColumnSizingChange={table.setColumnSizing} />
   </div>;
 }
 
