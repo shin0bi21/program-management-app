@@ -82,9 +82,3 @@
     max-height: 450px;
   }
 }
-
-@media (max-width: 1000px) {
-  .dashboard-container {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
