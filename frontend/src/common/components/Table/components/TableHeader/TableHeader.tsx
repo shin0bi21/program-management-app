@@ -1,7 +1,7 @@
 import { flexRender, type Header } from '@tanstack/react-table';
 import type { KeyboardEvent } from 'react';
-import { getTableColumnHeader } from '../Table.types';
-import type { ResizeEvent } from '../hooks/useTableResize';
+import { getTableColumnHeader } from '../../Table.types';
+import type { ResizeEvent } from '../../hooks/useTableResize/useTableResize';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 

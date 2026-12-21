@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { INFINITE_SCROLL_ROOT_MARGIN } from '../table.utils';
+import { INFINITE_SCROLL_ROOT_MARGIN } from '../../table.utils';
 import useTableInfiniteScroll from './useTableInfiniteScroll';
 
 describe('useTableInfiniteScroll', () => {
