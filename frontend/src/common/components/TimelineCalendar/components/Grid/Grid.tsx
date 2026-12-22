@@ -4,7 +4,6 @@ import type {
   ItemStateRef,
   ItemEnvironment,
   BuildItemContext,
-  CalendarCellAction,
   CalendarCellContext,
   CalendarPeriod,
   ItemActivateContext,
@@ -56,7 +55,7 @@ interface GridProps<TRow, TItemData> {
 
   // Cell actions
   onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  getCellActions?: (context: CalendarCellContext<TRow, TItemData>) => readonly CalendarCellAction[];
+  canActivateRowCells?: (row: TRow) => boolean;
 }
 
 const EMPTY_ITEMS = [] as const;
@@ -112,7 +111,7 @@ const Grid = memo(function Grid<TRow, TItemData>({
 
   // Cell actions
   onCellClick,
-  getCellActions,
+  canActivateRowCells,
 }: GridProps<TRow, TItemData>) {
   const currentPeriodKey = periods.find(period => today >= period.start && today < period.end)?.key;
 
@@ -166,8 +165,7 @@ const Grid = memo(function Grid<TRow, TItemData>({
             onItemMove={onItemMove}
             onItemResize={onItemResize}
 
-            onCellClick={onCellClick}
-            getCellActions={getCellActions}
+            onCellClick={canActivateRowCells?.(row) === false ? undefined : onCellClick}
           />
         );
       })}

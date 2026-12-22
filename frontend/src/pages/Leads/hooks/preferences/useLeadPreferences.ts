@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { ProgramReference } from '../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
 import {
@@ -7,8 +7,8 @@ import {
   preferenceOptions,
   preferenceIds,
 } from '../../../../common/features/Preferences/preferences';
-import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/contracts/preference.schemas';
+import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
 /**

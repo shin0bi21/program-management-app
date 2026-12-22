@@ -1,7 +1,7 @@
 import FormField from '../../components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../components/Modal/Modal';
-import type { SetSchoolInput } from '../../../../../backend/src/features/youth/contracts/school.schemas';
-import type { SchoolReference } from '../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
+import type { SetSchoolInput } from '../../../../../backend/src/features/youth/schools/contracts/school.schemas';
+import type { SchoolReference } from '../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import useSchoolForm from './hooks/useSchoolForm';
 
 interface SchoolModalProps {

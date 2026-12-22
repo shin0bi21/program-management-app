@@ -6,7 +6,7 @@ import { formatShortDate } from '../../../../../../common/utils/date';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
-import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 interface UseTaskTableOptions {
   canWrite: boolean;

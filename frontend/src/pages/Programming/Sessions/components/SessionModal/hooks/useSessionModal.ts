@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionModalTarget } from '../SessionModal';
 
 export interface UseSessionModalOptions {

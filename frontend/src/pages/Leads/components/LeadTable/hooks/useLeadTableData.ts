@@ -1,27 +1,30 @@
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
 import { getLeadTableData } from '../api/leadTable.api';
-import type { Lead, LeadFilters, LeadSortKey } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
-import type { ListSort } from '../../../../../common/components/Table/Table.types';
+import type { Lead, LeadFilters, LeadSortKey } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { TableSortState } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 
 /**
  * Loads paginated lead rows for the applied filters and sorting.
  * @param queryKey - List-only scope for this outreach collection.
  * @param filters - Applied search and filter selections.
- * @param sorting - Server-compatible table order.
+ * @param sorting - Selected TanStack sorting state.
  * @example useLeadTableData(['leads', 'table', 'external'], filters, sorting)
  */
 export default function useLeadTableData(
   queryKey: readonly unknown[],
   filters: LeadFilters,
-  sorting: ListSort<LeadSortKey>,
+  sorting: TableSortState<LeadSortKey>,
 ) {
+  const [{ id: key, desc }] = sorting;
+  const direction = desc ? 'desc' : 'asc';
+
   return useInfiniteListQuery<Lead>({
-    ordering: { direction: sorting.direction, getValue: lead => getLeadSortValue(lead, sorting.key) },
+    ordering: { direction, getValue: lead => getLeadSortValue(lead, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getLeadTableData(
       filters,
       { signal },
-      { ...sorting, cursor: pageParam },
+      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load leads',
   });

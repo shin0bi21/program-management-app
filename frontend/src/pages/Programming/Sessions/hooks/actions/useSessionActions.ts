@@ -11,8 +11,9 @@ import {
   setSession,
   setSessionAttendance,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceResult, SetSessionInput, Session, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { SetSessionInput, Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { AddSessionFormContext, SessionCalendarCache } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';

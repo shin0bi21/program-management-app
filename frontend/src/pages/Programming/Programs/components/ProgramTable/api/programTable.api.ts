@@ -1,7 +1,7 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 
 /**
  * Loads one page of programs in the server's default title order.

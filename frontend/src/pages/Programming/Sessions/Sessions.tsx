@@ -3,7 +3,7 @@ import useTablePreferences from '../../../common/features/Preferences/device/tab
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
-import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
@@ -36,7 +36,7 @@ export default function Sessions() {
   const tablePreferences = useTablePreferences({
     key: 'session-filters',
     tableKeys: sessionSortKeySchema.options,
-    defaultSorting: { key: 'date', direction: 'desc' },
+    defaultSorting: [{ id: 'date', desc: true }],
   });
 
   // Selection and actions.

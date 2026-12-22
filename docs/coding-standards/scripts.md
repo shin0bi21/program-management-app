@@ -121,6 +121,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   manual recovery, and disable recursive cleanup traps before handling failure.
 - Keep machine-readable stdout separate from progress and diagnostics.
 
-Follow [Testing](../workflows/delivery/testing.md) for shell checks, deployment
+Follow [Testing](../local-development/workflows/testing.md) for shell checks, deployment
 safety tests, and representative CLI verification. Use `--help`, dry runs, and
 read-only examples when checking commands that can replace data or deploy services.

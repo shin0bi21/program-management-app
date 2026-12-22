@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 
-import { setLeadSchema } from '../../../../../../../backend/src/features/outreach/leads/contracts/lead.schemas';
+import { setLeadSchema } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { LeadModalProps } from '../LeadModal';
 
 /** Initializes one mounted lead editor and validates submitted fields. */

@@ -14,7 +14,7 @@ import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import { taskSortKeySchema } from '../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import { taskSortKeySchema } from '../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -37,7 +37,7 @@ export default function Tasks() {
   const tablePreferences = useTablePreferences({
     key: 'task-preferences',
     tableKeys: taskSortKeySchema.options,
-    defaultSorting: { key: 'startDate', direction: 'asc' },
+    defaultSorting: [{ id: 'startDate', desc: false }],
   });
 
   // Selection and actions.

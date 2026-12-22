@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
 import TaskActionsMenu from './TaskActionsMenu';
-import type { Task } from '../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 const menu = vi.hoisted<Pick<ComponentProps<typeof import('../../../../../common/components/ActionsMenu/ActionsMenu').default>, 'items'>>(() => ({ items: [] }));
 

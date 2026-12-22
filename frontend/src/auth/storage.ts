@@ -1,4 +1,4 @@
-import type { AuthUser } from '../../../backend/src/features/auth/contracts/auth.schemas';
+import type { AuthUser } from '../../../backend/src/features/auth/common/contracts/auth.schemas';
 
 export const STORAGE_KEYS = {
   TOKEN: 'token',

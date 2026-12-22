@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import ProfileNoteRow from '../../ProfileNotes/ProfileNoteRow';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 

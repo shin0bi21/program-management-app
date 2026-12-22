@@ -2,7 +2,7 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useHomepageImageModal from './hooks/useHomepageImageModal';
 
-import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/contracts/homepage.schemas';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import type { SaveHomepageImageInput } from '../../api/manageHomepage.api';
 
 export interface HomepageImageModalProps {

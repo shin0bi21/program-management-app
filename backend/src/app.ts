@@ -9,18 +9,18 @@ import { checkConnection } from './common/db/client.ts';
 import { NotFoundError } from './common/errors.ts';
 import { handleError } from './common/http/errorHandler.ts';
 import { registerRateLimits } from './common/http/rateLimits.ts';
-import authRoutes from './features/auth/routes/auth.routes.ts';
-import homepageRoutes, { publicHomepageRoutes } from './features/homepage/routes/homepage.routes.ts';
-import leadRoutes from './features/outreach/leads/routes/lead.routes.ts';
-import programRoutes from './features/programming/programs/routes/program.routes.ts';
-import sessionRoutes from './features/programming/sessions/routes/session.routes.ts';
-import referenceDataRoutes from './features/referenceData/routes/referenceData.routes.ts';
-import accountRoutes from './features/settings/accounts/routes/account.routes.ts';
-import preferenceRoutes from './features/settings/preferences/routes/preference.routes.ts';
-import hoursRoutes from './features/staff/hours/routes/hours.routes.ts';
-import taskRoutes from './features/staff/tasks/routes/task.routes.ts';
-import schoolRoutes from './features/youth/routes/school.routes.ts';
-import youthRoutes from './features/youth/routes/youth.routes.ts';
+import authRoutes from './features/auth/common/routes/auth.routes.ts';
+import homepageRoutes, { publicHomepageRoutes } from './features/homepage/common/routes/homepage.routes.ts';
+import leadRoutes from './features/outreach/leads/common/routes/lead.routes.ts';
+import programRoutes from './features/programming/programs/common/routes/program.routes.ts';
+import sessionRoutes from './features/programming/sessions/common/routes/session.routes.ts';
+import referenceDataRoutes from './common/referenceData/routes/referenceData.routes.ts';
+import accountRoutes from './features/admin/accounts/common/routes/account.routes.ts';
+import preferenceRoutes from './features/settings/preferences/common/routes/preference.routes.ts';
+import hoursRoutes from './features/staff/hours/common/routes/hours.routes.ts';
+import taskRoutes from './features/staff/tasks/common/routes/task.routes.ts';
+import schoolRoutes from './features/youth/schools/routes/school.routes.ts';
+import youthRoutes from './features/youth/common/routes/youth.routes.ts';
 
 const REQUEST_ID = /^[\w-]{1,128}$/;
 const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
@@ -64,6 +64,8 @@ export function buildApp() {
       if (!origin || allowedOrigins.has(origin)) callback(null, true);
       else callback(new Error('Not allowed by CORS'), false);
     },
+    // Required for cross-origin preflights (e.g. local dev on different ports); @fastify/cors defaults to GET, HEAD, POST.
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   });
   server.register(cookie);

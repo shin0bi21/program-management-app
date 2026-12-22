@@ -2,8 +2,8 @@ import type {
   SetYouthAttendanceInput,
   SetYouthAttendanceResult,
 } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
-import type { YouthProfile } from '../../../../../../../backend/src/features/youth/contracts/youth.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/contracts/programCycle.schemas';
+import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient } from '../../../../../http/client';
 
 type YouthAttendanceTarget = Pick<ProgramCycleAssignment, 'programId' | 'cycleId'>;

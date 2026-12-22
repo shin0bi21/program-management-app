@@ -1,4 +1,4 @@
-import type { Hours } from '../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { Hours } from '../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 /**
  * Builds a complete Hours entry with scenario overrides.
@@ -6,11 +6,7 @@ import type { Hours } from '../../../../backend/src/features/staff/hours/contrac
  * @example makeHoursItem({ hours: 2 }) // a two-hour meeting
  */
 export function makeHoursItem(overrides: Partial<Hours> = {}): Hours {
-  let type = overrides.type ?? 'regular';
-  if (!overrides.type && overrides.sessionId) type = 'session';
-
   return {
-    type,
     id: 'hours-1',
     staffId: 'staff-1',
     firstName: 'Zoe',
@@ -22,8 +18,6 @@ export function makeHoursItem(overrides: Partial<Hours> = {}): Hours {
     category: 'meeting',
     categoryLabel: 'Meeting',
 
-    sessionId: null,
-    sessionTitle: null,
     hours: 1,
     note: 'Team meeting',
     ...overrides,

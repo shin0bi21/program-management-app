@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import type { Session, SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
 import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 

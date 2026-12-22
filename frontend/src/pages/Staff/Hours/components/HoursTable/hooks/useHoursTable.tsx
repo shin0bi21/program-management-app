@@ -3,8 +3,8 @@ import { useMemo } from 'react';
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
-import type { StaffReference } from '../../../../../../../../backend/src/features/referenceData/contracts/referenceData.schemas';
-import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/contracts/hours.schemas';
+import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type useHoursActions from '../../../hooks/actions/useHoursActions';
 

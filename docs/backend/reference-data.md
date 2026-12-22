@@ -2,7 +2,7 @@
 
 Reference data supplies the small projections used by filters and selectors across
 route families. Each shared lookup has one query under
-`backend/src/features/referenceData/services/` and one HTTP adapter. Feature
+`backend/src/common/referenceData/services/` and one HTTP adapter. Feature
 services compose those lookups when necessary; they do not copy their SQL into each
 feature's reference endpoint. Frontend caching and reconciliation follow
 [Share Reference Lookups](../frontend/02-state-and-data.md#share-reference-lookups).
@@ -45,25 +45,20 @@ display wording stays visible at the feature owner. Avoid a global registry for
 unrelated statuses or categories. Page hooks compose these results with the shared
 cycle, program, and staff lookups.
 
-1. Declare the feature's option lists as `<DOMAIN>_<FIELD>_OPTIONS` constants in
-   `services/<domain>ReferenceData.ts`. The file holds only options, with no
-   queries or label lookups.
-2. Return them from `get<Domain>ReferenceData()` in `services/<domain>Service.ts`,
-   which also composes any scoped lookups the endpoint needs, such as programs.
-3. Serve the result from `GET /<feature>/reference-data` with the feature's read
-   permission.
+1. Declare the feature's option lists as `<DOMAIN>_<FIELD>_OPTIONS` constants.
+   Keep a list beside its schema when the schema derives allowed IDs from it.
+2. Serve the options from `GET /<feature>/reference-data` with the feature's read
+   permission. Use a service when the response also needs scoped lookups.
 
 | Endpoint | Returns |
 |---|---|
 | `GET /tasks/reference-data` | `categories`, `statuses`, and open-task `schedules` |
-| `GET /hours/reference-data` | `categories` and `types` |
+| `GET /hours/reference-data` | `categories` |
 | `GET /sessions/reference-data` | Assigned `programs` with their settings and `nextSessionDate`, plus `sessionTypes` and `statuses` |
 
-- Hours and Tasks share category choices, including `session`. An Hours entry's
-  type identifies its source: new entries are `regular`, with any category, or
-  `session`, linked to a program session with the Session category. Historical
-  task-linked hours appear as regular entries and protect the referenced task from
-  deletion while the link exists.
+- Hours and Tasks share category choices, including `session`. The saved work
+  date and program belong to the Hours entry for every category. Tasks are for
+  internal scheduling and are not linked to Hours entries.
 - Task statuses are Open and Closed. An open task's start and due dates determine
   its calendar color, dashboard schedule group, and overdue cue; closing a task
   clears them.

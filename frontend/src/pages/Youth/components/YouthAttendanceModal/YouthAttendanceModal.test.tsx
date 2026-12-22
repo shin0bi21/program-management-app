@@ -88,8 +88,8 @@ describe('YouthAttendanceModal', () => {
     expect(screen.queryByRole('group', { name: 'Link youth' })).not.toBeInTheDocument();
     expect(sessionNoteApi.getSessionRoster).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Good teamwork' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'General' }));
+    fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
+    fireEvent.click(screen.getByRole('option', { name: 'General' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(sessionNoteApi.setSessionNote).toHaveBeenCalledWith(
@@ -116,8 +116,8 @@ describe('YouthAttendanceModal', () => {
     expect(await screen.findByText('Teamwork')).toBeInTheDocument();
     expect(screen.getByText('Communication')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Attendance for Teamwork/ }));
-    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Late' }));
+    fireEvent.click(screen.getByRole('combobox', { name: /Attendance for Teamwork/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Late' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(

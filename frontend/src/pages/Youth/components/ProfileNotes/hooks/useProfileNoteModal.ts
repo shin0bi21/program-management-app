@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setYouthProfileNoteSchema, type SetYouthProfileNoteInput } from '../../../../../../../backend/src/features/youth/contracts/youthProfileNote.schemas';
+import { setYouthProfileNoteSchema, type SetYouthProfileNoteInput } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 
 import type { ProfileNoteModalProps } from '../ProfileNoteModal';
 

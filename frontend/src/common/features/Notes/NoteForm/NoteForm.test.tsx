@@ -24,8 +24,8 @@ it('reports category selection and submits the registered note text', async () =
     onSubmit={onSubmit}
   />);
 
-  fireEvent.click(screen.getByRole('button', { name: 'Category' }));
-  fireEvent.click(screen.getByRole('menuitemradio', { name: 'Health' }));
+  fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
+  fireEvent.click(screen.getByRole('option', { name: 'Health' }));
   fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), {
     target: { value: 'Updated note' },
   });

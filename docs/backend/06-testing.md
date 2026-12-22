@@ -1,7 +1,7 @@
 # 6. Test the Change
 
 Backend tests sit beside the code they test and run against the Docker test
-database. The [testing workflow](../workflows/delivery/testing.md) owns test
+database. The [testing workflow](../local-development/workflows/testing.md) owns test
 ownership, runner choice, and required checks; this guide covers what is specific
 to the backend.
 
@@ -11,9 +11,10 @@ to the backend.
   owner directly and use the real database for persistence behavior.
 - Test route guards directly in `policies/<feature>.policies.test.ts`, then prove
   each guard is attached with an HTTP case in the route suite.
-- Keep hooks, request validation, and HTTP wiring in `routes/<feature>.routes.test.ts`,
-  using `app.inject()` on `buildApp()` from `src/app.ts`. Tests for `db/` scripts and
-  `integrations/` sit beside those files.
+- Test hooks, request validation, and HTTP wiring alongside the route plugin in
+  `<feature>.routes.test.ts`, using `app.inject()` on `buildApp()` from `src/app.ts`.
+  Keep HTTP suites spanning several capabilities with the shared feature code. Tests for
+  `db/` scripts and `integrations/` sit beside those files.
 - Keep each behavior matrix with its owner. Cross-domain and cross-layer suites
   assert only the integration behavior they add, not another domain's CRUD, policy,
   and validation matrix.
@@ -39,8 +40,8 @@ to the backend.
   retired migrations; required application seeds stay in the data init.
 - Use the shared test app and database helpers so route composition,
   authentication, errors, and cleanup follow repository conventions. Keep reusable
-  fixtures in `backend/src/common/test/` and route-test helpers in the feature's
-  `routes/` folder; service fixtures must not import the HTTP app.
+  fixtures in `backend/src/common/test/` and route-test helpers beside their route
+  suites. Service fixtures must not import the HTTP app.
 - Keep fixtures deterministic. Each case owns or resets its mutable data and cleans
   up created records without weakening foreign-key or history assertions.
 - `vi.mock` calls move to the top of the file. Create values a mock factory uses with
@@ -91,7 +92,7 @@ removes each suite's audit rows when the suite finishes.
 
 ## Run the Focused Runner
 
-Use the [testing workflow](../workflows/delivery/testing.md) to choose the focused
+Use the [testing workflow](../local-development/workflows/testing.md) to choose the focused
 Docker-backed runner, required checks, and broader verification. Verify focused
 normal and shuffled runs (`--sequence.shuffle`) and `npm run test:related`
 selection. Exclude tests from production builds and source coverage.

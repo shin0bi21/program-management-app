@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/contracts/session.schemas';
+import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
 import { renderOpenModal } from '../../../../../../../tests/queryClientTestUtils';
 import SessionAttachmentModal from './SessionAttachmentModal';
@@ -19,7 +19,7 @@ const attachment: SessionAttachment = {
   sessionId: session.id,
   title: 'Workshop photo',
   description: 'Youth presenting their work.',
-  originalFilename: 'IMG_0042.png',
+  filename: 'IMG_0042.png',
   mimeType: 'image/png',
   fileSize: 2048,
   createdAt: '2026-07-28T23:30:00.000Z',

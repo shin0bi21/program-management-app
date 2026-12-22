@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setTaskSchema } from '../../../../../../../../backend/src/features/staff/tasks/contracts/task.schemas';
+import { setTaskSchema } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { TaskFormData } from '../../../types';
 import { getDate } from '../../../../../../common/utils/date';
 

@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/contracts/program.schemas';
+import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { getCycleReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import { getProgramCycleAssignments } from '../../api/programCycleAssignments.api';
@@ -12,7 +12,7 @@ vi.mock('../../../../../common/features/referenceData/api/referenceData.api', ()
 
 const program: Program = {
   id: 'program-1', title: 'Skills', enrollmentRequired: true, minAge: null, maxAge: null,
-  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, description: null, type: 'youth',
+  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
 };
 
 it('offers to retry a failed assignment load before displaying cycle choices', async () => {
