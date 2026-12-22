@@ -35,7 +35,7 @@ export default function TaskTable({
     enableColumnResizing
     label="Tasks"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedTaskId}
@@ -43,7 +43,7 @@ export default function TaskTable({
     sorting={preferences.sorting}
     sortableColumns={taskSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

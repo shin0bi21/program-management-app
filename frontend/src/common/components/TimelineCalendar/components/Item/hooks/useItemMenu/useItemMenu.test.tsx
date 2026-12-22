@@ -6,6 +6,7 @@ import useItemMenu from './useItemMenu';
 const click = { clientX: 0 } as MouseEvent<HTMLButtonElement>;
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   document.body.replaceChildren();
 });
 
@@ -19,6 +20,11 @@ it('hides details without opening a menu for an item with no actions', () => {
 });
 
 it('toggles the anchored item menu and exposes touch detail discovery', () => {
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   const { result } = renderHook(() => useItemMenu(options()));
 
   act(() => result.current.onClick(click));

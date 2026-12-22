@@ -33,7 +33,7 @@ export default function LeadTable({
     enableColumnResizing
     label="Leads"
     columns={columns}
-    hiddenColumnKeys={preferences.hiddenColumns}
+    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedLeadId}
@@ -41,7 +41,7 @@ export default function LeadTable({
     sorting={preferences.sorting}
     sortableColumns={leadSortKeySchema.options}
     onSortingChange={preferences.setSorting}
-    columnWidths={preferences.columnWidths}
-    onColumnWidthsChange={preferences.setColumnWidths}
+    columnSizing={preferences.columnSizing}
+    onColumnSizingChange={preferences.setColumnSizing}
   />;
 }

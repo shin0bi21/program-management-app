@@ -29,7 +29,7 @@ export default function Users() {
   const tablePreferences = useTablePreferences({
     key: 'account-filters',
     tableKeys: accountSortKeySchema.options,
-    defaultSorting: { key: 'name', direction: 'asc' },
+    defaultSorting: [{ id: 'name', desc: false }],
   });
 
   // Page-spanning account actions, dialogs, and cache reconciliation.

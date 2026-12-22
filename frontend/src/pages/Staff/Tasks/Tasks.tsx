@@ -37,7 +37,7 @@ export default function Tasks() {
   const tablePreferences = useTablePreferences({
     key: 'task-preferences',
     tableKeys: taskSortKeySchema.options,
-    defaultSorting: { key: 'startDate', direction: 'asc' },
+    defaultSorting: [{ id: 'startDate', desc: false }],
   });
 
   // Selection and actions.

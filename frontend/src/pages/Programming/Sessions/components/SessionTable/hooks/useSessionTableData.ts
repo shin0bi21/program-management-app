@@ -1,4 +1,4 @@
-import type { ListSort } from '../../../../../../common/components/Table/Table.types';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
@@ -8,21 +8,24 @@ import { getSessionTableData } from '../api/sessionTable.api';
  * Loads complete paginated session rows.
  * @param queryKey - List-only session query prefix.
  * @param filters - Applied page filters.
- * @param sorting - Server-compatible table order.
+ * @param sorting - Selected TanStack sorting state.
  * @example useSessionTableData(['sessions', 'table'], filters, sorting)
  */
 export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
-  sorting: ListSort<SessionSortKey>,
+  sorting: TableSortState<SessionSortKey>,
 ) {
+  const [{ id: key, desc }] = sorting;
+  const direction = desc ? 'desc' : 'asc';
+
   return useInfiniteListQuery<Session>({
-    ordering: { direction: sorting.direction, getValue: session => getSessionSortValue(session, sorting.key) },
+    ordering: { direction, getValue: session => getSessionSortValue(session, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(
       filters,
       { signal },
-      { ...sorting, cursor: pageParam },
+      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load sessions',
   });

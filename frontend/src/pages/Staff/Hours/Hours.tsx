@@ -38,7 +38,7 @@ export default function Hours() {
   const tablePreferences = useTablePreferences({
     key: 'hours-filters',
     tableKeys: hoursSortKeySchema.options,
-    defaultSorting: { key: 'date', direction: 'desc' },
+    defaultSorting: [{ id: 'date', desc: true }],
   });
 
   // Selection and actions.
