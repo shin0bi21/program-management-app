@@ -15,6 +15,7 @@ and the privately maintained production runbooks for releases.
 |---|---|---|---|
 | [CI](../../../.github/workflows/ci.yml) | Pull requests to `develop` or `main` | Merge-path policy, changed-path classification, affected static and migration-history checks, backend/frontend verification, and conditional production validation | Required merge gate |
 | [Playwright](../../../.github/workflows/playwright.yml) | Weekly schedule; manual dispatch | Real-browser component behavior and failure traces | Separate browser signal, not part of ordinary PR CI |
+| [CI History Report](../../../.github/workflows/ci-history-report.yml) | Weekly schedule (Mondays 03:00 UTC); manual dispatch | Collects prior 7 full UTC days (`--all --json`), writes the text summary to the job summary, and uploads `.json`/`.txt` artifacts (90-day retention) | Separate reporting workflow; not part of PR CI or deployment |
 | [Documentation](../../../.github/workflows/docs.yml) | Pull requests to `develop` or `main` changing `docs/`, the root README, or the docs workflow | Starlight static build and search index | Separate docs validation; no publishing or application deployment |
 | [Deploy Production](../../../.github/workflows/deploy.yml) | Push to `main` | Production synchronization, deployment, and public-route verification | Deployment only; never implied by feature shipping |
 
