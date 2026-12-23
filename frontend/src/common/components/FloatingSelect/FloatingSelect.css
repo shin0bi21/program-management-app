@@ -21,7 +21,8 @@
   outline: none;
 }
 
-.floating-select-trigger:disabled {
+.floating-select-trigger:disabled,
+.search-input.floating-select-search:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -140,6 +141,10 @@
 
 .floating-select-search input {
   color: inherit;
+}
+
+.floating-select-search input:disabled {
+  cursor: not-allowed;
 }
 
 /* Hide the native search cancel button in favor of the trailing chevron. */
