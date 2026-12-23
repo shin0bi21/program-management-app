@@ -2,7 +2,7 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-import useTaskReferenceData from '../../hooks/data/useTaskReferenceData';
+import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { TaskFormData } from '../../types';
 import useTaskModal from './hooks/useTaskModal';
 
@@ -24,10 +24,14 @@ export default function TaskModal(data: TaskModalData) {
 /** Displays and validates the fields for the current task opening. */
 function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
   const form = useTaskModal(props.data);
-  const { staffData, programData, taskData } = useTaskReferenceData();
+  const staffData = useStaffReferences('tasks');
+  const programData = useProgramReferences({ includeInternal: true });
+  const programId = form.draft.programId;
+  const categoryData = useProgramCategoryReferences(programId, { enabled: Boolean(programId) });
   const staff = staffData.data?.filter(member => member.writable) ?? [];
   const programs = programData.data ?? [];
-  const categories = taskData.data?.categories ?? [];
+  const categories = categoryData.data ?? [];
+  const categoryError = categoryData.error ? 'Could not load program categories.' : form.errors.category?.message;
 
   return (
     <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
@@ -64,12 +68,15 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
           />
         </FormField>
 
-        <FormField id="task-category" label="Category *" error={form.errors.category?.message}>
+        <FormField id="task-category" label="Category *" error={categoryError}>
           <FloatingSelect
             id="task-category"
             value={form.draft.category ?? ''}
             options={categories.map(({ id, name }) => ({ id, label: name }))}
             onChange={form.selectCategory}
+            placeholder={programId ? 'Select a category' : 'Select a program first'}
+            disabled={!programId || categories.length === 0 || Boolean(categoryData.error)}
+            loading={categoryData.isLoading}
             ariaLabel="Task category"
           />
         </FormField>

@@ -46,7 +46,11 @@ export default function useTaskModal({ task, context }: TaskFormData) {
     registerDate,
     errors: form.formState.errors,
     selectStaffId: staffIdField.onChange,
-    selectProgramId: programIdField.onChange,
+    selectProgramId: (programId: string) => {
+      if (programId === programIdField.value) return;
+      programIdField.onChange(programId);
+      categoryField.onChange(undefined);
+    },
     selectCategory: categoryField.onChange,
     handleSubmit: form.handleSubmit,
   };

@@ -1,0 +1,108 @@
+name: Scheduled CI History Report
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+    inputs:
+      last_days:
+        description: Completed UTC days to include (leave blank for 7)
+        required: false
+        type: string
+      start:
+        description: Optional inclusive UTC start date (YYYY-MM-DD, overrides last_days)
+        required: false
+        type: string
+      end:
+        description: Optional inclusive UTC end date (YYYY-MM-DD, used with start)
+        required: false
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: scheduled-ci-history-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Collect Weekly CI History
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Collect JSON snapshot and render summary
+        id: report
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_LAST_DAYS: ${{ inputs.last_days }}
+          INPUT_START: ${{ inputs.start }}
+          INPUT_END: ${{ inputs.end }}
+        run: |
+          set -euo pipefail
+
+          args=(--all --json)
+          if [ -n "$INPUT_START" ] || [ -n "$INPUT_END" ]; then
+            if [ -n "$INPUT_START" ]; then
+              args+=(--start "$INPUT_START")
+            fi
+            if [ -n "$INPUT_END" ]; then
+              args+=(--end "$INPUT_END")
+            fi
+          else
+            args+=(--last-days "${INPUT_LAST_DAYS:-7}")
+          fi
+
+          mkdir -p reports
+          temp_json="$(mktemp)"
+          trap 'rm -f "$temp_json"' EXIT
+
+          node --disable-warning=ExperimentalWarning scripts/reports/ci-history-report.ts "${args[@]}" > "$temp_json"
+
+          report_period="$(TEMP_JSON="$temp_json" node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            const { filters } = JSON.parse(readFileSync(process.env.TEMP_JSON, 'utf8'));
+            console.log(filters.start.slice(0, 10) + '_to_' + filters.end.slice(0, 10));
+          ")"
+          json_path="reports/ci-history-${report_period}.json"
+          text_path="reports/ci-history-${report_period}.txt"
+          mv "$temp_json" "$json_path"
+
+          REPORT_JSON="$json_path" node --disable-warning=ExperimentalWarning --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            import { renderReport } from './scripts/reports/ci-history-report.ts';
+            const snapshot = JSON.parse(readFileSync(process.env.REPORT_JSON, 'utf8'));
+            console.log(renderReport(snapshot.runs, snapshot.filters));
+          " > "$text_path"
+
+          {
+            echo '## Weekly CI History Report'
+            echo
+            echo "Period: \`${report_period}\`"
+            echo
+            echo '```text'
+            cat "$text_path"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "report_period=$report_period" >> "$GITHUB_OUTPUT"
+
+      - name: Upload CI history report artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-history-report-${{ steps.report.outputs.report_period }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 90
