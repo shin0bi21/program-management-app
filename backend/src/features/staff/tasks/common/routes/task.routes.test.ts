@@ -11,7 +11,7 @@ it('requires authentication and the matching capability on task reads and writes
   try {
     const readOnly = generateToken(user.userId, user.role, user.email, ['read:tasks']);
     const writeOnly = generateToken(user.userId, user.role, user.email, ['write:tasks']);
-    const endpoint = `/api/tasks/${crypto.randomUUID()}/placement`;
+    const endpoint = `/api/tasks/${crypto.randomUUID()}`;
 
     const unauthenticated = await app.inject({ method: 'GET', url: '/api/tasks' });
     const deniedRead = await app.inject({ method: 'GET', url: '/api/tasks', headers: { authorization: `Bearer ${writeOnly}` } });

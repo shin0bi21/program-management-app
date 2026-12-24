@@ -11,7 +11,6 @@ import {
   TASK_SCHEDULE_OPTIONS,
   TASK_STATUS_OPTIONS,
   type SetTaskInput,
-  type SetTaskPlacementInput,
   type Task,
   type TaskFilters,
   type TaskStatus,
@@ -124,21 +123,45 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 }
 
 /**
- * Creates or replaces a task.
- * @param input - Validated task details, including the required program ID.
+ * Creates a task or updates an existing task's provided fields.
+ * @param input - Validated task details on create, or fields to change on edit.
  * @param user - User whose write access is checked.
- * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
- * @example setTask(input, user, taskId) // the saved task
+ * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
+ * @example setTask({ startDate, dueDate }, user, taskId) // moves only the task dates
  */
-export function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  return transaction(user.userId, async trx => {
-    if (id) await lockTask(trx, id, user);
+export function setTask(input: SetTaskInput, user: AccessTokenPayload): Promise<Task>;
+export function setTask(input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string): Promise<Task>;
+export function setTask(
+  ...args:
+    | [input: SetTaskInput, user: AccessTokenPayload]
+    | [input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string]
+) {
+  if (args.length === 3) {
+    const [input, user, id] = args;
+    return transaction(user.userId, async trx => {
+      const previous = await lockTask(trx, id, user);
 
-    // 1. Check the selected staff member.
+      // 1. Validate any reassigned staff member and merged date order.
+      if (input.staffId && input.staffId !== previous.staffId) {
+        await assertStaffActive(input.staffId, trx);
+      }
+      const startDate = input.startDate ?? previous.startDate;
+      const dueDate = input.dueDate ?? previous.dueDate;
+      if (startDate > dueDate) {
+        throw new ConflictError('Due date must be on or after start date');
+      }
+
+      // 2. Save only provided fields; omitted fields and status stay as they were.
+      const row = await setRow(trx, TASK_TABLE, input, id);
+      return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
+    }, TASK_CONSTRAINTS);
+  }
+
+  const [input, user] = args;
+  return transaction(user.userId, async trx => {
     await assertStaffActive(input.staffId, trx);
 
-    // 2. Save the task. A new task starts open; an edit keeps its status.
-    const editable = {
+    const row = await setRow(trx, TASK_TABLE, {
       staffId: input.staffId,
       title: input.title,
       programId: input.programId,
@@ -146,38 +169,8 @@ export function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: stri
       startDate: input.startDate,
       dueDate: input.dueDate,
       details: input.details,
-    };
-    const values = id ? editable : { ...editable, status: 'open' };
-    const row = await setRow(trx, TASK_TABLE, values, id);
-    return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
-  }, TASK_CONSTRAINTS);
-}
-
-/**
- * Moves or resizes a task without changing its content.
- * @param id - Task to change.
- * @param input - Validated dates and optional assignee.
- * @param user - User whose write access is checked.
- * @example setTaskPlacement(taskId, input, user)
- */
-export function setTaskPlacement(
-  id: string,
-  input: SetTaskPlacementInput,
-  user: AccessTokenPayload,
-) {
-  return transaction(user.userId, async trx => {
-    const previous = await lockTask(trx, id, user);
-
-    // 1. Check the destination assignee if reassigning.
-    const staffId = input.staffId ?? previous.staffId;
-    if (staffId !== previous.staffId) await assertStaffActive(staffId, trx);
-
-    // 2. Save the placement.
-    const row = await setRow(trx, TASK_TABLE, {
-      staffId,
-      startDate: input.startDate,
-      dueDate: input.dueDate,
-    }, id);
+      status: 'open',
+    });
     return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }

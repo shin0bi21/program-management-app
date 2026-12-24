@@ -11,7 +11,7 @@ import {
 } from '../../../../../common/test/db.ts';
 import { sessionTypeSchema } from '../../../../../common/contracts/validation/programming.ts';
 import { sessionStatusSchema, type Session } from '../contracts/session.schemas.ts';
-import { buildSessionFilters, deleteSession, getSessionReferenceData, getSessionRows, setSession, setSessionPlacement } from './session.service.ts';
+import { buildSessionFilters, deleteSession, getSessionReferenceData, getSessionRows, setSession } from './session.service.ts';
 
 interface ScheduleDates {
   past: string;
@@ -122,7 +122,7 @@ describe('setSession', () => {
       date: dates.edit, startTime: '02:30', endTime: '04:00',
     }, user, id);
 
-    const session = await setSessionPlacement(id, { date: dates.nextCycle }, user);
+    const session = await setSession({ date: dates.nextCycle }, user, id);
 
     expect(session).toMatchObject({
       id, programId, date: dates.nextCycle,
@@ -161,17 +161,17 @@ describe('setSession', () => {
     await expect(setSession({
       sessionType: 'Regular', title: 'Edited workshop', date: dates.nextCycle, startTime: '17:30', endTime: '19:30',
     }, user, id)).resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
-    await expect(setSessionPlacement(id, { date: dates.outside }, user))
+    await expect(setSession({ date: dates.outside }, user, id))
       .resolves.toMatchObject({ date: dates.outside, cycleId: null, title: 'Edited workshop' });
   });
 
   it('reschedules sessions across dates and preserves cancellation', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
-    await expect(setSessionPlacement(id, { date: dates.today }, user)).resolves.toMatchObject({ date: dates.today });
-    await expect(setSessionPlacement(id, { date: dates.edit }, user)).resolves.toMatchObject({ date: dates.edit });
+    await expect(setSession({ date: dates.today }, user, id)).resolves.toMatchObject({ date: dates.today });
+    await expect(setSession({ date: dates.edit }, user, id)).resolves.toMatchObject({ date: dates.edit });
 
     await sql`UPDATE program_sessions SET cancelled_at = NOW() WHERE id = ${id}`;
-    await expect(setSessionPlacement(id, { date: dates.past }, user)).resolves.toMatchObject({
+    await expect(setSession({ date: dates.past }, user, id)).resolves.toMatchObject({
       id, date: dates.past, status: 'cancelled', cancelledAt: expect.any(String),
     });
   });
@@ -183,7 +183,7 @@ describe('setSession', () => {
       VALUES (${id}, 'general', 'Planning note')
     `;
 
-    await expect(setSessionPlacement(id, { date: dates.nextCycle }, user)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
+    await expect(setSession({ date: dates.nextCycle }, user, id)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
     expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
@@ -199,7 +199,7 @@ describe('setSession', () => {
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
-    await setSessionPlacement(id, { date: dates.outside }, user);
+    await setSession({ date: dates.outside }, user, id);
     await deleteSession(id, user);
 
     const entries = await sql`
@@ -216,7 +216,7 @@ describe('setSession', () => {
     await expect(setSession({
       sessionType: 'Regular', title: 'Missing', date: dates.edit, startTime: '17:30', endTime: '19:30',
     }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
-    await expect(setSessionPlacement(crypto.randomUUID(), { date: dates.edit }, user)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(setSession({ date: dates.edit }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('enforces whole-minute ordering at the database boundary', async () => {

@@ -10,7 +10,6 @@ import {
   setSession,
   setSessionAttendance,
   setSessionNote,
-  setSessionPlacement,
 } from './sessions.api';
 
 vi.mock('../../../../http/client', () => ({
@@ -38,13 +37,13 @@ describe('sessions API', () => {
 
     setSession(create);
     setSession(fields, 'session-1');
-    setSessionPlacement('session-1', move);
+    setSession(move, 'session-1');
     setSessionAttendance('session-1', []);
     deleteSession('session-1');
 
     expect(apiClient.post).toHaveBeenCalledWith('/sessions', create);
-    expect(apiClient.put).toHaveBeenCalledWith('/sessions/session-1', fields);
-    expect(apiClient.patch).toHaveBeenCalledWith('/sessions/session-1/placement', move);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/sessions/session-1', fields);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/sessions/session-1', move);
     expect(apiClient.put).toHaveBeenCalledWith('/sessions/session-1/attendance', { records: [] });
     expect(apiClient.delete).toHaveBeenCalledWith('/sessions/session-1');
   });

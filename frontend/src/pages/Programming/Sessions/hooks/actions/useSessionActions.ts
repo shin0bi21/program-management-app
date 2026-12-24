@@ -10,7 +10,6 @@ import {
   deleteSession,
   setSession,
   setSessionAttendance,
-  setSessionPlacement,
 } from '../../api/sessions.api';
 import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
@@ -132,7 +131,7 @@ export default function useSessionActions({
     setActionError(null);
 
     try {
-      const saved = await setSessionPlacement(session.id, { date });
+      const saved = await setSession({ date }, session.id);
       syncUpdatedSession(saved, session.date);
       return saved;
     } catch (cause) {

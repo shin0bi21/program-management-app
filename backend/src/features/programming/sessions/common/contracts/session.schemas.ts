@@ -72,11 +72,18 @@ const createSessionBody = sessionFields.partial({ date: true, startTime: true, e
 const setSessionBody = sessionFields
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
+const patchSessionBody = sessionFields.partial()
+  .refine(
+    input => Object.keys(input).length > 0,
+    { message: 'Include at least one change in the edit request.' },
+  )
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
 export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
-export const setSessionSchema = { ...sessionParamsSchema, body: setSessionBody, response: { 200: sessionSchema } };
-export const setSessionPlacementSchema = {
+export const setSessionSchema = {
   ...sessionParamsSchema,
-  body: z.strictObject({ date: dateSchema }),
+  body: setSessionBody,
+  patchBody: patchSessionBody,
   response: { 200: sessionSchema },
 };
 
@@ -105,7 +112,6 @@ export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.res
 export type DeleteSessionResult = z.infer<typeof deleteSessionSchema.response[200]>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
 export type SetSessionInput = z.infer<typeof setSessionBody>;
-export type SetSessionPlacementInput = z.infer<typeof setSessionPlacementSchema.body>;
 
 export const SESSION_TYPE_OPTIONS = [
   { id: 'Field Trip', name: 'Field Trip' },
