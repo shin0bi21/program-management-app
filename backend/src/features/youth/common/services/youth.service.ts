@@ -354,17 +354,18 @@ export async function setAddresses(trx: TransactionSql, userId: string, addresse
   }
 
   for (const addressData of toInsert) {
-    const newAddresses = await trx<DbRow<Addresses>[]>`
+    const [newAddress] = await trx<DbRow<Addresses>[]>`
       INSERT INTO addresses ${trx({
         address: addressData.address,
       })}
       RETURNING *
     `;
+    if (!newAddress) throw new InternalServerError('Address creation returned no record');
 
     await trx`
       INSERT INTO user_has_addresses ${trx({
         userId,
-        addressId: newAddresses[0].id,
+        addressId: newAddress.id,
         active: true,
       })}
       ON CONFLICT (user_id, address_id) DO UPDATE SET active = true
@@ -451,18 +452,19 @@ export async function setContacts(trx: TransactionSql, userId: string, contactsD
   }
 
   for (const contactData of toInsert) {
-    const newContacts = await trx<DbRow<Contacts>[]>`
+    const [newContact] = await trx<DbRow<Contacts>[]>`
       INSERT INTO contacts ${trx({
         phoneNumber: contactData.phoneNumber,
         type: contactData.type,
       })}
       RETURNING *
     `;
+    if (!newContact) throw new InternalServerError('Contact creation returned no record');
 
     await trx`
       INSERT INTO user_has_contacts ${trx({
         userId,
-        contactId: newContacts[0].id,
+        contactId: newContact.id,
         active: true,
       })}
       ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true

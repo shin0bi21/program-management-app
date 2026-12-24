@@ -42,7 +42,7 @@ function main(): void {
  * @example parseArgs(['--output', '/private/database.dump']).outputFile // '/private/database.dump'
  */
 function parseArgs(args: string[]): SnapshotArguments {
-  if (args.length === 1 && ['-h', '--help'].includes(args[0])) return { help: true };
+  if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) return { help: true };
   if (args.length !== 2 || args[0] !== '--output' || !args[1] || args[1].startsWith('--')) {
     throw new Error(usage());
   }

@@ -6,7 +6,7 @@ import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenMo
 import TaskModal from '../../components/TaskModal/TaskModal';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
+import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { AddTaskFormContext, TaskCalendarCache } from '../../types';
 
@@ -73,11 +73,11 @@ export default function useTaskActions({
     setActionError(null);
 
     try {
-      const updatedTask = await setTaskPlacement(task.id, {
+      const updatedTask = await setTask({
         startDate: nextRange.start,
         dueDate: nextRange.end,
         ...(staffId !== task.staffId ? { staffId } : {}),
-      });
+      }, task.id);
 
       syncTask(updatedTask);
 

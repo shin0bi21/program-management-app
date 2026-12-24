@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 import { BACKEND_FEATURE_ROOT } from './scripts/scaffold/backend/layout.ts';
 import { backendFeatureLayout, CONTRACT_FILES, importDirection, PAGES } from './scripts/eslint/boundaries.ts';
 import { formModalHook, formModalRecord, formModalView, modalOpening } from './scripts/eslint/modalRules.ts';
-import { lockBeforeWrite, noRootPatchRoute } from './scripts/eslint/mutationRules.ts';
+import { lockBeforeWrite } from './scripts/eslint/mutationRules.ts';
 import { cursorSortKeys, referenceLabels } from './scripts/eslint/referenceRules.ts';
 
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
@@ -37,7 +37,6 @@ const sharedConfig = [
           'reference-labels': referenceLabels,
           'backend-feature-layout': backendFeatureLayout,
           'lock-before-write': lockBeforeWrite,
-          'no-root-patch-route': noRootPatchRoute,
         },
       },
     },
@@ -194,11 +193,6 @@ const backendConfig = [
     files: [`${BACKEND_FEATURE_ROOT}/**/*.service.ts`],
     ignores: ['**/*.{test,spec}.ts'],
     rules: { 'local/lock-before-write': 'error' },
-  },
-  {
-    files: [`${BACKEND_FEATURE_ROOT}/**/*.routes.ts`],
-    ignores: ['**/*.{test,spec}.ts'],
-    rules: { 'local/no-root-patch-route': 'error' },
   },
   {
     files: ['backend/src/**/*.ts'],

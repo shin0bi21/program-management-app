@@ -36,8 +36,7 @@ describe('dataService', () => {
     async trx => {
       if (id) await lockRow(trx, 'schools', id, () => read(trx, id), 'School not found');
       const row = await setRow(trx, 'schools', { name }, id);
-      const [saved] = await read(trx, row.id);
-      return saved;
+      return validateRow(await read(trx, row.id), 'schools');
     },
   );
   const auditRows = (recordId: string) => sql<AuditRow[]>`
@@ -47,9 +46,13 @@ describe('dataService', () => {
       OR changes @> ${sql.json([{ old: { id: recordId } }])}
     ORDER BY created_at
   `;
-  const stamps = async (id: string) => (await sql<{ createdBy: string; createdAt: string }[]>`
-    SELECT created_by, created_at FROM schools WHERE id = ${id}
-  `)[0];
+  const stamps = async (id: string) => {
+    const [row] = await sql<{ createdBy: string; createdAt: string }[]>`
+      SELECT created_by, created_at FROM schools WHERE id = ${id}
+    `;
+    if (!row) throw new Error(`Missing school ${id}`);
+    return row;
+  };
 
   beforeAll(async () => {
     userId = (await seedTestUser({ role: 'admin' })).userId;
@@ -100,13 +103,14 @@ describe('dataService', () => {
         INSERT INTO schools ${trx([{ name: `Merge A ${Date.now()}` }, { name: `Merge B ${Date.now()}` }])}
         RETURNING id, name
       `;
+      if (!inserted[0] || !inserted[1]) throw new Error('Expected two inserted schools');
       await deleteRow(trx, 'schools', inserted[1].id);
-      return inserted;
+      return [inserted[0], inserted[1]] as const;
     });
     createdIds.push(first.id);
 
     const [row] = await auditRows(second.id);
-    expect(row.changes).toEqual([
+    expect(row?.changes).toEqual([
       { table: 'schools', old: null, new: { ...first } },
       { table: 'schools', old: null, new: { ...second } },
       { table: 'schools', old: { ...second }, new: null },
@@ -119,6 +123,7 @@ describe('dataService', () => {
       VALUES (${`Composite Audit ${crypto.randomUUID()}`})
       RETURNING id
     `;
+    if (!program) throw new Error('Expected inserted program');
 
     try {
       await transaction(userId, async trx => {
@@ -160,8 +165,7 @@ describe('dataService', () => {
     const updated = await transaction(userId, async trx => {
       const previous = await lockRow(trx, 'schools', school.id, () => readSchool(trx, school.id), 'School not found');
       const row = await setRow(trx, 'schools', { name: `${previous.name} (renamed)` }, school.id);
-      const [saved] = await readSchool(trx, row.id);
-      return saved;
+      return validateRow(await readSchool(trx, row.id), 'schools');
     });
 
     expect(updated).toEqual({ id: school.id, name: `${school.name} (renamed)` });
@@ -178,14 +182,14 @@ describe('dataService', () => {
     const appendToName = (suffix: string, hold = false) => transaction(userId, async trx => {
       const previous = await lockRow(trx, 'schools', school.id, () => readSchool(trx, school.id), 'School not found');
       if (hold) {
-        const [{ pid }] = await trx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
-        holder.resolve(pid);
+        const [session] = await trx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+        if (!session) throw new Error('Expected backend pid');
+        holder.resolve(session.pid);
         await release.promise;
       }
 
       const row = await setRow(trx, 'schools', { name: `${previous.name} ${suffix}` }, school.id);
-      const [saved] = await readSchool(trx, row.id);
-      return saved;
+      return validateRow(await readSchool(trx, row.id), 'schools');
     });
 
     // The first save holds the row lock until the second save is queued behind it.
@@ -287,13 +291,14 @@ describe('dataService', () => {
         WHERE user_id = ${accountId}
       `);
       const [reset] = await credentialAudits();
-      expect(reset.changes).toEqual([{
+      const change = reset?.changes[0];
+      expect(reset?.changes).toEqual([{
         table: 'user_credentials',
         old: expect.objectContaining({ userId: accountId, status: 'active' }),
         new: expect.objectContaining({ userId: accountId, status: 'inactive' }),
       }]);
       const secretKeys = ['passwordHash', 'lastLogin', 'failedLoginAttempts', 'lockedUntil'];
-      for (const values of [reset.changes[0].old, reset.changes[0].new]) {
+      for (const values of [change?.old, change?.new]) {
         expect(Object.keys(values ?? {}).filter(key => secretKeys.includes(key))).toEqual([]);
       }
     } finally {
@@ -397,7 +402,7 @@ describe('write and creation audit columns', () => {
     `;
     expect(stored).toEqual({
       enrollmentRequired: true,
-      createdAt: before.createdAt,
+      createdAt: before?.createdAt,
       createdBy: creatorId,
     });
   });

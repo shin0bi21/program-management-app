@@ -80,12 +80,11 @@ describe('Users', () => {
     mockUseUserTableData.mockReturnValue(makeListQuery([accounts[1]]));
 
     renderPage();
-    await screen.findByRole('button', { name: 'Filters' });
     expect(screen.queryByRole('button', { name: '+ Add', expanded: false })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(await screen.findByRole('menuitem', { name: 'Status' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Role' })).not.toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Status' })).toBeInTheDocument();
   });
 
   // Commands and dialogs.
@@ -103,9 +102,8 @@ describe('Users', () => {
   it('opens the account status confirmation from the table action', async () => {
     mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts'] });
     renderPage();
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Alice Admin' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Alice Admin' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }));
 
     expect(screen.getByRole('heading', { name: 'Deactivate Account' })).toBeInTheDocument();

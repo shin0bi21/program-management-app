@@ -133,9 +133,10 @@ export function rethrowConstraintError(error: unknown, constraints: ConstraintEr
 
   const { code, constraint_name: name } = error as DiagnosticMetadata;
   const isConstraintViolation = code === '23505' || code === '23503' || code === '23001' || code === '23P01';
-  if (!isConstraintViolation || typeof name !== 'string' || !Object.hasOwn(constraints, name)) throw error;
+  const message = typeof name === 'string' && Object.hasOwn(constraints, name) ? constraints[name] : undefined;
+  if (!isConstraintViolation || !message) throw error;
 
-  throw createError(409, constraints[name], { cause: error });
+  throw createError(409, message, { cause: error });
 }
 
 /**
@@ -201,10 +202,10 @@ function errorLocations(error: Error): string[] {
     const isStackFrame = /^\s+at\s/.test(frame);
     if (!isStackFrame) continue;
 
-    const match = frame.match(sourceLocationPattern);
-    if (!match) continue;
+    const location = frame.match(sourceLocationPattern)?.[1];
+    if (!location) continue;
 
-    locations.push(match[1]);
+    locations.push(location);
     if (locations.length === MAX_LOG_LOCATIONS) break;
   }
 

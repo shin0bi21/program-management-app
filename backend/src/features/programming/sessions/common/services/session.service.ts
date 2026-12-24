@@ -18,7 +18,6 @@ import {
   type SessionFilters,
   type SessionReferenceData,
   type SetSessionInput,
-  type SetSessionPlacementInput,
 } from '../contracts/session.schemas.ts';
 
 const SESSION_TABLE = 'program_sessions';
@@ -53,7 +52,6 @@ const nextSessionDate = sql`(
 )`;
 
 type ProgramSchedule = Pick<SessionReferenceData['programs'][number], 'defaultStartTime' | 'defaultEndTime' | 'nextSessionDate'>;
-type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
 interface SessionRowFilters extends Partial<SessionFilters> {
   start?: string;
@@ -257,36 +255,35 @@ export async function getSessionReferenceData(user: AccessTokenPayload) {
 }
 
 /**
- * Creates a session (filling omitted date/times from program defaults) or replaces an existing session's editable fields.
- * @param input - Program ID and creation fields (schedule optional when the program has defaults), or full edit fields.
+ * Creates a session (filling omitted date/times from program defaults) or updates an existing session's provided fields.
+ * @param input - Program ID and creation fields (schedule optional when the program has defaults), or fields to change on edit.
  * @param user - User whose access is checked and whose ID is recorded on the write.
- * @param id - Existing session to replace; omit to create.
+ * @param id - Existing session to update; omit to create.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession(fields, user, sessionId) // replaces an existing session
+ * @example await setSession({ date: '2030-03-10' }, user, sessionId) // moves only the session date
  */
 export function setSession(input: CreateSessionInput, user: AccessTokenPayload): Promise<Session>;
-export function setSession(input: SetSessionInput, user: AccessTokenPayload, id: string): Promise<Session>;
+export function setSession(input: Partial<SetSessionInput>, user: AccessTokenPayload, id: string): Promise<Session>;
 export function setSession(
   ...args:
     | [input: CreateSessionInput, user: AccessTokenPayload]
-    | [input: SetSessionInput, user: AccessTokenPayload, id: string]
+    | [input: Partial<SetSessionInput>, user: AccessTokenPayload, id: string]
 ): Promise<Session> {
   if (args.length === 3) {
     const [input, user, id] = args;
     return transaction(user.userId, async trx => {
+      const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
       await lockSession(trx, id, user);
-      const [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [id] }, trx);
+      const [previous] = await readSession(id);
       if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
 
-      // Save the session. An edit leaves its cancellation as it was.
-      return writeSession(trx, user, {
-        sessionType: input.sessionType,
-        title: input.title,
-        date: input.date,
-        startTime: input.startTime,
-        endTime: input.endTime,
-        description: input.description ?? null,
-      }, id);
+      const startTime = input.startTime ?? previous.startTime;
+      const endTime = input.endTime ?? previous.endTime;
+      if (endTime <= startTime) throw new ConflictError('End time must be after start time');
+
+      // Save only provided fields; omitted fields and cancellation stay as they were.
+      const row = await setRow(trx, SESSION_TABLE, input, id);
+      return validateRow(await readSession(row.id), SESSION_TABLE);
     }, SESSION_CONSTRAINTS);
   }
 
@@ -303,7 +300,9 @@ export function setSession(
     }
 
     // 2. Validate clock order and insert the session.
-    return writeSession(trx, user, {
+    if (endTime <= startTime) throw new ConflictError('End time must be after start time');
+
+    const row = await setRow(trx, SESSION_TABLE, {
       programId: input.programId,
       sessionType: input.sessionType,
       title: input.title,
@@ -312,48 +311,10 @@ export function setSession(
       endTime,
       description: input.description ?? null,
     });
-  }, SESSION_CONSTRAINTS);
-}
-
-/**
- * Validates clock order, writes the session row, and reads back the canonical record.
- * @example return writeSession(trx, user, fields, id)
- */
-async function writeSession(
-  trx: TransactionSql,
-  user: AccessTokenPayload,
-  fields: SessionFields & { programId?: string },
-  id?: string,
-): Promise<Session> {
-  if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
-
-  const row = await setRow(trx, SESSION_TABLE, fields, id);
-  return validateRow(
-    await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
-    SESSION_TABLE,
-  );
-}
-
-/**
- * Moves a session to a new date without overwriting its other fields.
- * @param id - Existing session to move.
- * @param input - Destination business date.
- * @param user - User whose access is checked and whose ID is recorded on the write.
- * @example await setSessionPlacement(sessionId, { date: '2030-03-10' }, user)
- */
-export function setSessionPlacement(
-  id: string,
-  input: SetSessionPlacementInput,
-  user: AccessTokenPayload,
-): Promise<Session> {
-  return transaction(user.userId, async trx => {
-    const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
-    await lockSession(trx, id, user);
-    const [previous] = await readSession(id);
-    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
-
-    const row = await setRow(trx, SESSION_TABLE, { date: input.date }, id);
-    return validateRow(await readSession(row.id), SESSION_TABLE);
+    return validateRow(
+      await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
+      SESSION_TABLE,
+    );
   }, SESSION_CONSTRAINTS);
 }
 

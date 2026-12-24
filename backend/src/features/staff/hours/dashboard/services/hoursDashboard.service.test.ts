@@ -17,6 +17,7 @@ describe('Hours dashboard queries', () => {
     const [period] = await sql<Array<{ periodStart: string; periodEnd: string }>>`
       SELECT ends_on AS period_start, ends_on + 13 AS period_end FROM program_cycles WHERE id = ${activeCycleId}
     `;
+    if (!period) throw new Error('Expected active cycle period');
     await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
       (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
       (${firstStaff.userId}, ${fixture.programId}, 'outreach', ${date}, 3, 'Current outreach'),
@@ -49,6 +50,7 @@ describe('Hours dashboard queries', () => {
       INSERT INTO program_cycles (title, starts_on, ends_on)
       SELECT 'Overlapping Hours', starts_on, ends_on FROM program_cycles WHERE id = ${activeCycleId} RETURNING id
     `;
+    if (!overlap) throw new Error('Expected overlapping cycle');
     try {
       expect(await getHoursPayPeriodData({ staffId: firstStaff.userId }))
         .toEqual(expect.objectContaining({ totalHours: 0 }));

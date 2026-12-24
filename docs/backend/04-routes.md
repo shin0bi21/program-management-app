@@ -50,15 +50,19 @@ a record differ only by the ID.
 | Route | Service | Purpose |
 |---|---|---|
 | `POST /` | `set<Domain>(body, user)` | Create a record; responds 201 |
-| `PUT /:id` | `set<Domain>(body, user, id)` | Replace an existing record; unknown IDs are 404 |
+| `PATCH /:id` | `set<Domain>(body, user, id)` | Update only the fields sent (default for single-record saves and calendar drags); unknown IDs are 404 |
+| `PUT /:id` | `set<Domain>(body, user, id)` | Replace an entire record when partial updates are not appropriate; unknown IDs are 404 |
 | `PUT /:id/<part>` | `set<Domain><Part>` | Replace a complete sub-list, such as `PUT /youth/:id/contacts` |
-| `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record, such as `PATCH /:id/status` or a calendar move to `PATCH /:id/placement` |
+| `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record when it needs its own contract, transition guard, or side effects, such as `PATCH /:id/status` |
 | `DELETE /:id` | `delete<Domain>` | Remove a record; responds 204 with no body |
 
-`POST /` and `PUT /:id` share one `set<Domain>Schema` body and one service call;
-`PUT /:id` combines `<domain>ParamsSchema` with it. Nested paths name the parameter
-after the record, such as `/:programId`. The service follows
-[Save a Full Record](03-services.md#save-a-full-record).
+`POST /` and `PATCH /:id` (or `PUT /:id`) share one `set<Domain>Schema` and one
+service call; `PATCH /:id` validates `set<Domain>Schema.patchBody` (derived via
+`<domain>Fields.partial()` before any `.refine()`, since Zod v4 forbids
+`.partial()` on refined object schemas) with at least one key so `POST` still
+requires a full record while partial edits keep omitted fields unchanged. Nested
+paths name the parameter after the record, such as `/:programId`. The service
+follows [Save a Full Record](03-services.md#save-a-full-record).
 
 A `PATCH` combines `<domain>ParamsSchema` with a `set<Domain><Change>Schema` body
 that carries the new value, such as `{ status: 'inactive' }`. Never toggle the

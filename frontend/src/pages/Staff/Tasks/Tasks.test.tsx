@@ -56,7 +56,7 @@ vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
 }));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(), deleteTask: vi.fn(),
+  setTaskStatus: vi.fn(), deleteTask: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
@@ -107,14 +107,16 @@ describe('Tasks', () => {
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('does not mount unbounded views when cycles are %s', async state => {
+  it.each(['empty', 'failed'])('keeps the table available and blocks the calendar when cycles are %s', async state => {
+    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
 
     expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('task-table')).not.toBeInTheDocument();
     expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
+    act(() => pagePreferences().setView!('table'));
+    expect(await screen.findByTestId('task-table')).toBeInTheDocument();
   });
 
   // Controls and views.

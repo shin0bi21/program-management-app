@@ -101,8 +101,110 @@ Repository rulesets require a pull request for both integration branches:
 | `develop` | `Lint & Shell Analysis`; `Backend — Typecheck, Migrate & Test`; `Frontend — Typecheck & Build` | Ship reviewed feature concerns here |
 | `main` | `Enforce develop → main only`; `Production Compose Validation`; `Backend Production Image`; `Frontend Production Image`; the three standard CI identities remain present but skip execution | Source must be `develop`; use a regular merge commit so `develop` remains in production history |
 
-Keep `develop` protected against direct pushes so releases inherit PR-validated
-changes.
+Repository admins may bypass `develop-protection-config` for trivial direct fixes
+(for example, spacing or formatting tweaks); see
+[Push Trivial Fixes Directly to `develop`](#push-trivial-fixes-directly-to-develop).
+Keep normal feature work on PRs so releases inherit PR-validated changes.
+
+### `develop-protection-config` Ruleset
+
+GitHub repository ruleset `develop-protection-config` (ID `20613805`, active)
+applies to `refs/heads/develop`:
+
+| Setting | Value |
+|---|---|
+| Rules | Block deletion; block non-fast-forward (force) pushes; require a PR (`0` required approvals; `merge`, `squash`, or `rebase` allowed); require extra approval for unattributed changes |
+| Required checks | `Lint & Shell Analysis`; `Backend — Typecheck, Migrate & Test`; `Frontend — Typecheck & Build` (strict: branch must be up to date) |
+| Bypass actors | Repository Admin role (`actor_id: 5`, `actor_type: RepositoryRole`, `bypass_mode: always`) |
+
+### Push Trivial Fixes Directly to `develop`
+
+Use this only for trivial, low-risk edits (such as spacing or formatting).
+Normal changes go through a PR because release PRs (`develop` → `main`) skip
+lint, typecheck, and test jobs.
+
+**Prerequisites:** repository admin access, a clean working tree (or only the
+intended trivial edit), and local dependencies installed for `npm run lint`.
+
+1. **Check the current branch.** Run from the repository root:
+
+   ```bash
+   git branch --show-current
+   ```
+
+   If the output is not `develop`, switch to it:
+
+   ```bash
+   git checkout develop
+   ```
+
+2. **Make sure `develop` is up to date.** Pull fast-forward only so you do not
+   create an accidental merge commit:
+
+   ```bash
+   git pull --ff-only origin develop
+   ```
+
+   If this fails because local `develop` has diverged, stop and inspect
+   `git status` and `git log --oneline -5` before continuing.
+
+3. **Make the edit and run lint.** Check formatting and ESLint rules locally
+   before committing (since no PR CI will run on this push):
+
+   ```bash
+   npm run lint
+   ```
+
+   Fix any reported issues before continuing. If you touched code or tests
+   beyond whitespace/comments, run the matching check from
+   [Testing](testing.md#choose-a-runner) or use a normal PR instead.
+
+4. **Review the exact diff and status.** Confirm only the intended file and
+   lines changed:
+
+   ```bash
+   git status
+   git diff --check
+   git diff
+   ```
+
+5. **Stage and commit the change.** Stage only the intended file(s):
+
+   ```bash
+   git add path/to/file
+   git commit -m "Short description of the fix"
+   ```
+
+6. **Push directly to `develop`.** No special flag is needed; GitHub checks
+   your admin role automatically:
+
+   ```bash
+   git push origin develop
+   ```
+
+   **Expected result:** GitHub accepts the push and prints a bypass notice:
+
+   ```text
+   remote: Bypassed rule violations for refs/heads/develop:
+   remote: - Changes must be made through a pull request.
+   remote: - 3 of 3 required status checks are expected.
+   ```
+
+   **If rejected:**
+   - **Non-fast-forward / fetch first:** someone pushed while you were editing;
+     run `git pull --rebase origin develop`, re-run `npm run lint`, and push again.
+   - **Rule violation without bypass:** confirm you are authenticated as a
+     repository admin (`gh auth status`) and that `develop-protection-config`
+     still lists the admin bypass actor.
+
+7. **Verify the repo is clean and synced:**
+
+   ```bash
+   git status -sb
+   ```
+
+   Expected output: `## develop...origin/develop` with no uncommitted or ahead
+   commits.
 
 ## Change CI
 

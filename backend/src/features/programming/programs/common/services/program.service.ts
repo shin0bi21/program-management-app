@@ -1,4 +1,4 @@
-import { sql, type QuerySql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
@@ -80,19 +80,8 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
 export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
   // 1. Save the program.
   const program = await transaction(user.userId, async trx => {
-    const readProgram = (programId: string) => trx<Program[]>`
-      ${getProgramRows(trx`p.id = ${programId} AND p.type = 'youth'`, trx)}
-    `;
     let previous: Program | undefined;
-    if (id) {
-      previous = await lockRow(
-        trx,
-        PROGRAM_TABLE,
-        id,
-        () => readProgram(id),
-        PROGRAM_NOT_FOUND,
-      );
-    }
+    if (id) previous = await lockProgram(trx, id);
 
     // Before switching whether enrollment is required, lock the cycles holding this program's enrollments, in ID order.
     if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
@@ -132,7 +121,10 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
       ON CONFLICT (program_id, category_id) DO NOTHING
     `;
 
-    return validateRow(await readProgram(row.id), PROGRAM_TABLE);
+    return validateRow(
+      await trx<Program[]>`${getProgramRows(trx`p.id = ${row.id} AND p.type = 'youth'`, trx)}`,
+      PROGRAM_TABLE,
+    );
   }, PROGRAM_CONSTRAINTS);
 
   // 2. Return the program with its cycle and youth rows, so the page can refresh them.
@@ -151,4 +143,18 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
   }
 
   return { program, updatedProgramCycles, removedProgramCycles: [], updatedYouth };
+}
+
+/**
+ * Locks and reads one youth program; missing rows are 404.
+ * @example const program = await lockProgram(trx, id)
+ */
+function lockProgram(trx: TransactionSql, id: string) {
+  return lockRow(
+    trx,
+    PROGRAM_TABLE,
+    id,
+    () => trx<Program[]>`${getProgramRows(trx`p.id = ${id} AND p.type = 'youth'`, trx)}`,
+    PROGRAM_NOT_FOUND,
+  );
 }

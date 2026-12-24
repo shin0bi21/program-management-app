@@ -14,6 +14,11 @@ describe('Grouped attendance', () => {
   let staffId: string;
   let staffToken: string;
   let youthId: string;
+  let enrolledProgramId: string;
+  let openProgramId: string;
+  let enrolledCycle: ProgramCycleKey;
+  let openCycle: ProgramCycleKey;
+  let primarySessionId: string;
   const programIds: string[] = [];
   const cycles: ProgramCycleKey[] = [];
   const sessionIds: string[] = [];
@@ -34,6 +39,7 @@ describe('Grouped attendance', () => {
       SELECT (CURRENT_DATE - 30)::text AS starts_on,
         (CURRENT_DATE + 30)::text AS ends_on
     `;
+    if (!dates) throw new Error('Failed to load fixture cycle dates');
 
     for (const enrollmentRequired of [true, false]) {
       const [program] = await sql<{ id: string }[]>`
@@ -41,15 +47,21 @@ describe('Grouped attendance', () => {
         VALUES (${`Attendance data ${enrollmentRequired} ${Date.now()}`}, ${enrollmentRequired})
         RETURNING id
       `;
+      if (!program) throw new Error('Failed to seed attendance program');
       programIds.push(program.id);
       const cycle = await seedTestProgramCycle({ programId: program.id, ...dates });
       cycles.push(cycle);
       if (enrollmentRequired) {
+        enrolledProgramId = program.id;
+        enrolledCycle = cycle;
         await sql`
           INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
           VALUES (${program.id}, ${cycle.cycleId}, ${youthId}, ${dates.startsOn})
         `;
         await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staffId}, ${program.id})`;
+      } else {
+        openProgramId = program.id;
+        openCycle = cycle;
       }
       for (const status of enrollmentRequired ? ['present', 'late', 'absent'] : ['present']) {
         const [session] = await sql<{ id: string }[]>`
@@ -57,6 +69,7 @@ describe('Grouped attendance', () => {
           VALUES (${program.id}, ${`Summary fixture ${status}`}, CURRENT_DATE - 1, TIME '00:00', TIME '00:01')
           RETURNING id
         `;
+        if (!session) throw new Error('Failed to seed attendance session');
         sessionIds.push(session.id);
         await sql`
           INSERT INTO attendance_records (session_id, youth_id, status)
@@ -64,11 +77,14 @@ describe('Grouped attendance', () => {
         `;
       }
     }
+    const [firstSession] = sessionIds;
+    if (!firstSession) throw new Error('Expected seeded attendance session');
+    primarySessionId = firstSession;
     const notes = await sql<{ id: string }[]>`
       INSERT INTO session_notes (session_id, category, details)
       VALUES
-        (${sessionIds[0]}, 'achievement', 'Led the discussion'),
-        (${sessionIds[0]}, 'general', 'Follow-up note')
+        (${primarySessionId}, 'achievement', 'Led the discussion'),
+        (${primarySessionId}, 'general', 'Follow-up note')
       RETURNING id
     `;
     noteIds.push(...notes.map(note => note.id));
@@ -112,18 +128,18 @@ describe('Grouped attendance', () => {
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youth.userId})`;
     await sql`
       INSERT INTO attendance_records (session_id, youth_id, status)
-      VALUES (${sessionIds[0]}, ${youth.userId}, 'late')
+      VALUES (${primarySessionId}, ${youth.userId}, 'late')
     `;
     try {
-      const filters = { youthIds: `${youthId},${youth.userId}`, sessionId: sessionIds[0] };
+      const filters = { youthIds: `${youthId},${youth.userId}`, sessionId: primarySessionId };
       const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: filters });
       expect(response.statusCode).toBe(200);
       expect(response.json().groups).toHaveLength(1);
       expect(response.json().groups[0].youth).toHaveLength(2);
       for (const participant of response.json().groups[0].youth) {
-        expect(participant.sessions).toEqual([expect.objectContaining({ id: sessionIds[0] })]);
+        expect(participant.sessions).toEqual([expect.objectContaining({ id: primarySessionId })]);
       }
-      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${cycles[0].programId}/cycles/${cycles[0].cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, query: filters });
+      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${enrolledCycle.programId}/cycles/${enrolledCycle.cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, query: filters });
       expect(cohort.json()).toEqual(response.json());
       const empty = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: '' } });
       expect(empty.json()).toEqual({ groups: [] });
@@ -150,9 +166,12 @@ describe('Grouped attendance', () => {
       expect(cohort.json().groups[0].youth.find((person: AttendanceYouth) => person.id === youthId)).toEqual(group.youth[0]);
     }
     const enrolled = groups.find(item => item.programCycle.enrollmentRequired)!;
-    expect(enrolled.youth[0]).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));
+    const enrolledYouth = enrolled.youth[0];
+    if (!enrolledYouth) throw new Error('Expected enrolled youth summary');
+    expect(enrolledYouth).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));
     expect(enrolled.averageAttendance).toBe(66.7);
-    const session = enrolled.youth[0].sessions.find(item => item.id === sessionIds[0])!;
+    const session = enrolledYouth.sessions.find(item => item.id === primarySessionId);
+    if (!session) throw new Error('Expected primary session in attendance summary');
     expect(session.sessionNotes).toHaveLength(2);
     expect(session.sessionNotes.map(note => note.id).sort()).toEqual([...noteIds].sort());
 
@@ -166,36 +185,37 @@ describe('Grouped attendance', () => {
       const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...query } });
       expect(response.statusCode).toBe(400);
     }
-    const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, ...cycles[1] } });
+    const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, ...openCycle } });
     expect(denied.statusCode).toBe(403);
-    const missing = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, programId: cycles[0].programId, cycleId: '00000000-0000-4000-8000-000000000000' } });
+    const missing = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, programId: enrolledCycle.programId, cycleId: '00000000-0000-4000-8000-000000000000' } });
     expect(missing.statusCode).toBe(404);
     const unmatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, cycleId: '00000000-0000-4000-8000-000000000000' } });
     expect(unmatched.json()).toEqual({ groups: [] });
   });
 
   it('filters a cycle across programs and keeps program/cycle selections on the same assignment', async () => {
-    await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id) VALUES (${programIds[1]}, ${cycles[0].cycleId})`;
+    await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id) VALUES (${openProgramId}, ${enrolledCycle.cycleId})`;
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
-      VALUES (${programIds[1]}, 'Shared cycle drop-in', CURRENT_DATE - 1, TIME '01:00', TIME '02:00') RETURNING id
+      VALUES (${openProgramId}, 'Shared cycle drop-in', CURRENT_DATE - 1, TIME '01:00', TIME '02:00') RETURNING id
     `;
+    if (!session) throw new Error('Failed to seed shared cycle session');
     try {
       await sql`INSERT INTO attendance_records (session_id, youth_id, status) VALUES (${session.id}, ${youthId}, 'present')`;
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, cycleId: cycles[0].cycleId } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, cycleId: enrolledCycle.cycleId } });
       expect(response.json().groups).toHaveLength(2);
       expect(response.json().groups.map((group: { programCycle: { cycleId: string } }) => group.programCycle.cycleId))
-        .toEqual([cycles[0].cycleId, cycles[0].cycleId]);
-      const selected = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: programIds[1] } });
+        .toEqual([enrolledCycle.cycleId, enrolledCycle.cycleId]);
+      const selected = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: openProgramId } });
       expect(selected.json().groups).toHaveLength(1);
       expect(selected.json().groups[0].youth[0].sessions).toHaveLength(2);
-      expect(selected.json().groups.every((group: { programCycle: { programId: string } }) => group.programCycle.programId === programIds[1])).toBe(true);
-      const mismatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: programIds[0], cycleId: cycles[1].cycleId } });
+      expect(selected.json().groups.every((group: { programCycle: { programId: string } }) => group.programCycle.programId === openProgramId)).toBe(true);
+      const mismatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId: openCycle.cycleId } });
       expect(mismatched.statusCode).toBe(404);
     } finally {
       await sql`DELETE FROM attendance_records WHERE session_id = ${session.id}`;
       await sql`DELETE FROM program_sessions WHERE id = ${session.id}`;
-      await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programIds[1]} AND cycle_id = ${cycles[0].cycleId}`;
+      await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${openProgramId} AND cycle_id = ${enrolledCycle.cycleId}`;
     }
   });
 
@@ -205,7 +225,7 @@ describe('Grouped attendance', () => {
     try {
       await sql`
         INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
-        VALUES (${programIds[0]}, ${cycles[0].cycleId}, ${youth.userId}, CURRENT_DATE - 30)
+        VALUES (${enrolledProgramId}, ${enrolledCycle.cycleId}, ${youth.userId}, CURRENT_DATE - 30)
       `;
       const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youth.userId } });
       expect(response.statusCode).toBe(200);
@@ -219,20 +239,22 @@ describe('Grouped attendance', () => {
     const sessions = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time, cancelled_at)
       VALUES
-        (${programIds[0]}, 'Today', CURRENT_DATE, TIME '01:00', TIME '02:00', NULL),
-        (${programIds[0]}, 'Cancelled', CURRENT_DATE - 1, TIME '01:00', TIME '02:00', NOW())
+        (${enrolledProgramId}, 'Today', CURRENT_DATE, TIME '01:00', TIME '02:00', NULL),
+        (${enrolledProgramId}, 'Cancelled', CURRENT_DATE - 1, TIME '01:00', TIME '02:00', NOW())
       RETURNING id
     `;
+    const [todaySession, cancelledSession] = sessions;
+    if (!todaySession || !cancelledSession) throw new Error('Failed to seed today and cancelled sessions');
     try {
       for (const session of sessions) {
         await sql`INSERT INTO attendance_records (session_id, youth_id, status) VALUES (${session.id}, ${youthId}, 'absent')`;
       }
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...cycles[0] } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...enrolledCycle } });
       const participant = response.json().groups[0].youth[0];
       expect(participant).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));
       expect(participant.sessions).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: sessions[0].id, completed: false }),
-        expect.objectContaining({ id: sessions[1].id, cancelledAt: expect.any(String) }),
+        expect.objectContaining({ id: todaySession.id, completed: false }),
+        expect.objectContaining({ id: cancelledSession.id, cancelledAt: expect.any(String) }),
       ]));
     } finally {
       await sql`DELETE FROM attendance_records WHERE session_id = ANY(${sql.array(sessions.map(session => session.id))}::uuid[])`;
@@ -255,7 +277,10 @@ describe('Grouped attendance', () => {
       const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
         SELECT (CURRENT_DATE - 30)::text AS starts_on, (CURRENT_DATE + 30)::text AS ends_on
       `;
-      ({ cycleId } = await seedTestProgramCycle({ programId: programIds[0], ...dates }));
+      if (!dates) throw new Error('Failed to load fixture cycle dates');
+      const [enrolledProgramId, openProgramIdFromList] = programIds;
+      if (!enrolledProgramId || !openProgramIdFromList) throw new Error('Expected two seeded programs');
+      ({ cycleId } = await seedTestProgramCycle({ programId: enrolledProgramId, ...dates }));
       const youth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Attendance' } });
       const otherYouth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'OtherAttendance' } });
       youthId = youth.json().id;
@@ -264,21 +289,24 @@ describe('Grouped attendance', () => {
       await sql`
         INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
         VALUES
-          (${programIds[0]}, ${cycleId}, ${youthId}, CURRENT_DATE - 30),
-          (${programIds[0]}, ${cycleId}, ${otherYouthId}, CURRENT_DATE - 30)
+          (${enrolledProgramId}, ${cycleId}, ${youthId}, CURRENT_DATE - 30),
+          (${enrolledProgramId}, ${cycleId}, ${otherYouthId}, CURRENT_DATE - 30)
       `;
       const sessions = await sql<{ id: string }[]>`
         INSERT INTO program_sessions (
           program_id, session_type, title, date, start_time, end_time
         )
         VALUES
-          (${programIds[0]}, ${'Regular'}, ${`Youth Attendance A ${Date.now()}`}, (CURRENT_DATE - 2), TIME '17:00', TIME '18:00'),
-          (${programIds[0]}, ${'Regular'}, ${`Youth Attendance B ${Date.now()}`}, (CURRENT_DATE - 1), TIME '17:00', TIME '18:00')
+          (${enrolledProgramId}, ${'Regular'}, ${`Youth Attendance A ${Date.now()}`}, (CURRENT_DATE - 2), TIME '17:00', TIME '18:00'),
+          (${enrolledProgramId}, ${'Regular'}, ${`Youth Attendance B ${Date.now()}`}, (CURRENT_DATE - 1), TIME '17:00', TIME '18:00')
         RETURNING id
       `;
-      [firstSessionId, secondSessionId] = sessions.map(session => session.id);
+      const [first, second] = sessions.map(session => session.id);
+      if (!first || !second) throw new Error('Expected two seeded sessions');
+      firstSessionId = first;
+      secondSessionId = second;
 
-      openProgramId = programIds[1];
+      openProgramId = openProgramIdFromList;
       ({ cycleId: openCycleId } = await seedTestProgramCycle({ programId: openProgramId, ...dates }));
       const [openSession] = await sql<{ id: string }[]>`
         INSERT INTO program_sessions (
@@ -287,6 +315,7 @@ describe('Grouped attendance', () => {
         VALUES (${openProgramId}, ${'Regular'}, 'Open attendance', (CURRENT_DATE - 1), TIME '19:00', TIME '20:00')
         RETURNING id
       `;
+      if (!openSession) throw new Error('Failed to seed open session');
       openSessionId = openSession.id;
     });
 
@@ -305,12 +334,12 @@ describe('Grouped attendance', () => {
       await sql`DELETE FROM program_sessions WHERE id IN (${firstSessionId}, ${secondSessionId}, ${openSessionId})`;
       await deleteTestYouth(youthId);
       await deleteTestYouth(otherYouthId);
-      await deleteTestProgramCycle(programIds[0], cycleId);
+      await deleteTestProgramCycle(enrolledProgramId, cycleId);
       await deleteTestProgramCycle(openProgramId, openCycleId);
     });
 
     it('requires authentication and every attendance-save capability', async () => {
-      const path = `/api/youth/${youthId}/programs/${programIds[0]}/cycles/${cycleId}/attendance`;
+      const path = `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`;
       expect((await app.inject({ method: 'PUT', url: path, payload: { records: [] } })).statusCode).toBe(401);
       const required = ['read:youth_profiles', 'write:attendance', 'read:sessions'];
       for (const missing of required) {
@@ -328,7 +357,7 @@ describe('Grouped attendance', () => {
         INSERT INTO attendance_records (session_id, youth_id, status)
         VALUES (${secondSessionId}, ${youthId}, 'present')
       `;
-      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${programIds[0]}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [
+      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [
           { sessionId: firstSessionId, status: 'late', notes: 'Arrived after kickoff' },
           { sessionId: secondSessionId, status: null },
         ] } });
@@ -343,8 +372,8 @@ describe('Grouped attendance', () => {
       expect(response.json().updatedSessions).toEqual(expect.arrayContaining([
         listedSessions.json().rows.find((session: { id: string }) => session.id === firstSessionId),
       ]));
-      expect(response.json().updatedProgramCycle).toEqual(expect.objectContaining({ programId: programIds[0], cycleId }));
-      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: programIds[0], cycleId } });
+      expect(response.json().updatedProgramCycle).toEqual(expect.objectContaining({ programId: enrolledProgramId, cycleId }));
+      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId } });
       expect(response.json().attendance).toEqual(readback.json());
       const [after] = await sql<{ id: string }[]>`
         SELECT id FROM attendance_records WHERE session_id = ${firstSessionId} AND youth_id = ${youthId}
@@ -363,7 +392,7 @@ describe('Grouped attendance', () => {
         INSERT INTO attendance_records (session_id, youth_id, status)
         VALUES (${secondSessionId}, ${youthId}, 'present')
       `;
-      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${programIds[0]}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ sessionId: firstSessionId, status: 'absent' }] } });
+      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ sessionId: firstSessionId, status: 'absent' }] } });
 
       expect(response.statusCode).toBe(409);
     });

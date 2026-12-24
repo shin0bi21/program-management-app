@@ -62,10 +62,14 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 ### Gate Initial Requests
 
 1. Restore and normalize preferences before collection requests start.
-2. Pass the hook result as `preferences` to `PageContainer`. Views mount when `preferences.ready` is true.
+2. Pass the hook result as `preferences` to `PageContainer`. The header
+   (`ViewMenu`, `ColumnVisibilityMenu`, `SearchInput`, `FilterCard`) and
+   independent dashboards mount immediately. `SearchInput`, `FilterCard` menus,
+   and collection views wait on `preferences.ready`.
 3. Gate preference-dependent queries outside those views separately.
 4. Settle readiness after restoration, including failed loads that supply defaults.
-5. Keep preference and option errors visible without blocking the whole toolbar.
+5. Keep preference and option errors visible without blocking the whole toolbar;
+   `FilterCard` shows a loading spinner until `preferences.ready`.
 
 ### Derive Timeline Bounds from Cycles
 

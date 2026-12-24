@@ -39,9 +39,9 @@ export default function useSessionPreferences(
   const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableProgramIds = availableIds(programs, loadingDependencies || Boolean(sessionData.error));
-  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
-  const sessionOptionsReady = !loadingDependencies && !sessionData.error;
+  const availableProgramIds = availableIds(programs, sessionData.isLoading || Boolean(sessionData.error));
+  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
+  const sessionOptionsReady = !sessionData.isLoading && !sessionData.error;
   const availableSessionTypes = sessionOptionsReady ? (sessionTypes ?? []).map(type => type.id) : null;
   const availableStatuses = sessionOptionsReady ? (statuses ?? []).map(status => status.id) : null;
 

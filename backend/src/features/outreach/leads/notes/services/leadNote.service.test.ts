@@ -64,7 +64,7 @@ describe('leadNoteService', () => {
     ]);
 
     const [unchangedLead] = await sql<{ status: string }[]>`SELECT status FROM leads WHERE id = ${lead.id}`;
-    expect(unchangedLead.status).toBe('new');
+    expect(unchangedLead?.status).toBe('new');
 
     await deleteLeadNote(lead.id, created.id, staffUser.userId);
     expect(await getLeadNotes(lead.id)).toEqual([]);

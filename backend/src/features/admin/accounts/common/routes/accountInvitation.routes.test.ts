@@ -82,15 +82,15 @@ it.each(['activation', 'revocation'] as const)('preserves the result when %s win
 
     const responses = await runQueuedRequests(fixture.youthId, operations);
     const [activation, revocation] = winner === 'activation' ? responses : [...responses].reverse();
-    expect(activation.statusCode).toBe(winner === 'activation' ? 200 : 400);
-    expect(revocation.statusCode).toBe(winner === 'activation' ? 409 : 204);
+    expect(activation?.statusCode).toBe(winner === 'activation' ? 200 : 400);
+    expect(revocation?.statusCode).toBe(winner === 'activation' ? 409 : 204);
 
     const credentials = await sql<{ status: string; passwordHash: string }[]>`
       SELECT status, password_hash FROM user_credentials WHERE user_id = ${fixture.youthId}
     `;
     if (winner === 'activation') {
-      expect(credentials[0].status).toBe('active');
-      expect(await bcrypt.compare(password, credentials[0].passwordHash)).toBe(true);
+      expect(credentials[0]?.status).toBe('active');
+      expect(await bcrypt.compare(password, credentials[0]?.passwordHash ?? '')).toBe(true);
     } else {
       expect(credentials).toHaveLength(0);
     }
@@ -111,8 +111,8 @@ it('does not issue a password-reset link when revocation wins before issuance', 
         () => app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email } }),
       ]);
 
-      expect(revocation.statusCode).toBe(204);
-      expect(forgotten.statusCode).toBe(200);
+      expect(revocation?.statusCode).toBe(204);
+      expect(forgotten?.statusCode).toBe(200);
       expect(resetEmail).not.toHaveBeenCalled();
       const tokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${fixture.youthId}`;
       expect(tokens).toHaveLength(0);
@@ -135,8 +135,8 @@ it('consumes an activation link only once when password resets overlap', async (
     const [credentials] = await sql<{ passwordHash: string }[]>`
       SELECT password_hash FROM user_credentials WHERE user_id = ${fixture.youthId}
     `;
-    expect(await bcrypt.compare(password, credentials.passwordHash)).toBe(true);
-    expect(await bcrypt.compare(otherPassword, credentials.passwordHash)).toBe(false);
+    expect(await bcrypt.compare(password, credentials?.passwordHash ?? '')).toBe(true);
+    expect(await bcrypt.compare(otherPassword, credentials?.passwordHash ?? '')).toBe(false);
   });
 });
 
@@ -198,6 +198,7 @@ async function runQueuedRequests(
     await tx`SET LOCAL lock_timeout = '3s'`;
     await tx`SELECT id FROM users WHERE id = ${youthId} FOR UPDATE`;
     const [connection] = await tx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+    if (!connection) throw new Error('Expected backend pid');
     signalReady(connection.pid);
     await released;
   });
@@ -212,7 +213,7 @@ async function runQueuedRequests(
     const [before] = await sql<{ status: string }[]>`
       SELECT status FROM user_credentials WHERE user_id = ${youthId}
     `;
-    expect(before.status).toBe('invited');
+    expect(before?.status).toBe('invited');
 
     release();
     await blocker;
@@ -244,6 +245,7 @@ async function waitForBlockedRequests(blockerPid: number, count: number): Promis
       )
       SELECT COUNT(DISTINCT pid)::int AS count FROM blocked
     `;
+    if (!waiting) throw new Error('Expected blocking count row');
     if (waiting.count === count) return;
     // Poll observed database readiness; elapsed time does not decide which operation wins.
     await new Promise(resolve => setTimeout(resolve, 10));

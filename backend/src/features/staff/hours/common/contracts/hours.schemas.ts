@@ -56,15 +56,14 @@ const hoursFields = z.strictObject({
 
 export const setHoursSchema = {
   body: hoursFields,
+  patchBody: hoursFields.partial().refine(
+    input => Object.keys(input).length > 0,
+    { message: 'Include at least one change in the edit request.' },
+  ),
   response: { 200: hoursSchema, 201: hoursSchema },
-};
-export const setHoursPlacementSchema = {
-  body: z.strictObject({ date: dateSchema }),
-  response: { 200: hoursSchema },
 };
 
 export type Hours = z.infer<typeof hoursSchema>;
 export type HoursFilters = z.infer<typeof hoursFiltersSchema>;
 export type HoursReferenceData = z.infer<typeof hoursReferenceDataSchema.response[200]>;
 export type SetHoursInput = z.infer<typeof setHoursSchema.body>;
-export type SetHoursPlacementInput = z.infer<typeof setHoursPlacementSchema.body>;
