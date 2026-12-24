@@ -2,7 +2,7 @@ import { sql, type QuerySql, type TransactionSql } from '../../../../../common/d
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';

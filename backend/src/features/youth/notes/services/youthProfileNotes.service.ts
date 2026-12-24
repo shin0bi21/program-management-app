@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const PROFILE_NOTE_TABLE = 'youth_profile_notes';
 const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';

@@ -2,7 +2,7 @@ import type { TransactionSql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const SCHOOL_TABLE = 'schools';
 const SCHOOL_NOT_FOUND = 'School not found';

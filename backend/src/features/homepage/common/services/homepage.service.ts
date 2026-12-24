@@ -9,7 +9,7 @@ import type {
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { setExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,

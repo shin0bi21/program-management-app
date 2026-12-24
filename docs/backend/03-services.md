@@ -80,18 +80,18 @@ Run the save through the flat helpers in
 1. **`transaction(userId, operation, constraints?)`:** opens an audited
    [transaction](#run-writes-in-a-transaction) tagged with the acting user and
    translates any constraint violation named in `constraints` into its 409 message.
-2. **`lockRow(trx, table, id, read, notFound)`:** locks the target row
+2. **`setRow(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
+   is omitted) or `UPDATE` (when `id` is set). For fields set only on create,
+   merge them at the caller when `id` is omitted:
+   `const values = id ? editable : { ...editable, status: 'open' };`.
+3. **`deleteRow(trx, table, id)`:** deletes the row by ID after `lockRow` has
+   locked and authorized it.
+4. **`lockRow(trx, table, id, read, notFound)`:** locks the target row
    (`FOR UPDATE`), runs `read()`, and throws `NotFoundError(notFound)` if no row
    is returned. Call this on updates and deletes so unknown or unwritable IDs fail
    with 404 before modifying anything. Features that must lock related rows in a
    fixed order first (such as a session's program before the session) call their
    own lock helper and read directly.
-3. **`setRow(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
-   is omitted) or `UPDATE` (when `id` is set). For fields set only on create,
-   merge them at the caller when `id` is omitted:
-   `const values = id ? editable : { ...editable, status: 'open' };`.
-4. **`deleteRow(trx, table, id)`:** deletes the row by ID after `lockRow` has
-   locked and authorized it.
 5. **`validateRow(rows, table)`:** returns the row read back after `setRow` or
    throws `InternalServerError` when none is returned.
 

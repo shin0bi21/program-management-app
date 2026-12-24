@@ -1,6 +1,6 @@
 import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,

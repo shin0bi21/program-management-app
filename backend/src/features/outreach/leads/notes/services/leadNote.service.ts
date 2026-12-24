@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { LeadNote, SetLeadNoteInput } from '../contracts/leadNote.schemas.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 
 const LEAD_NOTE_TABLE = 'lead_notes';
 const LEAD_NOTE_NOT_FOUND = 'Lead note not found';

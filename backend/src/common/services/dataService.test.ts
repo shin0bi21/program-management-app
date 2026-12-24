@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConflictError, InternalServerError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql, type QuerySql } from '../db/client.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from './dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from './dataService.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'created_at'];
 

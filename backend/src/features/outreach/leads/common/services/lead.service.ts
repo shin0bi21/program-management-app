@@ -4,7 +4,7 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadQuery, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
 const LEAD_TABLE = 'leads';

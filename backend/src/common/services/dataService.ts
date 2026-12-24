@@ -22,29 +22,6 @@ export function transaction<T>(
 }
 
 /**
- * Locks a target row (holding it until commit so concurrent writes serialize), then reads it within write scope.
- * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
- */
-export async function lockRow<Row>(
-  trx: TransactionSql,
-  table: string,
-  id: string,
-  read: () => PromiseLike<Row[]>,
-  notFound: string,
-): Promise<Row> {
-  await trx`
-    SELECT id
-    FROM ${trx(table)}
-    WHERE id = ${id}
-    FOR UPDATE
-  `;
-
-  const [row] = await read();
-  if (!row) throw new NotFoundError(notFound);
-  return row;
-}
-
-/**
  * Inserts a new row (when `id` is omitted) or updates the given columns on an existing row (when `id` is set).
  * Call `lockRow` first on updates so unknown or unwritable IDs fail with 404.
  * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
@@ -83,6 +60,29 @@ export async function deleteRow(trx: TransactionSql, table: string, id: string):
     DELETE FROM ${trx(table)}
     WHERE id = ${id}
   `;
+}
+
+/**
+ * Locks a target row (holding it until commit so concurrent writes serialize), then reads it within write scope.
+ * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
+ */
+export async function lockRow<Row>(
+  trx: TransactionSql,
+  table: string,
+  id: string,
+  read: () => PromiseLike<Row[]>,
+  notFound: string,
+): Promise<Row> {
+  await trx`
+    SELECT id
+    FROM ${trx(table)}
+    WHERE id = ${id}
+    FOR UPDATE
+  `;
+
+  const [row] = await read();
+  if (!row) throw new NotFoundError(notFound);
+  return row;
 }
 
 /**
