@@ -25,21 +25,21 @@ function lockRecord(trx: TransactionSql, id: string) {
 }`;
 }
 
-/** Returns the full-record save outline (POST / and PUT /:id). @example renderSave('schools') */
+/** Returns the single-flow save outline (POST / and PATCH /:id). @example renderSave('schools') */
 function renderSave(table: string): string {
   return `${renderSetup(table)}
 
-// POST / -> setRecord(input, user) | PUT /:id -> setRecord(input, user, id)
+// POST / -> setRecord(input, user) | PATCH /:id -> setRecord(input, user, id)
 return transaction(user.userId, async trx => {
   if (id) await lockRecord(trx, id);
 
-  const row = await setRow(trx, RECORD_TABLE, { name: input.name }, id);
+  const row = await setRow(trx, RECORD_TABLE, input, id);
   return validateRow(await getRecordRows(trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
 }
 
-/** Returns the targeted partial-update outline (PATCH /:id/<part>). @example renderUpdate('schools') */
+/** Returns the targeted sub-route update outline (PATCH /:id/<part>) for status transitions or side effects. @example renderUpdate('schools') */
 function renderUpdate(table: string): string {
   return `${renderSetup(table)}
 

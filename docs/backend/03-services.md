@@ -67,12 +67,14 @@ each operation's creation and missing-ID behavior in its source contract.
 
 ## Save a Full Record
 
-When one form creates and edits a full record, use one `set<Domain>(data, user, id?)`
-operation: it creates the record when `id` is omitted and replaces it when `id` is
-supplied. The route returns 201 for a create and 200 for an update; see
-[Shape Full-Record Routes](04-routes.md#shape-full-record-routes). For lightweight
-edits such as calendar drags or status buttons, add a separate
-`PATCH /:id/<part>` route (`set<Domain><Part>(id, input, user)`).
+When one form creates and edits a record (including partial updates such as
+calendar drags), use one `set<Domain>(data, user, id?)` operation: it creates
+the record when `id` is omitted and updates only the provided fields when `id` is
+supplied. The route returns 201 for `POST /` and 200 for `PATCH /:id`; see
+[Shape Full-Record Routes](04-routes.md#shape-full-record-routes). Add a
+separate `PATCH /:id/<part>` route (`set<Domain><Part>(id, input, user)`) only
+when a change needs its own contract, transition guard, or side effects (such as
+`PATCH /:id/status`).
 
 Run the save through the flat helpers in
 [`dataService.ts`](../../backend/src/common/services/dataService.ts):
@@ -97,9 +99,10 @@ Run the save through the flat helpers in
    throws `InternalServerError` when none is returned.
 
 After `setRow`, read back the canonical row with the feature's row query (without
-re-checking write scope) and pass it through `validateRow`. Keep
-`PATCH /:id/<part>` for lightweight partial updates (such as placement or status)
-so concurrent edits on unrelated fields are not clobbered. The
+re-checking write scope) and pass it through `validateRow`. Use `PATCH /:id`
+with `set<Domain>` when a resource updates only the fields sent (or
+`PATCH /:id/<part>` when a field needs separate validation or side effects) so
+concurrent edits on unrelated fields are not clobbered. The
 [mutation scaffold](README.md#scaffold-a-feature-owner) prints an outline for
 each.
 

@@ -1,6 +1,6 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput, SetHoursPlacementInput } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 export interface HoursQueryInput {
   filters: HoursFilters;
@@ -17,25 +17,17 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
 }
 
 /**
- * Creates or replaces an Hours entry and returns its complete saved record.
- * @param input - Complete editable entry fields.
- * @param id - Saved entry ID to replace; omit it to create an entry.
- * @example setHours(input, itemId) // omit the ID to create
+ * Creates or updates an Hours entry (keeping omitted fields on edit) and returns its complete saved record.
+ * @param input - Complete entry fields on create, or the fields to change on an existing entry.
+ * @param id - Saved entry ID to update; omit it to create an entry.
+ * @example setHours({ date: '2026-08-20' }, itemId) // omit the ID to create with full input
  */
-export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours> {
-  if (id) return apiClient.put<Hours>(`/hours/${id}`, input);
+export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours>;
+export function setHours(input: Partial<SetHoursInput>, id: Hours['id']): Promise<Hours>;
+export function setHours(input: SetHoursInput | Partial<SetHoursInput>, id?: Hours['id']): Promise<Hours> {
+  if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
 
   return apiClient.post<Hours>('/hours', input);
-}
-
-/**
- * Moves an Hours entry to a new date and returns its complete saved record.
- * @param id - Saved entry ID to move.
- * @param input - Destination business date.
- * @example setHoursPlacement(itemId, { date: '2026-08-20' })
- */
-export function setHoursPlacement(id: Hours['id'], input: SetHoursPlacementInput): Promise<Hours> {
-  return apiClient.patch<Hours>(`/hours/${id}/placement`, input);
 }
 
 /**

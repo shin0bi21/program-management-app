@@ -8,7 +8,6 @@ import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmM
 import {
   deleteHours,
   setHours,
-  setHoursPlacement,
 } from '../../api/hours.api';
 import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
@@ -71,7 +70,7 @@ export default function useHoursActions({
     calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
-      const updated = await setHoursPlacement(item.id, { date });
+      const updated = await setHours({ date }, item.id);
       syncHours(updated, updated.date !== previous.date);
     } catch {
       calendarCacheRef.current?.upsert(previous);

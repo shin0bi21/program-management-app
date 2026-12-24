@@ -1,12 +1,9 @@
-// ESLint rules keeping backend mutation services locked before updates/deletes and routes aligned to PUT + PATCH /:id/<part>.
+// ESLint rule keeping backend mutation services locked before updates and deletes.
 import type { Rule } from 'eslint';
 
 const LOCK_BEFORE_WRITE_MESSAGE =
   'Lock this target row with lockRow() or a lock<Domain>() helper before calling setRow(..., id) or deleteRow() inside transaction().';
-const NO_ROOT_PATCH_MESSAGE =
-  'Use PUT /:id for full-record edits and PATCH /:id/<part> (for example /:id/placement or /:id/status) for partial updates.';
 
-const ROOT_PARAM_PATH = /^\/:[^/]+$/;
 const LOCK_HELPER_NAME = /^(?:lockRow|lock[A-Z]\w*)$/;
 
 interface AstNode {
@@ -239,29 +236,6 @@ export const lockBeforeWrite: Rule.RuleModule = {
     return {
       ArrowFunctionExpression: checkCallback,
       FunctionExpression: checkCallback,
-    };
-  },
-};
-
-/**
- * Rejects root single-record `app.patch('/:id', ...)` routes so full edits stay on `PUT /:id`
- * and partial edits live under `PATCH /:id/<part>`.
- */
-export const noRootPatchRoute: Rule.RuleModule = {
-  meta: {
-    type: 'problem',
-    docs: { description: 'Use PUT /:id for full-record edits and PATCH /:id/<part> for partial updates.' },
-    schema: [],
-  },
-  create(context) {
-    return {
-      'CallExpression[callee.type="MemberExpression"][callee.object.name="app"][callee.property.name="patch"]'(node: Rule.Node) {
-        const call = node as unknown as AstNode;
-        const pathArg = call.arguments?.[0];
-        if (pathArg?.type === 'Literal' && typeof pathArg.value === 'string' && ROOT_PARAM_PATH.test(pathArg.value)) {
-          context.report({ node, message: NO_ROOT_PATCH_MESSAGE });
-        }
-      },
     };
   },
 };

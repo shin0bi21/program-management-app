@@ -7,7 +7,7 @@ import {
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';
 import type { HoursCalendarQuery } from '../../calendar/contracts/hoursCalendar.schemas.ts';
 import { getHoursCalendarData } from '../../calendar/services/hoursCalendar.service.ts';
-import { deleteHours, getHoursRows, setHours, setHoursPlacement } from './hours.service.ts';
+import { deleteHours, getHoursRows, setHours } from './hours.service.ts';
 import { getHoursTableData } from '../../table/services/hoursTable.service.ts';
 
 describe('Hours service', () => {
@@ -162,7 +162,7 @@ describe('Hours service', () => {
       const { firstStaff, secondStaff, unrelatedStaff, admin, placementDate } = fixture;
       for (const staff of [secondStaff, unrelatedStaff]) {
         const entry = await setHours(hoursInput(fixture, { staffId: staff.userId }), admin.auth);
-        await expect(setHoursPlacement(entry.id, { date: placementDate }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+        await expect(setHours({ date: placementDate }, firstStaff.auth, entry.id)).rejects.toBeInstanceOf(NotFoundError);
         await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
         await expect(setHours(hoursInput(fixture, { staffId: firstStaff.userId, hours: 2 }), firstStaff.auth, entry.id))
           .rejects.toBeInstanceOf(NotFoundError);
@@ -218,7 +218,7 @@ describe('Hours service', () => {
       const { firstStaff, placementDate } = fixture;
       await expect(setHours(hoursInput(fixture), firstStaff.auth, crypto.randomUUID()))
         .rejects.toBeInstanceOf(NotFoundError);
-      await expect(setHoursPlacement(crypto.randomUUID(), { date: placementDate }, firstStaff.auth))
+      await expect(setHours({ date: placementDate }, firstStaff.auth, crypto.randomUUID()))
         .rejects.toBeInstanceOf(NotFoundError);
     });
 
@@ -228,7 +228,7 @@ describe('Hours service', () => {
       const note = '  Stored note with surrounding spaces.  ';
       await sql`UPDATE time_entries SET note = ${note} WHERE id = ${created.id}`;
 
-      const moved = await setHoursPlacement(created.id, { date: placementDate }, firstStaff.auth);
+      const moved = await setHours({ date: placementDate }, firstStaff.auth, created.id);
 
       expect(moved).toMatchObject({ date: placementDate, note });
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
@@ -241,7 +241,7 @@ describe('Hours service', () => {
         programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
       }), firstStaff.auth, created.id);
       const outsideCycle = '2025-01-15';
-      const moved = await setHoursPlacement(created.id, { date: outsideCycle }, firstStaff.auth);
+      const moved = await setHours({ date: outsideCycle }, firstStaff.auth, created.id);
       expect(moved).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, programId: fixture.operationsId, cycle: null, category: 'planning_prep',
         date: outsideCycle, hours: 2.5, note: 'Newer saved note',

@@ -9,7 +9,6 @@ import {
   getAssignedTasks,
   getTaskReferenceData,
   setTask,
-  setTaskPlacement,
   setTaskStatus,
 } from './tasks.api';
 import type { SetTaskInput } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
@@ -18,7 +17,6 @@ vi.mock('../../../../http/client', () => ({
   apiClient: {
     get: vi.fn(),
     post: vi.fn(),
-    put: vi.fn(),
     patch: vi.fn(),
     delete: vi.fn(),
   },
@@ -59,12 +57,18 @@ describe('tasks API', () => {
     );
   });
 
-  it('uses separate create and update task commands', () => {
+  it('creates with POST and updates or moves with PATCH', () => {
+    const placement = {
+      startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
+    };
+
     setTask(input);
     setTask(input, 'task-1');
+    setTask(placement, 'task-1');
 
     expect(apiClient.post).toHaveBeenCalledWith('/tasks', input);
-    expect(apiClient.put).toHaveBeenCalledWith('/tasks/task-1', input);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/tasks/task-1', input);
+    expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/tasks/task-1', placement);
   });
 
   it('sends narrow lifecycle and delete commands', () => {
@@ -73,15 +77,5 @@ describe('tasks API', () => {
 
     expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/status', { status: 'closed' });
     expect(apiClient.delete).toHaveBeenCalledWith('/tasks/task-1');
-  });
-
-  it('patches task dates and reassignment through the placement endpoint', () => {
-    const placement = {
-      startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
-    };
-
-    setTaskPlacement('task-1', placement);
-
-    expect(apiClient.patch).toHaveBeenCalledWith('/tasks/task-1/placement', placement);
   });
 });

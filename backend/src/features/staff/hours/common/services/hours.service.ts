@@ -5,7 +5,7 @@ import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.t
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { Hours, HoursFilters, SetHoursInput, SetHoursPlacementInput } from '../contracts/hours.schemas.ts';
+import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.schemas.ts';
 
 const HOURS_TABLE = 'time_entries';
 const HOURS_NOT_FOUND = 'Logged hours not found';
@@ -108,14 +108,16 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 }
 
 /**
- * Creates or replaces an hours entry and returns the complete row.
- * @param input - Complete editable entry fields.
+ * Creates or updates an hours entry (keeping omitted fields on edit) and returns the complete row.
+ * @param input - Complete entry fields on create, or the fields to change on an existing entry.
  * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
- * @param id - Existing entry to replace; omit to create.
- * @example await setHours(input, user, id) // replaces an existing entry
+ * @param id - Existing entry to update; omit to create.
+ * @example await setHours({ date: '2030-03-10' }, user, id) // updates only the entry date
  */
+export function setHours(input: SetHoursInput, user: AccessTokenPayload): Promise<Hours>;
+export function setHours(input: Partial<SetHoursInput>, user: AccessTokenPayload, id: string): Promise<Hours>;
 export function setHours(
-  input: SetHoursInput,
+  input: SetHoursInput | Partial<SetHoursInput>,
   user: AccessTokenPayload,
   id?: string,
 ): Promise<Hours> {
@@ -123,26 +125,6 @@ export function setHours(
     if (id) await lockHours(trx, id, user);
 
     const row = await setRow(trx, HOURS_TABLE, input, id);
-    return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
-  }, HOURS_CONSTRAINTS);
-}
-
-/**
- * Moves an hours entry to a new date without overwriting its other fields.
- * @param id - Entry to move.
- * @param input - Destination business date.
- * @param user - User whose write access is enforced; another staff member's entry is 404.
- * @example await setHoursPlacement(id, { date: '2030-03-10' }, user)
- */
-export function setHoursPlacement(
-  id: Hours['id'],
-  input: SetHoursPlacementInput,
-  user: AccessTokenPayload,
-): Promise<Hours> {
-  return transaction(user.userId, async trx => {
-    await lockHours(trx, id, user);
-
-    const row = await setRow(trx, HOURS_TABLE, { date: input.date }, id);
     return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
   }, HOURS_CONSTRAINTS);
 }
