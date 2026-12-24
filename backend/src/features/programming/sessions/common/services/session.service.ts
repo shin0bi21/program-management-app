@@ -3,7 +3,7 @@ import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { deleteRow, transaction, write } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -13,12 +13,16 @@ import { getPrograms } from '../../../programs/common/services/program.service.t
 import {
   SESSION_STATUS_OPTIONS,
   SESSION_TYPE_OPTIONS,
+  type CreateSessionInput,
   type Session,
   type SessionFilters,
   type SessionReferenceData,
   type SetSessionInput,
+  type SetSessionPlacementInput,
 } from '../contracts/session.schemas.ts';
 
+const SESSION_TABLE = 'program_sessions';
+const SESSION_NOT_FOUND = 'Session not found';
 const SESSION_CONSTRAINTS: ConstraintErrors = {
   uq_program_sessions_program_title_start: 'A session with this title, date, and start time in this program already exists',
   attendance_records_session_id_fkey: 'Session cannot be deleted because attendance has been recorded',
@@ -253,76 +257,96 @@ export async function getSessionReferenceData(user: AccessTokenPayload) {
 }
 
 /**
- * Creates a session or saves changes to an existing session.
- * @param input - Program ID and fields for creation, or an existing session ID and changes.
+ * Creates a session or replaces an existing session's editable fields.
+ * @param input - Program ID and creation fields (date/times optional when the program has defaults), or full edit fields.
  * @param user - User whose access is checked and whose ID is recorded on the write.
+ * @param id - Existing session to replace; omit to create.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession({ id: sessionId, date: '2030-03-10' }, user) // moves the session
+ * @example await setSession(fields, user, sessionId) // replaces an existing session
  */
-export async function setSession(input: SetSessionInput & { id?: string }, user: AccessTokenPayload): Promise<Session> {
-  const { id } = input;
+export function setSession(input: CreateSessionInput, user: AccessTokenPayload): Promise<Session>;
+export function setSession(input: SetSessionInput, user: AccessTokenPayload, id: string): Promise<Session>;
+export async function setSession(
+  input: CreateSessionInput | SetSessionInput,
+  user: AccessTokenPayload,
+  id?: string,
+): Promise<Session> {
+  return transaction(user.userId, async trx => {
+    const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
+    let fields: SessionFields;
+    let programId: string | undefined;
 
-  return saveData({
-    table: 'program_sessions',
-    userId: user.userId,
-    id,
-    notFound: 'Session not found',
-    constraints: SESSION_CONSTRAINTS,
-    lock: (trx, sessionId) => lockSession(trx, sessionId, user),
-    read: (trx, sessionId) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx),
-    write: async (trx, previous) => {
-      let programId: string;
-      let fields: SessionFields;
+    if (id) {
+      await lockSession(trx, id, user);
+      const [previous] = await readSession(id);
+      if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
 
-      // 1. Apply an edit to the saved session. For a new session, lock its program and fill in the program's default date and times.
-      if (previous) {
-        programId = previous.programId;
-        fields = {
-          sessionType: input.sessionType ?? previous.sessionType,
-          title: input.title ?? previous.title,
-          date: input.date ?? previous.date,
-          startTime: input.startTime ?? previous.startTime,
-          endTime: input.endTime ?? previous.endTime,
-          description: input.description === undefined ? previous.description : input.description,
-        };
-      } else if ('programId' in input) {
-        programId = input.programId;
-        await lockAssignmentProgram(trx, programId, user);
+      fields = {
+        sessionType: input.sessionType,
+        title: input.title,
+        date: input.date!,
+        startTime: input.startTime!,
+        endTime: input.endTime!,
+        description: input.description ?? null,
+      };
+    } else if ('programId' in input) {
+      programId = input.programId;
+      await lockAssignmentProgram(trx, programId, user);
 
-        const schedule = await getProgramSchedule(programId, trx);
-        const date = input.date ?? schedule.nextSessionDate;
-        const startTime = input.startTime ?? schedule.defaultStartTime;
-        const endTime = input.endTime ?? schedule.defaultEndTime;
-        if (!date || !startTime || !endTime) {
-          throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
-        }
-
-        fields = {
-          sessionType: input.sessionType,
-          title: input.title,
-          date,
-          startTime,
-          endTime,
-          description: input.description ?? null,
-        };
-      } else {
-        throw new NotFoundError('Session not found');
+      const schedule = await getProgramSchedule(programId, trx);
+      const date = input.date ?? schedule.nextSessionDate;
+      const startTime = input.startTime ?? schedule.defaultStartTime;
+      const endTime = input.endTime ?? schedule.defaultEndTime;
+      if (!date || !startTime || !endTime) {
+        throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
       }
 
-      // 2. Check the final clock times.
-      if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
+      fields = {
+        sessionType: input.sessionType,
+        title: input.title,
+        date,
+        startTime,
+        endTime,
+        description: input.description ?? null,
+      };
+    } else {
+      throw new NotFoundError(SESSION_NOT_FOUND);
+    }
 
-      // 3. Save the session. An edit leaves its cancellation as it was.
-      return upsertRecord(trx, 'program_sessions', {
-        sessionType: fields.sessionType,
-        title: fields.title,
-        date: fields.date,
-        startTime: fields.startTime,
-        endTime: fields.endTime,
-        description: fields.description,
-      }, { id, createOnly: { programId } });
-    },
-  });
+    if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
+
+    // Save the session. An edit leaves its cancellation as it was.
+    const values = id ? fields : { ...fields, programId };
+    const written = await write(trx, SESSION_TABLE, values, id);
+    const [saved] = await readSession(written.id);
+
+    return saved;
+  }, SESSION_CONSTRAINTS);
+}
+
+/**
+ * Moves a session to a new date without overwriting its other fields.
+ * @param id - Existing session to move.
+ * @param input - Destination business date.
+ * @param user - User whose access is checked and whose ID is recorded on the write.
+ * @example await setSessionPlacement(sessionId, { date: '2030-03-10' }, user)
+ */
+export function setSessionPlacement(
+  id: string,
+  input: SetSessionPlacementInput,
+  user: AccessTokenPayload,
+): Promise<Session> {
+  return transaction(user.userId, async trx => {
+    const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
+    await lockSession(trx, id, user);
+    const [previous] = await readSession(id);
+    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
+
+    const written = await write(trx, SESSION_TABLE, { date: input.date }, id);
+    const [saved] = await readSession(written.id);
+
+    return saved;
+  }, SESSION_CONSTRAINTS);
 }
 
 /**
@@ -333,15 +357,14 @@ export async function setSession(input: SetSessionInput & { id?: string }, user:
  */
 export async function deleteSession(id: string, user: AccessTokenPayload) {
   // 1. Delete the session. The database rejects this while it has attendance, notes, or attachments.
-  const session = await deleteData({
-    table: 'program_sessions',
-    userId: user.userId,
-    id,
-    notFound: 'Session not found',
-    constraints: SESSION_CONSTRAINTS,
-    lock: (trx, sessionId) => lockSession(trx, sessionId, user),
-    read: (trx, sessionId) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx),
-  });
+  const session = await transaction(user.userId, async trx => {
+    await lockSession(trx, id, user);
+    const [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [id] }, trx);
+    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
+
+    await deleteRow(trx, SESSION_TABLE, id);
+    return previous;
+  }, SESSION_CONSTRAINTS);
 
   // 2. Return the deleted session's ID with its refreshed cycle row.
   const keys = session.cycleId ? [{ programId: session.programId, cycleId: session.cycleId }] : [];
@@ -384,7 +407,7 @@ function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey
 
 /**
  * Locks the session's program, then the session, the same order every session write uses.
- * A missing session locks nothing, so saveData's read reports it as 404; a program the user cannot access is 404.
+ * A missing session locks nothing, so the follow-up read reports it as 404; a program the user cannot access is 404.
  * @example await lockSession(trx, sessionId, user)
  */
 async function lockSession(trx: typeof sql, id: string, user: AccessTokenPayload): Promise<void> {

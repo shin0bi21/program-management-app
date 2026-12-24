@@ -1,4 +1,4 @@
-import type { DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { CreateSessionInput, DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput, SetSessionPlacementInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
@@ -19,15 +19,28 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 }
 
 /**
- * Creates a session or edits an existing one with a full edit or a new date.
- * @param data - Creation fields with a program ID, or the fields to change on an existing session.
- * @param id - Saved session ID to edit; omit it to create a session.
- * @example await setSession({ date: '2030-03-10' }, sessionId) // moves the session
+ * Creates a session or replaces an existing session's editable fields.
+ * @param data - Creation fields with a program ID, or full editable session fields.
+ * @param id - Saved session ID to replace; omit it to create a session.
+ * @example await setSession(fields, sessionId) // replaces the session
  */
-export function setSession(data: SetSessionInput, id?: Session['id']): Promise<Session> {
-  if (id) return apiClient.patch<Session>(`/sessions/${id}`, data);
+export function setSession(data: CreateSessionInput): Promise<Session>;
+export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
+export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session>;
+export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
+  if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
+}
+
+/**
+ * Moves a session to a new date and returns its complete saved record.
+ * @param id - Saved session ID to move.
+ * @param input - Destination business date.
+ * @example await setSessionPlacement(sessionId, { date: '2030-03-10' })
+ */
+export function setSessionPlacement(id: Session['id'], input: SetSessionPlacementInput): Promise<Session> {
+  return apiClient.patch<Session>(`/sessions/${id}/placement`, input);
 }
 
 /**

@@ -9,7 +9,7 @@ import type {
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { createExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
-import { deleteData, saveData, transaction } from '../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -27,6 +27,9 @@ import {
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../common/services/uploadFileService.ts';
+
+const HOMEPAGE_IMAGE_TABLE = 'homepage_images';
+const HOMEPAGE_IMAGE_NOT_FOUND = 'Homepage image not found';
 
 type HomepageImageVariant = 'original' | 'thumbnail' | 'mobile' | 'display';
 
@@ -168,36 +171,29 @@ export async function createHomepageImage(
   const storageKey = createStorageKey('homepage', extension);
   try {
     await writeUploadFile(storageKey, validatedFile.buffer);
-    return await saveData({
-      table: 'homepage_images',
-      userId: user.userId,
-      id: undefined,
-      notFound: 'Homepage image not found',
-      read: (trx, imageId) => getHomepageImageRows(trx`image.id = ${imageId}`, trx),
-      write: async trx => {
-        // Lock the table so two uploads at once cannot take the same position.
-        await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
-        const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
-          SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
-          FROM homepage_images
-        `;
-        const fileId = await insertFileRecord(trx, {
-          storageKey,
-          filename: validatedFile.filename,
-          mimeType: validatedFile.mimetype,
-          fileSize: validatedFile.size,
-          createdBy: user.userId,
-        });
-        return trx<{ id: string }[]>`
-          INSERT INTO homepage_images ${trx({
-            fileId,
-            altText: data.caption,
-            caption: data.caption,
-            displayOrder,
-          })}
-          RETURNING id
-        `;
-      },
+    return await transaction(user.userId, async trx => {
+      // Lock the table so two uploads at once cannot take the same position.
+      await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
+      const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
+        SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
+        FROM homepage_images
+      `;
+      const fileId = await insertFileRecord(trx, {
+        storageKey,
+        filename: validatedFile.filename,
+        mimeType: validatedFile.mimetype,
+        fileSize: validatedFile.size,
+        createdBy: user.userId,
+      });
+      const written = await write(trx, HOMEPAGE_IMAGE_TABLE, {
+        fileId,
+        altText: data.caption,
+        caption: data.caption,
+        displayOrder,
+      });
+
+      const [saved] = await getHomepageImageRows(trx`image.id = ${written.id}`, trx);
+      return saved;
     });
   } catch (error) {
     await removeUploadFiles([storageKey]);
@@ -213,18 +209,19 @@ export async function createHomepageImage(
  * @example await setHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
 export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: AccessTokenPayload) {
-  return saveData({
-    table: 'homepage_images',
-    userId: user.userId,
-    id: imageId,
-    notFound: 'Homepage image not found',
-    read: (trx, id) => getHomepageImageRows(trx`image.id = ${id}`, trx),
-    write: trx => trx<{ id: string }[]>`
-      UPDATE homepage_images
-      SET alt_text = ${data.caption}, caption = ${data.caption}
-      WHERE id = ${imageId}
-      RETURNING id
-    `,
+  return transaction(user.userId, async trx => {
+    const readImage = (id: string) => getHomepageImageRows(trx`image.id = ${id}`, trx);
+    await lockRow(
+      trx,
+      HOMEPAGE_IMAGE_TABLE,
+      imageId,
+      () => readImage(imageId),
+      HOMEPAGE_IMAGE_NOT_FOUND,
+    );
+    await write(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
+    const [saved] = await readImage(imageId);
+
+    return saved;
   });
 }
 
@@ -276,36 +273,35 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
   const quarantined: Array<QuarantinedUpload | null> = [];
   let deletedStorageKey: string | null = null;
   try {
-    await deleteData({
-      table: 'homepage_images',
-      userId,
-      id: imageId,
-      notFound: 'Homepage image not found',
-      read: (trx, id) => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
-        SELECT hi.id, hi.file_id, f.storage_key
-        FROM homepage_images hi
-        LEFT JOIN files f ON f.id = hi.file_id
-        WHERE hi.id = ${id}
-      `,
-      write: async (trx, previous) => {
-        deletedStorageKey = previous.storageKey;
-        if (previous.storageKey) {
-          const keys = [
-            previous.storageKey,
-            variantStorageKey(previous.storageKey, 'thumbnail'),
-            variantStorageKey(previous.storageKey, 'mobile'),
-            variantStorageKey(previous.storageKey, 'display'),
-          ];
-          for (const key of keys) {
-            quarantined.push(await quarantineUpload(resolveUploadPath(key)));
-          }
+    await transaction(userId, async trx => {
+      const previous = await lockRow(
+        trx,
+        HOMEPAGE_IMAGE_TABLE,
+        imageId,
+        () => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
+          SELECT hi.id, hi.file_id, f.storage_key
+          FROM homepage_images hi
+          LEFT JOIN files f ON f.id = hi.file_id
+          WHERE hi.id = ${imageId}
+        `,
+        HOMEPAGE_IMAGE_NOT_FOUND,
+      );
+
+      deletedStorageKey = previous.storageKey;
+      if (previous.storageKey) {
+        const keys = [
+          previous.storageKey,
+          variantStorageKey(previous.storageKey, 'thumbnail'),
+          variantStorageKey(previous.storageKey, 'mobile'),
+          variantStorageKey(previous.storageKey, 'display'),
+        ];
+        for (const key of keys) {
+          quarantined.push(await quarantineUpload(resolveUploadPath(key)));
         }
-        await trx`
-          DELETE FROM homepage_images
-          WHERE id = ${previous.id}
-        `;
-        if (previous.fileId) await deleteFileRecord(trx, previous.fileId);
-      },
+      }
+
+      await deleteRow(trx, HOMEPAGE_IMAGE_TABLE, previous.id);
+      if (previous.fileId) await deleteFileRecord(trx, previous.fileId);
     });
   } catch (error) {
     await Promise.all(quarantined.map(restoreQuarantinedUpload));

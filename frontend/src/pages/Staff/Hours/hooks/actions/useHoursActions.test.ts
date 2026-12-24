@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteHours,
   setHours,
+  setHoursPlacement,
 } from '../../api/hours.api';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import {
@@ -21,6 +22,7 @@ vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ de
 vi.mock('../../api/hours.api', () => ({
   deleteHours: vi.fn(),
   setHours: vi.fn(),
+  setHoursPlacement: vi.fn(),
 }));
 
 const entry = makeHoursItem({
@@ -71,7 +73,14 @@ describe('useHoursActions', () => {
       note: 'Updated planning',
     }, edit.item));
 
-    expect(setHours).toHaveBeenLastCalledWith({ hours: 3, note: 'Updated planning' }, 'entry-1');
+    expect(setHours).toHaveBeenLastCalledWith({
+      staffId: entry.staffId,
+      programId: entry.programId,
+      category: entry.category,
+      date: entry.date,
+      hours: 3,
+      note: 'Updated planning',
+    }, 'entry-1');
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
     expect(rendered.client.getQueryData(tableKey)).toEqual({
       pages: [{ rows: [edited], nextCursor: null }],
@@ -103,13 +112,14 @@ describe('useHoursActions', () => {
   });
 
   it('updates saved placement and refreshes the table and summaries', async () => {
-    vi.mocked(setHours).mockResolvedValue(entry);
+    vi.mocked(setHoursPlacement).mockResolvedValue(entry);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const stale = { ...entry, date: '2026-08-18', note: 'Stale note' };
 
     await act(async () => rendered.result.current.move(stale, entry.date));
 
+    expect(setHoursPlacement).toHaveBeenCalledWith(stale.id, { date: entry.date });
     expect(rendered.calendar.upsert.mock.calls).toEqual([
       [{ ...stale, date: entry.date }],
       [entry],
@@ -120,7 +130,7 @@ describe('useHoursActions', () => {
   });
 
   it('restores an optimistic move after placement fails', async () => {
-    vi.mocked(setHours).mockRejectedValue(new Error('move failed'));
+    vi.mocked(setHoursPlacement).mockRejectedValue(new Error('move failed'));
     const rendered = renderActions();
     const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
 

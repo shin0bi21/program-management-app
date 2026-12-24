@@ -13,7 +13,7 @@ export type SessionModalTarget =
 
 export interface SessionModalProps {
   target: SessionModalTarget;
-  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
+  onSave: (input: CreateSessionInput | SetSessionInput, id?: Session['id']) => Promise<void>;
 }
 
 /** Supplies the add or edit session form and its save callback. */
@@ -25,7 +25,15 @@ export default function SessionModal(data: SessionModalProps) {
     title={session ? 'Edit Session' : 'Add Session'}
     content={SessionContent}
     onSave={({ programId, description, ...fields }: CreateSessionInput) => (
-      data.onSave({ ...fields, description: description || null, ...(!session && { programId }) }, session?.id)
+      session
+        ? data.onSave({
+          ...fields,
+          date: fields.date ?? session.date,
+          startTime: fields.startTime ?? session.startTime,
+          endTime: fields.endTime ?? session.endTime,
+          description: description || null,
+        }, session.id)
+        : data.onSave({ ...fields, programId, description: description || null })
     )}
     successMessage={() => session ? 'Updated successfully.' : 'Added successfully.'}
   />;

@@ -4,9 +4,11 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadQuery, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
-import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
+const LEAD_TABLE = 'leads';
+const LEAD_NOT_FOUND = 'Lead not found';
 const LEAD_CONSTRAINTS: ConstraintErrors = {
   lead_notes_lead_id_fkey: 'Lead cannot be deleted because it has notes',
 };
@@ -31,15 +33,16 @@ export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?:
     notes: data.notes ?? null,
   };
 
-  return saveData({
-    table: 'leads',
-    userId: user.userId,
-    id,
-    notFound: 'Lead not found',
-    read: (trx, leadId) => getLeadRows(trx`lead.id = ${leadId}`, trx),
-    write: trx => upsertRecord(trx, 'leads', values, {
-      id, createOnly: { submittedByRole: 'staff', origin: 'internal' },
-    }),
+  return transaction(user.userId, async trx => {
+    if (id) await lockLead(trx, id);
+
+    const row = id
+      ? values
+      : { ...values, submittedByRole: 'staff', origin: 'internal' };
+    const written = await write(trx, LEAD_TABLE, row, id);
+    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
+
+    return saved;
   });
 }
 
@@ -59,17 +62,15 @@ export async function createExternalLead(data: SetLeadInput, submittedByRole: 'y
     contactRelationship: data.contactRelationship,
     discoverySource: data.discoverySource,
     notes: data.notes ?? null,
+    submittedByRole,
+    origin: 'external',
   };
 
-  return saveData({
-    table: 'leads',
-    userId: null,
-    id: undefined,
-    notFound: 'Lead not found',
-    read: (trx, leadId) => getLeadRows(trx`lead.id = ${leadId}`, trx),
-    write: trx => upsertRecord(trx, 'leads', values, {
-      createOnly: { submittedByRole, origin: 'external' },
-    }),
+  return transaction(null, async trx => {
+    const written = await write(trx, LEAD_TABLE, values);
+    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
+
+    return saved;
   });
 }
 
@@ -81,30 +82,27 @@ export async function createExternalLead(data: SetLeadInput, submittedByRole: 'y
  * @example await setLeadStatus(id, 'contacted', userId) // the saved lead
  */
 export async function setLeadStatus(id: string, status: SetLeadStatusInput['status'], userId: string) {
-  return saveData({
-    table: 'leads',
-    userId,
-    id,
-    notFound: 'Lead not found',
-    read: (trx, leadId) => getLeadRows(trx`lead.id = ${leadId}`, trx),
-    write: async (trx, previous) => {
-      // 1. Reject status changes after sign-up.
-      if (previous.status === 'signed_up' || previous.convertedYouthId) {
-        throw new ConflictError('Signed-up lead status cannot be changed');
-      }
+  return transaction(userId, async trx => {
+    const previous = await lockLead(trx, id);
 
-      // 2. Save the status; its timestamp changes only when the status does.
-      return trx<{ id: string }[]>`
-        UPDATE leads
-        SET status = ${status},
-          status_updated_at = CASE
-            WHEN status = ${status} THEN status_updated_at
-            ELSE NOW()
-          END
-        WHERE id = ${id}
-        RETURNING id
-      `;
-    },
+    // 1. Reject status changes after sign-up.
+    if (previous.status === 'signed_up' || previous.convertedYouthId) {
+      throw new ConflictError('Signed-up lead status cannot be changed');
+    }
+
+    // 2. Save the status; its timestamp changes only when the status does.
+    await trx`
+      UPDATE leads
+      SET status = ${status},
+        status_updated_at = CASE
+          WHEN status = ${status} THEN status_updated_at
+          ELSE NOW()
+        END
+      WHERE id = ${id}
+    `;
+
+    const [saved] = await getLeadRows(trx`lead.id = ${id}`, trx);
+    return saved;
   });
 }
 
@@ -262,23 +260,25 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
  * @example await deleteLead(id, userId)
  */
 export async function deleteLead(id: string, userId: string) {
-  await deleteData({
-    table: 'leads',
-    userId,
-    id,
-    notFound: 'Lead not found',
-    constraints: LEAD_CONSTRAINTS,
-    read: (trx, leadId) => getLeadRows(trx`lead.id = ${leadId}`, trx),
-    write: async (trx, previous) => {
-      // 1. Keep signed-up leads; they record where each youth came from.
-      if (previous.status === 'signed_up' || previous.convertedYouthId) {
-        throw new ConflictError('Signed-up leads cannot be deleted');
-      }
+  await transaction(userId, async trx => {
+    const previous = await lockLead(trx, id);
 
-      // 2. Delete the lead. The database rejects this while the lead has notes.
-      await trx`DELETE FROM leads WHERE id = ${id}`;
-    },
-  });
+    // 1. Keep signed-up leads; they record where each youth came from.
+    if (previous.status === 'signed_up' || previous.convertedYouthId) {
+      throw new ConflictError('Signed-up leads cannot be deleted');
+    }
+
+    // 2. Delete the lead. The database rejects this while the lead has notes.
+    await deleteRow(trx, LEAD_TABLE, id);
+  }, LEAD_CONSTRAINTS);
+}
+
+/**
+ * Locks and reads one lead; missing rows are 404.
+ * @example const lead = await lockLead(trx, id)
+ */
+function lockLead(trx: typeof sql, id: string) {
+  return lockRow(trx, LEAD_TABLE, id, () => getLeadRows(trx`lead.id = ${id}`, trx), LEAD_NOT_FOUND);
 }
 
 /**

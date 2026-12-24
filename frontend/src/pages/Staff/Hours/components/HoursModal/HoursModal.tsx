@@ -1,14 +1,14 @@
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { HoursFormData } from '../../types';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useHoursModal from './hooks/useHoursModal';
 import './HoursModal.css';
 
 export interface HoursModalData extends HoursFormData {
-  onSave: (input: CreateHoursInput, item?: Hours) => Promise<void>;
+  onSave: (input: SetHoursInput, item?: Hours) => Promise<void>;
 }
 
 /** Mounts the Hours editor for add and edit actions. */
@@ -23,7 +23,7 @@ export default function HoursModal(data: HoursModalData) {
 }
 
 /** Displays the draft and loads the staff, program, and Hours options used by its fields. */
-function HoursForm(props: ModalContentProps<HoursModalData, CreateHoursInput>) {
+function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
   const form = useHoursModal(props.data);
   const staffData = useStaffReferences('hours');
   const programData = useProgramReferences({ includeInternal: true });

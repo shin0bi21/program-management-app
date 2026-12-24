@@ -1,10 +1,17 @@
 import { sql } from '../../../../../common/db/client.ts';
+import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { CreateHoursInput, EditHoursInput, Hours, HoursFilters } from '../contracts/hours.schemas.ts';
+import type { Hours, HoursFilters, SetHoursInput, SetHoursPlacementInput } from '../contracts/hours.schemas.ts';
+
+const HOURS_TABLE = 'time_entries';
+const HOURS_NOT_FOUND = 'Logged hours not found';
+const HOURS_CONSTRAINTS: ConstraintErrors = {
+  fk_time_entries_program_category: 'This category is not enabled for the selected program.',
+};
 
 /** Searchable hours values shared by calendar and table collection reads. */
 const hoursSearchValue = sql`CONCAT_WS(' ',
@@ -101,40 +108,47 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 }
 
 /**
- * Saves an hours entry and returns the complete row.
- * @param input - Creation fields or changes to an existing entry. Edits retain omitted fields.
+ * Creates or replaces an hours entry and returns the complete row.
+ * @param input - Complete editable entry fields.
  * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
- * @example await setHours({ id, date: '2030-03-10' }, user) // moves an existing entry
+ * @param id - Existing entry to replace; omit to create.
+ * @example await setHours(input, user, id) // replaces an existing entry
  */
-export function setHours(input: CreateHoursInput | (EditHoursInput & { id: string }), user: AccessTokenPayload): Promise<Hours> {
-  const target = {
-    table: 'time_entries',
-    userId: user.userId,
-    notFound: 'Logged hours not found',
-    constraints: {
-      fk_time_entries_program_category: 'This category is not enabled for the selected program.',
-    },
-    read: (trx: typeof sql, id: string) => getHoursRows(user, trx`
-      entry.id = ${id} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
-    `, trx),
-  };
+export function setHours(
+  input: SetHoursInput,
+  user: AccessTokenPayload,
+  id?: string,
+): Promise<Hours> {
+  return transaction(user.userId, async trx => {
+    if (id) await lockHours(trx, id, user);
 
-  if ('id' in input) {
-    return saveData({
-      ...target,
-      id: input.id,
-      write: (trx, previous) => upsertRecord(trx, 'time_entries', {
-        staffId: input.staffId ?? previous.staffId,
-        date: input.date ?? previous.date,
-        programId: input.programId ?? previous.programId,
-        category: input.category ?? previous.category,
-        hours: input.hours ?? previous.hours,
-        note: input.note ?? previous.note,
-      }, { id: input.id }),
-    });
-  }
+    const written = await write(trx, HOURS_TABLE, input, id);
+    const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
 
-  return saveData({ ...target, id: undefined, write: trx => upsertRecord(trx, 'time_entries', input) });
+    return saved;
+  }, HOURS_CONSTRAINTS);
+}
+
+/**
+ * Moves an hours entry to a new date without overwriting its other fields.
+ * @param id - Entry to move.
+ * @param input - Destination business date.
+ * @param user - User whose write access is enforced; another staff member's entry is 404.
+ * @example await setHoursPlacement(id, { date: '2030-03-10' }, user)
+ */
+export function setHoursPlacement(
+  id: Hours['id'],
+  input: SetHoursPlacementInput,
+  user: AccessTokenPayload,
+): Promise<Hours> {
+  return transaction(user.userId, async trx => {
+    await lockHours(trx, id, user);
+
+    const written = await write(trx, HOURS_TABLE, { date: input.date }, id);
+    const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
+
+    return saved;
+  }, HOURS_CONSTRAINTS);
 }
 
 /**
@@ -144,13 +158,25 @@ export function setHours(input: CreateHoursInput | (EditHoursInput & { id: strin
  * @example deleteHours(id, user)
  */
 export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
-  await deleteData({
-    table: 'time_entries',
-    userId: user.userId,
+  await transaction(user.userId, async trx => {
+    await lockHours(trx, id, user);
+    await deleteRow(trx, HOURS_TABLE, id);
+  }, HOURS_CONSTRAINTS);
+}
+
+/**
+ * Locks and reads one hours entry within the user's write scope; missing or unwritable rows are 404.
+ * @example const entry = await lockHours(trx, id, user)
+ */
+function lockHours(trx: typeof sql, id: string, user: AccessTokenPayload) {
+  return lockRow(
+    trx,
+    HOURS_TABLE,
     id,
-    notFound: 'Logged hours not found',
-    read: (trx, entryId) => getHoursRows(user, trx`
-      entry.id = ${entryId} AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
+    () => getHoursRows(user, trx`
+      entry.id = ${id}
+      AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
     `, trx),
-  });
+    HOURS_NOT_FOUND,
+  );
 }

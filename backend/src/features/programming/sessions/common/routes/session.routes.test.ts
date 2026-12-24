@@ -55,14 +55,22 @@ describe('Session saves', () => {
     return created.json();
   }
 
-  it('creates with POST, edits with PATCH, and rejects unknown or body-addressed edits', async () => {
+  it('creates with POST, replaces with PUT, moves with PATCH placement, and rejects unknown or body-addressed edits', async () => {
     const created = await createSession();
+    const editPayload = { sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
 
-    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Edited workshop' } });
+    const edited = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
     expect(edited.statusCode).toBe(200);
     expect(edited.json()).toEqual({ ...created, title: 'Edited workshop' });
 
-    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Missing' } });
+    const moved = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}/placement`, headers: { authorization: `Bearer ${adminToken}` }, payload: { date } });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json()).toEqual({ ...created, title: 'Edited workshop' });
+
+    const partial = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Partial' } });
+    expect(partial.statusCode).toBe(400);
+
+    const unknown = await app.inject({ method: 'PUT', url: `/api/sessions/${randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
     expect(unknown.statusCode).toBe(404);
 
     const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: sessionId, title: 'Old edit shape' } });

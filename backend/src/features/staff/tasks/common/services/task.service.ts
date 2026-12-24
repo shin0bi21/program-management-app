@@ -1,8 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError } from '../../../../../common/errors.ts';
+import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -16,6 +16,12 @@ import {
   type TaskFilters,
   type TaskStatus,
 } from '../contracts/task.schemas.ts';
+
+const TASK_TABLE = 'tasks';
+const TASK_NOT_FOUND = 'Task not found';
+const TASK_CONSTRAINTS: ConstraintErrors = {
+  fk_tasks_program_category: 'This category is not enabled for the selected program.',
+};
 
 const statusLabel = referenceLabel(TASK_STATUS_OPTIONS, sql`task.status`);
 
@@ -124,35 +130,29 @@ export function buildTaskFilters(filterValues: TaskFilters) {
  * @param id - Existing task to replace; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask(input, user, taskId) // the saved task
  */
-export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
-  return saveData({
-    table: 'tasks',
-    userId: user.userId,
-    id,
-    notFound: 'Task not found',
-    constraints: {
-      fk_tasks_program_category: 'This category is not enabled for the selected program.',
-    },
-    read: (trx, taskId) => getTaskRows(user, trx`
-      task.id = ${taskId}
-      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-    `, trx),
-    write: async trx => {
-      // 1. Check the selected staff member.
-      await assertStaffActive(input.staffId, trx);
+export function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: string) {
+  return transaction(user.userId, async trx => {
+    if (id) await lockTask(trx, id, user);
 
-      // 2. Save the task. A new task starts open; an edit keeps its status.
-      return upsertRecord(trx, 'tasks', {
-        staffId: input.staffId,
-        title: input.title,
-        programId: input.programId,
-        category: input.category,
-        startDate: input.startDate,
-        dueDate: input.dueDate,
-        details: input.details,
-      }, { id, createOnly: { status: 'open' } });
-    },
-  });
+    // 1. Check the selected staff member.
+    await assertStaffActive(input.staffId, trx);
+
+    // 2. Save the task. A new task starts open; an edit keeps its status.
+    const editable = {
+      staffId: input.staffId,
+      title: input.title,
+      programId: input.programId,
+      category: input.category,
+      startDate: input.startDate,
+      dueDate: input.dueDate,
+      details: input.details,
+    };
+    const values = id ? editable : { ...editable, status: 'open' };
+    const written = await write(trx, TASK_TABLE, values, id);
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
+
+    return saved;
+  }, TASK_CONSTRAINTS);
 }
 
 /**
@@ -162,37 +162,28 @@ export async function setTask(input: SetTaskInput, user: AccessTokenPayload, id?
  * @param user - User whose write access is checked.
  * @example setTaskPlacement(taskId, input, user)
  */
-export async function setTaskPlacement(
+export function setTaskPlacement(
   id: string,
   input: SetTaskPlacementInput,
   user: AccessTokenPayload,
 ) {
-  return saveData({
-    table: 'tasks',
-    userId: user.userId,
-    id,
-    notFound: 'Task not found',
-    constraints: {
-      fk_tasks_program_category: 'This category is not enabled for the selected program.',
-    },
-    read: (trx, taskId) => getTaskRows(user, trx`
-      task.id = ${taskId}
-      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-    `, trx),
-    write: async (trx, previous) => {
-      // 1. Check the destination assignee if reassigning.
-      const staffId = input.staffId ?? previous.staffId;
-      if (staffId !== previous.staffId) await assertStaffActive(staffId, trx);
+  return transaction(user.userId, async trx => {
+    const previous = await lockTask(trx, id, user);
 
-      // 2. Save the placement.
-      return trx<{ id: string }[]>`
-        UPDATE tasks
-        SET staff_id = ${staffId}, start_date = ${input.startDate}, due_date = ${input.dueDate}
-        WHERE id = ${id}
-        RETURNING id
-      `;
-    },
-  });
+    // 1. Check the destination assignee if reassigning.
+    const staffId = input.staffId ?? previous.staffId;
+    if (staffId !== previous.staffId) await assertStaffActive(staffId, trx);
+
+    // 2. Save the placement.
+    const written = await write(trx, TASK_TABLE, {
+      staffId,
+      startDate: input.startDate,
+      dueDate: input.dueDate,
+    }, id);
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
+
+    return saved;
+  }, TASK_CONSTRAINTS);
 }
 
 /**
@@ -202,34 +193,21 @@ export async function setTaskPlacement(
  * @param user - User whose write access is checked.
  * @example setTaskStatus(taskId, 'closed', user)
  */
-export async function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenPayload) {
-  return saveData({
-    table: 'tasks',
-    userId: user.userId,
-    id,
-    notFound: 'Task not found',
-    constraints: {
-      fk_tasks_program_category: 'This category is not enabled for the selected program.',
-    },
-    read: (trx, taskId) => getTaskRows(user, trx`
-      task.id = ${taskId}
-      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-    `, trx),
-    write: async (trx, previous) => {
-      // 1. Check the requested status.
-      if (status === previous.status) {
-        throw new ConflictError('Task already has the requested status');
-      }
+export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenPayload) {
+  return transaction(user.userId, async trx => {
+    const previous = await lockTask(trx, id, user);
 
-      // 2. Save the task status.
-      return trx<{ id: string }[]>`
-        UPDATE tasks
-        SET status = ${status}
-        WHERE id = ${id}
-        RETURNING id
-      `;
-    },
-  });
+    // 1. Check the requested status.
+    if (status === previous.status) {
+      throw new ConflictError('Task already has the requested status');
+    }
+
+    // 2. Save the task status.
+    const written = await write(trx, TASK_TABLE, { status }, id);
+    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
+
+    return saved;
+  }, TASK_CONSTRAINTS);
 }
 
 /**
@@ -239,17 +217,25 @@ export async function setTaskStatus(id: string, status: TaskStatus, user: Access
  * @example deleteTask(taskId, user)
  */
 export async function deleteTask(id: string, user: AccessTokenPayload) {
-  await deleteData({
-    table: 'tasks',
-    userId: user.userId,
-    id,
-    notFound: 'Task not found',
-    constraints: {
-      fk_tasks_program_category: 'This category is not enabled for the selected program.',
-    },
-    read: (trx, taskId) => getTaskRows(user, trx`
+  await transaction(user.userId, async trx => {
+    await lockTask(trx, id, user);
+    await deleteRow(trx, TASK_TABLE, id);
+  }, TASK_CONSTRAINTS);
+}
+
+/**
+ * Locks and reads one task within the user's write scope; missing or unwritable rows are 404.
+ * @example const task = await lockTask(trx, taskId, user)
+ */
+function lockTask(trx: typeof sql, taskId: string, user: AccessTokenPayload) {
+  return lockRow(
+    trx,
+    TASK_TABLE,
+    taskId,
+    () => getTaskRows(user, trx`
       task.id = ${taskId}
       AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
     `, trx),
-  });
+    TASK_NOT_FOUND,
+  );
 }

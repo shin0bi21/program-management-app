@@ -10,9 +10,10 @@ import {
   deleteSession,
   setSession,
   setSessionAttendance,
+  setSessionPlacement,
 } from '../../api/sessions.api';
 import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
-import type { SetSessionInput, Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { AddSessionFormContext, SessionCalendarCache } from '../../types';
@@ -87,7 +88,7 @@ export default function useSessionActions({
   }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const saveSession = useCallback(async (input: SetSessionInput, previous?: Session) => {
+  const saveSession = useCallback(async (input: CreateSessionInput | SetSessionInput, previous?: Session) => {
     const saved = await setSession(input, previous?.id);
     if (previous) {
       syncUpdatedSession(saved, previous.date);
@@ -129,7 +130,7 @@ export default function useSessionActions({
     setActionError(null);
 
     try {
-      const saved = await setSession({ date }, session.id);
+      const saved = await setSessionPlacement(session.id, { date });
       syncUpdatedSession(saved, session.date);
       return saved;
     } catch (cause) {

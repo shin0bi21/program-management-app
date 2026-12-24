@@ -67,6 +67,7 @@ vi.mock('./components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard', (
 vi.mock('./api/hours.api', () => ({
   getHoursReferenceData: vi.fn(),
   setHours: vi.fn(),
+  setHoursPlacement: vi.fn(),
   deleteHours: vi.fn(),
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
