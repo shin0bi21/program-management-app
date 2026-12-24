@@ -5,9 +5,11 @@ type CamelCase<S extends string> =
   S extends `${infer Head}_${infer Tail}`
     ? `${Head}${Capitalize<CamelCase<Tail>>}`
     : S;
+
 type CamelKeys<T> = {
   [K in keyof T as K extends string ? CamelCase<K> : K]: T[K];
 };
+
 type NullableOptional<T> = {
   [K in keyof T as null extends T[K] ? never : K]: T[K];
 } & {
