@@ -5,66 +5,69 @@ export const mutationPresets = new Map<string, (table: string) => string>([
   ['delete', renderDelete],
 ]);
 
-/** Returns the save outline. @example renderSave('schools') */
-function renderSave(table: string): string {
-  return `// At the top of the service, give each constraint its writes can violate a 409 message.
+/** Returns the shared constants and lock helper outline. @example renderSetup('schools') */
+function renderSetup(table: string): string {
+  return `// After all imports, define table, not-found message, and 409 constraint messages.
+const RECORD_TABLE = '${table}';
+const RECORD_NOT_FOUND = 'Record not found';
 const RECORD_CONSTRAINTS: ConstraintErrors = {
   ${table}_name_key: 'A record with this name already exists',
 };
 
-// Full save: create without an id, replace with one. saveData locks and reads the previous row,
-// runs the write, and returns the saved record from read; the audit triggers record the change.
-return saveData({
-  table: '${table}',
-  userId: user.userId,
-  id,
-  notFound: 'Record not found',
-  constraints: RECORD_CONSTRAINTS,
-  // The feature's row query, filtered to the target and the user's write scope.
-  read: (trx, recordId) => getRecordRows(trx\`record.id = \${recordId}\`, trx),
-  write: trx => upsertRecord(trx, '${table}', { name: input.name }, { id }),
-});
+function lockRecord(trx: typeof sql, id: string) {
+  return lockRow(
+    trx,
+    RECORD_TABLE,
+    id,
+    () => getRecordRows(trx\`record.id = \${id}\`, trx),
+    RECORD_NOT_FOUND,
+  );
+}`;
+}
+
+/** Returns the full-record save outline (POST / and PUT /:id). @example renderSave('schools') */
+function renderSave(table: string): string {
+  return `${renderSetup(table)}
+
+// POST / -> setRecord(input, user) | PUT /:id -> setRecord(input, user, id)
+return transaction(user.userId, async trx => {
+  if (id) await lockRecord(trx, id);
+
+  const written = await write(trx, RECORD_TABLE, { name: input.name }, id);
+  const [saved] = await getRecordRows(trx\`record.id = \${written.id}\`, trx);
+
+  return saved;
+}, RECORD_CONSTRAINTS);
 `;
 }
 
-/** Returns the update outline. @example renderUpdate('schools') */
+/** Returns the targeted partial-update outline (PATCH /:id/<part>). @example renderUpdate('schools') */
 function renderUpdate(table: string): string {
-  return `// Existing-only command, such as a lifecycle transition. A required id gives write the locked previous row.
-return saveData({
-  table: '${table}',
-  userId: user.userId,
-  id,
-  notFound: 'Record not found',
-  read: (trx, recordId) => getRecordRows(trx\`record.id = \${recordId}\`, trx),
-  write: (trx, previous) => {
-    // Check the transition against the saved state, then change only the command's fields.
-    if (previous.status === 'closed') throw new ConflictError('Closed records cannot change status');
-    return trx<{ id: string }[]>\`
-      UPDATE ${table}
-      SET status = \${input.status}
-      WHERE id = \${id}
-      RETURNING id
-    \`;
-  },
-});
+  return `${renderSetup(table)}
+
+// PATCH /:id/<part> -> setRecord<Part>(id, input, user)
+return transaction(user.userId, async trx => {
+  const previous = await lockRecord(trx, id);
+
+  // Check the transition against the saved state, then update only this endpoint's fields.
+  if (previous.status === 'closed') throw new ConflictError('Closed records cannot change status');
+  const written = await write(trx, RECORD_TABLE, { status: input.status }, id);
+  const [saved] = await getRecordRows(trx\`record.id = \${written.id}\`, trx);
+
+  return saved;
+}, RECORD_CONSTRAINTS);
 `;
 }
 
-/** Returns the delete outline. @example renderDelete('schools') */
+/** Returns the delete outline (DELETE /:id). @example renderDelete('schools') */
 function renderDelete(table: string): string {
-  return `// At the top of the service, give each foreign key that keeps the record a 409 message.
-const RECORD_CONSTRAINTS: ConstraintErrors = {
-  dependents_record_id_fkey: 'Record cannot be deleted because other records reference it',
-};
+  return `${renderSetup(table)}
 
-// Deletes the row outright, not a soft removal; deleteData locks and reads it first.
-await deleteData({
-  table: '${table}',
-  userId: user.userId,
-  id,
-  notFound: 'Record not found',
-  constraints: RECORD_CONSTRAINTS,
-  read: (trx, recordId) => getRecordRows(trx\`record.id = \${recordId}\`, trx),
-});
+// DELETE /:id -> deleteRecord(id, user)
+// Deletes the row outright, not a soft removal; lockRecord locks and authorizes it first.
+await transaction(user.userId, async trx => {
+  await lockRecord(trx, id);
+  await deleteRow(trx, RECORD_TABLE, id);
+}, RECORD_CONSTRAINTS);
 `;
 }

@@ -6,10 +6,11 @@ import {
   deleteHours,
   getHoursReferenceData,
   setHours,
+  setHoursPlacement,
 } from './hours.api';
 
 vi.mock('../../../../http/client', () => ({
-  apiClient: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  apiClient: { get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn(), delete: vi.fn() },
 }));
 
 describe('hours API', () => {
@@ -25,24 +26,25 @@ describe('hours API', () => {
     );
   });
 
-  it('creates with POST and uses the same PATCH endpoint for edits and moves', () => {
+  it('creates with POST, replaces with PUT, and moves with PATCH placement', () => {
     const input = {
       staffId: 'staff-1',
+      programId: 'program-1',
       date: '2026-08-19',
       category: 'meeting' as const,
       hours: 2,
-      note: '',
+      note: 'Planning',
     };
 
     setHours(input);
-    setHours({ hours: 3 }, 'entry-1');
-    setHours({ date: '2026-08-20' }, 'entry-1');
+    setHours({ ...input, hours: 3 }, 'entry-1');
+    setHoursPlacement('entry-1', { date: '2026-08-20' });
     deleteHours('entry-1');
 
     expect(apiClient.delete).toHaveBeenCalledWith('/hours/entry-1');
     expect(apiClient.post).toHaveBeenCalledWith('/hours', input);
-    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/hours/entry-1', { hours: 3 });
-    expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/hours/entry-1', {
+    expect(apiClient.put).toHaveBeenCalledWith('/hours/entry-1', { ...input, hours: 3 });
+    expect(apiClient.patch).toHaveBeenCalledWith('/hours/entry-1/placement', {
       date: '2026-08-20',
     });
   });

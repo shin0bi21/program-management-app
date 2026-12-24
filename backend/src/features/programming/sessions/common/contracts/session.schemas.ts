@@ -56,6 +56,9 @@ const sessionFields = z.strictObject({
 });
 
 const sessionId = z.string().uuid('Invalid session ID');
+export const sessionParamsSchema = {
+  params: z.object({ sessionId }),
+};
 
 const sessionTimeOrder = {
   check: (data: { startTime?: string; endTime?: string }) => !data.startTime || !data.endTime || data.endTime > data.startTime,
@@ -66,12 +69,16 @@ const createSessionBody = sessionFields.partial({ date: true, startTime: true, e
   .extend({ programId: z.string().min(1, 'Select a program').uuid('Invalid program ID') })
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
-const editSessionBody = sessionFields.partial()
-  .refine(data => Object.keys(data).length > 0, { message: 'At least one session field is required' })
+const setSessionBody = sessionFields
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
 export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
-export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody, response: { 200: sessionSchema } };
+export const setSessionSchema = { ...sessionParamsSchema, body: setSessionBody, response: { 200: sessionSchema } };
+export const setSessionPlacementSchema = {
+  ...sessionParamsSchema,
+  body: z.strictObject({ date: dateSchema }),
+  response: { 200: sessionSchema },
+};
 
 export const sessionFiltersSchema = z.object({
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
@@ -97,7 +104,8 @@ export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.response[200]>;
 export type DeleteSessionResult = z.infer<typeof deleteSessionSchema.response[200]>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
-export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
+export type SetSessionInput = z.infer<typeof setSessionBody>;
+export type SetSessionPlacementInput = z.infer<typeof setSessionPlacementSchema.body>;
 
 export const SESSION_TYPE_OPTIONS = [
   { id: 'Field Trip', name: 'Field Trip' },

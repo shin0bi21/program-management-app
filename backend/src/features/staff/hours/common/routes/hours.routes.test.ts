@@ -37,10 +37,15 @@ describe('Hours HTTP boundary', () => {
     expect(table.statusCode).toBe(200);
     expect(table.json().rows).toEqual([created.json()]);
 
-    const updated = await app.inject({ method: 'PATCH', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` }, payload: { note: '  HTTP edit  ' } });
+    const updated = await app.inject({
+      method: 'PUT',
+      url: `/api/hours/${id}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: hoursInput(fixture, { note: '  HTTP edit  ' }),
+    });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual({ ...created.json(), note: 'HTTP edit' });
-    const moved = await app.inject({ method: 'PATCH', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` }, payload: { date: fixture.placementDate } });
+    const moved = await app.inject({ method: 'PATCH', url: `/api/hours/${id}/placement`, headers: { authorization: `Bearer ${token}` }, payload: { date: fixture.placementDate } });
     expect(moved.statusCode).toBe(200);
     expect(moved.json()).toEqual(expect.objectContaining({ id, date: fixture.placementDate }));
     const deleted = await app.inject({ method: 'DELETE', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` } });
@@ -48,17 +53,23 @@ describe('Hours HTTP boundary', () => {
     expect(deleted.body).toBe('');
   });
 
-  it('rejects empty edits and fields outside the save contract', async () => {
+  it('rejects partial PUT updates, empty placements, and fields outside the save contract', async () => {
     const endpoint = `/api/hours/${crypto.randomUUID()}`;
     const invalidEdits = [
       {},
-      { id: crypto.randomUUID() },
-      { cycleId: fixture.activeCycleId },
-      { type: 'session' },
-      { sessionId: crypto.randomUUID() },
+      { note: 'Only note' },
+      { ...hoursInput(fixture), id: crypto.randomUUID() },
+      { ...hoursInput(fixture), cycleId: fixture.activeCycleId },
+      { ...hoursInput(fixture), type: 'session' },
+      { ...hoursInput(fixture), sessionId: crypto.randomUUID() },
     ];
     for (const input of invalidEdits) {
-      const response = await app.inject({ method: 'PATCH', url: endpoint, headers: { authorization: `Bearer ${token}` }, payload: input });
+      const response = await app.inject({ method: 'PUT', url: endpoint, headers: { authorization: `Bearer ${token}` }, payload: input });
+      expect(response.statusCode).toBe(400);
+    }
+
+    for (const input of [{}, { date: fixture.placementDate, note: 'Extra' }]) {
+      const response = await app.inject({ method: 'PATCH', url: `${endpoint}/placement`, headers: { authorization: `Bearer ${token}` }, payload: input });
       expect(response.statusCode).toBe(400);
     }
 

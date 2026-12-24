@@ -1,12 +1,15 @@
 import { sql } from '../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
-import { saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { lockRow, transaction, write } from '../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 import { inviteYouthAccount } from '../../../admin/accounts/common/services/account.service.ts';
 import type { SetYouthContactsInput, SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
+
+const YOUTH_TABLE = 'users';
+const YOUTH_NOT_FOUND = 'Youth profile not found';
 
 /**
  * Builds youth profiles for table lists, direct reads, and save responses.
@@ -207,34 +210,32 @@ export async function getYouthRoleId(trx: typeof sql) {
  * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // the saved youth
  */
 export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id?: string): Promise<YouthProfile> {
-  const youth = await saveData({
-    table: 'users',
-    userId: user.userId,
-    id,
-    notFound: 'Youth profile not found',
-    read: (trx, youthId) => getYouthRows(trx`youth.id = ${youthId}`, trx),
-    write: async (trx, previous) => {
-      // 1. Save the youth's name, then their profile.
-      const [written] = await upsertRecord(trx, 'users', { firstName: data.firstName, lastName: data.lastName }, {
-        id, createOnly: { roleId: await getYouthRoleId(trx) },
-      });
-      if (!written) throw new InternalServerError('Youth save returned no record');
+  const youth = await transaction(user.userId, async trx => {
+    let previous: YouthProfile | undefined;
+    if (id) previous = await lockYouth(trx, id);
 
-      const profile = {
-        dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,
-        schoolId: data.schoolId ?? null,
-      };
-      await trx`
-        INSERT INTO youth_profiles ${trx({ userId: written.id, ...profile })}
-        ON CONFLICT (user_id) DO UPDATE
-        SET ${trx(profile)}
-      `;
+    // 1. Save the youth's name, then their profile.
+    const userValues = id
+      ? { firstName: data.firstName, lastName: data.lastName }
+      : { firstName: data.firstName, lastName: data.lastName, roleId: await getYouthRoleId(trx) };
+    const written = await write(trx, YOUTH_TABLE, userValues, id);
 
-      // 2. Replace the saved addresses and contacts with the submitted lists.
-      await setAddresses(trx, written.id, data.addresses ?? []);
-      await setContacts(trx, written.id, data.contacts ?? []);
-      return [written];
-    },
+    const profile = {
+      dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,
+      schoolId: data.schoolId ?? null,
+    };
+    await trx`
+      INSERT INTO youth_profiles ${trx({ userId: written.id, ...profile })}
+      ON CONFLICT (user_id) DO UPDATE
+      SET ${trx(profile)}
+    `;
+
+    // 2. Replace the saved addresses and contacts with the submitted lists.
+    await setAddresses(trx, written.id, data.addresses ?? []);
+    await setContacts(trx, written.id, data.contacts ?? []);
+
+    const [saved] = await getYouthRows(trx`youth.id = ${written.id}`, trx);
+    return saved;
   });
 
   // Invite the supplied email after commit when the youth has no account yet.
@@ -252,30 +253,35 @@ export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id
 export async function setYouthContacts(id: string, data: SetYouthContactsInput, currentUserId: string) {
   const { contacts } = data;
 
-  return saveData({
-    table: 'users',
-    userId: currentUserId,
-    id,
-    notFound: 'Youth profile not found',
-    read: (trx, youthId) => getYouthRows(trx`youth.id = ${youthId}`, trx),
-    write: async trx => {
-      // 1. Check that submitted contacts belong to this youth.
-      const activeContacts = await trx<{ contactId: string }[]>`
-        SELECT contact_id
-        FROM user_has_contacts
-        WHERE user_id = ${id} AND active = true
-      `;
-      const activeContactIds = new Set(activeContacts.map(contact => contact.contactId));
-      const hasUnavailableContact = contacts.some(contact => (
-        contact.id !== undefined && !activeContactIds.has(contact.id)
-      ));
-      if (hasUnavailableContact) throw new NotFoundError('One or more youth contacts were not found');
+  return transaction(currentUserId, async trx => {
+    await lockYouth(trx, id);
 
-      // 2. Save the replacement contacts.
-      await setContacts(trx, id, contacts);
-      return [{ id }];
-    },
+    // 1. Check that submitted contacts belong to this youth.
+    const activeContacts = await trx<{ contactId: string }[]>`
+      SELECT contact_id
+      FROM user_has_contacts
+      WHERE user_id = ${id} AND active = true
+    `;
+    const activeContactIds = new Set(activeContacts.map(contact => contact.contactId));
+    const hasUnavailableContact = contacts.some(contact => (
+      contact.id !== undefined && !activeContactIds.has(contact.id)
+    ));
+    if (hasUnavailableContact) throw new NotFoundError('One or more youth contacts were not found');
+
+    // 2. Save the replacement contacts.
+    await setContacts(trx, id, contacts);
+
+    const [saved] = await getYouthRows(trx`youth.id = ${id}`, trx);
+    return saved;
   });
+}
+
+/**
+ * Locks and reads one youth profile; missing rows are 404.
+ * @example const youth = await lockYouth(trx, id)
+ */
+function lockYouth(trx: typeof sql, id: string) {
+  return lockRow(trx, YOUTH_TABLE, id, () => getYouthRows(trx`youth.id = ${id}`, trx), YOUTH_NOT_FOUND);
 }
 
 type AddressInput = {

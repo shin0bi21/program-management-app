@@ -1,6 +1,9 @@
 import { sql } from '../../../../common/db/client.ts';
 import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../common/services/dataService.ts';
+
+const PROFILE_NOTE_TABLE = 'youth_profile_notes';
+const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -29,15 +32,16 @@ export function getYouthProfileNotes(youthId: string, query = sql) {
  * @example await setYouthProfileNote(youthId, { category: 'general', details: 'Met family.' }, userId) // saved note
  */
 export async function setYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string, noteId?: string) {
-  return saveData({
-    table: 'youth_profile_notes',
-    userId,
-    id: noteId,
-    notFound: 'Profile note not found',
-    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
-    write: trx => upsertRecord(trx, 'youth_profile_notes', { category: data.category, details: data.details }, {
-      id: noteId, createOnly: { youthId },
-    }),
+  return transaction(userId, async trx => {
+    if (noteId) await lockProfileNote(trx, youthId, noteId);
+
+    const values = noteId
+      ? { category: data.category, details: data.details }
+      : { youthId, category: data.category, details: data.details };
+    const written = await write(trx, PROFILE_NOTE_TABLE, values, noteId);
+    const [saved] = (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === written.id);
+
+    return saved;
   });
 }
 
@@ -49,11 +53,22 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
  * @example await deleteYouthProfileNote(youthId, noteId, userId)
  */
 export async function deleteYouthProfileNote(youthId: string, noteId: string, userId: string) {
-  await deleteData({
-    table: 'youth_profile_notes',
-    userId,
-    id: noteId,
-    notFound: 'Profile note not found',
-    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
+  await transaction(userId, async trx => {
+    await lockProfileNote(trx, youthId, noteId);
+    await deleteRow(trx, PROFILE_NOTE_TABLE, noteId);
   });
+}
+
+/**
+ * Locks and reads one note belonging to the youth; missing or cross-youth notes are 404.
+ * @example const note = await lockProfileNote(trx, youthId, noteId)
+ */
+function lockProfileNote(trx: typeof sql, youthId: string, noteId: string) {
+  return lockRow(
+    trx,
+    PROFILE_NOTE_TABLE,
+    noteId,
+    async () => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === noteId),
+    PROFILE_NOTE_NOT_FOUND,
+  );
 }

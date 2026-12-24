@@ -1,6 +1,9 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { LeadNote, SetLeadNoteInput } from '../contracts/leadNote.schemas.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+
+const LEAD_NOTE_TABLE = 'lead_notes';
+const LEAD_NOTE_NOT_FOUND = 'Lead note not found';
 
 /**
  * Lists a lead's follow-up notes, newest first, with each author's name; an unknown lead has none.
@@ -28,15 +31,16 @@ export function getLeadNotes(leadId: string, query = sql) {
  * @example await setLeadNote(leadId, { details: 'Called family.' }, userId) // saved note with author name
  */
 export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId: string, noteId?: string) {
-  return saveData({
-    table: 'lead_notes',
-    userId,
-    id: noteId,
-    notFound: 'Lead note not found',
-    read: async (trx, id) => (await getLeadNotes(leadId, trx)).filter(note => note.id === id),
-    write: trx => upsertRecord(trx, 'lead_notes', { details: data.details }, {
-      id: noteId, createOnly: { leadId, category: 'follow_up' },
-    }),
+  return transaction(userId, async trx => {
+    if (noteId) await lockLeadNote(trx, leadId, noteId);
+
+    const values = noteId
+      ? { details: data.details }
+      : { leadId, category: 'follow_up', details: data.details };
+    const written = await write(trx, LEAD_NOTE_TABLE, values, noteId);
+    const [saved] = (await getLeadNotes(leadId, trx)).filter(note => note.id === written.id);
+
+    return saved;
   });
 }
 
@@ -48,11 +52,22 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
  * @example await deleteLeadNote(leadId, noteId, userId)
  */
 export async function deleteLeadNote(leadId: string, noteId: string, userId: string) {
-  await deleteData({
-    table: 'lead_notes',
-    userId,
-    id: noteId,
-    notFound: 'Lead note not found',
-    read: async (trx, id) => (await getLeadNotes(leadId, trx)).filter(note => note.id === id),
+  await transaction(userId, async trx => {
+    await lockLeadNote(trx, leadId, noteId);
+    await deleteRow(trx, LEAD_NOTE_TABLE, noteId);
   });
+}
+
+/**
+ * Locks and reads one note belonging to the lead; missing or cross-lead notes are 404.
+ * @example const note = await lockLeadNote(trx, leadId, noteId)
+ */
+function lockLeadNote(trx: typeof sql, leadId: string, noteId: string) {
+  return lockRow(
+    trx,
+    LEAD_NOTE_TABLE,
+    noteId,
+    async () => (await getLeadNotes(leadId, trx)).filter(note => note.id === noteId),
+    LEAD_NOTE_NOT_FOUND,
+  );
 }
