@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import SessionModal from './SessionModal';
+import SessionModal, { type SessionModalProps } from './SessionModal';
 
 const session = makeProgramSession({
   programId: '00000000-0000-4000-8000-000000000001',
@@ -23,7 +22,7 @@ vi.mock('../../hooks/data/useSessionReferenceData', () => ({
 
 describe('SessionModal', () => {
   it('submits edits with the saved date and minute-based clock times', async () => {
-    const onSave = vi.fn<ComponentProps<typeof SessionModal>['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<Extract<SessionModalProps, { target: { mode: 'edit' } }>['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
     renderOpenModal(SessionModal, { target: { mode: 'edit', session }, onSave });
 

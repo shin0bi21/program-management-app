@@ -2,7 +2,7 @@ import { sql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -148,10 +148,8 @@ export function setTask(input: SetTaskInput, user: AccessTokenPayload, id?: stri
       details: input.details,
     };
     const values = id ? editable : { ...editable, status: 'open' };
-    const written = await write(trx, TASK_TABLE, values, id);
-    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, TASK_TABLE, values, id);
+    return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }
 
@@ -175,14 +173,12 @@ export function setTaskPlacement(
     if (staffId !== previous.staffId) await assertStaffActive(staffId, trx);
 
     // 2. Save the placement.
-    const written = await write(trx, TASK_TABLE, {
+    const row = await setRow(trx, TASK_TABLE, {
       staffId,
       startDate: input.startDate,
       dueDate: input.dueDate,
     }, id);
-    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
-
-    return saved;
+    return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }
 
@@ -203,10 +199,8 @@ export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenP
     }
 
     // 2. Save the task status.
-    const written = await write(trx, TASK_TABLE, { status }, id);
-    const [saved] = await getTaskRows(user, trx`task.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, TASK_TABLE, { status }, id);
+    return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }
 

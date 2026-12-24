@@ -104,18 +104,18 @@ describe('useSessionActions', () => {
     api.setSession.mockResolvedValue(session);
 
     act(() => result.current.add({ programId: 'program-1' }));
-    const addEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const addEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'add' } }>;
     expect(addEditor.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
     await act(async () => {
       await addEditor.onSave({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' }, undefined);
+    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
 
     invalidate.mockClear();
     act(() => result.current.edit(session));
-    const editEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const editEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'edit' } }>;
     expect(editEditor.target).toEqual({ mode: 'edit', session });
     const editFields = {
       sessionType: 'Regular' as const,

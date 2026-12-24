@@ -2,7 +2,7 @@ import { sql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const SCHOOL_TABLE = 'schools';
 const SCHOOL_NOT_FOUND = 'School not found';
@@ -24,10 +24,8 @@ export function setSchool(data: SetSchoolInput, userId: string, id?: string): Pr
   return transaction(userId, async trx => {
     if (id) await lockSchool(trx, id);
 
-    const written = await write(trx, SCHOOL_TABLE, { name: data.name }, id);
-    const [saved] = await getSchoolRows(trx, written.id);
-
-    return saved;
+    const row = await setRow(trx, SCHOOL_TABLE, { name: data.name }, id);
+    return validateRow(await getSchoolRows(trx, row.id), SCHOOL_TABLE);
   }, SCHOOL_CONSTRAINTS);
 }
 

@@ -8,8 +8,8 @@ import type {
   SetHomepageImageInput,
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
-import { createExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../common/services/dataService.ts';
+import { setExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -147,7 +147,7 @@ export async function getHomepageImageFile(
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
 export async function submitPublicLead({ submittedByRole, website: _website, ...lead }: PublicLeadInput) {
-  return createExternalLead(lead, submittedByRole);
+  return setExternalLead(lead, submittedByRole);
 }
 
 /**
@@ -185,15 +185,14 @@ export async function createHomepageImage(
         fileSize: validatedFile.size,
         createdBy: user.userId,
       });
-      const written = await write(trx, HOMEPAGE_IMAGE_TABLE, {
+      const row = await setRow(trx, HOMEPAGE_IMAGE_TABLE, {
         fileId,
         altText: data.caption,
         caption: data.caption,
         displayOrder,
       });
 
-      const [saved] = await getHomepageImageRows(trx`image.id = ${written.id}`, trx);
-      return saved;
+      return validateRow(await getHomepageImageRows(trx`image.id = ${row.id}`, trx), HOMEPAGE_IMAGE_TABLE);
     });
   } catch (error) {
     await removeUploadFiles([storageKey]);
@@ -218,10 +217,8 @@ export async function setHomepageImage(imageId: string, data: SetHomepageImageIn
       () => readImage(imageId),
       HOMEPAGE_IMAGE_NOT_FOUND,
     );
-    await write(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
-    const [saved] = await readImage(imageId);
-
-    return saved;
+    await setRow(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
+    return validateRow(await readImage(imageId), HOMEPAGE_IMAGE_TABLE);
   });
 }
 

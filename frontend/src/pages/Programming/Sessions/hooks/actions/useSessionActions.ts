@@ -88,23 +88,25 @@ export default function useSessionActions({
   }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const saveSession = useCallback(async (input: CreateSessionInput | SetSessionInput, previous?: Session) => {
-    const saved = await setSession(input, previous?.id);
-    if (previous) {
-      syncUpdatedSession(saved, previous.date);
-      return;
-    }
-
-    await refreshCreatedSessions();
-  }, [refreshCreatedSessions, syncUpdatedSession]);
-
   const add = useCallback((context: AddSessionFormContext = {}) => {
-    openModal(SessionModal, { target: { mode: 'add', context }, onSave: input => saveSession(input) });
-  }, [openModal, saveSession]);
+    openModal(SessionModal, {
+      target: { mode: 'add', context },
+      onSave: async (input: CreateSessionInput) => {
+        await setSession(input);
+        await refreshCreatedSessions();
+      },
+    });
+  }, [openModal, refreshCreatedSessions]);
 
   const edit = useCallback((session: Session) => {
-    openModal(SessionModal, { target: { mode: 'edit', session }, onSave: input => saveSession(input, session) });
-  }, [openModal, saveSession]);
+    openModal(SessionModal, {
+      target: { mode: 'edit', session },
+      onSave: async (input: SetSessionInput, id: Session['id']) => {
+        const saved = await setSession(input, id);
+        syncUpdatedSession(saved, session.date);
+      },
+    });
+  }, [openModal, syncUpdatedSession]);
 
   // Attendance modal workflow.
   const syncAttendance = useCallback((result: SetSessionAttendanceResult) => {

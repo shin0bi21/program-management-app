@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -146,7 +146,7 @@ export async function createSessionAttachment(
         createdBy: user.userId,
       });
 
-      const written = await write(trx, ATTACHMENT_TABLE, {
+      const row = await setRow(trx, ATTACHMENT_TABLE, {
         sessionId,
         fileId,
         title: data.title,
@@ -156,14 +156,13 @@ export async function createSessionAttachment(
       if (data.youthIds.length) {
         await trx`
           INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
-            attachmentId: written.id,
+            attachmentId: row.id,
             youthId,
           })))}
         `;
       }
 
-      const [saved] = await getSessionAttachmentRows(trx`sa.id = ${written.id}`, trx);
-      return saved;
+      return validateRow(await getSessionAttachmentRows(trx`sa.id = ${row.id}`, trx), ATTACHMENT_TABLE);
     });
   } catch (error) {
     await removeUploadFiles([storageKey]);
@@ -195,7 +194,7 @@ export async function setSessionAttachment(
       ATTACHMENT_NOT_FOUND,
     );
 
-    await write(trx, ATTACHMENT_TABLE, {
+    await setRow(trx, ATTACHMENT_TABLE, {
       title: data.title,
       description: data.description,
     }, attachmentId);
@@ -209,8 +208,7 @@ export async function setSessionAttachment(
       'Session attachments can only reference youth in the session roster',
     );
 
-    const [saved] = await readAttachment(attachmentId);
-    return saved;
+    return validateRow(await readAttachment(attachmentId), ATTACHMENT_TABLE);
   });
 }
 

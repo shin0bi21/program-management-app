@@ -26,7 +26,6 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
  */
 export function setSession(data: CreateSessionInput): Promise<Session>;
 export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
-export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session>;
 export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
   if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
 

@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
-import { lockRow, transaction, write } from '../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
@@ -218,24 +218,23 @@ export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id
     const userValues = id
       ? { firstName: data.firstName, lastName: data.lastName }
       : { firstName: data.firstName, lastName: data.lastName, roleId: await getYouthRoleId(trx) };
-    const written = await write(trx, YOUTH_TABLE, userValues, id);
+    const row = await setRow(trx, YOUTH_TABLE, userValues, id);
 
     const profile = {
       dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,
       schoolId: data.schoolId ?? null,
     };
     await trx`
-      INSERT INTO youth_profiles ${trx({ userId: written.id, ...profile })}
+      INSERT INTO youth_profiles ${trx({ userId: row.id, ...profile })}
       ON CONFLICT (user_id) DO UPDATE
       SET ${trx(profile)}
     `;
 
     // 2. Replace the saved addresses and contacts with the submitted lists.
-    await setAddresses(trx, written.id, data.addresses ?? []);
-    await setContacts(trx, written.id, data.contacts ?? []);
+    await setAddresses(trx, row.id, data.addresses ?? []);
+    await setContacts(trx, row.id, data.contacts ?? []);
 
-    const [saved] = await getYouthRows(trx`youth.id = ${written.id}`, trx);
-    return saved;
+    return validateRow(await getYouthRows(trx`youth.id = ${row.id}`, trx), YOUTH_TABLE);
   });
 
   // Invite the supplied email after commit when the youth has no account yet.
@@ -271,8 +270,7 @@ export async function setYouthContacts(id: string, data: SetYouthContactsInput, 
     // 2. Save the replacement contacts.
     await setContacts(trx, id, contacts);
 
-    const [saved] = await getYouthRows(trx`youth.id = ${id}`, trx);
-    return saved;
+    return validateRow(await getYouthRows(trx`youth.id = ${id}`, trx), YOUTH_TABLE);
   });
 }
 

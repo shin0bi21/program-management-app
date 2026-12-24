@@ -74,7 +74,7 @@ supplied. The route returns 201 for a create and 200 for an update; see
 edits such as calendar drags or status buttons, add a separate
 `PATCH /:id/<part>` route (`set<Domain><Part>(id, input, user)`).
 
-Run the save through the four flat helpers in
+Run the save through the flat helpers in
 [`dataService.ts`](../../backend/src/common/services/dataService.ts):
 
 1. **`transaction(userId, operation, constraints?)`:** opens an audited
@@ -86,19 +86,21 @@ Run the save through the four flat helpers in
    with 404 before modifying anything. Features that must lock related rows in a
    fixed order first (such as a session's program before the session) call their
    own lock helper and read directly.
-3. **`write(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
-   is omitted) or `UPDATE` of defined columns (when `id` is set; skips `undefined`
-   keys and returns `{ id }` without issuing SQL when nothing remains). For fields
-   set only on create, merge them at the caller when `id` is omitted:
+3. **`setRow(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
+   is omitted) or `UPDATE` (when `id` is set). For fields set only on create,
+   merge them at the caller when `id` is omitted:
    `const values = id ? editable : { ...editable, status: 'open' };`.
 4. **`deleteRow(trx, table, id)`:** deletes the row by ID after `lockRow` has
    locked and authorized it.
+5. **`validateRow(rows, table)`:** returns the row read back after `setRow` or
+   throws `InternalServerError` when none is returned.
 
-After `write`, read back the canonical row with the feature's row query (without
-re-checking write scope). Keep `PATCH /:id/<part>` for lightweight partial updates
-(such as placement or status) so concurrent edits on unrelated fields are not
-clobbered. The [mutation scaffold](README.md#scaffold-a-feature-owner) prints an
-outline for each.
+After `setRow`, read back the canonical row with the feature's row query (without
+re-checking write scope) and pass it through `validateRow`. Keep
+`PATCH /:id/<part>` for lightweight partial updates (such as placement or status)
+so concurrent edits on unrelated fields are not clobbered. The
+[mutation scaffold](README.md#scaffold-a-feature-owner) prints an outline for
+each.
 
 Avoid separate insert and update helpers that duplicate the same field mapping and
 result handling. Multi-record workflows run in `transaction()` and keep their

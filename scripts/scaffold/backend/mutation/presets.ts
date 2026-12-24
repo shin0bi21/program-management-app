@@ -33,10 +33,8 @@ function renderSave(table: string): string {
 return transaction(user.userId, async trx => {
   if (id) await lockRecord(trx, id);
 
-  const written = await write(trx, RECORD_TABLE, { name: input.name }, id);
-  const [saved] = await getRecordRows(trx\`record.id = \${written.id}\`, trx);
-
-  return saved;
+  const row = await setRow(trx, RECORD_TABLE, { name: input.name }, id);
+  return validateRow(await getRecordRows(trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
 }
@@ -51,10 +49,8 @@ return transaction(user.userId, async trx => {
 
   // Check the transition against the saved state, then update only this endpoint's fields.
   if (previous.status === 'closed') throw new ConflictError('Closed records cannot change status');
-  const written = await write(trx, RECORD_TABLE, { status: input.status }, id);
-  const [saved] = await getRecordRows(trx\`record.id = \${written.id}\`, trx);
-
-  return saved;
+  const row = await setRow(trx, RECORD_TABLE, { status: input.status }, id);
+  return validateRow(await getRecordRows(trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
 }

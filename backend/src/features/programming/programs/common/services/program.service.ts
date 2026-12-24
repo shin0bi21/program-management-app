@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
-import { lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
@@ -110,7 +110,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     }
 
     // Save the settings. The database rejects a title another program already uses, ignoring letter case.
-    const written = await write(trx, PROGRAM_TABLE, {
+    const row = await setRow(trx, PROGRAM_TABLE, {
       title: data.title.trim(),
       minAge: data.minAge ?? null,
       maxAge: data.maxAge ?? null,
@@ -123,17 +123,16 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
 
     await trx`
       DELETE FROM program_has_categories
-      WHERE program_id = ${written.id}
+      WHERE program_id = ${row.id}
         AND NOT (category_id = ANY(${trx.array(data.categoryIds)}::text[]))
     `;
     await trx`
       INSERT INTO program_has_categories (program_id, category_id)
-      SELECT ${written.id}, UNNEST(${trx.array(data.categoryIds)}::text[])
+      SELECT ${row.id}, UNNEST(${trx.array(data.categoryIds)}::text[])
       ON CONFLICT (program_id, category_id) DO NOTHING
     `;
 
-    const [saved] = await readProgram(written.id);
-    return saved;
+    return validateRow(await readProgram(row.id), PROGRAM_TABLE);
   }, PROGRAM_CONSTRAINTS);
 
   // 2. Return the program with its cycle and youth rows, so the page can refresh them.

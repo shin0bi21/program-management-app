@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
 import type { SessionNote, SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
 
@@ -61,7 +61,7 @@ export async function setSessionNote(
     const values = noteId
       ? { category: data.category, details: data.details }
       : { sessionId, category: data.category, details: data.details };
-    const written = await write(trx, SESSION_NOTE_TABLE, values, noteId);
+    const row = await setRow(trx, SESSION_NOTE_TABLE, values, noteId);
 
     if (previous) {
       await syncSessionYouthLinks(
@@ -75,14 +75,13 @@ export async function setSessionNote(
     } else if (data.youthIds.length) {
       await trx`
         INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
-          noteId: written.id,
+          noteId: row.id,
           youthId,
         })))}
       `;
     }
 
-    const [saved] = await readNote(written.id);
-    return saved;
+    return validateRow(await readNote(row.id), SESSION_NOTE_TABLE);
   });
 }
 

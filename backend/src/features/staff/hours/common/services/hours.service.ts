@@ -2,7 +2,7 @@ import { sql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { Hours, HoursFilters, SetHoursInput, SetHoursPlacementInput } from '../contracts/hours.schemas.ts';
@@ -122,10 +122,8 @@ export function setHours(
   return transaction(user.userId, async trx => {
     if (id) await lockHours(trx, id, user);
 
-    const written = await write(trx, HOURS_TABLE, input, id);
-    const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, HOURS_TABLE, input, id);
+    return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
   }, HOURS_CONSTRAINTS);
 }
 
@@ -144,10 +142,8 @@ export function setHoursPlacement(
   return transaction(user.userId, async trx => {
     await lockHours(trx, id, user);
 
-    const written = await write(trx, HOURS_TABLE, { date: input.date }, id);
-    const [saved] = await getHoursRows(user, trx`entry.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, HOURS_TABLE, { date: input.date }, id);
+    return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
   }, HOURS_CONSTRAINTS);
 }
 
