@@ -39,10 +39,10 @@ export default function useHoursPreferences(
   const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableStaffIds = availableIds(staffData.data, loadingDependencies || Boolean(staffData.error));
-  const availableProgramIds = availableIds(programData.data, loadingDependencies || Boolean(programData.error));
-  const availableCycleIds = availableIds(cycleData.data, loadingDependencies || Boolean(cycleData.error));
-  const availableCategories = !loadingDependencies && !hoursData.error
+  const availableStaffIds = availableIds(staffData.data, staffData.isLoading || Boolean(staffData.error));
+  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
+  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
+  const availableCategories = !hoursData.isLoading && !hoursData.error
     ? (categories ?? []).map(category => category.id)
     : null;
 
