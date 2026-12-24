@@ -4,7 +4,7 @@ import { InternalServerError, NotFoundError, rethrowConstraintError, type Constr
 /**
  * Runs an operation in a transaction tagged with the acting user and translates named constraint violations to 409.
  * Audit triggers enforce this flag, stamp creation columns, and record every row change on one audit row.
- * @example await transaction(userId, async trx => write(trx, 'schools', { name }), SCHOOL_CONSTRAINTS)
+ * @example await transaction(userId, async trx => setRow(trx, 'schools', { name }), SCHOOL_CONSTRAINTS)
  */
 export function transaction<T>(
   userId: string | null,
@@ -46,49 +46,33 @@ export async function lockRow<Row>(
 }
 
 /**
- * Inserts a new row (when `id` is omitted) or updates defined columns on an existing row (when `id` is set).
+ * Inserts a new row (when `id` is omitted) or updates the given columns on an existing row (when `id` is set).
  * Call `lockRow` first on updates so unknown or unwritable IDs fail with 404.
  * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
- * @example const { id } = await write(trx, 'time_entries', input)
+ * @example const { id } = await setRow(trx, 'time_entries', input)
  */
-export async function write(
+export async function setRow(
   trx: typeof sql,
   table: string,
   values: Record<string, unknown>,
   id?: string,
 ): Promise<{ id: string }> {
-  let rows: { id: string }[];
-
-  if (id !== undefined) {
-    // Drop undefined patch fields so postgres.js doesn't reject them; skip SQL if nothing remains.
-    const updates: Record<string, unknown> = {};
-    let hasUpdates = false;
-    for (const [key, value] of Object.entries(values)) {
-      if (value !== undefined) {
-        updates[key] = value;
-        hasUpdates = true;
-      }
-    }
-
-    if (!hasUpdates) return { id };
-
-    rows = await trx<{ id: string }[]>`
+  const rows = id !== undefined
+    ? await trx<{ id: string }[]>`
       UPDATE ${trx(table)}
-      SET ${trx(updates)}
+      SET ${trx(values)}
       WHERE id = ${id}
       RETURNING id
-    `;
-  } else {
-    rows = await trx<{ id: string }[]>`
+    `
+    : await trx<{ id: string }[]>`
       INSERT INTO ${trx(table)}
       ${trx(values)}
       RETURNING id
     `;
-  }
 
-  const [written] = rows;
-  if (!written) throw new InternalServerError(`${table} write returned no record`);
-  return written;
+  const [row] = rows;
+  if (!row) throw new InternalServerError(`${table} write returned no record`);
+  return row;
 }
 
 /**
@@ -100,4 +84,14 @@ export async function deleteRow(trx: typeof sql, table: string, id: string): Pro
     DELETE FROM ${trx(table)}
     WHERE id = ${id}
   `;
+}
+
+/**
+ * Returns the row read back after a verified write, or throws 500 when none is returned.
+ * @example return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE)
+ */
+export function validateRow<Row>(rows: Row[], table: string): Row {
+  const [saved] = rows;
+  if (!saved) throw new InternalServerError(`Saved ${table} record is unavailable`);
+  return saved;
 }

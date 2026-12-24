@@ -4,7 +4,7 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadQuery, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
 const LEAD_TABLE = 'leads';
@@ -36,13 +36,11 @@ export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?:
   return transaction(user.userId, async trx => {
     if (id) await lockLead(trx, id);
 
-    const row = id
+    const payload = id
       ? values
       : { ...values, submittedByRole: 'staff', origin: 'internal' };
-    const written = await write(trx, LEAD_TABLE, row, id);
-    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, LEAD_TABLE, payload, id);
+    return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
   });
 }
 
@@ -50,9 +48,9 @@ export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?:
  * Creates a lead from the public form, with no signed-in user.
  * @param data - Validated lead fields from the public form.
  * @param submittedByRole - Public submitter's relationship to the youth.
- * @example await createExternalLead(data, 'parent') // saved external lead
+ * @example await setExternalLead(data, 'parent') // saved external lead
  */
-export async function createExternalLead(data: SetLeadInput, submittedByRole: 'youth' | 'parent' | 'guardian') {
+export async function setExternalLead(data: SetLeadInput, submittedByRole: 'youth' | 'parent' | 'guardian') {
   const values = {
     youthFirstName: data.youthFirstName,
     youthLastName: data.youthLastName,
@@ -67,10 +65,8 @@ export async function createExternalLead(data: SetLeadInput, submittedByRole: 'y
   };
 
   return transaction(null, async trx => {
-    const written = await write(trx, LEAD_TABLE, values);
-    const [saved] = await getLeadRows(trx`lead.id = ${written.id}`, trx);
-
-    return saved;
+    const row = await setRow(trx, LEAD_TABLE, values);
+    return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
   });
 }
 
@@ -101,8 +97,7 @@ export async function setLeadStatus(id: string, status: SetLeadStatusInput['stat
       WHERE id = ${id}
     `;
 
-    const [saved] = await getLeadRows(trx`lead.id = ${id}`, trx);
-    return saved;
+    return validateRow(await getLeadRows(trx`lead.id = ${id}`, trx), LEAD_TABLE);
   });
 }
 

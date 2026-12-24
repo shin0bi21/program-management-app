@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { sql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
@@ -51,18 +51,18 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
     if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
 
     // 3. Save the employee, then their login email; new accounts start invited without a usable password.
-    const written = await write(trx, ACCOUNT_TABLE, { firstName, lastName, roleId: savedRole.id }, id);
+    const row = await setRow(trx, ACCOUNT_TABLE, { firstName, lastName, roleId: savedRole.id }, id);
 
     if (previous) {
       await trx`
         UPDATE user_credentials
         SET email = ${email}
-        WHERE user_id = ${written.id}
+        WHERE user_id = ${row.id}
       `;
     } else {
       await trx`
         INSERT INTO user_credentials ${trx({
-          userId: written.id,
+          userId: row.id,
           email,
           passwordHash: await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10),
           status: 'invited',
@@ -72,18 +72,17 @@ export async function setAccount(data: SetAccountInput, user: AccessTokenPayload
 
     // 4. Issue an invitation on create, or a replacement when an invited account's email changes.
     const needsInvite = !previous || (previous.status === 'invited' && previous.email !== email);
-    if (needsInvite) inviteToken = await replaceInviteToken(trx, written.id);
+    if (needsInvite) inviteToken = await replaceInviteToken(trx, row.id);
 
     // 5. Replace program assignments when the request includes them; a new account always gets the submitted list.
     if (!previous || programIds !== undefined) {
-      await setAccountProgramAssignments(trx, written.id, {
+      await setAccountProgramAssignments(trx, row.id, {
         saved: previous?.programIds ?? [],
         submitted: programIds ?? [],
       });
     }
 
-    const [account] = await getAccountRows(trx`u.id = ${written.id}`, trx);
-    return account;
+    return validateRow(await getAccountRows(trx`u.id = ${row.id}`, trx), ACCOUNT_TABLE);
   }, ACCOUNT_CONSTRAINTS);
 
   // Send invitation or email-change mail after commit.
@@ -180,8 +179,7 @@ export async function setAccountStatus(id: string, status: SetAccountStatusInput
       WHERE user_id = ${id}
     `;
 
-    const [saved] = await getAccountRows(trx`u.id = ${id}`, trx);
-    return saved;
+    return validateRow(await getAccountRows(trx`u.id = ${id}`, trx), ACCOUNT_TABLE);
   });
 }
 

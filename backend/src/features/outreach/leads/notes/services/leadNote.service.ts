@@ -1,6 +1,6 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { LeadNote, SetLeadNoteInput } from '../contracts/leadNote.schemas.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 
 const LEAD_NOTE_TABLE = 'lead_notes';
 const LEAD_NOTE_NOT_FOUND = 'Lead note not found';
@@ -37,10 +37,11 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
     const values = noteId
       ? { details: data.details }
       : { leadId, category: 'follow_up', details: data.details };
-    const written = await write(trx, LEAD_NOTE_TABLE, values, noteId);
-    const [saved] = (await getLeadNotes(leadId, trx)).filter(note => note.id === written.id);
-
-    return saved;
+    const row = await setRow(trx, LEAD_NOTE_TABLE, values, noteId);
+    return validateRow(
+      (await getLeadNotes(leadId, trx)).filter(note => note.id === row.id),
+      LEAD_NOTE_TABLE,
+    );
   });
 }
 

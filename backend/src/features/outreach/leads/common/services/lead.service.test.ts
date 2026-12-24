@@ -6,7 +6,7 @@ import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../contracts/lead.schemas.ts';
 import { getProgramCycleRows } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { deleteLeadNote, setLeadNote } from '../../notes/services/leadNote.service.ts';
-import { createExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './lead.service.ts';
+import { setExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './lead.service.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
@@ -266,7 +266,7 @@ describe('leadService', () => {
     expect(noEnroll).not.toHaveProperty('updatedProgramCycle');
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.lead.convertedYouthId!}`).toHaveLength(0);
 
-    const external = await createExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
+    const external = await setExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
     createdLeadIds.push(external.id);
     const externalSignedUp = await signUpLead(external.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(externalSignedUp.lead.convertedYouthId!);

@@ -1,6 +1,6 @@
 import { sql } from '../../../../common/db/client.ts';
 import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
-import { deleteRow, lockRow, transaction, write } from '../../../../common/services/dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const PROFILE_NOTE_TABLE = 'youth_profile_notes';
 const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
@@ -38,10 +38,11 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
     const values = noteId
       ? { category: data.category, details: data.details }
       : { youthId, category: data.category, details: data.details };
-    const written = await write(trx, PROFILE_NOTE_TABLE, values, noteId);
-    const [saved] = (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === written.id);
-
-    return saved;
+    const row = await setRow(trx, PROFILE_NOTE_TABLE, values, noteId);
+    return validateRow(
+      (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === row.id),
+      PROFILE_NOTE_TABLE,
+    );
   });
 }
 

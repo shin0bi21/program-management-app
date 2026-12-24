@@ -1,9 +1,9 @@
 import crypto from 'crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ConflictError, NotFoundError } from '../errors.ts';
+import { ConflictError, InternalServerError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql } from '../db/client.ts';
-import { deleteRow, lockRow, transaction, write } from './dataService.ts';
+import { transaction, lockRow, setRow, deleteRow, validateRow } from './dataService.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'created_at'];
 
@@ -35,8 +35,8 @@ describe('dataService', () => {
     actorId,
     async trx => {
       if (id) await lockRow(trx, 'schools', id, () => read(trx, id), 'School not found');
-      const written = await write(trx, 'schools', { name }, id);
-      const [saved] = await read(trx, written.id);
+      const row = await setRow(trx, 'schools', { name }, id);
+      const [saved] = await read(trx, row.id);
       return saved;
     },
   );
@@ -77,17 +77,21 @@ describe('dataService', () => {
     expect(await stamps(created.id)).toEqual({ createdBy: userId, createdAt: createdStamps.createdAt });
   });
 
-  it('leaves creation stamps and the audit untouched when a save changes nothing or only passes undefined fields', async () => {
+  it('leaves creation stamps and the audit untouched when a save changes nothing', async () => {
     const school = await saveSchool(`Unchanged School ${Date.now()}`);
     createdIds.push(school.id);
     const before = await stamps(school.id);
 
     await saveSchool(school.name, school.id, editorId);
-    const skipped = await transaction(editorId, trx => write(trx, 'schools', { name: undefined }, school.id));
 
-    expect(skipped).toEqual({ id: school.id });
     expect(await stamps(school.id)).toEqual(before);
     expect(await auditRows(school.id)).toHaveLength(1);
+  });
+
+  it('returns the saved row or throws 500 when a post-write read returns no row', () => {
+    const row = { id: 'school-1', name: 'Central' };
+    expect(validateRow([row], 'schools')).toBe(row);
+    expect(() => validateRow([], 'schools')).toThrow(InternalServerError);
   });
 
   it('records every row change of one transaction on one audit row, in write order', async () => {
@@ -155,8 +159,8 @@ describe('dataService', () => {
 
     const updated = await transaction(userId, async trx => {
       const previous = await lockRow(trx, 'schools', school.id, () => readSchool(trx, school.id), 'School not found');
-      const written = await write(trx, 'schools', { name: `${previous.name} (renamed)` }, school.id);
-      const [saved] = await readSchool(trx, written.id);
+      const row = await setRow(trx, 'schools', { name: `${previous.name} (renamed)` }, school.id);
+      const [saved] = await readSchool(trx, row.id);
       return saved;
     });
 
@@ -179,8 +183,8 @@ describe('dataService', () => {
         await release.promise;
       }
 
-      const written = await write(trx, 'schools', { name: `${previous.name} ${suffix}` }, school.id);
-      const [saved] = await readSchool(trx, written.id);
+      const row = await setRow(trx, 'schools', { name: `${previous.name} ${suffix}` }, school.id);
+      const [saved] = await readSchool(trx, row.id);
       return saved;
     });
 
@@ -250,7 +254,7 @@ describe('dataService', () => {
     const name = `Rolled Back School ${crypto.randomUUID()}`;
 
     await expect(transaction(userId, async trx => {
-      await write(trx, 'schools', { name });
+      await setRow(trx, 'schools', { name });
       throw new ConflictError('Rejected after the write');
     })).rejects.toBeInstanceOf(ConflictError);
 
@@ -371,7 +375,7 @@ describe('write and creation audit columns', () => {
   });
 
   it('stamps creation metadata on insert and preserves it across subsequent partial updates', async () => {
-    const created = await transaction(creatorId, trx => write(trx, 'programs', {
+    const created = await transaction(creatorId, trx => setRow(trx, 'programs', {
       title: `Write ${crypto.randomUUID()}`,
       enrollmentRequired: false,
     }));
@@ -381,7 +385,7 @@ describe('write and creation audit columns', () => {
     `;
 
     // Only update enrollmentRequired — verifies partial UPDATE does not require title or overwrite creation stamps.
-    const updated = await transaction(editorId, trx => write(trx, 'programs', {
+    const updated = await transaction(editorId, trx => setRow(trx, 'programs', {
       enrollmentRequired: true,
     }, programId));
 
