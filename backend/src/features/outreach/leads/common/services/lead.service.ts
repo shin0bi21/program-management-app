@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
@@ -272,7 +272,7 @@ export async function deleteLead(id: string, userId: string) {
  * Locks and reads one lead; missing rows are 404.
  * @example const lead = await lockLead(trx, id)
  */
-function lockLead(trx: typeof sql, id: string) {
+function lockLead(trx: TransactionSql, id: string) {
   return lockRow(trx, LEAD_TABLE, id, () => getLeadRows(trx`lead.id = ${id}`, trx), LEAD_NOT_FOUND);
 }
 
@@ -283,7 +283,7 @@ function lockLead(trx: typeof sql, id: string) {
  * @returns Complete intake rows; unknown DOB leaves age and recommendation null, and no eligible program leaves the recommendation null.
  * @example getLeadRows(sql`lead.id = ${id}`, trx) // one canonical intake row
  */
-export function getLeadRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getLeadRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Load intake details and the first age-eligible enrollment program.
   const leadAge = query`EXTRACT(YEAR FROM AGE(CURRENT_DATE, lead.date_of_birth))::int`;
   return query<Lead[]>`

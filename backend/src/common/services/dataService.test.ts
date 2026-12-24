@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConflictError, InternalServerError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
-import { sql as appSql } from '../db/client.ts';
+import { sql as appSql, type QuerySql } from '../db/client.ts';
 import { transaction, lockRow, setRow, deleteRow, validateRow } from './dataService.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'created_at'];
@@ -29,7 +29,7 @@ describe('dataService', () => {
   let editorId: string;
   const createdIds: string[] = [];
 
-  const readSchool = (query: typeof sql, id: string) =>
+  const readSchool = (query: QuerySql, id: string) =>
     query<SchoolRow[]>`SELECT id, name FROM schools WHERE id = ${id}`;
   const saveSchool = (name: string, id?: string, actorId = userId, read = readSchool) => transaction(
     actorId,
@@ -210,7 +210,7 @@ describe('dataService', () => {
 
     const school = await saveSchool(`Scoped School ${Date.now()}`);
     createdIds.push(school.id);
-    const outOfScope = (query: typeof sql) => query<SchoolRow[]>`SELECT id, name FROM schools WHERE FALSE`;
+    const outOfScope = (query: QuerySql) => query<SchoolRow[]>`SELECT id, name FROM schools WHERE FALSE`;
     await expect(saveSchool('Hidden rename', school.id, userId, outOfScope)).rejects.toBeInstanceOf(NotFoundError);
     expect(await readSchool(sql, school.id)).toEqual([school]);
   });

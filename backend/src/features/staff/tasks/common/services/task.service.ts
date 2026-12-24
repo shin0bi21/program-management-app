@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
@@ -54,7 +54,7 @@ const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
  * @returns Complete rows with labels and policy-derived write access.
  * @example getTaskRows(user, appliedFilters, trx)
  */
-export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
+export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Read complete task records within the user's staff scope.
   return query<Task[]>`
     SELECT
@@ -221,7 +221,7 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
  * Locks and reads one task within the user's write scope; missing or unwritable rows are 404.
  * @example const task = await lockTask(trx, taskId, user)
  */
-function lockTask(trx: typeof sql, taskId: string, user: AccessTokenPayload) {
+function lockTask(trx: TransactionSql, taskId: string, user: AccessTokenPayload) {
   return lockRow(
     trx,
     TASK_TABLE,

@@ -1,4 +1,4 @@
-import { asTransactionSql, sql } from '../db/client.ts';
+import { sql, type TransactionSql } from '../db/client.ts';
 import { InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../errors.ts';
 
 /**
@@ -8,11 +8,10 @@ import { InternalServerError, NotFoundError, rethrowConstraintError, type Constr
  */
 export function transaction<T>(
   userId: string | null,
-  operation: (trx: typeof sql) => Promise<T>,
+  operation: (trx: TransactionSql) => Promise<T>,
   constraints: ConstraintErrors = {},
 ): Promise<T> {
-  return (sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  return (sql.begin(async trx => {
     await trx`
       SELECT
         set_config('app.audit_user_id', ${userId ?? ''}, true),
@@ -27,7 +26,7 @@ export function transaction<T>(
  * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
  */
 export async function lockRow<Row>(
-  trx: typeof sql,
+  trx: TransactionSql,
   table: string,
   id: string,
   read: () => PromiseLike<Row[]>,
@@ -52,7 +51,7 @@ export async function lockRow<Row>(
  * @example const { id } = await setRow(trx, 'time_entries', input)
  */
 export async function setRow(
-  trx: typeof sql,
+  trx: TransactionSql,
   table: string,
   values: Record<string, unknown>,
   id?: string,
@@ -79,7 +78,7 @@ export async function setRow(
  * Deletes a row by ID inside an active transaction. Call `lockRow` first to verify access and existence.
  * @example await deleteRow(trx, 'time_entries', id)
  */
-export async function deleteRow(trx: typeof sql, table: string, id: string): Promise<void> {
+export async function deleteRow(trx: TransactionSql, table: string, id: string): Promise<void> {
   await trx`
     DELETE FROM ${trx(table)}
     WHERE id = ${id}

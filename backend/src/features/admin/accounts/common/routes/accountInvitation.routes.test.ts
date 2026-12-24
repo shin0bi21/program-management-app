@@ -3,7 +3,6 @@ import type { LightMyRequestResponse } from 'fastify';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import * as emailService from '../../../../../common/utils/emailService.ts';
-import { asTransactionSql } from '../../../../../common/db/client.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
@@ -195,8 +194,7 @@ async function runQueuedRequests(
   const ready = new Promise<number>((resolve, reject) => { signalReady = resolve; rejectReady = reject; });
   const released = new Promise<void>(resolve => { release = resolve; });
   const requests: Array<Promise<LightMyRequestResponse>> = [];
-  const blocker = sql.begin(async rawTx => {
-    const tx = asTransactionSql(rawTx);
+  const blocker = sql.begin(async tx => {
     await tx`SET LOCAL lock_timeout = '3s'`;
     await tx`SELECT id FROM users WHERE id = ${youthId} FOR UPDATE`;
     const [connection] = await tx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;

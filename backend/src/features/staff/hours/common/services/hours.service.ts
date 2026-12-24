@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
@@ -33,7 +33,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
  * @returns Complete rows with category labels and numeric hours; storage allows more than 0 and at most 24 hours with two decimal places.
  * @example getHoursRows(user, appliedFilters, trx)
  */
-export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query = sql) {
+export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Build complete hours rows within the user’s staff scope.
   return query<Hours[]>`
     SELECT
@@ -164,7 +164,7 @@ export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
  * Locks and reads one hours entry within the user's write scope; missing or unwritable rows are 404.
  * @example const entry = await lockHours(trx, id, user)
  */
-function lockHours(trx: typeof sql, id: string, user: AccessTokenPayload) {
+function lockHours(trx: TransactionSql, id: string, user: AccessTokenPayload) {
   return lockRow(
     trx,
     HOURS_TABLE,

@@ -14,7 +14,7 @@ const RECORD_CONSTRAINTS: ConstraintErrors = {
   ${table}_name_key: 'A record with this name already exists',
 };
 
-function lockRecord(trx: typeof sql, id: string) {
+function lockRecord(trx: TransactionSql, id: string) {
   return lockRow(
     trx,
     RECORD_TABLE,

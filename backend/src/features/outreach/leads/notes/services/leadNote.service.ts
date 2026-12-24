@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { LeadNote, SetLeadNoteInput } from '../contracts/leadNote.schemas.ts';
 import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 
@@ -11,7 +11,7 @@ const LEAD_NOTE_NOT_FOUND = 'Lead note not found';
  * @param query - Shared client or the caller's existing transaction.
  * @example await getLeadNotes(leadId) // [{ id, leadId, category, details, createdBy, ... }]
  */
-export function getLeadNotes(leadId: string, query = sql) {
+export function getLeadNotes(leadId: string, query: QuerySql = sql) {
   return query<LeadNote[]>`
     SELECT note.id, note.lead_id, note.category, note.details, note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by
@@ -63,7 +63,7 @@ export async function deleteLeadNote(leadId: string, noteId: string, userId: str
  * Locks and reads one note belonging to the lead; missing or cross-lead notes are 404.
  * @example const note = await lockLeadNote(trx, leadId, noteId)
  */
-function lockLeadNote(trx: typeof sql, leadId: string, noteId: string) {
+function lockLeadNote(trx: TransactionSql, leadId: string, noteId: string) {
   return lockRow(
     trx,
     LEAD_NOTE_TABLE,

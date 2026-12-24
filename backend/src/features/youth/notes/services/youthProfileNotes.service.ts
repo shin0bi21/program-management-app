@@ -1,4 +1,4 @@
-import { sql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
 import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
 
@@ -11,7 +11,7 @@ const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
  * @param query - Shared client or the caller's existing transaction.
  * @example await getYouthProfileNotes(youthId) // [{ id, youthId, category, details, createdBy, ... }]
  */
-export function getYouthProfileNotes(youthId: string, query = sql) {
+export function getYouthProfileNotes(youthId: string, query: QuerySql = sql) {
   return query<YouthProfileNote[]>`
     SELECT note.id, note.youth_id, note.category, note.details,
       note.created_at,
@@ -64,7 +64,7 @@ export async function deleteYouthProfileNote(youthId: string, noteId: string, us
  * Locks and reads one note belonging to the youth; missing or cross-youth notes are 404.
  * @example const note = await lockProfileNote(trx, youthId, noteId)
  */
-function lockProfileNote(trx: typeof sql, youthId: string, noteId: string) {
+function lockProfileNote(trx: TransactionSql, youthId: string, noteId: string) {
   return lockRow(
     trx,
     PROFILE_NOTE_TABLE,

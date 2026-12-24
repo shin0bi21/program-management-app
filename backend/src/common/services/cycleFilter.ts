@@ -1,4 +1,4 @@
-import { sql } from '../db/client.ts';
+import { sql, type QuerySql } from '../db/client.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
 
@@ -15,7 +15,7 @@ export function cycleOverlapFilter(
   cycleIds: readonly string[],
   startDate: SqlFragment,
   endDate: SqlFragment = startDate,
-  query = sql,
+  query: QuerySql = sql,
 ) {
   if (!cycleIds.length) return query`TRUE`;
 
