@@ -1,8 +1,11 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import { deleteData, saveData, transaction, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
 import type { SessionNote, SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
+
+const SESSION_NOTE_TABLE = 'session_notes';
+const SESSION_NOTE_NOT_FOUND = 'Session note not found';
 
 /**
  * Lists notes and linked youth for an accessible session, newest first.
@@ -30,49 +33,55 @@ export async function setSessionNote(
   userId: string,
   noteId?: string,
 ) {
-  return saveData({
-    table: 'session_notes',
-    userId,
-    id: noteId,
-    notFound: 'Session note not found',
-    read: (trx, id) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx),
-    write: async (trx, previous) => {
-      // 1. Validate newly linked youth against the roster (locking the session when creating).
-      if (!previous) {
-        await assertSessionRosterYouth(
-          trx,
-          sessionId,
-          data.youthIds,
-          'Session notes can only reference youth in the session roster',
-          { lockSession: true },
-        );
-      }
+  return transaction(userId, async trx => {
+    const readNote = (id: string) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx);
+    let previous: SessionNote | undefined;
+    if (noteId) {
+      previous = await lockRow(
+        trx,
+        SESSION_NOTE_TABLE,
+        noteId,
+        () => readNote(noteId),
+        SESSION_NOTE_NOT_FOUND,
+      );
+    }
 
-      // 2. Save the note and sync its youth links.
-      const written = await upsertRecord(trx, 'session_notes', {
-        category: data.category,
-        details: data.details,
-      }, { id: noteId, createOnly: { sessionId } });
+    // 1. Validate newly linked youth against the roster (locking the session when creating).
+    if (!previous) {
+      await assertSessionRosterYouth(
+        trx,
+        sessionId,
+        data.youthIds,
+        'Session notes can only reference youth in the session roster',
+        { lockSession: true },
+      );
+    }
 
-      if (previous) {
-        await syncSessionYouthLinks(
-          trx,
-          { table: 'session_note_has_youth', parentColumn: 'note_id', parentId: previous.id },
-          sessionId,
-          previous.youth.map(youth => youth.youthId),
-          data.youthIds,
-          'Session notes can only reference youth in the session roster',
-        );
-      } else if (data.youthIds.length && written[0]) {
-        await trx`
-          INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
-            noteId: written[0].id,
-            youthId,
-          })))}
-        `;
-      }
-      return written;
-    },
+    // 2. Save the note and sync its youth links.
+    const values = noteId
+      ? { category: data.category, details: data.details }
+      : { sessionId, category: data.category, details: data.details };
+    const row = await setRow(trx, SESSION_NOTE_TABLE, values, noteId);
+
+    if (previous) {
+      await syncSessionYouthLinks(
+        trx,
+        { table: 'session_note_has_youth', parentColumn: 'note_id', parentId: previous.id },
+        sessionId,
+        previous.youth.map(youth => youth.youthId),
+        data.youthIds,
+        'Session notes can only reference youth in the session roster',
+      );
+    } else if (data.youthIds.length) {
+      await trx`
+        INSERT INTO session_note_has_youth ${trx(data.youthIds.map(youthId => ({
+          noteId: row.id,
+          youthId,
+        })))}
+      `;
+    }
+
+    return validateRow(await readNote(row.id), SESSION_NOTE_TABLE);
   });
 }
 
@@ -88,12 +97,15 @@ export async function deleteSessionNote(
   noteId: string,
   userId: string,
 ) {
-  await deleteData({
-    table: 'session_notes',
-    userId,
-    id: noteId,
-    notFound: 'Session note not found',
-    read: (trx, id) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx),
+  await transaction(userId, async trx => {
+    await lockRow(
+      trx,
+      SESSION_NOTE_TABLE,
+      noteId,
+      () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
+      SESSION_NOTE_NOT_FOUND,
+    );
+    await deleteRow(trx, SESSION_NOTE_TABLE, noteId);
   });
 }
 
@@ -129,7 +141,7 @@ export async function unlinkYouthFromSessionNote(
  * @param query - Database client; pass trx inside a transaction.
  * @example getSessionNoteRows(trx`note.id = ${noteId}`, trx)
  */
-function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
+function getSessionNoteRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<SessionNote[]>`
     SELECT
       note.id,

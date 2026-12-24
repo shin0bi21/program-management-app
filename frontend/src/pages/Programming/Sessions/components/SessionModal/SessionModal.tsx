@@ -11,21 +11,35 @@ export type SessionModalTarget =
   | { mode: 'add'; context: AddSessionFormContext }
   | { mode: 'edit'; session: Session };
 
-export interface SessionModalProps {
-  target: SessionModalTarget;
-  onSave: (input: SetSessionInput, id?: Session['id']) => Promise<void>;
+export type SessionModalProps =
+  | { target: { mode: 'add'; context: AddSessionFormContext }; onSave: (input: CreateSessionInput) => Promise<void> }
+  | { target: { mode: 'edit'; session: Session }; onSave: (input: SetSessionInput, id: Session['id']) => Promise<void> };
+
+/** Narrows SessionModalProps to the edit branch so TypeScript correlates `target` and `onSave`. */
+function isEditSessionModal(
+  props: SessionModalProps,
+): props is Extract<SessionModalProps, { target: { mode: 'edit' } }> {
+  return props.target.mode === 'edit';
 }
 
 /** Supplies the add or edit session form and its save callback. */
 export default function SessionModal(data: SessionModalProps) {
-  const session = data.target.mode === 'edit' ? data.target.session : undefined;
+  const session = isEditSessionModal(data) ? data.target.session : undefined;
 
   return <Modal
     data={data}
     title={session ? 'Edit Session' : 'Add Session'}
     content={SessionContent}
     onSave={({ programId, description, ...fields }: CreateSessionInput) => (
-      data.onSave({ ...fields, description: description || null, ...(!session && { programId }) }, session?.id)
+      isEditSessionModal(data)
+        ? data.onSave({
+          ...fields,
+          date: fields.date ?? data.target.session.date,
+          startTime: fields.startTime ?? data.target.session.startTime,
+          endTime: fields.endTime ?? data.target.session.endTime,
+          description: description || null,
+        }, data.target.session.id)
+        : data.onSave({ ...fields, programId, description: description || null })
     )}
     successMessage={() => session ? 'Updated successfully.' : 'Added successfully.'}
   />;

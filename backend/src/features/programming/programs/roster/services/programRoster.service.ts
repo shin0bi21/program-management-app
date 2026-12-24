@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { ConflictError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
@@ -19,7 +19,7 @@ const ROSTER_CONSTRAINTS: ConstraintErrors = {
  * @throws ConflictError when the program does not use enrollment.
  * @example getProgramRosterYouth(programId, cycleId) // excludes conflicting programs
  */
-export async function getProgramRosterYouth(programId: string, cycleId: string, query = sql) {
+export async function getProgramRosterYouth(programId: string, cycleId: string, query: QuerySql = sql) {
   const ageInYears = query`EXTRACT(YEAR FROM AGE(CURRENT_DATE, profile.date_of_birth))::int`;
   const [programCycle] = await query<Array<{
     enrollmentRequired: boolean;

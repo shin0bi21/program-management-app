@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
 import type { AccessTokenPayload } from '../../types/auth.ts';
-import type { CreateHoursInput, HoursFilters } from '../../../features/staff/hours/common/contracts/hours.schemas.ts';
+import type { HoursFilters, SetHoursInput } from '../../../features/staff/hours/common/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
   auth: AccessTokenPayload;
@@ -111,7 +111,7 @@ export async function deleteHoursFixture(fixture: HoursFixture): Promise<void> {
  * Supplies a complete Hours entry, with explicit scenario overrides.
  * @example hoursInput(fixture, { programId: fixture.operationsId }) // Operations time
  */
-export function hoursInput(fixture: HoursFixture, overrides: Partial<CreateHoursInput> = {}): CreateHoursInput {
+export function hoursInput(fixture: HoursFixture, overrides: Partial<SetHoursInput> = {}): SetHoursInput {
   return {
     staffId: fixture.firstStaff.userId, programId: fixture.programId,
     category: 'meeting', date: fixture.date, hours: 1, note: 'Hours fixture', ...overrides,

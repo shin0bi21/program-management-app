@@ -3,14 +3,14 @@ import { authenticate, requirePermission } from '../../../../../common/http/auth
 import hoursCalendarRoutes from '../../calendar/routes/hoursCalendar.routes.ts';
 import hoursDashboardRoutes from '../../dashboard/routes/hoursDashboard.routes.ts';
 import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
-import { createHoursSchema, editHoursSchema, hoursParamsSchema, hoursReferenceDataSchema } from '../contracts/hours.schemas.ts';
-import { deleteHours, setHours } from '../services/hours.service.ts';
+import { hoursParamsSchema, hoursReferenceDataSchema, setHoursPlacementSchema, setHoursSchema } from '../contracts/hours.schemas.ts';
+import { deleteHours, setHours, setHoursPlacement } from '../services/hours.service.ts';
 import { hoursBodyStaffGuard } from '../policies/hours.policies.ts';
 import hoursTableRoutes from '../../table/routes/hoursTable.routes.ts';
 
 /**
  * Registers entry and capability routes under `/api/hours`.
- * PATCH keeps omitted fields and returns 404 for a missing entry.
+ * PUT replaces an existing entry; PATCH `/placement` moves only its date.
  * @example await app.register(hoursRoutes, { prefix: '/api/hours' });
  */
 const hoursRoutes: FastifyPluginAsyncZod = async app => {
@@ -25,11 +25,14 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
     schema: hoursReferenceDataSchema,
   }, async () => ({ categories: await getProgramCategories() }));
 
-  app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: createHoursSchema }, async (request, reply) => (
+  app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: setHoursSchema }, async (request, reply) => (
     reply.code(201).send(await setHours(request.body, request.user))
   ));
-  app.patch('/:id', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: editHoursSchema }, request => (
-    setHours({ ...request.body, id: request.params.id }, request.user)
+  app.put('/:id', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: { ...hoursParamsSchema, ...setHoursSchema } }, request => (
+    setHours(request.body, request.user, request.params.id)
+  ));
+  app.patch('/:id/placement', { preValidation: write, schema: { ...hoursParamsSchema, ...setHoursPlacementSchema } }, request => (
+    setHoursPlacement(request.params.id, request.body, request.user)
   ));
   app.delete('/:id', { preValidation: write, schema: hoursParamsSchema }, async (request, reply) => {
     await deleteHours(request.params.id, request.user);

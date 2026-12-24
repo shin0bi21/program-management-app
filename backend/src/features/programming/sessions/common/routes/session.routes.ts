@@ -5,13 +5,13 @@ import sessionAttendanceRoutes from '../../attendance/routes/sessionAttendance.r
 import sessionCalendarRoutes from '../../calendar/routes/sessionCalendar.routes.ts';
 import sessionNotesRoutes from '../../notes/routes/sessionNotes.routes.ts';
 import sessionTableRoutes from '../../table/routes/sessionTable.routes.ts';
-import { createSessionSchema, deleteSessionSchema, editSessionSchema, sessionReferenceDataSchema } from '../contracts/session.schemas.ts';
+import { createSessionSchema, deleteSessionSchema, sessionReferenceDataSchema, setSessionPlacementSchema, setSessionSchema } from '../contracts/session.schemas.ts';
 import { sessionGuard, sessionProgramGuard } from '../policies/session.policies.ts';
-import { deleteSession, getSessionReferenceData, setSession } from '../services/session.service.ts';
+import { deleteSession, getSessionReferenceData, setSession, setSessionPlacement } from '../services/session.service.ts';
 
 /**
  * Registers session and capability routes under `/api/sessions`.
- * PATCH edits keep omitted fields; unknown session IDs follow the session access policy.
+ * PUT replaces an existing session; PATCH `/placement` moves only its date.
  * @example await app.register(sessionRoutes, { prefix: '/api/sessions' });
  */
 const sessionRoutes: FastifyPluginAsyncZod = async app => {
@@ -28,8 +28,11 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
   ));
-  app.patch('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: editSessionSchema }, request => (
-    setSession({ ...request.body, id: request.params.sessionId }, request.user)
+  app.put('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: setSessionSchema }, request => (
+    setSession(request.body, request.user, request.params.sessionId)
+  ));
+  app.patch('/:sessionId/placement', { preValidation: write, preHandler: sessionGuard, schema: setSessionPlacementSchema }, request => (
+    setSessionPlacement(request.params.sessionId, request.body, request.user)
   ));
   app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionSchema }, request => (
     deleteSession(request.params.sessionId, request.user)

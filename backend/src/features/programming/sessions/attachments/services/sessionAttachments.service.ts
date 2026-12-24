@@ -1,6 +1,6 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
-import { deleteData, saveData } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -22,6 +22,9 @@ import type {
   SessionAttachment,
   SetSessionAttachmentInput,
 } from '../contracts/sessionAttachments.schemas.ts';
+
+const ATTACHMENT_TABLE = 'session_attachments';
+const ATTACHMENT_NOT_FOUND = 'Session attachment not found';
 
 const supportedTypes = new Map([
   ...IMAGE_MIME_TYPES,
@@ -50,7 +53,7 @@ export async function getSessionAttachments(sessionId: string) {
  * @param query - Database client; pass trx inside a transaction.
  * @example getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx)
  */
-function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
+function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<SessionAttachment[]>`
     SELECT
       sa.id,
@@ -126,46 +129,40 @@ export async function createSessionAttachment(
 
   // 2. Save metadata and youth links, removing the stored file if the save fails.
   try {
-    return await saveData({
-      table: 'session_attachments',
-      userId: user.userId,
-      id: undefined,
-      notFound: 'Session attachment not found',
-      read: (trx, attachmentId) => getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx),
-      write: async trx => {
-        await assertSessionRosterYouth(
-          trx,
-          sessionId,
-          data.youthIds,
-          'Session attachments can only reference youth in the session roster',
-          { lockSession: true },
-        );
-        const fileId = await insertFileRecord(trx, {
-          storageKey,
-          filename: file.filename,
-          mimeType: file.mimetype,
-          fileSize: file.size,
-          createdBy: user.userId,
-        });
-        const written = await trx<{ id: string }[]>`
-          INSERT INTO session_attachments ${trx({
-            sessionId,
-            fileId,
-            title: data.title,
-            description: data.description,
-          })}
-          RETURNING id
+    return await transaction(user.userId, async trx => {
+      await assertSessionRosterYouth(
+        trx,
+        sessionId,
+        data.youthIds,
+        'Session attachments can only reference youth in the session roster',
+        { lockSession: true },
+      );
+
+      const fileId = await insertFileRecord(trx, {
+        storageKey,
+        filename: file.filename,
+        mimeType: file.mimetype,
+        fileSize: file.size,
+        createdBy: user.userId,
+      });
+
+      const row = await setRow(trx, ATTACHMENT_TABLE, {
+        sessionId,
+        fileId,
+        title: data.title,
+        description: data.description,
+      });
+
+      if (data.youthIds.length) {
+        await trx`
+          INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
+            attachmentId: row.id,
+            youthId,
+          })))}
         `;
-        if (data.youthIds.length) {
-          await trx`
-            INSERT INTO session_attachment_has_youth ${trx(data.youthIds.map(youthId => ({
-              attachmentId: written[0].id,
-              youthId,
-            })))}
-          `;
-        }
-        return written;
-      },
+      }
+
+      return validateRow(await getSessionAttachmentRows(trx`sa.id = ${row.id}`, trx), ATTACHMENT_TABLE);
     });
   } catch (error) {
     await removeUploadFiles([storageKey]);
@@ -187,30 +184,31 @@ export async function setSessionAttachment(
   data: SetSessionAttachmentInput,
   user: AccessTokenPayload,
 ) {
-  return saveData({
-    table: 'session_attachments',
-    userId: user.userId,
-    id: attachmentId,
-    notFound: 'Session attachment not found',
-    read: (trx, id) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx),
-    write: async (trx, previous) => {
-      const written = await trx<{ id: string }[]>`
-        UPDATE session_attachments
-        SET title = ${data.title},
-            description = ${data.description}
-        WHERE id = ${attachmentId}
-        RETURNING id
-      `;
-      await syncSessionYouthLinks(
-        trx,
-        { table: 'session_attachment_has_youth', parentColumn: 'attachment_id', parentId: attachmentId },
-        sessionId,
-        previous.youth.map(youth => youth.youthId),
-        data.youthIds,
-        'Session attachments can only reference youth in the session roster',
-      );
-      return written;
-    },
+  return transaction(user.userId, async trx => {
+    const readAttachment = (id: string) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx);
+    const previous = await lockRow(
+      trx,
+      ATTACHMENT_TABLE,
+      attachmentId,
+      () => readAttachment(attachmentId),
+      ATTACHMENT_NOT_FOUND,
+    );
+
+    await setRow(trx, ATTACHMENT_TABLE, {
+      title: data.title,
+      description: data.description,
+    }, attachmentId);
+
+    await syncSessionYouthLinks(
+      trx,
+      { table: 'session_attachment_has_youth', parentColumn: 'attachment_id', parentId: attachmentId },
+      sessionId,
+      previous.youth.map(youth => youth.youthId),
+      data.youthIds,
+      'Session attachments can only reference youth in the session roster',
+    );
+
+    return validateRow(await readAttachment(attachmentId), ATTACHMENT_TABLE);
   });
 }
 
@@ -229,22 +227,23 @@ export async function deleteSessionAttachment(
   // 1. Move the file aside while the record is locked, and restore it if the deletion fails.
   let quarantined: QuarantinedUpload | null = null;
   try {
-    await deleteData({
-      table: 'session_attachments',
-      userId: user.userId,
-      id: attachmentId,
-      notFound: 'Session attachment not found',
-      read: (trx, id) => trx<{ id: string; fileId: string; storageKey: string }[]>`
-        SELECT sa.id, sa.file_id, f.storage_key
-        FROM session_attachments sa
-        INNER JOIN files f ON f.id = sa.file_id
-        WHERE sa.id = ${id} AND sa.session_id = ${sessionId}
-      `,
-      write: async (trx, previous) => {
-        quarantined = await quarantineUpload(resolveUploadPath(previous.storageKey));
-        await trx`DELETE FROM session_attachments WHERE id = ${previous.id}`;
-        await deleteFileRecord(trx, previous.fileId);
-      },
+    await transaction(user.userId, async trx => {
+      const previous = await lockRow(
+        trx,
+        ATTACHMENT_TABLE,
+        attachmentId,
+        () => trx<{ id: string; fileId: string; storageKey: string }[]>`
+          SELECT sa.id, sa.file_id, f.storage_key
+          FROM session_attachments sa
+          INNER JOIN files f ON f.id = sa.file_id
+          WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
+        `,
+        ATTACHMENT_NOT_FOUND,
+      );
+
+      quarantined = await quarantineUpload(resolveUploadPath(previous.storageKey));
+      await deleteRow(trx, ATTACHMENT_TABLE, previous.id);
+      await deleteFileRecord(trx, previous.fileId);
     });
   } catch (error) {
     await restoreQuarantinedUpload(quarantined);

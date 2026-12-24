@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
@@ -108,7 +108,7 @@ export async function setSessionAttendance(
  * @param query - Defaults to the shared client; pass trx to read inside the current write.
  * @example getSessionRoster(sessionId, trx) // includes recorded youth outside the current enrollment window
  */
-export async function getSessionRoster(sessionId: string, query = sql) {
+export async function getSessionRoster(sessionId: string, query: QuerySql = sql) {
   // 1. Check how this session records attendance.
   const sessions = await query<{ enrollmentRequired: boolean }[]>`
     SELECT program.enrollment_required

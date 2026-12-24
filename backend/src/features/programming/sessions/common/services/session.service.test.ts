@@ -11,7 +11,7 @@ import {
 } from '../../../../../common/test/db.ts';
 import { sessionTypeSchema } from '../../../../../common/contracts/validation/programming.ts';
 import { sessionStatusSchema, type Session } from '../contracts/session.schemas.ts';
-import { buildSessionFilters, deleteSession, getSessionReferenceData, getSessionRows, setSession } from './session.service.ts';
+import { buildSessionFilters, deleteSession, getSessionReferenceData, getSessionRows, setSession, setSessionPlacement } from './session.service.ts';
 
 interface ScheduleDates {
   past: string;
@@ -114,11 +114,11 @@ describe('setSession', () => {
   it('preserves the latest full edit when saving a date change', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Original', date: dates.start }, user);
     await setSession({
-      id, sessionType: 'Guest Speaker', title: 'Latest title', description: 'Latest description',
+      sessionType: 'Guest Speaker', title: 'Latest title', description: 'Latest description',
       date: dates.edit, startTime: '02:30', endTime: '04:00',
-    }, user);
+    }, user, id);
 
-    const session = await setSession({ id, date: dates.nextCycle }, user);
+    const session = await setSessionPlacement(id, { date: dates.nextCycle }, user);
 
     expect(session).toMatchObject({
       id, programId, date: dates.nextCycle,
@@ -127,18 +127,24 @@ describe('setSession', () => {
     });
   });
 
-  it('preserves omitted update fields and clears nullable fields only when supplied as null', async () => {
+  it('replaces session details and clears nullable description when omitted or null', async () => {
     const created = await setSession({
       programId, sessionType: 'Regular', title: 'Original', date: dates.start, description: 'Keep this description',
     }, user);
-    const edited = await setSession({ id: created.id, title: 'Updated' }, user);
+    const edited = await setSession({
+      sessionType: created.sessionType, title: 'Updated', date: created.date,
+      startTime: created.startTime, endTime: created.endTime, description: created.description,
+    }, user, created.id);
 
     expect(edited).toMatchObject({
       sessionType: created.sessionType, title: 'Updated', date: created.date,
       startTime: created.startTime, endTime: created.endTime, description: 'Keep this description',
     });
 
-    const cleared = await setSession({ id: created.id, description: null }, user);
+    const cleared = await setSession({
+      sessionType: created.sessionType, title: 'Updated', date: created.date,
+      startTime: created.startTime, endTime: created.endTime, description: null,
+    }, user, created.id);
     expect(cleared.description).toBeNull();
   });
 
@@ -148,19 +154,20 @@ describe('setSession', () => {
     await expect(setSession({ ...input, date: dates.outside }, user))
       .rejects.toThrow('A session with this title, date, and start time in this program already exists');
 
-    await expect(setSession({ id, title: 'Edited workshop', date: dates.nextCycle }, user))
-      .resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
-    await expect(setSession({ id, date: dates.outside }, user))
+    await expect(setSession({
+      sessionType: 'Regular', title: 'Edited workshop', date: dates.nextCycle, startTime: '17:30', endTime: '19:30',
+    }, user, id)).resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
+    await expect(setSessionPlacement(id, { date: dates.outside }, user))
       .resolves.toMatchObject({ date: dates.outside, cycleId: null, title: 'Edited workshop' });
   });
 
   it('reschedules sessions across dates and preserves cancellation', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
-    await expect(setSession({ id, date: dates.today }, user)).resolves.toMatchObject({ date: dates.today });
-    await expect(setSession({ id, date: dates.edit }, user)).resolves.toMatchObject({ date: dates.edit });
+    await expect(setSessionPlacement(id, { date: dates.today }, user)).resolves.toMatchObject({ date: dates.today });
+    await expect(setSessionPlacement(id, { date: dates.edit }, user)).resolves.toMatchObject({ date: dates.edit });
 
     await sql`UPDATE program_sessions SET cancelled_at = NOW() WHERE id = ${id}`;
-    await expect(setSession({ id, date: dates.past }, user)).resolves.toMatchObject({
+    await expect(setSessionPlacement(id, { date: dates.past }, user)).resolves.toMatchObject({
       id, date: dates.past, status: 'cancelled', cancelledAt: expect.any(String),
     });
   });
@@ -172,7 +179,7 @@ describe('setSession', () => {
       VALUES (${id}, 'general', 'Planning note')
     `;
 
-    await expect(setSession({ id, date: dates.nextCycle }, user)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
+    await expect(setSessionPlacement(id, { date: dates.nextCycle }, user)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
     expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
@@ -188,7 +195,7 @@ describe('setSession', () => {
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
-    await setSession({ id, date: dates.outside }, user);
+    await setSessionPlacement(id, { date: dates.outside }, user);
     await deleteSession(id, user);
 
     const entries = await sql`
@@ -201,8 +208,11 @@ describe('setSession', () => {
     ]);
   });
 
-  it('requires an existing record for a save with a session ID', async () => {
-    await expect(setSession({ id: crypto.randomUUID(), date: dates.edit }, user)).rejects.toBeInstanceOf(NotFoundError);
+  it('requires an existing record for a save or move with a session ID', async () => {
+    await expect(setSession({
+      sessionType: 'Regular', title: 'Missing', date: dates.edit, startTime: '17:30', endTime: '19:30',
+    }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
+    await expect(setSessionPlacement(crypto.randomUUID(), { date: dates.edit }, user)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('enforces whole-minute ordering at the database boundary', async () => {

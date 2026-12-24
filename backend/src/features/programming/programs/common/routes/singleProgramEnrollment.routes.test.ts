@@ -5,7 +5,6 @@ import crypto from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
-import { asTransactionSql } from '../../../../../common/db/client.ts';
 
 const app = buildApp();
 
@@ -177,8 +176,7 @@ describe('Single enrolled program per youth', () => {
     await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
       VALUES (${pairs[1].programId}, ${pairs[1].cycleId}, ${youthIds[0]}, '2025-01-01')`;
 
-    const staleEdit = sql.begin('isolation level repeatable read', async transaction => {
-      const trx = asTransactionSql(transaction);
+    const staleEdit = sql.begin('isolation level repeatable read', async trx => {
       await trx`SELECT id FROM program_cycles WHERE id = ${pairs[0].cycleId}`;
       await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
         VALUES (${pairs[0].programId}, ${pairs[0].cycleId}, ${youthIds[0]}, '2025-01-01')`;

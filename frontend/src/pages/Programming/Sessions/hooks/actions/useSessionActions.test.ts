@@ -11,11 +11,17 @@ import useSessionActions from './useSessionActions';
 const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
-const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn(), setSessionAttendance: vi.fn() }));
+const api = vi.hoisted(() => ({
+  deleteSession: vi.fn(),
+  setSession: vi.fn(),
+  setSessionAttendance: vi.fn(),
+  setSessionPlacement: vi.fn(),
+}));
 vi.mock('../../api/sessions.api', () => ({
   deleteSession: api.deleteSession,
   setSession: api.setSession,
   setSessionAttendance: api.setSessionAttendance,
+  setSessionPlacement: api.setSessionPlacement,
 }));
 
 describe('useSessionActions', () => {
@@ -28,11 +34,11 @@ describe('useSessionActions', () => {
       date: '2027-01-12', startTime: '13:00', endTime: '15:00',
     };
     const { result, invalidate, calendar, onSessionSynced } = renderActions();
-    api.setSession.mockResolvedValue(saved);
+    api.setSessionPlacement.mockResolvedValue(saved);
 
     await act(async () => { await result.current.move(session, '2027-01-12'); });
 
-    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ date: '2027-01-12' }, session.id);
+    expect(api.setSessionPlacement).toHaveBeenCalledExactlyOnceWith(session.id, { date: '2027-01-12' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
@@ -45,7 +51,7 @@ describe('useSessionActions', () => {
 
   it('keeps failed moves unchanged and records the move error', async () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
-    api.setSession.mockRejectedValueOnce(new Error('Session has already started'));
+    api.setSessionPlacement.mockRejectedValueOnce(new Error('Session has already started'));
 
     await act(async () => { expect(await result.current.move(makeProgramSession(), '2027-01-12')).toBeNull(); });
 
@@ -98,23 +104,31 @@ describe('useSessionActions', () => {
     api.setSession.mockResolvedValue(session);
 
     act(() => result.current.add({ programId: 'program-1' }));
-    const addEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const addEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'add' } }>;
     expect(addEditor.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
     await act(async () => {
       await addEditor.onSave({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' }, undefined);
+    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
 
     invalidate.mockClear();
     act(() => result.current.edit(session));
-    const editEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const editEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'edit' } }>;
     expect(editEditor.target).toEqual({ mode: 'edit', session });
+    const editFields = {
+      sessionType: 'Regular' as const,
+      title: 'Updated',
+      date: session.date,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      description: session.description,
+    };
     await act(async () => {
-      await editEditor.onSave({ title: 'Updated' }, session.id);
+      await editEditor.onSave(editFields, session.id);
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ title: 'Updated' }, session.id);
+    expect(api.setSession).toHaveBeenLastCalledWith(editFields, session.id);
     expect(calendar.upsert).toHaveBeenCalledWith(session);
     expect(onSessionSynced).toHaveBeenCalledWith(session);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });

@@ -8,8 +8,9 @@ import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmM
 import {
   deleteHours,
   setHours,
+  setHoursPlacement,
 } from '../../api/hours.api';
-import type { CreateHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
 
@@ -46,13 +47,8 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const saveHours = useCallback(async (input: CreateHoursInput, item?: Hours) => {
-    const patch = item
-      ? Object.fromEntries(Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value))
-      : input;
-    if (!Object.keys(patch).length) return;
-
-    const saved = await setHours(patch, item?.id);
+  const saveHours = useCallback(async (input: SetHoursInput, item?: Hours) => {
+    const saved = await setHours(input, item?.id);
     // Changing staff or date can move the entry into or out of filtered results.
     const reloadTable = !item || saved.staffId !== item.staffId || saved.date !== item.date;
     syncHours(saved, reloadTable);
@@ -75,7 +71,7 @@ export default function useHoursActions({
     calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
-      const updated = await setHours({ date }, item.id);
+      const updated = await setHoursPlacement(item.id, { date });
       syncHours(updated, updated.date !== previous.date);
     } catch {
       calendarCacheRef.current?.upsert(previous);

@@ -69,39 +69,38 @@ each operation's creation and missing-ID behavior in its source contract.
 
 When one form creates and edits a full record, use one `set<Domain>(data, user, id?)`
 operation: it creates the record when `id` is omitted and replaces it when `id` is
-supplied. Domains whose edits accept only changed fields (Hours, Sessions) carry the
-`id` in their edit input instead, because the create and edit inputs differ. The
-route returns 201 for a create and 200 for an update; see
-[Shape Full-Record Routes](04-routes.md#shape-full-record-routes).
+supplied. The route returns 201 for a create and 200 for an update; see
+[Shape Full-Record Routes](04-routes.md#shape-full-record-routes). For lightweight
+edits such as calendar drags or status buttons, add a separate
+`PATCH /:id/<part>` route (`set<Domain><Part>(id, input, user)`).
 
-Run the save through [`saveData`](../../backend/src/common/services/dataService.ts).
-It owns the steps every save shares, so they do not drift between features:
+Run the save through the flat helpers in
+[`dataService.ts`](../../backend/src/common/services/dataService.ts):
 
-1. Open a [transaction](#run-writes-in-a-transaction) tagged with the acting user.
-2. With an `id`, lock the target row and read the canonical row as `previous`. An
-   unknown `id`, or one `read` returns no row for, is a `NotFoundError`, never a new
-   record.
-3. Call the service's `write`, which checks domain rules and saves the record.
-4. Read the canonical saved row and return it.
-5. Translate a violation of a constraint named in `constraints` into its 409 message.
+1. **`transaction(userId, operation, constraints?)`:** opens an audited
+   [transaction](#run-writes-in-a-transaction) tagged with the acting user and
+   translates any constraint violation named in `constraints` into its 409 message.
+2. **`setRow(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
+   is omitted) or `UPDATE` (when `id` is set). For fields set only on create,
+   merge them at the caller when `id` is omitted:
+   `const values = id ? editable : { ...editable, status: 'open' };`.
+3. **`deleteRow(trx, table, id)`:** deletes the row by ID after `lockRow` has
+   locked and authorized it.
+4. **`lockRow(trx, table, id, read, notFound)`:** locks the target row
+   (`FOR UPDATE`), runs `read()`, and throws `NotFoundError(notFound)` if no row
+   is returned. Call this on updates and deletes so unknown or unwritable IDs fail
+   with 404 before modifying anything. Features that must lock related rows in a
+   fixed order first (such as a session's program before the session) call their
+   own lock helper and read directly.
+5. **`validateRow(rows, table)`:** returns the row read back after `setRow` or
+   throws `InternalServerError` when none is returned.
 
-The service supplies only what is specific to its domain:
-
-- `read`: the feature's row query for an ID, scoped to what the user may write. It
-  is also the return value.
-- `write`: domain rules, then the writes. A string `id` gives it `previous`. For a
-  full save, list only the editable business fields and write them with
-  [`upsertRecord`](../../backend/src/common/services/dataService.ts), which owns the
-  `id` conflict target. Pass fields set only at creation, such as an initial state,
-  as `createOnly`. The database generates new IDs.
-- `constraints`: the service's [constraint map](05-errors.md#translate-constraint-violations),
-  when its writes can violate a named constraint.
-- `lock`: only when the operation must lock rows in a set order, such as a session's
-  program before the session. It replaces the target row lock.
-
-Use `saveData` with a required `id` for existing-only commands such as status
-changes and soft removal, and `deleteData` for physical deletion. The
-[mutation scaffold](README.md#scaffold-a-feature-owner) prints an outline for each.
+After `setRow`, read back the canonical row with the feature's row query (without
+re-checking write scope) and pass it through `validateRow`. Keep
+`PATCH /:id/<part>` for lightweight partial updates (such as placement or status)
+so concurrent edits on unrelated fields are not clobbered. The
+[mutation scaffold](README.md#scaffold-a-feature-owner) prints an outline for
+each.
 
 Avoid separate insert and update helpers that duplicate the same field mapping and
 result handling. Multi-record workflows run in `transaction()` and keep their
@@ -111,11 +110,9 @@ those contracts requires different behavior, and explain why.
 ## Run Writes in a Transaction
 
 Every write to a data table runs in
-[`transaction(userId, work)`](../../backend/src/common/services/dataService.ts),
-including one-statement writes. `saveData` and `deleteData` open it for
-single-record writes; multi-record workflows call it themselves. It tags the
-transaction with the acting user that the
-[audit triggers](01-database.md#record-audited-changes) record, so never name
+[`transaction(userId, operation, constraints?)`](../../backend/src/common/services/dataService.ts),
+including one-statement writes. It tags the transaction with the acting user that
+the [audit triggers](01-database.md#record-audited-changes) record, so never name
 `created_by` or `created_at` in service SQL.
 
 - Pass the acting user: the signed-in user, or the account owner for self-service
