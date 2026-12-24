@@ -4,7 +4,6 @@ import type { ProgramCycleAssignment, ProgramCycleKey } from '../../common/contr
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
-import { asTransactionSql } from '../../../../../common/db/client.ts';
 
 const app = buildApp();
 
@@ -224,8 +223,7 @@ describe('Program cycle roster eligibility', () => {
     let pending: Promise<LightMyRequestResponse> | undefined;
 
     try {
-      await sql.begin(async tx => {
-        const trx = asTransactionSql(tx);
+      await sql.begin(async trx => {
         const [connection] = await trx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
         await trx`UPDATE programs SET max_age = 13 WHERE id = ${ageLimitedProgramId}`;
         pending = enroll([youth.eligible]).then(response => response);

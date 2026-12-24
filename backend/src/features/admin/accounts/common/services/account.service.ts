@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
-import { sql } from '../../../../../common/db/client.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { staffRoleSchema, type Account, type AccountQuery, type SetAccountInput, type SetAccountStatusInput } from '../contracts/account.schemas.ts';
@@ -225,7 +225,7 @@ export async function revokeAccountInvite(id: string, user: AccessTokenPayload) 
  * Locks and reads one account; missing rows are 404.
  * @example const account = await lockAccount(trx, id)
  */
-function lockAccount(trx: typeof sql, id: string) {
+function lockAccount(trx: TransactionSql, id: string) {
   return lockRow(trx, ACCOUNT_TABLE, id, () => getAccountRows(trx`u.id = ${id}`, trx), ACCOUNT_NOT_FOUND);
 }
 
@@ -237,7 +237,7 @@ function lockAccount(trx: typeof sql, id: string) {
  * @returns Whether the user still exists; missing users acquire no lock.
  * @example await lockAccountUser(trx, youthId) // blocks a competing activation until commit
  */
-export async function lockAccountUser(trx: typeof sql, userId: string): Promise<boolean> {
+export async function lockAccountUser(trx: TransactionSql, userId: string): Promise<boolean> {
   // 1. Hold the user row lock until the caller's transaction ends.
   const users = await trx<{ id: string }[]>`
     SELECT id
@@ -255,7 +255,7 @@ export async function lockAccountUser(trx: typeof sql, userId: string): Promise<
  * @returns The raw token for the invitation URL; only its hash is stored.
  * @example const token = await replaceInviteToken(trx, staffId) // 64-character hex token
  */
-async function replaceInviteToken(trx: typeof sql, userId: string): Promise<string> {
+async function replaceInviteToken(trx: TransactionSql, userId: string): Promise<string> {
   const rawToken = crypto.randomBytes(32).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   const expiresAt = new Date(Date.now() + INVITE_EXPIRY_MS);
@@ -280,7 +280,7 @@ async function replaceInviteToken(trx: typeof sql, userId: string): Promise<stri
  * @example await setAccountProgramAssignments(trx, staffId, { saved: [a], submitted: [b] })
  */
 async function setAccountProgramAssignments(
-  trx: typeof sql,
+  trx: TransactionSql,
   userId: string,
   programIds: { saved: string[]; submitted: string[] },
 ) {
@@ -335,7 +335,7 @@ const accountRowFrom = sql`
  * @param query - Database client; pass trx inside a transaction.
  * @example getAccountRows(appliedFilters, trx)
  */
-export function getAccountRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getAccountRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<Account[]>`
     SELECT ${accountRowColumns}
     ${accountRowFrom}

@@ -1,4 +1,4 @@
-import { sql } from '../../common/db/client.ts';
+import { sql, type QuerySql } from '../../common/db/client.ts';
 import { NotFoundError } from '../../common/errors.ts';
 
 /**
@@ -7,7 +7,7 @@ import { NotFoundError } from '../../common/errors.ts';
  * @param query - Database connection or existing write transaction.
  * @example assertStaffActive(staffId) // throws for inactive accounts
  */
-export async function assertStaffActive(staffId: string, query = sql) {
+export async function assertStaffActive(staffId: string, query: QuerySql = sql) {
   // 1. Check that the staff account is active.
   const rows = await query<{ id: string }[]>`
     SELECT

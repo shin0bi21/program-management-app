@@ -1,6 +1,6 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -53,7 +53,7 @@ export async function getSessionAttachments(sessionId: string) {
  * @param query - Database client; pass trx inside a transaction.
  * @example getSessionAttachmentRows(trx`sa.id = ${attachmentId}`, trx)
  */
-function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query = sql) {
+function getSessionAttachmentRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<SessionAttachment[]>`
     SELECT
       sa.id,

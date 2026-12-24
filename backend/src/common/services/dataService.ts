@@ -1,4 +1,4 @@
-import { asTransactionSql, sql } from '../db/client.ts';
+import { sql, type TransactionSql } from '../db/client.ts';
 import { InternalServerError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../errors.ts';
 
 /**
@@ -8,11 +8,10 @@ import { InternalServerError, NotFoundError, rethrowConstraintError, type Constr
  */
 export function transaction<T>(
   userId: string | null,
-  operation: (trx: typeof sql) => Promise<T>,
+  operation: (trx: TransactionSql) => Promise<T>,
   constraints: ConstraintErrors = {},
 ): Promise<T> {
-  return (sql.begin(async tx => {
-    const trx = asTransactionSql(tx);
+  return (sql.begin(async trx => {
     await trx`
       SELECT
         set_config('app.audit_user_id', ${userId ?? ''}, true),
@@ -23,36 +22,13 @@ export function transaction<T>(
 }
 
 /**
- * Locks a target row (holding it until commit so concurrent writes serialize), then reads it within write scope.
- * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
- */
-export async function lockRow<Row>(
-  trx: typeof sql,
-  table: string,
-  id: string,
-  read: () => PromiseLike<Row[]>,
-  notFound: string,
-): Promise<Row> {
-  await trx`
-    SELECT id
-    FROM ${trx(table)}
-    WHERE id = ${id}
-    FOR UPDATE
-  `;
-
-  const [row] = await read();
-  if (!row) throw new NotFoundError(notFound);
-  return row;
-}
-
-/**
  * Inserts a new row (when `id` is omitted) or updates the given columns on an existing row (when `id` is set).
  * Call `lockRow` first on updates so unknown or unwritable IDs fail with 404.
  * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
  * @example const { id } = await setRow(trx, 'time_entries', input)
  */
 export async function setRow(
-  trx: typeof sql,
+  trx: TransactionSql,
   table: string,
   values: Record<string, unknown>,
   id?: string,
@@ -79,11 +55,34 @@ export async function setRow(
  * Deletes a row by ID inside an active transaction. Call `lockRow` first to verify access and existence.
  * @example await deleteRow(trx, 'time_entries', id)
  */
-export async function deleteRow(trx: typeof sql, table: string, id: string): Promise<void> {
+export async function deleteRow(trx: TransactionSql, table: string, id: string): Promise<void> {
   await trx`
     DELETE FROM ${trx(table)}
     WHERE id = ${id}
   `;
+}
+
+/**
+ * Locks a target row (holding it until commit so concurrent writes serialize), then reads it within write scope.
+ * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
+ */
+export async function lockRow<Row>(
+  trx: TransactionSql,
+  table: string,
+  id: string,
+  read: () => PromiseLike<Row[]>,
+  notFound: string,
+): Promise<Row> {
+  await trx`
+    SELECT id
+    FROM ${trx(table)}
+    WHERE id = ${id}
+    FOR UPDATE
+  `;
+
+  const [row] = await read();
+  if (!row) throw new NotFoundError(notFound);
+  return row;
 }
 
 /**

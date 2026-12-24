@@ -1,4 +1,4 @@
-import postgres from 'postgres';
+import postgres, { type TransactionSql as PostgresTransactionSql } from 'postgres';
 import { errorForLog } from '../errors.ts';
 import { requireEnv } from '../utils/env.ts';
 
@@ -51,11 +51,10 @@ export const clientOptions = {
 
 export const sql = postgres(DATABASE_URL, clientOptions);
 
-// Temporary compatibility helper: postgres.js TransactionSql loses callable
-// signature in current typings, so cast through this utility in transaction code.
-export function asTransactionSql(tx: unknown): typeof sql {
-  return tx as unknown as typeof sql;
-}
+/** Active transaction client scoped to this app's custom date/timestamptz types. */
+export type TransactionSql = PostgresTransactionSql<{ date: string; timestamptz: string }>;
+/** Read-capable client accepting either the shared pool or an active transaction. */
+export type QuerySql = typeof sql | TransactionSql;
 
 /**
  * Connection health check

@@ -1,8 +1,8 @@
-import { sql } from '../../../../common/db/client.ts';
+import type { TransactionSql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const SCHOOL_TABLE = 'schools';
 const SCHOOL_NOT_FOUND = 'School not found';
@@ -48,7 +48,7 @@ export async function deleteSchool(id: string, userId: string): Promise<void> {
  * Locks and reads one school; missing rows are 404.
  * @example const school = await lockSchool(trx, id)
  */
-function lockSchool(trx: typeof sql, id: string) {
+function lockSchool(trx: TransactionSql, id: string) {
   return lockRow(trx, SCHOOL_TABLE, id, () => getSchoolRows(trx, id), SCHOOL_NOT_FOUND);
 }
 
@@ -56,6 +56,6 @@ function lockSchool(trx: typeof sql, id: string) {
  * Reads one school by ID.
  * @example const [school] = await getSchoolRows(trx, id)
  */
-function getSchoolRows(query: typeof sql, id: string) {
+function getSchoolRows(query: TransactionSql, id: string) {
   return query<SchoolReference[]>`SELECT id, name FROM schools WHERE id = ${id}`;
 }

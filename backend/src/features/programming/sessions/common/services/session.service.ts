@@ -1,5 +1,5 @@
 import type { PendingQuery } from 'postgres';
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
@@ -69,7 +69,7 @@ interface SessionRowFilters extends Partial<SessionFilters> {
  */
 export function getSessionRows(
   user: AccessTokenPayload,
-  query = sql,
+  query: QuerySql = sql,
 ) {
   return query<Session[]>`
     SELECT
@@ -115,7 +115,7 @@ export function getSessionRows(
 export function buildSessionFilters(
   rowsQuery: PendingQuery<Session[]>,
   filterValues: SessionRowFilters,
-  query = sql,
+  query: QuerySql = sql,
 ) {
   // 1. Collect restrictions without changing the source rows or access scope.
   const filters = [];
@@ -176,7 +176,7 @@ export function buildSessionFilters(
  * @example await assertSessionRosterYouth(trx, sessionId, [], 'Ineligible youth', { lockSession: true })
  */
 export async function assertSessionRosterYouth(
-  trx: typeof sql,
+  trx: TransactionSql,
   sessionId: string,
   youthIds: string[],
   conflictMessage: string,
@@ -214,7 +214,7 @@ export async function assertSessionRosterYouth(
  * @example await syncSessionYouthLinks(trx, { table: 'session_note_has_youth', parentColumn: 'note_id', parentId }, sessionId, previousIds, nextIds, '...')
  */
 export async function syncSessionYouthLinks(
-  trx: typeof sql,
+  trx: TransactionSql,
   link: { table: 'session_note_has_youth' | 'session_attachment_has_youth'; parentColumn: 'note_id' | 'attachment_id'; parentId: string },
   sessionId: string,
   previousYouthIds: readonly string[],
@@ -320,7 +320,7 @@ export function setSession(
  * @example return writeSession(trx, user, fields, id)
  */
 async function writeSession(
-  trx: typeof sql,
+  trx: TransactionSql,
   user: AccessTokenPayload,
   fields: SessionFields & { programId?: string },
   id?: string,
@@ -385,7 +385,7 @@ export async function deleteSession(id: string, user: AccessTokenPayload) {
  * @param query - Defaults to the shared client; pass trx to join an existing transaction.
  * @example await getProgramSchedule(programId, trx) // nextSessionDate is next Tuesday if today's default start has passed
  */
-async function getProgramSchedule(programId: string, query = sql): Promise<ProgramSchedule> {
+async function getProgramSchedule(programId: string, query: QuerySql = sql): Promise<ProgramSchedule> {
   const [schedule] = await query<ProgramSchedule[]>`
     SELECT
       to_char(program.default_start_time, 'HH24:MI') AS default_start_time,
@@ -406,7 +406,7 @@ async function getProgramSchedule(programId: string, query = sql): Promise<Progr
  * @param query - Defaults to the shared client; pass trx to join an existing transaction.
  * @example getUpdatedProgramCycles(sessionOnlyWriter, [{ programId, cycleId }], trx) // undefined without read:programs
  */
-function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey[], query = sql) {
+function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey[], query: QuerySql = sql) {
   // 1. Load affected cycle rows only when the user can read programs.
   return user.permissions.includes('read:programs')
     ? getProgramCycleRowsByKeys(query, user, keys)
@@ -418,7 +418,7 @@ function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey
  * A missing session locks nothing, so the follow-up read reports it as 404; a program the user cannot access is 404.
  * @example await lockSession(trx, sessionId, user)
  */
-async function lockSession(trx: typeof sql, id: string, user: AccessTokenPayload): Promise<void> {
+async function lockSession(trx: TransactionSql, id: string, user: AccessTokenPayload): Promise<void> {
   const [session] = await trx<{ programId: string }[]>`
     SELECT program_id
     FROM program_sessions

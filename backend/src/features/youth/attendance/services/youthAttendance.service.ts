@@ -2,7 +2,7 @@ import { lockAssignmentProgram } from '../../../programming/programs/common/serv
 import { getYouthRows } from '../../common/services/youth.service.ts';
 import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/common/services/session.service.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/services/programCycles.service.ts';
-import { sql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
@@ -27,7 +27,7 @@ import type { Session } from '../../../programming/sessions/common/contracts/ses
 export async function getAttendance(
   user: AccessTokenPayload,
   filterValues: AttendanceQuery = {},
-  query = sql,
+  query: QuerySql = sql,
 ): Promise<Attendance> {
   const { youthIds, sessionId, programId, cycleId } = filterValues;
 

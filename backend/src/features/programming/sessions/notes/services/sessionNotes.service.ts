@@ -1,6 +1,6 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
 import type { SessionNote, SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
 
@@ -141,7 +141,7 @@ export async function unlinkYouthFromSessionNote(
  * @param query - Database client; pass trx inside a transaction.
  * @example getSessionNoteRows(trx`note.id = ${noteId}`, trx)
  */
-function getSessionNoteRows(appliedFilters = sql`TRUE`, query = sql) {
+function getSessionNoteRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<SessionNote[]>`
     SELECT
       note.id,

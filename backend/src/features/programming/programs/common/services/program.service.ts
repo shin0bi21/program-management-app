@@ -1,7 +1,7 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
-import { transaction, lockRow, setRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
@@ -45,7 +45,7 @@ const programRowColumns = sql`
  * @param query - Database client; pass trx inside a transaction.
  * @example getProgramRows(appliedFilters, trx)
  */
-export function getProgramRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getProgramRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<ProgramTableRow[]>`
     SELECT ${programRowColumns}
     FROM programs p

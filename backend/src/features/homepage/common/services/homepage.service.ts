@@ -1,5 +1,5 @@
 import path from 'path';
-import { sql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type {
@@ -9,7 +9,7 @@ import type {
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { setExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
-import { transaction, lockRow, setRow, deleteRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -415,7 +415,7 @@ async function readHomepagePrograms() {
  * @param query - Database client; pass trx to read inside an existing transaction.
  * @example getHomepageImageRows(sql`image.id = ${imageId}`) // complete saved image
  */
-export function getHomepageImageRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getHomepageImageRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<HomepageImage[]>`
     SELECT
       image.id,
@@ -438,7 +438,7 @@ export function getHomepageImageRows(appliedFilters = sql`TRUE`, query = sql) {
  * @param query - Database client used for SQL fragment interpolation.
  * @example imageVariantUrlSql('mobile') // public asset suffix or uploaded-image route
  */
-function imageVariantUrlSql(variant: 'thumbnail' | 'mobile' | 'display', query = sql) {
+function imageVariantUrlSql(variant: 'thumbnail' | 'mobile' | 'display', query: QuerySql = sql) {
   return query`
     CASE
       WHEN image.public_path IS NOT NULL THEN regexp_replace(

@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { access, mkdir, rename, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
-import type { sql } from '../db/client.ts';
+import type { TransactionSql } from '../db/client.ts';
 import { BadRequestError, errorForLog } from '../errors.ts';
 
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
@@ -166,7 +166,7 @@ export async function removeUploadFiles(storageKeys: string[]): Promise<void> {
  * @example const fileId = await insertFileRecord(trx, { storageKey, filename, mimeType, fileSize, createdBy })
  */
 export async function insertFileRecord(
-  trx: typeof sql,
+  trx: TransactionSql,
   file: {
     storageKey: string;
     filename: string;
@@ -188,7 +188,7 @@ export async function insertFileRecord(
  * @param fileId - ID of the `files` record to delete.
  * @example await deleteFileRecord(trx, previous.fileId)
  */
-export async function deleteFileRecord(trx: typeof sql, fileId: string): Promise<void> {
+export async function deleteFileRecord(trx: TransactionSql, fileId: string): Promise<void> {
   await trx`DELETE FROM files WHERE id = ${fileId}`;
 }
 

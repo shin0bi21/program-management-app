@@ -1,6 +1,6 @@
-import { sql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
-import { transaction, lockRow, setRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
@@ -18,7 +18,7 @@ const YOUTH_NOT_FOUND = 'Youth profile not found';
  * @returns An unexecuted query for matching profiles, including the active program and contacts.
  * @example getYouthRows(sql`youth.id = ${youthId}`) // query for one youth
  */
-export function getYouthRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getYouthRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<YouthProfile[]>`
     SELECT
       youth.id,
@@ -192,7 +192,7 @@ export async function getYouthProfile(id: string): Promise<YouthProfile> {
  * @param trx - Connection or transaction that creates the user.
  * @example await getYouthRoleId(trx) // 'b1f…'
  */
-export async function getYouthRoleId(trx: typeof sql) {
+export async function getYouthRoleId(trx: TransactionSql) {
   const [role] = await trx<{ id: string }[]>`SELECT id FROM user_roles WHERE name = 'youth'`;
   if (!role) throw new InternalServerError('Youth role is missing');
   return role.id;
@@ -278,7 +278,7 @@ export async function setYouthContacts(id: string, data: SetYouthContactsInput, 
  * Locks and reads one youth profile; missing rows are 404.
  * @example const youth = await lockYouth(trx, id)
  */
-function lockYouth(trx: typeof sql, id: string) {
+function lockYouth(trx: TransactionSql, id: string) {
   return lockRow(trx, YOUTH_TABLE, id, () => getYouthRows(trx`youth.id = ${id}`, trx), YOUTH_NOT_FOUND);
 }
 
@@ -292,7 +292,7 @@ type AddressInput = {
  * Omitted addresses are deactivated, changed ones updated, and new ones created and linked.
  * @example await setAddresses(trx, youthId, [{ address: '123 Main St' }])
  */
-export async function setAddresses(trx: typeof sql, userId: string, addressesData: AddressInput[]): Promise<void> {
+export async function setAddresses(trx: TransactionSql, userId: string, addressesData: AddressInput[]): Promise<void> {
   const existingLinks = await trx<{ addressId: string; address: string }[]>`
     SELECT uha.address_id as "addressId", a.address
     FROM user_has_addresses uha
@@ -383,7 +383,7 @@ type ContactInput = {
  * Omitted contacts are deactivated, changed ones updated, and new ones created and linked.
  * @example await setContacts(trx, youthId, [{ phoneNumber: '4165550100', type: 'parent' }])
  */
-export async function setContacts(trx: typeof sql, userId: string, contactsData: ContactInput[]): Promise<void> {
+export async function setContacts(trx: TransactionSql, userId: string, contactsData: ContactInput[]): Promise<void> {
   const existingLinks = await trx<{ contactId: string; phoneNumber: string | null; type: string }[]>`
     SELECT uhc.contact_id as "contactId", c.phone_number as "phoneNumber", c.type
     FROM user_has_contacts uhc
