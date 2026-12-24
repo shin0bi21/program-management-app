@@ -188,6 +188,7 @@ describe('Task service', () => {
       const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
         SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
       `;
+      if (!dates) throw new Error('Expected task schedule dates');
       const cases = [
         { status: 'open', schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
         { status: 'open', schedule: 'in_progress', scheduleLabel: 'In Progress', statusLabel: 'Open', startDate: date, dueDate: date },

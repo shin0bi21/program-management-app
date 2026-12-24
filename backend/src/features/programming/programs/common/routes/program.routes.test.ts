@@ -26,6 +26,7 @@ describe('Programs API', () => {
     const [softSkills] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'
     `;
+    if (!softSkills) throw new Error('Soft Skills program missing');
     softSkillsProgramId = softSkills.id;
     await sql`
       INSERT INTO user_program_assignments (user_id, program_id)
@@ -34,6 +35,7 @@ describe('Programs API', () => {
     const [editableProgram] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Editable ${createdName}`}) RETURNING id
     `;
+    if (!editableProgram) throw new Error('Failed to seed editable program');
     editableProgramId = editableProgram.id;
   });
 
@@ -107,6 +109,7 @@ describe('Programs API', () => {
       SELECT (CURRENT_DATE - 30)::text AS starts_on,
         (CURRENT_DATE + 30)::text AS ends_on
     `;
+    if (!program || !dates) throw new Error('Failed to seed program envelope');
     const { cycleId } = await seedTestProgramCycle({ programId: program.id, ...dates });
     const youth = await seedTestUser({ role: 'youth', firstName: 'Envelope', lastName: 'Youth' });
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youth.userId})`;
@@ -154,7 +157,7 @@ describe('Programs API', () => {
       expect(response.json().program.enrollmentRequired).toBe(true);
 
       const [stored] = await sql`SELECT enrollment_required FROM programs WHERE id = ${response.json().program.id}`;
-      expect(stored.enrollmentRequired).toBe(true);
+      expect(stored?.enrollmentRequired).toBe(true);
     } finally {
       await sql`DELETE FROM programs WHERE id = ${response.json().program.id}`;
     }

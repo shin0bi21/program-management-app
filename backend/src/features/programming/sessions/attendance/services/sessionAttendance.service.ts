@@ -110,16 +110,16 @@ export async function setSessionAttendance(
  */
 export async function getSessionRoster(sessionId: string, query: QuerySql = sql) {
   // 1. Check how this session records attendance.
-  const sessions = await query<{ enrollmentRequired: boolean }[]>`
+  const [session] = await query<{ enrollmentRequired: boolean }[]>`
     SELECT program.enrollment_required
     FROM program_sessions session
     INNER JOIN programs program ON program.id = session.program_id
     WHERE session.id = ${sessionId}
   `;
-  if (!sessions.length) throw new NotFoundError('Session not found');
+  if (!session) throw new NotFoundError('Session not found');
 
   // 2. Load the saved roster for open sessions.
-  if (!sessions[0].enrollmentRequired) {
+  if (!session.enrollmentRequired) {
     return query<SessionRosterMember[]>`
       SELECT
         youth.id AS youth_id,

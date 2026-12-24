@@ -50,6 +50,7 @@ describe('homepageService', () => {
     const [program] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'
     `;
+    if (!program) throw new Error('Soft Skills program missing');
     programId = program.id;
     ({ cycleId } = await seedTestProgramCycle({
       programId,
@@ -136,7 +137,7 @@ describe('homepageService', () => {
       const reversedIds = (await getPublicHomepageImages()).images.map(image => image.id).reverse();
       const reordered = await reorderHomepageImages({ imageIds: reversedIds }, staffUser);
       expect(reordered).toEqual({ imageIds: reversedIds });
-      expect((await getPublicHomepageImages()).images[0].id).toBe(reversedIds[0]);
+      expect((await getPublicHomepageImages()).images[0]?.id).toBe(reversedIds[0]);
 
       for (const variant of ['original', 'thumbnail', 'mobile', 'display'] as const) {
         const filePath = await getHomepageImageFile(created.id, variant);

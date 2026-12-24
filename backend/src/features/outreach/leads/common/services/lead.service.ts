@@ -38,7 +38,7 @@ export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?:
 
     const payload = id
       ? values
-      : { ...values, submittedByRole: 'staff', origin: 'internal' };
+      : { ...values, submittedByRole: 'staff' as const, origin: 'internal' as const };
     const row = await setRow(trx, LEAD_TABLE, payload, id);
     return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
   });
@@ -61,7 +61,7 @@ export async function setExternalLead(data: SetLeadInput, submittedByRole: 'yout
     discoverySource: data.discoverySource,
     notes: data.notes ?? null,
     submittedByRole,
-    origin: 'external',
+    origin: 'external' as const,
   };
 
   return transaction(null, async trx => {
@@ -112,13 +112,11 @@ export async function setLeadStatus(id: string, status: SetLeadStatusInput['stat
 export async function signUpLead(id: string, data: SignUpLeadInput, user: AccessTokenPayload) {
   return transaction(user.userId, async trx => {
     // 1. Find and lock the lead.
-    const leads = await trx<Lead[]>`
+    const [lead] = await trx<Lead[]>`
       ${getLeadRows(trx`lead.id = ${id}`, trx)}
       FOR UPDATE OF lead
     `;
-    if (!leads.length) throw new NotFoundError('Lead not found');
-
-    const lead = leads[0];
+    if (!lead) throw new NotFoundError('Lead not found');
 
     // 2. Require a lead that has not signed up and has a birthdate.
     if (lead.status === 'signed_up' || lead.convertedYouthId) {
@@ -171,7 +169,7 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
     }
 
     // 4. Create the youth identity.
-    const users = await trx<{ id: string }[]>`
+    const [createdUser] = await trx<{ id: string }[]>`
       INSERT INTO users ${trx({
         firstName: lead.youthFirstName,
         lastName: lead.youthLastName,
@@ -179,8 +177,8 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Access
       })}
       RETURNING id
     `;
-    if (!users.length) throw new InternalServerError('Youth creation returned no record');
-    const youthId = users[0].id;
+    if (!createdUser) throw new InternalServerError('Youth creation returned no record');
+    const youthId = createdUser.id;
 
     // 5. Resolve a matching school without creating a new lookup.
     const schools = await trx<{ id: string }[]>`

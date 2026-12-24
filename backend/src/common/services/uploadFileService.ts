@@ -3,7 +3,7 @@ import { access, mkdir, rename, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
 import type { TransactionSql } from '../db/client.ts';
-import { BadRequestError, errorForLog } from '../errors.ts';
+import { BadRequestError, errorForLog, InternalServerError } from '../errors.ts';
 
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
 const variantCacheRoot = path.join(uploadRoot, '.cache');
@@ -179,6 +179,7 @@ export async function insertFileRecord(
     INSERT INTO files ${trx(file)}
     RETURNING id
   `;
+  if (!written) throw new InternalServerError('File record creation returned no record');
   return written.id;
 }
 

@@ -190,6 +190,7 @@ describe('Accounts API', () => {
       const [program] = await sql<{ id: string }[]>`
         SELECT id FROM programs WHERE title = 'Drop In'
       `;
+      if (!program) throw new Error('Drop In program missing');
       const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Created',
           lastName: 'User',
@@ -283,6 +284,7 @@ describe('Accounts API', () => {
       const [program] = await sql<{ id: string }[]>`
         SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 1
       `;
+      if (!program) throw new Error('Enrollment program missing');
       const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
           firstName: 'Updated',
           lastName,
@@ -348,6 +350,7 @@ describe('Accounts API', () => {
         const [first, second] = await sql<{ id: string }[]>`
           SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 2
         `;
+        if (!first || !second) throw new Error('Expected two enrollment programs');
         const payload = { firstName: 'Reassigned', lastName: 'Staff', email: `reassigned-${Date.now()}@test.local`, role: 'staff' };
         const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [first.id] } });
         const accountId = created.json().id;

@@ -1,4 +1,4 @@
-import { sql, type QuerySql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
@@ -90,17 +90,17 @@ export async function getSessionAttachmentFile(
   sessionId: string,
   attachmentId: string,
 ) {
-  const rows = await sql<{ storageKey: string; title: string; mimeType: string }[]>`
+  const [attachment] = await sql<{ storageKey: string; title: string; mimeType: string }[]>`
     SELECT f.storage_key, sa.title, f.mime_type
     FROM session_attachments sa
     INNER JOIN files f ON f.id = sa.file_id
     WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
   `;
-  if (!rows.length) throw new NotFoundError('Session attachment not found');
+  if (!attachment) throw new NotFoundError('Session attachment not found');
   return {
-    path: resolveUploadPath(rows[0].storageKey),
-    filename: `${safeDownloadTitle(rows[0].title)}${supportedTypes.get(rows[0].mimeType) ?? ''}`,
-    mimeType: rows[0].mimeType,
+    path: resolveUploadPath(attachment.storageKey),
+    filename: `${safeDownloadTitle(attachment.title)}${supportedTypes.get(attachment.mimeType) ?? ''}`,
+    mimeType: attachment.mimeType,
   };
 }
 
@@ -185,14 +185,7 @@ export async function setSessionAttachment(
   user: AccessTokenPayload,
 ) {
   return transaction(user.userId, async trx => {
-    const readAttachment = (id: string) => getSessionAttachmentRows(trx`sa.id = ${id} AND sa.session_id = ${sessionId}`, trx);
-    const previous = await lockRow(
-      trx,
-      ATTACHMENT_TABLE,
-      attachmentId,
-      () => readAttachment(attachmentId),
-      ATTACHMENT_NOT_FOUND,
-    );
+    const previous = await lockSessionAttachment(trx, sessionId, attachmentId);
 
     await setRow(trx, ATTACHMENT_TABLE, {
       title: data.title,
@@ -208,7 +201,10 @@ export async function setSessionAttachment(
       'Session attachments can only reference youth in the session roster',
     );
 
-    return validateRow(await readAttachment(attachmentId), ATTACHMENT_TABLE);
+    return validateRow(
+      await getSessionAttachmentRows(trx`sa.id = ${attachmentId} AND sa.session_id = ${sessionId}`, trx),
+      ATTACHMENT_TABLE,
+    );
   });
 }
 
@@ -228,18 +224,12 @@ export async function deleteSessionAttachment(
   let quarantined: QuarantinedUpload | null = null;
   try {
     await transaction(user.userId, async trx => {
-      const previous = await lockRow(
-        trx,
-        ATTACHMENT_TABLE,
-        attachmentId,
-        () => trx<{ id: string; fileId: string; storageKey: string }[]>`
-          SELECT sa.id, sa.file_id, f.storage_key
-          FROM session_attachments sa
-          INNER JOIN files f ON f.id = sa.file_id
-          WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
-        `,
-        ATTACHMENT_NOT_FOUND,
-      );
+      const previous = await lockSessionAttachment(trx, sessionId, attachmentId, () => trx<{ id: string; fileId: string; storageKey: string }[]>`
+        SELECT sa.id, sa.file_id, f.storage_key
+        FROM session_attachments sa
+        INNER JOIN files f ON f.id = sa.file_id
+        WHERE sa.id = ${attachmentId} AND sa.session_id = ${sessionId}
+      `);
 
       quarantined = await quarantineUpload(resolveUploadPath(previous.storageKey));
       await deleteRow(trx, ATTACHMENT_TABLE, previous.id);
@@ -252,6 +242,33 @@ export async function deleteSessionAttachment(
 
   // 2. Remove the file once the deletion has committed.
   await finalizeQuarantinedUpload(quarantined);
+}
+
+/**
+ * Locks and reads one attachment belonging to the session; missing or cross-session rows are 404.
+ * @example const attachment = await lockSessionAttachment(trx, sessionId, attachmentId)
+ */
+function lockSessionAttachment(trx: TransactionSql, sessionId: string, attachmentId: string): Promise<SessionAttachment>;
+function lockSessionAttachment<Row>(
+  trx: TransactionSql,
+  sessionId: string,
+  attachmentId: string,
+  read: () => PromiseLike<Row[]>,
+): Promise<Row>;
+function lockSessionAttachment<Row>(
+  trx: TransactionSql,
+  sessionId: string,
+  attachmentId: string,
+  read?: () => PromiseLike<Row[]>,
+) {
+  if (read) return lockRow(trx, ATTACHMENT_TABLE, attachmentId, read, ATTACHMENT_NOT_FOUND);
+  return lockRow(
+    trx,
+    ATTACHMENT_TABLE,
+    attachmentId,
+    () => getSessionAttachmentRows(trx`sa.id = ${attachmentId} AND sa.session_id = ${sessionId}`, trx),
+    ATTACHMENT_NOT_FOUND,
+  );
 }
 
 /**

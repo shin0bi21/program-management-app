@@ -14,6 +14,7 @@ describe('Task calendar service', () => {
     const [dates] = await sql<Array<{ previousDate: string; endDate: string; outsideDate: string }>>`
       SELECT ${date}::date - 1 AS previous_date, ${nextDate}::date + 1 AS end_date, ${nextDate}::date + 2 AS outside_date
     `;
+    if (!dates) throw new Error('Expected calendar dates');
     const spanning = await seedTask(fixture, { startDate: dates.previousDate, dueDate: dates.endDate });
     const inside = await seedTask(fixture, { startDate: date, dueDate: date });
     const boundary = await seedTask(fixture, { startDate: nextDate, dueDate: dates.endDate });
@@ -39,6 +40,7 @@ describe('Task calendar service', () => {
       VALUES ('Tasks multi-year calendar cycle', ${start}, ${end})
       RETURNING id
     `;
+    if (!cycle) throw new Error('Expected seeded cycle');
     try {
       const first = await seedTask(fixture, { startDate: start, dueDate: start });
       const last = await seedTask(fixture, { startDate: end, dueDate: end });
