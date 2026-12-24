@@ -101,8 +101,10 @@ Repository rulesets require a pull request for both integration branches:
 | `develop` | `Lint & Shell Analysis`; `Backend — Typecheck, Migrate & Test`; `Frontend — Typecheck & Build` | Ship reviewed feature concerns here |
 | `main` | `Enforce develop → main only`; `Production Compose Validation`; `Backend Production Image`; `Frontend Production Image`; the three standard CI identities remain present but skip execution | Source must be `develop`; use a regular merge commit so `develop` remains in production history |
 
-Keep `develop` protected against direct pushes so releases inherit PR-validated
-changes.
+Repository admins may bypass `develop-protection-config` for trivial direct fixes
+(for example, spacing or formatting tweaks); run `npm run lint` locally first,
+since release PRs to `main` skip lint, typecheck, and test jobs. Keep normal
+feature work on PRs so releases inherit PR-validated changes.
 
 ## Change CI
 
