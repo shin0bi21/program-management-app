@@ -41,6 +41,7 @@ describe('User preferences API', () => {
     const [program] = await sql<{ id: string }[]>`
       SELECT id FROM programs ORDER BY title LIMIT 1
     `;
+    if (!program) throw new Error('Expected seeded program');
     const value: PreferenceValue = {
       search: '',
       filters: { programIds: [program.id], cycleIds: [], schoolIds: [] },
@@ -82,7 +83,7 @@ describe('User preferences API', () => {
       SELECT value FROM user_preferences
       WHERE user_id = ${firstUserId} AND preference_key = ${key}
     `;
-    expect(row.value).toEqual(value);
+    expect(row?.value).toEqual(value);
   });
 
   it('rejects unknown preference keys and malformed preference bodies', async () => {

@@ -48,6 +48,7 @@ describe('Program cycle roster eligibility', () => {
       VALUES (${`Roster ${label} ${Date.now()}`}, ${enrollmentRequired}, ${hasAgeLimits ? 12 : null}, ${hasAgeLimits ? 15 : null})
       RETURNING id
     `;
+    if (!program) throw new Error('Failed to seed roster program');
     programIds.push(program.id);
     const programCycle = await seedTestProgramCycle({ programId: program.id });
     programCycles.push(programCycle);
@@ -68,7 +69,7 @@ describe('Program cycle roster eligibility', () => {
    * @param programCycle - Program and cycle IDs; defaults to the age-limited fixture.
    * @example enroll([youth.eligible]) // roster save response
    */
-  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, headers: { authorization: `Bearer ${adminToken}` }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained, ...youthIds] : youthIds } });
+  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, headers: { authorization: `Bearer ${adminToken}` }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained!, ...youthIds] : youthIds } });
 
   beforeAll(async () => {
     const admin = await makeUser('admin');
@@ -104,9 +105,9 @@ describe('Program cycle roster eligibility', () => {
     await sql`
       INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
       VALUES
-        (${ageLimitedCycle.programId}, ${ageLimitedCycle.cycleId}, ${youth.retained}, CURRENT_DATE - 30, NULL),
-        (${ageLimitedCycle.programId}, ${ageLimitedCycle.cycleId}, ${youth.withdrawn}, CURRENT_DATE - 30, CURRENT_DATE),
-        (${otherCycle.programId}, ${otherCycle.cycleId}, ${youth.eligible}, CURRENT_DATE, NULL)
+        (${ageLimitedCycle.programId}, ${ageLimitedCycle.cycleId}, ${youth.retained!}, CURRENT_DATE - 30, NULL),
+        (${ageLimitedCycle.programId}, ${ageLimitedCycle.cycleId}, ${youth.withdrawn!}, CURRENT_DATE - 30, CURRENT_DATE),
+        (${otherCycle.programId}, ${otherCycle.cycleId}, ${youth.eligible!}, CURRENT_DATE, NULL)
     `;
 
     const extras = await sql<{ id: string }[]>`
@@ -185,19 +186,21 @@ describe('Program cycle roster eligibility', () => {
     expect(response.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.unknown, age: null, dateOfBirth: null }),
     ]));
-    expect((await enroll([youth.unknown], noAgeLimitCycle)).statusCode).toBe(200);
+    expect((await enroll([youth.unknown!], noAgeLimitCycle)).statusCode).toBe(200);
   });
 
   it.each(['young', 'old', 'unknown'])('rejects new bounded enrollment for %s youth', async name => {
-    expect((await enroll([youth[name]])).statusCode).toBe(409);
+    const id = youth[name];
+    if (!id) throw new Error(`Missing youth fixture ${name}`);
+    expect((await enroll([id])).statusCode).toBe(409);
   });
 
   it('rejects a batch containing an ineligible youth', async () => {
-    expect((await enroll([youth.eligible, youth.old])).statusCode).toBe(409);
+    expect((await enroll([youth.eligible!, youth.old!])).statusCode).toBe(409);
   });
 
   it('accepts both exact age boundaries', async () => {
-    const response = await enroll([youth.minimum, youth.maximum]);
+    const response = await enroll([youth.minimum!, youth.maximum!]);
     expect(response.statusCode).toBe(200);
     const listed = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: ageLimitedProgramId } });
     expect(listed.json().find((row: ProgramCycleAssignment) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.json().programCycle);
@@ -225,8 +228,9 @@ describe('Program cycle roster eligibility', () => {
     try {
       await sql.begin(async trx => {
         const [connection] = await trx<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+        if (!connection) throw new Error('Expected backend pid');
         await trx`UPDATE programs SET max_age = 13 WHERE id = ${ageLimitedProgramId}`;
-        pending = enroll([youth.eligible]).then(response => response);
+        pending = enroll([youth.eligible!]).then(response => response);
 
         // Observe the endpoint waiting on this transaction before releasing its program lock.
         const deadline = Date.now() + 3000;
@@ -239,7 +243,7 @@ describe('Program cycle roster eligibility', () => {
                 AND query ILIKE '%programs%'
             ) AS blocked
           `;
-          if (state.blocked) {
+          if (state?.blocked) {
             blocked = true;
             break;
           }
@@ -248,7 +252,7 @@ describe('Program cycle roster eligibility', () => {
       });
 
       expect((await pending!).statusCode).toBe(409);
-      const rows = await sql`SELECT 1 FROM program_enrollments WHERE program_id = ${ageLimitedCycle.programId} AND cycle_id = ${ageLimitedCycle.cycleId} AND youth_id = ${youth.eligible}`;
+      const rows = await sql`SELECT 1 FROM program_enrollments WHERE program_id = ${ageLimitedCycle.programId} AND cycle_id = ${ageLimitedCycle.cycleId} AND youth_id = ${youth.eligible!}`;
       expect(rows).toHaveLength(0);
     } finally {
       if (pending) await pending;

@@ -51,6 +51,7 @@ describe('leadService', () => {
       ORDER BY min_age DESC, max_age ASC, title ASC
       LIMIT 1
     `;
+    if (!program) throw new Error('Eligible program missing');
     eligibleProgramId = program.id;
     eligibleProgramName = program.title;
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staffUser.userId}, ${eligibleProgramId})`;
@@ -64,6 +65,7 @@ describe('leadService', () => {
       VALUES (${`Lead Service Alt ${Date.now()}`}, TRUE)
       RETURNING id
     `;
+    if (!otherProgram) throw new Error('Failed to seed alt program');
     otherProgramId = otherProgram.id;
     ({ cycleId: otherCycleId } = await seedTestProgramCycle({
       programId: otherProgramId,
@@ -144,10 +146,10 @@ describe('leadService', () => {
         statusUpdatedAt: expect.any(String),
       }));
 
-      const [{ count }] = await sql<{ count: number }[]>`
+      const [countRow] = await sql<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM lead_notes WHERE lead_id = ${created.id}
       `;
-      expect(count).toBe(0);
+      expect(countRow?.count).toBe(0);
     },
   );
 
@@ -284,7 +286,7 @@ describe('leadService', () => {
     const [enrollment] = await sql<{ cycleId: string }[]>`
       SELECT cycle_id FROM program_enrollments WHERE youth_id = ${crossResult.lead.convertedYouthId!}
     `;
-    expect(enrollment.cycleId).toBe(otherCycleId);
+    expect(enrollment?.cycleId).toBe(otherCycleId);
   });
 
   it('rechecks enrollment requirement, requires DOB for legacy null leads, and rejects signups outside the program age range', async () => {

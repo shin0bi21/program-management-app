@@ -81,8 +81,9 @@ Run the save through the flat helpers in
    [transaction](#run-writes-in-a-transaction) tagged with the acting user and
    translates any constraint violation named in `constraints` into its 409 message.
 2. **`setRow(trx, table, values, id?)`:** executes an explicit `INSERT` (when `id`
-   is omitted) or `UPDATE` (when `id` is set). For fields set only on create,
-   merge them at the caller when `id` is omitted:
+   is omitted) or `UPDATE` (when `id` is set). Table names and camelCase column
+   keys are checked against generated `database.ts` types. For fields set only
+   on create, merge them at the caller when `id` is omitted:
    `const values = id ? editable : { ...editable, status: 'open' };`.
 3. **`deleteRow(trx, table, id)`:** deletes the row by ID after `lockRow` has
    locked and authorized it.
@@ -118,10 +119,12 @@ the [audit triggers](01-database.md#record-audited-changes) record, so never nam
 - Pass the acting user: the signed-in user, or the account owner for self-service
   writes such as login bookkeeping and a password reset.
 - Pass `null` for writes with no acting user, such as public intake.
-- Use `sql` for the shared client and `trx` inside a transaction. Reusable reads
-  accept `query = sql` and use `query` for SQL tags and array helpers.
+- Use `sql` for the shared client and `trx` (typed `TransactionSql` from
+  [`client.ts`](../../backend/src/common/db/client.ts)) inside a transaction.
+  Reusable reads accept `query: QuerySql = sql` (`typeof sql | TransactionSql`)
+  and use `query` for SQL tags and array helpers.
 - Pass `trx` into nested operations; do not open nested transactions or add
-  executor aliases. ESLint rejects `sql.begin` outside the data service.
+  local executor aliases. ESLint rejects `sql.begin` outside the data service.
 
 ```ts
 await transaction(credential.userId, trx => trx`

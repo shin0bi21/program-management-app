@@ -25,10 +25,12 @@ describe('Session saves', () => {
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, enrollment_required) VALUES (${`Session saves ${randomUUID()}`}, false) RETURNING id
     `;
+    if (!program) throw new Error('Expected seeded program');
     programId = program.id;
     const [dates] = await sql<{ startsOn: string; endsOn: string; date: string }[]>`
       SELECT (CURRENT_DATE - 30)::text AS starts_on, (CURRENT_DATE + 30)::text AS ends_on, (CURRENT_DATE - 1)::text AS date
     `;
+    if (!dates) throw new Error('Expected schedule dates');
     date = dates.date;
     ({ cycleId } = await seedTestProgramCycle({ programId, startsOn: dates.startsOn, endsOn: dates.endsOn }));
   });

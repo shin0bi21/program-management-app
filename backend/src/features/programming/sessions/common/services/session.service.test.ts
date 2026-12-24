@@ -44,11 +44,14 @@ describe('setSession', () => {
       VALUES (${`Session saves ${crypto.randomUUID()}`}, 'tuesday', '17:30', '19:30')
       RETURNING id
     `;
+    if (!program) throw new Error('Expected seeded program');
     programId = program.id;
-    [dates] = await sql<ScheduleDates[]>`
+    const [seededDates] = await sql<ScheduleDates[]>`
       SELECT CURRENT_DATE - 1 AS past, CURRENT_DATE AS today, CURRENT_DATE + 1 AS start,
         CURRENT_DATE + 8 AS edit, CURRENT_DATE + 21 AS next_cycle, CURRENT_DATE + 35 AS outside
     `;
+    if (!seededDates) throw new Error('Expected schedule dates');
+    dates = seededDates;
     const firstCycle = await seedTestProgramCycle({ programId, startsOn: dates.past, endsOn: dates.edit });
     const secondCycle = await seedTestProgramCycle({ programId, startsOn: dates.nextCycle, endsOn: dates.nextCycle });
     cycleId = firstCycle.cycleId;
@@ -79,6 +82,7 @@ describe('setSession', () => {
       ORDER BY distance
       LIMIT 1
     `;
+    if (!defaultDate) throw new Error('Failed to compute default session date');
     const { programs } = await getSessionReferenceData(user);
     const session = await setSession({ programId, sessionType: 'Regular', title: 'Scheduled workshop' }, user);
 
@@ -238,6 +242,7 @@ describe('getSessionReferenceData', () => {
     const [unassigned] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Unassigned ${crypto.randomUUID()}`}) RETURNING id
     `;
+    if (!assigned || !unassigned) throw new Error('Failed to seed programs');
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staff.userId}, ${assigned.id})`;
 
     try {
@@ -290,9 +295,11 @@ describe('buildSessionFilters', () => {
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Session statuses ${crypto.randomUUID()}`}) RETURNING id
     `;
+    if (!program) throw new Error('Failed to seed program');
     const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
       SELECT (CURRENT_DATE - 7)::text AS starts_on, (CURRENT_DATE + 7)::text AS ends_on
     `;
+    if (!dates) throw new Error('Failed to load fixture cycle dates');
     const { cycleId } = await seedTestProgramCycle({ programId: program.id, ...dates });
 
     try {

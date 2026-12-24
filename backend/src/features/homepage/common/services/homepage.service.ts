@@ -1,5 +1,5 @@
 import path from 'path';
-import { sql, type QuerySql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
 import type {
@@ -126,19 +126,19 @@ export async function getHomepageImageFile(
   variant: HomepageImageVariant = 'original',
 ) {
   // 1. Find the stored original upload.
-  const rows = await sql<{ storageKey: string | null }[]>`
+  const [row] = await sql<{ storageKey: string | null }[]>`
     SELECT f.storage_key
     FROM homepage_images hi
     LEFT JOIN files f ON f.id = hi.file_id
     WHERE hi.id = ${imageId}
   `;
-  if (!rows.length || !rows[0].storageKey) {
+  if (!row?.storageKey) {
     throw new NotFoundError('Homepage image file not found');
   }
 
   // 2. Serve the original directly or lazily generate and cache the requested variant.
-  if (variant === 'original') return resolveUploadPath(rows[0].storageKey);
-  return getOrCreateImageVariant(rows[0].storageKey, variant);
+  if (variant === 'original') return resolveUploadPath(row.storageKey);
+  return getOrCreateImageVariant(row.storageKey, variant);
 }
 
 /**
@@ -174,10 +174,11 @@ export async function createHomepageImage(
     return await transaction(user.userId, async trx => {
       // Lock the table so two uploads at once cannot take the same position.
       await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
-      const [{ displayOrder }] = await trx<{ displayOrder: number }[]>`
+      const [orderRow] = await trx<{ displayOrder: number }[]>`
         SELECT COALESCE(MAX(display_order), -1) + 1 AS display_order
         FROM homepage_images
       `;
+      const displayOrder = orderRow?.displayOrder ?? 0;
       const fileId = await insertFileRecord(trx, {
         storageKey,
         filename: validatedFile.filename,
@@ -209,16 +210,9 @@ export async function createHomepageImage(
  */
 export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: AccessTokenPayload) {
   return transaction(user.userId, async trx => {
-    const readImage = (id: string) => getHomepageImageRows(trx`image.id = ${id}`, trx);
-    await lockRow(
-      trx,
-      HOMEPAGE_IMAGE_TABLE,
-      imageId,
-      () => readImage(imageId),
-      HOMEPAGE_IMAGE_NOT_FOUND,
-    );
+    await lockHomepageImage(trx, imageId);
     await setRow(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
-    return validateRow(await readImage(imageId), HOMEPAGE_IMAGE_TABLE);
+    return validateRow(await getHomepageImageRows(trx`image.id = ${imageId}`, trx), HOMEPAGE_IMAGE_TABLE);
   });
 }
 
@@ -232,11 +226,11 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
   return transaction(user.userId, async trx => {
     // 1. Lock the image set and require its complete ordering.
     await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;
-    const [{ count }] = await trx<{ count: number }[]>`
+    const [countRow] = await trx<{ count: number }[]>`
       SELECT COUNT(*)::int AS count
       FROM homepage_images
     `;
-    if (count !== imageIds.length) {
+    if (countRow?.count !== imageIds.length) {
       throw new ConflictError('Image order must include every homepage image');
     }
 
@@ -271,18 +265,12 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
   let deletedStorageKey: string | null = null;
   try {
     await transaction(userId, async trx => {
-      const previous = await lockRow(
-        trx,
-        HOMEPAGE_IMAGE_TABLE,
-        imageId,
-        () => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
-          SELECT hi.id, hi.file_id, f.storage_key
-          FROM homepage_images hi
-          LEFT JOIN files f ON f.id = hi.file_id
-          WHERE hi.id = ${imageId}
-        `,
-        HOMEPAGE_IMAGE_NOT_FOUND,
-      );
+      const previous = await lockHomepageImage(trx, imageId, () => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
+        SELECT hi.id, hi.file_id, f.storage_key
+        FROM homepage_images hi
+        LEFT JOIN files f ON f.id = hi.file_id
+        WHERE hi.id = ${imageId}
+      `);
 
       deletedStorageKey = previous.storageKey;
       if (previous.storageKey) {
@@ -449,4 +437,29 @@ function imageVariantUrlSql(variant: 'thumbnail' | 'mobile' | 'display', query: 
       ELSE '/public/homepage/images/' || image.id::text || '/' || ${variant}
     END
   `;
+}
+
+/**
+ * Locks and reads one homepage image; missing rows are 404.
+ * @example const image = await lockHomepageImage(trx, imageId)
+ */
+function lockHomepageImage(trx: TransactionSql, imageId: string): Promise<HomepageImage>;
+function lockHomepageImage<Row>(
+  trx: TransactionSql,
+  imageId: string,
+  read: () => PromiseLike<Row[]>,
+): Promise<Row>;
+function lockHomepageImage<Row>(
+  trx: TransactionSql,
+  imageId: string,
+  read?: () => PromiseLike<Row[]>,
+) {
+  if (read) return lockRow(trx, HOMEPAGE_IMAGE_TABLE, imageId, read, HOMEPAGE_IMAGE_NOT_FOUND);
+  return lockRow(
+    trx,
+    HOMEPAGE_IMAGE_TABLE,
+    imageId,
+    () => getHomepageImageRows(trx`image.id = ${imageId}`, trx),
+    HOMEPAGE_IMAGE_NOT_FOUND,
+  );
 }

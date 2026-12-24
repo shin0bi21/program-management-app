@@ -33,6 +33,7 @@ describe('Task list service', () => {
       VALUES ('Tasks early list cycle', '2080-02-01', '2080-02-29'), ('Tasks late list cycle', '2082-02-01', '2082-02-28')
       RETURNING id
     `;
+    if (!early || !late) throw new Error('Expected seeded task cycles');
     try {
       const first = await seedTask(fixture, { startDate: '2080-01-31', dueDate: '2080-02-01' });
       const gap = await seedTask(fixture, { startDate: '2081-02-15', dueDate: '2081-02-15', programId });

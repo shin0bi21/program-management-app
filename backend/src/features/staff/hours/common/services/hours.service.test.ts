@@ -42,6 +42,7 @@ describe('Hours service', () => {
       const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Search marker') RETURNING id`;
+      if (!entry) throw new Error('Expected seeded entry');
       expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: date, search: 'Search marker' }))
         .toEqual([expect.objectContaining({ id: entry.id, note: 'Search marker' })]);
       expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, search: 'missing-entry' })).toEqual([]);
@@ -55,6 +56,7 @@ describe('Hours service', () => {
       const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, ${category}, ${date}, 1, 'Workshop') RETURNING id`;
+      if (!entry) throw new Error('Expected seeded entry');
       const query: HoursCalendarQuery = { ...emptyHoursFilters, search };
 
       const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
@@ -72,6 +74,7 @@ describe('Hours service', () => {
         const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Date range') RETURNING id`;
+        if (!entry) throw new Error('Expected seeded entry');
         ids.push(entry.id);
       }
       const query = { ...emptyHoursFilters, start: nextDate, end: placementDate };
@@ -87,6 +90,7 @@ describe('Hours service', () => {
         const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Multiple cycles') RETURNING id`;
+        if (!entry) throw new Error('Failed to seed time entry');
         ids.push(entry.id);
       }
       await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
@@ -118,6 +122,7 @@ describe('Hours service', () => {
         (${firstStaff.userId}, ${operationsId}, 'other', ${date}, 1, 'Operations'),
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 1, 'Session'),
         (${secondStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Shared') RETURNING id`;
+      if (!operations || !session || !shared) throw new Error('Failed to seed time entries');
 
       const cases: Array<{ filters: Partial<HoursCalendarQuery>; expected: string[] }> = [
         { filters: { categories: ['meeting'] }, expected: [shared.id] },
