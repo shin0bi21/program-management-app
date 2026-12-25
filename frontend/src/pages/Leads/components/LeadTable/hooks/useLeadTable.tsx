@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 
 import Label, { type LabelTone } from '../../../../../common/components/Label/Label';
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableCellContext, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
@@ -63,7 +62,7 @@ export default function useLeadTable({
       enableResizing: false,
       enableHiding: false,
       header: '',
-      cell: ({ row: { original: lead } }: CellContext<Lead, unknown>) => {
+      cell: ({ row: { original: lead } }: TableCellContext<Lead, unknown>) => {
         const items: ActionItem[] = [
           { id: 'edit', label: 'Edit', onClick: () => edit(lead) },
         ];

@@ -130,8 +130,6 @@ export default function Sessions() {
       placeholder: 'Search titles, descriptions, or program cycles',
     }}
     dashboardContainer={dashboardContainer}
-    columns={columns}
-    tablePreferences={tablePreferences}
     table={table}
     calendar={calendar}
     actions={addSessionAction}

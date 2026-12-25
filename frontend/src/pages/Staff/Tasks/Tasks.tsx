@@ -116,8 +116,6 @@ export default function Tasks() {
     preferences={preferences}
     search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
     dashboardContainer={dashboardContainer}
-    tablePreferences={tablePreferences}
-    columns={columns}
     table={table}
     calendar={calendar}
     actions={addTaskAction}

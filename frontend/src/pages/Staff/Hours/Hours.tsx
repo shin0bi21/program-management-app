@@ -129,8 +129,6 @@ export default function Hours() {
     preferences={preferences}
     search={{ label: 'Search hours', placeholder: 'Search hours' }}
     dashboardContainer={dashboardContainer}
-    columns={columns}
-    tablePreferences={tablePreferences}
     table={table}
     calendar={calendar}
     actions={addHoursAction}

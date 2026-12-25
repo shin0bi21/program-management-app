@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
 import Table from './Table';
-import type { TableColumnDef, TableProps } from './Table.types';
+import type { TableCellContext, TableColumnDef, TableProps } from './Table.types';
 
 interface Row {
   id: string;
@@ -59,7 +58,7 @@ describe('Table', () => {
   });
 
   it('skips unchanged cells during selection and query-state changes', () => {
-    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const cell = vi.fn(({ row }: TableCellContext<Row, unknown>) => row.original.name);
     const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
     const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
     const select = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
@@ -97,7 +96,8 @@ describe('Table', () => {
     expect(onSortingChange).toHaveBeenLastCalledWith([{ id: 'name', desc: false }]);
   });
 
-  it('updates visible body cells when hiding columns, while keeping actions available', () => {
+  it('updates visible body cells when hiding columns and exposes the Columns menu when controlled', () => {
+    const onColumnVisibilityChange = vi.fn<NonNullable<RowTableProps['onColumnVisibilityChange']>>();
     const props = {
       label: 'Accounts',
       columns: [
@@ -105,16 +105,27 @@ describe('Table', () => {
         { id: 'actions', header: '', cell: () => 'Actions', size: 40, enableResizing: false, enableHiding: false },
       ] satisfies TableColumnDef<Row>[],
       query: makeListQuery([{ id: 'one', name: 'Avery' }]),
+      onColumnVisibilityChange,
     };
     const { rerender } = render(<Table {...props} />);
     expect(screen.getByRole('cell', { name: 'Active' })).toBeInTheDocument();
 
-    rerender(<Table {...props} columnVisibility={{ status: false, actions: false }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    expect(screen.getAllByRole('menuitemcheckbox').map(option => option.textContent)).toEqual(['Name', 'Status']);
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
+    expect(onColumnVisibilityChange).toHaveBeenCalledWith({ status: false });
+
+    rerender(<Table {...props} columnVisibility={{ status: false }} />);
 
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(screen.queryByRole('cell', { name: 'Active' })).not.toBeInTheDocument();
     expect(screen.getAllByRole('columnheader')[1]).toHaveAttribute('data-column-id', 'actions');
     expect(screen.getByText('Actions').closest('td')).toHaveAttribute('data-column-id', 'actions');
+  });
+
+  it('omits the table toolbar when column visibility is not controlled', () => {
+    render(<Table label="Accounts" columns={columns} query={makeListQuery([])} />);
+    expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
   });
 
   it.each([undefined, false, true])('requires table opt-in and a callback to resize (opt-in: %s)', enabled => {
@@ -157,7 +168,7 @@ describe('Table', () => {
   });
 
   it('does not rerender cells across three loaded pages during a drag', () => {
-    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const cell = vi.fn(({ row }: TableCellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
     const onColumnSizingChange = vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>();
     render(<Table label="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
@@ -166,12 +177,14 @@ describe('Table', () => {
     expect(cell).toHaveBeenCalledTimes(150);
     cell.mockClear();
 
-    fireEvent.mouseDown(screen.getByRole('button', { name: 'Resize Name column' }), { clientX: 150 });
-    for (let clientX = 160; clientX <= 250; clientX += 10) fireEvent.mouseMove(document, { clientX });
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Resize Name column' }), { clientX: 150, button: 0, isPrimary: true, pointerId: 1 });
+    for (let clientX = 160; clientX <= 250; clientX += 10) {
+      fireEvent.pointerMove(document, { clientX, pointerId: 1 });
+    }
 
     expect(cell).not.toHaveBeenCalled();
     expect(onColumnSizingChange).not.toHaveBeenCalled();
-    fireEvent.mouseUp(document, { clientX: 250 });
+    fireEvent.pointerUp(document, { clientX: 250, pointerId: 1 });
     expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 250 });
   });
 

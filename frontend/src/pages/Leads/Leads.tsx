@@ -116,8 +116,6 @@ export default function Leads({ origin }: LeadsProps) {
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addLeadAction}
   />;

@@ -1,23 +1,25 @@
 import {
   functionalUpdate,
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type ColumnSizingState,
+  type ColumnVisibilityState,
   type SortingState,
   type Updater,
-  type VisibilityState,
 } from '@tanstack/react-table';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import ColumnVisibilityMenu from './components/ColumnVisibilityMenu/ColumnVisibilityMenu';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
 import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
 import useTableResize from './hooks/useTableResize/useTableResize';
 import {
-  getEffectiveColumnVisibility,
-  getMinimumResizeWidth,
+  DEFAULT_COLUMN_WIDTH,
+  MAX_COLUMN_WIDTH,
+  MIN_COLUMN_WIDTH,
+  TABLE_FEATURES,
   normalizeTableColumns,
   resolveColumnWidths,
 } from './table.utils';
@@ -27,7 +29,13 @@ import './Table.css';
 const EMPTY_SORT_KEYS: readonly string[] = [];
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_SIZING: ColumnSizingState = {};
-const EMPTY_VISIBILITY: VisibilityState = {};
+const EMPTY_VISIBILITY: ColumnVisibilityState = {};
+const DEFAULT_COLUMN = {
+  size: DEFAULT_COLUMN_WIDTH,
+  minSize: MIN_COLUMN_WIDTH,
+  maxSize: MAX_COLUMN_WIDTH,
+  enableSorting: false,
+};
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
@@ -54,11 +62,13 @@ export default function Table<T extends { id: string }>({
   columnSizing = EMPTY_SIZING,
   onColumnSizingChange,
   columnVisibility = EMPTY_VISIBILITY,
+  onColumnVisibilityChange,
 }: TableProps<T>) {
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
   const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
   const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
+
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [messageArea, setMessageArea] = useState<HTMLElement | null>(null);
@@ -67,6 +77,7 @@ export default function Table<T extends { id: string }>({
     const page = wrapperRef.current?.closest('main');
     setMessageArea(page?.querySelector<HTMLElement>(':scope > [data-page-messages]') ?? null);
   }, []);
+
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper || typeof ResizeObserver === 'undefined') return;
@@ -81,35 +92,24 @@ export default function Table<T extends { id: string }>({
     () => normalizeTableColumns(columns, sortableColumns),
     [columns, sortableColumns],
   );
-  const effectiveVisibility = useMemo(
-    () => getEffectiveColumnVisibility(columns, columnVisibility),
-    [columns, columnVisibility],
-  );
-  const getMinWidth = useCallback(
-    (columnId: string, widths: ColumnSizingState) => getMinimumResizeWidth(
-      columns,
-      columnVisibility,
-      viewportWidth,
-      columnId,
-      widths,
-    ),
-    [columns, columnVisibility, viewportWidth],
-  );
 
   const canResize = enableColumnResizing && Boolean(onColumnSizingChange);
   const resize = useTableResize({
     viewportRef: wrapperRef,
     widths: columnSizing,
+    viewportWidth,
     onCommit: onColumnSizingChange,
-    getMinimumWidth: getMinWidth,
     enabled: canResize,
   });
 
-  // A drag release commits its previewed width; otherwise TanStack is resetting a column's size.
   const handleColumnSizingChange = useCallback((updater: Updater<ColumnSizingState>) => {
-    if (!canResize || resize.commitResize()) return;
+    if (!canResize) return;
     onColumnSizingChange?.(functionalUpdate(updater, columnSizing));
-  }, [canResize, columnSizing, onColumnSizingChange, resize]);
+  }, [canResize, columnSizing, onColumnSizingChange]);
+
+  const handleColumnVisibilityChange = useCallback((updater: Updater<ColumnVisibilityState>) => {
+    onColumnVisibilityChange?.(functionalUpdate(updater, columnVisibility));
+  }, [columnVisibility, onColumnVisibilityChange]);
 
   // Report a header's sort request; the caller updates sorting and reloads ordered rows.
   const handleSortingChange = useCallback((updater: Updater<SortingState>) => {
@@ -120,40 +120,33 @@ export default function Table<T extends { id: string }>({
     }
   }, [onSortingChange, sortableColumns, sorting]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data,
     columns: tanstackColumns,
+    defaultColumn: DEFAULT_COLUMN,
     state: {
       sorting,
       columnSizing,
-      columnVisibility: effectiveVisibility,
-      columnSizingInfo: resize.info,
+      columnVisibility,
     },
     manualSorting: true,
-    autoResetPageIndex: false,
     enableMultiSort: false,
     // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
     sortDescFirst: false,
     enableSortingRemoval: false,
-    onSortingChange: handleSortingChange,
-    columnResizeMode: 'onEnd',
     enableColumnResizing: canResize,
-    onColumnSizingInfoChange: resize.onSizingInfoChange,
+    onSortingChange: handleSortingChange,
     onColumnSizingChange: handleColumnSizingChange,
-    getCoreRowModel: getCoreRowModel(),
+    onColumnVisibilityChange: handleColumnVisibilityChange,
     getRowId: row => row.id,
   });
 
   const leafColumns = table.getAllLeafColumns();
-  const { widths: resolvedColumnWidths, totalWidth } = useMemo(
-    () => resolveColumnWidths(leafColumns, viewportWidth),
-    // TanStack columns retain identity while their controlled sizing and visibility change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [leafColumns, columnSizing, effectiveVisibility, viewportWidth],
-  );
+  const showColumnMenu = Boolean(onColumnVisibilityChange) && leafColumns.some(column => column.getCanHide());
+  const { widths: resolvedColumnWidths, totalWidth } = resolveColumnWidths(leafColumns, viewportWidth);
   const headers = table.getHeaderGroups()[0].headers;
   const rows = table.getRowModel().rows;
-  const isResizing = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
   const messages = <MessageOverlay inline messages={[
     query.error && {
@@ -174,59 +167,66 @@ export default function Table<T extends { id: string }>({
   ]} />;
 
   return (
-    <div
-      ref={wrapperRef}
-      className={`table-wrapper${isResizing ? ' resizing' : ''}`}
-      style={{ maxHeight }}
-    >
-      {messageArea ? createPortal(messages, messageArea) : messages}
-      <table
-        className={`table${loading ? ' loading' : ''}`}
-        aria-label={label}
-        aria-busy={loading || refreshing || undefined}
-        style={{ width: totalWidth, minWidth: totalWidth }}
-      >
-        <colgroup>
-          {headers.map(header => (
-            <col
-              key={header.column.id}
-              style={{ width: resolvedColumnWidths[header.column.id] }}
-            />
-          ))}
-        </colgroup>
-        <TableHeader
-          headers={headers}
-          onResizeDrag={resize.startResize}
-          onResizeKeyDown={resize.resizeByStep}
-        />
-        <TableBody
-          data={data}
-          rows={rows}
-          visibleColumnCount={headers.length}
-          loading={loading}
-          refreshing={refreshing}
-          unavailable={unavailable}
-          emptyMessage={emptyMessage}
-          selectedKey={selectedKey}
-          scrollToSelected={scrollToSelected}
-          wrapperRef={wrapperRef}
-          onRowSelect={onRowSelect}
-        />
-      </table>
-      {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
-      {refreshing && data.length > 0 && (
-        <div className="table-refresh-status" role="status" aria-label="Updating rows">
-          <LoadingSpinner label="Updating rows…" />
+    <div className="table-container">
+      {showColumnMenu && (
+        <div className="table-toolbar" aria-label={`${label} options`}>
+          <ColumnVisibilityMenu columns={leafColumns} />
         </div>
       )}
-      <TableInfiniteScroll
-        rootRef={wrapperRef}
-        dataLength={data.length}
-        hasNextPage={query.hasNextPage}
-        loadingNextPage={loadingNextPage}
-        refreshing={refreshing}
-        onLoadNextPage={query.loadNextPage}
-      />
+      <div
+        ref={wrapperRef}
+        className={`table-wrapper${resize.isResizing ? ' resizing' : ''}`}
+        style={{ maxHeight }}
+      >
+        {messageArea ? createPortal(messages, messageArea) : messages}
+        <table
+          className={`table${loading ? ' loading' : ''}`}
+          aria-label={label}
+          aria-busy={loading || refreshing || undefined}
+          style={{ width: totalWidth, minWidth: totalWidth }}
+        >
+          <colgroup>
+            {headers.map(header => (
+              <col
+                key={header.column.id}
+                style={{ width: resolvedColumnWidths[header.column.id] }}
+              />
+            ))}
+          </colgroup>
+          <TableHeader
+            headers={headers}
+            onResizeDrag={resize.startResize}
+            onResizeKeyDown={resize.resizeByStep}
+          />
+          <TableBody
+            data={data}
+            rows={rows}
+            visibleColumnCount={headers.length}
+            loading={loading}
+            refreshing={refreshing}
+            unavailable={unavailable}
+            emptyMessage={emptyMessage}
+            selectedKey={selectedKey}
+            scrollToSelected={scrollToSelected}
+            wrapperRef={wrapperRef}
+            onRowSelect={onRowSelect}
+          />
+        </table>
+        {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
+        {refreshing && data.length > 0 && (
+          <div className="table-refresh-status" role="status" aria-label="Updating rows">
+            <LoadingSpinner label="Updating rows…" />
+          </div>
+        )}
+        <TableInfiniteScroll
+          rootRef={wrapperRef}
+          dataLength={data.length}
+          hasNextPage={query.hasNextPage}
+          loadingNextPage={loadingNextPage}
+          refreshing={refreshing}
+          onLoadNextPage={query.loadNextPage}
+        />
+      </div>
     </div>
   );
 }

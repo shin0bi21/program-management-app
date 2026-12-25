@@ -35,6 +35,7 @@ export default function LeadTable({
     label="Leads"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedLeadId}

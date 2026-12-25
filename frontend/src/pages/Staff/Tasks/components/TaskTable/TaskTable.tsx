@@ -37,6 +37,7 @@ export default function TaskTable({
     label="Tasks"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedTaskId}

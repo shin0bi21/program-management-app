@@ -79,8 +79,6 @@ export default function Users() {
         label: 'Search accounts',
         placeholder: 'Search by name or email',
       }}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
   />;

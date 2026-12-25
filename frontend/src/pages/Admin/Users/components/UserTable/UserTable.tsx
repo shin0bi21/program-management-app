@@ -32,6 +32,7 @@ export default function UserTable({
     label="Accounts"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     sorting={preferences.sorting}

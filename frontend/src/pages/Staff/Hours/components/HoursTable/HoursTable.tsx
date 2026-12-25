@@ -34,6 +34,7 @@ export default function HoursTable({
     label="Hours"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedRowId}

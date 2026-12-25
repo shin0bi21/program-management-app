@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import { useCallback, useRef, useState } from 'react';
-import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
+import type { ColumnSizingState, ColumnVisibilityState } from '@tanstack/react-table';
 import Table from './Table';
 import '../PageContainer/PageContainer.css';
 import type { TableColumnDef } from './Table.types';
@@ -120,11 +120,11 @@ export function ResizePreview() {
   const [widths, setWidths] = useState<ColumnSizingState>({ notes: 280 });
   const [commits, setCommits] = useState(0);
   const [narrow, setNarrow] = useState(false);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
 
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
-    <button onClick={() => setColumnVisibility((value): VisibilityState => (value.notes === false ? {} : { notes: false }))}>Toggle notes</button>
+    <button onClick={() => setColumnVisibility((value): ColumnVisibilityState => (value.notes === false ? {} : { notes: false }))}>Toggle notes</button>
     <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
       maxHeight="320px" selectedKey="1"
       columnVisibility={columnVisibility} columnSizing={widths}

@@ -46,6 +46,7 @@ export default function SessionTable({
     label="Sessions"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedSessionId}

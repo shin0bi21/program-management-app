@@ -135,8 +135,6 @@ export default function Youth() {
     preferences={preferences}
     search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
     dashboardContainer={dashboardContainer}
-    columns={youthColumns}
-    tablePreferences={tablePreferences}
     table={body}
     actions={addYouthAction}
   />;

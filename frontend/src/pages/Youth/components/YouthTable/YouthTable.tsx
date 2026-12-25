@@ -32,6 +32,7 @@ export default function YouthTable({
     label="Youth profiles"
     columns={columns}
     columnVisibility={preferences.columnVisibility}
+    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedProfileId}
