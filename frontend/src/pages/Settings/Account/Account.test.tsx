@@ -1,11 +1,28 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Account from './Account';
 
 const mockUseAccountData = vi.fn();
 const mockGetAccountPhoto = vi.fn();
 const mockUploadAccountPhoto = vi.fn();
 const mockDeleteAccountPhoto = vi.fn();
+
+vi.mock('../../Admin/Users/api/accounts.api', () => ({
+  getAccountReferenceData: vi.fn().mockResolvedValue({
+    roles: [
+      { id: 'staff', name: 'Staff' },
+      { id: 'project_manager', name: 'Project Manager' },
+      { id: 'admin', name: 'Admin' },
+      { id: 'youth', name: 'Youth' },
+    ],
+    statuses: [
+      { id: 'invited', name: 'Invited' },
+      { id: 'active', name: 'Active' },
+      { id: 'inactive', name: 'Inactive' },
+    ],
+  }),
+}));
 
 vi.mock('./hooks/data/useAccountData', () => ({
   default: () => mockUseAccountData(),
@@ -39,15 +56,15 @@ describe('My Account', () => {
   it.each([
     ['project_manager', 'Project Manager'],
     ['admin', 'Admin'],
-  ])('labels the %s role as the Users table does', (role, label) => {
+  ])('labels the %s role as the Users table does', async (role, label) => {
     mockUseAccountData.mockReturnValue({
       ...mockUseAccountData(),
       role,
     });
 
-    render(<Account />);
+    renderWithQueryClient(<Account />);
 
-    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(await screen.findByText(label)).toBeInTheDocument();
   });
 
   it('reports program failures through the page overlay and retries them', () => {
@@ -64,7 +81,7 @@ describe('My Account', () => {
       },
     });
 
-    render(<Account />);
+    renderWithQueryClient(<Account />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load assigned programs.');
@@ -75,7 +92,7 @@ describe('My Account', () => {
     mockGetAccountPhoto.mockResolvedValue({ photoUrl: '/public/users/user-1/photo/display?v=file-1' });
     mockDeleteAccountPhoto.mockResolvedValue(undefined);
 
-    render(<Account />);
+    renderWithQueryClient(<Account />);
     expect(await screen.findByRole('img', { name: 'Sofia Soft Skills profile photo' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));

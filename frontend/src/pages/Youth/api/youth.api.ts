@@ -1,4 +1,4 @@
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote, YouthProfileNoteReferenceData } from '../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
@@ -22,6 +22,15 @@ export function setYouth(input: SetYouthInput, id?: YouthProfile['id']): Promise
  */
 export function setYouthContacts(id: YouthProfile['id'], contacts: SetYouthContactsInput['contacts']): Promise<YouthProfile> {
   return apiClient.put<YouthProfile>(`/youth/${id}/contacts`, { contacts });
+}
+
+/**
+ * Loads youth profile note category options and display labels.
+ * @param opts - Request cancellation options from the consuming query.
+ * @example getYouthProfileNoteReferenceData({ signal })
+ */
+export function getYouthProfileNoteReferenceData(opts?: RequestOptions): Promise<YouthProfileNoteReferenceData> {
+  return apiClient.get<YouthProfileNoteReferenceData>('/youth/notes/reference-data', opts);
 }
 
 /**

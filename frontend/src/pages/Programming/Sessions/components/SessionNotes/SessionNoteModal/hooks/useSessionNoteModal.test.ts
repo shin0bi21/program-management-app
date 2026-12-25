@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../../tests/queryClientTestUtils';
-import { getSessionRoster } from '../../../../api/sessions.api';
+import { getSessionNoteReferenceData, getSessionRoster } from '../../../../api/sessions.api';
 import type { SessionNote } from '../../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import useSessionNoteModal from './useSessionNoteModal';
 
 vi.mock('../../../../api/sessions.api', () => ({
+  getSessionNoteReferenceData: vi.fn(),
   getSessionRoster: vi.fn(),
 }));
 
@@ -21,6 +22,7 @@ const note: SessionNote = {
   id: 'note-1',
   sessionId: session.id,
   category: 'achievement',
+  categoryLabel: 'Achievement',
   details: 'Original details.',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',
@@ -31,6 +33,14 @@ describe('useSessionNoteModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getSessionRoster).mockResolvedValue([]);
+    vi.mocked(getSessionNoteReferenceData).mockResolvedValue({
+      categories: [
+        { id: 'general', name: 'General' },
+        { id: 'attendance', name: 'Attendance' },
+        { id: 'behaviour', name: 'Behaviour' },
+        { id: 'achievement', name: 'Achievement' },
+      ],
+    });
   });
 
   it('initializes an edit target and saves the updated youth links', async () => {

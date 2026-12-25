@@ -14,6 +14,8 @@ import type {
   SetYouthAttendanceInput,
   SetYouthAttendanceResult,
 } from '../../../../common/contracts/attendance.schemas.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
+import { SESSION_NOTE_CATEGORY_OPTIONS } from '../../../programming/sessions/notes/contracts/sessionNotes.schemas.ts';
 import type { Session } from '../../../programming/sessions/common/contracts/session.schemas.ts';
 
 /**
@@ -40,6 +42,7 @@ export async function getAttendance(
   let appliedFilters = query`TRUE`;
   for (const filter of filters) appliedFilters = query`${appliedFilters} AND ${filter}`;
 
+  const sessionNoteCategoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, query`note.category`);
   const groups = await query<AttendanceGroup[]>`
     WITH records AS (
       SELECT
@@ -72,6 +75,7 @@ export async function getAttendance(
         note.session_id, link.youth_id,
         JSON_AGG(JSON_BUILD_OBJECT(
           'id', note.id, 'sessionId', note.session_id, 'category', note.category,
+          'categoryLabel', ${sessionNoteCategoryLabel},
           'details', note.details, 'createdAt', note.created_at,
           'createdBy', CONCAT_WS(' ', author.first_name, author.last_name),
           'youth', (

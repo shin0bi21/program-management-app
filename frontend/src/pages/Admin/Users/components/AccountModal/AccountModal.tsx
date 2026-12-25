@@ -2,8 +2,7 @@ import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import { staffRoleSchema, type SetAccountInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import { USER_ROLE_LABELS } from '../../types';
+import type { SetAccountInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 
 /** Supplies the staff-account fields and action for an invitation or edit. */
@@ -39,7 +38,7 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
           id="role"
           ariaLabel="Role"
           value={form.draft.role ?? ''}
-          options={staffRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] }))}
+          options={form.roleOptions}
           onChange={form.selectRole}
         />
       </FormField>

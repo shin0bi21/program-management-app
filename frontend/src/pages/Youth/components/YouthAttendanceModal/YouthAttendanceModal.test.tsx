@@ -11,6 +11,7 @@ import { getAttendance } from '../../../../common/features/Attendance/api/attend
 vi.mock('../../../../common/features/Attendance/api/attendance.api', () => ({ getAttendance: vi.fn() }));
 
 const sessionNoteApi = vi.hoisted(() => ({
+  getSessionNoteReferenceData: vi.fn(),
   getSessionRoster: vi.fn(),
   setSessionNote: vi.fn(),
   unlinkSessionNoteYouth: vi.fn(),
@@ -38,7 +39,7 @@ const attendance = {
       date: '2026-07-14', startTime: '17:00', completed: true,
       cancelledAt: null, status: 'present', notes: 'Participated fully',
       sessionNotes: [{
-        id: 'note-1', sessionId: 'session-1', category: 'achievement',
+        id: 'note-1', sessionId: 'session-1', category: 'achievement', categoryLabel: 'Achievement',
         details: 'Led the opening activity.',
         createdAt: '2026-07-14T22:00:00.000Z',
         createdBy: 'Bilal Khan',
@@ -59,6 +60,14 @@ function openAttendance(onSave = vi.fn<ComponentProps<typeof YouthAttendanceModa
 describe('YouthAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionNoteApi.getSessionNoteReferenceData.mockResolvedValue({
+      categories: [
+        { id: 'general', name: 'General' },
+        { id: 'attendance', name: 'Attendance' },
+        { id: 'behaviour', name: 'Behaviour' },
+        { id: 'achievement', name: 'Achievement' },
+      ],
+    });
     sessionNoteApi.setSessionNote.mockResolvedValue({});
     vi.mocked(getAttendance).mockResolvedValue({ groups: [attendance] });
   });
@@ -89,7 +98,7 @@ describe('YouthAttendanceModal', () => {
     expect(sessionNoteApi.getSessionRoster).not.toHaveBeenCalled();
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Good teamwork' } });
     fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('option', { name: 'General' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'General' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(sessionNoteApi.setSessionNote).toHaveBeenCalledWith(

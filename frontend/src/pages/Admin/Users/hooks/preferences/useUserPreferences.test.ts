@@ -6,6 +6,21 @@ import useUserPreferences from './useUserPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
+vi.mock('../../api/accounts.api', () => ({
+  getAccountReferenceData: vi.fn().mockResolvedValue({
+    roles: [
+      { id: 'staff', name: 'Staff' },
+      { id: 'project_manager', name: 'Project Manager' },
+      { id: 'admin', name: 'Admin' },
+      { id: 'youth', name: 'Youth' },
+    ],
+    statuses: [
+      { id: 'invited', name: 'Invited' },
+      { id: 'active', name: 'Active' },
+      { id: 'inactive', name: 'Inactive' },
+    ],
+  }),
+}));
 
 /**
  * Mounts the supplied hook with an isolated preference query cache.

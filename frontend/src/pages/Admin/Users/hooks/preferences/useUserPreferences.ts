@@ -4,7 +4,7 @@ import {
   preferenceOptions,
 } from '../../../../../common/features/Preferences/preferences';
 import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import { USER_ROLE_LABELS } from '../../types';
+import useAccountReferences from '../data/useAccountReferences';
 
 /**
  * Restores saved account search and filters and supplies applied request filters.
@@ -22,18 +22,22 @@ export default function useUserPreferences(
     },
   });
 
+  const accountReferences = useAccountReferences();
+  const roles = accountReferences.data?.roles;
+  const statuses = accountReferences.data?.statuses;
+
   const filterDefinitions = useMemo(() => [
-    { id: 'statuses' as const, label: 'Status', options: [
-      { id: 'active', label: 'Active' },
-      { id: 'invited', label: 'Invited' },
-      { id: 'inactive', label: 'Inactive' },
-    ] },
+    {
+      id: 'statuses' as const,
+      label: 'Status',
+      options: (statuses ?? []).map(option => ({ id: option.id, label: option.name })),
+    },
     ...(isAdmin ? [{
       id: 'roles' as const,
       label: 'Role',
-      options: accountRoleSchema.options.map(role => ({ id: role, label: USER_ROLE_LABELS[role] })),
+      options: (roles ?? []).map(option => ({ id: option.id, label: option.name })),
     }] : []),
-  ], [isAdmin]);
+  ], [isAdmin, roles, statuses]);
 
   const appliedFilters = useMemo<AccountFilters>(
     () => ({ search: preferences.search, ...preferences.filters }),
