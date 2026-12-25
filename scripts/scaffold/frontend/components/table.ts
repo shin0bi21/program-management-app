@@ -44,8 +44,9 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} /> displays the table integration prompt.
      */
     export default function ${name}() {
-      // TODO: Accept the page queryKey, columns (from hooks/use${name}.tsx), preferences typed as
+      // TODO: Accept ready (default true), the page queryKey, columns (from hooks/use${name}.tsx), preferences typed as
       // ReturnType<typeof useTablePreferences<${title}SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
+      // Forward ready into ${hookName} so the Table mounts immediately and owns its loading state.
       // The page creates preferences with useTablePreferences({ key, tableKeys: ${sortKeySchema}.options, defaultSorting }),
       // and the Table receives sortableColumns={${sortKeySchema}.options}, so the contract owns the only sort-key list.
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
@@ -73,7 +74,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      */
     export default function ${hookName}() {
       // TODO: Return useInfiniteListQuery<${title}> directly under the page-owned table-only queryKey prefix.
-      // Receive applied filters, sorting typed ListSort<${title}SortKey>, and enabled gate as arguments; key the query
+      // Receive applied filters, sorting typed ListSort<${title}SortKey>, and enabled (from ready, default true) as arguments; key the query
       // by [...queryKey, filters, sorting] and load pages through ${loaderName}.
       // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
       // Keep a pure get${title}SortValue helper, a { [key]: value }[key] map over ${title}SortKey, and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.

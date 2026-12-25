@@ -12,6 +12,7 @@ interface HoursTableProps {
   filters: HoursFilters;
   preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
+  ready?: boolean;
 }
 
 /**
@@ -19,9 +20,9 @@ interface HoursTableProps {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, columns, filters, preferences, selection,
+  queryKey, columns, filters, preferences, selection, ready = true,
 }: HoursTableProps) {
-  const query = useHoursTableData(queryKey, filters, preferences.sorting);
+  const query = useHoursTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
     || filters.staffIds.length > 0

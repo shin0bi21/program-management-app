@@ -77,11 +77,13 @@ export default function Hours() {
       <HoursPayPeriodDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
+        ready={!staffData.isLoading}
       />
       <HoursCycleDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
         cycles={cycleData.data ?? []}
+        ready={!staffData.isLoading && !cycleData.isLoading}
       />
     </>
   );
@@ -94,15 +96,16 @@ export default function Hours() {
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
       selection={selection}
+      ready={preferences.ready}
     />
   );
   const calendar = (() => {
-    if (cycleData.error) return null;
-    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
+    if (preferences.ready && cycleData.error) return null;
+    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
     return (
       <HoursCalendar
-        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
+        ready={preferences.ready}
         staff={staffRows}
         cycles={cycleData.data ?? []}
         filters={preferences.appliedFilters}

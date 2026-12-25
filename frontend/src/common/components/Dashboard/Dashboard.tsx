@@ -24,11 +24,10 @@ interface DashboardLoadingProps {
 }
 
 /**
- * Keeps the dashboard's fixed-height shell and actions mounted while its data changes.
- * Detail cards keep their accessible name and metric labels available while values load.
+ * Keeps the dashboard's shell and actions mounted while its data changes.
  * @param props.children - Content or a message below the summary. Standard dashboards show emptyMessage when content is omitted.
  * @param props.details - Compact summary values with unique labels. A missing value displays an em dash.
- * @param props.loading - Replaces data with loading status, preserving the header/actions or detail labels.
+ * @param props.loading - Replaces the content region with one centered loading status.
  * @param props.action - Caller-owned actions; disable when their required data is unavailable.
  * @param props.className - Scope styles owned by the caller.
  * @example <Dashboard title="Notes" loading={hasTarget && query.isLoading} action={addNote}>{content}</Dashboard>
@@ -49,17 +48,21 @@ export function Dashboard({
     <article className={classes} aria-label={details ? title : undefined} aria-busy={loading}>
       {details ? <>
         <div className="content">
-          <dl>
-            {details.map(({ label, value, tone }) => {
-              const color = tone && `text-${tone}`;
+          {loading ? (
+            <DashboardLoading label={loadingLabel} />
+          ) : <>
+            <dl>
+              {details.map(({ label, value, tone }) => {
+                const color = tone && `text-${tone}`;
 
-              return <div key={label}>
-                <dt className={color ?? 'text-muted'}>{label}</dt>
-                <dd className={color}>{loading ? <DashboardLoading label={`Loading ${label.toLowerCase()}…`} /> : value ?? '—'}</dd>
-              </div>;
-            })}
-          </dl>
-          {!loading && children}
+                return <div key={label}>
+                  <dt className={color ?? 'text-muted'}>{label}</dt>
+                  <dd className={color}>{value ?? '—'}</dd>
+                </div>;
+              })}
+            </dl>
+            {children}
+          </>}
         </div>
         {action && <div className="actions">{action}</div>}
       </> : <>
@@ -82,8 +85,8 @@ export function Dashboard({
 }
 
 /**
- * Renders an accessible spinner in a dashboard metric while its label stays visible.
- * @example <dd>{loading ? <DashboardLoading label="Loading hours…" /> : hours}</dd>
+ * Renders an accessible spinner centered inside a dashboard's loading content area.
+ * @example <div className="content"><DashboardLoading label="Loading notes…" /></div>
  */
 export function DashboardLoading({ label = 'Loading dashboard data…' }: DashboardLoadingProps) {
   return (

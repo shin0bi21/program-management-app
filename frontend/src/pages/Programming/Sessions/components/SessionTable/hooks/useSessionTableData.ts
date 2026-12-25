@@ -15,11 +15,13 @@ export default function useSessionTableData(
   queryKey: readonly unknown[],
   filters: SessionFilters,
   sorting: TableSortState<SessionSortKey>,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Session>({
+    enabled,
     ordering: { direction, getValue: session => getSessionSortValue(session, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(

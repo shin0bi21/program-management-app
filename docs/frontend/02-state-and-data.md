@@ -99,7 +99,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
 1. Load filtered ranges through [useDataBuffer](../../frontend/src/common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer.ts), which owns reads, retries, and cancellation.
 2. Keep range membership and calendar layout separate from the complete backend record.
 3. Forward its signal through the API adapter; do not duplicate ranges in an imperative query cache.
-4. Key the calendar by applied filters and derived date bounds (`[appliedFilters, dateRange]`) so filter or cycle changes start a fresh buffer.
+4. Pass `enabled`, `rangeKey` (from date bounds), and `resetKey` (from applied filters) to `useDataBuffer` so filter or cycle changes reset the buffer without remounting `TimelineCalendar`.
 5. Keep browser-local scroll position separate through `positionStorageKey`.
 
 ### Page Data Flow

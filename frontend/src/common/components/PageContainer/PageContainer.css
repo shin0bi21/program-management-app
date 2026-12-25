@@ -51,12 +51,6 @@
   text-align: center;
 }
 
-.page-container > .page-loading-status {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 @media (min-width: 769px) {
   .page-container {
     display: flex;

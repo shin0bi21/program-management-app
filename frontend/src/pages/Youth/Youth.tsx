@@ -122,6 +122,7 @@ export default function Youth() {
       preferences={tablePreferences}
       selectedProfileId={selectedProfileId}
       onRowSelect={selectProfile}
+      ready={preferences.ready}
     />
   );
 
@@ -130,7 +131,6 @@ export default function Youth() {
   return <PageContainer
     title="Profiles"
     ariaLabel="Youth profiles"
-    loadingLabel="Loading saved youth preferences…"
     messages={pageMessages}
     preferences={preferences}
     search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}

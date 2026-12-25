@@ -93,15 +93,17 @@ export default function Sessions() {
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
       selection={selection}
+      ready={preferences.ready}
     />
   );
   const calendar = (() => {
-    if (cycleData.error) return null;
-    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
+    if (preferences.ready && cycleData.error) return null;
+    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
     return (
       <SessionCalendar
-        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange, actions.calendarRevision])}
+        ready={preferences.ready}
+        revision={actions.calendarRevision}
         programs={programs}
         cycles={cycleData.data ?? []}
         filters={preferences.appliedFilters}

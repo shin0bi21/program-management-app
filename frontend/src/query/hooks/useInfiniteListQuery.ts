@@ -25,6 +25,7 @@ interface InfiniteListQueryOptions<T> {
   queryFn: (context: QueryFunctionContext<QueryKey, string | null>) => Promise<CursorPage<T>>;
   errorMessage: string;
   ordering?: ListOrdering<T>;
+  enabled?: boolean;
 }
 
 /**
@@ -45,6 +46,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
   queryFn,
   errorMessage,
   ordering,
+  enabled = true,
 }: InfiniteListQueryOptions<T>) {
   const queryClient = useQueryClient();
   const queryIdentity = hashKey(queryKey);
@@ -57,7 +59,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
     registerInfiniteListQuery(queryClient, queryKey, { ordering });
   }, [ordering, queryClient, queryKey]);
 
-  const query = useInfiniteQuery(createInfiniteListQueryOptions(queryClient, queryKey, queryFn));
+  const query = useInfiniteQuery(createInfiniteListQueryOptions(queryClient, queryKey, queryFn, enabled));
 
   /**
    * Calls the listener when edits change this list's order warning or refresh state.
@@ -135,7 +137,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
   return {
     rows,
     refreshNotice,
-    loading: query.isLoading,
+    loading: !enabled || query.isLoading,
     refreshing: query.isFetching && !query.isFetchingNextPage && !query.isLoading,
     loadingNextPage: query.isFetchingNextPage,
     hasNextPage: Boolean(query.hasNextPage) && !query.isError,
@@ -159,9 +161,11 @@ function createInfiniteListQueryOptions<T extends { id: string }>(
   queryClient: QueryClient,
   queryKey: QueryKey,
   queryFn: InfiniteListQueryOptions<T>['queryFn'],
+  enabled = true,
 ) {
   return {
     queryKey,
+    enabled,
     gcTime: 0,
     /**
      * Loads one cursor page while tracking edits that arrive before it completes.

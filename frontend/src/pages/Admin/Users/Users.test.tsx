@@ -91,6 +91,7 @@ describe('Users', () => {
       ['accounts', 'table'],
       expect.objectContaining({ statuses: ['invited'], search: 'Jamie' }),
       expect.any(Object),
+      true,
     ));
   });
 

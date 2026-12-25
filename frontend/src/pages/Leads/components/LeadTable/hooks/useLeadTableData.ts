@@ -14,11 +14,13 @@ export default function useLeadTableData(
   queryKey: readonly unknown[],
   filters: LeadFilters,
   sorting: TableSortState<LeadSortKey>,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Lead>({
+    enabled,
     ordering: { direction, getValue: lead => getLeadSortValue(lead, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getLeadTableData(

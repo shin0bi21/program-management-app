@@ -243,6 +243,7 @@ export interface TimelineCalendarProps<TRow, TItemData> {
   canActivateRowCells?: (row: TRow) => boolean;
 
   // Availability and error reporting
+  loading?: boolean;
   error?: string | null;
   errorTitle?: string;
   onRetry?: () => void;

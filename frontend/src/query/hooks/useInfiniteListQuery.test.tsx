@@ -451,6 +451,24 @@ describe('out-of-order refresh notice', () => {
     expect(client.getQueryData(key)).toEqual({ pages: [{ rows: [second, saved], nextCursor: null }], pageParams: [null] });
   });
 
+  it('stays loading without fetching until enabled is true', async () => {
+    const client = createTestQueryClient();
+    const queryFn = vi.fn<ListQueryOptions['queryFn']>().mockResolvedValue({ rows: [{ id: '1', name: 'One' }], nextCursor: null });
+    const { result, rerender } = renderHook(
+      ({ enabled }) => useInfiniteListQuery({ queryKey: ['gated-rows'], queryFn, errorMessage: 'Unavailable', enabled }),
+      { initialProps: { enabled: false }, wrapper: createQueryClientWrapper(client) },
+    );
+
+    expect(result.current.loading).toBe(true);
+    expect(queryFn).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.rows).toEqual([{ id: '1', name: 'One' }]));
+    expect(queryFn).toHaveBeenCalledOnce();
+  });
+
   /**
    * Mounts an ordered list with isolated cache state and two available cursor pages.
    * @returns Hook controls, cache identity, and the mocked page loader.

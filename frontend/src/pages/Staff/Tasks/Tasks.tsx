@@ -71,6 +71,7 @@ export default function Tasks() {
     <TaskOverviewDashboard
       queryKey={TASK_QUERY_KEY}
       staff={selection.selectedStaff}
+      ready={!staffData.isLoading}
       taskData={taskData}
     />
   );
@@ -84,16 +85,17 @@ export default function Tasks() {
       today={today}
       preferences={tablePreferences}
       selection={selection}
+      ready={preferences.ready}
     />
   );
 
   const calendar = (() => {
-    if (cycleData.error) return null;
-    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
+    if (preferences.ready && cycleData.error) return null;
+    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
     return (
       <TaskCalendar
-        key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
+        ready={preferences.ready}
         staff={staffRows}
         filters={preferences.appliedFilters}
         dateRange={preferences.dateRange}
@@ -110,7 +112,6 @@ export default function Tasks() {
   return <PageContainer
     title="Tasks"
     ariaLabel="Task overview and assignments"
-    loadingLabel="Loading saved task preferences…"
     messages={pageMessages}
     preferences={preferences}
     search={{ label: 'Search tasks', placeholder: 'Search tasks' }}

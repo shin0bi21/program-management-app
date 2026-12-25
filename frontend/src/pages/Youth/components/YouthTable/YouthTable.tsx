@@ -11,6 +11,7 @@ interface YouthTableProps {
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
   preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
+  ready?: boolean;
 }
 
 /**
@@ -19,9 +20,9 @@ interface YouthTableProps {
  * @example <YouthTable queryKey={YOUTH_TABLE_QUERY_KEY} {...tableProps} selectedProfileId={selectedId} />
  */
 export default function YouthTable({
-  queryKey, columns, filters, preferences, selectedProfileId, onRowSelect,
+  queryKey, columns, filters, preferences, selectedProfileId, onRowSelect, ready = true,
 }: YouthTableProps) {
-  const query = useYouthTableData(queryKey, filters, preferences.sorting);
+  const query = useYouthTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(
     filters.search || filters.programIds.length || filters.cycleIds.length || filters.schoolIds.length,
   );

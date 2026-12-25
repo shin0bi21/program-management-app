@@ -215,6 +215,7 @@
 
 .table.loading {
   height: 100%;
+  min-height: 180px;
 }
 
 .table.loading thead {
@@ -225,6 +226,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--color-muted);
 }
 
 .table th:not(:last-child),

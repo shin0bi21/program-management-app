@@ -9,6 +9,7 @@ interface UserTableProps {
   filters: AccountFilters;
   columns: TableColumnDef<Account>[];
   preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
+  ready?: boolean;
 }
 
 /**
@@ -21,8 +22,9 @@ export default function UserTable({
   filters,
   columns,
   preferences,
+  ready = true,
 }: UserTableProps) {
-  const query = useUserTableData(queryKey, filters, preferences.sorting);
+  const query = useUserTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(filters.search || filters.roles.length || filters.statuses.length);
 
   return <Table

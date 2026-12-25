@@ -17,11 +17,13 @@ export default function useTaskTableData(
   filters: TaskFilters,
   sorting: TableSortState<TaskSortKey>,
   today: string,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Task>({
+    enabled,
     ordering: { direction, getValue: task => getTaskSortValue(task, key) },
     queryKey: [...queryKey, filters, sorting, today],
     queryFn: ({ signal, pageParam }) => getTaskTableData(
