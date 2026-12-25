@@ -15,7 +15,7 @@ const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
 };
 
-export const cycleStatus = sql`
+const cycleStatus = sql`
   CASE
     WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'
     WHEN CURRENT_DATE > cycle.ends_on THEN 'completed'

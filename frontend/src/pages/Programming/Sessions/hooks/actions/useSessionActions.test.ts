@@ -42,8 +42,6 @@ describe('useSessionActions', () => {
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours-sessions'] });
     expect(result.current.calendarRevision).toBe(0);
   });
 

@@ -1,4 +1,3 @@
-import path from 'path';
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
@@ -23,7 +22,6 @@ import {
   restoreQuarantinedUpload,
   validateImageUpload,
   writeUploadFile,
-  type ImageVariant,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../common/services/uploadFileService.ts';
@@ -151,7 +149,7 @@ export async function submitPublicLead({ submittedByRole, website: _website, ...
 }
 
 /**
- * Stores an uploaded original and three WebP variants, then returns the complete saved image.
+ * Stores an uploaded original image (variants are generated and cached on demand), then returns the saved image.
  * Removes written files if upload persistence fails. Callers authorize homepage writes.
  * @param data - Validated caption used for both the caption and accessible alt text.
  * @param file - In-memory JPEG, PNG, or WebP upload; omission or invalid bytes are 400.
@@ -274,15 +272,7 @@ export async function deleteHomepageImage(imageId: string, userId: string) {
 
       deletedStorageKey = previous.storageKey;
       if (previous.storageKey) {
-        const keys = [
-          previous.storageKey,
-          variantStorageKey(previous.storageKey, 'thumbnail'),
-          variantStorageKey(previous.storageKey, 'mobile'),
-          variantStorageKey(previous.storageKey, 'display'),
-        ];
-        for (const key of keys) {
-          quarantined.push(await quarantineUpload(resolveUploadPath(key)));
-        }
+        quarantined.push(await quarantineUpload(resolveUploadPath(previous.storageKey)));
       }
 
       await deleteRow(trx, HOMEPAGE_IMAGE_TABLE, previous.id);
@@ -307,15 +297,6 @@ function readHomepageImages() {
     ${getHomepageImageRows()}
     ORDER BY image.display_order, image.created_at
   `;
-}
-
-/**
- * Builds the storage key for a generated WebP variant beside its original upload.
- * @example variantStorageKey('homepage/abc.png', 'thumbnail') // 'homepage/abc-thumbnail.webp'
- */
-function variantStorageKey(storageKey: string, variant: ImageVariant): string {
-  const parsed = path.posix.parse(storageKey);
-  return path.posix.join(parsed.dir, `${parsed.name}-${variant}.webp`);
 }
 
 /**
@@ -403,7 +384,7 @@ async function readHomepagePrograms() {
  * @param query - Database client; pass trx to read inside an existing transaction.
  * @example getHomepageImageRows(sql`image.id = ${imageId}`) // complete saved image
  */
-export function getHomepageImageRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
+function getHomepageImageRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<HomepageImage[]>`
     SELECT
       image.id,

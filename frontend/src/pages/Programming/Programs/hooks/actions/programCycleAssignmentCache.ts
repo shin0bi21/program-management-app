@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
-import type { ProgramCycleChanges } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import type { ProgramCycleUpdates } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 
 export const PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY = ['programs', 'cycle-assignments'] as const;
@@ -35,7 +35,8 @@ export function updateProgramCycleAssignments(
  */
 export function syncProgramCycleAssignmentChanges(
   queryClient: QueryClient,
-  changes: ProgramCycleChanges,
+  changes: ProgramCycleUpdates & { removedProgramCycles?: readonly ProgramCycleKey[] },
+  { refreshAssignments = false }: { refreshAssignments?: boolean } = {},
 ) {
   updateProgramCycleAssignments(queryClient, changes.updatedProgramCycles, changes.removedProgramCycles);
 
@@ -43,8 +44,10 @@ export function syncProgramCycleAssignmentChanges(
     replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
   }
 
-  // Enrollment and date changes can alter eligibility in other program rosters.
-  void queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY });
+  // Only refresh the assignment list when assignments may have been added.
+  if (refreshAssignments) {
+    void queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY });
+  }
   void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
   void queryClient.invalidateQueries({ queryKey: ['programs', 'roster-youth'] });
   void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });

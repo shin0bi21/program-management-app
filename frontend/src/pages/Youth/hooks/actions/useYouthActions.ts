@@ -45,7 +45,6 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     if (saved.updatedProgramCycle) {
       updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
     }
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
     void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
   }, [queryClient, syncSavedYouth, youthQueryKey]);
 
