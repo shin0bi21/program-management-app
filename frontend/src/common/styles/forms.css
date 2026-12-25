@@ -71,3 +71,28 @@
   font-size: 0.8125rem;
   font-weight: 400;
 }
+
+/* Normalize native date and time controls to match text field height and alignment (Safari). */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 39px;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+/* Keep text-entry controls at least 16px on touch devices to prevent iOS Safari focus zoom. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="reset"], [type="file"], [type="image"], [type="color"], [type="hidden"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem) !important;
+  }
+}
