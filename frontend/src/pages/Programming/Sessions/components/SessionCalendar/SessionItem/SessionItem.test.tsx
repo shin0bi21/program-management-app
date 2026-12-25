@@ -22,6 +22,8 @@ describe('SessionItem', () => {
     expect(within(details).getByText('Summer 2026')).toBeInTheDocument();
     expect(within(details).getByText('Guest Speaker')).toBeInTheDocument();
     expect(within(details).getByText('Meet a local employer.')).toBeInTheDocument();
-    expect(details).toHaveTextContent(/Dec 21, 2026.*5:00\s*p\.m\..*7:30\s*p\.m\./);
+    expect(within(details).getByText('Start Time').nextElementSibling).toHaveTextContent(/5:00\s*p\.m\./);
+    expect(within(details).getByText('End Time').nextElementSibling).toHaveTextContent(/7:30\s*p\.m\./);
+    expect(details).toHaveTextContent(/Dec 21, 2026.*Start Time.*5:00\s*p\.m\..*End Time.*7:30\s*p\.m\./);
   });
 });

@@ -21,7 +21,7 @@ import { getSheetsClient } from './client.ts';
  */
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.length === 1 && ['-h', '--help'].includes(args[0])) {
+  if (args.length === 1 && (args[0] === '-h' || args[0] === '--help')) {
     console.log(usage());
     return;
   }

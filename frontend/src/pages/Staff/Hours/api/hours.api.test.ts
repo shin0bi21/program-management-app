@@ -25,23 +25,24 @@ describe('hours API', () => {
     );
   });
 
-  it('creates with POST and uses the same PATCH endpoint for edits and moves', () => {
+  it('creates with POST and updates or moves with PATCH', () => {
     const input = {
       staffId: 'staff-1',
+      programId: 'program-1',
       date: '2026-08-19',
       category: 'meeting' as const,
       hours: 2,
-      note: '',
+      note: 'Planning',
     };
 
     setHours(input);
-    setHours({ hours: 3 }, 'entry-1');
+    setHours({ ...input, hours: 3 }, 'entry-1');
     setHours({ date: '2026-08-20' }, 'entry-1');
     deleteHours('entry-1');
 
     expect(apiClient.delete).toHaveBeenCalledWith('/hours/entry-1');
     expect(apiClient.post).toHaveBeenCalledWith('/hours', input);
-    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/hours/entry-1', { hours: 3 });
+    expect(apiClient.patch).toHaveBeenNthCalledWith(1, '/hours/entry-1', { ...input, hours: 3 });
     expect(apiClient.patch).toHaveBeenNthCalledWith(2, '/hours/entry-1', {
       date: '2026-08-20',
     });

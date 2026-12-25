@@ -1,5 +1,5 @@
-import { sql } from '../../../../../common/db/client.ts';
-import { ConflictError, NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
+import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
@@ -19,7 +19,7 @@ const ROSTER_CONSTRAINTS: ConstraintErrors = {
  * @throws ConflictError when the program does not use enrollment.
  * @example getProgramRosterYouth(programId, cycleId) // excludes conflicting programs
  */
-export async function getProgramRosterYouth(programId: string, cycleId: string, query = sql) {
+export async function getProgramRosterYouth(programId: string, cycleId: string, query: QuerySql = sql) {
   const ageInYears = query`EXTRACT(YEAR FROM AGE(CURRENT_DATE, profile.date_of_birth))::int`;
   const [programCycle] = await query<Array<{
     enrollmentRequired: boolean;
@@ -171,11 +171,12 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
 
     // 4. Return the saved cycle row and the changed youth the user may read.
     const [programCycle] = await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]);
+    if (!programCycle) throw new InternalServerError('Saved program cycle record is unavailable');
     const changedIds = [...removedIds, ...addedIds];
     return {
       programCycle,
       updatedYouth: user.permissions.includes('read:youth_profiles')
         ? await getYouthRows(trx`youth.id = ANY(${trx.array(changedIds)}::uuid[])`, trx) : [],
     };
-  }).catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS));
+  }, ROSTER_CONSTRAINTS);
 }

@@ -2,7 +2,7 @@ import { lockAssignmentProgram } from '../../../programming/programs/common/serv
 import { getYouthRows } from '../../common/services/youth.service.ts';
 import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/common/services/session.service.ts';
 import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/services/programCycles.service.ts';
-import { sql } from '../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
@@ -14,6 +14,8 @@ import type {
   SetYouthAttendanceInput,
   SetYouthAttendanceResult,
 } from '../../../../common/contracts/attendance.schemas.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
+import { SESSION_NOTE_CATEGORY_OPTIONS } from '../../../programming/sessions/notes/contracts/sessionNotes.schemas.ts';
 import type { Session } from '../../../programming/sessions/common/contracts/session.schemas.ts';
 
 /**
@@ -27,7 +29,7 @@ import type { Session } from '../../../programming/sessions/common/contracts/ses
 export async function getAttendance(
   user: AccessTokenPayload,
   filterValues: AttendanceQuery = {},
-  query = sql,
+  query: QuerySql = sql,
 ): Promise<Attendance> {
   const { youthIds, sessionId, programId, cycleId } = filterValues;
 
@@ -40,6 +42,7 @@ export async function getAttendance(
   let appliedFilters = query`TRUE`;
   for (const filter of filters) appliedFilters = query`${appliedFilters} AND ${filter}`;
 
+  const sessionNoteCategoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, query`note.category`);
   const groups = await query<AttendanceGroup[]>`
     WITH records AS (
       SELECT
@@ -72,6 +75,7 @@ export async function getAttendance(
         note.session_id, link.youth_id,
         JSON_AGG(JSON_BUILD_OBJECT(
           'id', note.id, 'sessionId', note.session_id, 'category', note.category,
+          'categoryLabel', ${sessionNoteCategoryLabel},
           'details', note.details, 'createdAt', note.created_at,
           'createdBy', CONCAT_WS(' ', author.first_name, author.last_name),
           'youth', (
@@ -162,7 +166,6 @@ export async function setAttendance(
         ON enrollment.program_id = assignment.program_id AND enrollment.cycle_id = assignment.cycle_id
         AND enrollment.youth_id = ${youthId}
       WHERE assignment.program_id = ${programId} AND assignment.cycle_id = ${cycleId}
-        AND ${programAccessScope(user, trx`assignment.program_id`)}
       FOR UPDATE OF assignment, cycle
     `;
     if (!programCycle) throw new NotFoundError('Program cycle not found');

@@ -91,6 +91,12 @@ describe('Item', () => {
   });
 
   it('opens item details from the action menu for touch-accessible discovery', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+
     render(<Item
       id="task-1"
       ariaLabel="Prepare workshop"

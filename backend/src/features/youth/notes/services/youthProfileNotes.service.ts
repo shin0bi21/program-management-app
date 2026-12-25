@@ -1,6 +1,11 @@
-import { sql } from '../../../../common/db/client.ts';
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
+import { YOUTH_PROFILE_NOTE_CATEGORY_OPTIONS, type SetYouthProfileNoteInput, type YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
+
+const PROFILE_NOTE_TABLE = 'youth_profile_notes';
+const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
+const categoryLabel = referenceLabel(YOUTH_PROFILE_NOTE_CATEGORY_OPTIONS, sql`note.category`);
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -8,9 +13,9 @@ import { deleteData, saveData, upsertRecord } from '../../../../common/services/
  * @param query - Shared client or the caller's existing transaction.
  * @example await getYouthProfileNotes(youthId) // [{ id, youthId, category, details, createdBy, ... }]
  */
-export function getYouthProfileNotes(youthId: string, query = sql) {
+export function getYouthProfileNotes(youthId: string, query: QuerySql = sql) {
   return query<YouthProfileNote[]>`
-    SELECT note.id, note.youth_id, note.category, note.details,
+    SELECT note.id, note.youth_id, note.category, ${categoryLabel} AS category_label, note.details,
       note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by
     FROM youth_profile_notes note
@@ -29,15 +34,17 @@ export function getYouthProfileNotes(youthId: string, query = sql) {
  * @example await setYouthProfileNote(youthId, { category: 'general', details: 'Met family.' }, userId) // saved note
  */
 export async function setYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string, noteId?: string) {
-  return saveData({
-    table: 'youth_profile_notes',
-    userId,
-    id: noteId,
-    notFound: 'Profile note not found',
-    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
-    write: trx => upsertRecord(trx, 'youth_profile_notes', { category: data.category, details: data.details }, {
-      id: noteId, createOnly: { youthId },
-    }),
+  return transaction(userId, async trx => {
+    if (noteId) await lockProfileNote(trx, noteId, youthId);
+
+    const values = noteId
+      ? { category: data.category, details: data.details }
+      : { youthId, category: data.category, details: data.details };
+    const row = await setRow(trx, PROFILE_NOTE_TABLE, values, noteId);
+    return validateRow(
+      (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === row.id),
+      PROFILE_NOTE_TABLE,
+    );
   });
 }
 
@@ -49,11 +56,22 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
  * @example await deleteYouthProfileNote(youthId, noteId, userId)
  */
 export async function deleteYouthProfileNote(youthId: string, noteId: string, userId: string) {
-  await deleteData({
-    table: 'youth_profile_notes',
-    userId,
-    id: noteId,
-    notFound: 'Profile note not found',
-    read: async (trx, id) => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === id),
+  await transaction(userId, async trx => {
+    await lockProfileNote(trx, noteId, youthId);
+    await deleteRow(trx, PROFILE_NOTE_TABLE, noteId);
   });
+}
+
+/**
+ * Locks and reads one note belonging to the youth; missing or cross-youth notes are 404.
+ * @example const note = await lockProfileNote(trx, noteId, youthId)
+ */
+function lockProfileNote(trx: TransactionSql, noteId: string, youthId: string) {
+  return lockRow(
+    trx,
+    PROFILE_NOTE_TABLE,
+    noteId,
+    async () => (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === noteId),
+    PROFILE_NOTE_NOT_FOUND,
+  );
 }

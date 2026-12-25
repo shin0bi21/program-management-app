@@ -30,8 +30,10 @@ describe('getYouthTableData projection', () => {
     const [softSkillsProgram] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'
     `;
+    if (!today || !openProgram || !jobProgram || !softSkillsProgram) throw new Error('Expected seeded programs and date');
     const youth = await seedYouth(surname, ['First', 'Second', 'Third']);
-    const youthIds = [youth.First, youth.Second, youth.Third];
+    const [firstId, secondId, thirdId] = [youth.First!, youth.Second!, youth.Third!];
+    const youthIds = [firstId, secondId, thirdId];
 
     try {
       for (const [programId, name, startsOn, endsOn] of [
@@ -50,9 +52,11 @@ describe('getYouthTableData projection', () => {
         [0, 2, true], [2, 2, true], [4, 2, false], [5, 2, false],
       ] as const) {
         const fixture = fixtures[fixtureIndex];
+        const targetYouthId = youthIds[youthIndex];
+        if (!fixture || !targetYouthId) throw new Error('Expected fixture and youth');
         await sql`
           INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
-          VALUES (${fixture.programId}, ${fixture.cycleId}, ${youthIds[youthIndex]},
+          VALUES (${fixture.programId}, ${fixture.cycleId}, ${targetYouthId},
             '2000-01-01', ${withdrawn ? '2000-06-01' : null})
         `;
       }
@@ -88,14 +92,17 @@ describe('getYouthTableData filters', () => {
     const [softSkillsProgram] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'
     `;
+    if (!softSkillsProgram) throw new Error('Soft Skills program missing');
     softSkillsProgramId = softSkillsProgram.id;
     const [otherProgram] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE enrollment_required = TRUE AND id != ${softSkillsProgramId} LIMIT 1
     `;
+    if (!otherProgram) throw new Error('Other program missing');
     otherProgramId = otherProgram.id;
     const [openProgram] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE enrollment_required = FALSE LIMIT 1
     `;
+    if (!openProgram) throw new Error('Open program missing');
     openProgramId = openProgram.id;
     const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
       SELECT (CURRENT_DATE - 30)::text AS starts_on,
@@ -114,33 +121,37 @@ describe('getYouthTableData filters', () => {
       const [school] = await sql<{ id: string }[]>`
         INSERT INTO schools (name) VALUES (${`${name} ${surname}`}) RETURNING id
       `;
+      if (!school) throw new Error('Failed to seed school');
       schools.push(school.id);
     }
-    await sql`UPDATE youth_profiles SET school_id = ${schools[0]} WHERE user_id IN (${youth.Current}, ${youth.Both})`;
-    await sql`UPDATE youth_profiles SET school_id = ${schools[1]} WHERE user_id IN (${youth.Past}, ${youth.Cross})`;
+    const [eastSchool, westSchool] = schools;
+    if (!eastSchool || !westSchool) throw new Error('Expected two seeded schools');
+    await sql`UPDATE youth_profiles SET school_id = ${eastSchool} WHERE user_id IN (${youth.Current!}, ${youth.Both!})`;
+    await sql`UPDATE youth_profiles SET school_id = ${westSchool} WHERE user_id IN (${youth.Past!}, ${youth.Cross!})`;
 
     await sql`
       INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
       VALUES
-        (${current.programId}, ${current.cycleId}, ${youth.Current}, '2020-01-01'),
-        (${past.programId}, ${past.cycleId}, ${youth.Past}, '2020-01-01'),
-        (${current.programId}, ${current.cycleId}, ${youth.Both}, '2020-01-01'),
-        (${past.programId}, ${past.cycleId}, ${youth.Both}, '2020-01-01'),
-        (${current.programId}, ${current.cycleId}, ${youth.Cross}, '2020-01-01'),
-        (${otherProgramId}, ${past.cycleId}, ${youth.Cross}, '2020-01-01')
+        (${current.programId}, ${current.cycleId}, ${youth.Current!}, '2020-01-01'),
+        (${past.programId}, ${past.cycleId}, ${youth.Past!}, '2020-01-01'),
+        (${current.programId}, ${current.cycleId}, ${youth.Both!}, '2020-01-01'),
+        (${past.programId}, ${past.cycleId}, ${youth.Both!}, '2020-01-01'),
+        (${current.programId}, ${current.cycleId}, ${youth.Cross!}, '2020-01-01'),
+        (${otherProgramId}, ${past.cycleId}, ${youth.Cross!}, '2020-01-01')
     `;
     await sql`
       INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
-      VALUES (${current.programId}, ${current.cycleId}, ${youth.Withdrawn}, '2020-01-01', '2020-02-01')
+      VALUES (${current.programId}, ${current.cycleId}, ${youth.Withdrawn!}, '2020-01-01', '2020-02-01')
     `;
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
       VALUES (${open.programId}, 'Cycle filter attendance', (CURRENT_DATE - 1), TIME '17:00', TIME '18:00') RETURNING id
     `;
+    if (!session) throw new Error('Failed to seed session');
     sessionId = session.id;
     await sql`
       INSERT INTO attendance_records (session_id, youth_id, status)
-      VALUES (${sessionId}, ${youth.Open}, 'present')
+      VALUES (${sessionId}, ${youth.Open!}, 'present')
     `;
   });
 
@@ -202,10 +213,12 @@ describe('getYouthTableData filters', () => {
       RETURNING id
     `;
     const extraIds = extraYouth.map(row => row.id);
+    const [eastSchool] = schools;
+    if (!eastSchool) throw new Error('Expected east school');
     try {
       await sql`
         INSERT INTO youth_profiles (user_id, school_id)
-        SELECT id, ${schools[0]}
+        SELECT id, ${eastSchool}
         FROM users
         WHERE id = ANY(${sql.array(extraIds)}::uuid[])
       `;
@@ -216,7 +229,7 @@ describe('getYouthTableData filters', () => {
         WHERE id = ANY(${sql.array(extraIds)}::uuid[])
       `;
       const query: YouthQuery = {
-        ...baseQuery, schoolIds: [schools[0]], programIds: [current.programId], cycleIds: [current.cycleId], search: surname,
+        ...baseQuery, schoolIds: [eastSchool], programIds: [current.programId], cycleIds: [current.cycleId], search: surname,
       };
 
       const first = await getYouthTableData(query);
@@ -234,6 +247,7 @@ describe('getYouthTableData filters', () => {
 
   it('preserves planned participation in program and cycle filters', async () => {
     const { Planned: plannedId } = await seedYouth(surname, ['Planned']);
+    if (!plannedId) throw new Error('Expected planned youth');
     try {
       await sql`
         INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)

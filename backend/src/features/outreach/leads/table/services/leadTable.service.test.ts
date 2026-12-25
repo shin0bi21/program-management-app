@@ -51,6 +51,7 @@ describe('getLeadTableData', () => {
       ORDER BY min_age DESC, max_age ASC, title ASC
       LIMIT 1
     `;
+    if (!program) throw new Error('Eligible program missing');
     eligibleProgramId = program.id;
   });
 

@@ -3,10 +3,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import { BACKEND_FEATURE_ROOT } from './scripts/scaffold/backend/layout.ts';
-import { backendFeatureLayout, CONTRACT_FILES, importDirection, PAGES } from './scripts/eslint/boundaries.ts';
-import { formModalHook, formModalRecord, formModalView, modalOpening } from './scripts/eslint/modalRules.ts';
-import { cursorSortKeys, referenceLabels } from './scripts/eslint/referenceRules.ts';
+import { BACKEND_FEATURE_ROOT } from './scripts/scaffold/backend/structure.ts';
+import { CONTRACT_FILES, localPlugin, PAGES } from './scripts/eslint/index.ts';
 
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
 
@@ -25,18 +23,7 @@ const sharedConfig = [
   ...tseslint.configs.recommended,
   {
     plugins: {
-      local: {
-        rules: {
-          'import-direction': importDirection,
-          'form-modal-hook': formModalHook,
-          'form-modal-view': formModalView,
-          'form-modal-record': formModalRecord,
-          'modal-opening': modalOpening,
-          'cursor-sort-keys': cursorSortKeys,
-          'reference-labels': referenceLabels,
-          'backend-feature-layout': backendFeatureLayout,
-        },
-      },
+      local: localPlugin,
     },
   },
   {
@@ -120,6 +107,15 @@ const frontendConfig = [
     },
   },
   {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/*.{test,spec,story}.{ts,tsx}',
+      'frontend/src/common/components/**',
+      'frontend/src/auth/**',
+    ],
+    rules: { 'local/frontend-structure': 'error' },
+  },
+  {
     files: ['frontend/src/**/*.tsx'],
     ignores: ['**/*.{test,spec,story}.tsx'],
     rules: { 'local/modal-opening': 'error' },
@@ -137,14 +133,7 @@ const frontendConfig = [
   },
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
-    ignores: [
-      '**/*.{test,spec,story}.{ts,tsx}',
-      // Labels that move to the backend in #2020.
-      'frontend/src/pages/Admin/Users/types.ts',
-      'frontend/src/pages/Admin/Users/hooks/preferences/useUserPreferences.ts',
-      'frontend/src/pages/Youth/types.ts',
-      'frontend/src/pages/Programming/Sessions/components/SessionNotes/utils/sessionNoteCategories.ts',
-    ],
+    ignores: ['**/*.{test,spec,story}.{ts,tsx}'],
     rules: {
       'local/reference-labels': 'error',
     },
@@ -185,7 +174,25 @@ const backendConfig = [
     ignores: [
       `${BACKEND_FEATURE_ROOT}/staff/staffChecks.ts`,
     ],
-    rules: { 'local/backend-feature-layout': 'error' },
+    rules: { 'local/backend-feature-structure': 'error' },
+  },
+  {
+    files: [`${BACKEND_FEATURE_ROOT}/**/*.service.ts`],
+    ignores: ['**/*.{test,spec}.ts'],
+    rules: { 'local/lock-before-write': 'error' },
+  },
+  {
+    files: [
+      `${BACKEND_FEATURE_ROOT}/**/*.schemas.ts`,
+      `${BACKEND_FEATURE_ROOT}/**/*.service.ts`,
+    ],
+    ignores: ['**/*.{test,spec}.ts'],
+    rules: { 'local/backend-reference-values': 'error' },
+  },
+  {
+    files: [`${BACKEND_FEATURE_ROOT}/**/*.routes.ts`],
+    ignores: ['**/*.{test,spec}.ts'],
+    rules: { 'local/delete-returns-no-content': 'error' },
   },
   {
     files: ['backend/src/**/*.ts'],

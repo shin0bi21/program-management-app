@@ -30,6 +30,7 @@ export function useListItems<T extends { id: string; label: string }>({
 }: UseListItemsOptions<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const pendingScrollHeightRef = useRef<number | null>(null);
+  const wasEmptyRef = useRef(false);
   const [search, setSearch] = useState('');
   const query = searchEnabled ? search.toLowerCase() : '';
   const matches = query ? options.filter(option => option.label.toLowerCase().includes(query)) : options;
@@ -51,6 +52,14 @@ export function useListItems<T extends { id: string; label: string }>({
     // Reset only when the search query or dynamic mode changes, not on unrelated option array identities.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, dynamicItems]);
+
+  // Seed the window once async options arrive after an empty initial render.
+  useLayoutEffect(() => {
+    if (wasEmptyRef.current && matches.length > 0) {
+      setWindowRange(computeInitialWindow(matches.length, query ? -1 : anchorIndex));
+    }
+    wasEmptyRef.current = matches.length === 0;
+  }, [anchorIndex, matches.length, query]);
 
   useLayoutEffect(() => {
     const prevHeight = pendingScrollHeightRef.current;

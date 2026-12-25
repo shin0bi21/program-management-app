@@ -9,7 +9,7 @@ import {
   deleteHours,
   setHours,
 } from '../../api/hours.api';
-import type { CreateHoursInput, EditHoursInput, Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
 
@@ -48,17 +48,12 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const saveHours = useCallback(async (input: CreateHoursInput, item?: Hours) => {
-    const patch = item
-      ? Object.fromEntries(Object.entries(input).filter(([field, value]) => item[field as keyof Hours] !== value))
-      : input;
-    if (!Object.keys(patch).length) return;
-
-    const saved = await setHours(patch, item?.id);
+  const saveHours = useCallback(async (input: SetHoursInput, item?: Hours) => {
+    const saved = await setHours(input, item?.id);
     syncHours(saved, item);
   }, [syncHours]);
 
-  const patchHours = useCallback(async (item: Hours, patch: EditHoursInput) => {
+  const patchHours = useCallback(async (item: Hours, patch: Partial<SetHoursInput>) => {
     const saved = await setHours(patch, item.id);
     syncHours(saved, item);
     return saved;

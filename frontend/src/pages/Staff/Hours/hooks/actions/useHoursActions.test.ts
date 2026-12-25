@@ -71,7 +71,14 @@ describe('useHoursActions', () => {
       note: 'Updated planning',
     }, edit.item));
 
-    expect(setHours).toHaveBeenLastCalledWith({ hours: 3, note: 'Updated planning' }, 'entry-1');
+    expect(setHours).toHaveBeenLastCalledWith({
+      staffId: entry.staffId,
+      programId: entry.programId,
+      category: entry.category,
+      date: entry.date,
+      hours: 3,
+      note: 'Updated planning',
+    }, 'entry-1');
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
     expect(rendered.client.getQueryData(tableKey)).toEqual({
       pages: [{ rows: [edited], nextCursor: null }],
@@ -110,6 +117,7 @@ describe('useHoursActions', () => {
 
     await act(async () => rendered.result.current.move(stale, entry.date));
 
+    expect(setHours).toHaveBeenCalledWith({ date: entry.date }, stale.id);
     expect(rendered.calendar.upsert.mock.calls).toEqual([
       [{ ...stale, date: entry.date }],
       [entry],

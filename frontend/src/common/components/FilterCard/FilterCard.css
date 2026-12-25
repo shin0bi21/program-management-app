@@ -88,6 +88,13 @@
   border-top: 1px solid var(--ink-08);
 }
 
+.filter-card-loading {
+  display: flex;
+  justify-content: center;
+  padding: 18px 10px;
+  color: var(--color-muted);
+}
+
 @media (max-width: 1000px) {
   .filter-card-trigger {
     padding-inline: 0.65rem;

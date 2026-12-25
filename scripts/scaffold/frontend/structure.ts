@@ -76,6 +76,74 @@ function isModalPagePath(parts: string[]): boolean {
 }
 
 /**
+ * Checks repository-relative segments for a frontend modal, table, calendar, or dashboard file.
+ * @example frontendStructureViolation('frontend/src/pages/Staff/Hours/components/HoursTable/HoursTable.tsx') // undefined
+ */
+export function frontendStructureViolation(path: string): string | undefined {
+  const parts = path.split('/');
+  const filename = parts.at(-1);
+  if (!filename || parts.slice(0, 3).join('/') !== FRONTEND_PAGES_ROOT && parts.slice(0, 4).join('/') !== FRONTEND_FEATURES_ROOT) {
+    return undefined;
+  }
+
+  const hookMatch = /^use([A-Z]\w*Modal)\.tsx?$/.exec(filename);
+  if (hookMatch && parts.at(-2) === 'hooks') {
+    const ownerParts = modalOwnerParts(parts.slice(0, -2), hookMatch[1]);
+    if (!isPageModalOwner(ownerParts) && !isFeatureModalOwner(ownerParts)) {
+      return 'Place form modal hooks in hooks/ beside their modal under a page components or common-feature owner (npm run scaffold:frontend -- modal <owner-path> <NameModal>).';
+    }
+    return undefined;
+  }
+
+  const modalMatch = /^([A-Z]\w*Modal)\.tsx$/.exec(filename);
+  if (modalMatch) {
+    const ownerParts = modalOwnerParts(parts.slice(0, -1), modalMatch[1]);
+    if (!isPageModalOwner(ownerParts) && !isFeatureModalOwner(ownerParts)) {
+      return 'Place modals under a page components or common-feature owner (npm run scaffold:frontend -- modal <owner-path> <NameModal>).';
+    }
+    return undefined;
+  }
+
+  const tableMatch = /^([A-Z]\w*Table)\.tsx$/.exec(filename);
+  if (tableMatch && parts.slice(0, 3).join('/') === FRONTEND_PAGES_ROOT) {
+    const ownerParts = componentOwnerParts(parts.slice(0, -1), tableMatch[1]);
+    if (!isDirectPageComponentsOwner(ownerParts)) {
+      return 'Place tables under a page components directory (npm run scaffold:frontend -- table <owner-path> <NameTable>).';
+    }
+    return undefined;
+  }
+
+  const calendarMatch = /^([A-Z]\w*Calendar)\.tsx$/.exec(filename);
+  if (calendarMatch && parts.slice(0, 3).join('/') === FRONTEND_PAGES_ROOT) {
+    const ownerParts = componentOwnerParts(parts.slice(0, -1), calendarMatch[1]);
+    if (!isDirectPageComponentsOwner(ownerParts)) {
+      return 'Place calendars under a page components directory (npm run scaffold:frontend -- calendar <owner-path> <NameCalendar>).';
+    }
+    return undefined;
+  }
+
+  const dashboardMatch = /^([A-Z]\w*Dashboard)\.tsx$/.exec(filename);
+  if (dashboardMatch && parts.slice(0, 3).join('/') === FRONTEND_PAGES_ROOT) {
+    const ownerParts = componentOwnerParts(parts.slice(0, -1), dashboardMatch[1]);
+    if (!isDashboardOwner(ownerParts)) {
+      return 'Place dashboards under a page components or PascalCase dashboard directory (npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard>).';
+    }
+  }
+
+  return undefined;
+}
+
+/** Strips a matching component directory name so checks run against the owning parent directory. @example componentOwnerParts(['a', 'components', 'HourTable'], 'HourTable') // ['a', 'components'] */
+function componentOwnerParts(directoryParts: string[], componentName: string): string[] {
+  return directoryParts.at(-1) === componentName ? directoryParts.slice(0, -1) : directoryParts;
+}
+
+/** Strips a matching modal directory name before validating modal ownership. @example modalOwnerParts(['frontend', 'src', 'common', 'features', 'SchoolModal'], 'SchoolModal') // ['frontend', 'src', 'common', 'features'] */
+function modalOwnerParts(directoryParts: string[], modalName: string): string[] {
+  return componentOwnerParts(directoryParts, modalName);
+}
+
+/**
  * Checks common-feature modal ownership, allowing the shared root or nested feature components.
  * @example isFeatureModalOwner('frontend/src/common/features'.split('/')) // true
  */

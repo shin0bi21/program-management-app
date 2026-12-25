@@ -26,6 +26,7 @@ import {
   NotFoundError,
   ForbiddenError,
   BadRequestError,
+  InternalServerError,
 } from '../../../../common/errors.ts';
 
 const JWT_SECRET = requireEnv('JWT_SECRET');
@@ -115,9 +116,8 @@ export async function loginUser(
   `;
 
   // 2. Reject an account whose lockout is still active.
-  if (credentials.length > 0) {
-    const credential = credentials[0];
-
+  const [credential] = credentials;
+  if (credential) {
     if (credential.lockedUntil && new Date(credential.lockedUntil) > new Date()) {
       const minutesLeft = Math.ceil((new Date(credential.lockedUntil).getTime() - Date.now()) / 60000);
       throw new LockedError(`Account locked due to too many failed attempts. Try again in ${minutesLeft} minutes.`);
@@ -134,13 +134,12 @@ export async function loginUser(
   }
 
   // 4. Compare the password, using a dummy hash for unknown emails.
-  const passwordHash = credentials.length > 0 ? credentials[0].passwordHash : DUMMY_HASH;
+  const passwordHash = credential ? credential.passwordHash : DUMMY_HASH;
   const isValid = await bcrypt.compare(password, passwordHash);
 
   // 5. Record failed passwords and lock known accounts after five failures.
-  if (credentials.length === 0 || !isValid) {
-    if (credentials.length > 0) {
-      const credential = credentials[0];
+  if (!credential || !isValid) {
+    if (credential) {
       const newFailedAttempts = (credential.failedLoginAttempts || 0) + 1;
 
       if (newFailedAttempts >= 5) {
@@ -166,8 +165,6 @@ export async function loginUser(
     }
     throw new UnauthorizedError('Invalid email or password');
   }
-
-  const credential = credentials[0];
 
   // 6. Clear failed attempts after a valid password.
   await transaction(credential.userId, trx => trx`
@@ -297,11 +294,11 @@ export async function verify2FACode(
     LIMIT 1
   `;
 
-  if (credentials.length === 0) {
+  const [credential] = credentials;
+  if (!credential) {
     throw new NotFoundError('User not found');
   }
 
-  const credential = credentials[0];
   if (credential.status !== 'active') {
     throw new ForbiddenError('Account is inactive');
   }
@@ -311,7 +308,7 @@ export async function verify2FACode(
     const expiresAt = new Date(Date.now() + TRUSTED_DEVICE_EXPIRY_MS);
 
     // 4. Find an existing trust record for the supplied device.
-    const existingDevice = await sql<DbRow<{ id: string }>[]>`
+    const [existingDevice] = await sql<DbRow<{ id: string }>[]>`
       SELECT id
       FROM user_trusted_devices
       WHERE user_id = ${credential.userId}
@@ -320,11 +317,11 @@ export async function verify2FACode(
     `;
 
     // 5. Renew or register the device's trust for 30 days.
-    if (existingDevice.length > 0) {
+    if (existingDevice) {
       await sql`
         UPDATE user_trusted_devices
         SET expires_at = ${expiresAt}
-        WHERE id = ${existingDevice[0].id}
+        WHERE id = ${existingDevice.id}
       `;
     } else {
       await sql`
@@ -392,11 +389,10 @@ export async function resend2FACode(userId: string, ipAddress?: string): Promise
     LIMIT 1
   `;
 
-  if (credentials.length === 0) {
+  const [credential] = credentials;
+  if (!credential) {
     throw new NotFoundError('User not found');
   }
-
-  const credential = credentials[0];
   if (credential.status !== 'active') {
     throw new ForbiddenError('Account is inactive');
   }
@@ -463,30 +459,29 @@ export async function rotateRefreshToken(
   `;
 
   // 3. Look for a retained token family when the active token is missing.
-  if (storedTokens.length === 0) {
-    const familyTokens = await sql<DbRow<Pick<UserRefreshTokens, 'token_family'>>[]>`
+  const [storedToken] = storedTokens;
+  if (!storedToken) {
+    const [familyToken] = await sql<DbRow<Pick<UserRefreshTokens, 'token_family'>>[]>`
       SELECT token_family
       FROM user_refresh_tokens WHERE jti = ${decoded.jti} LIMIT 1
     `;
 
     // 4. Revoke the token family when an old token is reused.
-    if (familyTokens.length > 0) {
+    if (familyToken) {
       await sql`
         UPDATE user_refresh_tokens
         SET revoked_at = NOW()
-        WHERE token_family = ${familyTokens[0].tokenFamily}
+        WHERE token_family = ${familyToken.tokenFamily}
       `;
-      await logAuthEvent({ event: 'token_reuse_detected', userId: decoded.userId, email: decoded.email, ipAddress, metadata: { tokenFamily: familyTokens[0].tokenFamily } });
+      await logAuthEvent({ event: 'token_reuse_detected', userId: decoded.userId, email: decoded.email, ipAddress, metadata: { tokenFamily: familyToken.tokenFamily } });
       throw new ForbiddenError('Token reuse detected - all sessions revoked');
     } else {
       throw new ForbiddenError('Invalid or expired refresh token');
     }
   }
 
-  const storedToken = storedTokens[0];
-
   // 5. Reload account status, role, and permissions.
-  const users = await sql<{ status: string; role: UserRole; permissions: Permission[] }[]>`
+  const [user] = await sql<{ status: string; role: UserRole; permissions: Permission[] }[]>`
     SELECT
       credentials.status,
 
@@ -506,10 +501,10 @@ export async function rotateRefreshToken(
     LIMIT 1
   `;
 
-  if (users.length === 0) {
+  if (!user) {
     throw new ForbiddenError('User not found');
   }
-  if (users[0].status !== 'active') {
+  if (user.status !== 'active') {
     throw new ForbiddenError('Account is inactive');
   }
 
@@ -520,8 +515,8 @@ export async function rotateRefreshToken(
   const newAccessToken = signAccessToken({
     userId: decoded.userId,
     email: decoded.email,
-    role: users[0].role,
-    permissions: users[0].permissions,
+    role: user.role,
+    permissions: user.permissions,
     jti: newAccessJTI,
   });
 
@@ -536,16 +531,17 @@ export async function rotateRefreshToken(
 
   await transaction(decoded.userId, async trx => {
     // 7. Store the replacement refresh token in the same family.
-    const newTokenRows = await trx<{ id: string }[]>`
+    const [newToken] = await trx<{ id: string }[]>`
       INSERT INTO user_refresh_tokens (user_id, jti, token_hash, token_family, expires_at)
       VALUES (${decoded.userId}, ${newRefreshJTI}, ${newTokenHash}, ${storedToken.tokenFamily}, ${newRefreshExpiresAt})
       RETURNING id
     `;
+    if (!newToken) throw new InternalServerError('Refresh token rotation returned no record');
 
     // 8. Revoke the previous token in the same transaction.
     await trx`
       UPDATE user_refresh_tokens
-      SET revoked_at = NOW(), replaced_by = ${newTokenRows[0].id}
+      SET revoked_at = NOW(), replaced_by = ${newToken.id}
       WHERE jti = ${decoded.jti}
     `;
   });

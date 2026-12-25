@@ -27,7 +27,9 @@ const account: Account = {
   lastName: 'Admin',
   email: 'alice@example.com',
   role: 'admin',
+  roleLabel: 'Admin',
   status: 'active',
+  statusLabel: 'Active',
   createdAt: '2026-01-01T00:00:00Z',
   programIds: [],
 };

@@ -84,5 +84,5 @@ async function assertProgramScope(user: AccessTokenPayload, programId: string) {
   const [scope] = await sql<{ allowed: boolean }[]>`
     SELECT ${programAccessScope(user, sql`${programId}::uuid`)} AS allowed
   `;
-  if (!scope.allowed) throw new ForbiddenError('You do not have access to this program');
+  if (!scope?.allowed) throw new ForbiddenError('You do not have access to this program');
 }

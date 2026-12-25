@@ -5,10 +5,21 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../../
 import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import useProfileNoteModal from './useProfileNoteModal';
 
+vi.mock('../../../api/youth.api', () => ({
+  getYouthProfileNoteReferenceData: vi.fn().mockResolvedValue({
+    categories: [
+      { id: 'general', name: 'General' },
+      { id: 'health', name: 'Health' },
+      { id: 'preference', name: 'Preference' },
+    ],
+  }),
+}));
+
 const note: YouthProfileNote = {
   id: 'note-1',
   youthId: 'youth-1',
   category: 'health',
+  categoryLabel: 'Health',
   details: 'Allergy plan: carry medication.',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',

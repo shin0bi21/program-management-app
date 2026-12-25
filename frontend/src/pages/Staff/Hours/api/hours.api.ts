@@ -1,6 +1,6 @@
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { CreateHoursInput, EditHoursInput, Hours, HoursFilters, HoursReferenceData } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 export interface HoursQueryInput {
   filters: HoursFilters;
@@ -17,12 +17,14 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
 }
 
 /**
- * Creates or updates an Hours entry and returns its complete saved record.
- * @param input - Complete creation fields or the fields to change on an existing entry.
+ * Creates or updates an Hours entry (keeping omitted fields on edit) and returns its complete saved record.
+ * @param input - Complete entry fields on create, or the fields to change on an existing entry.
  * @param id - Saved entry ID to update; omit it to create an entry.
- * @example setHours(input, itemId) // omit the ID to create
+ * @example setHours({ date: '2026-08-20' }, itemId) // omit the ID to create with full input
  */
-export function setHours(input: CreateHoursInput | EditHoursInput, id?: Hours['id']): Promise<Hours> {
+export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours>;
+export function setHours(input: Partial<SetHoursInput>, id: Hours['id']): Promise<Hours>;
+export function setHours(input: SetHoursInput | Partial<SetHoursInput>, id?: Hours['id']): Promise<Hours> {
   if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
 
   return apiClient.post<Hours>('/hours', input);

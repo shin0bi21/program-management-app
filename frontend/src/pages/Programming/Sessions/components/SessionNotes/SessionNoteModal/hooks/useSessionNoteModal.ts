@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import type { SessionNoteModalProps } from '../SessionNoteModal';
+import { referenceDataKeys } from '../../../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../../../../../../http/errors';
+import { getSessionNoteReferenceData } from '../../../../api/sessions.api';
 import useSessionRoster from '../../../../hooks/data/useSessionRoster';
 import { setSessionNoteSchema } from '../../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 
@@ -26,11 +29,16 @@ export default function useSessionNoteModal({
 
   // Youth links are optional, so roster loading does not block note submission.
   const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
+  const categoriesQuery = useQuery({
+    queryKey: referenceDataKeys.sessionNoteCategories,
+    queryFn: ({ signal }) => getSessionNoteReferenceData({ signal }),
+  });
 
   return {
     draft: form.watch(),
     register: form.register,
     errors: form.formState.errors,
+    categoryOptions: categoriesQuery.data?.categories ?? [],
     roster: rosterQuery.data ?? [],
     rosterLoading: rosterQuery.isLoading,
     rosterError: rosterQuery.error ? getErrorMessage(rosterQuery.error, 'Could not load session roster') : undefined,

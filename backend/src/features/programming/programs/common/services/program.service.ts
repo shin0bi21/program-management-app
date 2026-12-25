@@ -1,7 +1,7 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
-import { saveData, upsertRecord } from '../../../../../common/services/dataService.ts';
+import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
@@ -10,6 +10,8 @@ import type { Program, SetProgramInput } from '../contracts/program.schemas.ts';
 import type { ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
 import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycles.service.ts';
 
+const PROGRAM_TABLE = 'programs';
+const PROGRAM_NOT_FOUND = 'Program not found';
 const PROGRAM_CONSTRAINTS: ConstraintErrors = {
   programs_title_key: 'A program with this title already exists',
   program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
@@ -43,7 +45,7 @@ const programRowColumns = sql`
  * @param query - Database client; pass trx inside a transaction.
  * @example getProgramRows(appliedFilters, trx)
  */
-export function getProgramRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getProgramRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<ProgramTableRow[]>`
     SELECT ${programRowColumns}
     FROM programs p
@@ -77,57 +79,59 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  */
 export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
   // 1. Save the program.
-  const program = await saveData({
-    table: 'programs',
-    userId: user.userId,
-    id,
-    notFound: 'Program not found',
-    constraints: PROGRAM_CONSTRAINTS,
-    read: (trx, programId) => trx<Program[]>`${getProgramRows(trx`p.id = ${programId} AND p.type = 'youth'`, trx)}`,
-    write: async (trx, previous) => {
-      // 1. Before switching whether enrollment is required, lock the cycles holding this program's enrollments, in ID order.
-      if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
-        await trx`
-          SELECT cycle.id
-          FROM program_cycles cycle
-          WHERE EXISTS (
-            SELECT 1
-            FROM program_enrollments enrollment
-            WHERE enrollment.program_id = ${previous.id} AND enrollment.cycle_id = cycle.id
-          )
-          ORDER BY cycle.id
-          FOR NO KEY UPDATE
-        `;
-      }
+  const program = await transaction(user.userId, async trx => {
+    let previous: Program | undefined;
+    if (id) previous = await lockProgram(trx, id);
 
-      // 2. Save the settings. The database rejects a title another program already uses, ignoring letter case.
-      const saved = await upsertRecord(trx, 'programs', {
-        title: data.title.trim(),
-        minAge: data.minAge ?? null,
-        maxAge: data.maxAge ?? null,
-        enrollmentRequired: data.enrollmentRequired,
-        description: data.description ?? null,
-        defaultDayOfWeek: data.defaultDayOfWeek,
-        defaultStartTime: data.defaultStartTime,
-        defaultEndTime: data.defaultEndTime,
-      }, { id });
-
-      const programId = saved[0].id;
+    // Before switching whether enrollment is required, lock the cycles holding this program's enrollments, in ID order.
+    if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
       await trx`
-        DELETE FROM program_has_categories
-        WHERE program_id = ${programId}
-          AND NOT (category_id = ANY(${trx.array(data.categoryIds)}::text[]))
+        SELECT cycle.id
+        FROM program_cycles cycle
+        WHERE EXISTS (
+          SELECT 1
+          FROM program_enrollments enrollment
+          WHERE enrollment.program_id = ${previous.id} AND enrollment.cycle_id = cycle.id
+        )
+        ORDER BY cycle.id
+        FOR NO KEY UPDATE
       `;
-      await trx`
-        INSERT INTO program_has_categories (program_id, category_id)
-        SELECT ${programId}, UNNEST(${trx.array(data.categoryIds)}::text[])
-        ON CONFLICT (program_id, category_id) DO NOTHING
-      `;
-      return saved;
-    },
-  });
+    }
 
-  // 2. Return the program with its cycle and youth rows, so the page can refresh them.
+    // Save the settings. The database rejects a title another program already uses, ignoring letter case.
+    const row = await setRow(trx, PROGRAM_TABLE, {
+      title: data.title.trim(),
+      minAge: data.minAge ?? null,
+      maxAge: data.maxAge ?? null,
+      enrollmentRequired: data.enrollmentRequired,
+      description: data.description ?? null,
+      defaultDayOfWeek: data.defaultDayOfWeek,
+      defaultStartTime: data.defaultStartTime,
+      defaultEndTime: data.defaultEndTime,
+    }, id);
+
+    await trx`
+      DELETE FROM program_has_categories
+      WHERE program_id = ${row.id}
+        AND NOT (category_id = ANY(${trx.array(data.categoryIds)}::text[]))
+    `;
+    await trx`
+      INSERT INTO program_has_categories (program_id, category_id)
+      SELECT ${row.id}, UNNEST(${trx.array(data.categoryIds)}::text[])
+      ON CONFLICT (program_id, category_id) DO NOTHING
+    `;
+
+    return validateRow(
+      await trx<Program[]>`${getProgramRows(trx`p.id = ${row.id} AND p.type = 'youth'`, trx)}`,
+      PROGRAM_TABLE,
+    );
+  }, PROGRAM_CONSTRAINTS);
+
+  // 2. Return the program with its cycle and youth rows on edit; new programs have none yet.
+  if (!id) {
+    return { program, updatedProgramCycles: [], updatedYouth: [] };
+  }
+
   const keys = await sql<ProgramCycleKey[]>`
     SELECT program_id, cycle_id
     FROM program_cycle_assignments
@@ -142,5 +146,19 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);
   }
 
-  return { program, updatedProgramCycles, removedProgramCycles: [], updatedYouth };
+  return { program, updatedProgramCycles, updatedYouth };
+}
+
+/**
+ * Locks and reads one youth program; missing rows are 404.
+ * @example const program = await lockProgram(trx, id)
+ */
+function lockProgram(trx: TransactionSql, id: string) {
+  return lockRow(
+    trx,
+    PROGRAM_TABLE,
+    id,
+    () => trx<Program[]>`${getProgramRows(trx`p.id = ${id} AND p.type = 'youth'`, trx)}`,
+    PROGRAM_NOT_FOUND,
+  );
 }

@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
@@ -15,7 +15,7 @@ const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
 };
 
-export const cycleStatus = sql`
+const cycleStatus = sql`
   CASE
     WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'
     WHEN CURRENT_DATE > cycle.ends_on THEN 'completed'
@@ -72,7 +72,7 @@ const programCycleRowFrom = sql`
  * @param query - Database client; pass trx inside a transaction.
  * @example getProgramCycleRows(appliedFilters, trx)
  */
-export function getProgramCycleRows(appliedFilters = sql`TRUE`, query = sql) {
+export function getProgramCycleRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   return query<ProgramCycleAssignment[]>`
     SELECT ${programCycleRowColumns}
     ${programCycleRowFrom}
@@ -84,9 +84,9 @@ export function getProgramCycleRows(appliedFilters = sql`TRUE`, query = sql) {
  * Lists matching program-cycle summaries.
  * @param user - User whose program access limits scoped results.
  * @param filterValues - Validated program, cycle, and discovery selections.
- * @example listProgramCycles(user, filterValues) // newest cycles first
+ * @example getProgramCycles(user, filterValues) // newest cycles first
  */
-export function listProgramCycles(user: AccessTokenPayload, filterValues: ProgramCycleQuery) {
+export function getProgramCycles(user: AccessTokenPayload, filterValues: ProgramCycleQuery) {
   // 1. Collect the selected filters.
   const filters = [];
   if (filterValues.programId) {
@@ -132,7 +132,7 @@ function programCycleKeysPredicate(keys: readonly ProgramCycleKey[]) {
  * @param keys - Program and cycle IDs to load.
  * @example getProgramCycleRowsByKeys(trx, user, keys)
  */
-export function getProgramCycleRowsByKeys(database: typeof sql, user: AccessTokenPayload, keys: readonly ProgramCycleKey[]) {
+export function getProgramCycleRowsByKeys(database: QuerySql, user: AccessTokenPayload, keys: readonly ProgramCycleKey[]) {
   if (!keys.length) return Promise.resolve([] as ProgramCycleAssignment[]);
 
   return database<ProgramCycleAssignment[]>`
@@ -150,7 +150,7 @@ export function getProgramCycleRowsByKeys(database: typeof sql, user: AccessToke
  * @param keys - Program and cycle IDs to match.
  * @example getProgramCycleYouthIds(trx, keys)
  */
-export async function getProgramCycleYouthIds(database: typeof sql, keys: readonly ProgramCycleKey[]) {
+export async function getProgramCycleYouthIds(database: QuerySql, keys: readonly ProgramCycleKey[]) {
   if (!keys.length) return [];
 
   const rows = await database<{ id: string }[]>`
@@ -235,7 +235,7 @@ export async function setProgramCycles(programId: string, cycleIds: string[], us
  * @param user - User whose access is checked.
  * @example lockAssignmentProgram(trx, programId, user)
  */
-export async function lockAssignmentProgram(trx: typeof sql, programId: string, user: AccessTokenPayload) {
+export async function lockAssignmentProgram(trx: TransactionSql, programId: string, user: AccessTokenPayload) {
   const programs = await trx`
     SELECT program.id
     FROM programs program

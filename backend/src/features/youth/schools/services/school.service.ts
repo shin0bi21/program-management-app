@@ -1,9 +1,11 @@
-import { sql } from '../../../../common/db/client.ts';
+import type { TransactionSql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
-import { deleteData, saveData, upsertRecord } from '../../../../common/services/dataService.ts';
+import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 
+const SCHOOL_TABLE = 'schools';
+const SCHOOL_NOT_FOUND = 'School not found';
 const SCHOOL_CONSTRAINTS: ConstraintErrors = {
   schools_name_key: 'A school with this name already exists',
   fk_youth_profiles_school: 'School cannot be deleted because youth profiles reference it',
@@ -18,16 +20,13 @@ const SCHOOL_CONSTRAINTS: ConstraintErrors = {
  * @returns The saved school's ID and name after the write commits.
  * @example await setSchool({ name: 'Central School' }, userId) // { id: newId, name: 'Central School' }
  */
-export async function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolReference> {
-  return saveData({
-    table: 'schools',
-    userId,
-    id,
-    notFound: 'School not found',
-    constraints: SCHOOL_CONSTRAINTS,
-    read: getSchoolRows,
-    write: trx => upsertRecord(trx, 'schools', { name: data.name }, { id }),
-  });
+export function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolReference> {
+  return transaction(userId, async trx => {
+    if (id) await lockSchool(trx, id);
+
+    const row = await setRow(trx, SCHOOL_TABLE, { name: data.name }, id);
+    return validateRow(await getSchoolRows(trx, row.id), SCHOOL_TABLE);
+  }, SCHOOL_CONSTRAINTS);
 }
 
 /**
@@ -39,20 +38,24 @@ export async function setSchool(data: SetSchoolInput, userId: string, id?: strin
  * @example await deleteSchool('00000000-0000-0000-0000-000000000000', userId) // 404 for a missing school
  */
 export async function deleteSchool(id: string, userId: string): Promise<void> {
-  await deleteData({
-    table: 'schools',
-    userId,
-    id,
-    notFound: 'School not found',
-    constraints: SCHOOL_CONSTRAINTS,
-    read: getSchoolRows,
-  });
+  await transaction(userId, async trx => {
+    await lockSchool(trx, id);
+    await deleteRow(trx, SCHOOL_TABLE, id);
+  }, SCHOOL_CONSTRAINTS);
+}
+
+/**
+ * Locks and reads one school; missing rows are 404.
+ * @example const school = await lockSchool(trx, id)
+ */
+function lockSchool(trx: TransactionSql, id: string) {
+  return lockRow(trx, SCHOOL_TABLE, id, () => getSchoolRows(trx, id), SCHOOL_NOT_FOUND);
 }
 
 /**
  * Reads one school by ID.
  * @example const [school] = await getSchoolRows(trx, id)
  */
-function getSchoolRows(query: typeof sql, id: string) {
+function getSchoolRows(query: TransactionSql, id: string) {
   return query<SchoolReference[]>`SELECT id, name FROM schools WHERE id = ${id}`;
 }

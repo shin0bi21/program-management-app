@@ -11,7 +11,11 @@ import useSessionActions from './useSessionActions';
 const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
-const api = vi.hoisted(() => ({ deleteSession: vi.fn(), setSession: vi.fn(), setSessionAttendance: vi.fn() }));
+const api = vi.hoisted(() => ({
+  deleteSession: vi.fn(),
+  setSession: vi.fn(),
+  setSessionAttendance: vi.fn(),
+}));
 vi.mock('../../api/sessions.api', () => ({
   deleteSession: api.deleteSession,
   setSession: api.setSession,
@@ -38,8 +42,6 @@ describe('useSessionActions', () => {
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours-sessions'] });
     expect(result.current.calendarRevision).toBe(0);
   });
 
@@ -58,15 +60,13 @@ describe('useSessionActions', () => {
   it('removes deleted rows without rebuilding the calendar buffer', async () => {
     const session = makeProgramSession();
     const { result, invalidate, calendar, onSessionRemoved } = renderActions();
-    api.deleteSession.mockResolvedValue({ id: session.id });
+    api.deleteSession.mockResolvedValue(undefined);
 
     act(() => result.current.delete(session));
     await act(() => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'attendance'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(0);
   });
@@ -98,23 +98,31 @@ describe('useSessionActions', () => {
     api.setSession.mockResolvedValue(session);
 
     act(() => result.current.add({ programId: 'program-1' }));
-    const addEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const addEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'add' } }>;
     expect(addEditor.target).toEqual({ mode: 'add', context: { programId: 'program-1' } });
     await act(async () => {
       await addEditor.onSave({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' }, undefined);
+    expect(api.setSession).toHaveBeenLastCalledWith({ programId: 'program-1', sessionType: 'Regular', title: 'Workshop' });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(1);
 
     invalidate.mockClear();
     act(() => result.current.edit(session));
-    const editEditor = openModal.mock.lastCall?.[1] as SessionModalProps;
+    const editEditor = openModal.mock.lastCall?.[1] as Extract<SessionModalProps, { target: { mode: 'edit' } }>;
     expect(editEditor.target).toEqual({ mode: 'edit', session });
+    const editFields = {
+      sessionType: 'Regular' as const,
+      title: 'Updated',
+      date: session.date,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      description: session.description,
+    };
     await act(async () => {
-      await editEditor.onSave({ title: 'Updated' }, session.id);
+      await editEditor.onSave(editFields, session.id);
     });
-    expect(api.setSession).toHaveBeenLastCalledWith({ title: 'Updated' }, session.id);
+    expect(api.setSession).toHaveBeenLastCalledWith(editFields, session.id);
     expect(calendar.upsert).toHaveBeenCalledWith(session);
     expect(onSessionSynced).toHaveBeenCalledWith(session);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });

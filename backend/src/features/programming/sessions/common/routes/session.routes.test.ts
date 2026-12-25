@@ -25,10 +25,12 @@ describe('Session saves', () => {
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, enrollment_required) VALUES (${`Session saves ${randomUUID()}`}, false) RETURNING id
     `;
+    if (!program) throw new Error('Expected seeded program');
     programId = program.id;
     const [dates] = await sql<{ startsOn: string; endsOn: string; date: string }[]>`
       SELECT (CURRENT_DATE - 30)::text AS starts_on, (CURRENT_DATE + 30)::text AS ends_on, (CURRENT_DATE - 1)::text AS date
     `;
+    if (!dates) throw new Error('Expected schedule dates');
     date = dates.date;
     ({ cycleId } = await seedTestProgramCycle({ programId, startsOn: dates.startsOn, endsOn: dates.endsOn }));
   });
@@ -55,18 +57,34 @@ describe('Session saves', () => {
     return created.json();
   }
 
-  it('creates with POST, edits with PATCH, and rejects unknown or body-addressed edits', async () => {
+  it('creates with POST, updates or moves with PATCH, and rejects empty, unknown, or body-addressed edits', async () => {
     const created = await createSession();
+    const editPayload = { sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
 
-    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Edited workshop' } });
+    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
     expect(edited.statusCode).toBe(200);
     expect(edited.json()).toEqual({ ...created, title: 'Edited workshop' });
 
-    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Missing' } });
+    const moved = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { date } });
+    expect(moved.statusCode).toBe(200);
+    expect(moved.json()).toEqual({ ...created, title: 'Edited workshop' });
+
+    const empty = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {} });
+    expect(empty.statusCode).toBe(400);
+
+    const invalidTime = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { startTime: '19:00' } });
+    expect(invalidTime.statusCode).toBe(409);
+
+    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
     expect(unknown.statusCode).toBe(404);
 
     const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: sessionId, title: 'Old edit shape' } });
     expect(bodyAddressed.statusCode).toBe(400);
+
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(removed.statusCode).toBe(204);
+    expect(removed.body).toBe('');
+    expect(await sql`SELECT id FROM program_sessions WHERE id = ${sessionId}`).toEqual([]);
   });
 
   it('pages the session table and lists calendar sessions within the requested dates', async () => {

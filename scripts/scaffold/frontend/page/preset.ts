@@ -60,7 +60,7 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
       // Child views render feedback for their own requests.
       // Define dashboardContainer before the body when the route needs it.
       const body = <p>TODO: Add the ${name} table.</p>;
-      // Gate cycle-bounded views and define actions and dialogs before the final return.
+      // Gate cycle-bounded calendars (cursor-paginated tables stay available) and define actions and dialogs before the final return.
       return <PageContainer
         title="${name}"
         ariaLabel="${name} overview"
@@ -122,14 +122,16 @@ export function pagePlan(context: ScaffoldContext, pagePath: string, domainName?
     // TODO: Add page-shared reads and the apply${domain}Filters serializer that table and calendar adapters share.
 
     /**
-     * Creates or replaces a ${domain} record and returns the complete saved record.
-     * @param input - ${domain} editor fields.
+     * Creates or updates a ${domain} record and returns the complete saved record.
+     * @param input - ${domain} editor fields on create, or fields to change on edit.
      * @param id - Existing record ID; omit to create.
      * @example set${domain}(input, 'record-1') // updates an existing record
      */
-    export function set${domain}(input: Set${domain}Input, id?: ${domain}['id']): Promise<${domain}> {
+    export function set${domain}(input: Set${domain}Input, id?: ${domain}['id']): Promise<${domain}>;
+    export function set${domain}(input: Partial<Set${domain}Input>, id: ${domain}['id']): Promise<${domain}>;
+    export function set${domain}(input: Set${domain}Input | Partial<Set${domain}Input>, id?: ${domain}['id']): Promise<${domain}> {
       // TODO: Replace the placeholder paths with the domain endpoints.
-      return id ? apiClient.put<${domain}>(\`/TODO/\${id}\`, input) : apiClient.post<${domain}>('/TODO', input);
+      return id ? apiClient.patch<${domain}>(\`/TODO/\${id}\`, input) : apiClient.post<${domain}>('/TODO', input);
     }
 
     /**

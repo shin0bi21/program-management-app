@@ -41,4 +41,17 @@ describe('useTaskModal', () => {
       staffId,
     });
   });
+
+  it('clears category only when selecting a different program', () => {
+    const otherProgramId = '00000000-0000-4000-8000-000000000003';
+    const task = makeTask({ programId, category: 'outreach' });
+    const { result } = renderHook(() => useTaskModal({ task }), { wrapper: wrapper() });
+
+    act(() => result.current.selectProgramId(programId));
+    expect(result.current.draft.category).toBe('outreach');
+
+    act(() => result.current.selectProgramId(otherProgramId));
+    expect(result.current.draft.programId).toBe(otherProgramId);
+    expect(result.current.draft.category).toBeUndefined();
+  });
 });

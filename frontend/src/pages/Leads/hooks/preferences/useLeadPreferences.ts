@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
 import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
@@ -11,27 +12,27 @@ import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, typ
 import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
+interface LeadPreferencesOptions {
+  origin: LeadOrigin;
+  preferenceKey: PreferenceKey;
+  programData: ReferenceDataQuery<ProgramReference[]>;
+}
+
 /**
  * Restores lead preferences and supplies applied filters restricted to the selected origin.
- * @param origin - Lead collection whose filters are being edited.
- * @param preferenceKey - Account preference record for that collection.
- * @param programs - Available program choices.
- * @param programsLoading - Whether program choices are still loading.
- * @param programsError - Failed program lookup; preserves unverified selections.
+ * @param options - Lead collection origin, preference key, and program reference query.
  * @example Internal leads discard saved external submitter-role filters.
  */
-export default function useLeadPreferences(
-  origin: LeadOrigin,
-  preferenceKey: PreferenceKey,
-  programs: ProgramReference[],
-  programsLoading: boolean,
-  programsError: string | null,
-) {
-  const availableProgramIds = availableIds(programs, programsLoading || Boolean(programsError));
+export default function useLeadPreferences({
+  origin,
+  preferenceKey,
+  programData,
+}: LeadPreferencesOptions) {
+  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
 
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: preferenceKey,
-    waiting: programsLoading,
+    waiting: programData.isLoading,
     filters: {
       statuses: preferenceOptions(leadStatusSchema.options),
       programIds: preferenceIds(availableProgramIds),
@@ -42,14 +43,14 @@ export default function useLeadPreferences(
   });
 
   const filterDefinitions = useMemo(() => [
-    programFilter(programs),
+    programFilter(programData.data),
     { id: 'statuses' as const, label: 'Status', options: leadStatusSchema.options.map(status => ({ id: status, label: formatLeadLabel(status) })) },
     ...(origin === 'external' ? [{
       id: 'submitterRoles' as const,
       label: 'Filled Out By',
       options: externalLeadSubmitterRoleSchema.options.map(role => ({ id: role, label: formatLeadLabel(role) })),
     }] : []),
-  ], [origin, programs]);
+  ], [origin, programData.data]);
 
   const appliedFilters = useMemo<LeadFilters>(
     () => ({ search: preferences.search, origins: [origin], ...preferences.filters }),

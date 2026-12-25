@@ -15,6 +15,7 @@ vi.mock('../../common/components/PageContainer/PageContainer', async importOrigi
 
 const mockUseYouthTableData = vi.fn();
 const youthApi = vi.hoisted(() => ({
+  getYouthProfileNoteReferenceData: vi.fn(),
   getYouthProfileNotes: vi.fn(),
   setYouthProfileNote: vi.fn(),
   deleteYouthProfileNote: vi.fn(),
@@ -68,6 +69,13 @@ describe('Youth', () => {
       id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
     }]);
     vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central School' }]);
+    youthApi.getYouthProfileNoteReferenceData.mockResolvedValue({
+      categories: [
+        { id: 'general', name: 'General' },
+        { id: 'health', name: 'Health' },
+        { id: 'preference', name: 'Preference' },
+      ],
+    });
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
     attendanceApi.getAttendance.mockResolvedValue({ groups: [] });
     youthApi.setYouthProfileNote.mockReset();
@@ -122,9 +130,8 @@ describe('Youth', () => {
       contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
     })]));
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     expect(screen.getByText('416-555-0101')).toBeInTheDocument();
   });
 
@@ -136,9 +143,8 @@ describe('Youth', () => {
       contacts: [{ id: 'contact-saved', phoneNumber: '416-555-0199', type: 'guardian' }],
     });
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     fireEvent.click(screen.getByRole('button', { name: 'Manage primary contact' }));
     fireEvent.click(screen.getByRole('button', { name: 'Complete save' }));
 
@@ -149,18 +155,17 @@ describe('Youth', () => {
   // Commands and dialogs.
   it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
     youthApi.setYouthProfileNote.mockResolvedValue({
-      id: 'profile-note-new', youthId: 'youth-1', category: 'general',
+      id: 'profile-note-new', youthId: 'youth-1', category: 'general', categoryLabel: 'General',
       details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
       createdBy: 'Bilal Khan',
     });
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Note' }));
     expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Note *'), { target: { value: 'New profile note' } });
     fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('option', { name: 'General' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'General' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await screen.findByText('Added successfully.');
@@ -170,10 +175,9 @@ describe('Youth', () => {
 
   it('opens only the contact section from the primary contact card', async () => {
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
     expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     const addContact = screen.getByRole('button', { name: 'Manage primary contact' });
     expect(addContact).toBeEnabled();
     fireEvent.click(addContact);

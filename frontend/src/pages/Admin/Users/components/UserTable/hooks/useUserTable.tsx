@@ -5,7 +5,6 @@ import ActionsMenu from '../../../../../../common/components/ActionsMenu/Actions
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import { USER_ROLE_LABELS } from '../../../types';
 import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
 interface UseUserTableOptions {
@@ -38,14 +37,14 @@ export default function useUserTable({
         id: 'role',
         header: 'Role',
         size: 110,
-        accessorFn: account => USER_ROLE_LABELS[account.role],
+        accessorFn: account => account.roleLabel,
       },
       {
         id: 'status',
         header: 'Status',
         size: 120,
-        accessorFn: account => account.status,
-        cell: ({ row }) => statusLabel(row.original.status),
+        accessorFn: account => account.statusLabel,
+        cell: ({ row }) => statusBadge(row.original.status, row.original.statusLabel),
       },
       {
         id: 'createdAt',
@@ -84,16 +83,12 @@ export default function useUserTable({
   }, [canWrite, edit, isAdmin, revoke, setStatus]);
 }
 
-function titleCase(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
-
-function statusLabel(status: AccountStatus) {
+function statusBadge(status: AccountStatus, label: string) {
   const tones: Record<AccountStatus, LabelTone> = {
     active: 'success',
     inactive: 'danger',
     invited: 'warning',
   };
 
-  return <Label tone={tones[status]}>{titleCase(status)}</Label>;
+  return <Label tone={tones[status]}>{label}</Label>;
 }

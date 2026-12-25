@@ -43,7 +43,7 @@ export async function seedTrustedDeviceUser(
  * @example await get2FACode(userId) // six-digit code, or null when none is available
  */
 export async function get2FACode(userId: string): Promise<string | null> {
-  const codes = await sql<{ code: string }[]>`
+  const [codeRow] = await sql<{ code: string }[]>`
     SELECT code
     FROM user_auth_codes
     WHERE user_id = ${userId}
@@ -52,7 +52,7 @@ export async function get2FACode(userId: string): Promise<string | null> {
     ORDER BY created_at DESC
     LIMIT 1
   `;
-  return codes.length > 0 ? codes[0].code : null;
+  return codeRow?.code ?? null;
 }
 
 /**
@@ -207,7 +207,7 @@ export function extractCookie(headers: Record<string, unknown>, name: string): s
   else if (typeof setCookieHeaders === 'string') cookies = [setCookieHeaders];
 
   const match = cookies.find((cookie) => cookie.startsWith(`${name}=`));
-  return match ? match.split(';')[0].split('=').slice(1).join('=') : undefined;
+  return match ? (match.split(';')[0]?.split('=').slice(1).join('=') ?? '') : undefined;
 }
 
 export { seedTestUser, deleteTestUser, sql };

@@ -123,7 +123,6 @@ export default function Hours() {
   return <PageContainer
     ariaLabel="Hours Page"
     title="Hours"
-    loadingSpinner
     messages={pageMessages}
     preferences={preferences}
     search={{ label: 'Search hours', placeholder: 'Search hours' }}

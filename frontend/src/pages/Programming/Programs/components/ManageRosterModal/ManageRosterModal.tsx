@@ -1,9 +1,9 @@
+import { useMemo } from 'react';
 import Button from '../../../../../common/components/Button/Button';
+import Checklist from '../../../../../common/components/Checklist/Checklist';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import SearchInput from '../../../../../common/components/SearchInput/SearchInput';
 import useManageRosterModal, { type UseManageRosterModalOptions } from './hooks/useManageRosterModal';
 import { useProgramRoster } from './hooks/useProgramRoster';
-import './ManageRosterModal.css';
 
 export interface ManageRosterModalData {
   assignment: UseManageRosterModalOptions['assignment'];
@@ -41,42 +41,29 @@ function RosterForm(props: UseManageRosterModalOptions & {
   roster: ReturnType<typeof useProgramRoster>;
 } & Pick<ModalContentProps<ManageRosterModalData, RosterSelection>, 'formId' | 'formRef' | 'onSave'>) {
   const form = useManageRosterModal(props);
+  const options = useMemo(
+    () => props.roster.youth.map(profile => ({
+      id: profile.id,
+      label: `${profile.firstName} ${profile.lastName} · Age ${profile.age ?? '—'}${profile.schoolName ? ` · ${profile.schoolName}` : ''}`,
+    })),
+    [props.roster.youth],
+  );
 
   return (
     <form id={props.formId} ref={props.roster.error ? undefined : props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
       {props.roster.error && <p className="form-error" role="alert">
         {props.roster.error} <Button onClick={() => { void props.roster.refresh().catch(() => undefined); }}>Retry</Button>
       </p>}
-      <SearchInput
-        className="manage-roster-search"
-        label="Search youth"
-        appliedValue={props.roster.appliedSearch}
-        onApply={props.roster.setAppliedSearch}
-        placeholder="Search by name or school"
+      <Checklist
+        ariaLabel="Program cycle roster"
+        variant="form"
+        dynamicItems
+        search
+        options={options}
+        value={form.draft.youthIds}
+        onChange={form.selectYouthIds}
+        emptyMessage="No eligible youth found."
       />
-      <div className="manage-roster-list" aria-label="Program cycle roster">
-        {props.roster.visibleYouth.map(profile => (
-          <label key={profile.id} className="item">
-            <input
-              type="checkbox"
-              checked={form.draft.youthIds.includes(profile.id)}
-              onChange={event => form.selectYouthIds(event.target.checked
-                ? [...form.draft.youthIds, profile.id]
-                : form.draft.youthIds.filter(id => id !== profile.id))}
-            />
-            <span>
-              <strong>{profile.firstName} {profile.lastName}</strong>
-              <small>
-                Age {profile.age ?? '—'}
-                {profile.schoolName ? ` · ${profile.schoolName}` : ''}
-              </small>
-            </span>
-          </label>
-        ))}
-        {props.roster.visibleYouth.length === 0 && !props.roster.error && (
-          <p className="empty-state">{props.roster.youth.length ? 'No youth match your search.' : 'No eligible youth found.'}</p>
-        )}
-      </div>
     </form>
   );
 }

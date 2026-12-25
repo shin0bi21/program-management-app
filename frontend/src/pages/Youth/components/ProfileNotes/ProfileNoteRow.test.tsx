@@ -9,6 +9,7 @@ const note: YouthProfileNote = {
   id: 'note-1',
   youthId: 'youth-1',
   category: 'preference',
+  categoryLabel: 'Preference',
   details: 'Learning preferences',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',

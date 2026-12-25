@@ -1,4 +1,4 @@
-import { sql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
@@ -55,7 +55,7 @@ export async function setSessionAttendance(
       `;
     } else {
       // Use the same eligible-or-recorded membership shown by the roster editor.
-      const eligibleYouth = await getSessionRoster(sessionId, trx);
+      const eligibleYouth = await getSessionRoster(sessionId, trx, true);
       const eligibleIds = new Set(eligibleYouth.map(youth => youth.youthId));
 
       for (const record of data.records) {
@@ -91,7 +91,7 @@ export async function setSessionAttendance(
     // 4. Return the saved roster and affected rows.
     const [session] = await buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
     if (!session) throw new InternalServerError('Saved attendance session is unavailable');
-    const roster = await getSessionRoster(sessionId, trx);
+    const roster = await getSessionRoster(sessionId, trx, lockedSession.enrollmentRequired);
     const updatedYouth = user.permissions.includes('read:youth_profiles')
       ? await getYouthRows(trx`youth.id = ANY(${trx.array(affectedYouthIds)}::uuid[])`, trx)
       : undefined;
@@ -106,20 +106,29 @@ export async function setSessionAttendance(
  * Reads current enrollment eligibility together with preserved attendance history.
  * @param sessionId - Authorized session; a missing session raises 404.
  * @param query - Defaults to the shared client; pass trx to read inside the current write.
+ * @param knownEnrollmentRequired - Already-verified enrollment flag from a locked session read.
  * @example getSessionRoster(sessionId, trx) // includes recorded youth outside the current enrollment window
  */
-export async function getSessionRoster(sessionId: string, query = sql) {
-  // 1. Check how this session records attendance.
-  const sessions = await query<{ enrollmentRequired: boolean }[]>`
-    SELECT program.enrollment_required
-    FROM program_sessions session
-    INNER JOIN programs program ON program.id = session.program_id
-    WHERE session.id = ${sessionId}
-  `;
-  if (!sessions.length) throw new NotFoundError('Session not found');
+export async function getSessionRoster(
+  sessionId: string,
+  query: QuerySql = sql,
+  knownEnrollmentRequired?: boolean,
+) {
+  // 1. Check how this session records attendance when the caller has not already loaded it.
+  let enrollmentRequired = knownEnrollmentRequired;
+  if (enrollmentRequired === undefined) {
+    const [session] = await query<{ enrollmentRequired: boolean }[]>`
+      SELECT program.enrollment_required
+      FROM program_sessions session
+      INNER JOIN programs program ON program.id = session.program_id
+      WHERE session.id = ${sessionId}
+    `;
+    if (!session) throw new NotFoundError('Session not found');
+    enrollmentRequired = session.enrollmentRequired;
+  }
 
   // 2. Load the saved roster for open sessions.
-  if (!sessions[0].enrollmentRequired) {
+  if (!enrollmentRequired) {
     return query<SessionRosterMember[]>`
       SELECT
         youth.id AS youth_id,

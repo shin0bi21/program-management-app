@@ -42,6 +42,7 @@ describe('Hours service', () => {
       const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Search marker') RETURNING id`;
+      if (!entry) throw new Error('Expected seeded entry');
       expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: date, search: 'Search marker' }))
         .toEqual([expect.objectContaining({ id: entry.id, note: 'Search marker' })]);
       expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, search: 'missing-entry' })).toEqual([]);
@@ -55,6 +56,7 @@ describe('Hours service', () => {
       const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, ${category}, ${date}, 1, 'Workshop') RETURNING id`;
+      if (!entry) throw new Error('Expected seeded entry');
       const query: HoursCalendarQuery = { ...emptyHoursFilters, search };
 
       const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
@@ -72,6 +74,7 @@ describe('Hours service', () => {
         const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Date range') RETURNING id`;
+        if (!entry) throw new Error('Expected seeded entry');
         ids.push(entry.id);
       }
       const query = { ...emptyHoursFilters, start: nextDate, end: placementDate };
@@ -87,6 +90,7 @@ describe('Hours service', () => {
         const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Multiple cycles') RETURNING id`;
+        if (!entry) throw new Error('Failed to seed time entry');
         ids.push(entry.id);
       }
       await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
@@ -118,6 +122,7 @@ describe('Hours service', () => {
         (${firstStaff.userId}, ${operationsId}, 'other', ${date}, 1, 'Operations'),
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 1, 'Session'),
         (${secondStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Shared') RETURNING id`;
+      if (!operations || !session || !shared) throw new Error('Failed to seed time entries');
 
       const cases: Array<{ filters: Partial<HoursCalendarQuery>; expected: string[] }> = [
         { filters: { categories: ['meeting'] }, expected: [shared.id] },
@@ -157,9 +162,9 @@ describe('Hours service', () => {
       const { firstStaff, secondStaff, unrelatedStaff, admin, placementDate } = fixture;
       for (const staff of [secondStaff, unrelatedStaff]) {
         const entry = await setHours(hoursInput(fixture, { staffId: staff.userId }), admin.auth);
-        await expect(setHours({ id: entry.id, date: placementDate }, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+        await expect(setHours({ date: placementDate }, firstStaff.auth, entry.id)).rejects.toBeInstanceOf(NotFoundError);
         await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-        await expect(setHours({ id: entry.id, staffId: firstStaff.userId, hours: 2 }, firstStaff.auth))
+        await expect(setHours(hoursInput(fixture, { staffId: firstStaff.userId, hours: 2 }), firstStaff.auth, entry.id))
           .rejects.toBeInstanceOf(NotFoundError);
       }
     });
@@ -201,40 +206,29 @@ describe('Hours service', () => {
     it('updates and deletes an own entry', async () => {
       const { firstStaff } = fixture;
       const created = await setHours(hoursInput(fixture), firstStaff.auth);
-      const updated = await setHours({
-        id: created.id, programId: fixture.operationsId, category: 'planning_prep', hours: 1.5, note: 'Updated note',
-      }, firstStaff.auth);
+      const updated = await setHours(hoursInput(fixture, {
+        programId: fixture.operationsId, category: 'planning_prep', hours: 1.5, note: 'Updated note',
+      }), firstStaff.auth, created.id);
       expect(updated).toEqual(expect.objectContaining({ programId: fixture.operationsId, category: 'planning_prep', hours: 1.5, note: 'Updated note' }));
       await deleteHours(created.id, firstStaff.auth);
       expect(await getHoursRows(firstStaff.auth)).toEqual([]);
     });
 
-    it('preserves omitted values across concurrent edits', async () => {
-      const { firstStaff, admin } = fixture;
-      const created = await setHours(hoursInput(fixture), firstStaff.auth);
-
-      await Promise.all([
-        setHours({ id: created.id, hours: 2 }, admin.auth),
-        setHours({ id: created.id, note: 'Updated note' }, admin.auth),
-      ]);
-
-      const [saved] = await getHoursRows(firstStaff.auth);
-      expect(saved).toEqual({ ...created, hours: 2, note: 'Updated note' });
-    });
-
-    it('rejects an edit to an unknown ID', async () => {
-      const { firstStaff } = fixture;
-      await expect(setHours({ ...hoursInput(fixture), id: crypto.randomUUID() }, firstStaff.auth))
+    it('rejects an edit or move to an unknown ID', async () => {
+      const { firstStaff, placementDate } = fixture;
+      await expect(setHours(hoursInput(fixture), firstStaff.auth, crypto.randomUUID()))
+        .rejects.toBeInstanceOf(NotFoundError);
+      await expect(setHours({ date: placementDate }, firstStaff.auth, crypto.randomUUID()))
         .rejects.toBeInstanceOf(NotFoundError);
     });
 
-    it('preserves the stored note verbatim when an edit omits it', async () => {
+    it('preserves the stored note verbatim when placement moves', async () => {
       const { firstStaff, placementDate } = fixture;
       const created = await setHours(hoursInput(fixture), firstStaff.auth);
       const note = '  Stored note with surrounding spaces.  ';
       await sql`UPDATE time_entries SET note = ${note} WHERE id = ${created.id}`;
 
-      const moved = await setHours({ id: created.id, date: placementDate }, firstStaff.auth);
+      const moved = await setHours({ date: placementDate }, firstStaff.auth, created.id);
 
       expect(moved).toMatchObject({ date: placementDate, note });
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
@@ -243,11 +237,11 @@ describe('Hours service', () => {
     it('preserves newer content when calendar placement changes', async () => {
       const { firstStaff } = fixture;
       const created = await setHours(hoursInput(fixture, { note: 'Original note' }), firstStaff.auth);
-      await setHours({
-        id: created.id, programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
-      }, firstStaff.auth);
+      await setHours(hoursInput(fixture, {
+        programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
+      }), firstStaff.auth, created.id);
       const outsideCycle = '2025-01-15';
-      const moved = await setHours({ id: created.id, date: outsideCycle }, firstStaff.auth);
+      const moved = await setHours({ date: outsideCycle }, firstStaff.auth, created.id);
       expect(moved).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, programId: fixture.operationsId, cycle: null, category: 'planning_prep',
         date: outsideCycle, hours: 2.5, note: 'Newer saved note',

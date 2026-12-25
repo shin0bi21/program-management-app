@@ -29,7 +29,7 @@ describe('Hours HTTP boundary', () => {
     expect((await app.inject({ method: 'POST', url: '/api/hours', headers: { authorization: `Bearer ${readOnly}` }, payload: hoursInput(fixture) })).statusCode).toBe(403);
   });
 
-  it('wires create, read, update, placement and delete requests to their canonical responses', async () => {
+  it('wires create, read, update, move, and delete requests to their canonical responses', async () => {
     const created = await app.inject({ method: 'POST', url: '/api/hours', headers: { authorization: `Bearer ${token}` }, payload: hoursInput(fixture) });
     expect(created.statusCode).toBe(201);
     const id: string = created.json().id;
@@ -37,12 +37,17 @@ describe('Hours HTTP boundary', () => {
     expect(table.statusCode).toBe(200);
     expect(table.json().rows).toEqual([created.json()]);
 
-    const updated = await app.inject({ method: 'PATCH', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` }, payload: { note: '  HTTP edit  ' } });
+    const updated = await app.inject({
+      method: 'PATCH',
+      url: `/api/hours/${id}`,
+      headers: { authorization: `Bearer ${token}` },
+      payload: { note: '  HTTP edit  ' },
+    });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual({ ...created.json(), note: 'HTTP edit' });
     const moved = await app.inject({ method: 'PATCH', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` }, payload: { date: fixture.placementDate } });
     expect(moved.statusCode).toBe(200);
-    expect(moved.json()).toEqual(expect.objectContaining({ id, date: fixture.placementDate }));
+    expect(moved.json()).toEqual(expect.objectContaining({ id, date: fixture.placementDate, note: 'HTTP edit' }));
     const deleted = await app.inject({ method: 'DELETE', url: `/api/hours/${id}`, headers: { authorization: `Bearer ${token}` } });
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe('');

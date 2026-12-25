@@ -13,13 +13,14 @@ beforeAll(async () => {
   // Hard guard on both open connections, not only the environment variable. The app client's first query also
   // loads postgres.js array types, which `sql.array()` needs before a service sends one.
   for (const client of [appSql, sql]) {
-    const [{ database }] = await client<{ database: string }[]>`SELECT current_database() AS database`;
-    if (!database.endsWith('_test')) {
-      throw new Error(`Refusing to run tests: connected to non-test database "${database}".`);
+    const [row] = await client<{ database: string }[]>`SELECT current_database() AS database`;
+    if (!row?.database.endsWith('_test')) {
+      throw new Error(`Refusing to run tests: connected to non-test database "${row?.database ?? 'unknown'}".`);
     }
   }
   // Suites run one at a time, so every audit row written after this belongs to this suite.
-  [{ suiteStartedAt }] = await sql<{ suiteStartedAt: string }[]>`SELECT now() AS suite_started_at`;
+  const [started] = await sql<{ suiteStartedAt: string }[]>`SELECT now() AS suite_started_at`;
+  suiteStartedAt = started?.suiteStartedAt;
 
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});

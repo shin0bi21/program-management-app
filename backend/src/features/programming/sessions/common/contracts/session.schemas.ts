@@ -4,7 +4,6 @@ import { calendarDateSchema, clockTimeSchema } from '../../../../../common/contr
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { programSchema } from '../../../programs/common/contracts/program.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 
 const dateSchema = calendarDateSchema();
 
@@ -56,6 +55,9 @@ const sessionFields = z.strictObject({
 });
 
 const sessionId = z.string().uuid('Invalid session ID');
+export const sessionParamsSchema = {
+  params: z.object({ sessionId }),
+};
 
 const sessionTimeOrder = {
   check: (data: { startTime?: string; endTime?: string }) => !data.startTime || !data.endTime || data.endTime > data.startTime,
@@ -66,12 +68,23 @@ const createSessionBody = sessionFields.partial({ date: true, startTime: true, e
   .extend({ programId: z.string().min(1, 'Select a program').uuid('Invalid program ID') })
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
-const editSessionBody = sessionFields.partial()
-  .refine(data => Object.keys(data).length > 0, { message: 'At least one session field is required' })
+const setSessionBody = sessionFields
+  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+
+const patchSessionBody = sessionFields.partial()
+  .refine(
+    input => Object.keys(input).length > 0,
+    { message: 'Include at least one change in the edit request.' },
+  )
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
 export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
-export const editSessionSchema = { params: z.object({ sessionId }), body: editSessionBody, response: { 200: sessionSchema } };
+export const setSessionSchema = {
+  ...sessionParamsSchema,
+  body: setSessionBody,
+  patchBody: patchSessionBody,
+  response: { 200: sessionSchema },
+};
 
 export const sessionFiltersSchema = z.object({
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
@@ -81,23 +94,11 @@ export const sessionFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
 });
 
-export const deleteSessionSchema = {
-  params: z.object({ sessionId }),
-  // Cycle rows are left out when the user cannot read programs.
-  response: {
-    200: z.object({
-      id: z.string(),
-      updatedProgramCycles: z.array(programCycleAssignmentSchema).optional(),
-    }),
-  },
-};
-
 export type Session = z.infer<typeof sessionSchema>;
 export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.response[200]>;
-export type DeleteSessionResult = z.infer<typeof deleteSessionSchema.response[200]>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
-export type SetSessionInput = CreateSessionInput | z.infer<typeof editSessionBody>;
+export type SetSessionInput = z.infer<typeof setSessionBody>;
 
 export const SESSION_TYPE_OPTIONS = [
   { id: 'Field Trip', name: 'Field Trip' },

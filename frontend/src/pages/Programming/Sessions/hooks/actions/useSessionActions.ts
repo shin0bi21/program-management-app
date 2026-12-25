@@ -12,7 +12,7 @@ import {
   setSessionAttendance,
 } from '../../api/sessions.api';
 import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
-import type { SetSessionInput, Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import type { AddSessionFormContext, SessionCalendarCache } from '../../types';
@@ -46,68 +46,63 @@ export default function useSessionActions({
   const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Cache reconciliation helpers.
-  const refreshProgramOverviews = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
-    void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
-  }, [queryClient]);
-
-  const refreshHoursQueries = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['hours'] });
-    void queryClient.invalidateQueries({ queryKey: ['hours-sessions'] });
-  }, [queryClient]);
-
-  const syncSession = useCallback((session: Session) => {
+  const syncSession = useCallback((
+    session: Session,
+    { refreshCycleAssignments }: { refreshCycleAssignments: boolean },
+  ) => {
     replaceInfiniteListRow(queryClient, sessionTableQueryKey, session);
     calendarCacheRef.current?.upsert(session);
     onSessionSynced(session);
-    refreshProgramOverviews();
-  }, [onSessionSynced, queryClient, refreshProgramOverviews, sessionTableQueryKey]);
+    if (refreshCycleAssignments) {
+      void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
+    }
+    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
+    void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
+  }, [onSessionSynced, queryClient, sessionTableQueryKey]);
 
   const syncAssignments = useCallback((assignments: readonly ProgramCycleAssignment[] = []) => {
     updateProgramCycleAssignments(queryClient, assignments);
   }, [queryClient]);
 
   const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
-    syncSession(session);
-    if (session.date !== previousDate) {
+    const dateChanged = session.date !== previousDate;
+    syncSession(session, { refreshCycleAssignments: dateChanged });
+    if (dateChanged) {
       void queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
+      void queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
     }
-    void queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
-    refreshHoursQueries();
-  }, [queryClient, refreshHoursQueries, sessionQueryKey, sessionTableQueryKey, syncSession]);
+  }, [queryClient, sessionQueryKey, sessionTableQueryKey, syncSession]);
 
   const refreshCreatedSessions = useCallback(async () => {
     // Creation cannot establish membership in every filtered collection or buffered range.
     await queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
-    refreshProgramOverviews();
-    refreshHoursQueries();
     setCalendarRevision(revision => revision + 1);
-  }, [queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey]);
+  }, [queryClient, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const saveSession = useCallback(async (input: SetSessionInput, previous?: Session) => {
-    const saved = await setSession(input, previous?.id);
-    if (previous) {
-      syncUpdatedSession(saved, previous.date);
-      return;
-    }
-
-    await refreshCreatedSessions();
-  }, [refreshCreatedSessions, syncUpdatedSession]);
-
   const add = useCallback((context: AddSessionFormContext = {}) => {
-    openModal(SessionModal, { target: { mode: 'add', context }, onSave: input => saveSession(input) });
-  }, [openModal, saveSession]);
+    openModal(SessionModal, {
+      target: { mode: 'add', context },
+      onSave: async (input: CreateSessionInput) => {
+        await setSession(input);
+        await refreshCreatedSessions();
+      },
+    });
+  }, [openModal, refreshCreatedSessions]);
 
   const edit = useCallback((session: Session) => {
-    openModal(SessionModal, { target: { mode: 'edit', session }, onSave: input => saveSession(input, session) });
-  }, [openModal, saveSession]);
+    openModal(SessionModal, {
+      target: { mode: 'edit', session },
+      onSave: async (input: SetSessionInput, id: Session['id']) => {
+        const saved = await setSession(input, id);
+        syncUpdatedSession(saved, session.date);
+      },
+    });
+  }, [openModal, syncUpdatedSession]);
 
   // Attendance modal workflow.
   const syncAttendance = useCallback((result: SetSessionAttendanceResult) => {
-    syncSession(result.session);
+    syncSession(result.session, { refreshCycleAssignments: false });
     queryClient.setQueryData([...sessionQueryKey, result.session.id, 'roster'], result.roster);
     for (const youth of result.updatedYouth ?? []) {
       replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
@@ -144,16 +139,13 @@ export default function useSessionActions({
     message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
     action: 'delete',
     onConfirm: async () => {
-      const saved = await deleteSession(session.id);
+      await deleteSession(session.id);
 
-      syncAssignments(saved.updatedProgramCycles);
       removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
       calendarCacheRef.current?.remove(session.id);
       onSessionRemoved(session.id);
-      refreshProgramOverviews();
-      refreshHoursQueries();
     },
-  }), [onSessionRemoved, openModal, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
+  }), [onSessionRemoved, openModal, queryClient, sessionTableQueryKey]);
 
   return {
     add,

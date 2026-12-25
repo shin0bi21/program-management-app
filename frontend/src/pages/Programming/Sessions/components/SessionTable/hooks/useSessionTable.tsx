@@ -35,10 +35,16 @@ export default function useSessionTable({
       accessorFn: session => formatShortDate(session.date),
     },
     {
-      id: 'time',
-      header: 'Time',
-      size: 165,
-      accessorFn: session => `${formatSessionTime(session.startTime)} – ${formatSessionTime(session.endTime)}`,
+      id: 'startTime',
+      header: 'Start Time',
+      size: 125,
+      accessorFn: session => formatSessionTime(session.startTime),
+    },
+    {
+      id: 'endTime',
+      header: 'End Time',
+      size: 125,
+      accessorFn: session => formatSessionTime(session.endTime),
     },
     {
       id: 'type',

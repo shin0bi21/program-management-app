@@ -9,7 +9,7 @@ import programTableRoutes from '../../table/routes/programTable.routes.ts';
 import { programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../contracts/program.schemas.ts';
 import { programCycleQuerySchema } from '../contracts/programCycle.schemas.ts';
 import { setProgram } from '../services/program.service.ts';
-import { listProgramCycles, setProgramCycles } from '../services/programCycles.service.ts';
+import { getProgramCycles, setProgramCycles } from '../services/programCycles.service.ts';
 
 /**
  * Registers program and capability routes under `/api/programs`.
@@ -25,7 +25,7 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
   app.register(programReportsRoutes);
 
   app.get('/cycle-assignments', { preValidation: read, schema: programCycleQuerySchema }, request => (
-    listProgramCycles(request.user, request.query)
+    getProgramCycles(request.user, request.query)
   ));
   app.post('/', { preValidation: write, schema: setProgramSchema }, async (request, reply) => (
     reply.code(201).send(await setProgram(request.body, request.user))

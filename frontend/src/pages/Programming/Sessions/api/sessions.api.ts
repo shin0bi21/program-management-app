@@ -1,5 +1,5 @@
-import type { DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
@@ -19,24 +19,26 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 }
 
 /**
- * Creates a session or edits an existing one with a full edit or a new date.
- * @param data - Creation fields with a program ID, or the fields to change on an existing session.
- * @param id - Saved session ID to edit; omit it to create a session.
- * @example await setSession({ date: '2030-03-10' }, sessionId) // moves the session
+ * Creates a session or updates an existing session's provided fields.
+ * @param data - Creation fields with a program ID, or fields to change on edit.
+ * @param id - Saved session ID to update; omit it to create a session.
+ * @example await setSession({ date: '2030-03-10' }, sessionId) // moves only the session date
  */
-export function setSession(data: SetSessionInput, id?: Session['id']): Promise<Session> {
+export function setSession(data: CreateSessionInput): Promise<Session>;
+export function setSession(data: Partial<SetSessionInput>, id: Session['id']): Promise<Session>;
+export function setSession(data: CreateSessionInput | Partial<SetSessionInput>, id?: Session['id']): Promise<Session> {
   if (id) return apiClient.patch<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
 }
 
 /**
- * Deletes a session and returns any updated program cycle assignments.
+ * Deletes a saved session.
  * @param sessionId - Saved session ID to delete.
  * @example deleteSession('session-1')
  */
-export function deleteSession(sessionId: string): Promise<DeleteSessionResult> {
-  return apiClient.delete<DeleteSessionResult>(`/sessions/${sessionId}`);
+export function deleteSession(sessionId: string): Promise<void> {
+  return apiClient.delete<void>(`/sessions/${sessionId}`);
 }
 
 /**
@@ -60,6 +62,15 @@ export function setSessionAttendance(
   records: SetSessionAttendanceInput['records'],
 ): Promise<SetSessionAttendanceResult> {
   return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+}
+
+/**
+ * Loads session note category options and display labels.
+ * @param opts - Request cancellation options.
+ * @example getSessionNoteReferenceData({ signal })
+ */
+export function getSessionNoteReferenceData(opts?: RequestOptions): Promise<SessionNoteReferenceData> {
+  return apiClient.get<SessionNoteReferenceData>('/sessions/notes/reference-data', opts);
 }
 
 /**

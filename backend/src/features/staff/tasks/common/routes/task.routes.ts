@@ -5,7 +5,6 @@ import taskCalendarRoutes from '../../calendar/routes/taskCalendar.routes.ts';
 import taskDashboardRoutes from '../../dashboard/routes/taskDashboard.routes.ts';
 import taskTableRoutes from '../../table/routes/taskTable.routes.ts';
 import {
-  setTaskPlacementSchema,
   setTaskSchema,
   setTaskStatusSchema,
   TASK_SCHEDULE_OPTIONS,
@@ -14,10 +13,10 @@ import {
   taskReferenceDataSchema,
 } from '../contracts/task.schemas.ts';
 import { taskAssigneeGuard } from '../policies/task.policies.ts';
-import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../services/task.service.ts';
+import { deleteTask, setTask, setTaskStatus } from '../services/task.service.ts';
 
 /**
- * Task reads, full-record saves, calendar placement, status changes, and deletes under `/api/tasks`.
+ * Task reads, saves (full create and partial updates), status changes, and deletes under `/api/tasks`.
  * @example await app.register(taskRoutes, { prefix: '/api/tasks' });
  */
 const taskRoutes: FastifyPluginAsyncZod = async app => {
@@ -39,11 +38,16 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  app.patch('/:id', {
+    preValidation: write,
+    preHandler: taskAssigneeGuard,
+    schema: {
+      ...taskParamsSchema,
+      body: setTaskSchema.patchBody,
+      response: { 200: setTaskSchema.response[200] },
+    },
+  }, request => (
     setTask(request.body, request.user, request.params.id)
-  ));
-  app.patch('/:id/placement', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskPlacementSchema } }, request => (
-    setTaskPlacement(request.params.id, request.body, request.user)
   ));
   app.patch('/:id/status', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskStatusSchema } }, request => (
     setTaskStatus(request.params.id, request.body.status, request.user)

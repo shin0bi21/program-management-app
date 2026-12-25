@@ -61,11 +61,9 @@ prints one.
 | Duplicate | 409 | `A {record} with this {field} already exists` |
 
 Leave missing foreign-key references to PostgreSQL. For duplicate, overlapping, or
-still-in-use records, pass the map to `saveData` or `deleteData` as `constraints`.
-They translate named unique, foreign-key, restrict, and exclusion violations, keep
-the database error as `cause`, and rethrow other failures unchanged. Multi-record
-workflows that call `transaction()` directly catch it with
-`.catch(error => rethrowConstraintError(error, ROSTER_CONSTRAINTS))`.
+still-in-use records, pass the map as the third argument to `transaction`.
+It translates named unique, foreign-key, restrict, and exclusion violations, keeps
+the database error as `cause`, and rethrows other failures unchanged.
 
 ## Classify Unknown Failures
 
