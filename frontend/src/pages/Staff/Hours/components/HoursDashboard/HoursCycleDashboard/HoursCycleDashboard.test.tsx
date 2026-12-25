@@ -31,6 +31,20 @@ describe('HoursCycleDashboard', () => {
     expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
   });
 
+  it('shows loading instead of the empty-cycle message while reference lookups load', () => {
+    renderWithQueryClient(<HoursCycleDashboard
+      {...baseProps}
+      staff={null}
+      cycles={[]}
+      ready={false}
+    />);
+
+    expect(screen.getByRole('status', { name: 'Loading dashboard data…' })).toBeInTheDocument();
+    expect(screen.queryByText('No current cycle is available.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Select a staff member to view their cycle hours.')).not.toBeInTheDocument();
+    expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
+  });
+
   it('does not substitute a historical or upcoming cycle when none is active', () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}

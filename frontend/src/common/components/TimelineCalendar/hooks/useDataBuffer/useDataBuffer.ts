@@ -8,6 +8,9 @@ type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 interface UseDataBufferOptions<TItem> {
   load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItem>>;
   errorMessage?: string;
+  enabled?: boolean;
+  rangeKey?: string;
+  resetKey?: string;
 
   // Item identity and ranges
   getItemId: (item: TItem) => string;
@@ -23,6 +26,9 @@ interface UseDataBufferOptions<TItem> {
  * grouped by row and period; omitted items are removed from the requested range.
  * Forward its signal to the request and treat supplied snapshots as immutable.
  * @param options.errorMessage - Fallback when a failure supplies no message.
+ * @param options.enabled - Gates requests until true; ignored periods are not replayed on enable.
+ * @param options.rangeKey - Identifies the calendar's date bounds; changing it waits for fresh periods.
+ * @param options.resetKey - Changing this value within the same rangeKey clears data and reloads the window.
  * @param options.getItemId - Stable, globally unique identity across loads and edits, e.g. task.id.
  * @param options.getItemRange - Ordered first and last period keys occupied by an item,
  * both included. Keep its presence and range semantics unchanged while mounted.
@@ -34,14 +40,22 @@ interface UseDataBufferOptions<TItem> {
 export function useDataBuffer<TItem>({
   load,
   errorMessage = 'Unable to load calendar data',
+  enabled = true,
+  rangeKey,
+  resetKey,
   getItemId,
   getItemRange,
 }: UseDataBufferOptions<TItem>) {
+  // 1. State and refs.
   const [data, setData] = useState<RowPeriodData<TItem>>({});
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const bufferRef = useRef<DataBuffer<TItem>>();
   const activeRef = useRef(true);
+  const enabledRef = useRef(enabled);
+  const previousRangeKeyRef = useRef(rangeKey);
+  const previousResetKeyRef = useRef(resetKey);
   const initialPeriodsRef = useRef<readonly CalendarPeriod[]>([]);
   const errorMessageRef = useRef(errorMessage);
   const windowRevisionRef = useRef(0);
@@ -55,6 +69,7 @@ export function useDataBuffer<TItem>({
   const getItemIdRef = useRef(getItemId);
   const getItemRangeRef = useRef(getItemRange);
 
+  // 2. Sync committed callbacks and fallback error text.
   /**
    * Makes future buffer calls use callbacks and fallback text from the committed render.
    * @example After a filter change commits, the next reset uses the new loader.
@@ -66,13 +81,13 @@ export function useDataBuffer<TItem>({
     getItemRangeRef.current = getItemRange;
   }, [load, getItemId, getItemRange, errorMessage]);
 
+  // 3. Buffer creation and request execution.
   /**
    * Creates the calendar's data cache on first use, then reuses it until lifecycle cleanup.
    * @returns The live buffer using committed callbacks.
    * @example The first initialize call creates a buffer; later edge loads reuse it.
    */
   const getBuffer = useCallback(() => {
-    // Create the buffer on first use.
     if (!bufferRef.current) {
       bufferRef.current = new DataBuffer({
         load: (range, signal) => loadRef.current(range, signal),
@@ -123,8 +138,7 @@ export function useDataBuffer<TItem>({
       failuresRef.current.delete(key);
 
       // A successful edge load also confirms its prerequisite window initialization recovered.
-      const loadedEdge = key === 'left' || key === 'right';
-      if (loadedEdge) {
+      if (key === 'left' || key === 'right') {
         failuresRef.current.delete('initial');
         failuresRef.current.delete('reset');
       }
@@ -136,19 +150,65 @@ export function useDataBuffer<TItem>({
       break;
     }
     setError(firstFailureMessage);
+    setLoading(false);
   }, []);
 
-  // Calendar events request the initial range, additional periods, or a replacement window.
   /**
    * Starts loading around the calendar's first rendered dates, reusing an already pending initial load.
    * @param periods - Ordered contiguous rendered periods; empty input performs no load.
    * @example Replaying mount effects restarts an interrupted initialization of these periods.
    */
   const initialize = useCallback((periods: readonly CalendarPeriod[]) => {
+    if (!enabledRef.current) return;
+
     initialPeriodsRef.current = periods;
     void loadBuffer('initial', () => getBuffer().initialize(periods));
   }, [getBuffer, loadBuffer]);
 
+  // 4. Buffer lifecycle (gating, range resets, filter resets, cleanup).
+  /**
+   * Keeps one active buffer per effect lifetime, resets cleanly on rangeKey/resetKey changes,
+   * and restarts remembered initialization only when the active range has not changed.
+   * @returns Cleanup that invalidates error completions, aborts loads, and discards the buffer.
+   * @example StrictMode cleanup aborts the first load; effect replay starts a fresh buffer.
+   */
+  useLayoutEffect(function manageBufferLifecycle() {
+    const failures = failuresRef.current;
+    const loadRevisions = loadRevisionsRef.current;
+    const rangeChanged = previousRangeKeyRef.current !== rangeKey;
+    const resetChanged = previousResetKeyRef.current !== resetKey;
+    previousRangeKeyRef.current = rangeKey;
+    previousResetKeyRef.current = resetKey;
+
+    activeRef.current = true;
+    enabledRef.current = enabled;
+
+    if (!enabled) {
+      initialPeriodsRef.current = [];
+    } else if (rangeChanged || resetChanged) {
+      setData({});
+      setError(null);
+      setLoading(true);
+      if (rangeChanged) initialPeriodsRef.current = [];
+      else if (initialPeriodsRef.current.length) initialize(initialPeriodsRef.current);
+    } else if (initialPeriodsRef.current.length) {
+      // StrictMode replays effects without repeating the child's initial-period notification.
+      initialize(initialPeriodsRef.current);
+    }
+
+    return () => {
+      activeRef.current = false;
+      windowRevisionRef.current += 1;
+
+      failures.clear();
+      loadRevisions.clear();
+
+      bufferRef.current?.dispose();
+      bufferRef.current = undefined;
+    };
+  }, [enabled, initialize, rangeKey, resetKey]);
+
+  // 5. Calendar scroll, navigation, and retry handlers.
   /**
    * Loads more calendar items as scrolling exposes new dates on either side.
    * @param periods - Ordered contiguous new periods at the indicated edge; empty input is ignored.
@@ -156,7 +216,7 @@ export function useDataBuffer<TItem>({
    * @example Scrolling right near the last loaded date fetches more future items.
    */
   const onPeriodsBuilt = useCallback((periods: readonly CalendarPeriod[], direction: 'left' | 'right') => {
-    if (!periods.length) return;
+    if (!periods.length || !enabledRef.current) return;
 
     void loadBuffer(direction, () => getBuffer().periodsBuilt(periods, direction));
   }, [getBuffer, loadBuffer]);
@@ -168,7 +228,7 @@ export function useDataBuffer<TItem>({
    * @example Jumping to a distant date discards previous edge failures before loading its window.
    */
   const reset = useCallback((periods: readonly CalendarPeriod[]) => {
-    if (!periods.length) return;
+    if (!periods.length || !enabledRef.current) return;
 
     initialPeriodsRef.current = periods;
     windowRevisionRef.current += 1;
@@ -190,7 +250,7 @@ export function useDataBuffer<TItem>({
     }
   }, [loadBuffer]);
 
-  // Reconcile saved changes with cached data so pending reads cannot undo them.
+  // 6. Mutation reconciliation.
   /**
    * Adds or replaces a saved item immediately and records an override for pending range reads.
    * @param rowId - Destination resource, e.g. a staff ID.
@@ -215,38 +275,12 @@ export function useDataBuffer<TItem>({
     getBuffer().removeItem(itemId);
   }, [getBuffer]);
 
-  // Own cancellation and cleanup independently of the calendar event handlers.
-  /**
-   * Keeps one active buffer per effect lifetime and restarts remembered initialization on replay.
-   * @returns Cleanup that invalidates error completions, aborts loads, and discards the buffer.
-   * @example StrictMode cleanup aborts the first load; effect replay starts a fresh buffer.
-   */
-  useLayoutEffect(function manageBufferLifecycle() {
-    const failures = failuresRef.current;
-    const loadRevisions = loadRevisionsRef.current;
-
-    activeRef.current = true;
-
-    // StrictMode replays effects without repeating the child's initial-period notification.
-    if (initialPeriodsRef.current.length) initialize(initialPeriodsRef.current);
-
-    return () => {
-      activeRef.current = false;
-      windowRevisionRef.current += 1;
-
-      failures.clear();
-      loadRevisions.clear();
-
-      bufferRef.current?.dispose();
-      bufferRef.current = undefined;
-    };
-  }, [initialize]);
-
   const items = useMemo(() => getItems(data, getItemId), [data, getItemId]);
 
   return {
     data,
     items,
+    loading,
     error,
     initialize,
     onPeriodsBuilt,

@@ -27,15 +27,21 @@ export function getSessionRange(session: Session) {
  * @param dateRange - Date bounds derived from cycles.
  * @param cycles - Cycle dates used to place saved sessions in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
+ * @param ready - Whether page preferences and reference lookups have settled (defaults to true).
+ * @param revision - Increments when a mutation forces a fresh calendar buffer reload.
  * @example const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef)
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
-  dateRange: DateRange,
+  dateRange: DateRange | null | undefined,
   cycles: readonly CycleReference[],
   calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
+  ready = true,
+  revision = 0,
 ) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
+    if (!dateRange) return {};
+
     const sessions = await getSessionsCalendarData(
       { filters, dateRange },
       { start: start.key, end: end.key },
@@ -57,6 +63,9 @@ export default function useSessionCalendarData(
     load: loadRange,
     getItemId: getSessionId,
     getItemRange: getSessionRange,
+    enabled: ready && Boolean(dateRange),
+    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    resetKey: JSON.stringify([filters, revision]),
     errorMessage: 'Unable to load sessions calendar data',
   });
   const { upsertItem, removeItem } = calendar;

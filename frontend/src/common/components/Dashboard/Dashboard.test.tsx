@@ -21,7 +21,7 @@ describe('Dashboard', () => {
     expect(screen.getByText('New record notes')).toBeInTheDocument();
   });
 
-  it('retains compact detail labels while values load and preserves zero and unavailable values', () => {
+  it('replaces detail metrics with one loading status while loading and preserves zero and unavailable values', () => {
     const view = render(<Dashboard
       title="Hours summary"
       details={[{ label: 'Cycle', value: 'Summer' }, { label: 'Hours', value: null }]}
@@ -33,12 +33,14 @@ describe('Dashboard', () => {
     view.rerender(<Dashboard
       title="Hours summary"
       loading
+      loadingLabel="Loading hours summary…"
       details={[{ label: 'Cycle', value: 'Summer' }, { label: 'Hours', value: 12 }]}
     >Hours unavailable</Dashboard>);
 
-    expect(screen.getByText('Cycle')).toBeInTheDocument();
-    expect(screen.getByText('Hours')).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Loading hours…' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Hours summary' })).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByRole('status', { name: 'Loading hours summary…' })).toBeInTheDocument();
+    expect(screen.queryByText('Cycle')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hours')).not.toBeInTheDocument();
     expect(screen.queryByText('Summer')).not.toBeInTheDocument();
     expect(screen.queryByText('12')).not.toBeInTheDocument();
     expect(screen.queryByText('Hours unavailable')).not.toBeInTheDocument();

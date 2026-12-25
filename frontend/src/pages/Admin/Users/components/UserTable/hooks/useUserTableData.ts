@@ -14,11 +14,13 @@ export default function useUserTableData(
   queryKey: readonly unknown[],
   filters: AccountFilters,
   sorting: TableSortState<AccountSortKey>,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Account>({
+    enabled,
     ordering: {
       direction,
       getValue: account => getUserSortValue(account, key),

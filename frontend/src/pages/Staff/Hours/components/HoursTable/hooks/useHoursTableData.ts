@@ -15,11 +15,13 @@ export default function useHoursTableData(
   queryKey: readonly unknown[],
   filters: HoursFilters,
   sorting: TableSortState<HoursSortKey>,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Hours>({
+    enabled,
     ordering: { direction, getValue: item => getHoursSortValue(item, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(

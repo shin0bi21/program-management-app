@@ -21,10 +21,11 @@ import './HoursCalendar.css';
 const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
 interface HoursCalendarProps {
+  ready?: boolean;
   staff: StaffReference[];
   cycles: readonly CycleReference[];
   filters: HoursFilters;
-  dateRange: DateRange;
+  dateRange?: DateRange | null;
   canWrite: boolean;
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
   actions: Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit' | 'move' | 'delete'>;
@@ -33,9 +34,10 @@ interface HoursCalendarProps {
 
 /**
  * Displays Hours rows from the calendar range buffer.
- * @example <HoursCalendar filters={filters} {...viewProps} />
+ * @example <HoursCalendar ready={preferences.ready} filters={filters} {...viewProps} />
  */
 export default function HoursCalendar({
+  ready = true,
   staff,
   cycles,
   filters,
@@ -47,7 +49,7 @@ export default function HoursCalendar({
 }: HoursCalendarProps) {
   const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
-  const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef);
+  const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef, ready);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -100,11 +102,12 @@ export default function HoursCalendar({
   return (
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
-      dateRange={dateRange}
+      dateRange={dateRange ?? undefined}
       positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      loading={calendar.loading}
       error={calendar.error}
       errorTitle="Hours calendar unavailable"
       onRetry={calendar.retry}

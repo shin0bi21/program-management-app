@@ -1,4 +1,4 @@
-// This suite owns the React buffer adapter's loading, retry, flattening, and mutation wiring.
+// This suite owns the React buffer adapter's gating, lifecycle, loading, retry, flattening, and mutation wiring.
 import { StrictMode, createElement, useEffect, useRef } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,21 +11,29 @@ describe('useDataBuffer', () => {
   type Item = { id: string };
   type BufferOptions = Parameters<typeof useDataBuffer<Item>>[0];
 
-  it('aborts pending loads and skips queued edges after unmount', async () => {
-    let resolveLoad!: (data: RowPeriodData<Item>) => void;
-    const load = vi.fn<BufferOptions['load']>((_range, _signal: AbortSignal) => new Promise<RowPeriodData<Item>>(resolve => { resolveLoad = resolve; }));
-    const { result, unmount } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+  // 1. Gating, lifecycle, and cleanup.
+  it('ignores periods reported while disabled and waits for fresh periods after enabling', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'task-1' }] } });
+    const stalePeriods = buildInitialDayPeriods('2025-01-01', 1);
+    const boundedPeriods = buildInitialDayPeriods('2026-08-09', 1);
+    const { result, rerender } = renderHook(
+      ({ enabled, resetKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, enabled, resetKey }),
+      { initialProps: { enabled: false, resetKey: 'pending' } },
+    );
 
-    act(() => {
-      result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
-      result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-12-01', 1), 'right');
-    });
-    const signal = load.mock.calls[0][1];
-    unmount();
+    act(() => result.current.initialize(stalePeriods));
+    rerender({ enabled: false, resetKey: 'pending-2' });
+    expect(result.current.loading).toBe(true);
+    expect(load).not.toHaveBeenCalled();
 
-    expect(signal.aborted).toBe(true);
-    await act(async () => resolveLoad({}));
+    rerender({ enabled: true, resetKey: 'ready' });
+    expect(load).not.toHaveBeenCalled();
+
+    act(() => result.current.initialize(boundedPeriods));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
+    expect(result.current.loading).toBe(false);
     expect(load).toHaveBeenCalledOnce();
+    expect(load.mock.calls[0][0].start.key).toBe('2026-06-28');
   });
 
   it('restarts an interrupted initialization during StrictMode effect replay', async () => {
@@ -56,21 +64,105 @@ describe('useDataBuffer', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('preserves flattened item references when buffered data is unchanged', async () => {
-    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'task-1' }] } });
-    const getItemId = (value: Item) => value.id;
-    const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load, getItemId }));
+  it('clears items, returns to loading, and re-initializes when resetKey changes', async () => {
+    const firstLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'old' }] } });
+    let resolveNext!: (data: RowPeriodData<Item>) => void;
+    const secondLoad = vi.fn<BufferOptions['load']>(() => new Promise(resolve => { resolveNext = resolve; }));
+    const periods = buildInitialDayPeriods('2026-08-09', 1);
+    const { result, rerender } = renderHook(
+      ({ load, resetKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, resetKey }),
+      { initialProps: { load: firstLoad, resetKey: 'v1' } },
+    );
 
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
-    const items = result.current.items;
+    act(() => result.current.initialize(periods));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'old' }]));
+    expect(result.current.loading).toBe(false);
 
-    rerender();
+    rerender({ load: secondLoad, resetKey: 'v2' });
 
-    expect(result.current.items).toBe(items);
-    expect(result.current.items.staff).toBe(items.staff);
+    expect(result.current.loading).toBe(true);
+    expect(result.current.items).toEqual({});
+    await waitFor(() => expect(secondLoad).toHaveBeenCalledOnce());
+
+    await act(async () => resolveNext({ staff: { '2026-08-09': [{ id: 'new' }] } }));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.items.staff).toEqual([{ id: 'new' }]);
   });
 
+  it('clears stale periods and waits for fresh initialize when rangeKey changes', async () => {
+    const firstLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'cycle-1' }] } });
+    const secondLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2027-01-10': [{ id: 'cycle-2' }] } });
+    const cycle1Periods = buildInitialDayPeriods('2026-08-09', 1);
+    const cycle2Periods = buildInitialDayPeriods('2027-01-10', 1);
+    const { result, rerender } = renderHook(
+      ({ load, rangeKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, rangeKey, resetKey: 'same' }),
+      { initialProps: { load: firstLoad, rangeKey: '2026-07-01:2026-09-01' } },
+    );
+
+    act(() => result.current.initialize(cycle1Periods));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'cycle-1' }]));
+    expect(result.current.loading).toBe(false);
+
+    rerender({ load: secondLoad, rangeKey: '2027-01-01:2027-03-01' });
+
+    expect(result.current.loading).toBe(true);
+    expect(result.current.items).toEqual({});
+    expect(secondLoad).not.toHaveBeenCalled();
+
+    act(() => result.current.initialize(cycle2Periods));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'cycle-2' }]));
+    expect(result.current.loading).toBe(false);
+    expect(secondLoad).toHaveBeenCalledOnce();
+  });
+
+  it('aborts pending loads and skips queued edges after unmount', async () => {
+    let resolveLoad!: (data: RowPeriodData<Item>) => void;
+    const load = vi.fn<BufferOptions['load']>((_range, _signal: AbortSignal) => new Promise<RowPeriodData<Item>>(resolve => { resolveLoad = resolve; }));
+    const { result, unmount } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+
+    act(() => {
+      result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
+      result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-12-01', 1), 'right');
+    });
+    const signal = load.mock.calls[0][1];
+    unmount();
+
+    expect(signal.aborted).toBe(true);
+    await act(async () => resolveLoad({}));
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  // 2. Callback sync and error formatting.
+  it('uses the latest committed loader when resetting the retained buffer', async () => {
+    const initialLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
+    const nextLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
+    const getItemId = (item: Item) => item.id;
+    const periods = buildInitialDayPeriods('2026-08-09', 3);
+    const { result, rerender } = renderHook(({ load }) => useDataBuffer<Item>({ load, getItemId }), {
+      initialProps: { load: initialLoad },
+    });
+
+    act(() => result.current.initialize(periods));
+    await waitFor(() => expect(initialLoad).toHaveBeenCalledOnce());
+
+    rerender({ load: nextLoad });
+    act(() => result.current.reset(periods));
+
+    await waitFor(() => expect(nextLoad).toHaveBeenCalledOnce());
+    expect(initialLoad).toHaveBeenCalledOnce();
+  });
+
+  it('preserves a backend account error instead of replacing it with a generic load error', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockRejectedValue(new ApiError(403, 'Account is inactive'));
+    const periods = buildInitialDayPeriods('2026-08-09', 3);
+    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+
+    act(() => result.current.initialize(periods));
+
+    await waitFor(() => expect(result.current.error).toBe('Account is inactive'));
+  });
+
+  // 3. Failure retention, retries, and edge recovery.
   it('keeps initialization failures visible when an edge was built while loading and retries real requests', async () => {
     let rejectInitial!: (error: Error) => void;
     const load = vi.fn<BufferOptions['load']>()
@@ -211,35 +303,7 @@ describe('useDataBuffer', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it('uses the latest committed loader when resetting the retained buffer', async () => {
-    const initialLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
-    const nextLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
-    const getItemId = (item: Item) => item.id;
-    const periods = buildInitialDayPeriods('2026-08-09', 3);
-    const { result, rerender } = renderHook(({ load }) => useDataBuffer<Item>({ load, getItemId }), {
-      initialProps: { load: initialLoad },
-    });
-
-    act(() => result.current.initialize(periods));
-    await waitFor(() => expect(initialLoad).toHaveBeenCalledOnce());
-
-    rerender({ load: nextLoad });
-    act(() => result.current.reset(periods));
-
-    await waitFor(() => expect(nextLoad).toHaveBeenCalledOnce());
-    expect(initialLoad).toHaveBeenCalledOnce();
-  });
-
-  it('preserves a backend account error instead of replacing it with a generic load error', async () => {
-    const load = vi.fn<BufferOptions['load']>().mockRejectedValue(new ApiError(403, 'Account is inactive'));
-    const periods = buildInitialDayPeriods('2026-08-09', 3);
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
-
-    act(() => result.current.initialize(periods));
-
-    await waitFor(() => expect(result.current.error).toBe('Account is inactive'));
-  });
-
+  // 4. Flattening and memoization.
   it('deduplicates buffered items by id within each row', async () => {
     const item = { id: 'task-1' };
     const load = vi.fn<BufferOptions['load']>().mockResolvedValue({
@@ -251,5 +315,20 @@ describe('useDataBuffer', () => {
     act(() => result.current.initialize(periods));
 
     await waitFor(() => expect(result.current.items.staff).toEqual([item]));
+  });
+
+  it('preserves flattened item references when buffered data is unchanged', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'task-1' }] } });
+    const getItemId = (value: Item) => value.id;
+    const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load, getItemId }));
+
+    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
+    const items = result.current.items;
+
+    rerender();
+
+    expect(result.current.items).toBe(items);
+    expect(result.current.items.staff).toBe(items.staff);
   });
 });

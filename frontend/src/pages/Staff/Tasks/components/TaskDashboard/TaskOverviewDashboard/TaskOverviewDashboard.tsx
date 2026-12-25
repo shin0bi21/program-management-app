@@ -14,6 +14,7 @@ import './TaskOverviewDashboard.css';
 interface TaskOverviewDashboardProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
+  ready?: boolean;
   taskData: ReferenceDataQuery<TaskReferenceData> & { refetch: () => void };
 }
 
@@ -37,7 +38,7 @@ interface TaskBreakdownProps {
  * @example <TaskOverviewDashboard queryKey={['tasks']} staff={staff} taskData={taskData} />
  */
 export default function TaskOverviewDashboard({
-  queryKey, staff, taskData,
+  queryKey, staff, ready = true, taskData,
 }: TaskOverviewDashboardProps) {
   const staffId = staff?.id ?? null;
   const { tasks, loading: tasksLoading, error: taskError, retry: retryTasks } = useTaskOverviewData(queryKey, staffId);
@@ -53,7 +54,7 @@ export default function TaskOverviewDashboard({
   const scheduleUnavailable = Boolean(staffId && !taskData.isLoading && (taskData.error || !hasScheduleOptions));
   const scheduleErrorTitle = scheduleUnavailable ? 'Task schedule labels unavailable' : null;
   const errorTitle = taskError ? 'Task overview unavailable' : scheduleErrorTitle;
-  const loading = tasksLoading || Boolean(staffId && taskData.isLoading);
+  const loading = !ready || tasksLoading || Boolean(staffId && taskData.isLoading);
   const unavailable = !staffId || loading || Boolean(errorTitle);
   const openModal = useOpenModal(unavailable ? undefined : staffId ?? undefined);
 

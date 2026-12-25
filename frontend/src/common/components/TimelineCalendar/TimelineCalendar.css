@@ -1,10 +1,23 @@
 .timeline-calendar {
   --timeline-calendar-border: var(--ink-12);
+  position: relative;
   height: 100%;
   min-height: 0;
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+.timeline-calendar-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 180px;
+  background: var(--color-white);
+  color: var(--color-muted);
 }
 
 @media (max-width: 1000px) {

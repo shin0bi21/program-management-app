@@ -62,11 +62,13 @@ See the [Hours preference hook](../../frontend/src/pages/Staff/Hours/hooks/prefe
 ### Gate Initial Requests
 
 1. Restore and normalize preferences before collection requests start.
-2. Pass the hook result as `preferences` to `PageContainer`. The header
-   (`ViewMenu`, `ColumnVisibilityMenu`, `SearchInput`, `FilterCard`) and
-   independent dashboards mount immediately. `SearchInput`, `FilterCard` menus,
-   and collection views wait on `preferences.ready`.
-3. Gate preference-dependent queries outside those views separately.
+2. Pass the hook result as `preferences` to `PageContainer`. `PageContainer` is
+   pure layout: header controls, dashboards, tables, and calendars mount
+   immediately. `SearchInput` and `FilterCard` menus wait on `preferences.ready`.
+3. Pass `ready` (default `true`) into table, calendar, and dashboard widgets so
+   each widget gates its own requests (`enabled` in `useInfiniteListQuery` and
+   `useDataBuffer`) and its shared primitive (`Table`, `TimelineCalendar`,
+   `Dashboard`) renders one consistent loading state.
 4. Settle readiness after restoration, including failed loads that supply defaults.
 5. Keep preference and option errors visible without blocking the whole toolbar;
    `FilterCard` shows a loading spinner until `preferences.ready`.

@@ -38,10 +38,11 @@ export function calendarPlan(context: ScaffoldContext, ownerPath: string, name: 
      * @example <${name} /> shows the ${title} calendar setup prompt.
      */
     export default function ${name}() {
-      // TODO: Accept filters, dateRange, calendarCacheRef ({ upsert, remove }),
+      // TODO: Accept ready (default true), filters, optional dateRange, calendarCacheRef ({ upsert, remove }),
       // reference slices, and selection and actions as Picks of the members it calls
       // (e.g. Pick<ReturnType<typeof use<Domain>Actions>, 'edit'>); destructure those callbacks for stable deps.
-      // Extract hooks/use${name}Data.ts around ${loaderName} for useDataBuffer range loading and calendarCacheRef registration.
+      // Extract hooks/use${name}Data.ts around ${loaderName} for useDataBuffer range loading (passing enabled, rangeKey, and resetKey)
+      // and calendarCacheRef registration. Forward calendar.loading into TimelineCalendar so it owns its loading overlay.
       // Receive shared reference slices as props; never call use<Domain>ReferenceData inside the calendar.
       // Adapt applied filters, inclusive period keys, and AbortSignal to the real domain API.
       // Buffer complete returned domain rows; keep stable identity/range helpers outside the component.

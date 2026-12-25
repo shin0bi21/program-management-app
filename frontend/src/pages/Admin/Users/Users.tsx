@@ -50,6 +50,7 @@ export default function Users() {
       filters={preferences.appliedFilters}
       columns={columns}
       preferences={tablePreferences}
+      ready={preferences.ready}
     />
   );
 
@@ -72,7 +73,6 @@ export default function Users() {
   return <PageContainer
       title="Users"
       ariaLabel="Account records"
-      loadingLabel="Loading saved account preferences…"
       messages={pageMessages}
       preferences={preferences}
       search={{

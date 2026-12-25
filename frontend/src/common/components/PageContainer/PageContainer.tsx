@@ -4,7 +4,6 @@ import type { TableColumnDef } from '../Table/Table.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import type { FilterCardCategory } from '../FilterCard/types';
-import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import PageHeader from '../PageHeader/PageHeader';
 import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import SearchInput from '../SearchInput/SearchInput';
@@ -45,7 +44,6 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   fillViewport?: boolean;
   actions?: ReactNode;
   messages?: readonly MessageValue[];
-  loadingLabel?: string;
   dashboardContainer?: ReactNode;
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
@@ -62,8 +60,8 @@ const VIEW_OPTIONS = [
 
 /**
  * Displays a page with its header, messages, dashboards, and content or collection views.
- * The header, messages, and dashboards mount immediately; search, filter menus, and
- * collection views wait until preferences are ready.
+ * The header, messages, dashboards, tables, and calendars mount immediately; search and filter
+ * menus wait until preferences are ready. Each view owns its own loading state.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
@@ -82,7 +80,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   actions,
   messages = [],
   preferences,
-  loadingLabel = 'Loading page preferences…',
   dashboardContainer,
   search: searchConfig,
   columns,
@@ -155,15 +152,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
         <MessageOverlay inline dismissLabel="Dismiss page messages" messages={messages} />
       </div>
       {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-      {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
-      {ready ? (
-        children !== undefined ? children : <div className="page-body">{content}</div>
-      ) : (
-        <p role="status" className="page-loading-status">
-          <LoadingSpinner />
-          {loadingLabel}
-        </p>
-      )}
+      {children !== undefined ? children : <div className="page-body">{content}</div>}
     </main>
   );
 }
