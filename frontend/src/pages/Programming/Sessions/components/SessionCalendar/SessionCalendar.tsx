@@ -18,8 +18,10 @@ import type useSessionSelection from '../../hooks/selection/useSessionSelection'
 const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
+  ready?: boolean;
+  revision?: number;
   filters: SessionFilters;
-  dateRange: DateRange;
+  dateRange?: DateRange | null;
   programs: Program[];
   cycles: readonly CycleReference[];
   canWrite: boolean;
@@ -30,9 +32,11 @@ interface SessionCalendarProps {
 
 /**
  * Displays complete sessions through a date-range buffer.
- * @example <SessionCalendar filters={filters} dateRange={dateRange} {...viewProps} />
+ * @example <SessionCalendar ready={preferences.ready} filters={filters} {...viewProps} />
  */
 export default function SessionCalendar({
+  ready = true,
+  revision = 0,
   filters,
   dateRange,
   programs,
@@ -46,7 +50,7 @@ export default function SessionCalendar({
   const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
-  const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef);
+  const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
   const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);
@@ -85,11 +89,12 @@ export default function SessionCalendar({
   return (
     <TimelineCalendar
       ariaLabel="Sessions calendar"
-      dateRange={dateRange}
+      dateRange={dateRange ?? undefined}
       positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      loading={calendar.loading}
       error={calendar.error}
       errorTitle="Sessions calendar unavailable"
       onRetry={calendar.retry}

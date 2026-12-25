@@ -12,6 +12,7 @@ interface HoursCycleDashboardProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
   cycles: readonly CycleReference[];
+  ready?: boolean;
 }
 
 /**
@@ -25,6 +26,7 @@ export default function HoursCycleDashboard({
   queryKey,
   staff,
   cycles,
+  ready = true,
 }: HoursCycleDashboardProps) {
   const cycle = cycles.find(candidate => candidate.status === 'active') ?? null;
 
@@ -36,7 +38,7 @@ export default function HoursCycleDashboard({
   const error = queryError ? getErrorMessage(queryError, 'Could not load cycle hours.') : null;
 
   const summary = hasScope && !queryError ? query.data : undefined;
-  const loading = hasScope && !queryError && !summary;
+  const loading = !ready || (hasScope && !queryError && !summary);
   const breakdownData = staff && cycle && summary ? {
     total: summary.averageHours,
     title: `${staff.firstName} ${staff.lastName}`,

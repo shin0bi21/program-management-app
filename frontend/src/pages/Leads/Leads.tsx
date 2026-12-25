@@ -101,6 +101,7 @@ export default function Leads({ origin }: LeadsProps) {
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
       selection={selection}
+      ready={preferences.ready}
     />
   );
 
@@ -111,7 +112,6 @@ export default function Leads({ origin }: LeadsProps) {
   return <PageContainer
       title={viewTitle}
       ariaLabel={viewTitle}
-      loadingLabel="Loading saved lead preferences…"
       messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}

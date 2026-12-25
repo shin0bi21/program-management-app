@@ -13,6 +13,7 @@ interface TaskTableProps {
   today: string;
   preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
   selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedTaskId' | 'selectTask'>;
+  ready?: boolean;
 }
 
 /**
@@ -21,9 +22,9 @@ interface TaskTableProps {
  * @example <TaskTable {...tableProps} />
  */
 export default function TaskTable({
-  queryKey, columns, filters, today, preferences, selection,
+  queryKey, columns, filters, today, preferences, selection, ready = true,
 }: TaskTableProps) {
-  const query = useTaskTableData(queryKey, filters, preferences.sorting, today);
+  const query = useTaskTableData(queryKey, filters, preferences.sorting, today, ready);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
     || filters.staffIds.length > 0

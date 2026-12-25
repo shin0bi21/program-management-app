@@ -12,6 +12,7 @@ import '../HoursDashboard.css';
 interface HoursPayPeriodDashboardProps {
   queryKey: readonly unknown[];
   staff: StaffReference | null;
+  ready?: boolean;
 }
 
 /**
@@ -22,6 +23,7 @@ interface HoursPayPeriodDashboardProps {
 export default function HoursPayPeriodDashboard({
   queryKey,
   staff,
+  ready = true,
 }: HoursPayPeriodDashboardProps) {
   const staffId = staff?.id ?? null;
   const query = useHoursPayPeriodData(queryKey, staffId);
@@ -29,7 +31,7 @@ export default function HoursPayPeriodDashboard({
   const error = queryError ? getErrorMessage(queryError, 'Could not load pay-period hours.') : null;
 
   const payPeriod = staffId && !queryError ? query.data : undefined;
-  const loading = Boolean(staffId && !queryError && !payPeriod);
+  const loading = !ready || Boolean(staffId && !queryError && !payPeriod);
   const payPeriodLabel = payPeriod ? formatShortDateRange(payPeriod.periodStart, payPeriod.periodEnd) : null;
   const breakdownData = staff && payPeriod && payPeriodLabel ? {
     total: payPeriod.totalHours,

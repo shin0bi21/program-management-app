@@ -15,11 +15,13 @@ export default function useYouthTableData(
   queryKey: readonly unknown[],
   filters: YouthFilters,
   sorting: TableSortState<YouthSortKey>,
+  enabled = true,
 ) {
   const [{ id: key, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<YouthProfile>({
+    enabled,
     ordering: { direction, getValue: profile => getYouthSortValue(profile, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getYouthTableData(

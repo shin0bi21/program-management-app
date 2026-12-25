@@ -22,9 +22,10 @@ import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 
 interface TaskCalendarProps {
+  ready?: boolean;
   staff: StaffReference[];
   filters: TaskFilters;
-  dateRange: DateRange;
+  dateRange?: DateRange | null;
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useTaskActions>, 'add' | 'edit' | 'delete' | 'setStatus' | 'setTaskRange'>;
   selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
@@ -33,9 +34,10 @@ interface TaskCalendarProps {
 
 /**
  * Displays buffered task records and inclusive date placement.
- * @example <TaskCalendar filters={filters} {...viewProps} />
+ * @example <TaskCalendar ready={preferences.ready} filters={filters} {...viewProps} />
  */
 export default function TaskCalendar({
+  ready = true,
   staff,
   filters,
   dateRange,
@@ -46,7 +48,7 @@ export default function TaskCalendar({
 }: TaskCalendarProps) {
   const { add, edit, delete: deleteTask, setStatus, setTaskRange } = actions;
   const { staffIds } = filters;
-  const calendar = useTaskCalendarData(filters, calendarCacheRef);
+  const calendar = useTaskCalendarData(filters, calendarCacheRef, ready, dateRange);
 
   const visibleStaff = useMemo(() => {
     if (!staffIds.length) return staff;
@@ -125,11 +127,12 @@ export default function TaskCalendar({
   return (
     <TimelineCalendar
       ariaLabel="Task calendar"
-      dateRange={dateRange}
+      dateRange={dateRange ?? undefined}
       positionStorageKey={TASK_CALENDAR_POSITION_KEY}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
+      loading={calendar.loading}
       error={calendar.error}
       errorTitle="Task calendar unavailable"
       onRetry={calendar.retry}

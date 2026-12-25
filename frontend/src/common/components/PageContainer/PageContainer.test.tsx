@@ -10,18 +10,23 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
 ];
 
 describe('PageContainer', () => {
-  it('mounts header controls and dashboards immediately and gates search, filters, and data views on ready', () => {
+  it('mounts header controls, dashboards, and collection views immediately while gating search and filter menus on ready', () => {
     const preferences = makePreferences();
     const onAdd = vi.fn<NonNullable<ComponentProps<'button'>['onClick']>>();
     const dashboardMounted = vi.fn<() => void>();
-    const contentMounted = vi.fn<() => void>();
+    const tableMounted = vi.fn<() => void>();
+    const calendarMounted = vi.fn<() => void>();
     function Dashboard() {
       dashboardMounted();
       return <p>Summary</p>;
     }
-    function Content() {
-      contentMounted();
-      return <p>Records</p>;
+    function TableView() {
+      tableMounted();
+      return <p>Table view</p>;
+    }
+    function CalendarView() {
+      calendarMounted();
+      return <p>Calendar view</p>;
     }
     const props = {
       preferences,
@@ -33,34 +38,38 @@ describe('PageContainer', () => {
       actions: <button onClick={onAdd}>Add record</button>,
       messages: ['Reference options unavailable'],
       dashboardContainer: <Dashboard />,
-      table: <Content />,
-      calendar: <Content />,
-      loadingLabel: 'Restoring records…',
+      table: <TableView />,
+      calendar: <CalendarView />,
     };
-    const { rerender } = render(<PageContainer {...props} preferences={{ ...preferences, ready: false }} />);
+    const { rerender } = render(<PageContainer {...props} preferences={{ ...preferences, ready: false, view: 'table' }} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Reference options unavailable');
-    expect(screen.getByRole('complementary')).toHaveTextContent('Summary');
+    const dashboardContainer = screen.getByRole('complementary');
+    expect(dashboardContainer).toHaveTextContent('Summary');
+    expect(dashboardContainer.nextElementSibling).toHaveClass('page-body');
+    expect(dashboardContainer.nextElementSibling).toContainElement(screen.getByText('Table view'));
     expect(dashboardMounted).toHaveBeenCalledOnce();
+    expect(tableMounted).toHaveBeenCalledOnce();
     expect(screen.getByRole('textbox', { name: 'Search records' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Filters' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'View: Table' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Columns' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(screen.queryByRole('menuitem', { name: 'Clear all' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(
-      expect.arrayContaining(['Restoring records…', 'Loading…']),
-    );
-    expect(contentMounted).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
     expect(onAdd).toHaveBeenCalledOnce();
+
+    rerender(<PageContainer {...props} preferences={{ ...preferences, ready: false, view: 'calendar' }} />);
+    expect(calendarMounted).toHaveBeenCalledOnce();
+    expect(dashboardContainer.nextElementSibling).toHaveClass('page-body');
+    expect(dashboardContainer.nextElementSibling).toContainElement(screen.getByText('Calendar view'));
 
     rerender(<PageContainer {...props} preferences={preferences} />);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Search records' })).toBeEnabled();
     expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeEnabled();
-    expect(contentMounted).toHaveBeenCalledOnce();
   });
 
   it('selects the active view and exposes columns only for the table', () => {

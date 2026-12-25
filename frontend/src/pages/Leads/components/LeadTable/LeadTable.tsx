@@ -11,6 +11,7 @@ interface LeadTableProps {
   filters: LeadFilters;
   selection: Pick<ReturnType<typeof useLeadSelection>, 'selectedLeadId' | 'selectLead'>;
   preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
+  ready?: boolean;
 }
 
 /**
@@ -19,9 +20,9 @@ interface LeadTableProps {
  * @example <LeadTable {...tableProps} filters={filters} />
  */
 export default function LeadTable({
-  queryKey, columns, filters, preferences, selection,
+  queryKey, columns, filters, preferences, selection, ready = true,
 }: LeadTableProps) {
-  const query = useLeadTableData(queryKey, filters, preferences.sorting);
+  const query = useLeadTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(
     filters.search.trim()
     || filters.statuses.length

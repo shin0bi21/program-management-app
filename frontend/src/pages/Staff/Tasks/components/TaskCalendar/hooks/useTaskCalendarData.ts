@@ -1,6 +1,7 @@
 import { useCallback, useEffect, type MutableRefObject } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
+import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
 import type { TaskCalendarCache } from '../../../types';
@@ -11,11 +12,15 @@ import type { Task, TaskFilters } from '../../../../../../../../backend/src/feat
  * Registers mutation callbacks for the mounted view and removes them on teardown.
  * @param filters - Applied page filters for range requests.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
+ * @param ready - Whether page preferences and reference lookups have settled (defaults to true).
+ * @param dateRange - Cycle-derived date bounds gating initial loading and buffer resets.
  * @example const calendar = useTaskCalendarData(filters, calendarCacheRef)
  */
 export default function useTaskCalendarData(
   filters: TaskFilters,
   calendarCacheRef: MutableRefObject<TaskCalendarCache | null>,
+  ready = true,
+  dateRange?: DateRange | null,
 ) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
     const tasks = await getTasksCalendarData(filters, { start: start.key, end: end.key }, { signal });
@@ -36,6 +41,9 @@ export default function useTaskCalendarData(
     load: loadRange,
     getItemId: getTaskId,
     getItemRange: getTaskRange,
+    enabled: ready && Boolean(dateRange),
+    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    resetKey: JSON.stringify(filters),
     errorMessage: 'Unable to load task calendar data',
   });
   const { upsertItem, removeItem } = calendar;

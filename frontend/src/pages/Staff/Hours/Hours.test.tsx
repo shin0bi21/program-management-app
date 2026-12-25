@@ -157,7 +157,7 @@ describe('Hours', () => {
 
   it('supplies restored filters to both views and cycle bounds to the calendar', async () => {
     renderHours();
-    await screen.findByTestId('hours-calendar');
+    await waitFor(() => expect(children.calendar?.ready).toBe(true));
 
     expect(children.calendar?.filters).toEqual(expect.objectContaining({ cycleIds: ['cycle-1'] }));
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-09-01' });
@@ -172,7 +172,7 @@ describe('Hours', () => {
   it('shares staff selection from calendar rows and table entries with both dashboards', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([{ ...coworker, writable: true }, staffMember]);
     renderHours();
-    await screen.findByTestId('hours-calendar');
+    await waitFor(() => expect(children.calendar?.ready).toBe(true));
     expect(children.calendar?.selection.selectedStaff?.id).toBe(staffMember.id);
 
     act(() => children.calendar!.selection.selectStaff(coworker.id));

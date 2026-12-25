@@ -27,7 +27,8 @@ export function dashboardPlan(context: ScaffoldContext, ownerPath: string, name:
      * @example <${name} />
      */
     export default function ${name}() {
-      // TODO: Accept page-owned queryKey and selected record/ID props as needed.
+      // TODO: Accept ready (default true) for page-supplied dependency loading, page-owned queryKey, and selected record/ID props as needed.
+      // Combine !ready with query loading and pass loading into Dashboard so it owns one centered loading state.
       // Add colocated api/ and hooks/use${summary}Data.ts when this dashboard fetches its own data.
       // Render MessageOverlay inline for a local load failure and pass the query's refetch callback as its action.
       return <Dashboard title="TODO: Dashboard title">TODO: Dashboard content</Dashboard>;

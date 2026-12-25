@@ -13,6 +13,7 @@ interface SessionTableProps {
   filters: SessionFilters;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
   selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
+  ready?: boolean;
 }
 
 /**
@@ -25,9 +26,10 @@ export default function SessionTable({
   filters,
   preferences,
   selection,
+  ready = true,
 }: SessionTableProps) {
   const { selectedSessionId, selectSession, syncSelectedSession } = selection;
-  const query = useSessionTableData(queryKey, filters, preferences.sorting);
+  const query = useSessionTableData(queryKey, filters, preferences.sorting, ready);
   const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
   useEffect(() => {
     if (loadedSelection) syncSelectedSession(loadedSelection);

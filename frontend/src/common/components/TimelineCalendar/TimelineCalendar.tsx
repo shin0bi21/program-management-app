@@ -1,6 +1,7 @@
 import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
 import { useLayoutEffect, useRef, useState } from 'react';
+import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
 import { usePointerSession } from './hooks/usePointerSession/usePointerSession';
@@ -41,6 +42,7 @@ type CalendarInteractionState<TRow, TItemData> = ItemInteractionState<TRow, TIte
  * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
+ * @param props.loading - Covers the calendar with one centered loading overlay while initial data loads.
  * @example With staff rows and task items, a May 1–3 task spans three day columns in its assignee's row.
  */
 export default function TimelineCalendar<TRow, TItemData>({
@@ -93,6 +95,7 @@ export default function TimelineCalendar<TRow, TItemData>({
   canActivateRowCells,
 
   // Availability and error reporting
+  loading = false,
   error = null,
   errorTitle = 'Calendar unavailable',
   onRetry,
@@ -209,7 +212,12 @@ export default function TimelineCalendar<TRow, TItemData>({
   }
 
   return (
-    <div className="timeline-calendar">
+    <div className="timeline-calendar" aria-busy={loading || undefined}>
+      {loading && (
+        <div className="timeline-calendar-loading" role="status" aria-label="Loading calendar">
+          <LoadingSpinner label="Loading…" />
+        </div>
+      )}
       {showToolbar && (
         <Toolbar
           year={visibleYear}

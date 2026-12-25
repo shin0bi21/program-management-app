@@ -17,15 +17,19 @@ const getHoursItemId = (item: Hours) => item.id;
  * @param dateRange - Date bounds derived from cycles.
  * @param cycles - Cycle dates used to place saved entries in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
+ * @param ready - Whether page preferences and reference lookups have settled (defaults to true).
  * @example const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef)
  */
 export default function useHoursCalendarData(
   filters: HoursFilters,
-  dateRange: DateRange,
+  dateRange: DateRange | null | undefined,
   cycles: readonly CycleReference[],
   calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
+  ready = true,
 ) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
+    if (!dateRange) return {};
+
     const rows = await getHoursCalendarData({ filters, dateRange }, { start: start.key, end: end.key }, { signal });
     signal.throwIfAborted();
     const index: Record<string, Record<string, Hours[]>> = {};
@@ -41,6 +45,9 @@ export default function useHoursCalendarData(
   const calendar = useDataBuffer({
     load: loadRange,
     getItemId: getHoursItemId,
+    enabled: ready && Boolean(dateRange),
+    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    resetKey: JSON.stringify(filters),
     errorMessage: 'Unable to load hours data',
   });
   const { upsertItem, removeItem } = calendar;
