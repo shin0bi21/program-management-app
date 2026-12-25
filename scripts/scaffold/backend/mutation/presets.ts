@@ -1,4 +1,15 @@
-// Service outlines printed by the backend mutation scaffold.
+// Service and route outlines (plus shared ESLint constants) for the backend mutation scaffold.
+export const LOCK_DOMAIN_NAME = /^lock[A-Z]\w*$/;
+export const LOCK_HELPER_NAME = /^(?:lockRow|lock[A-Z]\w*)$/;
+export const LOCK_TARGET_ARG = { lockRow: 2, lockDomain: 1 } as const;
+export const MUTATION_CALLS = {
+  setRow: { minArgs: 4, targetArg: 3 },
+  deleteRow: { minArgs: 3, targetArg: 2 },
+} as const;
+export const DELETE_STATUS_CODE = 204;
+export const MUTATION_SCAFFOLD_COMMAND = 'npm run scaffold:backend -- mutation <save|update|delete> <table>';
+export const DELETE_SCAFFOLD_COMMAND = 'npm run scaffold:backend -- mutation delete <table>';
+
 export const mutationPresets = new Map<string, (table: string) => string>([
   ['save', renderSave],
   ['update', renderUpdate],
@@ -56,15 +67,21 @@ return transaction(user.userId, async trx => {
 `;
 }
 
-/** Returns the delete outline (DELETE /:id). @example renderDelete('schools') */
+/** Returns the delete service and route outline (DELETE /:id -> 204). @example renderDelete('schools') */
 function renderDelete(table: string): string {
   return `${renderSetup(table)}
 
-// DELETE /:id -> deleteRecord(id, user)
+// Service: DELETE /:id -> deleteRecord(id, user)
 // Deletes the row outright, not a soft removal; lockRecord locks and authorizes it first.
 await transaction(user.userId, async trx => {
   await lockRecord(trx, id);
   await deleteRow(trx, RECORD_TABLE, id);
 }, RECORD_CONSTRAINTS);
+
+// Route: always respond with ${DELETE_STATUS_CODE} and no body.
+app.delete('/:id', { preValidation: write, schema: recordParamsSchema }, async (request, reply) => {
+  await deleteRecord(request.params.id, request.user);
+  return reply.code(${DELETE_STATUS_CODE}).send();
+});
 `;
 }

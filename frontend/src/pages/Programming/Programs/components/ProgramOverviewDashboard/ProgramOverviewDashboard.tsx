@@ -8,7 +8,7 @@ import { Dashboard, DashboardLoading } from '../../../../../common/components/Da
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import './ProgramOverviewDashboard.css';
 
