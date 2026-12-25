@@ -1,53 +1,56 @@
 // ESLint rules ensuring cursor sort keys and reference labels stay owned by backend contracts.
-import type { Rule } from 'eslint';
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
-const SORT_KEY_MESSAGE = 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.';
-const REFERENCE_LABEL_MESSAGE = "Reference value labels come from the backend: render the row's <field>Label or the options served with the feature's reference data (docs/backend/reference-data.md).";
-
-interface SortKeyExpression {
-  type?: string;
-  object?: { name?: string };
-  property?: { name?: string };
-}
 
 /**
  * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route,
  * table preferences, sortable columns, and request types share one key list.
  */
-export const cursorSortKeys: Rule.RuleModule = {
+export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSort', []> = {
   meta: {
     type: 'problem',
     docs: { description: 'Take cursor-list sort keys from the contract <domain>SortKeySchema.' },
     schema: [],
+    messages: {
+      contractSortKeys: 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.',
+      untypedSort: 'Type cursor-list sorting with the contract key: {{typeName}}<<Domain>SortKey>.',
+    },
   },
+  defaultOptions: [],
   create(context) {
-    const isSortKeyOptions = (node: SortKeyExpression | undefined) => node?.type === 'MemberExpression'
-      && node.property?.name === 'options'
-      && SORT_KEY_SCHEMA.test(node.object?.name ?? '');
-    const check = (node: SortKeyExpression | undefined, reportNode: Rule.Node) => {
-      if (!isSortKeyOptions(node)) context.report({ node: reportNode, message: SORT_KEY_MESSAGE });
+    const isSortKeyOptions = (node: TSESTree.Node | null | undefined) => (
+      node?.type === 'MemberExpression'
+      && !node.computed
+      && node.property.type === 'Identifier'
+      && node.property.name === 'options'
+      && node.object.type === 'Identifier'
+      && SORT_KEY_SCHEMA.test(node.object.name)
+    );
+    const check = (node: TSESTree.Node | null | undefined, reportNode: TSESTree.Node) => {
+      if (!isSortKeyOptions(node)) context.report({ node: reportNode, messageId: 'contractSortKeys' });
     };
-    const reportUntypedSort = (node: Rule.Node) => {
-      const reference = node as unknown as { typeName: { name: string } };
+    const reportUntypedSort = (node: TSESTree.TSTypeReference) => {
+      if (node.typeName.type !== 'Identifier') return;
       context.report({
         node,
-        message: `Type cursor-list sorting with the contract key: ${reference.typeName.name}<<Domain>SortKey>.`,
+        messageId: 'untypedSort',
+        data: { typeName: node.typeName.name },
       });
     };
 
     return {
-      'CallExpression[callee.name="cursorListFields"]'(node: Rule.Node) {
-        const call = node as unknown as { arguments: SortKeyExpression[] };
-        check(call.arguments[0], node);
+      'CallExpression[callee.name="cursorListFields"]'(node: TSESTree.CallExpression) {
+        check(node.arguments[0], node);
       },
-      'CallExpression[callee.name="useTablePreferences"] > ObjectExpression > Property[key.name="tableKeys"]'(node: Rule.Node) {
-        const property = node as unknown as { value: SortKeyExpression & Rule.Node };
-        check(property.value, property.value);
+      'CallExpression[callee.name="useTablePreferences"] > ObjectExpression > Property[key.name="tableKeys"]'(
+        node: TSESTree.Property,
+      ) {
+        check(node.value, node.value);
       },
-      'JSXAttribute[name.name="sortableColumns"]'(node: Rule.Node) {
-        const attribute = node as unknown as { value?: { expression?: SortKeyExpression } };
-        check(attribute.value?.expression, node);
+      'JSXAttribute[name.name="sortableColumns"]'(node: TSESTree.JSXAttribute) {
+        const expression = node.value?.type === 'JSXExpressionContainer' ? node.value.expression : undefined;
+        check(expression, node);
       },
       'TSTypeReference[typeName.name="CursorRequest"]:not([typeArguments])': reportUntypedSort,
       'TSTypeReference[typeName.name="ListSort"]:not([typeArguments])': reportUntypedSort,
@@ -59,19 +62,22 @@ export const cursorSortKeys: Rule.RuleModule = {
  * Reports frontend label maps and filter options with literal labels, so each reference value's
  * label has one backend source: a row label field or the options served in reference data.
  */
-export const referenceLabels: Rule.RuleModule = {
+export const referenceLabels: TSESLint.RuleModule<'backendReferenceLabel', []> = {
   meta: {
     type: 'problem',
     docs: { description: 'Take reference value labels from the backend instead of frontend maps.' },
     schema: [],
+    messages: {
+      backendReferenceLabel: "Reference value labels come from the backend: render the row's <field>Label or the options served with the feature's reference data (docs/backend/reference-data.md).",
+    },
   },
+  defaultOptions: [],
   create(context) {
-    const report = (node: Rule.Node) => context.report({ node, message: REFERENCE_LABEL_MESSAGE });
+    const report = (node: TSESTree.Node) => context.report({ node, messageId: 'backendReferenceLabel' });
 
     return {
-      'VariableDeclarator[id.name=/labels$/i]'(node: Rule.Node) {
-        const declarator = node as unknown as { id: Rule.Node };
-        report(declarator.id);
+      'VariableDeclarator[id.name=/labels$/i]'(node: TSESTree.VariableDeclarator) {
+        report(node.id);
       },
       'Property[key.name="options"] > ArrayExpression > ObjectExpression > Property[key.name="label"][value.type="Literal"]': report,
     };
