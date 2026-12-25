@@ -27,7 +27,7 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
     updatedProgramCycles: [saved],
     removedProgramCycles: [{ programId: removed.programId, cycleId: removed.cycleId }],
     updatedYouth: [],
-  });
+  }, { refreshAssignments: true });
 
   expect(client.getQueryData(key)).toEqual([saved, other]);
   expect(client.getQueryData<ProgramCycleAssignment[]>(key)?.[1]).toBe(other);

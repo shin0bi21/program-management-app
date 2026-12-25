@@ -274,7 +274,7 @@ export function setSession(
       const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
       await lockSession(trx, id, user);
       const [previous] = await readSession(id);
-      if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
+      if (!previous) throw new InternalServerError('Locked session is unavailable');
 
       const startTime = input.startTime ?? previous.startTime;
       const endTime = input.endTime ?? previous.endTime;

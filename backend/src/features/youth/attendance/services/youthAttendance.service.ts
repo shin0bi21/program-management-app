@@ -162,7 +162,6 @@ export async function setAttendance(
         ON enrollment.program_id = assignment.program_id AND enrollment.cycle_id = assignment.cycle_id
         AND enrollment.youth_id = ${youthId}
       WHERE assignment.program_id = ${programId} AND assignment.cycle_id = ${cycleId}
-        AND ${programAccessScope(user, trx`assignment.program_id`)}
       FOR UPDATE OF assignment, cycle
     `;
     if (!programCycle) throw new NotFoundError('Program cycle not found');
