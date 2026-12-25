@@ -1,12 +1,12 @@
 ---
-name: 04-complete-changes
+name: 05-complete-changes
 description: Close completed issues, verify merged branch and worktree removal, reconcile recovery stashes, and confirm final repository state after shipping.
 ---
 
-# 04 Complete Changes
+# 05 Complete Changes
 
 Own post-merge cleanup and final request reconciliation after
-[03-update-repo](../03-update-repo/SKILL.md) merges to `develop`. Run after
+[04-ship-changes](../04-ship-changes/SKILL.md) merges to `develop`. Run after
 each concern merge in an end-to-end shipping request, or standalone. Do not
 start additional shipping or deployment here.
 
@@ -17,8 +17,9 @@ start additional shipping or deployment here.
    for unfinished scope.
 2. Confirm the concern branch has no unmerged work (including after a squash
    merge). If not already removed by `--delete-branch`, delete it locally and
-   remotely. For linked worktrees, verify locally important ignored files are
-   safe, remove the clean worktree, and confirm via `git worktree list`.
+   remotely after verifying the active branch is not `main`. For linked
+   worktrees, verify locally important ignored files are safe, remove the clean
+   worktree, and confirm via `git worktree list`.
 
 ## 2. Reconcile recovery sources
 

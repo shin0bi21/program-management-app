@@ -17,9 +17,9 @@
 - Follow [Code Readability](docs/coding-standards/readability.md) for names, expressions, control flow, and spacing, and [Code Documentation](docs/coding-standards/documentation.md) for function design recipes and comments.
 - Follow [TypeScript Contracts](docs/coding-standards/typescript-contracts.md) for boundary types and inference. Follow [Data Shapes and Boundaries](docs/coding-standards/typescript-contracts.md#data-shapes-and-boundaries) for consistent contracts across layers and for raising concerns before adding conversion or compatibility layers.
 - Follow [Dates and Times](docs/coding-standards/date-and-time.md) for business dates, clock times, event timestamps, date arithmetic, and timezone boundaries.
-- For shipping, use [01-map-changes](.agents/skills/01-map-changes/SKILL.md) → [03-update-repo](.agents/skills/03-update-repo/SKILL.md) preparation → [02-review-changes](.agents/skills/02-review-changes/SKILL.md) → 03-update-repo delivery → [04-complete-changes](.agents/skills/04-complete-changes/SKILL.md). Finish one concern before starting the next.
+- For implementation and shipping, use [01-implement-changes](.agents/skills/01-implement-changes/SKILL.md) → [02-isolate-changes](.agents/skills/02-isolate-changes/SKILL.md) → [03-review-changes](.agents/skills/03-review-changes/SKILL.md) → [04-ship-changes](.agents/skills/04-ship-changes/SKILL.md) → [05-complete-changes](.agents/skills/05-complete-changes/SKILL.md). Finish one concern before starting the next.
 - Individual phase requests invoke only that skill. Follow each skill's procedure.
-- Respect the requested stopping point. Implementation or review does not authorize shipping; deployment requires separate authorization.
+- Never commit, push, open/merge a PR, or deploy without explicit approval; stop at the requested phase.
 - Start application work at the routing overview in `README.md`.
 - Before developing or changing a frontend feature, start at [Frontend](docs/frontend/README.md#find-the-right-guide), follow its architecture guides, then read the affected components' source contracts and colocated tests.
 - Read `docs/backend/README.md` before changing backend behavior, then follow its numbered development flow: database, access (authentication, roles, permissions, and policies), services, routes, errors, and testing, plus the reference-data and integrations guides.
@@ -28,6 +28,7 @@
 
 ## Stable invariants
 
+- Never check out, reset, commit to, push to, or otherwise modify `main` directly; always verify the active branch before destructive Git commands or branch deletion flags such as `gh pr close --delete-branch`.
 - Do not change pinned runtime, database, framework, or TypeScript versions unless the user explicitly requests it.
 - Never edit a committed migration or one applied to a shared environment. Retire applied files only through the explicitly authorized, verified [reset migrations workflow](docs/local-development/workflows/reset-migrations.md). An uncommitted migration used only in confirmed-disposable local databases may be folded before shipping, but reset every affected database so checksums and generated types match.
 - Preserve the hook ordering, permission checks, and route guards defined in `docs/backend/04-routes.md`.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "04 Ship Changes"
+  short_description: "Commit, open PR, verify checks, and squash-merge to develop"
+  default_prompt: "Use $04-ship-changes to commit, push, open a PR to develop, verify required checks, and squash-merge one explicitly approved and reviewed concern. Never touch main; completion owns cleanup."

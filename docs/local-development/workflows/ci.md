@@ -6,7 +6,7 @@ choose the local equivalent of a failed check.
 
 Feature work enters `develop` through a pull request. Production releases use a
 separately authorized pull request from `develop` to `main`; direct feature
-pull requests to `main` are rejected. See [Shipping](../../../.agents/skills/03-update-repo/SKILL.md) for feature delivery
+pull requests to `main` are rejected. See [Shipping](../../../.agents/skills/04-ship-changes/SKILL.md) for feature delivery
 and the privately maintained production runbooks for releases.
 
 ## Workflow Topology
