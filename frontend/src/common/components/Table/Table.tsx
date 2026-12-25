@@ -1,11 +1,10 @@
 import {
   functionalUpdate,
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type ColumnSizingState,
+  type ColumnVisibilityState,
   type SortingState,
   type Updater,
-  type VisibilityState,
 } from '@tanstack/react-table';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -21,13 +20,13 @@ import {
   normalizeTableColumns,
   resolveColumnWidths,
 } from './table.utils';
-import type { TableProps } from './Table.types';
+import { TABLE_FEATURES, type TableProps } from './Table.types';
 import './Table.css';
 
 const EMPTY_SORT_KEYS: readonly string[] = [];
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_SIZING: ColumnSizingState = {};
-const EMPTY_VISIBILITY: VisibilityState = {};
+const EMPTY_VISIBILITY: ColumnVisibilityState = {};
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
@@ -120,17 +119,17 @@ export default function Table<T extends { id: string }>({
     }
   }, [onSortingChange, sortableColumns, sorting]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data,
     columns: tanstackColumns,
     state: {
       sorting,
       columnSizing,
       columnVisibility: effectiveVisibility,
-      columnSizingInfo: resize.info,
+      columnResizing: resize.info,
     },
     manualSorting: true,
-    autoResetPageIndex: false,
     enableMultiSort: false,
     // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
     sortDescFirst: false,
@@ -138,9 +137,8 @@ export default function Table<T extends { id: string }>({
     onSortingChange: handleSortingChange,
     columnResizeMode: 'onEnd',
     enableColumnResizing: canResize,
-    onColumnSizingInfoChange: resize.onSizingInfoChange,
+    onColumnResizingChange: resize.onSizingInfoChange,
     onColumnSizingChange: handleColumnSizingChange,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: row => row.id,
   });
 
@@ -153,7 +151,7 @@ export default function Table<T extends { id: string }>({
   );
   const headers = table.getHeaderGroups()[0].headers;
   const rows = table.getRowModel().rows;
-  const isResizing = Boolean(table.getState().columnSizingInfo.isResizingColumn);
+  const isResizing = Boolean(table.state.columnResizing.isResizingColumn);
 
   const messages = <MessageOverlay inline messages={[
     query.error && {

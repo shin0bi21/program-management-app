@@ -4,7 +4,7 @@ import { faCheck, faColumns } from '@fortawesome/free-solid-svg-icons';
 import Button from '../Button/Button';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
-import type { VisibilityState } from '@tanstack/react-table';
+import type { ColumnVisibilityState, RowData } from '@tanstack/react-table';
 import {
   getTableColumnCanHide,
   getTableColumnHeader,
@@ -13,21 +13,21 @@ import {
 } from '../Table/Table.types';
 import './ColumnVisibilityMenu.css';
 
-interface ColumnVisibilityMenuProps<T> {
+interface ColumnVisibilityMenuProps<T extends RowData> {
   columns: TableColumnDef<T, unknown>[];
-  columnVisibility: VisibilityState;
-  onColumnVisibilityChange: (visibility: VisibilityState) => void;
+  columnVisibility: ColumnVisibilityState;
+  onColumnVisibilityChange: (visibility: ColumnVisibilityState) => void;
 }
 
 /**
- * Displays controlled column visibility choices using TanStack VisibilityState and prevents hiding the final visible hideable column.
+ * Displays controlled column visibility choices using TanStack ColumnVisibilityState and prevents hiding the final visible hideable column.
  * Changes leave the menu open; the caller supplies the updated visibility map.
  * @param props.columns - Flat columns with stable IDs and string titles; enableHiding=false excludes a column.
  * @param props.columnVisibility - Visibility map; omitted keys are visible and false hides a column.
  * @param props.onColumnVisibilityChange - Receives the updated visibility map.
  * @example Unchecking Notes sets columnVisibility.notes to false while leaving other columns visible.
  */
-export default function ColumnVisibilityMenu<T>({
+export default function ColumnVisibilityMenu<T extends RowData>({
   columns,
   columnVisibility,
   onColumnVisibilityChange,
@@ -59,7 +59,7 @@ export default function ColumnVisibilityMenu<T>({
     const hidden = columnVisibility[key] === false;
     if (!hidden && visibleCount === 1) return;
 
-    const nextVisibility: VisibilityState = { ...columnVisibility };
+    const nextVisibility: ColumnVisibilityState = { ...columnVisibility };
     if (hidden) delete nextVisibility[key];
     else nextVisibility[key] = false;
 

@@ -3,7 +3,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { describe, expect, it } from 'vitest';
 
-import { getTableColumnId, type TableColumnDef } from './Table.types';
+import { getTableColumnId, type AppTableFeatures, type TableColumnDef } from './Table.types';
 
 interface Row {
   id: string;
@@ -20,7 +20,7 @@ describe('TableColumnDef', () => {
   });
 
   it('rejects grouped TanStack columns at the runtime boundary', () => {
-    const groupedColumn: ColumnDef<Row> = {
+    const groupedColumn: ColumnDef<AppTableFeatures, Row> = {
       header: 'Person',
       columns: [{ accessorKey: 'name', header: 'Name' }],
     };

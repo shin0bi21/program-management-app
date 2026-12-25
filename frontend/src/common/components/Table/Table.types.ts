@@ -1,9 +1,35 @@
-import type {
-  ColumnDef,
-  ColumnSizingState,
-  SortingState,
-  VisibilityState,
+import {
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+  tableFeatures,
+  type Cell,
+  type CellContext,
+  type Column,
+  type ColumnDef,
+  type ColumnSizingState,
+  type ColumnVisibilityState,
+  type Header,
+  type Row,
+  type RowData,
+  type SortingState,
 } from '@tanstack/react-table';
+
+/** Shared TanStack Table features supported by Table. */
+export const TABLE_FEATURES = tableFeatures({
+  columnSizingFeature,
+  columnResizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+});
+
+export type AppTableFeatures = typeof TABLE_FEATURES;
+export type TableColumn<T extends RowData, TValue = unknown> = Column<AppTableFeatures, T, TValue>;
+export type TableHeaderItem<T extends RowData, TValue = unknown> = Header<AppTableFeatures, T, TValue>;
+export type TableRowData<T extends RowData> = Row<AppTableFeatures, T>;
+export type TableCell<T extends RowData, TValue = unknown> = Cell<AppTableFeatures, T, TValue>;
+export type TableCellContext<T extends RowData, TValue = unknown> = CellContext<AppTableFeatures, T, TValue>;
 
 /** The cursor-list state Table reads, as useInfiniteListQuery returns it. */
 export interface TableQuery<T> {
@@ -26,7 +52,7 @@ export interface TableQuery<T> {
  * Sortable IDs must match server sort keys; headers also label visibility and resize controls.
  * Column size/minSize/maxSize values are CSS pixels.
  */
-export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
+export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppTableFeatures, T, TValue> & {
   columns?: never;
   header: string;
 } & (
@@ -39,7 +65,7 @@ export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
  * @returns The nonempty explicit ID, otherwise the accessor key without rewriting dotted paths.
  * @example getTableColumnId({ id: 'name', header: 'Name' }) returns 'name'.
  */
-export function getTableColumnId<T>(column: ColumnDef<T, unknown>) {
+export function getTableColumnId<T extends RowData>(column: ColumnDef<AppTableFeatures, T, unknown>) {
   if ('columns' in column && column.columns !== undefined) {
     throw new Error('Table columns must be flat; grouped columns are not supported');
   }
@@ -53,7 +79,7 @@ export function getTableColumnId<T>(column: ColumnDef<T, unknown>) {
  * Throws for a non-string header (or an invalid column ID while constructing that error).
  * @example getTableColumnHeader({ id: 'actions', header: '' }) returns ''.
  */
-export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>) {
+export function getTableColumnHeader<T extends RowData>(column: ColumnDef<AppTableFeatures, T, unknown>) {
   if (typeof column.header === 'string') return column.header;
   throw new Error(`Table column ${getTableColumnId(column)} must define a string header`);
 }
@@ -62,7 +88,7 @@ export function getTableColumnHeader<T>(column: ColumnDef<T, unknown>) {
  * Allows column hiding unless explicitly disabled by its owner.
  * @example getTableColumnCanHide({ id: 'actions', enableHiding: false }) returns false.
  */
-export function getTableColumnCanHide<T>(column: ColumnDef<T, unknown>) {
+export function getTableColumnCanHide<T extends RowData>(column: ColumnDef<AppTableFeatures, T, unknown>) {
   return column.enableHiding !== false;
 }
 
@@ -106,7 +132,7 @@ export interface TableProps<T extends { id: string }> {
   /** Receives a replacement width map, including retained hidden-column widths. */
   onColumnSizingChange?: (sizing: ColumnSizingState) => void;
   /** Visibility map; omitted keys are visible, false hides a column, and enableHiding: false keeps it visible. */
-  columnVisibility?: VisibilityState;
+  columnVisibility?: ColumnVisibilityState;
 
   // Layout
   /** Optional height cap when the parent does not constrain the table. */

@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
 import Table from './Table';
-import type { TableColumnDef, TableProps } from './Table.types';
+import type { TableCellContext, TableColumnDef, TableProps } from './Table.types';
 
 interface Row {
   id: string;
@@ -59,7 +58,7 @@ describe('Table', () => {
   });
 
   it('skips unchanged cells during selection and query-state changes', () => {
-    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const cell = vi.fn(({ row }: TableCellContext<Row, unknown>) => row.original.name);
     const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
     const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
     const select = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
@@ -157,7 +156,7 @@ describe('Table', () => {
   });
 
   it('does not rerender cells across three loaded pages during a drag', () => {
-    const cell = vi.fn(({ row }: CellContext<Row, unknown>) => row.original.name);
+    const cell = vi.fn(({ row }: TableCellContext<Row, unknown>) => row.original.name);
     const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
     const onColumnSizingChange = vi.fn<NonNullable<RowTableProps['onColumnSizingChange']>>();
     render(<Table label="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}

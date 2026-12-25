@@ -1,4 +1,4 @@
-import type { ColumnSizingState, SortingState, VisibilityState } from '@tanstack/react-table';
+import type { ColumnSizingState, ColumnVisibilityState, SortingState } from '@tanstack/react-table';
 import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { isPreferenceObject } from '../../preferences';
 import useDevicePreferences from '../useDevicePreferences';
@@ -37,7 +37,7 @@ function tableColumnSizing(keys: readonly string[]) {
  * @example tableColumnVisibility(['name', 'status'])({ status: false, removed: false }) // { status: false }
  */
 function tableColumnVisibility(keys: readonly string[]) {
-  return (value: unknown): VisibilityState => {
+  return (value: unknown): ColumnVisibilityState => {
     if (!isPreferenceObject(value)) return {};
     return Object.fromEntries(Object.entries(value).filter(
       (entry): entry is [string, boolean] => keys.includes(entry[0]) && entry[1] === false,
@@ -71,6 +71,6 @@ export default function useTablePreferences<SortKey extends string>({ key, table
     ...preferences,
     setSorting: (sorting: SortingState) => applyPreferences({ sorting: normalizeSorting(sorting) }),
     setColumnSizing: (columnSizing: ColumnSizingState) => applyPreferences({ columnSizing }),
-    setColumnVisibility: (columnVisibility: VisibilityState) => applyPreferences({ columnVisibility }),
+    setColumnVisibility: (columnVisibility: ColumnVisibilityState) => applyPreferences({ columnVisibility }),
   };
 }

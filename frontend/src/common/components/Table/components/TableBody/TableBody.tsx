@@ -1,12 +1,13 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import type { Row } from '@tanstack/react-table';
+import type { RowData } from '@tanstack/react-table';
+import type { TableRowData } from '../../Table.types';
 import LoadingSpinner from '../../../LoadingSpinner/LoadingSpinner';
 import TableRow from '../TableRow/TableRow';
 import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 
-interface TableBodyProps<T> {
+interface TableBodyProps<T extends RowData> {
   data: T[];
-  rows: Row<T>[];
+  rows: TableRowData<T>[];
   visibleColumnCount: number;
   loading: boolean;
   refreshing: boolean;

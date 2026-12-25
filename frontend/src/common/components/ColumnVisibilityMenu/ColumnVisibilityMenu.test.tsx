@@ -1,4 +1,4 @@
-import type { VisibilityState } from '@tanstack/react-table';
+import type { ColumnVisibilityState } from '@tanstack/react-table';
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -46,7 +46,7 @@ describe('ColumnVisibilityMenu', () => {
 
   it('stays open after a selection updates its controlled value', () => {
     function Harness() {
-      const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+      const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
       return <ColumnVisibilityMenu columns={columns} columnVisibility={columnVisibility} onColumnVisibilityChange={setColumnVisibility} />;
     }
 

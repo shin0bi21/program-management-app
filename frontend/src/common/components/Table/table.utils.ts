@@ -1,10 +1,16 @@
 import type {
-  Column,
   ColumnDef,
   ColumnSizingState,
-  VisibilityState,
+  ColumnVisibilityState,
+  RowData,
 } from '@tanstack/react-table';
-import { getTableColumnCanHide, getTableColumnId, type TableColumnDef } from './Table.types';
+import {
+  getTableColumnCanHide,
+  getTableColumnId,
+  type AppTableFeatures,
+  type TableColumn,
+  type TableColumnDef,
+} from './Table.types';
 
 export const MIN_COLUMN_WIDTH = 100;
 export const MAX_COLUMN_WIDTH = 500;
@@ -21,10 +27,10 @@ export function clampColumnWidth(width: number, min = MIN_COLUMN_WIDTH, max = MA
  * Applies shared sorting and sizing defaults to flat Table column definitions.
  * @example normalizeTableColumns(columns, ['name'])
  */
-export function normalizeTableColumns<T>(
+export function normalizeTableColumns<T extends RowData>(
   columns: TableColumnDef<T, unknown>[],
   sortableColumns: readonly string[],
-): ColumnDef<T>[] {
+): ColumnDef<AppTableFeatures, T>[] {
   return columns.map(column => {
     const id = getTableColumnId(column);
     const fixedWidth = column.enableResizing === false;
@@ -46,10 +52,10 @@ export function normalizeTableColumns<T>(
  * Computes the effective TanStack visibility map while keeping non-hideable columns visible.
  * @example getEffectiveColumnVisibility(columns, { status: false, actions: false }) // { name: true, status: false, actions: true }
  */
-export function getEffectiveColumnVisibility<T>(
+export function getEffectiveColumnVisibility<T extends RowData>(
   columns: TableColumnDef<T, unknown>[],
-  columnVisibility: VisibilityState,
-): VisibilityState {
+  columnVisibility: ColumnVisibilityState,
+): ColumnVisibilityState {
   return Object.fromEntries(columns.map(column => {
     const id = getTableColumnId(column);
     const visible = getTableColumnCanHide(column) ? columnVisibility[id] !== false : true;
@@ -61,9 +67,9 @@ export function getEffectiveColumnVisibility<T>(
  * Calculates the smallest width a column can shrink to while keeping visible columns filling the viewport.
  * @example getMinimumResizeWidth(columns, {}, 400, 'name', { name: 180 }) // 360
  */
-export function getMinimumResizeWidth<T>(
+export function getMinimumResizeWidth<T extends RowData>(
   columns: TableColumnDef<T, unknown>[],
-  columnVisibility: VisibilityState,
+  columnVisibility: ColumnVisibilityState,
   viewportWidth: number,
   columnId: string,
   columnSizing: ColumnSizingState,
@@ -88,8 +94,8 @@ export function getMinimumResizeWidth<T>(
  * so fixed action columns do not stretch under table-layout: fixed.
  * @example resolveColumnWidths(table.getAllLeafColumns(), 640)
  */
-export function resolveColumnWidths<T>(
-  leafColumns: Column<T, unknown>[],
+export function resolveColumnWidths<T extends RowData>(
+  leafColumns: TableColumn<T>[],
   viewportWidth: number,
 ): { widths: Record<string, number>; totalWidth: number } {
   const widths = Object.fromEntries(leafColumns.map(column => [column.id, column.getSize()]));

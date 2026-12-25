@@ -1,4 +1,4 @@
-import type { VisibilityState } from '@tanstack/react-table';
+import type { ColumnVisibilityState, RowData } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
 import type { TableColumnDef } from '../Table/Table.types';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
@@ -38,7 +38,7 @@ type PageContent<Filters extends FilterCardValues> =
   | { children?: never; table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
   | { children?: never; table: ReactNode; calendar: ReactNode; preferences: PagePreferences<Filters> & { view: PageView; setView: (view: PageView) => void } };
 
-type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
+type PageContainerProps<T extends RowData, Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
   ariaLabel: string;
   fillViewport?: boolean;
@@ -48,8 +48,8 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
   tablePreferences?: {
-    columnVisibility: VisibilityState;
-    setColumnVisibility: (visibility: VisibilityState) => void;
+    columnVisibility: ColumnVisibilityState;
+    setColumnVisibility: (visibility: ColumnVisibilityState) => void;
   };
 };
 
@@ -73,7 +73,7 @@ const VIEW_OPTIONS = [
  * @param props.calendar - The page's alternative calendar view, when available.
  * @example With preferences.view='calendar', the calendar mounts and the table stays unmounted.
  */
-export default function PageContainer<T, Filters extends FilterCardValues = FilterCardValues>({
+export default function PageContainer<T extends RowData, Filters extends FilterCardValues = FilterCardValues>({
   title,
   ariaLabel,
   fillViewport = false,

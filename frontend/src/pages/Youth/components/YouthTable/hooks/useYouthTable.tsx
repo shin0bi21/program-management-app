@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import { formatShortDate } from '../../../../../common/utils/date';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableCellContext, TableColumnDef } from '../../../../../common/components/Table/Table.types';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 interface UseYouthTableOptions {
@@ -36,7 +35,7 @@ export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthT
       enableResizing: false,
       enableHiding: false,
       header: '',
-      cell: ({ row: { original: profile } }: CellContext<YouthProfile, unknown>) => <ActionsMenu
+      cell: ({ row: { original: profile } }: TableCellContext<YouthProfile, unknown>) => <ActionsMenu
         ariaLabel={`More actions for ${profile.firstName} ${profile.lastName}`}
         items={[
           { id: 'edit', label: 'Edit Profile', onClick: () => onEdit(profile) },

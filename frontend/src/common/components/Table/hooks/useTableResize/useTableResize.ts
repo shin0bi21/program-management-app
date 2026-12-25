@@ -8,10 +8,11 @@ import {
   type RefObject,
   type TouchEvent,
 } from 'react';
-import type { ColumnSizingInfoState, ColumnSizingState, Header, Updater } from '@tanstack/react-table';
+import type { columnResizingState, ColumnSizingState, RowData, Updater } from '@tanstack/react-table';
+import type { TableHeaderItem } from '../../Table.types';
 import { MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, RESIZE_KEYBOARD_STEP, clampColumnWidth } from '../../table.utils';
 
-const EMPTY_INFO: ColumnSizingInfoState = {
+const EMPTY_INFO: columnResizingState = {
   startOffset: null, startSize: null, deltaOffset: null, deltaPercentage: null,
   isResizingColumn: false, columnSizingStart: [],
 };
@@ -91,11 +92,12 @@ export default function useTableResize({
    * @param cell - Rendered header cell whose row supplies the sibling cells.
    * @example A 180.5px Name header starts at 180.5px while a hidden Notes width stays saved.
    */
-  function lockWidths<T>(header: Header<T, unknown>, cell: HTMLTableCellElement) {
+  function lockWidths<T extends RowData>(header: TableHeaderItem<T>, cell: HTMLTableCellElement) {
     const cells = cell.parentElement?.children;
+    const siblingHeaders = header.headerGroup?.headers ?? [];
     return {
       ...widths,
-      ...Object.fromEntries(header.headerGroup.headers.flatMap((sibling, index) => sibling.column.getCanResize()
+      ...Object.fromEntries(siblingHeaders.flatMap((sibling, index) => sibling.column.getCanResize()
         ? [[sibling.column.id, cells?.[index]?.getBoundingClientRect().width || sibling.getSize()]]
         : [])),
     };
@@ -105,13 +107,13 @@ export default function useTableResize({
    * Limits one column to its own size limits and to the width that keeps the table filling the viewport.
    * @example With 40px of fixed columns in a 400px viewport, Name cannot shrink below 360px.
    */
-  function clampFor<T>(header: Header<T, unknown>, locked: ColumnSizingState) {
+  function clampFor<T extends RowData>(header: TableHeaderItem<T>, locked: ColumnSizingState) {
     const { minSize = MIN_COLUMN_WIDTH, maxSize = MAX_COLUMN_WIDTH } = header.column.columnDef;
     const minimum = Math.max(minSize, getMinimumWidth?.(header.column.id, locked) ?? minSize);
     return (width: number) => clampColumnWidth(width, minimum, maxSize);
   }
 
-  function onSizingInfoChange(updater: Updater<ColumnSizingInfoState>) {
+  function onSizingInfoChange(updater: Updater<columnResizingState>) {
     const next = typeof updater === 'function' ? updater(infoRef.current) : updater;
     infoRef.current = next;
     setInfo(next);
@@ -126,7 +128,7 @@ export default function useTableResize({
     return true;
   }
 
-  function startResize<T>(header: Header<T, unknown>, event: ResizeEvent) {
+  function startResize<T extends RowData>(header: TableHeaderItem<T>, event: ResizeEvent) {
     const viewport = viewportRef.current;
     if (!viewport || session.current || ('touches' in event ? event.touches.length !== 1 : event.button !== 0)) return;
     const cell = event.currentTarget.closest('th')!;
@@ -161,7 +163,7 @@ export default function useTableResize({
    * Saves one keyboard step when ArrowLeft or ArrowRight is pressed on a resize handle.
    * @example ArrowRight on a 180px Name handle saves 190px.
    */
-  function resizeByStep<T>(header: Header<T, unknown>, event: KeyboardEvent<HTMLButtonElement>) {
+  function resizeByStep<T extends RowData>(header: TableHeaderItem<T>, event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 
     event.preventDefault();

@@ -1,7 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import type { MouseEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { TABLE_FEATURES } from '../../Table.types';
 import useTableResize from './useTableResize';
 
 describe('useTableResize', () => {
@@ -60,11 +61,12 @@ function setup() {
     const resize = useTableResize({
       viewportRef: { current: viewport }, widths: { name: 150, hidden: 280 }, onCommit: commit, enabled,
     });
-    const table = useReactTable({
+    const table = useTable({
+      features: TABLE_FEATURES,
       data: [], columns: [{ id: 'name', size: 150 }, { id: 'status', size: 150 }],
-      getCoreRowModel: getCoreRowModel(), columnResizeMode: 'onEnd',
-      state: { columnSizingInfo: resize.info },
-      onColumnSizingInfoChange: resize.onSizingInfoChange,
+      columnResizeMode: 'onEnd',
+      state: { columnResizing: resize.info },
+      onColumnResizingChange: resize.onSizingInfoChange,
       onColumnSizingChange: () => { resize.commitResize(); },
     });
     return { resize, header: table.getHeaderGroups()[0].headers[0] };

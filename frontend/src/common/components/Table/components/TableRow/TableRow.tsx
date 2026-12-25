@@ -1,10 +1,10 @@
-import { flexRender, type Cell, type Row } from '@tanstack/react-table';
+import { flexRender, type RowData } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { TableNavigationKey } from '../../Table.types';
+import type { TableCell, TableNavigationKey, TableRowData } from '../../Table.types';
 
-interface TableRowProps<T> {
-  row: Row<T>;
-  cells: Cell<T, unknown>[];
+interface TableRowProps<T extends RowData> {
+  row: TableRowData<T>;
+  cells: TableCell<T>[];
   selected: boolean;
   tabbable: boolean;
   rowIndex: number;
@@ -20,7 +20,7 @@ interface TableRowProps<T> {
  * @param props.onNavigate - Handles focus and optional selection after a row navigation key is pressed.
  * @example Pressing Enter on the row selects its record; Enter on its Edit button does not.
  */
-function TableRowComponent<T>({
+function TableRowComponent<T extends RowData>({
   row,
   cells,
   selected,
