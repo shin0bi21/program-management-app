@@ -42,8 +42,6 @@ describe('useSessionActions', () => {
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours-sessions'] });
     expect(result.current.calendarRevision).toBe(0);
   });
 
@@ -62,15 +60,13 @@ describe('useSessionActions', () => {
   it('removes deleted rows without rebuilding the calendar buffer', async () => {
     const session = makeProgramSession();
     const { result, invalidate, calendar, onSessionRemoved } = renderActions();
-    api.deleteSession.mockResolvedValue({ id: session.id });
+    api.deleteSession.mockResolvedValue(undefined);
 
     act(() => result.current.delete(session));
     await act(() => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'attendance'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(0);
   });

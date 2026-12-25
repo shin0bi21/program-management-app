@@ -47,7 +47,8 @@ export default function SessionItem<TRow, TItemData>({
       { label: 'Program', value: session.program },
       { label: 'Cycle', value: session.cycle },
       { label: 'Date', value: date, sectionStart: true },
-      { label: 'Time', value: `${startTime} – ${endTime}` },
+      { label: 'Start Time', value: startTime },
+      { label: 'End Time', value: endTime },
       ...(session.description ? [{ label: 'Description', value: session.description, multiline: true }] : []),
     ]}
     onEdit={onEdit}

@@ -1,7 +1,6 @@
 import NoteCategoryLabel from '../../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteDetails from '../../../../../../common/features/Notes/NoteDetails/NoteDetails';
 import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
-import { getSessionNoteCategoryLabel } from '../utils/sessionNoteCategories';
 import './SessionNoteDetails.css';
 
 interface SessionNoteDetailsProps {
@@ -18,7 +17,7 @@ export default function SessionNoteDetails({
 }: SessionNoteDetailsProps) {
   return (
     <NoteDetails
-      categoryLabel={<NoteCategoryLabel category={note.category} label={getSessionNoteCategoryLabel(note.category)} />}
+      categoryLabel={<NoteCategoryLabel category={note.category} label={note.categoryLabel} />}
       createdAt={note.createdAt}
       createdBy={note.createdBy}
       details={note.details}

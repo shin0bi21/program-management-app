@@ -2,7 +2,7 @@
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import process from 'node:process';
 import { Project, QuoteKind } from 'ts-morph';
-import { isDashboardOwner, isDirectPageComponentsOwner, isFeatureModalOwner, isPageModalOwner, isPascalCase } from './layout.ts';
+import { isDashboardOwner, isDirectPageComponentsOwner, isFeatureModalOwner, isPageModalOwner, isPascalCase } from './structure.ts';
 
 const FORMAT_SETTINGS = {
   convertTabsToSpaces: true,

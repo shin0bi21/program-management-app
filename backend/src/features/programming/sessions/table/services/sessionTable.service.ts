@@ -21,7 +21,8 @@ export function getSessionTableData(user: AccessTokenPayload, filterValues: Sess
     cycle: sql`LOWER("row".cycle)`,
     title: sql`LOWER("row".title)`,
     date: sql`"row".date`,
-    time: sql`"row".start_time`,
+    startTime: sql`"row".start_time`,
+    endTime: sql`"row".end_time`,
     type: sql`"row".session_type::text`,
     status: sql`"row".status`,
   }[filterValues.sort]!;

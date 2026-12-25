@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../../common/contracts/validation/queryParams.ts';
 import { emailSchema } from '../../../../../common/contracts/validation/contact.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
 export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);
@@ -22,9 +23,20 @@ const accountSchema = z.object({
   createdAt: z.string(),
   email: z.string(),
   status: accountStatusSchema,
+  statusLabel: z.string(),
   role: accountRoleSchema,
+  roleLabel: z.string(),
   programIds: z.array(z.string()),
 });
+
+export const accountReferenceDataSchema = {
+  response: {
+    200: z.object({
+      roles: z.array(optionSchema(accountRoleSchema)),
+      statuses: z.array(optionSchema(accountStatusSchema)),
+    }),
+  },
+};
 
 export const accountQuerySchema = {
   querystring: accountFiltersSchema.extend(cursorListFields(accountSortKeySchema.options, 'name', 'asc')),
@@ -86,3 +98,17 @@ export const userPhotoFileParamsSchema = {
 };
 
 export type AccountPhoto = z.infer<typeof accountPhotoSchema.response[200]>;
+export type AccountReferenceData = z.infer<typeof accountReferenceDataSchema.response[200]>;
+
+export const ACCOUNT_ROLE_OPTIONS = [
+  { id: 'staff', name: 'Staff' },
+  { id: 'project_manager', name: 'Project Manager' },
+  { id: 'admin', name: 'Admin' },
+  { id: 'youth', name: 'Youth' },
+] satisfies AccountReferenceData['roles'];
+
+export const ACCOUNT_STATUS_OPTIONS = [
+  { id: 'invited', name: 'Invited' },
+  { id: 'active', name: 'Active' },
+  { id: 'inactive', name: 'Inactive' },
+] satisfies AccountReferenceData['statuses'];

@@ -13,6 +13,21 @@ vi.mock('./components/UserTable/hooks/useUserTableData', () => ({
   default: (...args: unknown[]) => mockUseUserTableData(...args),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
+vi.mock('./api/accounts.api', () => ({
+  getAccountReferenceData: vi.fn().mockResolvedValue({
+    roles: [
+      { id: 'staff', name: 'Staff' },
+      { id: 'project_manager', name: 'Project Manager' },
+      { id: 'admin', name: 'Admin' },
+      { id: 'youth', name: 'Youth' },
+    ],
+    statuses: [
+      { id: 'invited', name: 'Invited' },
+      { id: 'active', name: 'Active' },
+      { id: 'inactive', name: 'Inactive' },
+    ],
+  }),
+}));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
@@ -23,7 +38,9 @@ const accounts = [
     lastName: 'Admin',
     email: 'alice@example.com',
     role: 'admin',
+    roleLabel: 'Admin',
     status: 'active',
+    statusLabel: 'Active',
     createdAt: '2026-01-01T00:00:00Z',
   },
   {
@@ -32,7 +49,9 @@ const accounts = [
     lastName: 'Youth',
     email: 'yara@example.com',
     role: 'youth',
+    roleLabel: 'Youth',
     status: 'invited',
+    statusLabel: 'Invited',
     createdAt: '2026-02-01T00:00:00Z',
   },
 ] as const;

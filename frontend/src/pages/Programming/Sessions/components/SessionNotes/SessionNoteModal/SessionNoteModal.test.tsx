@@ -7,6 +7,14 @@ import { renderOpenModal } from '../../../../../../tests/queryClientTestUtils';
 import SessionNoteModal from './SessionNoteModal';
 
 vi.mock('../../../api/sessions.api', () => ({
+  getSessionNoteReferenceData: vi.fn().mockResolvedValue({
+    categories: [
+      { id: 'general', name: 'General' },
+      { id: 'attendance', name: 'Attendance' },
+      { id: 'behaviour', name: 'Behaviour' },
+      { id: 'achievement', name: 'Achievement' },
+    ],
+  }),
   getSessionRoster: vi.fn().mockReturnValue(new Promise(() => {})),
 }));
 
@@ -17,7 +25,7 @@ describe('SessionNoteModal', () => {
     renderOpenModal(SessionNoteModal, { session, onSave });
 
     fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
-    fireEvent.click(screen.getByRole('option', { name: 'Behaviour' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Behaviour' }));
     const noteInput = screen.getByRole('textbox', { name: 'Note *' });
     fireEvent.change(noteInput, { target: { value: 'Led discussion.' } });
 

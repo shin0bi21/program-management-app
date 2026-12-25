@@ -127,7 +127,11 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     );
   }, PROGRAM_CONSTRAINTS);
 
-  // 2. Return the program with its cycle and youth rows, so the page can refresh them.
+  // 2. Return the program with its cycle and youth rows on edit; new programs have none yet.
+  if (!id) {
+    return { program, updatedProgramCycles: [], updatedYouth: [] };
+  }
+
   const keys = await sql<ProgramCycleKey[]>`
     SELECT program_id, cycle_id
     FROM program_cycle_assignments
@@ -142,7 +146,7 @@ export async function setProgram(data: SetProgramInput, user: AccessTokenPayload
     updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);
   }
 
-  return { program, updatedProgramCycles, removedProgramCycles: [], updatedYouth };
+  return { program, updatedProgramCycles, updatedYouth };
 }
 
 /**

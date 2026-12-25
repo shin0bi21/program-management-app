@@ -6,6 +6,15 @@ import { join } from 'node:path';
 
 import type { ScaffoldContext, ScaffoldPlan } from '../context.ts';
 
+export const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
+export const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
+export const MODAL_COMPONENT_IMPORT = /\/(?:[A-Z]\w*)?Modal(?:\.tsx)?$/;
+export const SHARED_MODAL_IMPORT = /\/Modal(?:\.tsx)?$/;
+export const FORM_MODAL_BINDING = 'form';
+export const CALLER_MODAL_PROPS = new Set(['id', 'isOpen', 'onClose', 'save', 'formId', 'footer', 'action', 'statusMessages']);
+export const BANNED_FORM_MODAL_HOOK_KEY = /^(?:setValue|getValues|onValid|isFormLocked|isOpen|save|statusMessages|error|(?:toggle|update|change|on)[A-Z]\w*)$/;
+export const MODAL_SCAFFOLD_COMMAND = 'npm run scaffold:frontend -- modal <owner-path> <NameModal>';
+
 /**
  * Plans a non-trivial form modal, its form hook, and test outlines without writing files.
  * Rejects unsupported owner paths/names through the shared context validators.
@@ -59,11 +68,11 @@ export function modalPlan(context: ScaffoldContext, ownerPath: string, name: str
 
     /** Renders the mounted draft and validates it before saving. */
     function ${title}Form(props: ModalContentProps<${name}Props, Set${title}Input>) {
-      const form = ${hookName}(props.data);
+      const ${FORM_MODAL_BINDING} = ${hookName}(props.data);
 
-      return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
-        <FormField id="${name}-title" label="Title" error={form.errors.title?.message}>
-          <input id="${name}-title" required {...form.register('title')} />
+      return <form id={props.formId} ref={props.formRef} onSubmit={${FORM_MODAL_BINDING}.handleSubmit(props.onSave)}>
+        <FormField id="${name}-title" label="Title" error={${FORM_MODAL_BINDING}.errors.title?.message}>
+          <input id="${name}-title" required {...${FORM_MODAL_BINDING}.register('title')} />
         </FormField>
       </form>;
     }

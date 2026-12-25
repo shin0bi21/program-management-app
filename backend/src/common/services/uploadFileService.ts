@@ -14,7 +14,7 @@ export const IMAGE_MIME_TYPES = new Map([
   ['image/webp', '.webp'],
 ]);
 
-export const IMAGE_VARIANTS = {
+const IMAGE_VARIANTS = {
   thumbnail: { width: 320, quality: 76 },
   mobile: { width: 768, quality: 78 },
   display: { width: 1600, quality: 82 },
@@ -81,7 +81,7 @@ export async function validateImageUpload(file: UploadedFile | undefined, label:
  * @param buffer - Raw uploaded image bytes.
  * @example await assertValidImage(file.buffer)
  */
-export async function assertValidImage(buffer: Buffer): Promise<void> {
+async function assertValidImage(buffer: Buffer): Promise<void> {
   try {
     await sharp(buffer, { failOn: 'warning' }).metadata();
   } catch {

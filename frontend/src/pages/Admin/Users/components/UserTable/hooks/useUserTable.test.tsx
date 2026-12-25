@@ -18,7 +18,7 @@ vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
 
 const account: Account = {
   id: 'account-1', firstName: 'Alice', lastName: 'Admin', email: 'alice@example.com',
-  role: 'admin', status: 'active', createdAt: '2026-01-01T00:00:00.000Z',
+  role: 'admin', roleLabel: 'Admin', status: 'active', statusLabel: 'Active', createdAt: '2026-01-01T00:00:00.000Z',
   programIds: [],
 };
 

@@ -185,7 +185,7 @@ export async function setSessionAttachment(
   user: AccessTokenPayload,
 ) {
   return transaction(user.userId, async trx => {
-    const previous = await lockSessionAttachment(trx, sessionId, attachmentId);
+    const previous = await lockSessionAttachment(trx, attachmentId, sessionId);
 
     await setRow(trx, ATTACHMENT_TABLE, {
       title: data.title,
@@ -224,7 +224,7 @@ export async function deleteSessionAttachment(
   let quarantined: QuarantinedUpload | null = null;
   try {
     await transaction(user.userId, async trx => {
-      const previous = await lockSessionAttachment(trx, sessionId, attachmentId, () => trx<{ id: string; fileId: string; storageKey: string }[]>`
+      const previous = await lockSessionAttachment(trx, attachmentId, sessionId, () => trx<{ id: string; fileId: string; storageKey: string }[]>`
         SELECT sa.id, sa.file_id, f.storage_key
         FROM session_attachments sa
         INNER JOIN files f ON f.id = sa.file_id
@@ -246,19 +246,19 @@ export async function deleteSessionAttachment(
 
 /**
  * Locks and reads one attachment belonging to the session; missing or cross-session rows are 404.
- * @example const attachment = await lockSessionAttachment(trx, sessionId, attachmentId)
+ * @example const attachment = await lockSessionAttachment(trx, attachmentId, sessionId)
  */
-function lockSessionAttachment(trx: TransactionSql, sessionId: string, attachmentId: string): Promise<SessionAttachment>;
+function lockSessionAttachment(trx: TransactionSql, attachmentId: string, sessionId: string): Promise<SessionAttachment>;
 function lockSessionAttachment<Row>(
   trx: TransactionSql,
-  sessionId: string,
   attachmentId: string,
+  sessionId: string,
   read: () => PromiseLike<Row[]>,
 ): Promise<Row>;
 function lockSessionAttachment<Row>(
   trx: TransactionSql,
-  sessionId: string,
   attachmentId: string,
+  sessionId: string,
   read?: () => PromiseLike<Row[]>,
 ) {
   if (read) return lockRow(trx, ATTACHMENT_TABLE, attachmentId, read, ATTACHMENT_NOT_FOUND);

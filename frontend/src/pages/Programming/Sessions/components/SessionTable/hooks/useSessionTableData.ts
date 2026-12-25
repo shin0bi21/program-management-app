@@ -47,8 +47,10 @@ function getSessionSortValue(session: Session, key: SessionSortKey) {
       return session.title.toLowerCase();
     case 'date':
       return session.date;
-    case 'time':
+    case 'startTime':
       return session.startTime;
+    case 'endTime':
+      return session.endTime;
     case 'type':
       return session.sessionType.toLowerCase();
     case 'status':

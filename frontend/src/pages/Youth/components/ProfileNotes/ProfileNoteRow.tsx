@@ -1,4 +1,3 @@
-import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
 import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import NoteCategoryLabel from '../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
 import NoteRow from '../../../../common/features/Notes/NoteRow/NoteRow';
@@ -24,7 +23,7 @@ export default function ProfileNoteRow({
   return (
     <NoteRow
       ariaLabel="profile note"
-      categoryLabel={<NoteCategoryLabel category={note.category} label={YOUTH_PROFILE_NOTE_CATEGORY_LABELS[note.category]} />}
+      categoryLabel={<NoteCategoryLabel category={note.category} label={note.categoryLabel} />}
       date={note.createdAt}
       onView={() => onView(note)}
       onEdit={onEdit ? () => onEdit(note) : undefined}

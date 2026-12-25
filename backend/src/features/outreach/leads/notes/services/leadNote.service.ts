@@ -32,7 +32,7 @@ export function getLeadNotes(leadId: string, query: QuerySql = sql) {
  */
 export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId: string, noteId?: string) {
   return transaction(userId, async trx => {
-    if (noteId) await lockLeadNote(trx, leadId, noteId);
+    if (noteId) await lockLeadNote(trx, noteId, leadId);
 
     const values = noteId
       ? { details: data.details }
@@ -54,16 +54,16 @@ export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId
  */
 export async function deleteLeadNote(leadId: string, noteId: string, userId: string) {
   await transaction(userId, async trx => {
-    await lockLeadNote(trx, leadId, noteId);
+    await lockLeadNote(trx, noteId, leadId);
     await deleteRow(trx, LEAD_NOTE_TABLE, noteId);
   });
 }
 
 /**
  * Locks and reads one note belonging to the lead; missing or cross-lead notes are 404.
- * @example const note = await lockLeadNote(trx, leadId, noteId)
+ * @example const note = await lockLeadNote(trx, noteId, leadId)
  */
-function lockLeadNote(trx: TransactionSql, leadId: string, noteId: string) {
+function lockLeadNote(trx: TransactionSql, noteId: string, leadId: string) {
   return lockRow(
     trx,
     LEAD_NOTE_TABLE,

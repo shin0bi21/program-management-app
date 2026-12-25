@@ -292,7 +292,7 @@ type AddressInput = {
  * Omitted addresses are deactivated, changed ones updated, and new ones created and linked.
  * @example await setAddresses(trx, youthId, [{ address: '123 Main St' }])
  */
-export async function setAddresses(trx: TransactionSql, userId: string, addressesData: AddressInput[]): Promise<void> {
+async function setAddresses(trx: TransactionSql, userId: string, addressesData: AddressInput[]): Promise<void> {
   const existingLinks = await trx<{ addressId: string; address: string }[]>`
     SELECT uha.address_id as "addressId", a.address
     FROM user_has_addresses uha
@@ -301,11 +301,9 @@ export async function setAddresses(trx: TransactionSql, userId: string, addresse
   `;
 
   const existingAddressMap = new Map(
-    existingLinks
-      .filter(link => link.addressId)
-      .map(link => [link.addressId, {
-        address: link.address,
-      }]),
+    existingLinks.map(link => [link.addressId, {
+      address: link.address,
+    }]),
   );
 
   const toInsert: AddressInput[] = [];
@@ -393,12 +391,10 @@ export async function setContacts(trx: TransactionSql, userId: string, contactsD
   `;
 
   const existingContactMap = new Map(
-    existingLinks
-      .filter(link => link.contactId)
-      .map(link => [link.contactId, {
-        phoneNumber: link.phoneNumber || '',
-        type: link.type,
-      }]),
+    existingLinks.map(link => [link.contactId, {
+      phoneNumber: link.phoneNumber || '',
+      type: link.type,
+    }]),
   );
 
   const toInsert: ContactInput[] = [];

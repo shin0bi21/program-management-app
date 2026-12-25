@@ -4,7 +4,6 @@ import { calendarDateSchema, clockTimeSchema } from '../../../../../common/contr
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { programSchema } from '../../../programs/common/contracts/program.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
 
 const dateSchema = calendarDateSchema();
 
@@ -95,21 +94,9 @@ export const sessionFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
 });
 
-export const deleteSessionSchema = {
-  params: z.object({ sessionId }),
-  // Cycle rows are left out when the user cannot read programs.
-  response: {
-    200: z.object({
-      id: z.string(),
-      updatedProgramCycles: z.array(programCycleAssignmentSchema).optional(),
-    }),
-  },
-};
-
 export type Session = z.infer<typeof sessionSchema>;
 export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.response[200]>;
-export type DeleteSessionResult = z.infer<typeof deleteSessionSchema.response[200]>;
 export type CreateSessionInput = z.infer<typeof createSessionBody>;
 export type SetSessionInput = z.infer<typeof setSessionBody>;
 

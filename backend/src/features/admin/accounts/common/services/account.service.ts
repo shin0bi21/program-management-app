@@ -1,10 +1,19 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { staffRoleSchema, type Account, type AccountQuery, type SetAccountInput, type SetAccountStatusInput } from '../contracts/account.schemas.ts';
+import {
+  ACCOUNT_ROLE_OPTIONS,
+  ACCOUNT_STATUS_OPTIONS,
+  staffRoleSchema,
+  type Account,
+  type AccountQuery,
+  type SetAccountInput,
+  type SetAccountStatusInput,
+} from '../contracts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { accountRoleScope, assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
@@ -304,6 +313,9 @@ async function setAccountProgramAssignments(
   }
 }
 
+const roleLabel = referenceLabel(ACCOUNT_ROLE_OPTIONS, sql`ur.name`);
+const statusLabel = referenceLabel(ACCOUNT_STATUS_OPTIONS, sql`uc.status`);
+
 const accountRowColumns = sql`
   u.id,
   u.first_name,
@@ -312,8 +324,10 @@ const accountRowColumns = sql`
 
   uc.email,
   uc.status,
+  ${statusLabel} AS status_label,
 
   ur.name AS role,
+  ${roleLabel} AS role_label,
 
   ARRAY(
     SELECT assignment.program_id

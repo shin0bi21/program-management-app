@@ -9,6 +9,7 @@ import SessionNotesDashboard from './SessionNotesDashboard';
 const queryKey = ['sessions'] as const;
 const api = vi.hoisted(() => ({
   deleteSessionNote: vi.fn(),
+  getSessionNoteReferenceData: vi.fn(),
   getSessionNotes: vi.fn(),
   getSessionRoster: vi.fn(),
   setSessionNote: vi.fn(),
@@ -22,6 +23,7 @@ const note = {
   id: 'note-1',
   sessionId: session.id,
   category: 'achievement',
+  categoryLabel: 'Achievement',
   details: 'Maya led the opening activity.',
   createdAt: '2026-07-28T23:30:00.000Z',
   createdBy: 'Programming Demo',
@@ -31,6 +33,14 @@ const note = {
 describe('SessionNotesDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.getSessionNoteReferenceData.mockResolvedValue({
+      categories: [
+        { id: 'general', name: 'General' },
+        { id: 'attendance', name: 'Attendance' },
+        { id: 'behaviour', name: 'Behaviour' },
+        { id: 'achievement', name: 'Achievement' },
+      ],
+    });
     api.getSessionNotes.mockResolvedValue([]);
     api.getSessionRoster.mockResolvedValue([]);
     api.deleteSessionNote.mockResolvedValue({});

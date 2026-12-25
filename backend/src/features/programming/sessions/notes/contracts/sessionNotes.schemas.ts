@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 import { sessionLinkedYouthSchema } from '../../common/contracts/session.schemas.ts';
 
 export const sessionNoteCategorySchema = z.enum(['general', 'attendance', 'behaviour', 'achievement'], { error: 'Choose a category' });
@@ -8,6 +9,7 @@ export const sessionNoteSchema = z.object({
   id: z.string(),
   sessionId: z.string(),
   category: sessionNoteCategorySchema,
+  categoryLabel: z.string(),
   details: z.string(),
   createdAt: z.string(),
   createdBy: z.string(),
@@ -46,6 +48,22 @@ export const unlinkSessionNoteYouthSchema = {
   }),
 };
 
+export const sessionNoteReferenceDataSchema = {
+  response: {
+    200: z.object({
+      categories: z.array(optionSchema(sessionNoteCategorySchema)),
+    }),
+  },
+};
+
 export type SessionNote = z.infer<typeof sessionNoteSchema>;
 export type SessionNoteCategory = z.infer<typeof sessionNoteCategorySchema>;
 export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
+export type SessionNoteReferenceData = z.infer<typeof sessionNoteReferenceDataSchema.response[200]>;
+
+export const SESSION_NOTE_CATEGORY_OPTIONS = [
+  { id: 'general', name: 'General' },
+  { id: 'attendance', name: 'Attendance' },
+  { id: 'behaviour', name: 'Behaviour' },
+  { id: 'achievement', name: 'Achievement' },
+] satisfies SessionNoteReferenceData['categories'];

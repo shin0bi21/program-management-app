@@ -80,6 +80,11 @@ describe('Session saves', () => {
 
     const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: sessionId, title: 'Old edit shape' } });
     expect(bodyAddressed.statusCode).toBe(400);
+
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` } });
+    expect(removed.statusCode).toBe(204);
+    expect(removed.body).toBe('');
+    expect(await sql`SELECT id FROM program_sessions WHERE id = ${sessionId}`).toEqual([]);
   });
 
   it('pages the session table and lists calendar sessions within the requested dates', async () => {
