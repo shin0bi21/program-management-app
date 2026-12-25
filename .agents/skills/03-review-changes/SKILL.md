@@ -1,26 +1,28 @@
 ---
-name: 02-review-changes
-description: Review one concern on one branch against its recorded base following canonical owner guides. Report pattern evidence, behavioral findings, and verification gaps without editing or shipping.
+name: 03-review-changes
+description: Review one isolated concern on its branch against canonical owner guides and scaffolds. Report pattern evidence, behavioral findings, unapproved global-file edits, and verification gaps without editing or shipping.
 ---
 
-# 02 Review Changes
+# 03 Review Changes
 
-Review one concern on one branch. This skill is read-only: do not stash,
-restore, edit code/tests/docs, or mutate Git/GitHub. When fixes are authorized,
-return findings to implementation, then re-review the changed diff.
+Review one isolated concern on one branch. This skill is read-only: do not
+stash, restore, edit code/tests/docs, commit, or mutate Git/GitHub. When fixes
+are authorized, return findings to implementation, then re-review the changed
+diff.
 
 ## 1. Confirm the input
 
-1. Reuse the concern map and fingerprint from `01-map-changes` or
-   `03-update-repo`. Run `node scripts/reports/file-changes-report.ts --json`
-   only if no current snapshot was handed off or the tree may have changed.
-2. Verify the concern is restored on its target checkout (not mixed or still
+1. Reuse the concern map, branch, issue, and fingerprint from
+   [02-isolate-changes](../02-isolate-changes/SKILL.md). Run
+   `node scripts/reports/file-changes-report.ts --json` only if no current
+   snapshot was handed off or the tree may have changed.
+2. Verify the concern is isolated on its target branch (not mixed or still
    stashed). Inspect the branch's committed delta plus staged, unstaged, and
    untracked concern changes; exclude unrelated changes.
-3. Reuse fresh exact-diff checks. Always run lint on the affected features, and
-   run any other missing authoritative verification; do not repeat unchanged
-   suites. Never add ESLint `ignores` or `eslint-disable` suppressions without
-   explicit user permission — report the violation and ask instead.
+3. Reuse fresh exact-diff checks. Always verify lint on the affected features,
+   and run any missing authoritative verification; do not repeat unchanged
+   suites. Flag any unapproved global config edits, ESLint `ignores`, or
+   `eslint-disable` suppressions — never add or approve them silently.
 
 ## 2. Apply owner guides with evidence
 
@@ -65,4 +67,5 @@ and genuine guidance gaps. Include branch, base, concern ID, pattern
 comparison, acceptance status, verification commands/fingerprint, and any
 unverified boundaries. Say "no findings" only for inspected scope.
 
-Return clean evidence to the caller; enter shipping only when authorized.
+Stop here. Return clean evidence to the caller; enter
+[04-ship-changes](../04-ship-changes/SKILL.md) only with explicit user approval.
