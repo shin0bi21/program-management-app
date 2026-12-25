@@ -1,4 +1,5 @@
 import eslint from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
@@ -28,6 +29,7 @@ const sharedConfig = [
   },
   {
     rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
@@ -76,18 +78,36 @@ const sharedConfig = [
 /** Frontend app, Vite, and Playwright: browser globals, React hooks, form modals, and the API client. */
 const frontendConfig = [
   {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
+    files: [
+      'frontend/vite.config.ts',
+      'frontend/playwright.config.ts',
+    ],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    files: ['frontend/playwright/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
+  {
     files: [
       'frontend/src/**/*.{ts,tsx}',
       'frontend/vite.config.ts',
       'frontend/playwright.config.ts',
       'frontend/playwright/**/*.{ts,tsx}',
     ],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-    },
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
@@ -127,7 +147,7 @@ const frontendConfig = [
       'no-restricted-globals': ['error', { name: 'fetch', message: FETCH_MESSAGE }],
       'no-restricted-properties': [
         'error',
-        ...['window', 'globalThis'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
+        ...['window', 'globalThis', 'self'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
       ],
     },
   },
@@ -224,9 +244,6 @@ const scriptsConfig = [
     languageOptions: {
       globals: globals.node,
     },
-    rules: {
-      '@typescript-eslint/consistent-type-imports': 'error',
-    },
   },
 ];
 
@@ -238,6 +255,7 @@ const testConfig = [
       'frontend/playwright/**/*.{js,jsx,ts,tsx}',
     ],
     rules: {
+      '@typescript-eslint/consistent-type-imports': ['error', { disallowTypeAnnotations: false }],
       'no-restricted-syntax': [
         'error',
         {
@@ -261,11 +279,11 @@ const testConfig = [
   },
 ];
 
-export default tseslint.config(
-  ...sharedConfig,
-  ...frontendConfig,
-  ...contractsBoundaryConfig,
-  ...backendConfig,
-  ...scriptsConfig,
-  ...testConfig,
+export default defineConfig(
+  sharedConfig,
+  frontendConfig,
+  contractsBoundaryConfig,
+  backendConfig,
+  scriptsConfig,
+  testConfig,
 );

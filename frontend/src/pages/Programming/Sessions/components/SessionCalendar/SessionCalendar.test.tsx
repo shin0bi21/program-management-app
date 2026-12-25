@@ -13,7 +13,7 @@ import type { Session, SessionFilters } from '../../../../../../../backend/src/f
 import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
-import SessionItem from './SessionItem/SessionItem';
+import type SessionItem from './SessionItem/SessionItem';
 
 type CalendarProps = TimelineCalendarProps<Program, Session>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
