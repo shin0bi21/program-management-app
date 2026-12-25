@@ -93,6 +93,12 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 A delete returns a body only when the frontend reads one, such as the program
 cycles a session delete changes.
 
+A read route may reuse another feature's query service when both share the same
+grouped read owner: `GET /programs/:programId/cycles/:cycleId/attendance` calls
+`getAttendance` from
+[youthAttendance.service.ts](../../backend/src/features/youth/attendance/services/youthAttendance.service.ts)
+so grouped attendance queries live in one place.
+
 `request.body`, `request.query`, and `request.params` are typed from the route
 schema, and `request.user` from the auth hooks. Handlers need no casts, wrappers,
 or controllers.
@@ -105,6 +111,12 @@ accepts the multipart field `file`, enforces the 15 MB limit, and validates the
 remaining fields with the same field-detail errors as schema validation. The route
 schema still declares the response, such as `schema: { response: setHomepageImageSchema.response }`. Services
 own allowed file types and other domain rules.
+
+Multipart uploads are an exception to the single `set<Domain>` write pattern:
+`createHomepageImage` and `createSessionAttachment` keep separate multipart
+`POST` create handlers alongside JSON metadata `PUT` edits (`setHomepageImage`
+and `setSessionAttachment`) because creating uploads a binary file while editing
+only updates metadata.
 
 ## Add a Route Plugin or Hook
 
