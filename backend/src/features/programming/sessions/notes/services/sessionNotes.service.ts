@@ -35,7 +35,7 @@ export async function setSessionNote(
 ) {
   return transaction(userId, async trx => {
     let previous: SessionNote | undefined;
-    if (noteId) previous = await lockSessionNote(trx, sessionId, noteId);
+    if (noteId) previous = await lockSessionNote(trx, noteId, sessionId);
 
     // 1. Validate newly linked youth against the roster (locking the session when creating).
     if (!previous) {
@@ -92,16 +92,16 @@ export async function deleteSessionNote(
   userId: string,
 ) {
   await transaction(userId, async trx => {
-    await lockSessionNote(trx, sessionId, noteId);
+    await lockSessionNote(trx, noteId, sessionId);
     await deleteRow(trx, SESSION_NOTE_TABLE, noteId);
   });
 }
 
 /**
  * Locks and reads one note belonging to the session; missing or cross-session notes are 404.
- * @example const note = await lockSessionNote(trx, sessionId, noteId)
+ * @example const note = await lockSessionNote(trx, noteId, sessionId)
  */
-function lockSessionNote(trx: TransactionSql, sessionId: string, noteId: string) {
+function lockSessionNote(trx: TransactionSql, noteId: string, sessionId: string) {
   return lockRow(
     trx,
     SESSION_NOTE_TABLE,

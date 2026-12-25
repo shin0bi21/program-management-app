@@ -33,7 +33,7 @@ export function getYouthProfileNotes(youthId: string, query: QuerySql = sql) {
  */
 export async function setYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string, noteId?: string) {
   return transaction(userId, async trx => {
-    if (noteId) await lockProfileNote(trx, youthId, noteId);
+    if (noteId) await lockProfileNote(trx, noteId, youthId);
 
     const values = noteId
       ? { category: data.category, details: data.details }
@@ -55,16 +55,16 @@ export async function setYouthProfileNote(youthId: string, data: SetYouthProfile
  */
 export async function deleteYouthProfileNote(youthId: string, noteId: string, userId: string) {
   await transaction(userId, async trx => {
-    await lockProfileNote(trx, youthId, noteId);
+    await lockProfileNote(trx, noteId, youthId);
     await deleteRow(trx, PROFILE_NOTE_TABLE, noteId);
   });
 }
 
 /**
  * Locks and reads one note belonging to the youth; missing or cross-youth notes are 404.
- * @example const note = await lockProfileNote(trx, youthId, noteId)
+ * @example const note = await lockProfileNote(trx, noteId, youthId)
  */
-function lockProfileNote(trx: TransactionSql, youthId: string, noteId: string) {
+function lockProfileNote(trx: TransactionSql, noteId: string, youthId: string) {
   return lockRow(
     trx,
     PROFILE_NOTE_TABLE,

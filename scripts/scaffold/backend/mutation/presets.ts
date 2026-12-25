@@ -14,6 +14,7 @@ const RECORD_CONSTRAINTS: ConstraintErrors = {
   ${table}_name_key: 'A record with this name already exists',
 };
 
+// Keep the locked row's ID second; pass any parent ID or user after it: lockRecord(trx, id, ...rest).
 function lockRecord(trx: TransactionSql, id: string) {
   return lockRow(
     trx,
