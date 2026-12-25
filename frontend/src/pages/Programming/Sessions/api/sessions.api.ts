@@ -1,4 +1,4 @@
-import type { CreateSessionInput, DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
@@ -33,12 +33,12 @@ export function setSession(data: CreateSessionInput | Partial<SetSessionInput>, 
 }
 
 /**
- * Deletes a session and returns any updated program cycle assignments.
+ * Deletes a saved session.
  * @param sessionId - Saved session ID to delete.
  * @example deleteSession('session-1')
  */
-export function deleteSession(sessionId: string): Promise<DeleteSessionResult> {
-  return apiClient.delete<DeleteSessionResult>(`/sessions/${sessionId}`);
+export function deleteSession(sessionId: string): Promise<void> {
+  return apiClient.delete<void>(`/sessions/${sessionId}`);
 }
 
 /**

@@ -5,7 +5,7 @@ import sessionAttendanceRoutes from '../../attendance/routes/sessionAttendance.r
 import sessionCalendarRoutes from '../../calendar/routes/sessionCalendar.routes.ts';
 import sessionNotesRoutes from '../../notes/routes/sessionNotes.routes.ts';
 import sessionTableRoutes from '../../table/routes/sessionTable.routes.ts';
-import { createSessionSchema, deleteSessionSchema, sessionReferenceDataSchema, setSessionSchema } from '../contracts/session.schemas.ts';
+import { createSessionSchema, sessionParamsSchema, sessionReferenceDataSchema, setSessionSchema } from '../contracts/session.schemas.ts';
 import { sessionGuard, sessionProgramGuard } from '../policies/session.policies.ts';
 import { deleteSession, getSessionReferenceData, setSession } from '../services/session.service.ts';
 
@@ -39,9 +39,10 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   }, request => (
     setSession(request.body, request.user, request.params.sessionId)
   ));
-  app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionSchema }, request => (
-    deleteSession(request.params.sessionId, request.user)
-  ));
+  app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: sessionParamsSchema }, async (request, reply) => {
+    await deleteSession(request.params.sessionId, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default sessionRoutes;

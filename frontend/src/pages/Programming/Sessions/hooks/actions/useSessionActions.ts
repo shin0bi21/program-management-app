@@ -146,16 +146,14 @@ export default function useSessionActions({
     message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
     action: 'delete',
     onConfirm: async () => {
-      const saved = await deleteSession(session.id);
+      await deleteSession(session.id);
 
-      syncAssignments(saved.updatedProgramCycles);
       removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
       calendarCacheRef.current?.remove(session.id);
       onSessionRemoved(session.id);
-      refreshProgramOverviews();
       refreshHoursQueries();
     },
-  }), [onSessionRemoved, openModal, queryClient, refreshHoursQueries, refreshProgramOverviews, sessionTableQueryKey, syncAssignments]);
+  }), [onSessionRemoved, openModal, queryClient, refreshHoursQueries, sessionTableQueryKey]);
 
   return {
     add,
