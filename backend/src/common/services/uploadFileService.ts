@@ -3,7 +3,7 @@ import { access, mkdir, rename, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
 import type { TransactionSql } from '../db/client.ts';
-import { BadRequestError, errorForLog } from '../errors.ts';
+import { BadRequestError, errorForLog, InternalServerError } from '../errors.ts';
 
 const uploadRoot = path.resolve(process.env.UPLOAD_ROOT ?? path.join(process.cwd(), 'uploads'));
 const variantCacheRoot = path.join(uploadRoot, '.cache');
@@ -14,7 +14,7 @@ export const IMAGE_MIME_TYPES = new Map([
   ['image/webp', '.webp'],
 ]);
 
-export const IMAGE_VARIANTS = {
+const IMAGE_VARIANTS = {
   thumbnail: { width: 320, quality: 76 },
   mobile: { width: 768, quality: 78 },
   display: { width: 1600, quality: 82 },
@@ -81,7 +81,7 @@ export async function validateImageUpload(file: UploadedFile | undefined, label:
  * @param buffer - Raw uploaded image bytes.
  * @example await assertValidImage(file.buffer)
  */
-export async function assertValidImage(buffer: Buffer): Promise<void> {
+async function assertValidImage(buffer: Buffer): Promise<void> {
   try {
     await sharp(buffer, { failOn: 'warning' }).metadata();
   } catch {
@@ -179,6 +179,7 @@ export async function insertFileRecord(
     INSERT INTO files ${trx(file)}
     RETURNING id
   `;
+  if (!written) throw new InternalServerError('File record creation returned no record');
   return written.id;
 }
 

@@ -32,7 +32,11 @@ describe('useLeadPreferences', () => {
       filters: { origins: ['external'], submitterRoles: ['parent'] },
     });
     const { result } = renderHook(() => (
-      useLeadPreferences('internal', 'outreach-internal-leads-filters', programs, false, null)
+      useLeadPreferences({
+        origin: 'internal',
+        preferenceKey: 'outreach-internal-leads-filters',
+        programData: { data: programs, isLoading: false, error: null },
+      })
     ));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -59,7 +63,11 @@ describe('useLeadPreferences', () => {
       },
     });
     const { result } = renderHook(() => (
-      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, null)
+      useLeadPreferences({
+        origin: 'external',
+        preferenceKey: 'outreach-external-leads-filters',
+        programData: { data: programs, isLoading: false, error: null },
+      })
     ));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
@@ -82,9 +90,13 @@ describe('useLeadPreferences', () => {
     preferenceApi.getPreference.mockResolvedValue({
       filters: { programIds: ['removed-program'] },
     });
-    const { result, rerender } = renderHook(({ error }: { error: string | null }) => (
-      useLeadPreferences('external', 'outreach-external-leads-filters', programs, false, error)
-    ), { initialProps: { error: 'offline' as string | null } });
+    const { result, rerender } = renderHook(({ error }: { error: Error | null }) => (
+      useLeadPreferences({
+        origin: 'external',
+        preferenceKey: 'outreach-external-leads-filters',
+        programData: { data: programs, isLoading: false, error },
+      })
+    ), { initialProps: { error: new Error('offline') as Error | null } });
     await waitFor(() => expect(result.current.ready).toBe(true));
     expect(result.current.appliedFilters.programIds).toEqual(['removed-program']);
 

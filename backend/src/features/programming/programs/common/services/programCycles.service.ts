@@ -15,7 +15,7 @@ const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
 };
 
-export const cycleStatus = sql`
+const cycleStatus = sql`
   CASE
     WHEN CURRENT_DATE < cycle.starts_on THEN 'upcoming'
     WHEN CURRENT_DATE > cycle.ends_on THEN 'completed'
@@ -84,9 +84,9 @@ export function getProgramCycleRows(appliedFilters = sql`TRUE`, query: QuerySql 
  * Lists matching program-cycle summaries.
  * @param user - User whose program access limits scoped results.
  * @param filterValues - Validated program, cycle, and discovery selections.
- * @example listProgramCycles(user, filterValues) // newest cycles first
+ * @example getProgramCycles(user, filterValues) // newest cycles first
  */
-export function listProgramCycles(user: AccessTokenPayload, filterValues: ProgramCycleQuery) {
+export function getProgramCycles(user: AccessTokenPayload, filterValues: ProgramCycleQuery) {
   // 1. Collect the selected filters.
   const filters = [];
   if (filterValues.programId) {

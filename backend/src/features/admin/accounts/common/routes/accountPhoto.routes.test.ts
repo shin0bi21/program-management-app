@@ -61,6 +61,7 @@ describe('User profile photo API', () => {
 
     // Replacing removes the previous files row.
     const [beforeReplace] = await sql<{ photoFileId: string }[]>`SELECT photo_file_id FROM users WHERE id = ${userId}`;
+    if (!beforeReplace) throw new Error('Expected user row before replacing photo');
     const second = multipartPayload(pngBuffer, 'avatar-2.png', 'image/png');
     const replaced = await app.inject({
       method: 'PUT',
@@ -74,6 +75,7 @@ describe('User profile photo API', () => {
 
     // Delete clears the photo and removes the files row.
     const [beforeDelete] = await sql<{ photoFileId: string }[]>`SELECT photo_file_id FROM users WHERE id = ${userId}`;
+    if (!beforeDelete) throw new Error('Expected user row before deleting photo');
     const deleted = await app.inject({
       method: 'DELETE',
       url: '/api/accounts/me/photo',

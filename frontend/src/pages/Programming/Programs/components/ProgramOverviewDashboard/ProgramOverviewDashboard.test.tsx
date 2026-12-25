@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 
@@ -12,7 +12,7 @@ vi.mock('@tanstack/react-query', async importOriginal => ({
   useQuery: () => ({ data: { groups: [{ programCycle, youth: [], averageAttendance: 75 }] }, error: null, refetch: vi.fn() }),
 }));
 vi.mock('../../hooks/data/useProgramCycleAssignments', () => ({ useProgramCycleAssignments: vi.fn() }));
-vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
+vi.mock('../../../../../common/features/Attendance/components/ViewAttendanceModal', () => ({
   default: vi.fn(() => null),
 }));
 

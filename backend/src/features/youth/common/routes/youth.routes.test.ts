@@ -54,6 +54,7 @@ describe('Youth API', () => {
       try {
         for (const name of ['East', 'West']) {
           const [school] = await sql<{ id: string }[]>`INSERT INTO schools (name) VALUES (${`${name} ${surname}`}) RETURNING id`;
+          if (!school) throw new Error('Expected seeded school');
           schoolIds.push(school.id);
         }
         for (const [firstName, schoolId] of [['East', schoolIds[0]], ['West', schoolIds[1]], ['Unassigned', undefined]]) {
@@ -298,12 +299,14 @@ describe('Youth API', () => {
       const [school] = await sql<{ id: string }[]>`
         INSERT INTO schools (name) VALUES (${`Focused contacts ${Date.now()}`}) RETURNING id
       `;
+      if (!school) throw new Error('Expected seeded school');
       schoolId = school.id;
       const [dates] = await sql<{ today: string; tomorrow: string; yesterday: string }[]>`
         SELECT CURRENT_DATE::text AS today,
           (CURRENT_DATE + 1)::text AS tomorrow,
           (CURRENT_DATE - 1)::text AS yesterday
       `;
+      if (!dates) throw new Error('Expected seeded dates');
       ({ today, tomorrow, yesterday } = dates);
     });
 

@@ -675,7 +675,7 @@ describe('Youth account lifecycle', () => {
         INNER JOIN youth_profiles profile ON profile.user_id = credentials.user_id
         WHERE credentials.user_id = ${user.userId}
       `;
-      expect(states.accountStatus).toBe('active');
+      expect(states?.accountStatus).toBe('active');
 
       const afterLogin = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: user.email, password: newPassword } });
       expect(afterLogin.statusCode).toBe(200);

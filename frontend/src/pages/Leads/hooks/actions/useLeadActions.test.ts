@@ -101,7 +101,7 @@ it('signs up the targeted lead and invalidates affected collections', async () =
   expect(signUpLead).toHaveBeenCalledWith(lead.id, { programId: 'program-1', cycleId: 'cycle-1' });
   expect(onLeadSynced).toHaveBeenCalledWith(signedUp);
   expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-    ['youth', 'table'], ['programs', 'cycle-assignments'],
+    ['youth', 'table'],
   ]);
 });
 

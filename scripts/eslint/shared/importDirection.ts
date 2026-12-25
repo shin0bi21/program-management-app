@@ -1,60 +1,54 @@
-// Boundary and layout ESLint rules shared across frontend, backend, and contracts.
-import type { Rule } from 'eslint';
-import { dirname, relative, resolve, sep } from 'node:path';
-import { featureLayoutViolation } from '../scaffold/backend/layout.ts';
+// ESLint rule enforcing frontend and contract ownership import direction.
+import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
+import { dirname, resolve } from 'node:path';
 import {
   FRONTEND_COMPONENTS_ROOT,
   FRONTEND_FEATURES_ROOT,
-  FRONTEND_PAGES_ROOT,
-} from '../scaffold/frontend/layout.ts';
+} from '../../scaffold/frontend/structure.ts';
+import { PAGES, repositoryPath } from '../helpers.ts';
 
-const REPO_ROOT = resolve(import.meta.dirname, '../..');
-
-export const PAGES = `${FRONTEND_PAGES_ROOT}/`;
 const COMMON_FEATURES = `${FRONTEND_FEATURES_ROOT}/`;
 const COMMON_COMPONENTS = `${FRONTEND_COMPONENTS_ROOT}/`;
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
-export const CONTRACT_FILES = [
-  'backend/src/common/contracts/**/*.ts',
-  'backend/src/common/referenceData/contracts/**/*.ts',
-  'backend/src/features/*/**/contracts/**/*.ts',
-];
 const CONTRACT_PATH = /^backend\/src\/(?:common\/(?:referenceData\/)?contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 
-interface SourceNode {
-  source?: { value?: unknown } | null;
-}
-
-/**
- * Converts an absolute path to a repository-relative POSIX path.
- * @example repositoryPath(`${REPO_ROOT}/frontend/src/app/App.tsx`) // 'frontend/src/app/App.tsx'
- */
-export function repositoryPath(absolutePath: string): string {
-  return relative(REPO_ROOT, absolutePath).split(sep).join('/');
-}
+type ModuleSourceNode =
+  | TSESTree.ImportDeclaration
+  | TSESTree.ImportExpression
+  | TSESTree.ExportAllDeclaration
+  | TSESTree.ExportNamedDeclaration;
 
 /**
  * Reports imports that run against pages → common/features → common/components,
  * reach the backend other than through its contracts, or leave the contracts.
  */
-export const importDirection: Rule.RuleModule = {
+export const importDirection: TSESLint.RuleModule<'invalidDirection', []> = {
   meta: {
     type: 'problem',
     docs: { description: 'Enforce the frontend and contract ownership import direction.' },
     schema: [],
+    messages: {
+      invalidDirection: '{{message}} ({{specifier}}).',
+    },
   },
+  defaultOptions: [],
   create(context) {
     const importer = repositoryPath(context.filename);
-    const check = (node: SourceNode & Rule.Node) => {
-      const specifier = node.source?.value;
-      if (typeof specifier !== 'string') return;
+    const check = (node: ModuleSourceNode) => {
+      const source = node.source;
+      if (!source || source.type !== 'Literal' || typeof source.value !== 'string') return;
+      const specifier = source.value;
 
       const target = specifier.startsWith('.')
         ? repositoryPath(resolve(dirname(context.filename), specifier))
         : specifier;
       const message = importDirectionViolation(importer, target);
-      if (message && node.source) {
-        context.report({ node: node.source as Rule.Node, message: `${message} (${specifier}).` });
+      if (message) {
+        context.report({
+          node: source,
+          messageId: 'invalidDirection',
+          data: { message, specifier },
+        });
       }
     };
 
@@ -64,19 +58,6 @@ export const importDirection: Rule.RuleModule = {
       ExportAllDeclaration: check,
       ExportNamedDeclaration: check,
     };
-  },
-};
-
-/** Reports backend feature files that are outside their capability or layer folder. */
-export const backendFeatureLayout: Rule.RuleModule = {
-  meta: {
-    type: 'problem',
-    docs: { description: 'Keep backend routes, contracts, policies, and services in their capability folders.' },
-    schema: [],
-  },
-  create(context) {
-    const message = featureLayoutViolation(repositoryPath(context.filename));
-    return message ? { Program: node => context.report({ node, message }) } : {};
   },
 };
 

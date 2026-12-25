@@ -34,6 +34,7 @@ describe('Programs table list', () => {
       const [program] = await sql<Pick<ProgramTableRow, 'id' | 'title'>[]>`
         INSERT INTO programs (title) VALUES (${fixture.title}) RETURNING id, title
       `;
+      if (!program) throw new Error(`Failed to seed program ${fixture.title}`);
       return program;
     }));
     await sql`
@@ -42,6 +43,7 @@ describe('Programs table list', () => {
     const [unrelated] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`${prefix}-unrelated`}) RETURNING id
     `;
+    if (!unrelated) throw new Error('Failed to seed unrelated program');
     unrelatedId = unrelated.id;
   });
 
@@ -82,6 +84,7 @@ describe('Programs table list', () => {
 
   it('returns the same complete program projection as an authoritative update', async () => {
     const program = assigned[2];
+    if (!program) throw new Error('Expected third assigned program');
     const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16, categoryIds: ['session', 'planning_prep'] } });
     expect(updated.statusCode).toBe(200);
 

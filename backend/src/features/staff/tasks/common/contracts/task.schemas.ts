@@ -50,19 +50,29 @@ export const taskFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
 });
 
+const taskFields = z.object({
+  title: z.string().trim().min(1, 'Title is required').max(255, 'Title cannot exceed 255 characters'),
+  details: z.string().trim().max(2000, 'Details cannot exceed 2000 characters').nullable().optional().transform(value => value || null),
+  category: programCategorySchema,
+  programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
+  startDate: calendarDateSchema('Start date'),
+  dueDate: calendarDateSchema('Due date'),
+  staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
+});
+
+const taskDateOrder = {
+  check: (input: { startDate?: string; dueDate?: string }) => !input.startDate || !input.dueDate || input.startDate <= input.dueDate,
+  issue: { path: ['dueDate'], message: 'Due date must be on or after start date' },
+};
+
 export const setTaskSchema = {
-  body: z.object({
-    title: z.string().trim().min(1, 'Title is required').max(255, 'Title cannot exceed 255 characters'),
-    details: z.string().trim().max(2000, 'Details cannot exceed 2000 characters').nullable().optional().transform(value => value || null),
-    category: programCategorySchema,
-    programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
-    startDate: calendarDateSchema('Start date'),
-    dueDate: calendarDateSchema('Due date'),
-    staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
-  }).refine(input => input.startDate <= input.dueDate, {
-    path: ['dueDate'],
-    message: 'Due date must be on or after start date',
-  }),
+  body: taskFields.refine(taskDateOrder.check, taskDateOrder.issue),
+  patchBody: taskFields.partial()
+    .refine(
+      input => Object.keys(input).length > 0,
+      { message: 'Include at least one change in the edit request.' },
+    )
+    .refine(taskDateOrder.check, taskDateOrder.issue),
   response: { 200: taskSchema, 201: taskSchema },
 };
 
@@ -71,24 +81,11 @@ export const setTaskStatusSchema = {
   response: { 200: taskSchema },
 };
 
-export const setTaskPlacementSchema = {
-  body: z.object({
-    startDate: calendarDateSchema('Start date'),
-    dueDate: calendarDateSchema('Due date'),
-    staffId: z.string().uuid('Invalid staff ID').optional(),
-  }).refine(input => input.startDate <= input.dueDate, {
-    path: ['dueDate'],
-    message: 'Due date must be on or after start date',
-  }),
-  response: { 200: taskSchema },
-};
-
 export type Task = z.infer<typeof taskSchema>;
 export type TaskReferenceData = z.infer<typeof taskReferenceDataSchema.response[200]>;
 export type TaskFilters = z.infer<typeof taskFiltersSchema>;
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type SetTaskInput = z.infer<typeof setTaskSchema.body>;
-export type SetTaskPlacementInput = z.infer<typeof setTaskPlacementSchema.body>;
 
 export const TASK_STATUS_OPTIONS = [
   { id: 'open', name: 'Open' },

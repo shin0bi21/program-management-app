@@ -120,15 +120,15 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
     await lockAccountUser(trx, userId);
 
     // 3. Require an existing youth profile and read the name for the invitation email.
-    const youth = await trx<{ firstName: string }[]>`
+    const [youth] = await trx<{ firstName: string }[]>`
       SELECT account_user.first_name
       FROM users account_user
       INNER JOIN youth_profiles profile ON profile.user_id = account_user.id
       WHERE account_user.id = ${userId}
       LIMIT 1
     `;
-    if (!youth.length) throw new NotFoundError('Youth profile not found');
-    firstName = youth[0].firstName;
+    if (!youth) throw new NotFoundError('Youth profile not found');
+    firstName = youth.firstName;
 
     // 4. Create credentials with invited status; unique keys reject an existing account for this youth or email.
     await trx`

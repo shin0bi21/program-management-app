@@ -122,9 +122,8 @@ describe('Youth', () => {
       contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
     })]));
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     expect(screen.getByText('416-555-0101')).toBeInTheDocument();
   });
 
@@ -136,9 +135,8 @@ describe('Youth', () => {
       contacts: [{ id: 'contact-saved', phoneNumber: '416-555-0199', type: 'guardian' }],
     });
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     fireEvent.click(screen.getByRole('button', { name: 'Manage primary contact' }));
     fireEvent.click(screen.getByRole('button', { name: 'Complete save' }));
 
@@ -154,9 +152,8 @@ describe('Youth', () => {
       createdBy: 'Bilal Khan',
     });
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add Note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Note' }));
     expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Note *'), { target: { value: 'New profile note' } });
     fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
@@ -170,10 +167,9 @@ describe('Youth', () => {
 
   it('opens only the contact section from the primary contact card', async () => {
     render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
 
     expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
-    fireEvent.click(screen.getByText('Jamie').closest('tr')!);
+    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
     const addContact = screen.getByRole('button', { name: 'Manage primary contact' });
     expect(addContact).toBeEnabled();
     fireEvent.click(addContact);

@@ -1,4 +1,4 @@
-import { sql, type QuerySql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
@@ -34,17 +34,8 @@ export async function setSessionNote(
   noteId?: string,
 ) {
   return transaction(userId, async trx => {
-    const readNote = (id: string) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx);
     let previous: SessionNote | undefined;
-    if (noteId) {
-      previous = await lockRow(
-        trx,
-        SESSION_NOTE_TABLE,
-        noteId,
-        () => readNote(noteId),
-        SESSION_NOTE_NOT_FOUND,
-      );
-    }
+    if (noteId) previous = await lockSessionNote(trx, noteId, sessionId);
 
     // 1. Validate newly linked youth against the roster (locking the session when creating).
     if (!previous) {
@@ -81,7 +72,10 @@ export async function setSessionNote(
       `;
     }
 
-    return validateRow(await readNote(row.id), SESSION_NOTE_TABLE);
+    return validateRow(
+      await getSessionNoteRows(trx`note.id = ${row.id} AND note.session_id = ${sessionId}`, trx),
+      SESSION_NOTE_TABLE,
+    );
   });
 }
 
@@ -98,15 +92,23 @@ export async function deleteSessionNote(
   userId: string,
 ) {
   await transaction(userId, async trx => {
-    await lockRow(
-      trx,
-      SESSION_NOTE_TABLE,
-      noteId,
-      () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
-      SESSION_NOTE_NOT_FOUND,
-    );
+    await lockSessionNote(trx, noteId, sessionId);
     await deleteRow(trx, SESSION_NOTE_TABLE, noteId);
   });
+}
+
+/**
+ * Locks and reads one note belonging to the session; missing or cross-session notes are 404.
+ * @example const note = await lockSessionNote(trx, noteId, sessionId)
+ */
+function lockSessionNote(trx: TransactionSql, noteId: string, sessionId: string) {
+  return lockRow(
+    trx,
+    SESSION_NOTE_TABLE,
+    noteId,
+    () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
+    SESSION_NOTE_NOT_FOUND,
+  );
 }
 
 /**

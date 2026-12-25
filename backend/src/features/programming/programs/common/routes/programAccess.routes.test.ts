@@ -24,18 +24,20 @@ describe('Program authorization before missing-record responses', () => {
       tokens[name] = generateToken(user.userId, role);
       if (name === 'admin') noPermissionToken = generateToken(user.userId, role, user.email, []);
       if (name === 'assigned') {
-        const [program] = await sql`INSERT INTO programs (title) VALUES (${`Access ${randomUUID()}`}) RETURNING id`;
+        const [program] = await sql<{ id: string }[]>`INSERT INTO programs (title) VALUES (${`Access ${randomUUID()}`}) RETURNING id`;
+        if (!program) throw new Error('Failed to seed program');
         programId = program.id;
         await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${user.userId}, ${programId})`;
       }
     }
     const pair = await seedTestProgramCycle({ programId });
     cycleId = pair.cycleId;
-    const [session] = await sql`
+    const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
       VALUES (${programId}, 'Access checks', '2026-06-01', '10:00:00', '11:00:00')
       RETURNING id
     `;
+    if (!session) throw new Error('Failed to seed session');
     sessionId = session.id;
   });
 

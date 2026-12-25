@@ -38,11 +38,11 @@ export default function useProgramsActions({
       replaceInfiniteListRow(queryClient, programTableQueryKey, result.program);
       onProgramSynced(result.program);
       void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programCategories(program.id) });
+      syncProgramCycleAssignmentChanges(queryClient, result);
     } else {
       void queryClient.invalidateQueries({ queryKey: programTableQueryKey });
     }
 
-    syncProgramCycleAssignmentChanges(queryClient, result);
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs() });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
     void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
@@ -50,7 +50,7 @@ export default function useProgramsActions({
 
   const saveProgramCycles = useCallback(async (program: Program, cycleIds: CycleReference['id'][]) => {
     const saved = await setProgramCycles(program.id, cycleIds);
-    syncProgramCycleAssignmentChanges(queryClient, saved);
+    syncProgramCycleAssignmentChanges(queryClient, saved, { refreshAssignments: true });
   }, [queryClient]);
 
   const addProgram = useCallback(() => {
@@ -71,7 +71,6 @@ export default function useProgramsActions({
         syncProgramCycleAssignmentChanges(queryClient, {
           updatedProgramCycles: [saved.programCycle],
           updatedYouth: saved.updatedYouth,
-          removedProgramCycles: [],
         });
       },
     });

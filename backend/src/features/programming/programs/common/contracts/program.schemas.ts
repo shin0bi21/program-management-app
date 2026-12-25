@@ -25,11 +25,15 @@ export const programSchema = z.object({
   categoryIds: z.array(programCategorySchema),
 });
 
-/** Assignment rows and youth a program save changed, for the page to reconcile. */
-const programCycleChangesSchema = z.object({
+/** Assignment rows and youth updated by a program save. */
+const programCycleUpdatesSchema = z.object({
   updatedProgramCycles: z.array(programCycleAssignmentSchema),
-  removedProgramCycles: z.array(programCycleKeySchema),
   updatedYouth: z.array(youthProfileSchema),
+});
+
+/** Assignment rows and youth a program cycle change affected, for the page to reconcile. */
+const programCycleChangesSchema = programCycleUpdatesSchema.extend({
+  removedProgramCycles: z.array(programCycleKeySchema),
 });
 
 const programBodySchema = z.object({
@@ -81,8 +85,8 @@ export const programParamsSchema = {
 export const setProgramSchema = {
   body: programBodySchema,
   response: {
-    200: programCycleChangesSchema.extend({ program: programSchema }),
-    201: programCycleChangesSchema.extend({ program: programSchema }),
+    200: programCycleUpdatesSchema.extend({ program: programSchema }),
+    201: programCycleUpdatesSchema.extend({ program: programSchema }),
   },
 };
 
@@ -99,6 +103,7 @@ export const setProgramCyclesSchema = {
 
 export type Program = z.infer<typeof programSchema>;
 export type ProgramCycleChanges = z.infer<typeof programCycleChangesSchema>;
+export type ProgramCycleUpdates = z.infer<typeof programCycleUpdatesSchema>;
 export type ProgramWeekday = z.infer<typeof programWeekdaySchema>;
 export type SetProgramInput = z.infer<typeof setProgramSchema.body>;
 export type SetProgramResult = z.infer<typeof setProgramSchema.response[200]>;

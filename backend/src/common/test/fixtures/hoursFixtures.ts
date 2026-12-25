@@ -60,6 +60,7 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     INSERT INTO programs (title, enrollment_required)
     VALUES (${`Hours ${crypto.randomUUID()}`}, FALSE) RETURNING id, title
   `;
+  if (!dates || !program) throw new Error('Failed to seed hours fixture');
   await sql`
     INSERT INTO program_has_categories (program_id, category_id)
     SELECT ${program.id}, id FROM program_categories
@@ -77,6 +78,7 @@ export async function createHoursFixture(): Promise<HoursFixture> {
     VALUES (${`Upcoming Hours ${crypto.randomUUID()}`}, ${dates.upcomingDate}, ${dates.date}::date + 28)
     RETURNING id
   `;
+  if (!operations || !activeCycle || !upcomingCycle) throw new Error('Failed to seed hours fixture cycles');
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
     VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
   return {

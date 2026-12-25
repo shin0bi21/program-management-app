@@ -227,7 +227,7 @@ async function acquireMigrationLock(sql: postgres.Sql): Promise<void> {
     SELECT pg_try_advisory_lock(${ADVISORY_LOCK_ID})
   `;
   // 2. Reject concurrent migration work before reading or applying its plan.
-  if (!result[0].pg_try_advisory_lock) {
+  if (!result[0]?.pg_try_advisory_lock) {
     throw new Error(
       'Could not acquire migration lock — another migration process is already running. ' +
       'If no other process is running, release the lock manually:\n' +

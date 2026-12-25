@@ -4,11 +4,11 @@ import { renderWithQueryClient as render } from '../../../../../tests/queryClien
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import type { AttendanceGroup } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal';
 import YouthAttendanceDashboard from './YouthAttendanceDashboard';
 
 vi.mock('./hooks/useYouthAttendanceData', () => ({ default: vi.fn() }));
-vi.mock('../../../../../common/features/Attendance/ViewAttendanceModal', () => ({
+vi.mock('../../../../../common/features/Attendance/components/ViewAttendanceModal', () => ({
   default: vi.fn(() => null),
 }));
 
